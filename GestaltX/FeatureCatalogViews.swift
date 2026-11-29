@@ -79,6 +79,15 @@ struct FeatureCatalogView: View {
             favoriteIDs: Set(favoriteIDs))
     }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Whether a search is active (debounced text non-blank).
+    /// While searching, results render grouped by category (W11);
+    /// with no query the flat list below is unchanged.
+    private var isSearching: Bool {
+        !searchDebouncer.debounced.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var body: some View {
         // One pipeline run per body evaluation: `visibleItems` is
         // read for both the empty check and the list below.
@@ -142,6 +151,23 @@ struct FeatureCatalogView: View {
                     Text(L("No features match this search."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                } else if isSearching {
+                    // W11: while searching, results are grouped
+                    // under one header per category, so a match
+                    // also shows which part of the catalog it lives
+                    // in. The groups are the same visible items,
+                    // in category display order, each item once.
+                    ForEach(FeatureCatalog.groupByCategory(items), id: \.category) { group in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(group.category.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            ForEach(group.items) { item in
+                                catalogRow(item)
+                            }
+                        }
+                    }
+                    .transition(LilaTransition.slide)
                 } else {
                     ForEach(items) { item in
                         catalogRow(item)
@@ -159,6 +185,7 @@ struct FeatureCatalogView: View {
                 }
             }
             .padding(GlassTokens.cardPadding)
+            .animation(reduceMotion ? nil : LilaMotion.standard, value: isSearching)
         }
         .onAppear { reloadSettings(); reloadCatalogSettings(); reloadFavorites() }
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
@@ -455,8 +482,7 @@ private struct FeatureCatalogManageView: View {
                             settings = updated
                             save(updated)
                         }
-                        .font(.subheadline)
-                        .frame(minHeight: GlassTokens.buttonMinHeight)
+                        .buttonStyle(LilaTextButtonStyle())
                     }
                     .opacity(settings.hiddenIDs.contains(item.id) ? 0.5 : 1)
                 }

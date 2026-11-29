@@ -2,7 +2,14 @@
 // Copyright (C) 2026 LilaShift
 // LilaShift original: light-lavender Liquid Glass design system.
 // Maintainer: @steam8871. Not derived from upstream GestaltX code.
+// W11 (LilaShift 5.0.0 Wave 2): the lavender glass now adapts to
+// dark mode — the tint, the page background and the opaque
+// Reduce-Transparency fallback all read the current color scheme.
+// The 4.2.0 "forced light" decision this file used to encode is
+// superseded by the task-book requirement (three appearance modes,
+// default light); see records/wave2-w11-liquidglass.md.
 import SwiftUI
+import UIKit
 
 /// Liquid Glass design system for the Tools home, preset groups and change
 /// review pages. Presentation only: no preset, staging, backup or write
@@ -14,7 +21,8 @@ import SwiftUI
 /// SwiftUI Material plus a hairline stroke and a soft shadow, used when
 /// the SDK check fails or when the user turned on Reduce Transparency
 /// (in which case the fallback is an opaque system background instead of
-/// any blur). Reduce Motion disables press-scale and transition
+/// any blur — `Color.lilaOpaqueSurface`, which follows the appearance
+/// mode). Reduce Motion disables press-scale and transition
 /// animations; Dynamic Type is honored by the callers (adaptive grids
 /// collapse to one column at accessibility sizes).
 enum GlassTokens {
@@ -36,9 +44,8 @@ enum GlassTokens {
     /// spacing does not drift per card.
     static let rowSpacing: CGFloat = 12
     /// Light-purple glass tint for hero cards (#EAE1FF at 65%
-    /// opacity). The app is light-only: there is no dark mode, so
-    /// this tint never changes. Every hero card uses this, not a
-    /// per-card copy.
+    /// opacity in light mode; a deep purple in dark mode, W11).
+    /// Every hero card uses this, not a per-card copy.
     static let heroTint: Color = Color.lavenderGlass.opacity(0.65)
     /// The inner padding of a card's content (the inset from the
     /// glass edge to the text). The cards apply this to their outer
@@ -82,39 +89,64 @@ enum GlassTokens {
 }
 
 extension Color {
-    /// Primary lavender accent (#8652DC). The app is light-only: there
-    /// is no dark mode, so the accent never changes. Used for the tab
-    /// bar, primary buttons, accent pills and the author badge.
+    /// Primary lavender accent (#8652DC). The same accent in both
+    /// appearance modes by design (W11): it reads on light and
+    /// dark glass alike. Used for the tab bar, primary buttons,
+    /// accent pills and the author badge.
     static let gestaltAccent = Color(red: 0.53, green: 0.32, blue: 0.86)
 
     /// Soft periwinkle for the two blue-ish category/preset tints, so
     /// icons keep a slight colour distinction without system blue.
     static let lavenderBlue = Color(red: 0.45, green: 0.42, blue: 0.88)
 
-    /// Light-purple glass tint (#EAE1FF) for the unlock hero card.
-    static let lavenderGlass = Color(red: 0.92, green: 0.88, blue: 1.0)
+    /// Light-purple glass tint (#EAE1FF in light mode). W11:
+    /// adaptive — a deep purple in dark mode, so hero cards and
+    /// the home-wallpaper gradient stay readable instead of
+    /// glowing light lavender on a dark page.
+    static let lavenderGlass = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.16, green: 0.13, blue: 0.26, alpha: 1.0)
+            : UIColor(red: 0.92, green: 0.88, blue: 1.0, alpha: 1.0)
+    })
+
+    /// Opaque surface for the places glass cannot go (the Reduce
+    /// Transparency fallback in `GlassCard` and `GlassBackground`).
+    /// W11: white in light mode, dark gray in dark mode — the old
+    /// fixed white made those surfaces glare in dark mode.
+    static let lilaOpaqueSurface = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.11, green: 0.11, blue: 0.13, alpha: 1.0)
+            : UIColor.white
+    })
 
     /// Deep purple end of the primary-button gradient (#643ACB).
     static let lavenderDeep = Color(red: 0.39, green: 0.23, blue: 0.80)
 }
 
 /// Light-lavender page background (#F6F3FF family) with a few soft,
-/// static lavender light spots. The app is light-only: there is no
-/// dark mode, so this background never changes. No animation, no
-/// strong glow. When Reduce Transparency is on, the spots disappear
-/// and the background is solid light.
+/// static lavender light spots. W11: in dark mode the gradient is a
+/// deep purple-black with the same spots dimmed, so the page stays
+/// dark instead of glowing light. When Reduce Transparency is on,
+/// the spots disappear and the background is the opaque adaptive
+/// surface (`Color.lilaOpaqueSurface`).
 struct GlassBackground: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
 
     private var gradientColors: [Color] {
-        [Color(red: 0.96, green: 0.95, blue: 1.0),
-         Color(red: 0.94, green: 0.91, blue: 1.0),
-         Color(red: 0.92, green: 0.88, blue: 1.0)]
+        if colorScheme == .dark {
+            return [Color(red: 0.10, green: 0.08, blue: 0.16),
+                    Color(red: 0.13, green: 0.10, blue: 0.22),
+                    Color(red: 0.08, green: 0.07, blue: 0.14)]
+        }
+        return [Color(red: 0.96, green: 0.95, blue: 1.0),
+                Color(red: 0.94, green: 0.91, blue: 1.0),
+                Color(red: 0.92, green: 0.88, blue: 1.0)]
     }
 
     var body: some View {
         if reduceTransparency {
-            Color(red: 0.95, green: 0.95, blue: 0.97).ignoresSafeArea()
+            Color.lilaOpaqueSurface.ignoresSafeArea()
         } else {
             ZStack {
                 LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -173,7 +205,7 @@ private struct GlassCardModifier: ViewModifier {
     func body(content: Content) -> some View {
         if reduceTransparency {
             content
-                .background(Color.white,
+                .background(Color.lilaOpaqueSurface,
                             in: RoundedRectangle(cornerRadius: cornerRadius))
         } else if #available(iOS 26.0, *) {
             // No .shadow() here on purpose: on iOS 26+ the glass effect
@@ -220,9 +252,10 @@ struct GlassPrimaryButtonStyle: ButtonStyle {
             .overlay(RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
                 .stroke(.white.opacity(0.4), lineWidth: 0.5))
             .shadow(color: Color.gestaltAccent.opacity(0.35), radius: 10, y: 4)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? LilaMotion.pressScale : 1)
             .opacity(configuration.isPressed ? 0.88 : 1)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: configuration.isPressed)
+            .animation(reduceMotion ? nil : LilaMotion.quick, value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in newValue }
     }
 
     private var glassBackground: some View {
@@ -396,7 +429,7 @@ struct GlassFeatureRow<Menu: View>: View {
             }
         }
         .padding(.vertical, 6)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: statusText)
+        .animation(reduceMotion ? nil : LilaMotion.standard, value: statusText)
     }
 }
 

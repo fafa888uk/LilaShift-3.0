@@ -5,10 +5,10 @@
 // The catalog does not duplicate the preset database: every preset
 // item is a view of a `PresetEntry` from `PresetCatalog` (46 entries),
 // mapped onto one of the eleven feature categories below. Page items
-// are the forty-one non-preset destinations (diagnostics pages,
+// are the forty-two non-preset destinations (diagnostics pages,
 // backups, modified values, personalization, launch artwork) that
 // have no `PresetEntry` of their own. Together they are the whole
-// browsable surface of the app: 87 items, each with a Simplified
+// browsable surface of the app: 88 items, each with a Simplified
 // Chinese name and description.
 //
 // The eleven categories are the task's list, in the task's order
@@ -165,7 +165,7 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
 
 // MARK: - Catalog
 
-/// The unified catalog: 46 preset items + 41 page items = 87.
+/// The unified catalog: 46 preset items + 42 page items = 88.
 /// Built from `PresetCatalog.all` plus the explicit page table, so
 /// a preset added to the catalog appears here with no extra edit,
 /// and a preset dropped there disappears here (the count test fails
@@ -283,7 +283,7 @@ enum FeatureCatalog {
             categorySortRank: rank)
     }
 
-    /// The forty-one page items. Each reuses the localized title and
+    /// The forty-two page items. Each reuses the localized title and
     /// subtitle of the card or page it points at — no new strings,
     /// no invented descriptions.
     static let pageItems: [FeatureCatalogItem] = [
@@ -458,7 +458,7 @@ enum FeatureCatalog {
              subtitle: "透视.tendies包结构与清单，检查路径安全，导出原包。",
              destination: .officialTools, symbol: "doc.text.magnifyingglass"),
         page(id: "page.plistWorkspace", category: .advancedTools,
-             title: "本地 plist 工作区",
+             title: "本地plist工作区",
              subtitle: "在应用内副本上编辑自选 plist，逐键差异、写后读回核对、可恢复原始或上次备份；绝不改来源文件。",
              destination: .officialTools, symbol: "doc.badge.gearshape"),
         page(id: "page.sessionLog", category: .advancedTools,
@@ -483,6 +483,14 @@ enum FeatureCatalog {
              title: "Pairing File",
              subtitle: "Import a pairing file, check its structure, and export the original back. Structure only — it never proves the file works.",
              destination: .officialTools, symbol: "link"),
+        // W11 (LilaShift 5.0.0 Wave 2): the appearance mode itself
+        // is a catalog page, so it is searchable and reachable from
+        // the catalog like every other merged feature. It points at
+        // .officialTools, where the mode row lives.
+        page(id: "page.appearance", category: .screenLock,
+             title: "应用外观",
+             subtitle: "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。",
+             destination: .officialTools, symbol: "circle.lefthalf.filled"),
     ]
 
     private static func page(
@@ -513,6 +521,43 @@ enum FeatureCatalog {
                 || item.englishTitle.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil
                 || item.id.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil
                 || item.chineseDescription.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+    }
+
+    /// Category-scoped search (W11): the same substring match as
+    /// `search`, restricted to one category. An empty or blank
+    /// query returns every item in the category. The catalog
+    /// browser combines this with the category picker; the grouped
+    /// view below is the same result shown under its headers.
+    static func search(
+        _ query: String,
+        category: FeatureCatalogCategory,
+        in items: [FeatureCatalogItem] = allItems
+    ) -> [FeatureCatalogItem] {
+        filtered(search(query, in: items), category: category)
+    }
+
+    /// One category's share of a grouped search result: the
+    /// category and its matching items, in display order. A
+    /// struct (not a tuple) so views and tests can key-path into
+    /// it (`\.category`).
+    struct SearchGroup: Equatable, Sendable {
+        let category: FeatureCatalogCategory
+        let items: [FeatureCatalogItem]
+    }
+
+    /// Groups items by category in display order (`allCases`
+    /// order), omitting empty categories. Used by the catalog
+    /// browser to show search results under one header per
+    /// category, so a match also shows which part of the catalog
+    /// it lives in. Every input item appears exactly once.
+    static func groupByCategory(
+        _ items: [FeatureCatalogItem]
+    ) -> [SearchGroup] {
+        FeatureCatalogCategory.allCases.compactMap { category in
+            let matches = items.filter { $0.category == category }
+            guard !matches.isEmpty else { return nil }
+            return SearchGroup(category: category, items: matches)
         }
     }
 

@@ -74,9 +74,10 @@ struct UnifiedOperationLogView: View {
                     }
                 }
                 Button("导出当前筛选结果", systemImage: "square.and.arrow.up") { prepareExport() }
+                    .buttonStyle(LilaSecondaryButtonStyle())
                     .disabled(matched.isEmpty)
             } footer: {
-                Text("仅本次应用会话内的真实操作，最多 500 条。不记录文件内容、路径或网络地址。")
+                Text("仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。")
             }
             if matched.isEmpty {
                 Text(log.entries.isEmpty ? "本次会话还没有可记录的操作。" : "没有匹配的日志。")
@@ -94,11 +95,17 @@ struct UnifiedOperationLogView: View {
         .navigationTitle("会话日志")
         .searchable(text: $text)
         .fileExporter(isPresented: $exporting, document: document, contentType: .json, defaultFilename: "LilaShift-Session-Log") {
-            if case .failure = $0 { exportFailed = true }
+            if case .success = $0 { LilaHaptics.success() }
+            if case .failure = $0 {
+                exportFailed = true
+                LilaHaptics.error()
+            }
             document = nil
         }
         .alert("未能导出日志", isPresented: $exportFailed) {
-            Button("好", role: .cancel) {}
+            // W11: the standard acknowledge button ("OK"); the old
+            // hardcoded "好" is gone, so the alert localizes.
+            LilaAlert.acknowledgeButton()
         }
     }
 
@@ -109,6 +116,9 @@ struct UnifiedOperationLogView: View {
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             document = .init(bytes: try encoder.encode(matched))
             exporting = true
-        } catch { exportFailed = true }
+        } catch {
+            exportFailed = true
+            LilaHaptics.error()
+        }
     }
 }

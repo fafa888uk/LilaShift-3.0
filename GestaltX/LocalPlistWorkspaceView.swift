@@ -39,7 +39,7 @@ struct LocalPlistWorkspaceView: View {
     var body: some View {
         List {
             Section {
-                Button("导入 plist 副本", systemImage: "doc.badge.plus") { importing = true }
+                Button("导入plist副本", systemImage: "doc.badge.plus") { importing = true }
                 ForEach(records) { record in
                     Button { select(record) } label: {
                         Label(record.name, systemImage: record.id == selected?.id ? "checkmark.circle.fill" : "doc")
@@ -64,7 +64,7 @@ struct LocalPlistWorkspaceView: View {
                     Section("写入前核对") {
                         LabeledContent("变更字段", value: proposal.changedKeys.count.formatted())
                         ForEach(proposal.changedKeys.prefix(25), id: \.self) { Text($0) }
-                        if proposal.changedKeys.count > 25 { Text("这里只列出前 25 项。") }
+                        if proposal.changedKeys.count > 25 { Text("这里只列出前25项。") }
                         Text("原 SHA256：\(proposal.beforeSHA)").font(.caption.monospaced())
                         Text("新 SHA256：\(proposal.afterSHA)").font(.caption.monospaced())
                         Button("写入副本并校验", systemImage: "checkmark.shield") { apply(proposal) }
@@ -86,7 +86,7 @@ struct LocalPlistWorkspaceView: View {
 
             if let notice { Text(notice).foregroundStyle(.secondary) }
         }
-        .navigationTitle("本地 plist 工作区")
+        .navigationTitle("本地plist工作区")
         .onChange(of: draft) { _, _ in proposal = nil }
         .task { refresh() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.propertyList]) { result in
@@ -99,7 +99,11 @@ struct LocalPlistWorkspaceView: View {
             document = nil
         }
         .confirmationDialog("用核对过的备份恢复当前副本？", isPresented: $restoring, titleVisibility: .visible) {
-            Button("恢复并校验", role: .destructive) { restore() }
+            // W11: the standard destructive + cancel buttons. The
+            // dialog used to rely on the system-provided Cancel;
+            // the explicit cancel button states the choice.
+            LilaAlert.destructiveButton(L("恢复并校验")) { restore() }
+            LilaAlert.cancelButton()
         } message: {
             if let selected {
                 let target = restoreLast ? selected.previousSHA : selected.originalSHA

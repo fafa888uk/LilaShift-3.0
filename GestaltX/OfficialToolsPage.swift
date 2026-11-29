@@ -59,7 +59,7 @@ struct OfficialToolsPage: View {
                 NavigationLink {
                     LocalPlistWorkspaceView()
                 } label: {
-                    Label("本地 plist 工作区", systemImage: "doc.badge.gearshape")
+                    Label("本地plist工作区", systemImage: "doc.badge.gearshape")
                 }
                 NavigationLink {
                     W10WalletCardView()
@@ -87,9 +87,11 @@ struct OfficialToolsPage: View {
                 W11AppearanceSettingsRow()
             } header: {
                 Text("appearance.heading")
-            } footer: {
-                Text(String(localized: "Changes only LilaShift, not the iOS appearance setting.", table: "W11Appearance"))
             }
+            // W11: the scope note ("Changes only LilaShift…") used
+            // to be this section's footer; it is the appearance
+            // row's subtitle now, so it appears once, next to the
+            // control, instead of twice on the page.
         }
         .navigationTitle(L("Official API Tools"))
     }

@@ -2199,6 +2199,34 @@ How to Get a Pairing File	如何获取配对文件
 SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.	SideStore 已生成了一份：iPhone 的“我的 iPhone”› SideStore › ALTPairingFile.mobiledevicepairing。Mac 上复制 /var/db/lockdown/<UDID>.plist；Windows 上从 Apple Lockdown 文件夹复制对应文件，再发送到本设备。iOS 27 及以上可从“设置”›“隐私与安全”›“开发者模式”进行设备自配对；紫序不执行该配对操作。
 This check only reads the file structure. It never proves the file works, and this app never pairs with a device.	本检查只读取文件结构，不能证明该文件可用；本应用也不会与设备配对。
 Slice Mode	裁切方式
+屏幕亮度写入	屏幕亮度写入	Screen Brightness Write
+本地plist工作区	本地plist工作区	Local Plist Workspace
+会话日志	会话日志	Session Log
+导入plist副本	导入plist副本	Import Plist Copy
+只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。	只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。	Edits only an independent copy inside the app. It never changes the source file, system settings, or MobileGestalt.
+检查差异	检查差异	Check Differences
+变更字段	变更字段	Changed Fields
+这里只列出前25项。	这里只列出前25项。	Only the first 25 items are listed here.
+写入副本并校验	写入副本并校验	Write Copy and Verify
+导出当前副本	导出当前副本	Export Current Copy
+导出原始备份	导出原始备份	Export Original Backup
+导出上次写入前的备份	导出上次写入前的备份	Export Backup Before Last Write
+恢复上次写入前的备份	恢复上次写入前的备份	Restore Backup Before Last Write
+恢复原始备份	恢复原始备份	Restore Original Backup
+恢复并校验	恢复并校验	Restore and Verify
+副本编辑	副本编辑	Copy Editing
+写入前核对	写入前核对	Review Before Writing
+备份与恢复	备份与恢复	Backup & Restore
+用核对过的备份恢复当前副本？	用核对过的备份恢复当前副本？	Restore the current copy from the verified backup?
+日志级别	日志级别	Log Level
+全部	全部	All
+导出当前筛选结果	导出当前筛选结果	Export Current Filtered Results
+仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。	仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。	Only real actions from this app session, up to 500. File contents, paths, and network addresses are never recorded.
+本次会话还没有可记录的操作。	本次会话还没有可记录的操作。	No actions have been recorded in this session yet.
+没有匹配的日志。	没有匹配的日志。	No matching log entries.
+未能导出日志	未能导出日志	Log Export Failed
+应用外观	应用外观	App Appearance
+深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。	深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。	Dark, light, or follow system. Changes only this app, never the iOS appearance setting.
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

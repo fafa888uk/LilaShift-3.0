@@ -133,6 +133,7 @@ struct BrightnessWriteView: View {
             operationLog.record(.screen, .info, "屏幕亮度已相同，没有写入")
         default:
             operationLog.record(.screen, .warning, "屏幕亮度写入未获确认")
+            LilaHaptics.warning()
         }
         transaction = change
         selectedScreen = change.canRestore ? screen : nil
@@ -151,6 +152,7 @@ struct BrightnessWriteView: View {
             operationLog.record(.screen, .info, "原始屏幕亮度已恢复并读回")
         } else {
             operationLog.record(.screen, .warning, "屏幕亮度恢复未获确认")
+            LilaHaptics.warning()
         }
         transaction = change
         if !change.canRestore { selectedScreen = nil }
