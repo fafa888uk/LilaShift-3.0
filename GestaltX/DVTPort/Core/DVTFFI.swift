@@ -24,10 +24,10 @@
 // at the end.
 //
 // The header consumed here is `GestaltX/DVTPort/FFI/IDeviceFFI.h`
-// via `import IDevice` (xcframework module). Until the validator
-// wires the xcframework into the app target, this file does not
-// compile — that is the known pending step, recorded in
-// `records/dvt-impl1-engine.md`.
+// via `import IDevice` (xcframework module). The xcframework is
+// built in CI by `.github/scripts/build-idevice-xcframework.sh`
+// (see `GestaltX/DVTPort/FFI/README.md`) and linked into the
+// GestaltX app target in project.pbxproj (link only, do not embed).
 import Foundation
 import IDevice
 

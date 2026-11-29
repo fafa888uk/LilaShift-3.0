@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A11800000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = A11800000000000000000003 /* ZIPFoundation */; };
+		FBE9301904214E9C8D40F9EA /* IDevice.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F18EDE3EC4764E0986CBEBE4 /* IDevice.xcframework */; };
 		B4286C9AFE8A4701A199F9E9 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 010006EC5FA1AD4BBDDB7E58 /* SnapshotTesting */; };
 		4590AC67EAB2441BAD0E6ED1 /* ItemProviderLoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E4C01D754C14C8B9BB28F96 /* ItemProviderLoad.swift */; };
 		0984A2204DCE106EB57ABBA5 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C4D44512A7F31C4F05AD18C7 /* Localizable.xcstrings */; };
@@ -196,6 +197,7 @@
 		3657C2D9303730E800908AE2 /* GestaltX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GestaltX.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		46D0711BAB4A7CD14E7A3BEE /* ShareExtension-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "ShareExtension-Bridging-Header.h"; sourceTree = "<group>"; };
 		650DA52892F36D0BD4701C9E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		F18EDE3EC4764E0986CBEBE4 /* IDevice.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = GestaltX/DVTPort/FFI/IDevice.xcframework; sourceTree = "<group>"; };
 		9EABFACA1DBDA148BE33107B /* GestaltXShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GestaltXShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1AF8FCEFCC842955E10C577 /* GestaltXShare.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = GestaltXShare.entitlements; sourceTree = "<group>"; };
 		B86A3FA0033C5ECD3A1B95B1 /* SharedPlistInbox.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedPlistInbox.swift; sourceTree = "<group>"; };
@@ -360,6 +362,7 @@
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				A11800000000000000000001 /* ZIPFoundation in Frameworks */,
+				FBE9301904214E9C8D40F9EA /* IDevice.xcframework in Frameworks */,
 			);
 		};
 		8EAD853B7894F8DE4CBFB3D3 /* Frameworks */ = {
@@ -386,6 +389,7 @@
 			isa = PBXGroup;
 			children = (
 				7FF6AC4315CCDDE91C0CE537 /* iOS */,
+				F18EDE3EC4764E0986CBEBE4 /* IDevice.xcframework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -1051,6 +1055,10 @@
 				CURRENT_PROJECT_VERSION = 51000000;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/GestaltX/DVTPort/FFI",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Configuration/App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = LilaShift;
@@ -1095,6 +1103,10 @@
 				CURRENT_PROJECT_VERSION = 51000000;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(PROJECT_DIR)/GestaltX/DVTPort/FFI",
+				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Configuration/App-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = LilaShift;
