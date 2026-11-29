@@ -493,15 +493,15 @@ private enum W7AppleLensFileDecoding {
     private static func readIPSItem(at url: URL) -> DiagnosticReportItem? {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let size = attributes[.size] as? NSNumber,
-              let modifiedDate = attributes[.modificationDate] as? Date,
+        guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+              let size = values.fileSize,
+              let modifiedDate = values.contentModificationDate,
               let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
         let head = (try? handle.read(upToCount: 262_144)) ?? Data()
         return CrashDiagnostics.parseIPSData(
             head, fileName: url.lastPathComponent,
-            modifiedDate: modifiedDate, fileSize: Int64(size.intValue), fileURL: url)
+            modifiedDate: modifiedDate, fileSize: Int64(size), fileURL: url)
     }
 
     private static func readLogText(at url: URL) -> String? {
