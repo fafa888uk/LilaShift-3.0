@@ -48,12 +48,12 @@ struct W8LiveChartsHistory: Equatable, Sendable {
 
     mutating func recordMemory(offsetSeconds: Double, mebibytes: Double) {
         memory.append(.init(offsetSeconds: offsetSeconds, mebibytes: mebibytes))
-        trim(&memory)
+        Self.trim(&memory)
     }
 
     mutating func recordPressure(offsetSeconds: Double, level: W8PressureLevel) {
         pressure.append(.init(offsetSeconds: offsetSeconds, levelValue: Self.levelValue(level)))
-        trim(&pressure)
+        Self.trim(&pressure)
     }
 
     /// Only appends when both totals were actually measured; an
@@ -61,10 +61,10 @@ struct W8LiveChartsHistory: Equatable, Sendable {
     mutating func recordTraffic(offsetSeconds: Double, totals: W8NetworkTotals) {
         guard let sent = totals.sent, let received = totals.received else { return }
         traffic.append(.init(offsetSeconds: offsetSeconds, sentBytes: sent, receivedBytes: received))
-        trim(&traffic)
+        Self.trim(&traffic)
     }
 
-    private mutating func trim<Element>(_ points: inout [Element]) {
+    private static func trim<Element>(_ points: inout [Element]) {
         if points.count > Self.maxPoints {
             points.removeFirst(points.count - Self.maxPoints)
         }
