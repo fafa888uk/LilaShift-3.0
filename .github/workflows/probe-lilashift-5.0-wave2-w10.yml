@@ -1,0 +1,54 @@
+name: Probe LilaShift 5.0 Wave 2 W10 tree
+
+# One-shot read-only probe: apply the W10 patch to the branch index
+# and report the resulting tree hash, file count and numstat sums.
+# It commits and pushes NOTHING. The reported tree becomes the
+# expected tree of the real apply workflow.
+# Patch SHA-256: 0a65305d44978961faa7c585869bc6edf224de57132e581e38ef58afff525c3a
+# Base: feature/lilashift-5.0 @ 7fe4623
+# Dispatch with ref = main (this file lives only on main; the
+# checkout step below checks out the branch).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          ref: feature/lilashift-5.0
+          fetch-depth: 0
+
+      - name: Verify baseline is an ancestor
+        run: |
+          git merge-base --is-ancestor 7fe4623c5038bc4cf701e647bd5d3f606d3474b2 HEAD
+          echo "base 7fe4623 is an ancestor of HEAD"
+
+      - name: Verify patch file
+        run: |
+          ls -l lilashift-5.0-wave2-w10-aircard-integrated.patch
+          echo "0a65305d44978961faa7c585869bc6edf224de57132e581e38ef58afff525c3a  lilashift-5.0-wave2-w10-aircard-integrated.patch" | sha256sum -c -
+
+      - name: Apply patch to index (no commit)
+        run: |
+          git apply --index lilashift-5.0-wave2-w10-aircard-integrated.patch
+
+      - name: Report staged files and tree
+        run: |
+          echo "=== staged files ==="
+          git diff --cached --name-only
+          echo "=== staged count ==="
+          git diff --cached --name-only | wc -l
+          echo "=== staged stat ==="
+          git diff --cached --stat
+          echo "=== numstat sums ==="
+          git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print "insertions:", s, "deletions:", d}'
+          echo "=== tree after removing patch file from index ==="
+          git rm --cached -q lilashift-5.0-wave2-w10-aircard-integrated.patch
+          git write-tree
