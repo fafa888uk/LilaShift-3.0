@@ -238,7 +238,6 @@ struct CamloParticlesView: View {
         }
         .task(id: CamloParticleKey(version: imageVersion, style: style, seed: seed)) {
             guard let background else { return }
-            let background = background
             let style = style
             let seed = seed
             preview = CamloParticleField.render(
@@ -258,7 +257,6 @@ struct CamloParticlesView: View {
 
     private func exportPNG() {
         guard let background else { return }
-        let background = background
         let style = style
         let seed = seed
         isRendering = true
