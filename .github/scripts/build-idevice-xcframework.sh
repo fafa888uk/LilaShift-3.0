@@ -61,8 +61,36 @@ if ! command -v cargo >/dev/null 2>&1; then
 fi
 export PATH="$HOME/.cargo/bin:$PATH"
 
-# iOS targets required by build-xcframework.sh (idempotent).
-rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios-sim
+# iOS targets required by build-xcframework.sh. NOTE (fix3,
+# Tests #546): the triple `x86_64-apple-ios-sim` does NOT exist
+# in the Rust distribution — rustup fails with "toolchain
+# 'stable-aarch64-apple-darwin' does not support target
+# 'x86_64-apple-ios-sim'". The Intel simulator slice is built
+# from the `x86_64-apple-ios` triple, which Rust itself documents
+# as the Intel simulator target; upstream's justfile does the
+# same (apple-build recipe). Verified against the live stable
+# distribution manifest: the iOS triples are aarch64-apple-ios,
+# aarch64-apple-ios-macabi, aarch64-apple-ios-sim,
+# x86_64-apple-ios and x86_64-apple-ios-macabi.
+IOS_TARGETS=(aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios)
+# Install explicitly for the stable toolchain and verify each
+# target landed. A missing target must fail HERE, loudly, with
+# diagnostics — not later as a cryptic cargo error.
+if ! rustup target add --toolchain stable "${IOS_TARGETS[@]}"; then
+  echo "error: rustup target add failed; diagnostics:" >&2
+  rustup show >&2 || true
+  rustc --version >&2 || true
+  echo "retrying once after reinstalling the stable toolchain..." >&2
+  rustup toolchain install stable || exit 1
+  rustup target add --toolchain stable "${IOS_TARGETS[@]}" || exit 1
+fi
+for target in "${IOS_TARGETS[@]}"; do
+  if ! rustup target list --toolchain stable --installed | sed 's/ (installed)$//' | grep -qx "$target"; then
+    echo "error: iOS target $target is not installed after rustup target add" >&2
+    rustup show >&2 || true
+    exit 1
+  fi
+done
 
 # cbindgen 0.29.0, the version build-xcframework.sh regenerates the
 # header with. Install only when absent or a different version.

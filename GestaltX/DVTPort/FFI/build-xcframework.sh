@@ -56,7 +56,13 @@ IPHONEOS_DEPLOYMENT_TARGET="17.0"
 # LilaShift is iOS-only: device + simulator slices. Upstream's
 # own recipe builds six targets (adding macOS / Mac Catalyst);
 # those slices are intentionally omitted here.
-TARGETS="aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios-sim"
+# NOTE (fix3, Tests #546): `x86_64-apple-ios-sim` is NOT a real
+# Rust target — the Rust distribution has no such triple
+# (rustup: "does not support target"). The Intel simulator
+# slice is built from `x86_64-apple-ios`, which Rust documents
+# as the Intel simulator target and which upstream's justfile
+# (apple-build recipe) uses for the same slice.
+TARGETS="aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios"
 
 REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 FFI_DIR="$REPO_ROOT/GestaltX/DVTPort/FFI"
@@ -77,7 +83,7 @@ if [ "$(uname -s)" != "Darwin" ]; then
     exit 1
 fi
 
-for tool in git cargo rustc cbindgen xcodebuild lipo; do
+for tool in git cargo rustc rustup cbindgen xcodebuild lipo; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "error: missing required tool: $tool" >&2
         exit 1
@@ -113,8 +119,35 @@ grep -rn "debug!" idevice/src/remote_pairing/rp_pairing_file.rs idevice/src/remo
 
 echo "== building idevice-ffi $CRATE_VERSION (features: $FEATURES) =="
 export IPHONEOS_DEPLOYMENT_TARGET
+# Install one iOS target for the stable toolchain and verify it
+# landed (fix3, Tests #546). The old form,
+# `rustup target add "$target" >/dev/null 2>&1 || true`,
+# swallowed a failed install and only surfaced later as a
+# cryptic cargo error ("does not support target"). A missing
+# target now fails here, with diagnostics, after one retry
+# behind a fresh stable toolchain install.
+ensure_ios_target() {
+    _target="$1"
+    if rustup target add --toolchain stable "$_target"; then
+        if rustup target list --toolchain stable --installed | sed 's/ (installed)$//' | grep -qx "$_target"; then
+            return 0
+        fi
+        echo "error: iOS target $_target is not installed after rustup target add" >&2
+    else
+        echo "error: rustup target add failed for $_target; retrying once after reinstalling stable..." >&2
+    fi
+    rustup show >&2 || true
+    rustc --version >&2 || true
+    rustup toolchain install stable || return 1
+    rustup target add --toolchain stable "$_target" || return 1
+    if rustup target list --toolchain stable --installed | sed 's/ (installed)$//' | grep -qx "$_target"; then
+        return 0
+    fi
+    echo "error: iOS target $_target is still not installed after retry" >&2
+    return 1
+}
 for target in $TARGETS; do
-    rustup target add "$target" >/dev/null 2>&1 || true
+    ensure_ios_target "$target"
     echo "-- target $target"
     (cd ffi && cargo build --release --target "$target" --features "$FEATURES")
 done
@@ -155,13 +188,16 @@ EOF
 
 XCFRAMEWORK="$SCRATCH/IDevice.xcframework"
 rm -rf "$XCFRAMEWORK"
+# The Intel slice is built from the `x86_64-apple-ios` triple:
+# there is no `x86_64-apple-ios-sim` triple in the Rust
+# distribution (fix3, Tests #546).
 # shellcheck disable=SC2086
 xcodebuild -create-xcframework \
     -library "ffi/target/aarch64-apple-ios/release/libidevice_ffi.a" \
     -headers "$HEADERS_DIR" \
     -library "ffi/target/aarch64-apple-ios-sim/release/libidevice_ffi.a" \
     -headers "$HEADERS_DIR" \
-    -library "ffi/target/x86_64-apple-ios-sim/release/libidevice_ffi.a" \
+    -library "ffi/target/x86_64-apple-ios/release/libidevice_ffi.a" \
     -headers "$HEADERS_DIR" \
     -output "$XCFRAMEWORK"
 

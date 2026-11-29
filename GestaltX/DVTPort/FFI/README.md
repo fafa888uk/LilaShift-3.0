@@ -59,7 +59,10 @@ implementer. Two options, validator picks one:
    multi-MB binary and re-verifies the pin on every build.
    Requires the CI macOS runner to have a Rust toolchain with
    `aarch64-apple-ios`, `aarch64-apple-ios-sim` and
-   `x86_64-apple-ios-sim` targets + cbindgen 0.29.0.
+   `x86_64-apple-ios` targets + cbindgen 0.29.0. (There is no
+   `x86_64-apple-ios-sim` triple in the Rust distribution; the
+   `x86_64-apple-ios` triple is itself the Intel simulator
+   target — fix3, Tests #546.)
 2. **Committed binary:** run the script once on a Mac and
    commit `IDevice.xcframework/` (add a `.gitignore`
    exception decision; the script prints a reminder).
