@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import AVFoundation
 import AVKit
+import Combine
 import CoreMedia
 import CoreVideo
 import Foundation
