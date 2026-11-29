@@ -9,6 +9,7 @@
 // repeated here. No snapshot here: the appearance page adds one
 // catalog row, so the presets snapshot is re-recorded by CI (see
 // the record).
+import SwiftUI
 import UIKit
 import XCTest
 @testable import GestaltX
