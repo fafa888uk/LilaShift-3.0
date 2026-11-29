@@ -530,6 +530,10 @@ struct ContentView: View {
             // tools live on their own page, reached from the new
             // home section and the seven new catalog pages.
             OfficialToolsPage()
+        case .virtualLocation:
+            // Reloc port: the virtual-location page, reached from
+            // the new home section and the new catalog page.
+            RLVirtualLocationPage()
         }
     }
 

@@ -85,7 +85,13 @@ class LocalizationTests(unittest.TestCase):
                     value = unit["value"]
                     self.assertTrue(value.strip())
                     self.assertEqual(value, value.strip())
-                    self.assertCountEqual(placeholders.findall(key), placeholders.findall(value))
+                    # Placeholders are checked against the English value, not
+                    # the key: dotted keys (e.g. reloc.backup.import.success)
+                    # are identifiers, not English text, so they carry no
+                    # placeholders themselves. For sentence keys the English
+                    # value is the key, so this is unchanged for them.
+                    en_value = localizations["en"]["stringUnit"]["value"]
+                    self.assertCountEqual(placeholders.findall(en_value), placeholders.findall(value))
                     scripts = {
                         unicodedata.name(character).split()[0]
                         for character in value if character.isalpha()

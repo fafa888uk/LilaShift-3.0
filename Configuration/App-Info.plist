@@ -45,6 +45,11 @@
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>audio</string>
+	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
@@ -66,6 +71,10 @@
 			</dict>
 		</dict>
 	</array>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>虚拟定位需要在后台持续运行才能保持模拟位置：切换到其他 App 或锁屏后仍需按设定坐标发送位置，否则定位会回落到真实位置。</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>虚拟定位需要使用定位权限来读取真实位置、校准模拟位置并在后台保活；不开启则无法启动虚拟定位。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save launch images to your photo library.</string>
 </dict>

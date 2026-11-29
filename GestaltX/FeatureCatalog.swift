@@ -5,10 +5,10 @@
 // The catalog does not duplicate the preset database: every preset
 // item is a view of a `PresetEntry` from `PresetCatalog` (46 entries),
 // mapped onto one of the eleven feature categories below. Page items
-// are the forty-four non-preset destinations (diagnostics pages,
+// are the forty-five non-preset destinations (diagnostics pages,
 // backups, modified values, personalization, launch artwork) that
 // have no `PresetEntry` of their own. Together they are the whole
-// browsable surface of the app: 90 items, each with a Simplified
+// browsable surface of the app: 91 items, each with a Simplified
 // Chinese name and description.
 //
 // The eleven categories are the task's list, in the task's order
@@ -165,7 +165,7 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
 
 // MARK: - Catalog
 
-/// The unified catalog: 46 preset items + 44 page items = 90.
+/// The unified catalog: 46 preset items + 45 page items = 91.
 /// Built from `PresetCatalog.all` plus the explicit page table, so
 /// a preset added to the catalog appears here with no extra edit,
 /// and a preset dropped there disappears here (the count test fails
@@ -283,7 +283,7 @@ enum FeatureCatalog {
             categorySortRank: rank)
     }
 
-    /// The forty-four page items. Each reuses the localized title and
+    /// The forty-five page items. Each reuses the localized title and
     /// subtitle of the card or page it points at — no new strings,
     /// no invented descriptions.
     static let pageItems: [FeatureCatalogItem] = [
@@ -504,6 +504,16 @@ enum FeatureCatalog {
              title: "通知声音捕获指引",
              subtitle: "按上游 GestaltX v1.1.1 的采集流程操作：先配对、再接通 LocalDevVPN 回路，最后开始采集；本页只给指引，不替你采集。",
              destination: .officialTools, symbol: "dot.radiowaves.left.and.right"),
+        // Reloc port: one page for virtual location. The subtitle
+        // states the WLOC distinction up front: WLOC only saves
+        // coordinates; this changes the location the system
+        // reports. All sub-functions (fixed pin, route, joystick,
+        // favorites, logs, anti-snapback rules, credential import)
+        // live as tabs inside the one destination page.
+        page(id: "page.virtualLocation", category: .advancedTools,
+             title: "reloc.catalog.virtual_location.title",
+             subtitle: "reloc.catalog.virtual_location.subtitle",
+             destination: .virtualLocation, symbol: "mappin.and.ellipse"),
     ]
 
     private static func page(
@@ -767,6 +777,8 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
     // their own home section. New cases go at the end so stored
     // section orders never shift.
     case officialTools
+    // Reloc port: virtual location gets its own home section.
+    case virtualLocation
 
     var id: String { rawValue }
 
@@ -781,6 +793,7 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .presetManagement: return L("Preset Management")
         case .moreTools: return L("More Tools")
         case .officialTools: return L("Official API Tools")
+        case .virtualLocation: return L("reloc.virtual_location.title")
         }
     }
 
@@ -798,6 +811,7 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .presetManagement: return L("Search, filter and save presets — from the catalog only.")
         case .moreTools: return L("All tools")
         case .officialTools: return L("Brightness, reports, resource monitoring, wallpaper studio and local plist workspace — official APIs only.")
+        case .virtualLocation: return L("reloc.virtual_location.subtitle")
         }
     }
 
@@ -812,6 +826,7 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .presetManagement: return "books.vertical"
         case .moreTools: return "slider.horizontal.3"
         case .officialTools: return "hammer"
+        case .virtualLocation: return "mappin.and.ellipse"
         }
     }
 
@@ -832,6 +847,7 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .presetManagement: return .presets
         case .moreTools: return .advanced
         case .officialTools: return .officialTools
+        case .virtualLocation: return .virtualLocation
         }
     }
 
@@ -858,6 +874,8 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
                 sections.append(.moreTools)
             case .officialTools:
                 sections.append(.officialTools)
+            case .virtualLocation:
+                sections.append(.virtualLocation)
             }
         }
         return sections

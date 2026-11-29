@@ -18,3 +18,10 @@
 
 #import "GXDeviceIdentity.h"
 #import "GXCustomizationAccess.h"
+
+// Reloc port (AGPL-3.0): virtual-accessory location engine (Obj-C transport / signer).
+#import "RLASN1DER.h"
+#import "RLMFiSigner.h"
+#import "RLStreamSocket.h"
+#import "RLIAP2Wire.h"
+#import "RLVirtualAccessoryTransport.h"

@@ -24,7 +24,11 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
     // resource monitor, network egress check, wallpaper studio,
     // local plist workspace, session log, appearance mode). New
     // cases go at the end so stored destination orders never shift.
-    case unlock, aiOnly, siriAIMode, esimRegion, diagnostics, restore, presets, advanced, officialTools
+    // Reloc port: .virtualLocation hosts the virtual-location
+    // page (fixed pin / route / joystick, settings, live logs,
+    // credential import). New cases go at the end so stored
+    // destination orders never shift.
+    case unlock, aiOnly, siriAIMode, esimRegion, diagnostics, restore, presets, advanced, officialTools, virtualLocation
 
     var id: String { rawValue }
 
@@ -39,6 +43,7 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
         case .presets: return L("Feature Categories")
         case .advanced: return L("Tools")
         case .officialTools: return L("Official API Tools")
+        case .virtualLocation: return L("reloc.virtual_location.title")
         }
     }
 
@@ -53,6 +58,7 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
         case .presets: return L("Personalization")
         case .advanced: return L("All tools")
         case .officialTools: return L("Brightness, reports, resource monitoring, wallpaper studio and local plist workspace — official APIs only.")
+        case .virtualLocation: return L("reloc.virtual_location.subtitle")
         }
     }
 
@@ -67,6 +73,7 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
         case .presets: return "square.grid.2x2"
         case .advanced: return "slider.horizontal.3"
         case .officialTools: return "hammer"
+        case .virtualLocation: return "mappin.and.ellipse"
         }
     }
 
@@ -81,7 +88,7 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
-/// The home, restructured (Phase D) into nine sections that show
+/// The home, restructured (Phase D) into ten sections that show
 /// summaries only — the full cards live on the destination pages:
 ///
 /// 1. Device overview — the read / re-read card (inline, unchanged).
@@ -135,7 +142,7 @@ struct DashboardV3Home<DestinationView: View>: View {
     }
     let destination: (DashboardV3Destination) -> DestinationView
 
-    /// The nine sections in display order.
+    /// The ten sections in display order.
     private var orderedSections: [HomeSectionID] {
         HomeSectionID.resolvedSections(savedOrder)
     }
@@ -365,7 +372,7 @@ struct DashboardV3Home<DestinationView: View>: View {
     /// The caller then shows the section description instead.
     private func summaryText(for section: HomeSectionID) -> String? {
         switch section {
-        case .deviceOverview, .commonFeatures, .moreTools, .officialTools:
+        case .deviceOverview, .commonFeatures, .moreTools, .officialTools, .virtualLocation:
             return nil
         case .chinaUnlock:
             guard model.hasDocument else { return nil }

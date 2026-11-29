@@ -389,6 +389,27 @@ Wave 2 W10 新增三项预览功能（钱包卡面、锁屏密码键盘主题、
 **仍暂缓（未进 5.0.0）**：airlift 第二漏洞链（须产品决策）、idevice_pair 的
 USB/Wi-Fi 配对创建（iOS 沙盒内不可行）。
 
+## LilaShift 5.0.0 Reloc — 虚拟定位移植（2026-11-29）
+
+虚拟定位功能移植自 Reukix/Reloc v1.0.6（tag `v1.0.6`，提交 `8946413`），
+许可证 **AGPL-3.0-only**，原作者 Reukix。完整归属见
+`GestaltX/RelocPort/NOTICE.md` 与 `THIRD_PARTY_NOTICES.md` §14；AGPL-3.0
+全文随 App 分发（`GestaltX/Licenses/Reloc-AGPL-3.0.txt`，与上游 LICENSE
+逐字节一致）。
+
+| 来源 | 许可证 | 移植范围 |
+|---|---|---|
+| Reukix/Reloc v1.0.6 | AGPL-3.0-only | 10 个 ObjC 文件逐字原样（ASN.1 DER、iAP2 线路、MFi 签名、流 socket、虚拟外设传输）+ 12 个 Swift 适配 + 凭据库 + 8 个 SwiftUI 视图适配移植（仅 MapKit、LilaShift 主题、reloc. 前缀文案）+ 12 个核心测试；移植文件均为 AGPL-3.0-only；RLTheme / RLVirtualLocationPage / RLCredentialImportView 为 LilaShift 自写（GPL-3.0-only） |
+
+**未移植（凭据）**：上游不带任何 MFi 凭据，本移植也不打包任何凭据——
+仓库内无 `.p7b` / `.pk8` 文件、无打包签名器，上游 `loadBundledMFiSigner`
+的 Bundle 路径已删除而非搬入。用户须在「凭据」页导入自己的 MFi-v3
+证书（`.p7b`）与私钥（`.pk8`），验证通过后才保存，仅存本机沙盒；
+未导入凭据时功能明示改不了定位，不假装成功。
+
+**品牌**：面向用户的文案已由 Reloc 改为 LilaShift；`Reloc JSON` 备份
+格式名属实，保留。
+
 ## 已调研、未集成（仅作记录，防止未来误认）
 
 | 项目 | 许可证 | 状态 |
@@ -410,3 +431,4 @@ USB/Wi-Fi 配对创建（iOS 沙盒内不可行）。
 3. **worse_query 与 Ketamine 的引入提交尚未核实**（见 §2、§3）：低优先级，不影响许可证结论（文件自带完整声明）。
 4. **fa 语言的 32 个新增本地化键未经母语审校**（3.0 集成遗留）；本次新增的 21 个关于页键的 8 语种翻译同样未经母语审校，测试只校验格式与脚本，不校验翻译质量。
 5. **Wave 1（5.0.0）新增的 281 个本地化键的 8 语种翻译未经母语审校**（见 `records/localization-wave1.md`）；`tests/LocalizationTests.py` 只校验格式、占位符与脚本，不校验翻译质量。简体中文（主界面语言）由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。
+6. **Reloc 移植（5.0.0）新增的 371 个本地化键的 8 语种翻译未经母语审校**（见 `records/reloc-port-2026-11-29.md`）；`tests/LocalizationTests.py` 只校验格式、占位符（以英文值为基准）与脚本，不校验翻译质量。简体中文与英文由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。

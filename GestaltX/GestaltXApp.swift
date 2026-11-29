@@ -20,6 +20,11 @@ struct GestaltXApp: App {
     @State private var w8Counter = W8NetworkCounter()
     @StateObject private var operationLog = UnifiedOperationLog()
     @StateObject private var liveChartsStore = W8LiveChartsStore()
+    // Reloc port: the virtual-location session (RelocViewModel.shared, one
+    // instance app-wide). The UI implementer reads it via environmentObject
+    // or RelocViewModel.shared; the signer inside it is built only from the
+    // user-imported MFi-v3 credential, never from the app bundle.
+    @StateObject private var relocViewModel = RelocViewModel.shared
     // Merge: the app appearance mode (W11). Default is light, so
     // the 4.2.0 forced-light behaviour is unchanged until the user
     // picks dark / follow-system in the official-tools page. This
@@ -32,6 +37,7 @@ struct GestaltXApp: App {
                 .preferredColorScheme(W11AppearanceMode.stored(appearance).preferredScheme)
                 .environment(\.w8NetworkCounter, w8Counter)
                 .environmentObject(operationLog)
+                .environmentObject(relocViewModel)
                 .environment(\.w8LiveChartsStore, liveChartsStore)
                 .environment(\.layoutDirection, Bundle.main.preferredLocalizations.first?.hasPrefix("fa") == true ? .rightToLeft : .leftToRight)
         }
