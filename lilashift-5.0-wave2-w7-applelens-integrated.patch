@@ -1,0 +1,4458 @@
+diff --git a/GestaltX.xcodeproj/project.pbxproj b/GestaltX.xcodeproj/project.pbxproj
+index ef727df..3e05237 100644
+--- a/GestaltX.xcodeproj/project.pbxproj
++++ b/GestaltX.xcodeproj/project.pbxproj
+@@ -146,6 +146,7 @@
+ 		BBFA4AA230B83C214B572614 /* VerifiedChangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */; };
+ 		92178F3572E73284E2A6CFF4 /* W11AppearanceModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */; };
+ 		83A0D5EF86B80B3339BCEFCD /* W7IntelligenceReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */; };
++		CF965E91789C3AB911DAA49D /* W7AppleLensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */; };
+ 		930DE4E3A578066172F5C943 /* W8ResourceMetricsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */; };
+ 		B71BA9F6D13D4D96B363D635 /* W9WallpaperStudioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAB27FE89BD56931FD07266 /* W9WallpaperStudioTests.swift */; };
+ /* End PBXBuildFile section */
+@@ -323,6 +324,7 @@
+ 		C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VerifiedChangeTests.swift; sourceTree = "<group>"; };
+ 		5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W11AppearanceModeTests.swift; sourceTree = "<group>"; };
+ 		F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W7IntelligenceReportTests.swift; sourceTree = "<group>"; };
++		D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W7AppleLensTests.swift; sourceTree = "<group>"; };
+ 		A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W8ResourceMetricsTests.swift; sourceTree = "<group>"; };
+ 		EEAB27FE89BD56931FD07266 /* W9WallpaperStudioTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W9WallpaperStudioTests.swift; sourceTree = "<group>"; };
+ /* End PBXFileReference section */
+@@ -567,6 +569,7 @@
+ 				C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */,
+ 				5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */,
+ 				F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */,
++				D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */,
+ 				A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */,
+ 				EEAB27FE89BD56931FD07266 /* W9WallpaperStudioTests.swift */,
+ 			);
+@@ -852,6 +855,7 @@
+ 				BBFA4AA230B83C214B572614 /* VerifiedChangeTests.swift in Sources */,
+ 				92178F3572E73284E2A6CFF4 /* W11AppearanceModeTests.swift in Sources */,
+ 				83A0D5EF86B80B3339BCEFCD /* W7IntelligenceReportTests.swift in Sources */,
++				CF965E91789C3AB911DAA49D /* W7AppleLensTests.swift in Sources */,
+ 				930DE4E3A578066172F5C943 /* W8ResourceMetricsTests.swift in Sources */,
+ 				B71BA9F6D13D4D96B363D635 /* W9WallpaperStudioTests.swift in Sources */,
+ 			);
+diff --git a/GestaltX/ContentView.swift b/GestaltX/ContentView.swift
+index ab67f20..70aa81c 100644
+--- a/GestaltX/ContentView.swift
++++ b/GestaltX/ContentView.swift
+@@ -475,6 +475,13 @@ struct ContentView: View {
+                     StructuredLogView()
+                     IPAAuditView()
+                     NetworkProbeCard()
++                    // Wave 2 W7 AppleLens iOS subset: one card for
++                    // the transparent report decoder, the fault
++                    // translator and the egress / QUIC / TLS probe.
++                    // Appended at the end, below the fold of the
++                    // 390x844 diagnostics snapshot, like the Wave 1
++                    // cards above it.
++                    W7AppleLensCard()
+                 }
+                 .padding()
+             }
+diff --git a/GestaltX/FeatureCatalog.swift b/GestaltX/FeatureCatalog.swift
+index fb60659..ae9e08f 100644
+--- a/GestaltX/FeatureCatalog.swift
++++ b/GestaltX/FeatureCatalog.swift
+@@ -8,7 +8,7 @@
+ // are the eighteen non-preset destinations (diagnostics pages,
+ // backups, modified values, personalization, launch artwork) that
+ // have no `PresetEntry` of their own. Together they are the whole
+-// browsable surface of the app: 64 items, each with a Simplified
++// browsable surface of the app: 74 items, each with a Simplified
+ // Chinese name and description.
+ //
+ // The eleven categories are the task's list, in the task's order
+@@ -165,7 +165,7 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
+ 
+ // MARK: - Catalog
+ 
+-/// The unified catalog: 46 preset items + 18 page items = 64.
++/// The unified catalog: 46 preset items + 28 page items = 74.
+ /// Built from `PresetCatalog.all` plus the explicit page table, so
+ /// a preset added to the catalog appears here with no extra edit,
+ /// and a preset dropped there disappears here (the count test fails
+@@ -340,6 +340,24 @@ enum FeatureCatalog {
+              title: "网络探针",
+              subtitle: "Ping 测速、路由追踪与出口 ASN / BGP，均为实测值；ASN 在线时来自 RIPEstat，离线只显示本地测量。",
+              destination: .diagnostics, symbol: "network"),
++        // Wave 2 W7 AppleLens iOS subset (LilaShift 5.0.0): three
++        // pages for one card (`W7AppleLensCard`). The merged
++        // `page.intelligenceReport` is a different feature (the
++        // offline Apple Intelligence report counter) and is not
++        // duplicated here. All three point at `.diagnostics`, where
++        // the card is hosted at the end of the page.
++        page(id: "page.reportLens", category: .deviceDiagnostics,
++             title: "透明报告解码",
++             subtitle: "导入 Apple Intelligence 报告 JSON 或 .ips 诊断报告，只读解码为可读摘要；只数条目、不留存原文、不上传。",
++             destination: .diagnostics, symbol: "doc.text.magnifyingglass"),
++        page(id: "page.faultTranslator", category: .deviceDiagnostics,
++             title: "故障翻译器",
++             subtitle: "粘贴系统日志文本，按 8 类已知故障模式给出结构化说明与下一步建议；含 UAF 模型下载进度解析。",
++             destination: .diagnostics, symbol: "text.badge.checkmark"),
++        page(id: "page.egressProbe", category: .deviceDiagnostics,
++             title: "出口与 QUIC / TLS 探针",
++             subtitle: "实测网络出口、UDP 443 QUIC 握手与 9 个端点的 TLS 证书链；只读实测，不读系统代理配置、不判定 Fake-IP。",
++             destination: .diagnostics, symbol: "network.badge.shield.half.filled"),
+         page(id: "page.restoreIntelligence", category: .backupRestore,
+              title: "Restore Intelligence",
+              subtitle: "Modification timeline and precise restore, from trusted records only.",
+diff --git a/GestaltX/Licenses/AppleLens-MIT.txt b/GestaltX/Licenses/AppleLens-MIT.txt
+new file mode 100644
+index 0000000..aafef1d
+--- /dev/null
++++ b/GestaltX/Licenses/AppleLens-MIT.txt
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 Kianuni
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++THE SOFTWARE.
+diff --git a/GestaltX/Licenses/ThirdPartyNotices.txt b/GestaltX/Licenses/ThirdPartyNotices.txt
+index a2ebfd7..68b8c0c 100644
+--- a/GestaltX/Licenses/ThirdPartyNotices.txt
++++ b/GestaltX/Licenses/ThirdPartyNotices.txt
+@@ -297,6 +297,19 @@ entry states the license and what was (and was not) taken.
+   the lockdownd protocol stack, CSStore2/MCM forensics, proxy-client
+   shields, wqguard-cli, CMS certificate-chain validation.
+   License: MIT License; full text: WQGuard-MIT.txt.
++- Kianuni/AppleLens (MIT, v1.2.0, commit 3e4919433ebaaa0797544603ef9e1da4ba961b4c):
++  https://github.com/Kianuni/AppleLens
++  Independent reimplementation of the iOS-portable subset of the
++  macOS ReportLens / DiagnosticTranslator / Probe ideas — in
++  GestaltX/W7AppleLensReport.swift (transparent report decoding,
++  counts only), W7FaultTranslator.swift (the eight-rule fault
++  translator with UAF model-download progress parsing) and
++  W7EgressProbe.swift (cdn-cgi/trace lanes, QUIC h3 handshake,
++  nine-endpoint TLS certificate checks) — no upstream code was
++  copied. Not ported: the libproc AI radar, USB syslog_relay log
++  stream, Mac unified log, MenuBar/CLI, system proxy-exception
++  audit and Fake-IP verdicts (not possible inside the iOS sandbox).
++  License: MIT License; full text: AppleLens-MIT.txt.
+ - GoldensHQ/worstgestalt (GPL-3.0 — not AGPL): https://github.com/GoldensHQ/worstgestalt
+   Author: awesomenull; the worse_query escape chain is credited to
+   Taj C / forcequitOS (see the upstream README "Licenses" section).
+diff --git a/GestaltX/Localizable.xcstrings b/GestaltX/Localizable.xcstrings
+index 9fd6a39..64ab053 100644
+--- a/GestaltX/Localizable.xcstrings
++++ b/GestaltX/Localizable.xcstrings
+@@ -127104,6 +127104,2182 @@
+           }
+         }
+       }
++    },
++    "Transparent report decoder": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Transparent report decoder"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "透明报告解码"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Decodificador de informes transparente"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "رمزگشای گزارش شفاف"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "透明レポートデコーダー"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "투명 보고서 디코더"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Декодер прозрачных отчётов"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Bộ giải mã báo cáo minh bạch"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "透明報告解碼"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "透明報告解碼"
++          }
++        }
++      }
++    },
++    "Import a report or log file to decode it on this device. Nothing is uploaded.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Import a report or log file to decode it on this device. Nothing is uploaded."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "导入报告或日志文件，在本机上解码，不上传任何内容。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Importa un informe o un archivo de registro para decodificarlo en este dispositivo. No se sube nada."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "یک گزارش یا پروندهٔ گزارش را برای رمزگشایی در همین دستگاه وارد کنید. چیزی بارگذاری نمی‌شود."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "レポートまたはログファイルをこのデバイス上でデコードするために読み込みます。何もアップロードされません。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "보고서나 로그 파일을 이 기기에서 디코딩하도록 가져옵니다. 아무것도 업로드되지 않습니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Импортируйте отчёт или файл журнала, чтобы декодировать его на этом устройстве. Ничего не загружается."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Nhập báo cáo hoặc tệp nhật ký để giải mã trên thiết bị này. Không có gì được tải lên."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯入報告或記錄檔，在本機上解碼，不上傳任何內容。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯入報告或記錄檔，在本機上解碼，不上傳任何內容。"
++          }
++        }
++      }
++    },
++    "Choose a file": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Choose a file"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "选择文件"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Elegir un archivo"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "انتخاب پرونده"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ファイルを選択"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "파일 선택"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Выбрать файл"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Chọn tệp"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "選擇檔案"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "選擇檔案"
++          }
++        }
++      }
++    },
++    "No file chosen yet.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "No file chosen yet."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "尚未选择文件。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Aún no se ha elegido ningún archivo."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "هنوز پرونده‌ای انتخاب نشده است."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ファイルがまだ選択されていません。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "아직 선택한 파일이 없습니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Файл пока не выбран."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Chưa chọn tệp nào."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "尚未選擇檔案。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "尚未選擇檔案。"
++          }
++        }
++      }
++    },
++    "Could not read this file.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Could not read this file."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "无法读取此文件。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "No se pudo leer este archivo."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "خواندن این پرونده ممکن نشد."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "このファイルを読み取れませんでした。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "이 파일을 읽을 수 없습니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Не удалось прочитать этот файл."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Không thể đọc tệp này."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "無法讀取此檔案。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "無法讀取此檔案。"
++          }
++        }
++      }
++    },
++    "Fault translator": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Fault translator"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "故障翻译器"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Traductor de fallos"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "مترجم خطا"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "障害翻訳ツール"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "오류 번역기"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Переводчик ошибок"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Bộ dịch lỗi"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "故障翻譯器"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "故障翻譯器"
++          }
++        }
++      }
++    },
++    "Paste system log text to translate it.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Paste system log text to translate it."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "粘贴系统日志文本进行翻译。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Pega el texto del registro del sistema para traducirlo."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "متن گزارش سیستم را برای ترجمه بچسبانید."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "システムログのテキストを貼り付けて翻訳します。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "시스템 로그 텍스트를 붙여넣어 번역합니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Вставьте текст системного журнала для перевода."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Dán văn bản nhật ký hệ thống để dịch."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "貼上系統記錄文字進行翻譯。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "貼上系統記錄文字進行翻譯。"
++          }
++        }
++      }
++    },
++    "Translate pasted text": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Translate pasted text"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "翻译粘贴的文本"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Traducir el texto pegado"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ترجمهٔ متن چسبانده‌شده"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "貼り付けたテキストを翻訳"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "붙여넣은 텍스트 번역"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Перевести вставленный текст"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Dịch văn bản đã dán"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "翻譯貼上的文字"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "翻譯貼上的文字"
++          }
++        }
++      }
++    },
++    "Load the sample log": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Load the sample log"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "载入示例日志"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Cargar el registro de ejemplo"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "بارگذاری گزارش نمونه"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "サンプルログを読み込む"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "샘플 로그 불러오기"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Загрузить журнал-образец"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Tải nhật ký mẫu"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "載入範例記錄"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "載入範例記錄"
++          }
++        }
++      }
++    },
++    "This is a built-in sample, not a real log.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "This is a built-in sample, not a real log."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "这是内置示例，不是真实日志。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Esto es un ejemplo integrado, no un registro real."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "این یک نمونهٔ داخلی است، نه یک گزارش واقعی."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "これは組み込みのサンプルであり、実際のログではありません。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "이것은 내장 샘플이며 실제 로그가 아닙니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Это встроенный образец, а не настоящий журнал."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Đây là mẫu tích hợp, không phải nhật ký thật."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "這是內建範例，不是真實記錄。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "這是內建範例，不是真實記錄。"
++          }
++        }
++      }
++    },
++    "No known fault pattern was found in this text.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "No known fault pattern was found in this text."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "文本中未发现已知故障模式。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "No se encontró ningún patrón de fallo conocido en este texto."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "هیچ الگوی خطای شناخته‌شده‌ای در این متن یافت نشد."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "このテキストに既知の障害パターンは見つかりませんでした。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "이 텍스트에서 알려진 오류 패턴을 찾지 못했습니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "В этом тексте не найдены известные шаблоны ошибок."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Không tìm thấy mẫu lỗi nào đã biết trong văn bản này."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "文字中未發現已知故障模式。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "文字中未發現已知故障模式。"
++          }
++        }
++      }
++    },
++    "Egress, QUIC and TLS probe": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Egress, QUIC and TLS probe"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "出口与 QUIC / TLS 探针"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Sonda de salida, QUIC y TLS"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "کاوشگر خروجی، QUIC و TLS"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "出口・QUIC・TLSプローブ"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "송출, QUIC 및 TLS 프로브"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Проба исходящего трафика, QUIC и TLS"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Probe đường ra, QUIC và TLS"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "出口與 QUIC / TLS 探針"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "出口與 QUIC / TLS 探針"
++          }
++        }
++      }
++    },
++    "Run the probe": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Run the probe"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "运行探针"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Ejecutar la sonda"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "اجرای کاوشگر"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "プローブを実行"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "프로브 실행"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Запустить пробу"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Chạy probe"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "執行探針"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "執行探針"
++          }
++        }
++      }
++    },
++    "Model download progress": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Model download progress"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "模型下载进度"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Progreso de descarga del modelo"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "پیشرفت دانلود مدل"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "モデルのダウンロード進捗"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "모델 다운로드 진행률"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Ход загрузки модели"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Tiến độ tải mô hình"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "模型下載進度"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "模型下載進度"
++          }
++        }
++      }
++    },
++    "Photos Clean Up (high-quality infill)": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Photos Clean Up (high-quality infill)"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "照片消除（高质量填充）"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Limpieza de fotos (relleno de alta calidad)"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "پاک‌سازی عکس (پرکردن با کیفیت بالا)"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "写真クリーンアップ（高品質インペイント）"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "사진 정리(고품질 인필)"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Очистка фото (высококачественная заливка)"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Dọn ảnh (tô chất lượng cao)"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "相片消除（高品質填充）"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "相片消除（高品質填充）"
++          }
++        }
++      }
++    },
++    "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "探针只测量本应用能到达的内容，不读取系统代理设置，也无法判断 Fake-IP 地址。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "La sonda solo mide lo que esta app puede alcanzar. No lee la configuración del proxy del sistema ni puede juzgar direcciones Fake-IP."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "کاوشگر فقط همان چیزی را می‌سنجد که این برنامه می‌تواند به آن برسد. تنظیمات پروکسی سیستم را نمی‌خواند و نمی‌تواند آدرس‌های Fake-IP را قضاوت کند."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "プローブはこのアプリが到達できるものだけを測定します。システムのプロキシ設定は読まず、Fake-IPアドレスも判定できません。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "프로브는 이 앱이 도달할 수 있는 것만 측정합니다. 시스템 프록시 설정을 읽지 않으며 Fake-IP 주소를 판단할 수 없습니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Проба измеряет только то, до чего может добраться это приложение. Она не читает настройки системного прокси и не может судить об адресах Fake-IP."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Probe chỉ đo những gì ứng dụng này có thể tới được. Nó không đọc cài đặt proxy hệ thống và không thể đánh giá địa chỉ Fake-IP."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "探針只量測本應用能到達的內容，不讀取系統代理設定，也無法判斷 Fake-IP 位址。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "探針只量測本應用能到達的內容，不讀取系統代理設定，也無法判斷 Fake-IP 位址。"
++          }
++        }
++      }
++    },
++    "Report sections": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Report sections"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "报告分区"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Secciones del informe"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "بخش‌های گزارش"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "レポートのセクション"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "보고서 섹션"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Разделы отчёта"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Các mục của báo cáo"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "報告分區"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "報告分區"
++          }
++        }
++      }
++    },
++    "Possible proxy intercept": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Possible proxy intercept"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "可能存在代理拦截"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Posible interceptación por proxy"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "رهگیری احتمالی توسط پروکسی"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "プロキシによる傍受の可能性"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "프록시 가로채기 가능성"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Возможный перехват прокси"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Có thể bị proxy chặn"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "可能存在代理攔截"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "可能存在代理攔截"
++          }
++        }
++      }
++    },
++    "PCC blind-token leak (Code 32033)": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC blind-token leak (Code 32033)"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 盲签名令牌泄漏（代码 32033）"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Fuga de token ciego de PCC (código 32033)"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "نشت توکن کور PCC (کد 32033)"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCCブラインドトークン漏洩（コード32033）"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 블라인드 토큰 누출(코드 32033)"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Утечка слепого токена PCC (код 32033)"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Rò rỉ token mù PCC (mã 32033)"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 盲簽名權杖洩漏（代碼 32033）"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 盲簽名權杖洩漏（代碼 32033）"
++          }
++        }
++      }
++    },
++    "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "盲签名令牌域名请求失败，请求泄漏到了直连。请把 issuer.apple.com 经支持 UDP 的美国节点分流，然后重启设备。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "El dominio de token ciego falló, así que la solicitud se filtró a una conexión directa. Dirige issuer.apple.com por un nodo de EE. UU. compatible con UDP y reinicia el dispositivo."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "دامنهٔ توکن کور ناموفق بود، پس درخواست به یک اتصال مستقیم نشت کرد. issuer.apple.com را از یک گرهٔ آمریکا که UDP را پشتیبانی می‌کند عبور دهید، سپس دستگاه را راه‌اندازی مجدد کنید."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ブラインドトークンのドメインが失敗し、リクエストが直接接続に漏れました。issuer.apple.comをUDP対応の米国ノード経由にし、デバイスを再起動してください。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "블라인드 토큰 도메인이 실패하여 요청이 직접 연결로 누출되었습니다. issuer.apple.com을 UDP를 지원하는 미국 노드로 라우팅한 뒤 기기를 다시 시작하세요."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Домен слепого токена дал сбой, поэтому запрос ушёл напрямую. Направьте issuer.apple.com через узел США с поддержкой UDP, затем перезагрузите устройство."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Miền token mù bị lỗi nên yêu cầu rò sang kết nối trực tiếp. Định tuyến issuer.apple.com qua nút Mỹ hỗ trợ UDP rồi khởi động lại thiết bị."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "盲簽名權杖網域請求失敗，請求洩漏到了直連。請把 issuer.apple.com 經支援 UDP 的美國節點分流，然後重新啟動裝置。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "盲簽名權杖網域請求失敗，請求洩漏到了直連。請把 issuer.apple.com 經支援 UDP 的美國節點分流，然後重新啟動裝置。"
++          }
++        }
++      }
++    },
++    "PCC QUIC blocked (UDP 443)": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC QUIC blocked (UDP 443)"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC QUIC 被阻断（UDP 443）"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "QUIC de PCC bloqueado (UDP 443)"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "QUIC مربوط به PCC مسدود شد (UDP 443)"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCCのQUICがブロックされました（UDP 443）"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC QUIC 차단됨(UDP 443)"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "QUIC для PCC заблокирован (UDP 443)"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "QUIC của PCC bị chặn (UDP 443)"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC QUIC 被阻斷（UDP 443）"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC QUIC 被阻斷（UDP 443）"
++          }
++        }
++      }
++    },
++    "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "到 PCC 中继的 UDP 443 路径超时，QUIC 握手未完成。请换到允许 UDP 443 的节点再试。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "La ruta UDP 443 al relé de PCC agotó el tiempo de espera, así que el handshake QUIC nunca se completó. Cambia a un nodo que permita UDP 443 e inténtalo de nuevo."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "مسیر UDP 443 به رلهٔ PCC به پایان زمان رسید، پس دست‌دهی QUIC هرگز کامل نشد. به گره‌ای که UDP 443 را مجاز می‌داند بروید و دوباره تلاش کنید."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCCリレーへのUDP 443経路がタイムアウトし、QUICハンドシェイクが完了しませんでした。UDP 443を許可するノードに切り替えて再試行してください。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 릴레이로의 UDP 443 경로가 시간 초과되어 QUIC 핸드셰이크가 완료되지 않았습니다. UDP 443을 허용하는 노드로 전환한 뒤 다시 시도하세요."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Путь UDP 443 к ретранслятору PCC превысил время ожидания, поэтому рукопожатие QUIC не завершилось. Перейдите на узел, разрешающий UDP 443, и попробуйте снова."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Đường UDP 443 tới relay PCC đã hết thời gian chờ nên bắt tay QUIC không hoàn tất. Chuyển sang nút cho phép UDP 443 rồi thử lại."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "到 PCC 中繼的 UDP 443 路徑逾時，QUIC 握手未完成。請換到允許 UDP 443 的節點再試。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "到 PCC 中繼的 UDP 443 路徑逾時，QUIC 握手未完成。請換到允許 UDP 443 的節點再試。"
++          }
++        }
++      }
++    },
++    "PCC cooling down (Code 1009)": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC cooling down (Code 1009)"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 冷却中（代码 1009）"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC en enfriamiento (código 1009)"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC در حال خنک‌شدن (کد 1009)"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC冷却中（コード1009）"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 냉각 중(코드 1009)"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC охлаждается (код 1009)"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC đang hạ nhiệt (mã 1009)"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 冷卻中（代碼 1009）"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 冷卻中（代碼 1009）"
++          }
++        }
++      }
++    },
++    "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "设备已缓存冷却倒计时，新请求需要等待。请先修好分流规则，再关机重启一次以清除缓存。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "El dispositivo guardó un temporizador de enfriamiento, así que las solicitudes nuevas esperan. Corrige primero las reglas de enrutado y luego apaga y enciende el dispositivo una vez para borrar la caché."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "دستگاه یک زمان‌سنج خنک‌شدن را ذخیره کرده است، پس درخواست‌های جدید منتظر می‌مانند. نخست قوانین مسیریابی را اصلاح کنید، سپس دستگاه را یک بار خاموش و روشن کنید تا حافظهٔ پنهان پاک شود."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "デバイスが冷却タイマーをキャッシュしているため、新しいリクエストは待機します。まず振り分けルールを修正し、電源を一度オフオンしてキャッシュを消去してください。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "기기가 냉각 타이머를 캐시했으므로 새 요청은 대기합니다. 먼저 라우팅 규칙을 수정한 뒤 기기를 껐다 켜서 캐시를 지우세요."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Устройство сохранило таймер охлаждения, поэтому новые запросы ждут. Сначала исправьте правила маршрутизации, затем выключите и включите устройство один раз, чтобы очистить кеш."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Thiết bị đã lưu bộ hẹn giờ hạ nhiệt nên các yêu cầu mới phải chờ. Sửa quy tắc định tuyến trước, rồi tắt và bật thiết bị một lần để xóa bộ nhớ đệm."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "裝置已快取冷卻倒數計時，新請求需要等待。請先修好分流規則，再關機重啟一次以清除快取。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "裝置已快取冷卻倒數計時，新請求需要等待。請先修好分流規則，再關機重啟一次以清除快取。"
++          }
++        }
++      }
++    },
++    "PCC server quota (Code 1009)": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC server quota (Code 1009)"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 服务端配额（代码 1009）"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Cuota del servidor de PCC (código 1009)"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "سهمیهٔ سرور PCC (کد 1009)"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCCサーバーのクォータ（コード1009）"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 서버 할당량(코드 1009)"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Квота сервера PCC (код 1009)"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Hạn ngạch máy chủ PCC (mã 1009)"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 伺服器端配額（代碼 1009）"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "PCC 伺服器端配額（代碼 1009）"
++          }
++        }
++      }
++    },
++    "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Apple 服务端正在对此路由限流令牌，通常是因为节点被共享。请停止重试，等待几小时。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "El servidor de Apple está limitando los tokens para esta ruta, normalmente porque el nodo es compartido. Deja de reintentar y espera unas horas."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "سرور Apple توکن‌های این مسیر را محدود می‌کند، معمولاً چون گره مشترک است. تلاش مجدد را متوقف کنید و چند ساعت صبر کنید."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Appleのサーバーがこの経路のトークンを制限しています。通常はノードが共有されているためです。再試行をやめ、数時間待ってください。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Apple 서버가 이 경로의 토큰을 제한하고 있습니다. 보통 노드가 공유되기 때문입니다. 다시 시도를 멈추고 몇 시간 기다리세요."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Сервер Apple ограничивает токены для этого маршрута, обычно потому что узел общий. Прекратите повторные попытки и подождите несколько часов."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Máy chủ Apple đang giới hạn token cho tuyến này, thường vì nút được chia sẻ. Ngừng thử lại và chờ vài giờ."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Apple 伺服器正在對此路由限流權杖，通常是因為節點被共用。請停止重試，等待幾小時。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Apple 伺服器正在對此路由限流權杖，通常是因為節點被共用。請停止重試，等待幾小時。"
++          }
++        }
++      }
++    },
++    "iOS 27.3 region policy lock": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "iOS 27.3 region policy lock"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "iOS 27.3 地区策略锁定"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Bloqueo de política de región de iOS 27.3"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "قفل سیاست منطقه در iOS 27.3"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "iOS 27.3の地域ポリシーロック"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "iOS 27.3 지역 정책 잠금"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Блокировка политики региона iOS 27.3"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Khóa chính sách vùng iOS 27.3"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "iOS 27.3 地區政策鎖定"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "iOS 27.3 地區政策鎖定"
++          }
++        }
++      }
++    },
++    "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "该版本系统直接从硬件读取地区策略，缓存的地区改不了。请勿注入 slot -1 键，改查兼容性。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "El sistema lee la política de región desde el hardware en esta versión, así que la región en caché no puede cambiarla. No inyectes una clave slot -1; comprueba la compatibilidad."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "سیستم در این نسخه سیاست منطقه را از سخت‌افزار می‌خواند، پس منطقهٔ ذخیره‌شده نمی‌تواند آن را تغییر دهد. کلید slot -1 تزریق نکنید؛ در عوض سازگاری را بررسی کنید."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "このバージョンではシステムが地域ポリシーをハードウェアから読むため、キャッシュされた地域では変更できません。slot -1キーを注入しないでください。互換性を確認してください。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "이 버전에서는 시스템이 지역 정책을 하드웨어에서 읽으므로 캐시된 지역으로는 바꿀 수 없습니다. slot -1 키를 주입하지 말고 호환성을 확인하세요."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "В этой версии система читает политику региона из оборудования, поэтому кешированный регион не может её изменить. Не внедряйте ключ slot -1; вместо этого проверьте совместимость."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Hệ thống đọc chính sách vùng từ phần cứng trên phiên bản này nên vùng đã lưu trong bộ nhớ đệm không thể thay đổi nó. Đừng chèn khóa slot -1; hãy kiểm tra tính tương thích."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "該版本系統直接從硬體讀取地區政策，快取的地區改不了。請勿注入 slot -1 鍵，改查相容性。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "該版本系統直接從硬體讀取地區政策，快取的地區改不了。請勿注入 slot -1 鍵，改查相容性。"
++          }
++        }
++      }
++    },
++    "Siri gateway misrouted by proxy": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siri gateway misrouted by proxy"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siri 网关被代理误路由"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Puerta de enlace de Siri desviada por proxy"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "دروازهٔ Siri توسط پروکسی به اشتباه مسیریابی شد"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siriゲートウェイがプロキシで誤ルーティング"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siri 게이트웨이가 프록시로 잘못 라우팅됨"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Шлюз Siri неверно направлен через прокси"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Cổng Siri bị định tuyến sai qua proxy"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siri 閘道被代理誤路由"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siri 閘道被代理誤路由"
++          }
++        }
++      }
++    },
++    "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siri 网关走了代理或 Fake-IP 地址，而非直连。请为 guzzoni.apple.com 添加 skip-proxy 与 always-real-ip 规则，再走直连。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "La puerta de enlace de Siri pasó por un proxy o una dirección Fake-IP en lugar de una conexión directa. Añade una regla skip-proxy y always-real-ip para guzzoni.apple.com y usa una ruta directa."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "دروازهٔ Siri به جای اتصال مستقیم از یک پروکسی یا آدرس Fake-IP عبور کرد. یک قانون skip-proxy و always-real-ip برای guzzoni.apple.com اضافه کنید، سپس از مسیر مستقیم استفاده کنید."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siriゲートウェイは直接接続ではなくプロキシまたはFake-IPアドレスを経由しました。guzzoni.apple.comにskip-proxyとalways-real-ipのルールを追加し、直接経路を使ってください。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siri 게이트웨이는 직접 연결 대신 프록시나 Fake-IP 주소를 거쳤습니다. guzzoni.apple.com에 skip-proxy 및 always-real-ip 규칙을 추가한 뒤 직접 경로를 사용하세요."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Шлюз Siri прошёл через прокси или адрес Fake-IP вместо прямого соединения. Добавьте правила skip-proxy и always-real-ip для guzzoni.apple.com, затем используйте прямой маршрут."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Cổng Siri đã đi qua proxy hoặc địa chỉ Fake-IP thay vì kết nối trực tiếp. Thêm quy tắc skip-proxy và always-real-ip cho guzzoni.apple.com rồi dùng tuyến trực tiếp."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siri 閘道走了代理或 Fake-IP 位址，而非直連。請為 guzzoni.apple.com 加入 skip-proxy 與 always-real-ip 規則，再走直連。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Siri 閘道走了代理或 Fake-IP 位址，而非直連。請為 guzzoni.apple.com 加入 skip-proxy 與 always-real-ip 規則，再走直連。"
++          }
++        }
++      }
++    },
++    "Personal Translator slot aborted (#266)": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Personal Translator slot aborted (#266)"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "个人翻译槽位已中止（#266）"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Ranura del Traductor personal cancelada (#266)"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "شکاف مترجم شخصی لغو شد (#266)"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "パーソナル翻訳スロットが中止されました（#266）"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "개인 번역 슬롯 중단됨(#266)"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Слот «Личный переводчик» прерван (#266)"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Khe Dịch cá nhân bị hủy (#266)"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "個人翻譯槽位已中止（#266）"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "個人翻譯槽位已中止（#266）"
++          }
++        }
++      }
++    },
++    "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "#266 槽位基线异常，模型目录中止。请重新运行一键解锁修复槽位，再重新读取设备。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "La base de la ranura #266 es anormal, así que el catálogo de modelos se cancela. Vuelve a ejecutar el desbloqueo en un toque para reparar la ranura y lee el dispositivo de nuevo."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "خط پایهٔ شکاف #266 غیرعادی است، پس فهرست مدل لغو می‌شود. بازکردن با یک ضربه را دوباره اجرا کنید تا شکاف تعمیر شود، سپس دستگاه را دوباره بخوانید."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "#266スロットのベースラインが異常なため、モデルカタログが中止されます。ワンタップ解除を再実行してスロットを修復し、デバイスを再度読み取ってください。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "#266 슬롯 기준선이 비정상이라 모델 카탈로그가 중단됩니다. 원탭 잠금 해제를 다시 실행하여 슬롯을 복구하고 기기를 다시 읽으세요."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Базовое значение слота #266 ненормально, поэтому каталог моделей прерывается. Повторно запустите разблокировку в одно касание, чтобы восстановить слот, затем прочитайте устройство снова."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Mốc khe #266 bất thường nên danh mục mô hình bị hủy. Chạy lại mở khóa một chạm để sửa khe rồi đọc lại thiết bị."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "#266 槽位基線異常，模型目錄中止。請重新執行一鍵解鎖修復槽位，再重新讀取裝置。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "#266 槽位基線異常，模型目錄中止。請重新執行一鍵解鎖修復槽位，再重新讀取裝置。"
++          }
++        }
++      }
++    },
++    "Model download in progress (UAF)": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Model download in progress (UAF)"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "模型下载中（UAF）"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Descarga de modelo en curso (UAF)"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "دانلود مدل در حال انجام (UAF)"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "モデルをダウンロード中（UAF）"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "모델 다운로드 중(UAF)"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Загрузка модели (UAF)"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Đang tải mô hình (UAF)"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "模型下載中（UAF）"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "模型下載中（UAF）"
++          }
++        }
++      }
++    },
++    "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "端侧模型仍在下载中。请等待下载完成，再检查 ASR、NLRouter 与 IntelligenceFlow 的就绪状态。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "El modelo en el dispositivo aún se está descargando. Espera a que termine la descarga y vuelve a comprobar la disponibilidad de ASR, NLRouter e IntelligenceFlow."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "مدل روی دستگاه هنوز در حال دانلود است. صبر کنید تا دانلود تمام شود و آمادگی ASR و NLRouter و IntelligenceFlow را دوباره بررسی کنید."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "デバイス上のモデルはまだダウンロード中です。ダウンロードが終わるのを待ってから、ASR、NLRouter、IntelligenceFlowの準備状況を再度確認してください。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "기기 내 모델이 아직 다운로드 중입니다. 다운로드가 끝날 때까지 기다린 뒤 ASR, NLRouter, IntelligenceFlow 준비 상태를 다시 확인하세요."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Модель на устройстве всё ещё загружается. Дождитесь завершения загрузки и снова проверьте готовность ASR, NLRouter и IntelligenceFlow."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Mô hình trên thiết bị vẫn đang tải. Chờ tải xong rồi kiểm tra lại mức sẵn sàng của ASR, NLRouter và IntelligenceFlow."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "端側模型仍在下載中。請等待下載完成，再檢查 ASR、NLRouter 與 IntelligenceFlow 的就緒狀態。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "端側模型仍在下載中。請等待下載完成，再檢查 ASR、NLRouter 與 IntelligenceFlow 的就緒狀態。"
++          }
++        }
++      }
+     }
+   },
+   "version": "1.0"
+diff --git a/GestaltX/W7AppleLensRegistration.swift b/GestaltX/W7AppleLensRegistration.swift
+new file mode 100644
+index 0000000..326c368
+--- /dev/null
++++ b/GestaltX/W7AppleLensRegistration.swift
+@@ -0,0 +1,78 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// W7 AppleLens registration (LilaShift 5.0.0, Wave 2) — the
++// directory metadata for the three AppleLens iOS-subset tools.
++//
++// This file ONLY declares metadata. It does not modify
++// `FeatureCatalog`, `ContentView` or any other wiring: the
++// coordinator merges these three items into the catalog and the
++// diagnostics page. Until that wiring lands, the items live here
++// and are covered by `W7AppleLensTests`.
++//
++// Every item points at the same SwiftUI view,
++// `W7AppleLensCard`, and names the section inside it, so the
++// coordinator can deep-link to one tool without a second view
++// per item. This mirrors `W5Registration.swift`.
++//
++// Not a fourth item: the merged `W7IntelligenceReport` (the
++// offline Apple Intelligence report counter, page
++// `page.intelligenceReport`) is a different feature that already
++// exists. Nothing here duplicates it.
++import Foundation
++
++/// The W7 AppleLens iOS-subset directory: transparent report
++/// decoding, the structured fault translator, and the egress /
++/// QUIC / TLS probe — all in the Diagnostics category, all shown
++/// by `W7AppleLensCard`.
++enum W7AppleLensRegistration {
++    /// One directory entry: the stable id, the Chinese title shown
++    /// in the catalog, the English title, the catalog category, the
++    /// SwiftUI view type that renders it, and the section inside
++    /// that view.
++    struct Item: Equatable, Sendable {
++        let id: String
++        let chineseTitle: String
++        let englishTitle: String
++        let category: FeatureCatalogCategory
++        let viewType: String
++        let section: String
++        let description: String
++    }
++
++    /// The single SwiftUI view type for all three items.
++    static let viewType = "W7AppleLensCard"
++
++    /// The three items, in audit order (ReportLens first — the
++    /// most valuable portable part — then the translator, then
++    /// the probe).
++    static let items: [Item] = [
++        Item(
++            id: "w7.reportLens",
++            chineseTitle: "透明报告解码",
++            englishTitle: "Transparent Report Decoder",
++            category: .deviceDiagnostics,
++            viewType: viewType,
++            section: "report",
++            description: "Decodes an imported Apple Intelligence Report JSON or .ips diagnostic report into readable counts and summaries. Read-only; nothing is uploaded or retained."),
++        Item(
++            id: "w7.faultTranslator",
++            chineseTitle: "故障翻译器",
++            englishTitle: "Fault Translator",
++            category: .deviceDiagnostics,
++            viewType: viewType,
++            section: "translator",
++            description: "Translates pasted system-log text against eight known fault patterns into structured explanations, including UAF model-download progress."),
++        Item(
++            id: "w7.egressProbe",
++            chineseTitle: "出口与 QUIC / TLS 探针",
++            englishTitle: "Egress, QUIC and TLS Probe",
++            category: .deviceDiagnostics,
++            viewType: viewType,
++            section: "probe",
++            description: "Measures the network egress, UDP 443 QUIC handshakes and the TLS certificate chains of nine Apple and relay endpoints. Read-only; does not read system proxy settings."),
++    ]
++
++    /// Every item id, for validating stored orders and for the
++    /// coordinator's merge (an id already in the catalog is a
++    /// conflict, never a silent duplicate).
++    static var allIDs: Set<String> { Set(items.map(\.id)) }
++}
+diff --git a/GestaltX/W7AppleLensReport.swift b/GestaltX/W7AppleLensReport.swift
+new file mode 100644
+index 0000000..3e0297e
+--- /dev/null
++++ b/GestaltX/W7AppleLensReport.swift
+@@ -0,0 +1,152 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// W7 ReportLens (LilaShift 5.0.0, Wave 2: AppleLens iOS subset) —
++// transparent-report decoding for files the user imports.
++//
++// AppleLens itself is a macOS app (Kianuni/AppleLens, MIT, v1.2.0,
++// commit 3e4919433ebaaa0797544603ef9e1da4ba961b4c); its radar, USB
++// log stream and Mac unified log cannot run inside an iOS sandbox.
++// This file is an independent reimplementation of the one portable
++// idea, ReportLens, for the iOS subset the audit approved: decode
++// an Apple Intelligence Report the user exported from Settings and
++// chose to share into this app, and present it readably.
++//
++// Honesty rules, enforced by the types:
++//   • Only counts are reported, never content: no prompt, no tool
++//     argument, no request body is kept or shown. A top-level
++//     section is shown by name with its entry count only; a
++//     section that is not an array or an object has no count.
++//   • No field names inside a request are assumed. The report
++//     schema is not documented on-device, so the decoder never
++//     reads a per-request field by name; the single recognized
++//     function below is matched by scanning every string value
++//     for the identifier AppleLens documents in its README
++//     (`VisualGeneration.PhotosEdit.Infill.1p` → Photos Clean Up,
++//     high-quality infill). Anything else is reported only as a
++//     section count, never as a named feature.
++//   • The two request counts reuse `W7IntelligenceReport.decode`,
++//     so this file cannot disagree with the merged W7 report view
++//     about the same file.
++//   • `.ips` / `.crash` / `.panic` files are not decoded here at
++//     all: they go through `CrashDiagnostics.parseIPSData`, the
++//     existing parser, and the view shows that result. This file
++//     only decodes Intelligence Report JSON.
++import Foundation
++
++/// One top-level section of an Intelligence Report: its name and
++/// how many entries it holds (`nil` when the section is neither
++/// an array nor an object, so no count exists to report).
++struct W7ReportLensSection: Equatable, Sendable {
++    let name: String
++    let entryCount: Int?
++}
++
++/// The readable summary of one imported Intelligence Report JSON.
++/// `sections` is sorted by name so the display is deterministic
++/// (JSON objects carry no order). `recognizedFunctions` holds only
++/// identifiers matched by value scan, never invented names.
++struct W7ReportLensSummary: Equatable, Sendable {
++    let privateCloudComputeRequests: Int?
++    let modelRequests: Int?
++    let sections: [W7ReportLensSection]
++    let recognizedFunctions: [String]
++
++    /// The one function identifier AppleLens documents by name in
++    /// its README (ReportLens §4.1): Photos Clean Up, the
++    /// high-quality infill visual-generation task. The view maps
++    /// this identifier to its human label; no other function is
++    /// named, because no other mapping was verified.
++    static let photosCleanUpIdentifier = "VisualGeneration.PhotosEdit.Infill.1p"
++
++    /// The maximum string values scanned for a known identifier.
++    /// A report larger than the 4 MiB file cap cannot reach this
++    /// function (see `read`), so the scan stays bounded.
++    static let maximumScannedStrings = 20_000
++}
++
++enum W7ReportLens {
++    /// Reads and decodes one report file. Same 4 MiB cap as
++    /// `W7IntelligenceReport.read`: a larger file is refused
++    /// instead of being read into memory.
++    static func read(_ url: URL) throws -> W7ReportLensSummary {
++        let scoped = url.startAccessingSecurityScopedResource()
++        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
++        do {
++            let handle = try FileHandle(forReadingFrom: url)
++            defer { try? handle.close() }
++            var buffer = Data()
++            while buffer.count <= W7IntelligenceReport.maximumBytes {
++                let count = min(65_536, W7IntelligenceReport.maximumBytes + 1 - buffer.count)
++                guard let next = try handle.read(upToCount: count), !next.isEmpty else {
++                    return try decode(buffer)
++                }
++                buffer.append(next)
++            }
++            throw W7IntelligenceReport.Failure.tooLarge
++        } catch let failure as W7IntelligenceReport.Failure {
++            throw failure
++        } catch {
++            throw W7IntelligenceReport.Failure.unreadable
++        }
++    }
++
++    /// Decodes report bytes into a summary. Throws the same
++    /// `W7IntelligenceReport.Failure` values as the merged W7
++    /// report view, so one file cannot be "recognized" here and
++    /// "unrecognized" there.
++    static func decode(_ data: Data) throws -> W7ReportLensSummary {
++        let counts = try W7IntelligenceReport.decode(data)
++        let object: Any
++        do {
++            object = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
++        } catch {
++            throw W7IntelligenceReport.Failure.malformedJSON
++        }
++        guard let root = object as? [String: Any] else {
++            throw W7IntelligenceReport.Failure.unrecognized
++        }
++        let sections = root.map { key, value in
++            W7ReportLensSection(name: key, entryCount: entryCount(of: value))
++        }.sorted { left, right in left.name < right.name }
++        let recognized = recognizedFunctions(in: root)
++        return W7ReportLensSummary(
++            privateCloudComputeRequests: counts.privateCloudComputeRequests,
++            modelRequests: counts.modelRequests,
++            sections: sections,
++            recognizedFunctions: recognized)
++    }
++
++    /// The entry count of one top-level value: the element count
++    /// for an array, the key count for an object, `nil` otherwise.
++    /// The value itself is never returned or displayed.
++    static func entryCount(of value: Any) -> Int? {
++        if let array = value as? [Any] { return array.count }
++        if let object = value as? [String: Any] { return object.count }
++        return nil
++    }
++
++    /// Scans every string value in the report (bounded, depth
++    /// capped) for the documented function identifiers. Only the
++    /// identifiers in `knownIdentifiers` can ever be returned.
++    static func recognizedFunctions(in root: [String: Any]) -> [String] {
++        let knownIdentifiers = [W7ReportLensSummary.photosCleanUpIdentifier]
++        var found: [String] = []
++        var scanned = 0
++        var stack: [Any] = [root]
++        while let value = stack.popLast(), scanned < W7ReportLensSummary.maximumScannedStrings {
++            switch value {
++            case let text as String:
++                scanned += 1
++                for identifier in knownIdentifiers where text.contains(identifier) {
++                    if !found.contains(identifier) { found.append(identifier) }
++                }
++            case let array as [Any]:
++                stack.append(contentsOf: array)
++            case let object as [String: Any]:
++                stack.append(contentsOf: object.values)
++            default:
++                break
++            }
++        }
++        return found.sorted()
++    }
++}
+diff --git a/GestaltX/W7AppleLensViews.swift b/GestaltX/W7AppleLensViews.swift
+new file mode 100644
+index 0000000..3cbf38f
+--- /dev/null
++++ b/GestaltX/W7AppleLensViews.swift
+@@ -0,0 +1,515 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// W7 AppleLens card (LilaShift 5.0.0, Wave 2) — SwiftUI display
++// for the three AppleLens iOS-subset tools: the transparent
++// report decoder, the structured fault translator, and the
++// egress / QUIC / TLS probe.
++//
++// The card only shows measured or imported values. A timeout is
++// shown as a timeout, a missing count as a dash, and a file the
++// decoder does not recognize as an error — never as a made-up
++// result. Report contents are never displayed: only section
++// names with entry counts, and the one documented function
++// identifier AppleLens names in its README. The probe states its
++// limits on screen: it does not read system proxy settings and
++// cannot judge Fake-IP addresses.
++import SwiftUI
++import UniformTypeIdentifiers
++
++/// One shared card for the three W7 AppleLens tools, hosted on
++/// the diagnostics page. The three catalog pages
++/// (`page.reportLens`, `page.faultTranslator`, `page.egressProbe`)
++/// all point here, like the merge's seven pages point at the
++/// official-tools page.
++@MainActor
++struct W7AppleLensCard: View {
++    // MARK: - Report decoder state
++
++    @State private var choosingFile = false
++    @State private var reportRequest: ReportOpenRequest?
++    @State private var reportFileName: String?
++    @State private var reportSummary: W7ReportLensSummary?
++    @State private var reportItem: DiagnosticReportItem?
++    @State private var reportTranslations: [W7FaultTranslation]?
++    @State private var reportError: String?
++
++    private struct ReportOpenRequest: Identifiable, Sendable {
++        let id = UUID()
++        let url: URL
++    }
++
++    // MARK: - Translator state
++
++    @State private var logText = ""
++    @State private var translations: [W7FaultTranslation]?
++    @State private var showingSample = false
++
++    // MARK: - Probe state
++
++    @State private var egressInfo: W5EgressInfo?
++    @State private var egressError: String?
++    @State private var traceLanes: [W7TraceLaneResult] = []
++    @State private var quicResults: [W7QUICResult] = []
++    @State private var tlsResults: [W7TLSResult] = []
++    @State private var probeRunning = false
++    @State private var probeTask: Task<Void, Never>?
++
++    var body: some View {
++        GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
++            VStack(alignment: .leading, spacing: GlassTokens.cardSpacing) {
++                HStack(spacing: GlassTokens.rowSpacing) {
++                    GlassIconPedestal(systemImage: "doc.text.magnifyingglass", tint: .gestaltAccent, size: GlassTokens.iconSize)
++                    VStack(alignment: .leading, spacing: 2) {
++                        Text(L("Transparent report decoder"))
++                            .font(.headline)
++                            .foregroundStyle(.primary)
++                        Text(L("Import a report or log file to decode it on this device. Nothing is uploaded."))
++                            .font(.subheadline)
++                            .foregroundStyle(.secondary)
++                    }
++                }
++
++                reportSection
++                Divider()
++                translatorSection
++                Divider()
++                probeSection
++                Divider()
++                Text(L("The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses."))
++                    .font(.caption)
++                    .foregroundStyle(.secondary)
++            }
++        }
++        .fileImporter(
++            isPresented: $choosingFile,
++            allowedContentTypes: [.json, .plainText, .data]
++        ) { result in
++            switch result {
++            case .success(let url):
++                reportRequest = ReportOpenRequest(url: url)
++            case .failure:
++                reportError = L("Could not read this file.")
++            }
++        }
++        .task(id: reportRequest?.id) {
++            guard let opened = reportRequest else { return }
++            let outcome = await Task.detached(priority: .userInitiated) {
++                W7AppleLensFileDecoding.decodeFile(at: opened.url)
++            }.value
++            guard !Task.isCancelled, reportRequest?.id == opened.id else { return }
++            reportRequest = nil
++            reportFileName = opened.url.lastPathComponent
++            switch outcome {
++            case .summary(let summary):
++                reportSummary = summary
++                reportItem = nil
++                reportTranslations = nil
++                reportError = nil
++            case .crash(let item):
++                reportSummary = nil
++                reportItem = item
++                reportTranslations = nil
++                reportError = nil
++            case .log(let found):
++                reportSummary = nil
++                reportItem = nil
++                reportTranslations = found
++                reportError = nil
++            case .failure:
++                reportSummary = nil
++                reportItem = nil
++                reportTranslations = nil
++                reportError = L("Could not read this file.")
++            }
++        }
++        .onDisappear {
++            probeTask?.cancel()
++            probeTask = nil
++            probeRunning = false
++        }
++    }
++
++    // MARK: - Report decoder state (continued below)
++
++    private var reportSection: some View {
++        VStack(alignment: .leading, spacing: 6) {
++            Text(L("Transparent report decoder"))
++                .font(.headline)
++                .foregroundStyle(.primary)
++            Button(L("Choose a file")) { choosingFile = true }
++                .font(.subheadline)
++            if reportRequest != nil {
++                ProgressView()
++            }
++            if let fileName = reportFileName {
++                Text(fileName)
++                    .font(.caption.monospaced())
++                    .foregroundStyle(.secondary)
++            }
++            if let summary = reportSummary {
++                reportSummaryView(summary)
++            } else if let item = reportItem {
++                reportCrashView(item)
++            } else if let found = reportTranslations {
++                W7FaultTranslationList(translations: found, showingSample: false)
++            } else if let error = reportError {
++                Text(error)
++                    .font(.caption)
++                    .foregroundStyle(.red)
++            } else {
++                Text(L("No file chosen yet."))
++                    .font(.subheadline)
++                    .foregroundStyle(.secondary)
++            }
++        }
++    }
++
++    private func reportSummaryView(_ summary: W7ReportLensSummary) -> some View {
++        VStack(alignment: .leading, spacing: 4) {
++            Text(L("Report sections"))
++                .font(.subheadline.weight(.semibold))
++                .foregroundStyle(.primary)
++            ForEach(summary.sections, id: \.name) { section in
++                HStack(spacing: 8) {
++                    Text(section.name)
++                        .font(.subheadline)
++                        .foregroundStyle(.primary)
++                    Spacer()
++                    Text(section.entryCount.map { String($0) } ?? "—")
++                        .font(.subheadline.monospaced())
++                        .foregroundStyle(.secondary)
++                }
++            }
++            if summary.recognizedFunctions.contains(W7ReportLensSummary.photosCleanUpIdentifier) {
++                Text(L("Photos Clean Up (high-quality infill)"))
++                    .font(.subheadline)
++                    .foregroundStyle(.secondary)
++            }
++        }
++    }
++
++    private func reportCrashView(_ item: DiagnosticReportItem) -> some View {
++        VStack(alignment: .leading, spacing: 4) {
++            Text(item.processName)
++                .font(.subheadline.weight(.semibold))
++                .foregroundStyle(.primary)
++            Text(item.subtitle)
++                .font(.subheadline)
++                .foregroundStyle(.secondary)
++            Text(item.fileName)
++                .font(.caption.monospaced())
++                .foregroundStyle(.secondary)
++        }
++    }
++
++    // MARK: - Fault translator
++
++    private var translatorSection: some View {
++        VStack(alignment: .leading, spacing: 6) {
++            Text(L("Fault translator"))
++                .font(.headline)
++                .foregroundStyle(.primary)
++            Text(L("Paste system log text to translate it."))
++                .font(.caption)
++                .foregroundStyle(.secondary)
++            TextEditor(text: $logText)
++                .font(.system(.caption, design: .monospaced))
++                .disableAutocorrection(true)
++                .textInputAutocapitalization(.never)
++                .frame(minHeight: 120)
++            HStack(spacing: 12) {
++                Button(L("Translate pasted text")) {
++                    showingSample = false
++                    translations = W7FaultTranslator.translate(logText)
++                }
++                .font(.subheadline)
++                .disabled(logText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
++                Button(L("Load the sample log")) {
++                    logText = W7FaultTranslator.sampleLog
++                    showingSample = true
++                    translations = W7FaultTranslator.translate(logText)
++                }
++                .font(.subheadline)
++            }
++            if let found = translations {
++                W7FaultTranslationList(translations: found, showingSample: showingSample)
++            }
++        }
++    }
++
++    // MARK: - Egress / QUIC / TLS probe
++
++    private var probeSection: some View {
++        VStack(alignment: .leading, spacing: 6) {
++            Text(L("Egress, QUIC and TLS probe"))
++                .font(.headline)
++                .foregroundStyle(.primary)
++            HStack(spacing: 12) {
++                Button(probeRunning ? L("Loading…") : L("Run the probe")) {
++                    startProbe()
++                }
++                .font(.subheadline)
++                .disabled(probeRunning)
++                if probeRunning {
++                    ProgressView()
++                }
++            }
++            if let info = egressInfo {
++                HStack(spacing: 8) {
++                    Text(L("Public IP") + ":")
++                        .font(.subheadline)
++                        .foregroundStyle(.secondary)
++                    Text(info.publicIP)
++                        .font(.subheadline.monospaced())
++                        .foregroundStyle(.primary)
++                }
++                if let prefix = info.prefix {
++                    HStack(spacing: 8) {
++                        Text(L("Announced Prefix") + ":")
++                            .font(.subheadline)
++                            .foregroundStyle(.secondary)
++                        Text(prefix)
++                            .font(.subheadline.monospaced())
++                            .foregroundStyle(.primary)
++                    }
++                }
++                ForEach(info.origins, id: \.asn) { origin in
++                    let asnLabel = "AS" + String(origin.asn)
++                    HStack(spacing: 8) {
++                        Text(asnLabel)
++                            .font(.subheadline.weight(.semibold))
++                            .foregroundStyle(.primary)
++                        Text(origin.holder ?? L("Holder unknown"))
++                            .font(.subheadline)
++                            .foregroundStyle(.secondary)
++                    }
++                }
++            } else if let error = egressError {
++                Text(error)
++                    .font(.caption)
++                    .foregroundStyle(.red)
++            }
++            ForEach(traceLanes, id: \.host) { lane in
++                HStack(spacing: 8) {
++                    Text(lane.host)
++                        .font(.caption.monospaced())
++                        .foregroundStyle(.secondary)
++                    if let ip = lane.ip {
++                        Text(ip)
++                            .font(.caption.monospaced())
++                            .foregroundStyle(.primary)
++                    }
++                    if let country = lane.country {
++                        Text(country)
++                            .font(.caption)
++                            .foregroundStyle(.secondary)
++                    }
++                    if let error = lane.error {
++                        Text(error)
++                            .font(.caption)
++                            .foregroundStyle(.red)
++                    }
++                }
++            }
++            ForEach(quicResults, id: \.host) { result in
++                HStack(spacing: 8) {
++                    Text(result.host)
++                        .font(.caption.monospaced())
++                        .foregroundStyle(.secondary)
++                    Text(quicOutcomeText(result.outcome))
++                        .font(.subheadline)
++                        .foregroundStyle(result.outcome == .connected ? .primary : .red)
++                    if let elapsed = result.elapsed {
++                        Text(W5NetworkProbeFormatting.milliseconds(elapsed))
++                            .font(.caption)
++                            .foregroundStyle(.secondary)
++                    }
++                }
++            }
++            ForEach(tlsResults, id: \.host) { result in
++                VStack(alignment: .leading, spacing: 2) {
++                    HStack(spacing: 8) {
++                        Text(result.host)
++                            .font(.caption.monospaced())
++                            .foregroundStyle(.secondary)
++                        if let status = result.statusCode {
++                            Text(String(status))
++                                .font(.caption)
++                                .foregroundStyle(.secondary)
++                        }
++                        if result.possibleMitM {
++                            Text(L("Possible proxy intercept"))
++                                .font(.caption.weight(.semibold))
++                                .foregroundStyle(.red)
++                        }
++                    }
++                    if let leaf = result.certificates.first {
++                        Text(leaf.subject + " · " + (leaf.issuer ?? L("Unknown")))
++                            .font(.caption)
++                            .foregroundStyle(.secondary)
++                    }
++                    if let error = result.error, result.certificates.isEmpty {
++                        Text(error)
++                            .font(.caption)
++                            .foregroundStyle(.red)
++                    }
++                }
++            }
++        }
++    }
++
++    private func quicOutcomeText(_ outcome: W7QUICOutcome) -> String {
++        switch outcome {
++        case .connected:
++            return L("Connected")
++        case .timeout:
++            return L("Timeout")
++        case .failed(let error):
++            return L("Failed") + ": " + error
++        }
++    }
++
++    private func startProbe() {
++        probeTask?.cancel()
++        egressInfo = nil
++        egressError = nil
++        traceLanes = []
++        quicResults = []
++        tlsResults = []
++        probeRunning = true
++        probeTask = Task {
++            do {
++                egressInfo = try await W5RIPEstatClient().egressInfo()
++            } catch {
++                egressError = error.localizedDescription
++            }
++            guard !Task.isCancelled else { probeRunning = false; return }
++            traceLanes = await W7EgressProbe.traceLanes()
++            guard !Task.isCancelled else { probeRunning = false; return }
++            quicResults = await W7EgressProbe.probeAllQUIC()
++            guard !Task.isCancelled else { probeRunning = false; return }
++            tlsResults = await W7EgressProbe.probeAllTLS()
++            probeRunning = false
++        }
++    }
++}
++
++/// The shared rendering of translator results, used by the
++/// translator section and by imported `.log` / `.txt` files.
++private struct W7FaultTranslationList: View {
++    let translations: [W7FaultTranslation]
++    let showingSample: Bool
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 8) {
++            if showingSample {
++                Text(L("This is a built-in sample, not a real log."))
++                    .font(.caption)
++                    .foregroundStyle(.secondary)
++            }
++            if translations.isEmpty {
++                Text(L("No known fault pattern was found in this text."))
++                    .font(.subheadline)
++                    .foregroundStyle(.secondary)
++            }
++            ForEach(translations) { translation in
++                VStack(alignment: .leading, spacing: 4) {
++                    HStack(spacing: 8) {
++                        Text(translation.title)
++                            .font(.subheadline.weight(.semibold))
++                            .foregroundStyle(.primary)
++                        Text(translation.severity.title)
++                            .font(.caption)
++                            .foregroundStyle(.secondary)
++                    }
++                    Text(translation.detail)
++                        .font(.subheadline)
++                        .foregroundStyle(.secondary)
++                    if let progress = translation.uafProgress {
++                        uafProgressView(progress)
++                    }
++                    ForEach(translation.evidence, id: \.self) { line in
++                        Text(line)
++                            .font(.caption.monospaced())
++                            .foregroundStyle(.secondary)
++                    }
++                }
++            }
++        }
++    }
++
++    private func uafProgressView(_ progress: W7UAFProgress) -> some View {
++        VStack(alignment: .leading, spacing: 2) {
++            HStack(spacing: 8) {
++                Text(L("Model download progress") + ":")
++                    .font(.subheadline)
++                    .foregroundStyle(.secondary)
++                Text(progress.progressFraction.map { String(format: "%.0f%%", $0 * 100) } ?? "—")
++                    .font(.subheadline.monospaced())
++                    .foregroundStyle(.primary)
++            }
++            if !progress.components.isEmpty {
++                Text(progress.components.joined(separator: ", "))
++                    .font(.caption.monospaced())
++                    .foregroundStyle(.secondary)
++            }
++        }
++    }
++}
++
++/// File decoding for the ReportLens card, at file scope on
++/// purpose: the card is `@MainActor`, but decoding runs in a
++/// detached task, so it must not be main-actor isolated.
++private enum W7AppleLensFileDecoding {
++    enum DecodedFile {
++        case summary(W7ReportLensSummary)
++        case crash(DiagnosticReportItem)
++        case log([W7FaultTranslation])
++        case failure
++    }
++
++    /// Decodes one user-chosen file by extension: JSON goes to
++    /// ReportLens, `.ips` / `.crash` / `.panic` to the existing
++    /// crash parser, `.log` / `.txt` to the fault translator.
++    /// Anything else is a failure, never a guessed decode.
++    static func decodeFile(at url: URL) -> DecodedFile {
++        switch url.pathExtension.lowercased() {
++        case "json":
++            do {
++                return .summary(try W7ReportLens.read(url))
++            } catch {
++                return .failure
++            }
++        case "ips", "crash", "panic":
++            guard let item = readIPSItem(at: url) else { return .failure }
++            return .crash(item)
++        case "log", "txt":
++            guard let text = readLogText(at: url) else { return .failure }
++            return .log(W7FaultTranslator.translate(text))
++        default:
++            return .failure
++        }
++    }
++
++    private static func readIPSItem(at url: URL) -> DiagnosticReportItem? {
++        let scoped = url.startAccessingSecurityScopedResource()
++        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
++        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
++              let size = attributes[.size] as? NSNumber,
++              let modifiedDate = attributes[.modificationDate] as? Date,
++              let handle = try? FileHandle(forReadingFrom: url) else { return nil }
++        defer { try? handle.close() }
++        let head = (try? handle.read(upToCount: 262_144)) ?? Data()
++        return CrashDiagnostics.parseIPSData(
++            head, fileName: url.lastPathComponent,
++            modifiedDate: modifiedDate, fileSize: Int64(size.intValue), fileURL: url)
++    }
++
++    private static func readLogText(at url: URL) -> String? {
++        let scoped = url.startAccessingSecurityScopedResource()
++        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
++        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
++        defer { try? handle.close() }
++        guard let data = try? handle.read(upToCount: 1_048_576), !data.isEmpty else { return nil }
++        return String(decoding: data, as: UTF8.self)
++    }
++}
+diff --git a/GestaltX/W7EgressProbe.swift b/GestaltX/W7EgressProbe.swift
+new file mode 100644
+index 0000000..9208565
+--- /dev/null
++++ b/GestaltX/W7EgressProbe.swift
+@@ -0,0 +1,381 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// W7 egress / QUIC / TLS probe (LilaShift 5.0.0, Wave 2: AppleLens
++// iOS subset) — the portable part of AppleLens's `Probe` module
++// (Kianuni/AppleLens README §3, MIT, v1.2.0), reimplemented with
++// iOS public APIs only.
++//
++// What is portable, and what is not (audit §3.4):
++//   • Portable: egress measurement (see below), a native UDP 443 /
++//     QUIC handshake test, and TLS certificate-chain checks.
++//   • Not portable, and not attempted: the system proxy-exception
++//     audit (an iOS app cannot read system proxy configuration)
++//     and Fake-IP pollution verdicts (whether the user routes
++//     through a proxy is not visible to the app). The probe view
++//     states both limits on screen.
++//   • Egress ASN / BGP itself is W5's job: the view reuses
++//     `W5RIPEstatClient.egressInfo()` instead of duplicating it.
++//     This file adds the `cdn-cgi/trace` lanes, which W5 does not
++//     have: AppleLens's four lanes reduce on iOS to two trace
++//     lanes (the default route and 1.1.1.1), because the other two
++//     lanes are host-specific trace fetches that need the same
++//     mechanism, not a different one.
++//
++// Honesty rules, enforced by the types:
++//   • Every outcome is explicit: connected, timeout, failed (with
++//     the system error text), or no result. A timeout is shown as
++//     a timeout, never as a latency.
++//   • TLS trust is the system's own verdict
++//     (`SecTrustEvaluateWithError`). A chain that fails system
++//     trust is flagged as a possible intercept; a chain that
++//     passes is reported with its leaf subject and issuer, and a
++//     leaf whose subject names a known local-proxy issuer
++//     (Surge / Proxyman / Charles / mitmproxy / Clash, the list
++//     AppleLens highlights) is flagged too. A custom root the
++//     user installed and trusts cannot be distinguished from a
++//     legitimate root by this check, and the view says so.
++//   • A certificate's issuer is read from the next certificate in
++//     the chain (its subject), never guessed from the leaf.
++import Foundation
++import Network
++import Security
++
++/// One `cdn-cgi/trace` lane result: the public IP and country
++/// code the trace endpoint observed, or `nil` fields when the
++/// fetch failed. `error` carries the failure text when set.
++struct W7TraceLaneResult: Equatable, Sendable {
++    let host: String
++    let ip: String?
++    let country: String?
++    let error: String?
++}
++
++/// One QUIC handshake outcome.
++enum W7QUICOutcome: Equatable, Sendable {
++    case connected
++    case timeout
++    case failed(String)
++}
++
++/// One QUIC probe result: the host, its outcome, and the elapsed
++/// time in seconds (`nil` when the probe never completed).
++struct W7QUICResult: Equatable, Sendable {
++    let host: String
++    let outcome: W7QUICOutcome
++    let elapsed: TimeInterval?
++}
++
++/// One certificate in a TLS chain: its subject summary and the
++/// subject of the certificate that issued it (`nil` for the root).
++struct W7TLSCertificate: Equatable, Sendable {
++    let subject: String
++    let issuer: String?
++}
++
++/// One TLS endpoint probe result.
++struct W7TLSResult: Equatable, Sendable {
++    let host: String
++    /// The HTTP status when a response arrived; `nil` when the
++    /// request failed before responding (the TLS handshake may
++    /// still have been observed — see `certificates`).
++    let statusCode: Int?
++    /// The system's trust verdict for the presented chain;
++    /// `nil` when no chain was captured.
++    let trusted: Bool?
++    let certificates: [W7TLSCertificate]
++    /// True when system trust failed, or when a certificate
++    /// subject names a known local-proxy issuer.
++    let possibleMitM: Bool
++    let error: String?
++    let elapsed: TimeInterval?
++}
++
++enum W7EgressProbe {
++    /// The two trace lanes: the default route and 1.1.1.1
++    /// (reached by its hostname, whose certificate validates).
++    static let traceHosts = ["www.cloudflare.com", "one.one.one.one"]
++
++    /// The QUIC handshake targets AppleLens probes: the PCC /
++    /// Cloudflare relay edge and the Fastly Apple relay edge.
++    static let quicHosts = ["cp4.cloudflare.com", "apple-relay.fastly-edge.com"]
++
++    /// The nine TLS endpoints AppleLens checks.
++    static let tlsHosts = [
++        "guzzoni.apple.com",
++        "gspe1-ssl.ls.apple.com",
++        "api.smoot.apple.com",
++        "inference.issuer.apple.com",
++        "mask-api.icloud.com",
++        "ropes.apple.com",
++        "apple-relay.cloudflare.com",
++        "apple-relay.fastly-edge.com",
++        "lens.google.com",
++    ]
++
++    /// Issuer-name hints for a local intercepting proxy, the list
++    /// AppleLens highlights on its TLS results.
++    static let proxyIssuerHints = ["Surge", "Proxyman", "Charles", "mitmproxy", "Clash"]
++
++    static let requestTimeout: TimeInterval = 8
++    static let quicTimeout: TimeInterval = 10
++
++    // MARK: - cdn-cgi/trace lanes
++
++    /// Parses a `cdn-cgi/trace` response body (`key=value` lines)
++    /// into the observed public IP and country code. The IP is
++    /// accepted only when it parses as a real IP address; anything
++    /// else yields `nil` instead of a displayed guess.
++    static func parseTrace(_ text: String) -> (ip: String?, country: String?) {
++        var ip: String?
++        var country: String?
++        for line in text.components(separatedBy: .newlines) {
++            let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
++            guard parts.count == 2 else { continue }
++            switch parts[0] {
++            case "ip":
++                if W5IPAddress(parts[1]) != nil { ip = parts[1] }
++            case "loc":
++                if !parts[1].isEmpty { country = parts[1] }
++            default:
++                break
++            }
++        }
++        return (ip, country)
++    }
++
++    /// Fetches one trace lane. The session is injected so tests
++    /// can substitute a stub; production uses `.shared`.
++    static func traceLane(
++        host: String, session: URLSession = .shared
++    ) async -> W7TraceLaneResult {
++        guard let url = URL(string: "https://\(host)/cdn-cgi/trace") else {
++            return W7TraceLaneResult(host: host, ip: nil, country: nil, error: "Invalid trace URL")
++        }
++        var request = URLRequest(url: url)
++        request.timeoutInterval = requestTimeout
++        do {
++            let (data, _) = try await session.data(for: request)
++            let parsed = parseTrace(String(decoding: data, as: UTF8.self))
++            return W7TraceLaneResult(host: host, ip: parsed.ip, country: parsed.country, error: nil)
++        } catch {
++            return W7TraceLaneResult(host: host, ip: nil, country: nil, error: error.localizedDescription)
++        }
++    }
++
++    /// Fetches both trace lanes, in order.
++    static func traceLanes(session: URLSession = .shared) async -> [W7TraceLaneResult] {
++        var results: [W7TraceLaneResult] = []
++        for host in traceHosts {
++            results.append(await traceLane(host: host, session: session))
++        }
++        return results
++    }
++
++    // MARK: - QUIC handshake
++
++    /// Opens a QUIC (h3) connection to `host:443` and reports
++    /// whether the handshake completed. `.ready` means the QUIC
++    /// handshake succeeded; anything else is a failure or a
++    /// timeout — never a silent success.
++    static func probeQUIC(host: String, timeout: TimeInterval = quicTimeout) async -> W7QUICResult {
++        await withCheckedContinuation { continuation in
++            W7QUICProbeSession(
++                host: host, timeout: timeout, start: ContinuousClock.now,
++                continuation: continuation
++            ).start()
++        }
++    }
++
++    /// Probes all QUIC hosts concurrently.
++    static func probeAllQUIC(timeout: TimeInterval = quicTimeout) async -> [W7QUICResult] {
++        await withTaskGroup(of: W7QUICResult.self) { group in
++            for host in quicHosts {
++                group.addTask { await probeQUIC(host: host, timeout: timeout) }
++            }
++            var results: [W7QUICResult] = []
++            for await result in group { results.append(result) }
++            return results.sorted { left, right in left.host < right.host }
++        }
++    }
++
++    // MARK: - TLS certificate checks
++
++    /// Whether any certificate subject in the chain names a known
++    /// local-proxy issuer. Pure, so the hint list is unit-testable
++    /// without any network access.
++    static func possibleMitM(subjects: [String]) -> Bool {
++        subjects.contains { subject in
++            proxyIssuerHints.contains { hint in
++                subject.localizedCaseInsensitiveContains(hint)
++            }
++        }
++    }
++
++    /// Probes one TLS endpoint: performs a request, captures the
++    /// presented certificate chain through the session delegate,
++    /// and evaluates system trust. The HTTP status is recorded as
++    /// observed; a 4xx/5xx status is not a TLS failure.
++    static func probeTLS(host: String) async -> W7TLSResult {
++        let start = ContinuousClock.now
++        guard let url = URL(string: "https://\(host)/") else {
++            return W7TLSResult(
++                host: host, statusCode: nil, trusted: nil, certificates: [],
++                possibleMitM: false, error: "Invalid endpoint URL", elapsed: nil)
++        }
++        var request = URLRequest(url: url)
++        request.timeoutInterval = requestTimeout
++        let delegate = W7TLSDelegate()
++        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
++        defer { session.invalidateAndCancel() }
++        var statusCode: Int?
++        var requestError: String?
++        do {
++            let (_, response) = try await session.data(for: request)
++            statusCode = (response as? HTTPURLResponse)?.statusCode
++        } catch {
++            requestError = error.localizedDescription
++        }
++        let elapsed = w7Seconds(of: ContinuousClock.now - start)
++        guard let trust = delegate.trust else {
++            return W7TLSResult(
++                host: host, statusCode: statusCode, trusted: nil, certificates: [],
++                possibleMitM: false, error: requestError, elapsed: elapsed)
++        }
++        var trustError: CFError?
++        let trusted = SecTrustEvaluateWithError(trust, &trustError)
++        let count = SecTrustGetCertificateCount(trust)
++        var subjects: [String] = []
++        for index in 0..<count {
++            if let certificate = SecTrustGetCertificateAtIndex(trust, index),
++               let summary = SecCertificateCopySubjectSummary(certificate) as String? {
++                subjects.append(summary)
++            }
++        }
++        let certificates = subjects.enumerated().map { index, subject in
++            W7TLSCertificate(subject: subject, issuer: subjects[safe: index + 1])
++        }
++        let flagged = !trusted || possibleMitM(subjects: subjects)
++        return W7TLSResult(
++            host: host, statusCode: statusCode, trusted: trusted,
++            certificates: certificates, possibleMitM: flagged,
++            error: requestError, elapsed: elapsed)
++    }
++
++    /// Probes all TLS endpoints, in order (one session per host,
++    /// so each chain is captured separately).
++    static func probeAllTLS() async -> [W7TLSResult] {
++        var results: [W7TLSResult] = []
++        for host in tlsHosts {
++            results.append(await probeTLS(host: host))
++        }
++        return results
++    }
++}
++
++/// One QUIC handshake attempt. A class (not a closure over
++/// locals) so the connection, its state handler and the timeout
++/// task can all refer to the same attempt without capturing a
++/// non-Sendable `NWConnection` in a `@Sendable` closure — the
++/// same `@unchecked Sendable` shape `W5ICMPSocket` uses.
++/// `finish` resumes the continuation exactly once, guarded by
++/// the lock; the timeout task keeps the session alive until the
++/// handshake or the timeout ends it.
++private final class W7QUICProbeSession: @unchecked Sendable {
++    private let host: String
++    private let timeout: TimeInterval
++    private let start: ContinuousClock.Instant
++    private let continuation: CheckedContinuation<W7QUICResult, Never>
++    private let lock = NSLock()
++    private var finished = false
++    private var timeoutTask: Task<Void, Never>?
++    private let connection: NWConnection
++
++    init(
++        host: String, timeout: TimeInterval, start: ContinuousClock.Instant,
++        continuation: CheckedContinuation<W7QUICResult, Never>
++    ) {
++        self.host = host
++        self.timeout = timeout
++        self.start = start
++        self.continuation = continuation
++        self.connection = NWConnection(
++            host: NWEndpoint.Host(host),
++            port: NWEndpoint.Port(integerLiteral: 443),
++            using: .quic(alpn: ["h3"]))
++    }
++
++    func start() {
++        // Both handlers capture self strongly on purpose: nothing
++        // else retains the session after `probeQUIC` returns, so
++        // the connection and the timeout task are its lifetime.
++        // `finish` breaks both cycles (connection.cancel() drops
++        // the handler, cancelling the timeout task drops its
++        // capture), and `finish` always runs — ready, failed or
++        // timeout — so the session cannot leak.
++        connection.stateUpdateHandler = { state in
++            switch state {
++            case .ready:
++                self.finish(.connected)
++            case .failed(let error):
++                self.finish(.failed(String(describing: error)))
++            default:
++                break
++            }
++        }
++        connection.start(queue: DispatchQueue(label: "com.lilashift.w7-quic"))
++        timeoutTask = Task {
++            try? await Task.sleep(for: .seconds(self.timeout))
++            guard !Task.isCancelled else { return }
++            self.finish(.timeout)
++        }
++    }
++
++    private func finish(_ outcome: W7QUICOutcome) {
++        let elapsed = w7Seconds(of: ContinuousClock.now - start)
++        let shouldResume: Bool = lock.withLock {
++            guard !finished else { return false }
++            finished = true
++            return true
++        }
++        guard shouldResume else { return }
++        timeoutTask?.cancel()
++        connection.cancel()
++        continuation.resume(returning: W7QUICResult(host: host, outcome: outcome, elapsed: elapsed))
++    }
++}
++
++/// Captures the server trust object presented during a TLS
++/// handshake. One delegate per probe, so no cross-host sharing.
++private final class W7TLSDelegate: NSObject, URLSessionDelegate {
++    private let lock = NSLock()
++    private var capturedTrust: SecTrust?
++
++    var trust: SecTrust? {
++        lock.withLock { capturedTrust }
++    }
++
++    func urlSession(
++        _ session: URLSession,
++        didReceive challenge: URLAuthenticationChallenge,
++        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
++    ) {
++        if let presented = challenge.protectionSpace.serverTrust {
++            lock.withLock { capturedTrust = presented }
++        }
++        completionHandler(.performDefaultHandling, nil)
++    }
++}
++
++/// `Duration` as seconds. A file-private helper instead of an
++/// extension on `Duration`, so no other file can collide with it.
++private func w7Seconds(of duration: Duration) -> Double {
++    let parts = duration.components
++    return Double(parts.seconds) + Double(parts.attoseconds) / 1_000_000_000_000_000_000
++}
++
++/// Safe index for the chain-issuer lookup: the issuer of the last
++/// certificate is unknown, not the leaf.
++private extension Array {
++    subscript(safe index: Int) -> Element? {
++        indices.contains(index) ? self[index] : nil
++    }
++}
+diff --git a/GestaltX/W7FaultTranslator.swift b/GestaltX/W7FaultTranslator.swift
+new file mode 100644
+index 0000000..6ed3e77
+--- /dev/null
++++ b/GestaltX/W7FaultTranslator.swift
+@@ -0,0 +1,237 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// W7 structured fault translator (LilaShift 5.0.0, Wave 2:
++// AppleLens iOS subset) — turns pasted system-log text into
++// structured, readable explanations.
++//
++// The eight rules are AppleLens's `DiagnosticTranslator` table
++// (Kianuni/AppleLens README §2, MIT, v1.2.0), reimplemented here
++// as pure string matching over text the user pastes or imports.
++// Six of the eight overlap LilaShift's existing FAQ and checks
++// (PCC 32033 / 1009, guzzoni misrouting, #266, the 27.3 CH
++// policy lock); this file is the structured, importable form of
++// those rules — the gap the audit named — plus the genuinely new
++// eighth rule, UAF model-asset progress parsing.
++//
++// Honesty rules, enforced by the types:
++//   • A translation is only produced when its trigger is present
++//     in the supplied text. No trigger, no translation: pasting
++//     unrelated text yields an empty result, never a guessed
++//     diagnosis.
++//   • Evidence is quoted lines from the supplied text (at most
++//     three per rule, truncated to 300 characters), never
++//     synthesized.
++//   • The UAF rule reports only what the log actually states: a
++//     `progressFraction` number when one is present (clamped to
++//     0...1), and the readiness components named in the text
++//     (ASR / NLRouter / IntelligenceFlow). A missing fraction is
++//     reported as missing, never as 0.
++//   • Titles and details are localized through `L()`; the rule
++//     codes are stable machine identifiers, not user text.
++import Foundation
++
++/// The eight AppleLens fault rules, in the README's order.
++enum W7FaultCode: String, CaseIterable, Sendable {
++    case pcc32033
++    case pccQUICBlocked
++    case pcc1009Cooldown
++    case pcc1009Quota
++    case ios273CHPolicyLock
++    case siriGuzzoniMisroute
++    case gestaltSlot266
++    case uafModelAsset
++}
++
++/// The parsed UnifiedAssetFramework model-download status from
++/// a log: the download fraction when the log states one, and
++/// the readiness components the log names.
++struct W7UAFProgress: Equatable, Sendable {
++    /// The `progressFraction` from the log, clamped to 0...1, or
++    /// `nil` when the log states no fraction.
++    let progressFraction: Double?
++    /// Readiness components named in the log, in fixed order.
++    let components: [String]
++    /// The log lines the progress was read from (at most three).
++    let matchedLines: [String]
++
++    static let componentNames = ["ASR", "NLRouter", "IntelligenceFlow"]
++}
++
++/// One structured translation of a fault found in the text.
++struct W7FaultTranslation: Equatable, Sendable, Identifiable {
++    var id: String { code.rawValue }
++    let code: W7FaultCode
++    let severity: FaultSeverity
++    let title: String
++    /// One sentence stating why it happened and what to try.
++    let detail: String
++    /// Quoted lines from the supplied text (at most three).
++    let evidence: [String]
++    /// Only set for the UAF rule.
++    let uafProgress: W7UAFProgress?
++
++    /// The localized title for a rule code.
++    static func title(for code: W7FaultCode) -> String {
++        switch code {
++        case .pcc32033:
++            return L("PCC blind-token leak (Code 32033)")
++        case .pccQUICBlocked:
++            return L("PCC QUIC blocked (UDP 443)")
++        case .pcc1009Cooldown:
++            return L("PCC cooling down (Code 1009)")
++        case .pcc1009Quota:
++            return L("PCC server quota (Code 1009)")
++        case .ios273CHPolicyLock:
++            return L("iOS 27.3 region policy lock")
++        case .siriGuzzoniMisroute:
++            return L("Siri gateway misrouted by proxy")
++        case .gestaltSlot266:
++            return L("Personal Translator slot aborted (#266)")
++        case .uafModelAsset:
++            return L("Model download in progress (UAF)")
++        }
++    }
++
++    /// The localized detail (why + what to try) for a rule code.
++    static func detail(for code: W7FaultCode) -> String {
++        switch code {
++        case .pcc32033:
++            return L("The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.")
++        case .pccQUICBlocked:
++            return L("The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.")
++        case .pcc1009Cooldown:
++            return L("The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.")
++        case .pcc1009Quota:
++            return L("Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.")
++        case .ios273CHPolicyLock:
++            return L("The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.")
++        case .siriGuzzoniMisroute:
++            return L("The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.")
++        case .gestaltSlot266:
++            return L("The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.")
++        case .uafModelAsset:
++            return L("The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.")
++        }
++    }
++}
++
++enum W7FaultTranslator {
++    /// The maximum evidence lines kept per rule, and the maximum
++    /// characters kept per quoted line.
++    static let maximumEvidenceLines = 3
++    static let maximumEvidenceLength = 300
++
++    /// Translates log text into structured translations, one per
++    /// matching rule, in rule order. Returns an empty array when
++    /// no rule matches — never a guessed diagnosis.
++    static func translate(_ text: String) -> [W7FaultTranslation] {
++        let lower = text.lowercased()
++        let lines = text.components(separatedBy: .newlines)
++        var translations: [W7FaultTranslation] = []
++        func add(_ code: W7FaultCode, severity: FaultSeverity, evidence: [String]) {
++            translations.append(W7FaultTranslation(
++                code: code, severity: severity,
++                title: W7FaultTranslation.title(for: code),
++                detail: W7FaultTranslation.detail(for: code),
++                evidence: evidence,
++                uafProgress: code == .uafModelAsset ? parseUAFProgress(text) : nil))
++        }
++        if lower.contains("32033") {
++            add(.pcc32033, severity: .warning,
++                evidence: matchingLines(lines, containing: ["32033", "issuer.apple.com"]))
++        }
++        if lower.contains("quic-block")
++            || (lower.contains("apple-relay") && lower.contains("udp")
++                && (lower.contains("timeout") || lower.contains("timed out")
++                    || lower.contains("unreachable"))) {
++            add(.pccQUICBlocked, severity: .warning,
++                evidence: matchingLines(lines, containing: ["QUIC-BLOCK", "apple-relay"]))
++        }
++        if lower.contains("1009") {
++            if lower.contains("retry-after") {
++                add(.pcc1009Cooldown, severity: .info,
++                    evidence: matchingLines(lines, containing: ["1009", "retry-after"]))
++            } else {
++                add(.pcc1009Quota, severity: .warning,
++                    evidence: matchingLines(lines, containing: ["1009"]))
++            }
++        }
++        if lower.contains("no cn region policy on a ch region code device") {
++            add(.ios273CHPolicyLock, severity: .error,
++                evidence: matchingLines(lines, containing: ["no CN region policy"]))
++        }
++        if (lower.contains("guzzoni.apple.com") || lower.contains("siri.apple.com"))
++            && (lower.contains("198.18") || lower.contains("proxy")) {
++            add(.siriGuzzoniMisroute, severity: .warning,
++                evidence: matchingLines(lines, containing: ["guzzoni.apple.com", "siri.apple.com", "198.18"]))
++        }
++        if (lower.contains("#266") || lower.contains("personal translator"))
++            && (lower.contains("modelcatalog") || lower.contains("abort")) {
++            add(.gestaltSlot266, severity: .warning,
++                evidence: matchingLines(lines, containing: ["#266", "Personal Translator", "ModelCatalog"]))
++        }
++        if lower.contains("unifiedassetframework")
++            || lower.contains("progressfraction")
++            || lower.contains("adassetmanager") {
++            add(.uafModelAsset, severity: .info,
++                evidence: matchingLines(lines, containing: ["UnifiedAssetFramework", "progressFraction", "ADAssetManager"]))
++        }
++        return translations
++    }
++
++    /// Parses UAF model-download progress from log text: the first
++    /// `progressFraction` number (clamped to 0...1) and the
++    /// readiness components named in the text. Returns `nil` when
++    /// the text mentions no UAF progress signal at all.
++    static func parseUAFProgress(_ text: String) -> W7UAFProgress? {
++        let lower = text.lowercased()
++        guard lower.contains("unifiedassetframework")
++            || lower.contains("progressfraction")
++            || lower.contains("adassetmanager") else { return nil }
++        var fraction: Double?
++        let pattern = #"progressFraction\s*[=:]\s*([0-9]*\.?[0-9]+)"#
++        if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
++           let match = regex.firstMatch(
++            in: text, options: [],
++            range: NSRange(text.startIndex..., in: text)),
++           match.numberOfRanges > 1,
++           let range = Range(match.range(at: 1), in: text),
++           let value = Double(text[range]) {
++            fraction = min(max(value, 0), 1)
++        }
++        let lines = text.components(separatedBy: .newlines)
++        let matched = matchingLines(lines, containing: ["UnifiedAssetFramework", "progressFraction", "ADAssetManager"])
++        let components = W7UAFProgress.componentNames.filter { name in
++            lower.contains(name.lowercased())
++        }
++        return W7UAFProgress(progressFraction: fraction, components: components, matchedLines: matched)
++    }
++
++    /// The evidence lines for a rule: lines containing any of the
++    /// given needles (case-insensitive), in file order, at most
++    /// `maximumEvidenceLines`, each truncated to
++    /// `maximumEvidenceLength` characters.
++    static func matchingLines(_ lines: [String], containing needles: [String]) -> [String] {
++        var found: [String] = []
++        for line in lines where found.count < maximumEvidenceLines {
++            let lowerLine = line.lowercased()
++            guard needles.contains(where: { needle in lowerLine.contains(needle.lowercased()) }) else { continue }
++            found.append(String(line.prefix(maximumEvidenceLength)))
++        }
++        return found
++    }
++
++    /// A built-in sample log for previewing the translator. It is
++    /// synthetic text written for this feature, labelled as a
++    /// sample wherever it is shown — never presented as a real
++    /// device log. It triggers six of the eight rules (everything
++    /// except the two Code 1009 variants, which are mutually
++    /// exclusive by construction).
++    static let sampleLog = """
++        [sample] privatecloudcomputed: request failed Code=32033 issuer.apple.com 403
++        [sample] QUIC-BLOCK: apple-relay UDP 443 timed out after 5000ms
++        [sample] siri: guzzoni.apple.com resolved to 198.18.0.5 via proxy
++        [sample] ModelCatalog: Personal Translator #266 abort, 0ms
++        [sample] UnifiedAssetFramework: progressFraction=0.42 ASR ready, NLRouter pending
++        [sample] no CN region policy on a CH region code device
++        """
++}
+diff --git a/THIRD_PARTY_NOTICES.md b/THIRD_PARTY_NOTICES.md
+index a2ebfd7..68b8c0c 100644
+--- a/THIRD_PARTY_NOTICES.md
++++ b/THIRD_PARTY_NOTICES.md
+@@ -297,6 +297,19 @@ entry states the license and what was (and was not) taken.
+   the lockdownd protocol stack, CSStore2/MCM forensics, proxy-client
+   shields, wqguard-cli, CMS certificate-chain validation.
+   License: MIT License; full text: WQGuard-MIT.txt.
++- Kianuni/AppleLens (MIT, v1.2.0, commit 3e4919433ebaaa0797544603ef9e1da4ba961b4c):
++  https://github.com/Kianuni/AppleLens
++  Independent reimplementation of the iOS-portable subset of the
++  macOS ReportLens / DiagnosticTranslator / Probe ideas — in
++  GestaltX/W7AppleLensReport.swift (transparent report decoding,
++  counts only), W7FaultTranslator.swift (the eight-rule fault
++  translator with UAF model-download progress parsing) and
++  W7EgressProbe.swift (cdn-cgi/trace lanes, QUIC h3 handshake,
++  nine-endpoint TLS certificate checks) — no upstream code was
++  copied. Not ported: the libproc AI radar, USB syslog_relay log
++  stream, Mac unified log, MenuBar/CLI, system proxy-exception
++  audit and Fake-IP verdicts (not possible inside the iOS sandbox).
++  License: MIT License; full text: AppleLens-MIT.txt.
+ - GoldensHQ/worstgestalt (GPL-3.0 — not AGPL): https://github.com/GoldensHQ/worstgestalt
+   Author: awesomenull; the worse_query escape chain is credited to
+   Taj C / forcequitOS (see the upstream README "Licenses" section).
+diff --git a/localization/es.json b/localization/es.json
+index 108ffde..bd43564 100644
+--- a/localization/es.json
++++ b/localization/es.json
+@@ -1984,5 +1984,39 @@
+   "network.check": "Comprobar con RIPEstat",
+   "network.result": "Dirección pública observada por el servicio",
+   "network.scope": "Solo se conecta cuando tocas Comprobar. RIPEstat verá la IP pública de esta conexión; la dirección solo se muestra en esta sesión. La app no sube tus informes de diagnóstico ni tus fotos.",
+-  "network.failed": "RIPEstat no devolvió una dirección pública con formato válido. No se registró ningún resultado."
++  "network.failed": "RIPEstat no devolvió una dirección pública con formato válido. No se registró ningún resultado.",
++  "Transparent report decoder": "Decodificador de informes transparente",
++  "Import a report or log file to decode it on this device. Nothing is uploaded.": "Importa un informe o un archivo de registro para decodificarlo en este dispositivo. No se sube nada.",
++  "Choose a file": "Elegir un archivo",
++  "No file chosen yet.": "Aún no se ha elegido ningún archivo.",
++  "Could not read this file.": "No se pudo leer este archivo.",
++  "Fault translator": "Traductor de fallos",
++  "Paste system log text to translate it.": "Pega el texto del registro del sistema para traducirlo.",
++  "Translate pasted text": "Traducir el texto pegado",
++  "Load the sample log": "Cargar el registro de ejemplo",
++  "This is a built-in sample, not a real log.": "Esto es un ejemplo integrado, no un registro real.",
++  "No known fault pattern was found in this text.": "No se encontró ningún patrón de fallo conocido en este texto.",
++  "Egress, QUIC and TLS probe": "Sonda de salida, QUIC y TLS",
++  "Run the probe": "Ejecutar la sonda",
++  "Model download progress": "Progreso de descarga del modelo",
++  "Photos Clean Up (high-quality infill)": "Limpieza de fotos (relleno de alta calidad)",
++  "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": "La sonda solo mide lo que esta app puede alcanzar. No lee la configuración del proxy del sistema ni puede juzgar direcciones Fake-IP.",
++  "Report sections": "Secciones del informe",
++  "Possible proxy intercept": "Posible interceptación por proxy",
++  "PCC blind-token leak (Code 32033)": "Fuga de token ciego de PCC (código 32033)",
++  "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": "El dominio de token ciego falló, así que la solicitud se filtró a una conexión directa. Dirige issuer.apple.com por un nodo de EE. UU. compatible con UDP y reinicia el dispositivo.",
++  "PCC QUIC blocked (UDP 443)": "QUIC de PCC bloqueado (UDP 443)",
++  "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.": "La ruta UDP 443 al relé de PCC agotó el tiempo de espera, así que el handshake QUIC nunca se completó. Cambia a un nodo que permita UDP 443 e inténtalo de nuevo.",
++  "PCC cooling down (Code 1009)": "PCC en enfriamiento (código 1009)",
++  "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.": "El dispositivo guardó un temporizador de enfriamiento, así que las solicitudes nuevas esperan. Corrige primero las reglas de enrutado y luego apaga y enciende el dispositivo una vez para borrar la caché.",
++  "PCC server quota (Code 1009)": "Cuota del servidor de PCC (código 1009)",
++  "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.": "El servidor de Apple está limitando los tokens para esta ruta, normalmente porque el nodo es compartido. Deja de reintentar y espera unas horas.",
++  "iOS 27.3 region policy lock": "Bloqueo de política de región de iOS 27.3",
++  "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "El sistema lee la política de región desde el hardware en esta versión, así que la región en caché no puede cambiarla. No inyectes una clave slot -1; comprueba la compatibilidad.",
++  "Siri gateway misrouted by proxy": "Puerta de enlace de Siri desviada por proxy",
++  "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.": "La puerta de enlace de Siri pasó por un proxy o una dirección Fake-IP en lugar de una conexión directa. Añade una regla skip-proxy y always-real-ip para guzzoni.apple.com y usa una ruta directa.",
++  "Personal Translator slot aborted (#266)": "Ranura del Traductor personal cancelada (#266)",
++  "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.": "La base de la ranura #266 es anormal, así que el catálogo de modelos se cancela. Vuelve a ejecutar el desbloqueo en un toque para reparar la ranura y lee el dispositivo de nuevo.",
++  "Model download in progress (UAF)": "Descarga de modelo en curso (UAF)",
++  "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.": "El modelo en el dispositivo aún se está descargando. Espera a que termine la descarga y vuelve a comprobar la disponibilidad de ASR, NLRouter e IntelligenceFlow."
+ }
+diff --git a/localization/fa.json b/localization/fa.json
+index e085166..e115e73 100644
+--- a/localization/fa.json
++++ b/localization/fa.json
+@@ -1984,5 +1984,39 @@
+   "network.check": "بررسی با RIPEstat",
+   "network.result": "نشانی عمومی مشاهده‌شده توسط سرویس",
+   "network.scope": "فقط وقتی «بررسی» را لمس می‌کنید متصل می‌شود. RIPEstat نشانی IP عمومی این اتصال را می‌بیند؛ نشانی فقط در این نشست نمایش داده می‌شود. برنامه گزارش‌های تشخیصی یا عکس‌های شما را بارگذاری نمی‌کند.",
+-  "network.failed": "RIPEstat نشانی عمومی با قالب معتبر برنگرداند. نتیجه‌ای ثبت نشد."
++  "network.failed": "RIPEstat نشانی عمومی با قالب معتبر برنگرداند. نتیجه‌ای ثبت نشد.",
++  "Transparent report decoder": "رمزگشای گزارش شفاف",
++  "Import a report or log file to decode it on this device. Nothing is uploaded.": "یک گزارش یا پروندهٔ گزارش را برای رمزگشایی در همین دستگاه وارد کنید. چیزی بارگذاری نمی‌شود.",
++  "Choose a file": "انتخاب پرونده",
++  "No file chosen yet.": "هنوز پرونده‌ای انتخاب نشده است.",
++  "Could not read this file.": "خواندن این پرونده ممکن نشد.",
++  "Fault translator": "مترجم خطا",
++  "Paste system log text to translate it.": "متن گزارش سیستم را برای ترجمه بچسبانید.",
++  "Translate pasted text": "ترجمهٔ متن چسبانده‌شده",
++  "Load the sample log": "بارگذاری گزارش نمونه",
++  "This is a built-in sample, not a real log.": "این یک نمونهٔ داخلی است، نه یک گزارش واقعی.",
++  "No known fault pattern was found in this text.": "هیچ الگوی خطای شناخته‌شده‌ای در این متن یافت نشد.",
++  "Egress, QUIC and TLS probe": "کاوشگر خروجی، QUIC و TLS",
++  "Run the probe": "اجرای کاوشگر",
++  "Model download progress": "پیشرفت دانلود مدل",
++  "Photos Clean Up (high-quality infill)": "پاک‌سازی عکس (پرکردن با کیفیت بالا)",
++  "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": "کاوشگر فقط همان چیزی را می‌سنجد که این برنامه می‌تواند به آن برسد. تنظیمات پروکسی سیستم را نمی‌خواند و نمی‌تواند آدرس‌های Fake-IP را قضاوت کند.",
++  "Report sections": "بخش‌های گزارش",
++  "Possible proxy intercept": "رهگیری احتمالی توسط پروکسی",
++  "PCC blind-token leak (Code 32033)": "نشت توکن کور PCC (کد 32033)",
++  "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": "دامنهٔ توکن کور ناموفق بود، پس درخواست به یک اتصال مستقیم نشت کرد. issuer.apple.com را از یک گرهٔ آمریکا که UDP را پشتیبانی می‌کند عبور دهید، سپس دستگاه را راه‌اندازی مجدد کنید.",
++  "PCC QUIC blocked (UDP 443)": "QUIC مربوط به PCC مسدود شد (UDP 443)",
++  "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.": "مسیر UDP 443 به رلهٔ PCC به پایان زمان رسید، پس دست‌دهی QUIC هرگز کامل نشد. به گره‌ای که UDP 443 را مجاز می‌داند بروید و دوباره تلاش کنید.",
++  "PCC cooling down (Code 1009)": "PCC در حال خنک‌شدن (کد 1009)",
++  "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.": "دستگاه یک زمان‌سنج خنک‌شدن را ذخیره کرده است، پس درخواست‌های جدید منتظر می‌مانند. نخست قوانین مسیریابی را اصلاح کنید، سپس دستگاه را یک بار خاموش و روشن کنید تا حافظهٔ پنهان پاک شود.",
++  "PCC server quota (Code 1009)": "سهمیهٔ سرور PCC (کد 1009)",
++  "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.": "سرور Apple توکن‌های این مسیر را محدود می‌کند، معمولاً چون گره مشترک است. تلاش مجدد را متوقف کنید و چند ساعت صبر کنید.",
++  "iOS 27.3 region policy lock": "قفل سیاست منطقه در iOS 27.3",
++  "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "سیستم در این نسخه سیاست منطقه را از سخت‌افزار می‌خواند، پس منطقهٔ ذخیره‌شده نمی‌تواند آن را تغییر دهد. کلید slot -1 تزریق نکنید؛ در عوض سازگاری را بررسی کنید.",
++  "Siri gateway misrouted by proxy": "دروازهٔ Siri توسط پروکسی به اشتباه مسیریابی شد",
++  "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.": "دروازهٔ Siri به جای اتصال مستقیم از یک پروکسی یا آدرس Fake-IP عبور کرد. یک قانون skip-proxy و always-real-ip برای guzzoni.apple.com اضافه کنید، سپس از مسیر مستقیم استفاده کنید.",
++  "Personal Translator slot aborted (#266)": "شکاف مترجم شخصی لغو شد (#266)",
++  "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.": "خط پایهٔ شکاف #266 غیرعادی است، پس فهرست مدل لغو می‌شود. بازکردن با یک ضربه را دوباره اجرا کنید تا شکاف تعمیر شود، سپس دستگاه را دوباره بخوانید.",
++  "Model download in progress (UAF)": "دانلود مدل در حال انجام (UAF)",
++  "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.": "مدل روی دستگاه هنوز در حال دانلود است. صبر کنید تا دانلود تمام شود و آمادگی ASR و NLRouter و IntelligenceFlow را دوباره بررسی کنید."
+ }
+diff --git a/localization/ja.json b/localization/ja.json
+index 488a911..96475f8 100644
+--- a/localization/ja.json
++++ b/localization/ja.json
+@@ -1984,5 +1984,39 @@
+   "network.check": "RIPEstat でチェック",
+   "network.result": "サービスが確認した公開アドレス",
+   "network.scope": "「チェック」をタップしたときにのみ接続します。RIPEstat はこの接続の公開 IP を確認します。アドレスはこのセッションでのみ表示されます。アプリが診断レポートや写真をアップロードすることはありません。",
+-  "network.failed": "RIPEstat から有効な形式の公開アドレスが返されませんでした。結果は記録されませんでした。"
++  "network.failed": "RIPEstat から有効な形式の公開アドレスが返されませんでした。結果は記録されませんでした。",
++  "Transparent report decoder": "透明レポートデコーダー",
++  "Import a report or log file to decode it on this device. Nothing is uploaded.": "レポートまたはログファイルをこのデバイス上でデコードするために読み込みます。何もアップロードされません。",
++  "Choose a file": "ファイルを選択",
++  "No file chosen yet.": "ファイルがまだ選択されていません。",
++  "Could not read this file.": "このファイルを読み取れませんでした。",
++  "Fault translator": "障害翻訳ツール",
++  "Paste system log text to translate it.": "システムログのテキストを貼り付けて翻訳します。",
++  "Translate pasted text": "貼り付けたテキストを翻訳",
++  "Load the sample log": "サンプルログを読み込む",
++  "This is a built-in sample, not a real log.": "これは組み込みのサンプルであり、実際のログではありません。",
++  "No known fault pattern was found in this text.": "このテキストに既知の障害パターンは見つかりませんでした。",
++  "Egress, QUIC and TLS probe": "出口・QUIC・TLSプローブ",
++  "Run the probe": "プローブを実行",
++  "Model download progress": "モデルのダウンロード進捗",
++  "Photos Clean Up (high-quality infill)": "写真クリーンアップ（高品質インペイント）",
++  "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": "プローブはこのアプリが到達できるものだけを測定します。システムのプロキシ設定は読まず、Fake-IPアドレスも判定できません。",
++  "Report sections": "レポートのセクション",
++  "Possible proxy intercept": "プロキシによる傍受の可能性",
++  "PCC blind-token leak (Code 32033)": "PCCブラインドトークン漏洩（コード32033）",
++  "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": "ブラインドトークンのドメインが失敗し、リクエストが直接接続に漏れました。issuer.apple.comをUDP対応の米国ノード経由にし、デバイスを再起動してください。",
++  "PCC QUIC blocked (UDP 443)": "PCCのQUICがブロックされました（UDP 443）",
++  "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.": "PCCリレーへのUDP 443経路がタイムアウトし、QUICハンドシェイクが完了しませんでした。UDP 443を許可するノードに切り替えて再試行してください。",
++  "PCC cooling down (Code 1009)": "PCC冷却中（コード1009）",
++  "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.": "デバイスが冷却タイマーをキャッシュしているため、新しいリクエストは待機します。まず振り分けルールを修正し、電源を一度オフオンしてキャッシュを消去してください。",
++  "PCC server quota (Code 1009)": "PCCサーバーのクォータ（コード1009）",
++  "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.": "Appleのサーバーがこの経路のトークンを制限しています。通常はノードが共有されているためです。再試行をやめ、数時間待ってください。",
++  "iOS 27.3 region policy lock": "iOS 27.3の地域ポリシーロック",
++  "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "このバージョンではシステムが地域ポリシーをハードウェアから読むため、キャッシュされた地域では変更できません。slot -1キーを注入しないでください。互換性を確認してください。",
++  "Siri gateway misrouted by proxy": "Siriゲートウェイがプロキシで誤ルーティング",
++  "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.": "Siriゲートウェイは直接接続ではなくプロキシまたはFake-IPアドレスを経由しました。guzzoni.apple.comにskip-proxyとalways-real-ipのルールを追加し、直接経路を使ってください。",
++  "Personal Translator slot aborted (#266)": "パーソナル翻訳スロットが中止されました（#266）",
++  "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.": "#266スロットのベースラインが異常なため、モデルカタログが中止されます。ワンタップ解除を再実行してスロットを修復し、デバイスを再度読み取ってください。",
++  "Model download in progress (UAF)": "モデルをダウンロード中（UAF）",
++  "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.": "デバイス上のモデルはまだダウンロード中です。ダウンロードが終わるのを待ってから、ASR、NLRouter、IntelligenceFlowの準備状況を再度確認してください。"
+ }
+diff --git a/localization/ko.json b/localization/ko.json
+index 1b3922c..0887d49 100644
+--- a/localization/ko.json
++++ b/localization/ko.json
+@@ -1984,5 +1984,39 @@
+   "network.check": "RIPEstat으로 검사",
+   "network.result": "서비스에서 확인한 공용 주소",
+   "network.scope": "검사 버튼을 눌렀을 때만 연결합니다. RIPEstat은 이 연결의 공용 IP를 봅니다. 주소는 이번 세션에만 표시됩니다. 앱이 진단 보고서나 사진을 업로드하지 않습니다.",
+-  "network.failed": "RIPEstat에서 유효한 형식의 공용 주소를 반환하지 않았습니다. 결과가 기록되지 않았습니다."
++  "network.failed": "RIPEstat에서 유효한 형식의 공용 주소를 반환하지 않았습니다. 결과가 기록되지 않았습니다.",
++  "Transparent report decoder": "투명 보고서 디코더",
++  "Import a report or log file to decode it on this device. Nothing is uploaded.": "보고서나 로그 파일을 이 기기에서 디코딩하도록 가져옵니다. 아무것도 업로드되지 않습니다.",
++  "Choose a file": "파일 선택",
++  "No file chosen yet.": "아직 선택한 파일이 없습니다.",
++  "Could not read this file.": "이 파일을 읽을 수 없습니다.",
++  "Fault translator": "오류 번역기",
++  "Paste system log text to translate it.": "시스템 로그 텍스트를 붙여넣어 번역합니다.",
++  "Translate pasted text": "붙여넣은 텍스트 번역",
++  "Load the sample log": "샘플 로그 불러오기",
++  "This is a built-in sample, not a real log.": "이것은 내장 샘플이며 실제 로그가 아닙니다.",
++  "No known fault pattern was found in this text.": "이 텍스트에서 알려진 오류 패턴을 찾지 못했습니다.",
++  "Egress, QUIC and TLS probe": "송출, QUIC 및 TLS 프로브",
++  "Run the probe": "프로브 실행",
++  "Model download progress": "모델 다운로드 진행률",
++  "Photos Clean Up (high-quality infill)": "사진 정리(고품질 인필)",
++  "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": "프로브는 이 앱이 도달할 수 있는 것만 측정합니다. 시스템 프록시 설정을 읽지 않으며 Fake-IP 주소를 판단할 수 없습니다.",
++  "Report sections": "보고서 섹션",
++  "Possible proxy intercept": "프록시 가로채기 가능성",
++  "PCC blind-token leak (Code 32033)": "PCC 블라인드 토큰 누출(코드 32033)",
++  "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": "블라인드 토큰 도메인이 실패하여 요청이 직접 연결로 누출되었습니다. issuer.apple.com을 UDP를 지원하는 미국 노드로 라우팅한 뒤 기기를 다시 시작하세요.",
++  "PCC QUIC blocked (UDP 443)": "PCC QUIC 차단됨(UDP 443)",
++  "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.": "PCC 릴레이로의 UDP 443 경로가 시간 초과되어 QUIC 핸드셰이크가 완료되지 않았습니다. UDP 443을 허용하는 노드로 전환한 뒤 다시 시도하세요.",
++  "PCC cooling down (Code 1009)": "PCC 냉각 중(코드 1009)",
++  "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.": "기기가 냉각 타이머를 캐시했으므로 새 요청은 대기합니다. 먼저 라우팅 규칙을 수정한 뒤 기기를 껐다 켜서 캐시를 지우세요.",
++  "PCC server quota (Code 1009)": "PCC 서버 할당량(코드 1009)",
++  "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.": "Apple 서버가 이 경로의 토큰을 제한하고 있습니다. 보통 노드가 공유되기 때문입니다. 다시 시도를 멈추고 몇 시간 기다리세요.",
++  "iOS 27.3 region policy lock": "iOS 27.3 지역 정책 잠금",
++  "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "이 버전에서는 시스템이 지역 정책을 하드웨어에서 읽으므로 캐시된 지역으로는 바꿀 수 없습니다. slot -1 키를 주입하지 말고 호환성을 확인하세요.",
++  "Siri gateway misrouted by proxy": "Siri 게이트웨이가 프록시로 잘못 라우팅됨",
++  "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.": "Siri 게이트웨이는 직접 연결 대신 프록시나 Fake-IP 주소를 거쳤습니다. guzzoni.apple.com에 skip-proxy 및 always-real-ip 규칙을 추가한 뒤 직접 경로를 사용하세요.",
++  "Personal Translator slot aborted (#266)": "개인 번역 슬롯 중단됨(#266)",
++  "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.": "#266 슬롯 기준선이 비정상이라 모델 카탈로그가 중단됩니다. 원탭 잠금 해제를 다시 실행하여 슬롯을 복구하고 기기를 다시 읽으세요.",
++  "Model download in progress (UAF)": "모델 다운로드 중(UAF)",
++  "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.": "기기 내 모델이 아직 다운로드 중입니다. 다운로드가 끝날 때까지 기다린 뒤 ASR, NLRouter, IntelligenceFlow 준비 상태를 다시 확인하세요."
+ }
+diff --git a/localization/ru.json b/localization/ru.json
+index 937946e..3237611 100644
+--- a/localization/ru.json
++++ b/localization/ru.json
+@@ -1984,5 +1984,39 @@
+   "network.check": "Проверить с помощью RIPEstat",
+   "network.result": "Публичный адрес, наблюдаемый сервисом",
+   "network.scope": "Подключение выполняется только при нажатии «Проверить». RIPEstat увидит публичный IP-адрес этого подключения; адрес отображается только в текущем сеансе. Приложение не загружает ваши диагностические отчёты или фотографии.",
+-  "network.failed": "RIPEstat не вернул публичный адрес в допустимом формате. Результат не зарегистрирован."
++  "network.failed": "RIPEstat не вернул публичный адрес в допустимом формате. Результат не зарегистрирован.",
++  "Transparent report decoder": "Декодер прозрачных отчётов",
++  "Import a report or log file to decode it on this device. Nothing is uploaded.": "Импортируйте отчёт или файл журнала, чтобы декодировать его на этом устройстве. Ничего не загружается.",
++  "Choose a file": "Выбрать файл",
++  "No file chosen yet.": "Файл пока не выбран.",
++  "Could not read this file.": "Не удалось прочитать этот файл.",
++  "Fault translator": "Переводчик ошибок",
++  "Paste system log text to translate it.": "Вставьте текст системного журнала для перевода.",
++  "Translate pasted text": "Перевести вставленный текст",
++  "Load the sample log": "Загрузить журнал-образец",
++  "This is a built-in sample, not a real log.": "Это встроенный образец, а не настоящий журнал.",
++  "No known fault pattern was found in this text.": "В этом тексте не найдены известные шаблоны ошибок.",
++  "Egress, QUIC and TLS probe": "Проба исходящего трафика, QUIC и TLS",
++  "Run the probe": "Запустить пробу",
++  "Model download progress": "Ход загрузки модели",
++  "Photos Clean Up (high-quality infill)": "Очистка фото (высококачественная заливка)",
++  "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": "Проба измеряет только то, до чего может добраться это приложение. Она не читает настройки системного прокси и не может судить об адресах Fake-IP.",
++  "Report sections": "Разделы отчёта",
++  "Possible proxy intercept": "Возможный перехват прокси",
++  "PCC blind-token leak (Code 32033)": "Утечка слепого токена PCC (код 32033)",
++  "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": "Домен слепого токена дал сбой, поэтому запрос ушёл напрямую. Направьте issuer.apple.com через узел США с поддержкой UDP, затем перезагрузите устройство.",
++  "PCC QUIC blocked (UDP 443)": "QUIC для PCC заблокирован (UDP 443)",
++  "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.": "Путь UDP 443 к ретранслятору PCC превысил время ожидания, поэтому рукопожатие QUIC не завершилось. Перейдите на узел, разрешающий UDP 443, и попробуйте снова.",
++  "PCC cooling down (Code 1009)": "PCC охлаждается (код 1009)",
++  "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.": "Устройство сохранило таймер охлаждения, поэтому новые запросы ждут. Сначала исправьте правила маршрутизации, затем выключите и включите устройство один раз, чтобы очистить кеш.",
++  "PCC server quota (Code 1009)": "Квота сервера PCC (код 1009)",
++  "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.": "Сервер Apple ограничивает токены для этого маршрута, обычно потому что узел общий. Прекратите повторные попытки и подождите несколько часов.",
++  "iOS 27.3 region policy lock": "Блокировка политики региона iOS 27.3",
++  "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "В этой версии система читает политику региона из оборудования, поэтому кешированный регион не может её изменить. Не внедряйте ключ slot -1; вместо этого проверьте совместимость.",
++  "Siri gateway misrouted by proxy": "Шлюз Siri неверно направлен через прокси",
++  "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.": "Шлюз Siri прошёл через прокси или адрес Fake-IP вместо прямого соединения. Добавьте правила skip-proxy и always-real-ip для guzzoni.apple.com, затем используйте прямой маршрут.",
++  "Personal Translator slot aborted (#266)": "Слот «Личный переводчик» прерван (#266)",
++  "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.": "Базовое значение слота #266 ненормально, поэтому каталог моделей прерывается. Повторно запустите разблокировку в одно касание, чтобы восстановить слот, затем прочитайте устройство снова.",
++  "Model download in progress (UAF)": "Загрузка модели (UAF)",
++  "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.": "Модель на устройстве всё ещё загружается. Дождитесь завершения загрузки и снова проверьте готовность ASR, NLRouter и IntelligenceFlow."
+ }
+diff --git a/localization/vi.json b/localization/vi.json
+index bb864d0..3052b89 100644
+--- a/localization/vi.json
++++ b/localization/vi.json
+@@ -1984,5 +1984,39 @@
+   "network.check": "Kiểm tra bằng RIPEstat",
+   "network.result": "Địa chỉ công cộng mà dịch vụ quan sát được",
+   "network.scope": "Chỉ kết nối khi bạn chạm vào Kiểm tra. RIPEstat sẽ thấy địa chỉ IP công cộng của kết nối này; địa chỉ chỉ hiển thị trong phiên này. Ứng dụng không tải lên báo cáo chẩn đoán hay ảnh của bạn.",
+-  "network.failed": "RIPEstat không trả về địa chỉ công cộng có định dạng hợp lệ. Không ghi nhận kết quả."
++  "network.failed": "RIPEstat không trả về địa chỉ công cộng có định dạng hợp lệ. Không ghi nhận kết quả.",
++  "Transparent report decoder": "Bộ giải mã báo cáo minh bạch",
++  "Import a report or log file to decode it on this device. Nothing is uploaded.": "Nhập báo cáo hoặc tệp nhật ký để giải mã trên thiết bị này. Không có gì được tải lên.",
++  "Choose a file": "Chọn tệp",
++  "No file chosen yet.": "Chưa chọn tệp nào.",
++  "Could not read this file.": "Không thể đọc tệp này.",
++  "Fault translator": "Bộ dịch lỗi",
++  "Paste system log text to translate it.": "Dán văn bản nhật ký hệ thống để dịch.",
++  "Translate pasted text": "Dịch văn bản đã dán",
++  "Load the sample log": "Tải nhật ký mẫu",
++  "This is a built-in sample, not a real log.": "Đây là mẫu tích hợp, không phải nhật ký thật.",
++  "No known fault pattern was found in this text.": "Không tìm thấy mẫu lỗi nào đã biết trong văn bản này.",
++  "Egress, QUIC and TLS probe": "Probe đường ra, QUIC và TLS",
++  "Run the probe": "Chạy probe",
++  "Model download progress": "Tiến độ tải mô hình",
++  "Photos Clean Up (high-quality infill)": "Dọn ảnh (tô chất lượng cao)",
++  "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": "Probe chỉ đo những gì ứng dụng này có thể tới được. Nó không đọc cài đặt proxy hệ thống và không thể đánh giá địa chỉ Fake-IP.",
++  "Report sections": "Các mục của báo cáo",
++  "Possible proxy intercept": "Có thể bị proxy chặn",
++  "PCC blind-token leak (Code 32033)": "Rò rỉ token mù PCC (mã 32033)",
++  "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": "Miền token mù bị lỗi nên yêu cầu rò sang kết nối trực tiếp. Định tuyến issuer.apple.com qua nút Mỹ hỗ trợ UDP rồi khởi động lại thiết bị.",
++  "PCC QUIC blocked (UDP 443)": "QUIC của PCC bị chặn (UDP 443)",
++  "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.": "Đường UDP 443 tới relay PCC đã hết thời gian chờ nên bắt tay QUIC không hoàn tất. Chuyển sang nút cho phép UDP 443 rồi thử lại.",
++  "PCC cooling down (Code 1009)": "PCC đang hạ nhiệt (mã 1009)",
++  "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.": "Thiết bị đã lưu bộ hẹn giờ hạ nhiệt nên các yêu cầu mới phải chờ. Sửa quy tắc định tuyến trước, rồi tắt và bật thiết bị một lần để xóa bộ nhớ đệm.",
++  "PCC server quota (Code 1009)": "Hạn ngạch máy chủ PCC (mã 1009)",
++  "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.": "Máy chủ Apple đang giới hạn token cho tuyến này, thường vì nút được chia sẻ. Ngừng thử lại và chờ vài giờ.",
++  "iOS 27.3 region policy lock": "Khóa chính sách vùng iOS 27.3",
++  "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "Hệ thống đọc chính sách vùng từ phần cứng trên phiên bản này nên vùng đã lưu trong bộ nhớ đệm không thể thay đổi nó. Đừng chèn khóa slot -1; hãy kiểm tra tính tương thích.",
++  "Siri gateway misrouted by proxy": "Cổng Siri bị định tuyến sai qua proxy",
++  "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.": "Cổng Siri đã đi qua proxy hoặc địa chỉ Fake-IP thay vì kết nối trực tiếp. Thêm quy tắc skip-proxy và always-real-ip cho guzzoni.apple.com rồi dùng tuyến trực tiếp.",
++  "Personal Translator slot aborted (#266)": "Khe Dịch cá nhân bị hủy (#266)",
++  "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.": "Mốc khe #266 bất thường nên danh mục mô hình bị hủy. Chạy lại mở khóa một chạm để sửa khe rồi đọc lại thiết bị.",
++  "Model download in progress (UAF)": "Đang tải mô hình (UAF)",
++  "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.": "Mô hình trên thiết bị vẫn đang tải. Chờ tải xong rồi kiểm tra lại mức sẵn sàng của ASR, NLRouter và IntelligenceFlow."
+ }
+diff --git a/localization/zh-Hant-HK.json b/localization/zh-Hant-HK.json
+index e1c4c63..7435eb4 100644
+--- a/localization/zh-Hant-HK.json
++++ b/localization/zh-Hant-HK.json
+@@ -1984,5 +1984,39 @@
+   "network.check": "使用 RIPEstat 檢查",
+   "network.result": "服務觀測到的公用位址",
+   "network.scope": "只有點按檢查時才會連線。RIPEstat 會看到此次要求的公用 IP；位址僅在本次工作階段顯示。應用程式不會上傳診斷報告或圖片。",
+-  "network.failed": "RIPEstat 未傳回格式有效的公用位址，未記錄結果。"
++  "network.failed": "RIPEstat 未傳回格式有效的公用位址，未記錄結果。",
++  "Transparent report decoder": "透明報告解碼",
++  "Import a report or log file to decode it on this device. Nothing is uploaded.": "匯入報告或記錄檔，在本機上解碼，不上傳任何內容。",
++  "Choose a file": "選擇檔案",
++  "No file chosen yet.": "尚未選擇檔案。",
++  "Could not read this file.": "無法讀取此檔案。",
++  "Fault translator": "故障翻譯器",
++  "Paste system log text to translate it.": "貼上系統記錄文字進行翻譯。",
++  "Translate pasted text": "翻譯貼上的文字",
++  "Load the sample log": "載入範例記錄",
++  "This is a built-in sample, not a real log.": "這是內建範例，不是真實記錄。",
++  "No known fault pattern was found in this text.": "文字中未發現已知故障模式。",
++  "Egress, QUIC and TLS probe": "出口與 QUIC / TLS 探針",
++  "Run the probe": "執行探針",
++  "Model download progress": "模型下載進度",
++  "Photos Clean Up (high-quality infill)": "相片消除（高品質填充）",
++  "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": "探針只量測本應用能到達的內容，不讀取系統代理設定，也無法判斷 Fake-IP 位址。",
++  "Report sections": "報告分區",
++  "Possible proxy intercept": "可能存在代理攔截",
++  "PCC blind-token leak (Code 32033)": "PCC 盲簽名權杖洩漏（代碼 32033）",
++  "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": "盲簽名權杖網域請求失敗，請求洩漏到了直連。請把 issuer.apple.com 經支援 UDP 的美國節點分流，然後重新啟動裝置。",
++  "PCC QUIC blocked (UDP 443)": "PCC QUIC 被阻斷（UDP 443）",
++  "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.": "到 PCC 中繼的 UDP 443 路徑逾時，QUIC 握手未完成。請換到允許 UDP 443 的節點再試。",
++  "PCC cooling down (Code 1009)": "PCC 冷卻中（代碼 1009）",
++  "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.": "裝置已快取冷卻倒數計時，新請求需要等待。請先修好分流規則，再關機重啟一次以清除快取。",
++  "PCC server quota (Code 1009)": "PCC 伺服器端配額（代碼 1009）",
++  "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.": "Apple 伺服器正在對此路由限流權杖，通常是因為節點被共用。請停止重試，等待幾小時。",
++  "iOS 27.3 region policy lock": "iOS 27.3 地區政策鎖定",
++  "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "該版本系統直接從硬體讀取地區政策，快取的地區改不了。請勿注入 slot -1 鍵，改查相容性。",
++  "Siri gateway misrouted by proxy": "Siri 閘道被代理誤路由",
++  "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.": "Siri 閘道走了代理或 Fake-IP 位址，而非直連。請為 guzzoni.apple.com 加入 skip-proxy 與 always-real-ip 規則，再走直連。",
++  "Personal Translator slot aborted (#266)": "個人翻譯槽位已中止（#266）",
++  "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.": "#266 槽位基線異常，模型目錄中止。請重新執行一鍵解鎖修復槽位，再重新讀取裝置。",
++  "Model download in progress (UAF)": "模型下載中（UAF）",
++  "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.": "端側模型仍在下載中。請等待下載完成，再檢查 ASR、NLRouter 與 IntelligenceFlow 的就緒狀態。"
+ }
+diff --git a/localization/zh-Hant-TW.json b/localization/zh-Hant-TW.json
+index ec00266..5d80ee8 100644
+--- a/localization/zh-Hant-TW.json
++++ b/localization/zh-Hant-TW.json
+@@ -1984,5 +1984,39 @@
+   "network.check": "使用 RIPEstat 檢查",
+   "network.result": "服務觀測到的公用位址",
+   "network.scope": "只有點按檢查時才會連線。RIPEstat 會看到此次要求的公用 IP；位址僅在本次工作階段顯示。應用程式不會上傳診斷報告或圖片。",
+-  "network.failed": "RIPEstat 未傳回格式有效的公用位址，未記錄結果。"
++  "network.failed": "RIPEstat 未傳回格式有效的公用位址，未記錄結果。",
++  "Transparent report decoder": "透明報告解碼",
++  "Import a report or log file to decode it on this device. Nothing is uploaded.": "匯入報告或記錄檔，在本機上解碼，不上傳任何內容。",
++  "Choose a file": "選擇檔案",
++  "No file chosen yet.": "尚未選擇檔案。",
++  "Could not read this file.": "無法讀取此檔案。",
++  "Fault translator": "故障翻譯器",
++  "Paste system log text to translate it.": "貼上系統記錄文字進行翻譯。",
++  "Translate pasted text": "翻譯貼上的文字",
++  "Load the sample log": "載入範例記錄",
++  "This is a built-in sample, not a real log.": "這是內建範例，不是真實記錄。",
++  "No known fault pattern was found in this text.": "文字中未發現已知故障模式。",
++  "Egress, QUIC and TLS probe": "出口與 QUIC / TLS 探針",
++  "Run the probe": "執行探針",
++  "Model download progress": "模型下載進度",
++  "Photos Clean Up (high-quality infill)": "相片消除（高品質填充）",
++  "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": "探針只量測本應用能到達的內容，不讀取系統代理設定，也無法判斷 Fake-IP 位址。",
++  "Report sections": "報告分區",
++  "Possible proxy intercept": "可能存在代理攔截",
++  "PCC blind-token leak (Code 32033)": "PCC 盲簽名權杖洩漏（代碼 32033）",
++  "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": "盲簽名權杖網域請求失敗，請求洩漏到了直連。請把 issuer.apple.com 經支援 UDP 的美國節點分流，然後重新啟動裝置。",
++  "PCC QUIC blocked (UDP 443)": "PCC QUIC 被阻斷（UDP 443）",
++  "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.": "到 PCC 中繼的 UDP 443 路徑逾時，QUIC 握手未完成。請換到允許 UDP 443 的節點再試。",
++  "PCC cooling down (Code 1009)": "PCC 冷卻中（代碼 1009）",
++  "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.": "裝置已快取冷卻倒數計時，新請求需要等待。請先修好分流規則，再關機重啟一次以清除快取。",
++  "PCC server quota (Code 1009)": "PCC 伺服器端配額（代碼 1009）",
++  "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.": "Apple 伺服器正在對此路由限流權杖，通常是因為節點被共用。請停止重試，等待幾小時。",
++  "iOS 27.3 region policy lock": "iOS 27.3 地區政策鎖定",
++  "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": "該版本系統直接從硬體讀取地區政策，快取的地區改不了。請勿注入 slot -1 鍵，改查相容性。",
++  "Siri gateway misrouted by proxy": "Siri 閘道被代理誤路由",
++  "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.": "Siri 閘道走了代理或 Fake-IP 位址，而非直連。請為 guzzoni.apple.com 加入 skip-proxy 與 always-real-ip 規則，再走直連。",
++  "Personal Translator slot aborted (#266)": "個人翻譯槽位已中止（#266）",
++  "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.": "#266 槽位基線異常，模型目錄中止。請重新執行一鍵解鎖修復槽位，再重新讀取裝置。",
++  "Model download in progress (UAF)": "模型下載中（UAF）",
++  "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.": "端側模型仍在下載中。請等待下載完成，再檢查 ASR、NLRouter 與 IntelligenceFlow 的就緒狀態。"
+ }
+diff --git a/scripts/generate_localization.py b/scripts/generate_localization.py
+index 2f20820..d9fbe15 100644
+--- a/scripts/generate_localization.py
++++ b/scripts/generate_localization.py
+@@ -1988,6 +1988,40 @@ network.check	使用 RIPEstat 检查	Check using RIPEstat
+ network.result	服务观测到的公网地址	Observed public address
+ network.scope	只有点检查才联网。RIPEstat 会看到此次请求的公网 IP；地址仅在本次会话显示。应用不会上传诊断报告或图片。	Only sends a request when you tap Check. RIPEstat sees your connection's public IP. The app displays it for this session; it does not upload your diagnostics or photos.
+ network.failed	RIPEstat 未返回格式有效的公网地址，没有记录结果。	RIPEstat did not return a verified-format public address. No result was recorded.
++Transparent report decoder	透明报告解码
++Import a report or log file to decode it on this device. Nothing is uploaded.	导入报告或日志文件，在本机上解码，不上传任何内容。
++Choose a file	选择文件
++No file chosen yet.	尚未选择文件。
++Could not read this file.	无法读取此文件。
++Fault translator	故障翻译器
++Paste system log text to translate it.	粘贴系统日志文本进行翻译。
++Translate pasted text	翻译粘贴的文本
++Load the sample log	载入示例日志
++This is a built-in sample, not a real log.	这是内置示例，不是真实日志。
++No known fault pattern was found in this text.	文本中未发现已知故障模式。
++Egress, QUIC and TLS probe	出口与 QUIC / TLS 探针
++Run the probe	运行探针
++Model download progress	模型下载进度
++Photos Clean Up (high-quality infill)	照片消除（高质量填充）
++The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.	探针只测量本应用能到达的内容，不读取系统代理设置，也无法判断 Fake-IP 地址。
++Report sections	报告分区
++Possible proxy intercept	可能存在代理拦截
++PCC blind-token leak (Code 32033)	PCC 盲签名令牌泄漏（代码 32033）
++The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.	盲签名令牌域名请求失败，请求泄漏到了直连。请把 issuer.apple.com 经支持 UDP 的美国节点分流，然后重启设备。
++PCC QUIC blocked (UDP 443)	PCC QUIC 被阻断（UDP 443）
++The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.	到 PCC 中继的 UDP 443 路径超时，QUIC 握手未完成。请换到允许 UDP 443 的节点再试。
++PCC cooling down (Code 1009)	PCC 冷却中（代码 1009）
++The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.	设备已缓存冷却倒计时，新请求需要等待。请先修好分流规则，再关机重启一次以清除缓存。
++PCC server quota (Code 1009)	PCC 服务端配额（代码 1009）
++Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.	Apple 服务端正在对此路由限流令牌，通常是因为节点被共享。请停止重试，等待几小时。
++iOS 27.3 region policy lock	iOS 27.3 地区策略锁定
++The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.	该版本系统直接从硬件读取地区策略，缓存的地区改不了。请勿注入 slot -1 键，改查兼容性。
++Siri gateway misrouted by proxy	Siri 网关被代理误路由
++The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.	Siri 网关走了代理或 Fake-IP 地址，而非直连。请为 guzzoni.apple.com 添加 skip-proxy 与 always-real-ip 规则，再走直连。
++Personal Translator slot aborted (#266)	个人翻译槽位已中止（#266）
++The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.	#266 槽位基线异常，模型目录中止。请重新运行一键解锁修复槽位，再重新读取设备。
++Model download in progress (UAF)	模型下载中（UAF）
++The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.	端侧模型仍在下载中。请等待下载完成，再检查 ASR、NLRouter 与 IntelligenceFlow 的就绪状态。
+ '''
+ entries = {}
+ for line in TRANSLATIONS.strip().splitlines():
+diff --git a/tests/DashboardV3NavigationTests.swift b/tests/DashboardV3NavigationTests.swift
+index 6dcf671..6c9cbed 100644
+--- a/tests/DashboardV3NavigationTests.swift
++++ b/tests/DashboardV3NavigationTests.swift
+@@ -13,7 +13,7 @@
+ //     of their own (the home keeps its nine sections); they are
+ //     reached from their group tiles and from the catalog, so
+ //     they are not orphans — the test asserts exactly that.
+-//   - Every one of the 71 catalog items is reachable: it has a
++//   - Every one of the 74 catalog items is reachable: it has a
+ //     non-empty id, names and symbol, and a destination that is
+ //     a real dashboard destination.
+ //   - Every dashboard destination is reached by at least one
+@@ -60,7 +60,7 @@ final class DashboardV3NavigationTests: XCTestCase {
+     }
+ 
+     func testEveryCatalogItemIsReachable() {
+-        XCTAssertEqual(FeatureCatalog.allItems.count, 71)
++        XCTAssertEqual(FeatureCatalog.allItems.count, 74)
+         for item in FeatureCatalog.allItems {
+             XCTAssertFalse(item.id.isEmpty, "Catalog item has an empty id")
+             XCTAssertFalse(item.chineseName.isEmpty, "Missing name for \(item.id)")
+diff --git a/tests/FeatureCatalogTests.swift b/tests/FeatureCatalogTests.swift
+index 9be26b9..68b24e2 100644
+--- a/tests/FeatureCatalogTests.swift
++++ b/tests/FeatureCatalogTests.swift
+@@ -62,8 +62,8 @@ final class FeatureCatalogTests: XCTestCase {
+     func testCatalogCounts() {
+         XCTAssertEqual(PresetCatalog.all.count, 46)
+         XCTAssertEqual(FeatureCatalog.presetItems.count, 46)
+-        XCTAssertEqual(FeatureCatalog.pageItems.count, 25)
+-        XCTAssertEqual(FeatureCatalog.allItems.count, 71)
++        XCTAssertEqual(FeatureCatalog.pageItems.count, 28)
++        XCTAssertEqual(FeatureCatalog.allItems.count, 74)
+     }
+ 
+     func testCatalogHasNoDuplicateIDsAndCoversEveryPreset() {
+@@ -83,7 +83,7 @@ final class FeatureCatalogTests: XCTestCase {
+         XCTAssertEqual(counts[.systemSettings], 14)
+         XCTAssertEqual(counts[.personalization], 1)
+         XCTAssertEqual(counts[.launchArtwork], 2)
+-        XCTAssertEqual(counts[.deviceDiagnostics], 15)
++        XCTAssertEqual(counts[.deviceDiagnostics], 18)
+         XCTAssertEqual(counts[.modifiedRecords], 1)
+         XCTAssertEqual(counts[.backupRestore], 2)
+         XCTAssertEqual(counts[.advancedTools], 8)
+@@ -145,7 +145,7 @@ final class FeatureCatalogTests: XCTestCase {
+         XCTAssertEqual(
+             FeatureCatalog.filtered(FeatureCatalog.allItems, category: .screenLock).count, 13)
+         XCTAssertEqual(
+-            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 15)
++            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 18)
+         // A risk filter excludes page items: they carry no risk.
+         let high = FeatureCatalog.filtered(FeatureCatalog.allItems, riskLevel: .high)
+         XCTAssertFalse(high.isEmpty)
+diff --git a/tests/W7AppleLensTests.swift b/tests/W7AppleLensTests.swift
+new file mode 100644
+index 0000000..ea10d30
+--- /dev/null
++++ b/tests/W7AppleLensTests.swift
+@@ -0,0 +1,223 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// W7 AppleLens tests (LilaShift 5.0.0, Wave 2) — pure tests for
++// the ReportLens decoder, the structured fault translator
++// (including UAF progress parsing), the cdn-cgi/trace parser,
++// the TLS MitM hint list and the W7 registration metadata.
++//
++// No test touches the network: the QUIC handshake and TLS probes
++// need live endpoints, so they are verified on a real device, not
++// here — the same rule W5NetworkProbeTests follows for ping and
++// traceroute. The catalog-count updates for the three new pages
++// live in FeatureCatalogTests / DashboardV3NavigationTests /
++// WiringTests, not here.
++import Foundation
++import XCTest
++@testable import GestaltX
++
++final class W7AppleLensTests: XCTestCase {
++
++    // MARK: - ReportLens
++
++    func testReportLensCountsBothSections() throws {
++        let data = Data(#"{"privateCloudComputeRequests":[{},{"nested":{}}],"modelRequests":[{},{},{}],"otherSection":{"a":1,"b":2}}"#.utf8)
++        let summary = try W7ReportLens.decode(data)
++        XCTAssertEqual(summary.privateCloudComputeRequests, 2)
++        XCTAssertEqual(summary.modelRequests, 3)
++        XCTAssertEqual(summary.sections.map(\.name), ["modelRequests", "otherSection", "privateCloudComputeRequests"])
++        XCTAssertEqual(summary.sections.first(where: { $0.name == "otherSection" })?.entryCount, 2)
++        XCTAssertTrue(summary.recognizedFunctions.isEmpty)
++    }
++
++    func testReportLensSectionCensusForNonArraySections() throws {
++        let data = Data(#"{"privateCloudComputeRequests":[],"scalarSection":"hello","numberSection":7}"#.utf8)
++        let summary = try W7ReportLens.decode(data)
++        XCTAssertEqual(summary.sections.first(where: { $0.name == "scalarSection" })?.entryCount, nil)
++        XCTAssertEqual(summary.sections.first(where: { $0.name == "numberSection" })?.entryCount, nil)
++    }
++
++    func testReportLensEntryCount() {
++        XCTAssertEqual(W7ReportLens.entryCount(of: [1, 2, 3]), 3)
++        XCTAssertEqual(W7ReportLens.entryCount(of: ["a": 1, "b": 2]), 2)
++        XCTAssertNil(W7ReportLens.entryCount(of: "text"))
++        XCTAssertNil(W7ReportLens.entryCount(of: 42))
++    }
++
++    func testReportLensRecognizesPhotosCleanUpIdentifier() throws {
++        let identifier = W7ReportLensSummary.photosCleanUpIdentifier
++        let data = Data(#"{"privateCloudComputeRequests":[],"modelRequests":[{"nested":{"task":"VisualGeneration.PhotosEdit.Infill.1p"}}]}"#.utf8)
++        let found = try W7ReportLens.decode(data)
++        XCTAssertEqual(found.recognizedFunctions, [identifier])
++        let absent = try W7ReportLens.decode(Data(#"{"privateCloudComputeRequests":[],"modelRequests":[{"task":"SomethingElse.1p"}]}"#.utf8))
++        XCTAssertTrue(absent.recognizedFunctions.isEmpty)
++    }
++
++    func testReportLensRejectsUnrecognizedAndMalformed() {
++        XCTAssertThrowsError(try W7ReportLens.decode(Data(#"{"unrelated":[]}"#.utf8))) { error in
++            XCTAssertEqual(error as? W7IntelligenceReport.Failure, .unrecognized)
++        }
++        XCTAssertThrowsError(try W7ReportLens.decode(Data("{".utf8))) { error in
++            XCTAssertEqual(error as? W7IntelligenceReport.Failure, .malformedJSON)
++        }
++        XCTAssertThrowsError(try W7ReportLens.decode(Data(#"{"privateCloudComputeRequests":[1]}"#.utf8))) { error in
++            XCTAssertEqual(error as? W7IntelligenceReport.Failure, .invalidRequestList)
++        }
++    }
++
++    func testReportLensReadRejectsLargeFile() throws {
++        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: url) }
++        try Data(repeating: 32, count: W7IntelligenceReport.maximumBytes + 1).write(to: url)
++        XCTAssertThrowsError(try W7ReportLens.read(url)) { error in
++            XCTAssertEqual(error as? W7IntelligenceReport.Failure, .tooLarge)
++        }
++    }
++
++    // MARK: - Fault translator
++
++    func testTranslatorMatches32033() {
++        let found = W7FaultTranslator.translate("privatecloudcomputed: request failed Code=32033 issuer.apple.com 403")
++        XCTAssertEqual(found.map(\.code), [.pcc32033])
++        XCTAssertEqual(found.first?.severity, .warning)
++        XCTAssertFalse(found.first?.title.isEmpty ?? true)
++        XCTAssertFalse(found.first?.detail.isEmpty ?? true)
++        XCTAssertFalse(found.first?.evidence.isEmpty ?? true)
++        XCTAssertNil(found.first?.uafProgress)
++    }
++
++    func testTranslatorDistinguishes1009Variants() {
++        let cooldown = W7FaultTranslator.translate("privatecloudcomputed Code=1009 retry-after: 3600")
++        XCTAssertEqual(cooldown.map(\.code), [.pcc1009Cooldown])
++        XCTAssertEqual(cooldown.first?.severity, .info)
++        let quota = W7FaultTranslator.translate("privatecloudcomputed Code=1009 token quota exceeded")
++        XCTAssertEqual(quota.map(\.code), [.pcc1009Quota])
++        XCTAssertEqual(quota.first?.severity, .warning)
++    }
++
++    func testTranslatorMatchesQUICBlocked() {
++        let found = W7FaultTranslator.translate("QUIC-BLOCK: apple-relay UDP 443 timed out")
++        XCTAssertEqual(found.map(\.code), [.pccQUICBlocked])
++        let relayTimeout = W7FaultTranslator.translate("apple-relay UDP timeout, no response")
++        XCTAssertEqual(relayTimeout.map(\.code), [.pccQUICBlocked])
++    }
++
++    func testTranslatorMatchesGuzzoniMisroute() {
++        let found = W7FaultTranslator.translate("siri: guzzoni.apple.com resolved to 198.18.0.5 via proxy")
++        XCTAssertEqual(found.map(\.code), [.siriGuzzoniMisroute])
++        let direct = W7FaultTranslator.translate("siri: guzzoni.apple.com resolved directly")
++        XCTAssertTrue(direct.isEmpty, "A direct guzzoni route is not a misroute")
++    }
++
++    func testTranslatorMatchesCHPolicyLock() {
++        let found = W7FaultTranslator.translate("no CN region policy on a CH region code device")
++        XCTAssertEqual(found.map(\.code), [.ios273CHPolicyLock])
++        XCTAssertEqual(found.first?.severity, .error)
++    }
++
++    func testTranslatorMatchesSlot266() {
++        let found = W7FaultTranslator.translate("ModelCatalog: Personal Translator #266 abort, 0ms")
++        XCTAssertEqual(found.map(\.code), [.gestaltSlot266])
++    }
++
++    func testTranslatorMatchesUAFProgress() {
++        let text = "UnifiedAssetFramework: progressFraction=0.42 ASR ready, NLRouter pending"
++        let found = W7FaultTranslator.translate(text)
++        XCTAssertEqual(found.map(\.code), [.uafModelAsset])
++        XCTAssertEqual(found.first?.severity, .info)
++        let progress = found.first?.uafProgress
++        XCTAssertNotNil(progress)
++        XCTAssertEqual(progress?.progressFraction ?? -1, 0.42, accuracy: 0.001)
++        XCTAssertEqual(progress?.components, ["ASR", "NLRouter"])
++        XCTAssertFalse(progress?.matchedLines.isEmpty ?? true)
++    }
++
++    func testTranslatorUAFProgressClampsFractionAndAllowsMissing() {
++        let clamped = W7FaultTranslator.parseUAFProgress("ADAssetManager progressFraction=1.5 done")
++        XCTAssertEqual(clamped?.progressFraction ?? -1, 1.0, accuracy: 0.001)
++        let missing = W7FaultTranslator.parseUAFProgress("UnifiedAssetFramework: IntelligenceFlow pending")
++        XCTAssertNil(missing?.progressFraction)
++        XCTAssertEqual(missing?.components, ["IntelligenceFlow"])
++        XCTAssertNil(W7FaultTranslator.parseUAFProgress("nothing relevant here"))
++    }
++
++    func testTranslatorReturnsEmptyForUnrelatedText() {
++        XCTAssertTrue(W7FaultTranslator.translate("all systems nominal, no errors today").isEmpty)
++        XCTAssertTrue(W7FaultTranslator.translate("").isEmpty)
++    }
++
++    func testTranslatorSampleLogTriggersSixRules() {
++        let found = W7FaultTranslator.translate(W7FaultTranslator.sampleLog)
++        XCTAssertEqual(
++            Set(found.map(\.code)),
++            [.pcc32033, .pccQUICBlocked, .siriGuzzoniMisroute, .gestaltSlot266, .uafModelAsset, .ios273CHPolicyLock])
++        XCTAssertEqual(found.count, 6, "The sample must trigger exactly six rules")
++    }
++
++    // MARK: - cdn-cgi/trace parsing
++
++    func testTraceParseExtractsIPAndCountry() {
++        let parsed = W7EgressProbe.parseTrace("fl=1f\nip=1.2.3.4\nloc=US\ntls=TLSv1.3\n")
++        XCTAssertEqual(parsed.ip, "1.2.3.4")
++        XCTAssertEqual(parsed.country, "US")
++    }
++
++    func testTraceParseRejectsInvalidIP() {
++        let parsed = W7EgressProbe.parseTrace("ip=999.1.1.1\nloc=US\n")
++        XCTAssertNil(parsed.ip)
++        XCTAssertEqual(parsed.country, "US")
++        let empty = W7EgressProbe.parseTrace("no equals here\n")
++        XCTAssertNil(empty.ip)
++        XCTAssertNil(empty.country)
++    }
++
++    func testTraceHostsAndQUICHostsAreDocumented() {
++        XCTAssertEqual(W7EgressProbe.traceHosts, ["www.cloudflare.com", "one.one.one.one"])
++        XCTAssertEqual(W7EgressProbe.quicHosts, ["cp4.cloudflare.com", "apple-relay.fastly-edge.com"])
++        XCTAssertEqual(W7EgressProbe.tlsHosts.count, 9)
++        XCTAssertTrue(W7EgressProbe.tlsHosts.contains("guzzoni.apple.com"))
++    }
++
++    // MARK: - TLS MitM hints
++
++    func testTLSMitMHintDetection() {
++        XCTAssertTrue(W7EgressProbe.possibleMitM(subjects: ["Charles Proxy CA (TEST)"]))
++        XCTAssertTrue(W7EgressProbe.possibleMitM(subjects: ["Some Leaf", "Proxyman Root CA"]))
++        XCTAssertTrue(W7EgressProbe.possibleMitM(subjects: ["Clash MitM Root"]))
++        XCTAssertFalse(W7EgressProbe.possibleMitM(subjects: ["guzzoni.apple.com", "Apple Public EV Server ECC CA 1 - G1"]))
++        XCTAssertFalse(W7EgressProbe.possibleMitM(subjects: []))
++    }
++
++    // MARK: - Registration and catalog wiring
++
++    func testRegistrationHasThreeItems() {
++        XCTAssertEqual(W7AppleLensRegistration.viewType, "W7AppleLensCard")
++        XCTAssertEqual(W7AppleLensRegistration.items.map(\.id), ["w7.reportLens", "w7.faultTranslator", "w7.egressProbe"])
++        XCTAssertEqual(W7AppleLensRegistration.allIDs.count, 3)
++        for item in W7AppleLensRegistration.items {
++            XCTAssertEqual(item.category, .deviceDiagnostics)
++            XCTAssertEqual(item.viewType, "W7AppleLensCard")
++            XCTAssertFalse(item.chineseTitle.isEmpty)
++            XCTAssertFalse(item.englishTitle.isEmpty)
++            XCTAssertFalse(item.description.isEmpty)
++        }
++    }
++
++    func testCatalogHasThreeNewPages() {
++        for id in ["page.reportLens", "page.faultTranslator", "page.egressProbe"] {
++            guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
++                XCTFail("Missing catalog page \(id)")
++                continue
++            }
++            XCTAssertEqual(item.kind, .page)
++            XCTAssertEqual(item.category, .deviceDiagnostics)
++            XCTAssertEqual(item.destination, .diagnostics)
++            XCTAssertFalse(item.chineseName.isEmpty)
++            XCTAssertFalse(item.chineseDescription.isEmpty)
++            XCTAssertFalse(item.symbol.isEmpty)
++            XCTAssertNil(item.riskLevel)
++        }
++        // The merged offline report counter is a different feature:
++        // it must still exist exactly once, not duplicated here.
++        XCTAssertEqual(
++            FeatureCatalog.pageItems.filter { $0.id == "page.intelligenceReport" }.count, 1)
++    }
++}
+diff --git a/tests/WiringTests.swift b/tests/WiringTests.swift
+index 1f7ddde..a677f40 100644
+--- a/tests/WiringTests.swift
++++ b/tests/WiringTests.swift
+@@ -47,7 +47,7 @@ final class WiringTests: XCTestCase {
+             XCTAssertFalse(item.symbol.isEmpty, "Missing symbol for \(expected.id)")
+             XCTAssertNil(item.riskLevel, "Page item \(expected.id) must not carry a risk level")
+         }
+-        XCTAssertEqual(FeatureCatalog.pageItems.count, 25)
++        XCTAssertEqual(FeatureCatalog.pageItems.count, 28)
+     }
+ 
+     func testNewPageIDsAreUniqueAcrossTheCatalog() {
