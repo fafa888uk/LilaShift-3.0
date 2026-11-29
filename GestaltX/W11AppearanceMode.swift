@@ -64,9 +64,9 @@ struct W11AppearanceSettingsRow: View {
             // the styles' sensory feedback instead. The mode write
             // animates slowly (a page-level theme transition);
             // Reduce Motion skips the animation.
-            set: {
+            set: { newMode in
                 withAnimation(reduceMotion ? nil : LilaMotion.slow) {
-                    storedMode = $0.rawValue
+                    storedMode = newMode.rawValue
                 }
                 LilaHaptics.selection()
             }
