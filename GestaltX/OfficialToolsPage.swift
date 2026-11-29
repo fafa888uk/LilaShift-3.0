@@ -2,10 +2,10 @@
 // The merged official-API tools page (LilaShift 5.0.0 merge).
 // One destination hosting every feature that uses only public
 // Apple APIs: screen brightness write, the intelligence report,
-// the resource monitor, the network egress check, the wallpaper
-// studio, the local plist workspace, the session log, and the
-// app appearance mode. Nothing on this page writes MobileGestalt,
-// eSIM, Apple Intelligence eligibility, the system appearance,
+// the resource monitor, the live monitoring charts, the network
+// egress check, the wallpaper studio, the local plist workspace,
+// the session log, and the app appearance mode. Nothing on this
+// page writes MobileGestalt, eSIM, Apple Intelligence eligibility, the system appearance,
 // wallet cards, or another app's container. The full 4.2.0
 // feature set (including the sandbox-escape-backed writes) stays
 // reachable from the rest of the app; this page adds to it, it
@@ -30,6 +30,11 @@ struct OfficialToolsPage: View {
                     W8ResourceMonitorView()
                 } label: {
                     Label(W8ResourceMonitorView.title, systemImage: "waveform.path")
+                }
+                NavigationLink {
+                    W8LiveChartsView()
+                } label: {
+                    Label(W8LiveChartsView.title, systemImage: "chart.xyaxis")
                 }
                 NavigationLink {
                     NetworkCheckView()

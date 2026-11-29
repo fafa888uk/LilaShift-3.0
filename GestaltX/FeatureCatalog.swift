@@ -5,10 +5,10 @@
 // The catalog does not duplicate the preset database: every preset
 // item is a view of a `PresetEntry` from `PresetCatalog` (46 entries),
 // mapped onto one of the eleven feature categories below. Page items
-// are the eighteen non-preset destinations (diagnostics pages,
+// are the twenty-nine non-preset destinations (diagnostics pages,
 // backups, modified values, personalization, launch artwork) that
 // have no `PresetEntry` of their own. Together they are the whole
-// browsable surface of the app: 74 items, each with a Simplified
+// browsable surface of the app: 75 items, each with a Simplified
 // Chinese name and description.
 //
 // The eleven categories are the task's list, in the task's order
@@ -283,7 +283,7 @@ enum FeatureCatalog {
             categorySortRank: rank)
     }
 
-    /// The eighteen page items. Each reuses the localized title and
+    /// The twenty-six page items. Each reuses the localized title and
     /// subtitle of the card or page it points at — no new strings,
     /// no invented descriptions.
     static let pageItems: [FeatureCatalogItem] = [
@@ -400,6 +400,15 @@ enum FeatureCatalog {
              title: "资源监控",
              subtitle: "本进程常驻内存曲线、内存压力事件与累计流量统计；只计本应用，不含其他应用。",
              destination: .officialTools, symbol: "waveform.path"),
+        // Wave 2 W8 (LilaShift 5.0.0): the real-time charts page
+        // on top of the merged resource monitor. One page for the
+        // four chart blocks (memory curve, pressure trend,
+        // cumulative traffic, app runtime); each block states its
+        // scope in its footer. Same destination as resourceMonitor.
+        page(id: "page.liveCharts", category: .deviceDiagnostics,
+             title: "实时监控图表",
+             subtitle: "自身内存实时曲线、内存压力趋势、累计流量与运行时长；只计本应用，全部标注口径。",
+             destination: .officialTools, symbol: "chart.xyaxis"),
         page(id: "page.networkCheck", category: .deviceDiagnostics,
              title: "网络出口检查",
              subtitle: "查 RIPEstat 观测到的公网出口 IP；不含 Ping 与路由追踪（见网络探针）。",

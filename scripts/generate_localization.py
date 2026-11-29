@@ -2022,6 +2022,26 @@ Personal Translator slot aborted (#266)	个人翻译槽位已中止（#266）
 The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.	#266 槽位基线异常，模型目录中止。请重新运行一键解锁修复槽位，再重新读取设备。
 Model download in progress (UAF)	模型下载中（UAF）
 The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.	端侧模型仍在下载中。请等待下载完成，再检查 ASR、NLRouter 与 IntelligenceFlow 的就绪状态。
+Live Monitoring Charts	实时监控图表
+App memory curve	本 App 内存曲线
+Memory pressure trend	内存压力趋势
+Cumulative traffic	累计流量
+App runtime	本 App 运行时长
+Current memory	当前内存
+Lowest memory	最低内存
+Highest memory	最高内存
+Average memory	平均内存
+No samples yet	暂无采样
+No pressure events observed yet	尚未观测到压力事件
+Started at	启动于
+Pressure level	压力等级
+Cumulative MiB	累计 MiB
+Scope: this app's own resident memory (task_info resident_size), not whole-device RAM. Samples every 2 seconds while this page is open, keeping the latest 120 points (about 4 minutes).	口径：本 App 自身常驻内存（task_info resident_size），非全系统内存；打开本页后每 2 秒采样一次，最多保留最近 120 个点（约 4 分钟）。
+Scope: system memory-pressure events (DispatchSource memory-pressure source). 0 is normal, 1 is warning, 2 is critical. Only changes observed while this page is open are recorded; no event does not mean normal. Pressure cannot be attributed to one app.	口径：系统内存压力事件（DispatchSource 内存压力源），0 为正常、1 为警告、2 为严重；只记录打开本页后观测到的变化，无事件不代表正常；压力不能归因到某个 App。
+Scope: RIPEstat HTTPS diagnostic traffic through URLSession since app launch (request and response header plus body bytes). Excludes cache hits, ping, traceroute, and other apps.	口径：自 App 启动以来、经 URLSession 的 RIPEstat HTTPS 诊断流量（请求与响应头加包体字节）；不含缓存命中、Ping、Traceroute 与其他 App。
+Scope: time since this app launch (the monitor is created with the app). This is not system uptime; the error is within app launch time.	口径：自本次 App 启动以来的时长（监控器随 App 启动创建）；不是系统开机时间，误差在 App 启动耗时内。
+Pressure events	压力事件
+Samples	采样点数
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -14,8 +14,12 @@ struct GestaltXApp: App {
     // and the unified session operation log (written by the
     // brightness, network and plist tools). Both are created here
     // so every hosted view sees the same instance.
+    // Wave 2 W8: the live-charts store is created here too, so its
+    // launch instant is the app-launch instant and the charts
+    // page can show the app runtime.
     @State private var w8Counter = W8NetworkCounter()
     @StateObject private var operationLog = UnifiedOperationLog()
+    @StateObject private var liveChartsStore = W8LiveChartsStore()
     // Merge: the app appearance mode (W11). Default is light, so
     // the 4.2.0 forced-light behaviour is unchanged until the user
     // picks dark / follow-system in the official-tools page. This
@@ -28,6 +32,7 @@ struct GestaltXApp: App {
                 .preferredColorScheme(W11AppearanceMode.stored(appearance).preferredScheme)
                 .environment(\.w8NetworkCounter, w8Counter)
                 .environmentObject(operationLog)
+                .environment(\.w8LiveChartsStore, liveChartsStore)
                 .environment(\.layoutDirection, Bundle.main.preferredLocalizations.first?.hasPrefix("fa") == true ? .rightToLeft : .leftToRight)
         }
     }

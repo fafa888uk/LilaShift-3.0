@@ -129280,6 +129280,1286 @@
           }
         }
       }
+    },
+    "Live Monitoring Charts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Monitoring Charts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时监控图表"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gráficos de monitorización en tiempo real"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمودارهای پایش زنده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リアルタイム監視グラフ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실시간 모니터링 차트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Графики мониторинга в реальном времени"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biểu đồ giám sát trực tiếp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時監控圖表"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時監控圖表"
+          }
+        }
+      }
+    },
+    "App memory curve": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App memory curve"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本 App 内存曲线"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curva de memoria de la app"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منحنی حافظه برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリのメモリ曲線"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 메모리 곡선"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кривая памяти приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đường cong bộ nhớ của ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本 App 記憶體曲線"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本 App 記憶體曲線"
+          }
+        }
+      }
+    },
+    "Memory pressure trend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory pressure trend"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内存压力趋势"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendencia de presión de memoria"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روند فشار حافظه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリプレッシャーの推移"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리 압력 추세"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Динамика нагрузки на память"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xu hướng áp lực bộ nhớ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體壓力趨勢"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體壓力趨勢"
+          }
+        }
+      }
+    },
+    "Cumulative traffic": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cumulative traffic"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累计流量"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tráfico acumulado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترافیک تجمیعی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累計トラフィック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "누적 트래픽"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Накопленный трафик"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu lượng tích lũy"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累計流量"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累計流量"
+          }
+        }
+      }
+    },
+    "App runtime": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App runtime"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本 App 运行时长"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo de ejecución de la app"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدت اجرای برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリの実行時間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 실행 시간"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Время работы приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thời gian chạy của ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本 App 執行時間"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本 App 執行時間"
+          }
+        }
+      }
+    },
+    "Current memory": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current memory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前内存"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoria actual"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حافظه کنونی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在のメモリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "현재 메모리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущая память"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ hiện tại"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前記憶體"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前記憶體"
+          }
+        }
+      }
+    },
+    "Lowest memory": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowest memory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最低内存"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoria mínima"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کمترین حافظه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最小メモリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최소 메모리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Минимальная память"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ thấp nhất"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最低記憶體"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最低記憶體"
+          }
+        }
+      }
+    },
+    "Highest memory": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highest memory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高内存"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoria máxima"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بیشترین حافظه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大メモリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최대 메모리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Максимальная память"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ cao nhất"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高記憶體"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高記憶體"
+          }
+        }
+      }
+    },
+    "Average memory": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average memory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均内存"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoria media"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "میانگین حافظه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均メモリ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "평균 메모리"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средняя память"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ nhớ trung bình"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均記憶體"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平均記憶體"
+          }
+        }
+      }
+    },
+    "No samples yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No samples yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无采样"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay muestras"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز نمونه‌ای نیست"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだサンプルがありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 샘플이 없습니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Образцов пока нет"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có mẫu nào"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無取樣"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無取樣"
+          }
+        }
+      }
+    },
+    "No pressure events observed yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pressure events observed yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未观测到压力事件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se han observado eventos de presión"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز رویداد فشاری مشاهده نشده است"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレッシャーイベントはまだ観測されていません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 압력 이벤트가 관찰되지 않았습니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Событий нагрузки пока не наблюдалось"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa quan sát được sự kiện áp lực nào"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未觀測到壓力事件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未觀測到壓力事件"
+          }
+        }
+      }
+    },
+    "Started at": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started at"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动于"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciada el"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آغاز در"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始時刻"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시작 시간"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запущено"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu lúc"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動於"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動於"
+          }
+        }
+      }
+    },
+    "Pressure level": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressure level"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压力等级"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nivel de presión"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سطح فشار"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレッシャーレベル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "압력 수준"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уровень нагрузки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mức áp lực"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壓力等級"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壓力等級"
+          }
+        }
+      }
+    },
+    "Cumulative MiB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cumulative MiB"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累计 MiB"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MiB acumulados"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MiB تجمیعی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累計 MiB"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "누적 MiB"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Накоплено MiB"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MiB tích lũy"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累計 MiB"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "累計 MiB"
+          }
+        }
+      }
+    },
+    "Scope: this app's own resident memory (task_info resident_size), not whole-device RAM. Samples every 2 seconds while this page is open, keeping the latest 120 points (about 4 minutes).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scope: this app's own resident memory (task_info resident_size), not whole-device RAM. Samples every 2 seconds while this page is open, keeping the latest 120 points (about 4 minutes)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口径：本 App 自身常驻内存（task_info resident_size），非全系统内存；打开本页后每 2 秒采样一次，最多保留最近 120 个点（约 4 分钟）。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcance: memoria residente de esta app (task_info resident_size), no la RAM de todo el dispositivo. Muestrea cada 2 segundos mientras esta página está abierta y conserva los últimos 120 puntos (unos 4 minutos)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محدوده: حافظه مقیم خود این برنامه (task_info resident_size)، نه کل RAM دستگاه. تا زمانی که این صفحه باز است هر 2 ثانیه نمونه‌برداری می‌کند و جدیدترین 120 نقطه (حدود 4 دقیقه) را نگه می‌دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲: このアプリ自身の常駐メモリ(task_info resident_size)であり、デバイス全体の RAM ではありません。このページを開いている間、2 秒ごとにサンプリングし、直近 120 点(約 4 分)を保持します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "범위: 이 앱 자체의 상주 메모리(task_info resident_size)이며, 기기 전체 RAM이 아닙니다. 이 페이지가 열려 있는 동안 2초마다 샘플링하며 최근 120개 지점(약 4분)을 유지합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охват: резидентная память только этого приложения (task_info resident_size), а не вся RAM устройства. Выборки берутся каждые 2 секунды, пока открыта эта страница; хранятся последние 120 точек (около 4 минут)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phạm vi: bộ nhớ thường trú của chính ứng dụng này (task_info resident_size), không phải RAM toàn thiết bị. Lấy mẫu mỗi 2 giây trong khi trang này đang mở, giữ 120 điểm gần nhất (khoảng 4 phút)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口徑：本 App 自身常駐記憶體（task_info resident_size），非全系統記憶體；開啟本頁後每 2 秒取樣一次，最多保留最近 120 個點（約 4 分鐘）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口徑：本 App 自身常駐記憶體（task_info resident_size），非全系統記憶體；開啟本頁後每 2 秒取樣一次，最多保留最近 120 個點（約 4 分鐘）。"
+          }
+        }
+      }
+    },
+    "Scope: system memory-pressure events (DispatchSource memory-pressure source). 0 is normal, 1 is warning, 2 is critical. Only changes observed while this page is open are recorded; no event does not mean normal. Pressure cannot be attributed to one app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scope: system memory-pressure events (DispatchSource memory-pressure source). 0 is normal, 1 is warning, 2 is critical. Only changes observed while this page is open are recorded; no event does not mean normal. Pressure cannot be attributed to one app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口径：系统内存压力事件（DispatchSource 内存压力源），0 为正常、1 为警告、2 为严重；只记录打开本页后观测到的变化，无事件不代表正常；压力不能归因到某个 App。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcance: eventos de presión de memoria del sistema (fuente de presión de memoria de DispatchSource). 0 es normal, 1 es aviso, 2 es crítico. Solo se registran los cambios observados mientras esta página está abierta; que no haya eventos no significa que todo sea normal. La presión no puede atribuirse a una sola app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محدوده: رویدادهای فشار حافظه سیستم (منبع فشار حافظه DispatchSource). 0 یعنی عادی، 1 یعنی هشدار، 2 یعنی بحرانی. فقط تغییراتی ثبت می‌شوند که تا زمانی که این صفحه باز است مشاهده شده‌اند؛ نبود رویداد به معنای عادی بودن نیست. فشار را نمی‌توان به یک برنامه نسبت داد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲: システムのメモリプレッシャーイベント(DispatchSource のメモリプレッシャーソース)。0 は正常、1 は警告、2 は重大です。このページを開いている間に観測された変化のみ記録します。イベントがないことは正常を意味しません。プレッシャーを特定のアプリに帰属させることはできません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "범위: 시스템 메모리 압력 이벤트(DispatchSource 메모리 압력 소스). 0은 정상, 1은 경고, 2는 심각입니다. 이 페이지가 열려 있는 동안 관찰된 변경만 기록합니다. 이벤트가 없다고 해서 정상이라는 뜻은 아닙니다. 압력을 특정 앱 탓으로 돌릴 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охват: системные события нагрузки на память (источник нагрузки на память DispatchSource). 0 — нормально, 1 — предупреждение, 2 — критично. Записываются только изменения, наблюдавшиеся при открытой странице; отсутствие событий не означает норму. Нагрузку нельзя приписать одному приложению."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phạm vi: sự kiện áp lực bộ nhớ của hệ thống (nguồn áp lực bộ nhớ DispatchSource). 0 là bình thường, 1 là cảnh báo, 2 là nghiêm trọng. Chỉ ghi lại thay đổi quan sát được trong khi trang này đang mở; không có sự kiện không có nghĩa là bình thường. Không thể quy áp lực cho một ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口徑：系統記憶體壓力事件（DispatchSource 記憶體壓力來源），0 為正常、1 為警告、2 為嚴重；只記錄開啟本頁後觀測到的變化，無事件不代表正常；壓力不能歸因到某個 App。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口徑：系統記憶體壓力事件（DispatchSource 記憶體壓力來源），0 為正常、1 為警告、2 為嚴重；只記錄開啟本頁後觀測到的變化，無事件不代表正常；壓力不能歸因到某個 App。"
+          }
+        }
+      }
+    },
+    "Scope: RIPEstat HTTPS diagnostic traffic through URLSession since app launch (request and response header plus body bytes). Excludes cache hits, ping, traceroute, and other apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scope: RIPEstat HTTPS diagnostic traffic through URLSession since app launch (request and response header plus body bytes). Excludes cache hits, ping, traceroute, and other apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口径：自 App 启动以来、经 URLSession 的 RIPEstat HTTPS 诊断流量（请求与响应头加包体字节）；不含缓存命中、Ping、Traceroute 与其他 App。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcance: tráfico HTTPS de diagnóstico de RIPEstat a través de URLSession desde el inicio de la app (cabeceras y cuerpos de solicitud y respuesta). Excluye aciertos de caché, ping, traceroute y otras apps."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محدوده: ترافیک عیب‌یابی HTTPS مربوط به RIPEstat از طریق URLSession از زمان راه‌اندازی برنامه (سربرگ‌ها و بدنه درخواست و پاسخ). موارد ذخیره‌شده در حافظه نهان، ping، traceroute و برنامه‌های دیگر را شامل نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲: アプリ起動以降の URLSession 経由の RIPEstat HTTPS 診断トラフィック(リクエストとレスポンスのヘッダーとボディのバイト数)。キャッシュヒット、ping、traceroute、他のアプリは含みません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "범위: 앱 실행 이후 URLSession을 통한 RIPEstat HTTPS 진단 트래픽(요청 및 응답 헤더와 본문 바이트). 캐시 적중, ping, traceroute 및 다른 앱은 제외됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охват: диагностический HTTPS-трафик RIPEstat через URLSession с момента запуска приложения (байты заголовков и тел запросов и ответов). Без попаданий в кэш, ping, traceroute и других приложений."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phạm vi: lưu lượng chẩn đoán HTTPS của RIPEstat qua URLSession kể từ khi ứng dụng khởi chạy (byte tiêu đề và thân yêu cầu và phản hồi). Không bao gồm lần truy cập bộ nhớ đệm, ping, traceroute và các ứng dụng khác."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口徑：自 App 啟動以來、經 URLSession 的 RIPEstat HTTPS 診斷流量（請求與回應標頭加封包位元組）；不含快取命中、Ping、Traceroute 與其他 App。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口徑：自 App 啟動以來、經 URLSession 的 RIPEstat HTTPS 診斷流量（請求與回應標頭加封包位元組）；不含快取命中、Ping、Traceroute 與其他 App。"
+          }
+        }
+      }
+    },
+    "Scope: time since this app launch (the monitor is created with the app). This is not system uptime; the error is within app launch time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scope: time since this app launch (the monitor is created with the app). This is not system uptime; the error is within app launch time."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口径：自本次 App 启动以来的时长（监控器随 App 启动创建）；不是系统开机时间，误差在 App 启动耗时内。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcance: tiempo desde el inicio de esta app (el monitor se crea con la app). No es el tiempo de encendido del sistema; el error está dentro del tiempo de inicio de la app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محدوده: زمان سپری‌شده از راه‌اندازی این برنامه (پایشگر همراه با برنامه ساخته می‌شود). این زمان روشن بودن سیستم نیست؛ خطا در محدوده زمان راه‌اندازی برنامه است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "範囲: このアプリの起動からの経過時間(モニターはアプリとともに作成されます)。システムの稼働時間ではありません。誤差はアプリの起動時間の範囲内です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "범위: 이 앱 실행 이후 경과 시간(모니터는 앱과 함께 생성됩니다). 시스템 가동 시간이 아니며, 오차는 앱 실행 시간 범위 내입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охват: время с момента запуска этого приложения (монитор создаётся вместе с приложением). Это не время работы системы; погрешность — в пределах времени запуска приложения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phạm vi: thời gian kể từ khi ứng dụng này khởi chạy (trình giám sát được tạo cùng ứng dụng). Đây không phải thời gian hoạt động của hệ thống; sai số nằm trong thời gian khởi chạy ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口徑：自本次 App 啟動以來的時間（監控器隨 App 啟動建立）；不是系統開機時間，誤差在 App 啟動耗時內。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "口徑：自本次 App 啟動以來的時間（監控器隨 App 啟動建立）；不是系統開機時間，誤差在 App 啟動耗時內。"
+          }
+        }
+      }
+    },
+    "Pressure events": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pressure events"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压力事件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eventos de presión"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رویدادهای فشار"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレッシャーイベント"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "압력 이벤트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "События нагрузки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sự kiện áp lực"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壓力事件"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壓力事件"
+          }
+        }
+      }
+    },
+    "Samples": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samples"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "采样点数"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestras"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمونه‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプル数"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샘플 수"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Образцы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số mẫu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取樣點數"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取樣點數"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
