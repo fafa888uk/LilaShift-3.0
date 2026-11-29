@@ -8,16 +8,16 @@
 
 | 渠道 | 版本 | 状态 |
 | --- | --- | --- |
-| 当前源码 | **5.0.0** · 构建 `50000003` | [变更与验证记录](docs/RELEASE_5_0_0.md) · 尚未公开发布 |
+| 当前源码 | **5.1.0** · 构建 `51000000` | [变更与验证记录](docs/RELEASE_5_1_0.md) · 尚未公开发布 |
 | 当前公开下载版 | **4.2.0** · 构建 `42000001` | 已发布 |
 
-CI 通过不等于真机验收。5.0.0 的真机安装、设备相关功能与恢复仍待验证。
+CI 通过不等于真机验收。5.1.0 的真机安装、设备相关功能与恢复仍待验证。
 
 [兼容性](docs/COMPATIBILITY_ZH-CN.md) · [使用指南](docs/USER_GUIDE_ZH-CN.md) · [备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md) · [问题反馈](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
 
 项目基于 GestaltX。仓库名沿用 `LilaShift-3.0`，不代表应用版本。
 
-[![Version](https://img.shields.io/badge/version-5.0.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
+[![Version](https://img.shields.io/badge/version-5.1.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
 
 ---
 
@@ -25,6 +25,7 @@ CI 通过不等于真机验收。5.0.0 的真机安装、设备相关功能与�
 
 - [已验证内容与未验证内容](#已验证内容与未验证内容)
 - [本仓库是什么](#本仓库是什么)
+- [5.1.0 更新内容](#510-更新内容)
 - [5.0.0 更新内容](#500-更新内容)
 - [3.0.0-rc.1 历史内容](#300-rc1-新增内容)
 - [功能](#功能)
@@ -65,6 +66,17 @@ CI 通过不等于真机验收。5.0.0 的真机安装、设备相关功能与�
 - 基于上游 [huamidev/GestaltX](https://github.com/huami1314/GestaltX) `v1.0.7`（提交 `dfd4a7e`，构建号 `11130112`），并合并了上游壁纸删除修复 PR #126（提交 `c60519c`）。
 - 旧的基于补丁的构建仓库（[fafa888uk/LilaShift](https://github.com/fafa888uk/LilaShift)）保持原样，不再积极维护。
 - 紫序增强功能维护者：**`@steam8871`**。上游 GestaltX 工作归功于 huamidev。
+
+## 5.1.0 更新内容
+
+- **DVT 虚拟定位**——与 Reloc 并存的第二条虚拟定位路线（idevice FFI v0.1.68，MIT）。需要本机配对与外部 LocalDevVPN 应用，**无需 MFi 凭据**；Reloc 仍须用户自备 MFi-v3 凭据。两条路线不得同时运行。
+- **VPN 跳转与启动提示**——明确入口按钮打开 LocalDevVPN，返回后重测隧道，通过才启用定位按钮。不做静默后台自动连。
+- **深色修复**——强调色、深紫与蓝紫 token 按深浅自适应（浅色值冻结）；深色下状态色提亮；正文级 token 深浅两变体均达 WCAG AA 4.5:1，新增对比度测试覆盖。
+- **新 Logo**——AppIcon 与 AppMark 同换紧凑版双 L 标，旧紫花标退役。
+- **本地化**——新增 124 个 `dvt.*` 键，覆盖全部 10 个语种（2626 → 2750 键）。
+- **导航**——目录 45 → 46 页、91 → 92 项；目的页 10 → 11；首页分区 10 → 11。
+
+DVT 在 iOS 27.0.1 上**未验证**：尚无真机证据表明模拟定位生效，验收标准是地图蓝点实际移动。完整版本历史见 [CHANGELOG_ZH-CN.md](CHANGELOG_ZH-CN.md)。
 
 ## 5.0.0 更新内容
 
@@ -133,13 +145,13 @@ CI 通过不等于真机验收。5.0.0 的真机安装、设备相关功能与�
 
 ## 下载
 
-获取 5.0.0 时，打开对应源码提交的成功 [Build LilaShift IPA 运行记录](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml)，下载其中的 `LilaShift-5.0.0-<run_id>-<run_attempt>` 产物。GitHub 工作流产物下载可能需要登录。解压后应包含：
+获取 5.1.0 时，打开对应源码提交的成功 [Build LilaShift IPA 运行记录](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml)，下载其中的 `LilaShift-5.1.0-<run_id>-<run_attempt>` 产物。GitHub 工作流产物下载可能需要登录。解压后应包含：
 
-- `LilaShift_5.0.0.ipa`
-- `LilaShift_5.0.0.ipa.sha256`
+- `LilaShift_5.1.0.ipa`
+- `LilaShift_5.1.0.ipa.sha256`
 - `build-manifest.json`（源码提交、版本、构建号、工具链与 IPA 摘要）
 
-校验 SHA-256，并确认 manifest 中版本为 `5.0.0`、构建号为 `50000003`、源码提交与本次更新一致。工作流产物保留 14 天。构建产物与正式 Release 分开管理，已发布版本以 [Releases 页面](https://github.com/fafa888uk/LilaShift-3.0/releases)为准。
+校验 SHA-256，并确认 manifest 中版本为 `5.1.0`、构建号为 `51000000`、源码提交与本次更新一致。工作流产物保留 14 天。构建产物与正式 Release 分开管理，已发布版本以 [Releases 页面](https://github.com/fafa888uk/LilaShift-3.0/releases)为准。
 
 此前已发布的版本为 [LilaShift 4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0)。历史文件 `LilaShift_3.0.0.ipa` 不是 4.x 安装包。如果下载不完整或摘要不一致，请重新下载后再安装。
 
@@ -167,7 +179,7 @@ CI 通过不等于真机验收。5.0.0 的真机安装、设备相关功能与�
 
 ## 截图
 
-此处尚未记录 5.0.0 的真机截图。模拟器快照参考图用于测试，不作为本版真机安装或设备功能正常的证明。
+此处尚未记录 5.1.0 的真机截图。模拟器快照参考图用于测试，不作为本版真机安装或设备功能正常的证明。
 
 ## 常见问题
 

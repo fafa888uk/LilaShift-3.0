@@ -240,6 +240,8 @@ final class HomeBackgroundModel: ObservableObject {
 struct HomeBackgroundView: View {
     let image: UIImage?
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         if let image {
             ZStack {
@@ -247,8 +249,14 @@ struct HomeBackgroundView: View {
                     .resizable()
                     .scaledToFill()
                     .ignoresSafeArea()
+                // DVT (5.1.0, R11): the scrim opacity splits by
+                // mode — light keeps 0.55 / 0.35 (frozen); dark
+                // drops to 0.40 / 0.25 so the photo shows through
+                // more while the dark lavender still holds white
+                // text. The exact balance is decided by screenshot.
                 LinearGradient(
-                    colors: [Color.lavenderGlass.opacity(0.55), Color.lavenderGlass.opacity(0.35)],
+                    colors: [Color.lavenderGlass.opacity(colorScheme == .dark ? 0.40 : 0.55),
+                             Color.lavenderGlass.opacity(colorScheme == .dark ? 0.25 : 0.35)],
                     startPoint: .top, endPoint: .bottom)
                     .ignoresSafeArea()
             }

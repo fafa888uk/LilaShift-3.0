@@ -1,31 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
-import SwiftUI
 
-public enum AppAppearanceMode: String, CaseIterable, Codable, Identifiable, Sendable {
-    case system
-    case light
-    case dark
-
-    public var id: String { rawValue }
-
-    public var title: String {
-        switch self {
-        case .system: return L("reloc.appearance.system")
-        case .light: return L("reloc.appearance.light")
-        case .dark: return L("reloc.appearance.dark")
-        }
-    }
-
-    public var colorScheme: ColorScheme? {
-        switch self {
-        case .system: return nil
-        case .light: return .light
-        case .dark: return .dark
-        }
-    }
-}
-
+// DVT (5.1.0, R10): the Reloc-owned `AppAppearanceMode`
+// (system / light / dark) was dead state — defined, stored and
+// mirrored in the view model, but never bound to any UI and
+// never consumed by `.preferredColorScheme`. The app-wide
+// appearance is `W11AppearanceMode` only; this enum, its store
+// property and the view-model field are deleted so a later
+// "helpful wiring" cannot conflict with W11. `MapDisplayStyle`
+// (map type, not light/dark) is untouched.
 public enum MapSource: String, CaseIterable, Codable, Identifiable, Sendable {
     case appleNative
     case globalStreet
@@ -297,7 +280,6 @@ public final class CredentialStore {
         static let gcj02Correction = "reloc.gcj02Correction"
         static let microJitter = "reloc.microJitter"
         static let backgroundLocationIndicator = "reloc.backgroundLocationIndicator"
-        static let appearance = "reloc.appearance"
         static let mapStyle = "reloc.mapStyle"
         static let mapSource = "reloc.mapSource"
         static let favorites = "reloc.favorites"
@@ -352,11 +334,6 @@ public final class CredentialStore {
             return defaults.bool(forKey: Keys.backgroundLocationIndicator)
         }
         set { defaults.set(newValue, forKey: Keys.backgroundLocationIndicator) }
-    }
-
-    public var appearanceMode: AppAppearanceMode {
-        get { defaults.string(forKey: Keys.appearance).flatMap(AppAppearanceMode.init) ?? .system }
-        set { defaults.set(newValue.rawValue, forKey: Keys.appearance) }
     }
 
     public var mapStyle: MapDisplayStyle {

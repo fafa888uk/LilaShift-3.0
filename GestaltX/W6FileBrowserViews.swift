@@ -328,7 +328,7 @@ private struct W6EntryRow: View {
             HStack {
                 if selecting {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(selected ? .accent : .secondary)
+                        .foregroundStyle(selected ? Color.gestaltAccent : .secondary)
                 }
                 Image(systemName: entry.isDirectory ? "folder.fill" : "doc")
                     .foregroundStyle(.secondary)

@@ -349,8 +349,8 @@ final class CamloStudioTests: XCTestCase {
             XCTAssertFalse(page.chineseDescription.isEmpty, "\(item.id) must have a subtitle")
             XCTAssertNil(page.riskLevel, "\(item.id) must not carry a risk level")
         }
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 45)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 91)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 46)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 92)
     }
 
     // MARK: - Stored-ZIP fixture (mirrors `IPAAuditTests`)

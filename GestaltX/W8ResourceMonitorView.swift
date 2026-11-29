@@ -49,12 +49,12 @@ struct W8ResourceMonitorView: View {
                             x: .value(text("Session seconds"), point.at),
                             y: .value(text("Memory in MiB"), Double(point.bytes) / 1_048_576)
                         )
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.gestaltAccent)
                         PointMark(
                             x: .value(text("Session seconds"), point.at),
                             y: .value(text("Memory in MiB"), Double(point.bytes) / 1_048_576)
                         )
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.gestaltAccent)
                     }
                     .frame(height: 146)
                 }

@@ -43,10 +43,22 @@ enum GlassTokens {
     /// sections use `cardSpacing`). One source of truth so row
     /// spacing does not drift per card.
     static let rowSpacing: CGFloat = 12
-    /// Light-purple glass tint for hero cards (#EAE1FF at 65%
-    /// opacity in light mode; a deep purple in dark mode, W11).
-    /// Every hero card uses this, not a per-card copy.
-    static let heroTint: Color = Color.lavenderGlass.opacity(0.65)
+    /// Light-purple glass tint for hero cards. W11 made the
+    /// underlying lavenderGlass adaptive; DVT (5.1.0) stops
+    /// deriving the hero tint from it: the dark variant is its
+    /// own card colour (#402E66 at 65% opacity), one step
+    /// brighter than the dark page bottom (#1A1429, 1.53:1) and
+    /// darker than the accent, so hero cards stop melting into
+    /// the page. The light variant is byte-identical to the old
+    /// value (lavenderGlass light #EAE1FF at 65% opacity).
+    /// Rendered glass is translucent, so the 1.53:1 figure is a
+    /// colour-value step, not a measured pixel contrast; the
+    /// screenshot is the final check.
+    static let heroTint: Color = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.25, green: 0.18, blue: 0.40, alpha: 0.65)
+            : UIColor(red: 0.92, green: 0.88, blue: 1.0, alpha: 0.65)
+    })
     /// The inner padding of a card's content (the inset from the
     /// glass edge to the text). The cards apply this to their outer
     /// stack; the glass itself adds no padding, so the value lives
@@ -75,10 +87,30 @@ enum GlassTokens {
     static let cardDetailFont: Font = .caption
     /// Status colors, as one source of truth: success green,
     /// warning orange, danger red. A status text and its fill
-    /// always use the same token.
-    static let successColor: Color = .green
-    static let warningColor: Color = .orange
-    static let dangerColor: Color = .red
+    /// always use the same token. DVT (5.1.0): each is trait
+    /// adaptive — the light variant is the system colour (the
+    /// same value the old fixed `.green` / `.orange` / `.red`
+    /// resolved to), the dark variant is brightened so status
+    /// text stays readable on dark cards (dark contrasts vs
+    /// #1A1429: success 10.25:1, warning 10.70:1, danger
+    /// 6.46:1; the light variants keep their pre-existing
+    /// contrast, which was never AA on a light card and is
+    /// frozen by the light-value rule, not re-graded here).
+    static let successColor: Color = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.29, green: 0.87, blue: 0.50, alpha: 1.0)
+            : .systemGreen
+    })
+    static let warningColor: Color = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.98, green: 0.75, blue: 0.14, alpha: 1.0)
+            : .systemOrange
+    })
+    static let dangerColor: Color = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.97, green: 0.44, blue: 0.44, alpha: 1.0)
+            : .systemRed
+    })
     /// Minimum tap height for text buttons in the catalog manager
     /// (44pt, the platform minimum). The primary glass button keeps
     /// its own padding-based height and is untouched.
@@ -89,15 +121,29 @@ enum GlassTokens {
 }
 
 extension Color {
-    /// Primary lavender accent (#8652DC). The same accent in both
-    /// appearance modes by design (W11): it reads on light and
-    /// dark glass alike. Used for the tab bar, primary buttons,
-    /// accent pills and the author badge.
-    static let gestaltAccent = Color(red: 0.53, green: 0.32, blue: 0.86)
+    /// Primary lavender accent. DVT (5.1.0): trait adaptive.
+    /// Light keeps the W11 value #8652DC (4.51:1 on the light
+    /// page #F6F3FF, frozen). Dark is brightened to #9B6BF0 —
+    /// same hue, 4.89:1 on the dark page #1A1429 and 4.65:1 on
+    /// the dark card #1C1C21, so purple text and icons pass AA
+    /// in dark mode. White button text on the dark accent is
+    /// 3.65:1 (headline semibold counts as large text, 3:1 bar);
+    /// the button gradient's dark end (#8A6CFF) is 3.70:1.
+    static let gestaltAccent = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.61, green: 0.42, blue: 0.94, alpha: 1.0)
+            : UIColor(red: 0.53, green: 0.32, blue: 0.86, alpha: 1.0)
+    })
 
     /// Soft periwinkle for the two blue-ish category/preset tints, so
     /// icons keep a slight colour distinction without system blue.
-    static let lavenderBlue = Color(red: 0.45, green: 0.42, blue: 0.88)
+    /// DVT (5.1.0): trait adaptive. Light keeps #7370E0; dark is
+    /// brightened to #8B8CF5 (6.09:1 on #1A1429).
+    static let lavenderBlue = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.55, green: 0.55, blue: 0.96, alpha: 1.0)
+            : UIColor(red: 0.45, green: 0.42, blue: 0.88, alpha: 1.0)
+    })
 
     /// Light-purple glass tint (#EAE1FF in light mode). W11:
     /// adaptive — a deep purple in dark mode, so hero cards and
@@ -119,8 +165,16 @@ extension Color {
             : UIColor.white
     })
 
-    /// Deep purple end of the primary-button gradient (#643ACB).
-    static let lavenderDeep = Color(red: 0.39, green: 0.23, blue: 0.80)
+    /// Deep purple end of the primary-button gradient. DVT
+    /// (5.1.0): trait adaptive. Light keeps #643ACB; dark is
+    /// brightened to #8A6CFF (4.82:1 on #1A1429, white text on
+    /// it 3.70:1), so the button keeps an edge against the dark
+    /// page instead of melting into it.
+    static let lavenderDeep = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.54, green: 0.42, blue: 1.0, alpha: 1.0)
+            : UIColor(red: 0.39, green: 0.23, blue: 0.80, alpha: 1.0)
+    })
 }
 
 /// Light-lavender page background (#F6F3FF family) with a few soft,
@@ -150,18 +204,22 @@ struct GlassBackground: View {
         } else {
             ZStack {
                 LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                // DVT (5.1.0): the light spots keep their W11
+                // opacities; the dark spots get their own, higher
+                // opacities, so the deep page keeps some depth
+                // instead of reading as flat purple-black.
                 Circle()
-                    .fill(Color.purple.opacity(0.10))
+                    .fill(Color.purple.opacity(colorScheme == .dark ? 0.20 : 0.10))
                     .frame(width: 320, height: 320)
                     .blur(radius: 90)
                     .offset(x: -140, y: -260)
                 Circle()
-                    .fill(Color.gestaltAccent.opacity(0.08))
+                    .fill(Color.gestaltAccent.opacity(colorScheme == .dark ? 0.18 : 0.08))
                     .frame(width: 280, height: 280)
                     .blur(radius: 90)
                     .offset(x: 150, y: 180)
                 Circle()
-                    .fill(Color.purple.opacity(0.05))
+                    .fill(Color.purple.opacity(colorScheme == .dark ? 0.12 : 0.05))
                     .frame(width: 220, height: 220)
                     .blur(radius: 80)
                     .offset(x: 120, y: -80)
@@ -201,6 +259,8 @@ private struct GlassCardModifier: ViewModifier {
     let tint: Color?
     let reduceTransparency: Bool
 
+    @Environment(\.colorScheme) private var colorScheme
+
     @ViewBuilder
     func body(content: Content) -> some View {
         if reduceTransparency {
@@ -220,7 +280,11 @@ private struct GlassCardModifier: ViewModifier {
             content
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
                 .overlay(RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(.white.opacity(GlassTokens.borderOpacity), lineWidth: 0.5))
+                    // DVT (5.1.0, R8): the pre-iOS 26 fallback
+                    // stroke stays white 0.35 in light mode
+                    // (frozen) and goes to 0.5 in dark mode, where
+                    // the darker material needs a stronger hairline.
+                    .stroke(.white.opacity(colorScheme == .dark ? 0.5 : GlassTokens.borderOpacity), lineWidth: 0.5))
                 .shadow(color: .black.opacity(GlassTokens.shadowOpacity), radius: 14, y: 5)
         }
     }
@@ -270,21 +334,62 @@ struct GlassPrimaryButtonStyle: ButtonStyle {
     }
 }
 
+/// Secondary glass button (DVT 5.1.0): translucent card-tinted
+/// fill with token text, no accent fill — for "recheck / later
+/// / forget / export" actions next to a primary button. Same
+/// shape language as `GlassPrimaryButtonStyle`, token colours
+/// only so it follows the dark-mode token layer.
+struct GlassSecondaryButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.primary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .background { glassBackground }
+            .clipShape(RoundedRectangle(cornerRadius: GlassTokens.smallRadius))
+            .overlay(RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
+                .stroke(.primary.opacity(0.18), lineWidth: 0.5))
+            .scaleEffect(configuration.isPressed && !reduceMotion ? LilaMotion.pressScale : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(reduceMotion ? nil : LilaMotion.quick, value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in newValue }
+    }
+
+    private var glassBackground: some View {
+        Group {
+            if reduceTransparency {
+                GlassTokens.heroTint
+            } else {
+                GlassTokens.heroTint.opacity(0.65)
+            }
+        }
+    }
+}
+
 /// A feature icon on a translucent glass pedestal, tinted per category.
 /// Used for preset rows and category tiles so every icon shares one look.
+/// DVT (5.1.0, R5): the fill and stroke opacities split by mode —
+/// 0.16 / 0.35 in light (frozen), 0.28 / 0.55 in dark, so the
+/// pedestal stays visible on a dark card instead of washing out.
 struct GlassIconPedestal: View {
     let systemImage: String
     let tint: Color
     var size: CGFloat = GlassTokens.iconSize
+
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Image(systemName: systemImage)
             .font(.title3.weight(.semibold))
             .foregroundStyle(tint)
             .frame(width: size, height: size)
-            .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 12))
+            .background(tint.opacity(colorScheme == .dark ? 0.28 : 0.16), in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12)
-                .stroke(tint.opacity(0.35), lineWidth: 0.5))
+                .stroke(tint.opacity(colorScheme == .dark ? 0.55 : 0.35), lineWidth: 0.5))
             .accessibilityHidden(true)
     }
 }
@@ -292,9 +397,14 @@ struct GlassIconPedestal: View {
 /// Small status pill: Configured (green), Not Configured (gray),
 /// Pending (orange), Unsupported (red), Enabled (blue). The text and the
 /// translucent fill always come from the same tint so contrast is kept.
+/// DVT (5.1.0, R6): the fill and stroke opacities split by mode —
+/// 0.14 / 0.30 in light (frozen), 0.26 / 0.50 in dark, so the pill
+/// keeps its colour on a dark card instead of washing to a hairline.
 struct GlassStatusBadge: View {
     let text: String
     let tint: Color
+
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Text(text)
@@ -302,8 +412,8 @@ struct GlassStatusBadge: View {
             .foregroundStyle(tint)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(tint.opacity(0.14), in: Capsule())
-            .overlay(Capsule().stroke(tint.opacity(0.3), lineWidth: 0.5))
+            .background(tint.opacity(colorScheme == .dark ? 0.26 : 0.14), in: Capsule())
+            .overlay(Capsule().stroke(tint.opacity(colorScheme == .dark ? 0.50 : 0.3), lineWidth: 0.5))
     }
 }
 

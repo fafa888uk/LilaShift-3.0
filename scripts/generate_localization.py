@@ -2628,6 +2628,130 @@ reloc.virtual_location.subtitle	定格定位、轨迹模拟与虚拟摇杆；改
 reloc.virtual_location.title	虚拟定位	Virtual Location
 reloc.catalog.virtual_location.title	虚拟定位	Virtual Location
 reloc.catalog.virtual_location.subtitle	定格定位、轨迹模拟与虚拟摇杆；改变定位，不是 WLOC 保存坐标。	Fixed pin, route simulation and joystick; this changes the location, not WLOC coordinate saving.
+dvt.error.pair_verify_failed	配对验证失败	Pairing verification failed
+dvt.error.srp_auth_failed	配对码不正确	Wrong pairing code
+dvt.error.pairing_rejected	设备拒绝了配对	The device declined pairing
+dvt.error.malformed_pairing_data	配对数据已损坏	Pairing data is corrupted
+dvt.error.host_identity_mismatch	主机身份与配对记录不符	Host identity does not match the pairing record
+dvt.error.dvt_service_not_found	未找到开发者定位服务	Developer location service not found
+dvt.error.developer_disk_image_missing	缺少开发者磁盘镜像	Developer disk image is missing
+dvt.error.developer_mode_not_enabled	未开启开发者模式	Developer Mode is not on
+dvt.error.version_handshake_failed	版本握手失败	Version handshake failed
+dvt.error.tunnel_failed	隧道建立失败	Failed to build the tunnel
+dvt.error.vpn_unreachable	VPN 未连接	VPN is not connected
+dvt.error.session_lost	定位会话已断开	Location session was lost
+dvt.error.dvt_channel_failed	定位通道打开失败	Failed to open the location channel
+dvt.error.user_cancelled	已取消	Cancelled
+dvt.error.no_pairing_record	没有配对记录	No pairing record
+dvt.error.timed_out	操作超时	Timed out
+dvt.error.invalid_argument	参数无效	Invalid argument
+dvt.error.underlying	出现未知错误	An unknown error occurred
+dvt.recovery.pair_verify_failed	请重新配对	Please pair again
+dvt.recovery.srp_auth_failed	请检查 6 位配对码后重试	Check the 6-digit code and try again
+dvt.recovery.pairing_rejected	请在设备上允许配对后重试	Allow pairing on the device and try again
+dvt.recovery.malformed_pairing_data	请删除配对记录后重新配对	Delete the pairing record and pair again
+dvt.recovery.host_identity_mismatch	请重新配对以更新主机身份	Pair again to update the host identity
+dvt.recovery.dvt_service_not_found	请确认设备已连接开发者服务后重试	Make sure the developer service is reachable and try again
+dvt.recovery.developer_disk_image_missing	请先挂载开发者磁盘镜像	Mount the developer disk image first
+dvt.recovery.developer_mode_not_enabled	请在“设置 > 隐私与安全性 > 开发者模式”中开启	Turn it on in Settings > Privacy & Security > Developer Mode
+dvt.recovery.version_handshake_failed	可能需要更新 LilaShift 或 iOS 版本	You may need to update LilaShift or iOS
+dvt.recovery.tunnel_failed	请检查 VPN 连接后重试	Check the VPN connection and try again
+dvt.recovery.vpn_unreachable	请先去 LocalDevVPN 连接	Connect in LocalDevVPN first
+dvt.recovery.session_lost	请重新开始定位会话	Start the location session again
+dvt.recovery.dvt_channel_failed	请重新开始定位会话	Start the location session again
+dvt.recovery.user_cancelled	可随时重新开始配对	You can start pairing again any time
+dvt.recovery.no_pairing_record	请先完成配对	Pair the device first
+dvt.recovery.timed_out	设备无响应，请重试	The device did not respond. Try again.
+dvt.recovery.invalid_argument	请检查输入后重试	Check the input and try again
+dvt.recovery.underlying	请重试，若反复出现请反馈	Try again, and report it if it keeps happening
+dvt.status.idle	就绪	Ready
+dvt.status.pairing	正在配对…	Pairing…
+dvt.status.verifying	正在验证配对…	Verifying pairing…
+dvt.status.connecting	正在连接…	Connecting…
+dvt.status.handshaking	正在握手…	Handshaking…
+dvt.status.opening_channel	正在打开定位通道…	Opening the location channel…
+dvt.status.simulating	正在模拟定位	Simulating location
+dvt.status.clearing	正在恢复真实定位…	Restoring real location…
+dvt.status.disconnected	已断开	Disconnected
+dvt.status.confirmation_pending	正在确认定位是否生效…	Confirming the simulated location…
+dvt.status.confirmation_unconfirmed	未确认定位已生效	Location not confirmed
+dvt.status.confirmation_confirmed	定位已确认生效	Location confirmed
+dvt.pairing.code_title	配对码	Pairing Code
+dvt.pairing.code_hint	在“设置”中输入此 6 位码完成配对	Enter this 6-digit code in Settings to finish pairing
+dvt.pairing.countdown	剩余 %d 秒	%d seconds left
+dvt.pairing.cancel	取消配对	Cancel Pairing
+dvt.pairing.start_title	与本机配对	Pair with This Device
+dvt.pairing.start_hint	LilaShift 将作为配对宿主广播，iPhone 须在“设置”里完成配对。配对码只显示一次，完成后即失效。	LilaShift broadcasts as the pairing host; finish pairing in Settings on the iPhone. The code is shown once and expires when pairing finishes.
+dvt.honesty.simulated_by_software	开发者模拟定位（isSimulatedBySoftware）	Developer-simulated location (isSimulatedBySoftware)
+dvt.honesty.apps_may_refuse	自带定位校验的应用（如 Pokémon GO、钉钉增强校验）会拒绝开发者模拟位置，这是预期行为，无法绕过。	Apps with their own location checks (such as Pokémon GO or DingTalk's enhanced check) refuse developer-simulated locations. This is expected and cannot be bypassed.
+dvt.honesty.map_not_proof	会话显示“已模拟”不等于地图蓝点已移动，请以地图 App 为准。	A session showing “simulating” does not mean the map's blue dot has moved — check in a map app.
+dvt.honesty.developer_mode_note	须先在“设置”中开启开发者模式。	Developer Mode must be turned on in Settings first.
+dvt.honesty.unverified_note	DVT 在 iOS 27.0.1 上尚未真机验证，定位是否生效以实际地图为准。	DVT has not been verified on a real iOS 27.0.1 device; whether the location takes effect must be checked on a real map.
+dvt.coexistence.dvt_running	DVT 定位正在运行	DVT location is running
+dvt.coexistence.reloc_running	Reloc 定位正在运行，请勿同时开始 DVT 会话。	Reloc location is running. Do not start a DVT session at the same time.
+dvt.coexistence.reloc_running_hint	请先在 Reloc 页停止会话，再开始 DVT 定位。	Stop the session on the Reloc page first, then start DVT location.
+dvt.map.add_favorite	加入收藏	Save to Places
+dvt.map.dropped_pin	落点	Dropped Pin
+dvt.map.favorite_name_placeholder	输入收藏名称	Enter a name
+dvt.map.favorites	收藏	Places
+dvt.map.gpx_export	导出 GPX	Export GPX
+dvt.map.gpx_import	导入 GPX	Import GPX
+dvt.map.gpx_point	GPX 定位点	GPX Point
+dvt.map.gpx_route_unsupported	DVT 只支持单点定位，不支持轨迹播放。	DVT supports a single fixed point only, not route playback.
+dvt.map.no_favorites	暂无收藏地点	No saved places yet
+dvt.map.search	搜索地点	Search Places
+dvt.map.search_placeholder	搜索地点或输入“纬度, 经度”	Search places or enter “latitude, longitude”
+dvt.map.search_privacy	搜索使用 Nominatim 服务，查询会发送到该服务。	Search uses the Nominatim service; your query is sent to it.
+dvt.map.style_hybrid	混合	Hybrid
+dvt.map.style_satellite	卫星	Satellite
+dvt.map.style_standard	标准	Standard
+dvt.map.tap_hint	点按地图落点	Tap the map to drop a pin
+dvt.mechanisms.empty	暂无机制记录	No mechanisms yet
+dvt.mechanisms.title	匹配机制	Matching Mechanisms
+dvt.mechanism.vpn_ok	VPN 已连接	VPN connected
+dvt.mechanism.pair_verify_ok	配对验证通过	Pairing verified
+dvt.page.title	DVT 虚拟定位	DVT Virtual Location
+dvt.page.subtitle	开发者模拟定位（需配对与 LocalDevVPN）	Developer-simulated location (needs pairing and LocalDevVPN)
+dvt.catalog.title	DVT 虚拟定位	DVT Virtual Location
+dvt.catalog.subtitle	开发者模拟定位，无需 MFi 凭据	Developer-simulated location, no MFi credential needed
+dvt.pairing.discovery_note	配对开始后，请去“设置 > 隐私与安全性 > 开发者模式 > 与 App 配对”完成配对。	After pairing starts, finish it in Settings > Privacy & Security > Developer Mode > Pair with App.
+dvt.pairing.forget	忘记配对	Forget Pairing
+dvt.pairing.forget_confirm	确定要删除本机保存的配对记录吗？删除后须重新配对。	Delete the pairing record saved on this device? You will need to pair again.
+dvt.pairing.fresh_identity_note	每次重新配对都会生成新的配对身份，须重走“设置”里的配对流程。	Each re-pairing creates a new pairing identity and requires the Settings pairing flow again.
+dvt.pairing.no_code_yet	暂无配对码	No code yet
+dvt.pairing.start_button	开始配对	Start Pairing
+dvt.pairing.success	配对成功	Paired
+dvt.pairing.unknown	配对状态未知	Pairing status unknown
+dvt.pairing.unknown_hint	无法读取钥匙串中的配对记录，请稍后重试。	The pairing record in the keychain could not be read. Try again later.
+dvt.pairing.step_code	输入 App 显示的 6 位配对码	Enter the 6-digit code shown by the app
+dvt.pairing.step_developer_mode	在“设置”中开启开发者模式	Turn on Developer Mode in Settings
+dvt.pairing.step_pair	在“开发者模式”里点“与 App 配对”，选择 LilaShift	In Developer Mode, tap “Pair with App” and choose LilaShift
+dvt.session.no_coordinate	请先在地图上选一个坐标	Pick a coordinate on the map first
+dvt.session.rebuild	重建会话	Rebuild Session
+dvt.session.start	开始定位	Start Location
+dvt.session.stop	停止并恢复真实定位	Stop & Restore Real Location
+dvt.session.vpn_required	须先连接 VPN	VPN connection required first
+dvt.vpn.appstore_button	去 App Store 下载	Get it on the App Store
+dvt.vpn.checking	正在检查 VPN 连接…	Checking the VPN connection…
+dvt.vpn.connected	VPN 已连接	VPN connected
+dvt.vpn.interface_only	已检测到 VPN 接口，但开发者服务无响应	VPN interface found, but the developer service is not responding
+dvt.vpn.launch_prompt_hint	开启后，每次打开 App 时会提示你去连接 VPN；连接动作仍须你手动点按。	When on, opening the app prompts you to connect to the VPN; connecting still needs your tap.
+dvt.vpn.launch_prompt_toggle	启动时提示连接 VPN	Prompt to connect VPN on launch
+dvt.vpn.manual_hint	若已安装 LocalDevVPN 但打不开，请手动打开它并连接。	If LocalDevVPN is installed but will not open, open it manually and connect.
+dvt.vpn.not_checked	尚未检查 VPN 连接	VPN connection not checked yet
+dvt.vpn.not_connected	VPN 未连接	VPN not connected
+dvt.vpn.not_installed	未安装 LocalDevVPN	LocalDevVPN is not installed
+dvt.vpn.open_button	去 LocalDevVPN 连接	Open LocalDevVPN to Connect
+dvt.vpn.prompt_body	DVT 定位须经 LocalDevVPN 回环连接本机开发者服务，请先去连接 VPN。	DVT location needs LocalDevVPN's loopback to reach the on-device developer service. Connect the VPN first.
+dvt.vpn.prompt_later	稍后再说	Later
+dvt.vpn.prompt_title	需要连接 VPN	VPN Connection Needed
+dvt.vpn.recheck	重新检查	Check Again
+dvt.vpn.title	VPN 连接	VPN Connection
+dvt.confirmation.failure.timed_out	确认超时：未能在时限内读到定位。	Confirmation timed out: no location reading arrived in time.
+dvt.confirmation.failure.location_unavailable	读不到本机定位。	No location reading available.
+dvt.confirmation.failure.not_simulated	读到的定位不是模拟定位。	The reading is not a simulated location.
+dvt.confirmation.failure.coordinate_mismatch	读到的坐标与目标不一致。	The reading does not match the target coordinate.
+dvt.confirmation.failure.authorization_denied	定位权限被拒绝。	Location permission was denied.
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

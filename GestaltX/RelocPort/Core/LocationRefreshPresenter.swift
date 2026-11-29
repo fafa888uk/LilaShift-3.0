@@ -350,23 +350,43 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
     }
 
     private func drawCard(in rect: CGRect) {
-        // Dark sleek surface gradient
+        // DVT (5.1.0, R9): the PiP frame was a fixed dark card
+        // (deep navy gradient + white text) in both modes, so in
+        // light mode it floated as a dark slab inside a light
+        // app. It branches on the current trait now: dark keeps
+        // the existing colours, light uses a light gradient with
+        // dark text. `UITraitCollection.current` is read at draw
+        // time; when it is `.unspecified` (background render
+        // queue) the branch falls back to dark, i.e. the old
+        // rendering. Text uses semantic `UIColor.label` so it
+        // follows the mode in both branches.
+        let isDark = UITraitCollection.current.userInterfaceStyle != .light
+        // Light surface gradient (in progress / succeeded / failed)
         let bgColors: [CGColor]
         switch outcome {
         case .inProgress:
-            bgColors = [
+            bgColors = isDark ? [
                 UIColor(red: 0.08, green: 0.10, blue: 0.16, alpha: 1).cgColor,
                 UIColor(red: 0.05, green: 0.06, blue: 0.11, alpha: 1).cgColor,
+            ] : [
+                UIColor(red: 0.91, green: 0.93, blue: 0.96, alpha: 1).cgColor,
+                UIColor(red: 0.87, green: 0.89, blue: 0.94, alpha: 1).cgColor,
             ]
         case .succeeded:
-            bgColors = [
+            bgColors = isDark ? [
                 UIColor(red: 0.05, green: 0.22, blue: 0.16, alpha: 1).cgColor,
                 UIColor(red: 0.04, green: 0.13, blue: 0.10, alpha: 1).cgColor,
+            ] : [
+                UIColor(red: 0.87, green: 0.95, blue: 0.90, alpha: 1).cgColor,
+                UIColor(red: 0.79, green: 0.91, blue: 0.85, alpha: 1).cgColor,
             ]
         case .failed:
-            bgColors = [
+            bgColors = isDark ? [
                 UIColor(red: 0.24, green: 0.08, blue: 0.09, alpha: 1).cgColor,
                 UIColor(red: 0.14, green: 0.05, blue: 0.06, alpha: 1).cgColor,
+            ] : [
+                UIColor(red: 0.98, green: 0.89, blue: 0.89, alpha: 1).cgColor,
+                UIColor(red: 0.96, green: 0.82, blue: 0.82, alpha: 1).cgColor,
             ]
         }
 
@@ -375,15 +395,21 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             ctx.drawLinearGradient(grad, start: .zero, end: CGPoint(x: rect.maxX, y: rect.maxY), options: [])
         }
 
-        // Top accent bar
+        // Top accent bar (darkened in light mode so it still reads)
         let accentColor: UIColor
         switch outcome {
         case .inProgress:
-            accentColor = UIColor(red: 0.30, green: 0.56, blue: 1.0, alpha: 1)
+            accentColor = isDark
+                ? UIColor(red: 0.30, green: 0.56, blue: 1.0, alpha: 1)
+                : UIColor(red: 0.11, green: 0.32, blue: 0.84, alpha: 1)
         case .succeeded:
-            accentColor = UIColor(red: 0.16, green: 0.82, blue: 0.54, alpha: 1)
+            accentColor = isDark
+                ? UIColor(red: 0.16, green: 0.82, blue: 0.54, alpha: 1)
+                : UIColor(red: 0.05, green: 0.55, blue: 0.35, alpha: 1)
         case .failed:
-            accentColor = UIColor(red: 0.96, green: 0.34, blue: 0.34, alpha: 1)
+            accentColor = isDark
+                ? UIColor(red: 0.96, green: 0.34, blue: 0.34, alpha: 1)
+                : UIColor(red: 0.76, green: 0.16, blue: 0.20, alpha: 1)
         }
         accentColor.setFill()
         UIRectFill(CGRect(x: 0, y: 0, width: rect.width, height: 6))
@@ -397,7 +423,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             at: CGPoint(x: 46, y: 20),
             withAttributes: [
                 .font: UIFont.systemFont(ofSize: 21, weight: .semibold),
-                .foregroundColor: UIColor.white.withAlphaComponent(0.88),
+                .foregroundColor: UIColor.label.withAlphaComponent(0.88),
             ]
         )
 
@@ -417,7 +443,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
         }
 
         // Subtle divider
-        UIColor.white.withAlphaComponent(0.12).setFill()
+        UIColor.label.withAlphaComponent(0.12).setFill()
         UIRectFill(CGRect(x: 24, y: 58, width: rect.width - 48, height: 1.5))
 
         if let secs = countdownSeconds {
@@ -425,8 +451,12 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             let bigAttrs: [NSAttributedString.Key: Any] = [
                 .font: UIFont.monospacedDigitSystemFont(ofSize: secs > 0 ? 68 : 44, weight: .bold),
                 .foregroundColor: secs > 0
-                    ? UIColor(red: 1.0, green: 0.80, blue: 0.28, alpha: 1)
-                    : UIColor(red: 0.16, green: 0.86, blue: 0.56, alpha: 1),
+                    ? (isDark
+                        ? UIColor(red: 1.0, green: 0.80, blue: 0.28, alpha: 1)
+                        : UIColor(red: 0.65, green: 0.42, blue: 0.05, alpha: 1))
+                    : (isDark
+                        ? UIColor(red: 0.16, green: 0.86, blue: 0.56, alpha: 1)
+                        : UIColor(red: 0.05, green: 0.55, blue: 0.35, alpha: 1)),
             ]
             let bigSize = text.size(withAttributes: bigAttrs)
             text.draw(
@@ -440,7 +470,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
             hintPara.lineBreakMode = .byWordWrapping
             let hintAttrs: [NSAttributedString.Key: Any] = [
                 .font: UIFont.systemFont(ofSize: 20, weight: .medium),
-                .foregroundColor: UIColor.white.withAlphaComponent(0.82),
+                .foregroundColor: UIColor.label.withAlphaComponent(0.82),
                 .paragraphStyle: hintPara,
             ]
             hint.draw(
@@ -455,7 +485,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
                 in: CGRect(x: 24, y: 76, width: rect.width - 48, height: 42),
                 withAttributes: [
                     .font: UIFont.systemFont(ofSize: 30, weight: .bold),
-                    .foregroundColor: UIColor.white,
+                    .foregroundColor: UIColor.label,
                     .paragraphStyle: paragraph,
                 ]
             )
@@ -466,7 +496,7 @@ final class LocationRefreshPresenter: NSObject, ObservableObject {
                 in: CGRect(x: 24, y: 126, width: rect.width - 48, height: 76),
                 withAttributes: [
                     .font: UIFont.systemFont(ofSize: 22, weight: .medium),
-                    .foregroundColor: UIColor.white.withAlphaComponent(0.76),
+                    .foregroundColor: UIColor.label.withAlphaComponent(0.76),
                     .paragraphStyle: subPara,
                 ]
             )

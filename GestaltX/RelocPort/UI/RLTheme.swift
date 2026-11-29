@@ -10,12 +10,35 @@ import SwiftUI
 import UIKit
 
 /// Visual tokens and shared helpers for the Reloc port UI.
+/// DVT (5.1.0, R9): the fixed RGB status hues are trait
+/// adaptive now, following the main token layer. Light values
+/// are the ported Reloc values, frozen; dark variants are
+/// brightened (contrasts vs #1A1429: emerald 9.29:1, amber
+/// 10.70:1, crimson 6.46:1, accentDeep 4.68:1, white text on
+/// accentDeep 3.82:1). `accent` already follows
+/// `Color.gestaltAccent`, so it brightens with the main token.
 enum RLTheme {
     static let accent = Color.gestaltAccent
-    static let accentDeep = Color(red: 0.11, green: 0.32, blue: 0.84)
-    static let emerald = Color(red: 0.09, green: 0.72, blue: 0.48)
-    static let amber = Color(red: 0.95, green: 0.60, blue: 0.12)
-    static let crimson = Color(red: 0.90, green: 0.25, blue: 0.27)
+    static let accentDeep = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.30, green: 0.49, blue: 0.94, alpha: 1.0)
+            : UIColor(red: 0.11, green: 0.32, blue: 0.84, alpha: 1.0)
+    })
+    static let emerald = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.20, green: 0.83, blue: 0.60, alpha: 1.0)
+            : UIColor(red: 0.09, green: 0.72, blue: 0.48, alpha: 1.0)
+    })
+    static let amber = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.98, green: 0.75, blue: 0.14, alpha: 1.0)
+            : UIColor(red: 0.95, green: 0.60, blue: 0.12, alpha: 1.0)
+    })
+    static let crimson = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.97, green: 0.44, blue: 0.44, alpha: 1.0)
+            : UIColor(red: 0.90, green: 0.25, blue: 0.27, alpha: 1.0)
+    })
 
     static var accentGradient: LinearGradient {
         LinearGradient(
@@ -27,7 +50,11 @@ enum RLTheme {
 
     static var emeraldGradient: LinearGradient {
         LinearGradient(
-            colors: [emerald, Color(red: 0.05, green: 0.56, blue: 0.40)],
+            colors: [emerald, Color(uiColor: UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(red: 0.10, green: 0.65, blue: 0.45, alpha: 1.0)
+                    : UIColor(red: 0.05, green: 0.56, blue: 0.40, alpha: 1.0)
+            })],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -35,7 +62,11 @@ enum RLTheme {
 
     static var crimsonGradient: LinearGradient {
         LinearGradient(
-            colors: [crimson, Color(red: 0.76, green: 0.16, blue: 0.20)],
+            colors: [crimson, Color(uiColor: UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(red: 0.85, green: 0.30, blue: 0.30, alpha: 1.0)
+                    : UIColor(red: 0.76, green: 0.16, blue: 0.20, alpha: 1.0)
+            })],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -55,9 +86,16 @@ enum RLTheme {
 }
 
 /// Elevated glass surface for floating map cards and controls.
+/// DVT (5.1.0, R9): the hairline was a fixed white gradient,
+/// invisible on a light `.regularMaterial` card. It is adaptive
+/// now — white in dark mode (0.32 / 0.06, as before), dark in
+/// light mode (0.18 / 0.04) — so the card keeps an edge in
+/// both modes.
 struct RLGlassCard: ViewModifier {
     var cornerRadius: CGFloat = 24
     var padding: CGFloat = 15
+
+    @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         content
@@ -67,7 +105,9 @@ struct RLGlassCard: ViewModifier {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
                         LinearGradient(
-                            colors: [Color.white.opacity(0.32), Color.white.opacity(0.06)],
+                            colors: colorScheme == .dark
+                                ? [Color.white.opacity(0.32), Color.white.opacity(0.06)]
+                                : [Color.black.opacity(0.18), Color.black.opacity(0.04)],
                             startPoint: .top,
                             endPoint: .bottom
                         ),
@@ -102,6 +142,8 @@ struct RLMapHUDIconButton: View {
     var activeColor: Color = RLTheme.accent
     let action: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         Button {
             RLTheme.hapticLight()
@@ -121,8 +163,12 @@ struct RLMapHUDIconButton: View {
                     }
                 )
                 .overlay(
+                    // DVT (5.1.0, R9): the ring was fixed white,
+                    // invisible on a light material circle. Dark
+                    // mode keeps white; light mode uses black.
                     Circle()
-                        .strokeBorder(Color.white.opacity(isActive ? 0.25 : 0.22), lineWidth: 0.7)
+                        .strokeBorder((colorScheme == .dark ? Color.white : Color.black)
+                            .opacity(isActive ? 0.25 : 0.22), lineWidth: 0.7)
                 )
                 .shadow(color: .black.opacity(0.14), radius: 8, y: 3)
         }

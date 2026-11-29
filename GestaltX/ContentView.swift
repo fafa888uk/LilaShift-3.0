@@ -182,7 +182,17 @@ struct ContentView: View {
             Text(L("Share this device's plist to LilaShift to edit its keys and values or restore a verified backup. Export a copy from LilaShift first to keep a device-bound proof."))
         }
         .onOpenURL { url in
-            if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "share" {
+            if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(),
+               url.host == nil || url.host?.isEmpty == true {
+                // DVT port (5.1.0): the LocalDevVPN return
+                // callback is a bare `gestaltx://` with no host,
+                // path or parameter. It proves nothing about the
+                // tunnel — it only says the user came back, so
+                // the view model re-probes on the foreground
+                // transition. (The `gestaltx://share` import URL
+                // has a host, so it falls through below.)
+                DVTLocationViewModel.shared.noteReturnedToForeground()
+            } else if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "share" {
                 Task { await checkSharedImport() }
             } else if url.isFileURL {
                 do {
@@ -212,6 +222,11 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active && !isPreviewSession {
                 launchCatalog.refreshIfLoaded()
+                // DVT port (5.1.0): a foreground return may be
+                // the user coming back from LocalDevVPN; the
+                // view model re-probes only when it is waiting
+                // for a VPN return, so this is a no-op otherwise.
+                DVTLocationViewModel.shared.noteReturnedToForeground()
                 Task { await checkSharedImport() }
             }
         }
@@ -534,6 +549,12 @@ struct ContentView: View {
             // Reloc port: the virtual-location page, reached from
             // the new home section and the new catalog page.
             RLVirtualLocationPage()
+        case .dvtLocation:
+            // DVT port (5.1.0): the developer-simulation page
+            // over the LocalDevVPN loopback, reached from the new
+            // home section and the new catalog page. The Reloc
+            // page is untouched.
+            DVTLocationPage()
         }
     }
 

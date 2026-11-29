@@ -1,0 +1,444 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// DVT developer-simulation page (audit §6). Coexists with the
+// Reloc page; the Reloc route is untouched, and the two
+// sessions are mutually exclusive (the DVT side blocks its
+// own start while Reloc runs; the reverse direction cannot
+// be enforced from here — see the banner and the record).
+//
+// Honesty first: this is developer simulation
+// (`isSimulatedBySoftware = true`), never accessory GPS.
+// Apps with their own location checks (Pokémon GO, DingTalk
+// enhanced checks) will refuse it — expected, no workaround,
+// never "all apps follow". The page shows only token colours
+// (no fixed reds/whites/dark draws).
+import SwiftUI
+
+/// The DVT destination page: VPN gate, pairing, map pin,
+/// session start/stop, mechanism list (M1–M16).
+struct DVTLocationPage: View {
+    @StateObject private var viewModel = DVTLocationViewModel.shared
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var showForgetConfirm = false
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: GlassTokens.cardSpacing) {
+                honestyCard
+                if viewModel.relocRunning { relocRunningBanner }
+                if viewModel.sessionPhase.isLive { dvtRunningBanner }
+                if viewModel.showVPNPrompt { vpnPromptCard }
+                vpnCard
+                pairingCard
+                DVTMapView(viewModel: viewModel)
+                sessionCard
+                mechanismsCard
+                launchToggle
+            }
+            .padding(GlassTokens.pageMargin)
+        }
+        .background(GlassBackground())
+        .navigationTitle(L("dvt.page.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $viewModel.pairingSheetShown) {
+            DVTPairingView(viewModel: viewModel)
+        }
+        .confirmationDialog(
+            L("dvt.pairing.forget_confirm"),
+            isPresented: $showForgetConfirm,
+            titleVisibility: .visible
+        ) {
+            Button(L("dvt.pairing.forget"), role: .destructive) {
+                viewModel.forgetPairing()
+            }
+            Button(L("Cancel"), role: .cancel) {}
+        }
+        .onAppear {
+            viewModel.refreshAll()
+            viewModel.maybeShowLaunchPrompt()
+            if viewModel.vpnState == .unknown {
+                Task { await viewModel.checkVPN() }
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                viewModel.noteReturnedToForeground()
+            }
+        }
+    }
+
+    // MARK: - Honesty
+
+    private var honestyCard: some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 8) {
+                Label(L("dvt.honesty.simulated_by_software"),
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GlassTokens.warningColor)
+                Text(L("dvt.honesty.apps_may_refuse"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text(L("dvt.honesty.map_not_proof"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text(L("dvt.honesty.developer_mode_note"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text(L("dvt.honesty.unverified_note"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(GlassTokens.cardPadding)
+        }
+    }
+
+    private var relocRunningBanner: some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(L("dvt.coexistence.reloc_running"),
+                      systemImage: "exclamationmark.triangle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GlassTokens.warningColor)
+                Text(L("dvt.coexistence.reloc_running_hint"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(GlassTokens.cardPadding)
+        }
+    }
+
+    private var dvtRunningBanner: some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(L("dvt.coexistence.dvt_running"),
+                      systemImage: "mappin.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.gestaltAccent)
+            }
+            .padding(GlassTokens.cardPadding)
+        }
+    }
+
+    // MARK: - VPN
+
+    private var vpnPromptCard: some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("dvt.vpn.prompt_title"))
+                    .font(GlassTokens.cardTitleFont)
+                Text(L("dvt.vpn.prompt_body"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Button(L("dvt.vpn.open_button")) {
+                        viewModel.showVPNPrompt = false
+                        viewModel.openLocalDevVPN()
+                    }
+                    .buttonStyle(GlassPrimaryButtonStyle())
+                    Button(L("dvt.vpn.prompt_later")) {
+                        viewModel.showVPNPrompt = false
+                    }
+                    .buttonStyle(GlassSecondaryButtonStyle())
+                }
+            }
+            .padding(GlassTokens.cardPadding)
+        }
+    }
+
+    private var vpnCard: some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("dvt.vpn.title"))
+                    .font(GlassTokens.cardTitleFont)
+                switch viewModel.vpnState {
+                case .unknown:
+                    Text(L("dvt.vpn.not_checked"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button(L("dvt.vpn.recheck")) {
+                        Task { await viewModel.checkVPN() }
+                    }
+                    .buttonStyle(GlassPrimaryButtonStyle())
+                case .checking:
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text(L("dvt.vpn.checking"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                case .connected:
+                    Label(L("dvt.vpn.connected"), systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GlassTokens.successColor)
+                    Button(L("dvt.vpn.recheck")) {
+                        Task { await viewModel.checkVPN() }
+                    }
+                    .buttonStyle(GlassSecondaryButtonStyle())
+                case .notConnected(.noInterface):
+                    Label(L("dvt.vpn.not_connected"), systemImage: "wifi.exclamationmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GlassTokens.warningColor)
+                    vpnOpenRow
+                case .notConnected(.interfaceOnly):
+                    Label(L("dvt.vpn.interface_only"), systemImage: "wifi.exclamationmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GlassTokens.warningColor)
+                    vpnOpenRow
+                case .notInstalled:
+                    Label(L("dvt.vpn.not_installed"), systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GlassTokens.warningColor)
+                    Text(L("dvt.vpn.manual_hint"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        Button(L("dvt.vpn.appstore_button")) {
+                            viewModel.openLocalDevVPNAppStorePage()
+                        }
+                        .buttonStyle(GlassPrimaryButtonStyle())
+                        Button(L("dvt.vpn.recheck")) {
+                            Task { await viewModel.checkVPN() }
+                        }
+                        .buttonStyle(GlassSecondaryButtonStyle())
+                    }
+                }
+            }
+            .padding(GlassTokens.cardPadding)
+        }
+    }
+
+    private var vpnOpenRow: some View {
+        HStack(spacing: 8) {
+            Button(L("dvt.vpn.open_button")) {
+                viewModel.openLocalDevVPN()
+            }
+            .buttonStyle(GlassPrimaryButtonStyle())
+            Button(L("dvt.vpn.recheck")) {
+                Task { await viewModel.checkVPN() }
+            }
+            .buttonStyle(GlassSecondaryButtonStyle())
+        }
+    }
+
+    // MARK: - Pairing
+
+    private var pairingCard: some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L(DVTStrings.Pairing.startTitle))
+                    .font(GlassTokens.cardTitleFont)
+                switch viewModel.pairingState {
+                case .none:
+                    Text(L(DVTStrings.Pairing.startHint))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                case .paired:
+                    Label(L("dvt.pairing.success"), systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GlassTokens.successColor)
+                    if let peer = viewModel.pairedDeviceDescription {
+                        Text(peer)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                case .unknown:
+                    // Keychain unreadable: infrastructure, not
+                    // "pairing invalid" — never show a re-pair
+                    // demand for a read failure.
+                    Label(L("dvt.pairing.unknown"),
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GlassTokens.warningColor)
+                    Text(L("dvt.pairing.unknown_hint"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                HStack(spacing: 8) {
+                    Button(L("dvt.pairing.start_button")) {
+                        viewModel.pairingSheetShown = true
+                    }
+                    .buttonStyle(GlassPrimaryButtonStyle())
+                    if viewModel.pairingState != .none {
+                        Button(L("dvt.pairing.forget")) {
+                            showForgetConfirm = true
+                        }
+                        .buttonStyle(GlassSecondaryButtonStyle())
+                    }
+                }
+            }
+            .padding(GlassTokens.cardPadding)
+        }
+    }
+
+    // MARK: - Session
+
+    private var canStart: Bool {
+        viewModel.selectedCoordinate != nil
+            && viewModel.vpnState == .connected
+            && !viewModel.relocRunning
+            && (viewModel.sessionPhase == .idle
+                || viewModel.sessionPhase == .failed
+                || viewModel.sessionPhase == .disconnected)
+    }
+
+    private var startBlockReason: String? {
+        if viewModel.selectedCoordinate == nil { return L("dvt.session.no_coordinate") }
+        if viewModel.relocRunning { return L("dvt.coexistence.reloc_running") }
+        if viewModel.vpnState != .connected { return L("dvt.session.vpn_required") }
+        return nil
+    }
+
+    private var phaseText: String {
+        switch viewModel.sessionPhase {
+        case .idle: return L(DVTStrings.Status.idle)
+        case .verifying: return L(DVTStrings.Status.verifying)
+        case .connecting: return L(DVTStrings.Status.connecting)
+        case .handshaking: return L(DVTStrings.Status.handshaking)
+        case .openingChannel: return L(DVTStrings.Status.openingChannel)
+        case .simulating: return L(DVTStrings.Status.simulating)
+        case .clearing: return L(DVTStrings.Status.clearing)
+        case .disconnected: return L(DVTStrings.Status.disconnected)
+        case .failed:
+            return viewModel.lastError.map { L($0.messageKey) }
+                ?? L(DVTStrings.Status.disconnected)
+        }
+    }
+
+    private var confirmationText: String? {
+        guard let confirmation = viewModel.confirmation else { return nil }
+        switch confirmation {
+        case .pending: return L(DVTStrings.Status.confirmationPending)
+        case .confirmed: return L(DVTStrings.Status.confirmationConfirmed)
+        case let .unconfirmed(failure):
+            return L(DVTStrings.Status.confirmationUnconfirmed)
+                + " — " + L(viewModel.confirmationFailureKey(failure))
+        }
+    }
+
+    private var sessionCard: some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("dvt.page.title"))
+                    .font(GlassTokens.cardTitleFont)
+                Text(phaseText)
+                    .font(.subheadline.weight(.semibold))
+                if let confirmationText {
+                    Text(confirmationText)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if let error = viewModel.lastError,
+                   viewModel.sessionPhase == .failed || viewModel.sessionPhase == .disconnected {
+                    Text(L(error.messageKey))
+                        .font(.footnote)
+                        .foregroundStyle(GlassTokens.dangerColor)
+                    Text(L(error.recoveryKey))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    if error.status().outcome == .needsRePairing {
+                        Button(L("dvt.pairing.start_button")) {
+                            viewModel.pairingSheetShown = true
+                        }
+                        .buttonStyle(GlassPrimaryButtonStyle())
+                    }
+                }
+                if let reason = startBlockReason, !viewModel.sessionPhase.isLive {
+                    Text(reason)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                HStack(spacing: 8) {
+                    if viewModel.sessionPhase.isLive {
+                        Button(L("dvt.session.stop")) {
+                            Task { await viewModel.stopSimulation() }
+                        }
+                        .buttonStyle(GlassPrimaryButtonStyle())
+                    } else if viewModel.sessionPhase == .disconnected
+                                || viewModel.sessionPhase == .failed {
+                        Button(L("dvt.session.rebuild")) {
+                            Task { await viewModel.rebuildSimulation() }
+                        }
+                        .buttonStyle(GlassPrimaryButtonStyle())
+                    } else {
+                        Button(L("dvt.session.start")) {
+                            Task { await viewModel.startSimulation() }
+                        }
+                        .buttonStyle(GlassPrimaryButtonStyle())
+                        .disabled(!canStart)
+                    }
+                }
+            }
+            .padding(GlassTokens.cardPadding)
+        }
+    }
+
+    // MARK: - Mechanisms
+
+    private var mechanismsCard: some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(L("dvt.mechanisms.title"))
+                    .font(GlassTokens.cardTitleFont)
+                if viewModel.mechanisms.isEmpty {
+                    Text(L("dvt.mechanisms.empty"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(viewModel.mechanisms, id: \.mechanism) { status in
+                    mechanismRow(status)
+                }
+            }
+            .padding(GlassTokens.cardPadding)
+        }
+    }
+
+    private func mechanismRow(_ status: DVTMechanismStatus) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: mechanismIcon(status.outcome))
+                .foregroundStyle(mechanismColor(status.outcome))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(status.mechanism.rawValue)
+                    .font(.subheadline.weight(.semibold))
+                Text(L(status.messageKey))
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+                Text(L(status.recoveryKey))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func mechanismIcon(_ outcome: DVTOutcome) -> String {
+        switch outcome {
+        case .success: return "checkmark.circle.fill"
+        case .failed: return "xmark.circle.fill"
+        case .timedOut: return "clock.fill"
+        case .needsRePairing: return "exclamationmark.triangle.fill"
+        }
+    }
+
+    private func mechanismColor(_ outcome: DVTOutcome) -> Color {
+        switch outcome {
+        case .success: return GlassTokens.successColor
+        case .failed: return GlassTokens.dangerColor
+        case .timedOut: return GlassTokens.warningColor
+        case .needsRePairing: return GlassTokens.warningColor
+        }
+    }
+
+    // MARK: - Launch prompt
+
+    private var launchToggle: some View {
+        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle(L("dvt.vpn.launch_prompt_toggle"),
+                       isOn: $viewModel.promptVPNOnLaunch)
+                Text(L("dvt.vpn.launch_prompt_hint"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(GlassTokens.cardPadding)
+        }
+    }
+}

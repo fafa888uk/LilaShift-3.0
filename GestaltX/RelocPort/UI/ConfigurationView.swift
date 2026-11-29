@@ -164,10 +164,10 @@ struct ConfigurationView: View {
                 Section {
                     // LilaShift port: appearance uses the app-wide
                     // W11AppearanceMode (light / dark / follow system,
-                    // default light) instead of Reloc's own
-                    // AppAppearanceMode. There is no in-app language
-                    // switch in LilaShift (system language applies),
-                    // and no map-source picker (MapKit only).
+                    // default light) instead of a per-feature mode.
+                    // There is no in-app language switch in LilaShift
+                    // (system language applies), and no map-source
+                    // picker (MapKit only).
                     W11AppearanceSettingsRow()
 
                     Picker(selection: $viewModel.mapStyle) {

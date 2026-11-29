@@ -1,0 +1,192 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# build-xcframework.sh — build IDevice.xcframework for LilaShift DVT.
+#
+# WHAT IT DOES
+#   1. Clones jkcoxson/idevice at the pinned commit into a scratch
+#      directory (outside this repo) and verifies the commit SHA.
+#   2. Builds the upstream `ffi` crate (`idevice-ffi` v0.1.68) as a
+#      static library for iOS device + iOS simulator, with the DVT
+#      feature set from the DVT audit (remote_pairing + rsd + xpc +
+#      dvt + location_simulation + core_device_proxy +
+#      tunnel_tcp_stack + tcp + ring, plus obfuscate).
+#   3. Regenerates the C header with cbindgen 0.29.0 and diffs it
+#      against the checked-in GestaltX/DVTPort/FFI/IDeviceFFI.h
+#      (subset diff: the generated header is a superset; only the
+#      declarations present in the checked-in copy are compared,
+#      plus a check that no checked-in declaration is missing).
+#   4. Reports (does not fail on) the upstream debug-log sites
+#      that would print pairing material at Debug level, as a
+#      reminder that production MUST initialise the logger at
+#      error level only (see DVTLogger.swift).
+#   5. Assembles IDevice.xcframework (device + simulator slices)
+#      with a framework module map so Swift can `import IDevice`,
+#      and installs it to GestaltX/DVTPort/FFI/IDevice.xcframework.
+#
+# RUNS ON: macOS only (needs Xcode + a Rust toolchain with the
+# iOS targets installed). It CANNOT run on the Linux CI/dev VM.
+# It is a maintainer/CI script, not part of the app build: the
+# app target links the already-built xcframework (wired by the
+# validator in project.pbxproj). Re-run it only when the pin
+# changes; the pin is fixed unless a new audit justifies moving it.
+#
+# USAGE:
+#   ./build-xcframework.sh [--no-install] [--scratch DIR]
+#   --no-install   build + verify, but do not copy the result
+#                  into GestaltX/DVTPort/FFI/
+#   --scratch DIR  scratch directory (default: a mktemp dir)
+#
+# EXIT CODES: 0 success; 1 wrong platform / missing tool /
+# pin mismatch / build failure / header diff / xcframework
+# verification failure.
+
+set -eu
+
+PIN="c8fff6d7fb2690eaeb591ce510754effa7b1e19b"
+UPSTREAM="https://github.com/jkcoxson/idevice.git"
+CRATE_VERSION="0.1.68"
+# DVT feature set (audit §2.4). `tunnel_tcp_stack` already pulls
+# in core_device_proxy / rsd / remote_pairing; they are listed
+# explicitly so a future feature-graph change cannot silently
+# drop a path LilaShift depends on. `ring` (not `aws-lc`) avoids
+# the AWS-LC iOS/macabi build problem.
+FEATURES="remote_pairing,rsd,xpc,dvt,location_simulation,core_device_proxy,tunnel_tcp_stack,tcp,ring,obfuscate"
+IPHONEOS_DEPLOYMENT_TARGET="17.0"
+# LilaShift is iOS-only: device + simulator slices. Upstream's
+# own recipe builds six targets (adding macOS / Mac Catalyst);
+# those slices are intentionally omitted here.
+TARGETS="aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios-sim"
+
+REPO_ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+FFI_DIR="$REPO_ROOT/GestaltX/DVTPort/FFI"
+CHECKED_IN_HEADER="$FFI_DIR/IDeviceFFI.h"
+INSTALL=1
+SCRATCH=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --no-install) INSTALL=0; shift ;;
+        --scratch) SCRATCH="$2"; shift 2 ;;
+        *) echo "unknown argument: $1" >&2; exit 1 ;;
+    esac
+done
+
+if [ "$(uname -s)" != "Darwin" ]; then
+    echo "error: this script runs on macOS only (needs Xcode + iOS Rust targets)" >&2
+    exit 1
+fi
+
+for tool in git cargo rustc cbindgen xcodebuild lipo; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "error: missing required tool: $tool" >&2
+        exit 1
+    fi
+done
+
+if [ -z "$SCRATCH" ]; then
+    SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/lilashift-idevice-build.XXXXXX")"
+    CREATED_SCRATCH=1
+else
+    CREATED_SCRATCH=0
+    mkdir -p "$SCRATCH"
+fi
+trap 'if [ "${CREATED_SCRATCH:-0}" = "1" ]; then rm -rf "$SCRATCH"; fi' EXIT INT TERM
+
+echo "== cloning idevice @ $PIN into $SCRATCH =="
+git clone --quiet "$UPSTREAM" "$SCRATCH/idevice"
+cd "$SCRATCH/idevice"
+git checkout --quiet "$PIN"
+ACTUAL="$(git rev-parse HEAD)"
+if [ "$ACTUAL" != "$PIN" ]; then
+    echo "error: pin mismatch: checked out $ACTUAL, expected $PIN" >&2
+    exit 1
+fi
+echo "pin verified: $ACTUAL"
+
+echo "== upstream debug-log report (informational; production uses error level only) =="
+# These two sites print pairing material at Debug level in the
+# pinned library. The mitigation is the log LEVEL (error only),
+# not editing upstream. The report exists so a pin move that
+# adds more such sites is noticed during review.
+grep -rn "debug!" idevice/src/remote_pairing/rp_pairing_file.rs idevice/src/remote_pairing/mod.rs || true
+
+echo "== building idevice-ffi $CRATE_VERSION (features: $FEATURES) =="
+export IPHONEOS_DEPLOYMENT_TARGET
+for target in $TARGETS; do
+    rustup target add "$target" >/dev/null 2>&1 || true
+    echo "-- target $target"
+    (cd ffi && cargo build --release --target "$target" --features "$FEATURES")
+done
+
+echo "== regenerating C header with cbindgen 0.29.0 =="
+(cd ffi && cbindgen --config "$FFI_DIR/cbindgen.toml" --crate idevice-ffi --output "$SCRATCH/idevice-ffi-generated.h")
+echo "== diffing generated header against the checked-in subset =="
+# The generated header is a superset of the checked-in copy.
+# Check 1: every declaration in the checked-in copy must appear
+# verbatim in the generated header (function/type names).
+# Check 2: the checked-in file must not contain a declaration
+# the generated header lacks. A full textual diff would always
+# fail (superset), so the check is name-by-name.
+FAIL=0
+for name in $(grep -oE '(rp_pairing_file_[a-z_]+|rppairing_[a-z_]+|pairable_host_[a-z_]+|tunnel_create_rppairing|remote_server_[a-z_]+|location_simulation_[a-z_]+|rsd_[a-z_]+|adapter_free|idevice_[a-z_]+)' "$CHECKED_IN_HEADER" | sort -u); do
+    if ! grep -q "$name" "$SCRATCH/idevice-ffi-generated.h"; then
+        echo "error: checked-in declaration '$name' is missing from the regenerated header" >&2
+        FAIL=1
+    fi
+done
+if [ "$FAIL" -ne 0 ]; then exit 1; fi
+echo "header subset check passed"
+
+echo "== assembling IDevice.xcframework =="
+HEADERS_DIR="$SCRATCH/headers"
+mkdir -p "$HEADERS_DIR"
+cp "$CHECKED_IN_HEADER" "$HEADERS_DIR/IDeviceFFI.h"
+# Module map so Swift can `import IDevice`. xcodebuild does not
+# reliably generate one for `-library` xcframeworks, so the
+# script writes it explicitly and verifies it afterwards.
+cat > "$HEADERS_DIR/module.modulemap" <<'EOF'
+framework module IDevice {
+    umbrella header "IDeviceFFI.h"
+    export *
+    module * { export * }
+}
+EOF
+
+XCFRAMEWORK="$SCRATCH/IDevice.xcframework"
+rm -rf "$XCFRAMEWORK"
+# shellcheck disable=SC2086
+xcodebuild -create-xcframework \
+    -library "ffi/target/aarch64-apple-ios/release/libidevice_ffi.a" \
+    -headers "$HEADERS_DIR" \
+    -library "ffi/target/aarch64-apple-ios-sim/release/libidevice_ffi.a" \
+    -headers "$HEADERS_DIR" \
+    -library "ffi/target/x86_64-apple-ios-sim/release/libidevice_ffi.a" \
+    -headers "$HEADERS_DIR" \
+    -output "$XCFRAMEWORK"
+
+echo "== verifying xcframework =="
+if [ ! -f "$XCFRAMEWORK/ios-arm64/IDevice.framework/module.modulemap" ] && \
+   [ ! -f "$XCFRAMEWORK/ios-arm64/IDevice.framework/Modules/module.modulemap" ] && \
+   [ ! -f "$XCFRAMEWORK/ios-arm64/Headers/module.modulemap" ]; then
+    # Library-style xcframeworks place headers at the slice root;
+    # accept any of the layouts, but require the map to exist.
+    if ! find "$XCFRAMEWORK" -name "module.modulemap" | grep -q .; then
+        echo "error: no module.modulemap found in the built xcframework" >&2
+        exit 1
+    fi
+fi
+find "$XCFRAMEWORK" -name "module.modulemap" -print
+echo "slices:"
+ls "$XCFRAMEWORK"
+
+if [ "$INSTALL" = "1" ]; then
+    echo "== installing to $FFI_DIR/IDevice.xcframework =="
+    rm -rf "$FFI_DIR/IDevice.xcframework"
+    cp -R "$XCFRAMEWORK" "$FFI_DIR/IDevice.xcframework"
+    echo "installed. NOTE: the xcframework is a build artifact;"
+    echo "whether to commit it or rebuild it in CI is the"
+    echo "validator's decision (see FFI/README.md)."
+fi
+
+echo "== done =="

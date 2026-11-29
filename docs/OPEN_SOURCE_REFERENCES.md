@@ -410,14 +410,33 @@ USB/Wi-Fi 配对创建（iOS 沙盒内不可行）。
 **品牌**：面向用户的文案已由 Reloc 改为 LilaShift；`Reloc JSON` 备份
 格式名属实，保留。
 
+## LilaShift 5.1.0 DVT — 开发者模拟虚拟定位（2026-11-30）
+
+第二条虚拟定位路线，与 Reloc 的 MFi 外设路线并存（见
+`GestaltX/DVTPort/NOTICE.md` 与 `THIRD_PARTY_NOTICES.md` §15）。
+
+| 来源 | 许可证 | 移植范围 |
+|---|---|---|
+| jkcoxson/idevice v0.1.68（commit `c8fff6d7`） | MIT | DVT 引擎基线：Rust 库不进仓，构建时按 pin 克隆并组装 `IDevice.xcframework`；仅 `FFI/IDeviceFFI.h`（手写 reviewed subset）签入；Swift 引擎为 LilaShift 自写 |
+| GeoPortApp/geoport-desktop v5.0.3 | GPL-3.0 | 只借流程顺序（发现 → 开发者模式门禁 → 隧道探测 → DVT set → 保持 → clear）；DVT 调用已过期，未抄代码 |
+| doronz88/pymobiledevice3 | GPL-3.0 | 只借协议逻辑（RSD 握手、DTX 握手、set/clear selector），用 Swift/Rust-FFI 重写，未抄代码 |
+| jkcoxson/LocalDevVPN | StosVPN License | 未打包、未复用代码：只通过 `localdevvpn://enable?scheme=gestaltx` 打开外部 App 连接回环隧道，返回后由本 App 双层探测（utun `10.7.x.x` + TCP `10.7.0.1:49152`）作门禁 |
+
+**未移植 / 未打包**：无共享 MFi 凭据；DVT 不需要 MFi 凭据，只需
+开发者模式 + 配对 + LocalDevVPN（外部 App）。配对身份只存本机
+Keychain（device-only），不落盘、不分享。模拟位置是开发者模拟
+（`isSimulatedBySoftware = true`），自带位置校验的 App（如
+Pokémon GO、钉钉增强检测）会拒绝，属预期行为、无解；DVT 页文案
+明示，不承诺“所有 App 都跟随”。
+
 ## 已调研、未集成（仅作记录，防止未来误认）
 
 | 项目 | 许可证 | 状态 |
 |---|---|---|
 | WorkPlot（gievano/WorkPlot） | GPL-3.0 | 设计参考：Preset Lab、Session Log、字段编辑器的十六进制查看。**写实现仅在 iOS 27 beta 1–4 验证，正式版未验证，不得移植** |
-| idevice（jkcoxson/idevice） | MIT | 上游 GestaltX v1.1.1 的设备配对/通知捕获依赖；LilaShift 当前仅移植 App Audio Library，仍未引入设备通信栈 |
+| idevice（jkcoxson/idevice） | MIT | **已集成（5.1.0 DVT 引擎基线）**：见上文 DVT 章节；此前仅为上游 GestaltX v1.1.1 的设备配对/通知捕获依赖 |
 | libimobiledevice | LGPL-2.1-or-later | Tier 2 研究：桌面端设备通信（动态链接）；不编进iOS App |
-| pymobiledevice3（doronz88/pymobiledevice3） | GPL-3.0 | 测试辅助工具（桌面端脚本）；不进 App |
+| pymobiledevice3（doronz88/pymobiledevice3） | GPL-3.0 | **已借协议逻辑（5.1.0 DVT）**：见上文 DVT 章节；代码本身不进 App |
 | SideStore / AltStore / LiveContainer | AGPL-3.0 | 仅参考设计，**不得移植代码** |
 | Feather / zsign | GPL-3.0 / MIT | 签名/安装研究（属 LilaShift 2.0 另一项目线）；不在本 App 树内 |
 | Leaflet / gcoord | — | 不在本树内（属 WLOC 网页工具）；不在此列出 |
@@ -432,3 +451,4 @@ USB/Wi-Fi 配对创建（iOS 沙盒内不可行）。
 4. **fa 语言的 32 个新增本地化键未经母语审校**（3.0 集成遗留）；本次新增的 21 个关于页键的 8 语种翻译同样未经母语审校，测试只校验格式与脚本，不校验翻译质量。
 5. **Wave 1（5.0.0）新增的 281 个本地化键的 8 语种翻译未经母语审校**（见 `records/localization-wave1.md`）；`tests/LocalizationTests.py` 只校验格式、占位符与脚本，不校验翻译质量。简体中文（主界面语言）由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。
 6. **Reloc 移植（5.0.0）新增的 371 个本地化键的 8 语种翻译未经母语审校**（见 `records/reloc-port-2026-11-29.md`）；`tests/LocalizationTests.py` 只校验格式、占位符（以英文值为基准）与脚本，不校验翻译质量。简体中文与英文由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。
+7. **DVT 开发者模拟（5.1.0）未验证**：iOS 27.0.1 / iPhone Air 上是否生效无上游证据；GeoPort 桌面版有 iOS 27“显示成功、地图不动”的公开报告（issue #195）；`dtservicehub` 在 27.0.1 上无 DDI 是否存在无直接证据。验收标准是地图蓝点实际移动，不是 DVT 返回成功。另：Rust `mdns-sd` 组播在 iOS 沙盒内是否可用未验证（U-A，后备 NetService 未实现）；27.0.1 重置窗口未证实，保活取最保守 5 秒（U-B）；每次重配对生成全新身份，须重走设置全流程（G-1）；握手 UUID 只记进 Keychain 备用，无 FFI 绑定（G-2）。新增的 `dvt.*` 本地化键待入库（`scripts/generate_localization.py` 两次运行幂等核实），8 语种翻译未经母语审校。

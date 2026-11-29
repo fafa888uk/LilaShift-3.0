@@ -2,6 +2,42 @@
 
 [English](CHANGELOG.md) | 简体中文
 
+## [5.1.0] - 未发布（2026-11-30 准备）
+
+基于 5.0.0 源码历史的小版本更新。应用内版本 `5.1.0`，构建号 `51000000`；预期 IPA 文件名 `LilaShift_5.1.0.ipa`。确切源码、CI 与产物证据见 [5.1.0 记录](docs/RELEASE_5_1_0.md)。此条目不代表已经公开发布或完成真机验证。发布后为**正式版**（非预发布）。
+
+### 新增 — DVT 虚拟定位，第二条虚拟定位路线（与 Reloc 并存）
+
+- DVT 虚拟定位（idevice FFI v0.1.68，MIT，pin `jkcoxson/idevice@c8fff6d7`）：与 Reloc 并存的第二条虚拟定位路线。需要本机配对（iOS 27+ 本机配对，6 位码）与外部 LocalDevVPN 应用（`localdevvpn://enable?scheme=gestaltx`），**无需 MFi 凭据**；Reloc 仍须用户自备 MFi-v3 凭据。两条路线不得同时运行：DVT 页在 Reloc 运行时禁止开始；反向无法从 DVT 侧强制（见已知问题）。
+- VPN 跳转与启动提示：明确入口按钮打开 LocalDevVPN，返回 LilaShift 后重测隧道（utun `10.7.x.x` 接口 + TCP `10.7.0.1:49152`，最多 6 秒）。回调到达不等于已连接。不做静默后台自动连；启动开关只控制是否弹出提示。
+- 匹配机制 M1–M16：配对验证、隧道、RSD 握手、DVT 通道与保活按机制逐条显示成功 / 失败 / 超时 / 需重新配对四态，恢复文案区分明确（VPN 未连绝不报成配对失效）。
+- 会话级生效确认：`set` 后 App 自读一次定位，仅当坐标在 100 米内**且** `isSimulatedBySoftware` 为真时才报已确认。这不证明地图蓝点已移动。
+- 本地化：新增 124 个 `dvt.*` 键，覆盖全部 10 个语种（2626 → 2750 键）。除英文外的 6 个非中文语种暂用英文值兜底、待真实翻译；繁体中文已翻译。
+
+### 新增 — 深色修复与新 Logo
+
+- 深色 token 层：`gestaltAccent`、`lavenderDeep`、`lavenderBlue` 改为按深浅自适应（浅色值冻结）；深色下状态色提亮；深色 hero 卡改用独立卡片色（`#402E66`，比深色页底亮一档）。正文级 token 深浅两变体均达 WCAG AA 4.5:1，由新增的 `DVTDarkContrastTests` 覆盖（浅色状态色本就未过 AA、保持冻结，见测试内的钉死原值用例，不是重新评级）。
+- Reloc 页深色修复（R9/R10）：`RLTheme` 颜色按深浅自适应；删除已死的第二套外观状态 `AppAppearanceMode`（`CredentialStore.swift` 剩一行历史注释）。
+- 新 Logo：AppIcon 与 AppMark 同换紧凑版双 L 标（1024×1024，SHA-256 `90942a27…b200`），旧紫花标退役。白底新标在深色下的展示待截图决定（见已知问题）。
+
+### 变更
+
+- 版本 5.0.0 → 5.1.0，构建号 50000003 → 51000000。导航接线：目录 45 → 46 页、91 → 92 项；目的页 10 → 11；首页分区 10 → 11。
+- 修复验证发现的编译错误：`GlassSecondaryButtonStyle` 曾用未定义的 `Color.heroTint`，现改用 `GlassTokens.heroTint`。
+- 三个范围外计数断言同步到新总数（W11LiquidGlassTests、W12PairingGuideTests、CamloStudioTests：45/91 → 46/92）。
+
+### 验证与限制
+
+- 本版本的构建、Swift 测试、SwiftLint 与许可证检查须在同一源码版本上通过。5.0.0 的通过记录不能作为 5.1.0 的通过依据。
+- 本版本的真机安装、eSIM、Apple Intelligence、恢复行为与 DVT 定位模拟均未实测。不宣称无风险升级或可量化的性能提升。
+- DVT 在 iOS 27.0.1 上**未验证**：无真机证据表明 `LocationSimulation` 在 27.0.1 上生效，且 GeoPort 桌面版有 iOS 27 下“显示成功、地图不动”的公开报告（issue #195）。验收标准是地图蓝点实际移动，不是 DVT 返回成功。
+
+### 已知问题
+
+- DVT 在 iOS 27.0.1 上未验证（见上）；FFI 缺口 G-1（重配对总生成全新身份）与 G-2（RSD 握手 UUID 尚无 FFI 绑定）；未证实项 U-A（iOS 沙盒内 Rust mdns-sd 组播是否可用）与 U-B（iOS 27.0.1 真实定位重置窗口；保活取最保守的公开先例 5 秒）。
+- 互斥仅单向：Reloc 页无法在 DVT 模拟运行时自我拦截。
+- BrandMark（白底新 Logo）在深色下显示为白色方块，待截图决定。
+
 ## [5.0.0] - 未发布（2026-11-28 准备）
 
 基于 4.2.1 源码历史的重大更新。应用内版本 `5.0.0`，构建号 `50000003`；预期 IPA 文件名 `LilaShift_5.0.0.ipa`。确切源码、CI 与产物证据见 [5.0.0 记录](docs/RELEASE_5_0_0.md)。此条目不代表已经公开发布或完成真机验证。

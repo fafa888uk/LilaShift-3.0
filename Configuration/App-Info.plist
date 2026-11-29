@@ -43,6 +43,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>localdevvpn</string>
+	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>UIBackgroundModes</key>
@@ -71,6 +75,8 @@
 			</dict>
 		</dict>
 	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>LilaShift 需要访问本地网络，通过 LocalDevVPN 回环连接本机开发者服务（10.7.0.1），完成配对验证与开发者模拟定位；不会扫描或连接其他本地设备。</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>虚拟定位需要在后台持续运行才能保持模拟位置：切换到其他 App 或锁屏后仍需按设定坐标发送位置，否则定位会回落到真实位置。</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

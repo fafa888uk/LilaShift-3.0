@@ -62,8 +62,8 @@ final class FeatureCatalogTests: XCTestCase {
     func testCatalogCounts() {
         XCTAssertEqual(PresetCatalog.all.count, 46)
         XCTAssertEqual(FeatureCatalog.presetItems.count, 46)
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 45)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 91)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 46)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 92)
     }
 
     func testCatalogHasNoDuplicateIDsAndCoversEveryPreset() {
@@ -86,7 +86,7 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(counts[.deviceDiagnostics], 21)
         XCTAssertEqual(counts[.modifiedRecords], 1)
         XCTAssertEqual(counts[.backupRestore], 2)
-        XCTAssertEqual(counts[.advancedTools], 10)
+        XCTAssertEqual(counts[.advancedTools], 11)
         XCTAssertEqual(FeatureCatalogCategory.allCases.count, 11)
     }
 
@@ -336,12 +336,12 @@ final class FeatureCatalogTests: XCTestCase {
             [.deviceOverview, .commonFeatures, .backupRestore,
              .chinaUnlock, .appleIntelligenceEsim,
              .securityDiagnosis, .presetManagement, .moreTools,
-             .officialTools, .virtualLocation])
+             .officialTools, .virtualLocation, .dvtLocation])
     }
 
     func testHomeSectionsIgnoreUnknownAndDuplicateDestinations() {
         let sections = HomeSectionID.resolvedSections("unlock,invalid,unlock")
-        XCTAssertEqual(sections.count, 10)
+        XCTAssertEqual(sections.count, 11)
         XCTAssertEqual(Set(sections.map(\.rawValue)).count, sections.count)
     }
 
@@ -362,9 +362,10 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(HomeSectionID.moreTools.destination, .advanced)
         XCTAssertEqual(HomeSectionID.officialTools.destination, .officialTools)
         XCTAssertEqual(HomeSectionID.virtualLocation.destination, .virtualLocation)
+        XCTAssertEqual(HomeSectionID.dvtLocation.destination, .dvtLocation)
     }
 
     func testHomeSectionCountMatchesTask() {
-        XCTAssertEqual(HomeSectionID.allCases.count, 10)
+        XCTAssertEqual(HomeSectionID.allCases.count, 11)
     }
 }

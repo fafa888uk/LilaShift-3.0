@@ -25,6 +25,12 @@ struct GestaltXApp: App {
     // or RelocViewModel.shared; the signer inside it is built only from the
     // user-imported MFi-v3 credential, never from the app bundle.
     @StateObject private var relocViewModel = RelocViewModel.shared
+    // DVT port (5.1.0): the developer-simulation session
+    // (DVTLocationViewModel.shared, one instance app-wide). The
+    // page reads it via @StateObject = .shared, like the Reloc
+    // page does with RelocViewModel.shared, so a missing
+    // environment object can never crash a test host.
+    @StateObject private var dvtViewModel = DVTLocationViewModel.shared
     // Merge: the app appearance mode (W11). Default is light, so
     // the 4.2.0 forced-light behaviour is unchanged until the user
     // picks dark / follow-system in the official-tools page. This
@@ -38,6 +44,7 @@ struct GestaltXApp: App {
                 .environment(\.w8NetworkCounter, w8Counter)
                 .environmentObject(operationLog)
                 .environmentObject(relocViewModel)
+                .environmentObject(dvtViewModel)
                 .environment(\.w8LiveChartsStore, liveChartsStore)
                 .environment(\.layoutDirection, Bundle.main.preferredLocalizations.first?.hasPrefix("fa") == true ? .rightToLeft : .leftToRight)
         }

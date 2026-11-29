@@ -2,6 +2,42 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.1.0] - Unreleased (prepared 2026-11-30)
+
+Minor update from the 5.0.0 source lineage. In-app version `5.1.0`, build `51000000`; expected IPA file `LilaShift_5.1.0.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.1.0 record](docs/RELEASE_5_1_0.md). This entry does not assert that a release has been published or a real device has been tested. This is a **Stable** (not pre-release) release once published.
+
+### Added — DVT virtual location, a second virtual-location route (alongside Reloc)
+
+- DVT virtual location (idevice FFI v0.1.68, MIT, pinned to `jkcoxson/idevice@c8fff6d7`): a second virtual-location route that coexists with Reloc. It needs on-device pairing (iOS 27+ native pairing, 6-digit code) and the external LocalDevVPN app (`localdevvpn://enable?scheme=gestaltx`); it needs **no MFi credential**. Reloc still needs the user's own MFi-v3 credential. The two routes must not run at the same time: the DVT page blocks starting while Reloc is running; the reverse direction cannot be enforced from the DVT side (see Known issues).
+- VPN jump + launch prompt: an explicit entry button opens LocalDevVPN, and returning to LilaShift re-probes the tunnel (utun `10.7.x.x` interface + TCP `10.7.0.1:49152`, up to 6 s). A callback arriving does not mean connected. No silent background auto-connect; the launch switch only controls whether a prompt is shown.
+- Matching mechanisms M1–M16: pairing verification, tunnel, RSD handshake, DVT channel and keep-alive are shown per mechanism with success / failed / timed-out / needs-re-pairing states and distinct recovery text (VPN-not-connected is never reported as pairing-invalid).
+- Session-level confirmation: after `set`, the app reads its own location once and only reports confirmed when the reading is within 100 m **and** `isSimulatedBySoftware` is true. This does not prove the map's blue dot moved.
+- Localization: 124 new `dvt.*` keys across all 10 supported locales (2626 → 2750 keys). The six non-Chinese locales other than English fall back to the English value pending real translation; Traditional Chinese is translated.
+
+### Added — Dark mode fixes and new logo
+
+- Dark-mode token layer: `gestaltAccent`, `lavenderDeep` and `lavenderBlue` are now trait-adaptive (light values frozen); status colours are brightened in dark mode; the dark hero tint is its own card colour (`#402E66`, one step brighter than the dark page). Body-text tokens now meet WCAG AA 4.5:1 in both variants, covered by the new `DVTDarkContrastTests` (light status colours were never AA and stay frozen — see the test's pinned-value case, not a re-grade).
+- Reloc page dark-mode fixes (R9/R10): `RLTheme` colours are trait-adaptive; the dead `AppAppearanceMode` second appearance system is removed (one historical comment line remains in `CredentialStore.swift`).
+- New logo: AppIcon and AppMark both switch to the compact dual-L mark (1024×1024, SHA-256 `90942a27…b200`); the old purple-flower logo is retired. The white-background mark on dark mode is pending a screenshot decision (see Known issues).
+
+### Changed
+
+- Version 5.0.0 → 5.1.0, build 50000003 → 51000000. Navigation wiring: catalog 45 → 46 page items, 91 → 92 total; destinations 10 → 11; home sections 10 → 11.
+- Fixed a compile error found in verification: `GlassSecondaryButtonStyle` used the undefined `Color.heroTint`; it now uses `GlassTokens.heroTint`.
+- Three out-of-scope count assertions updated to the new totals (W11LiquidGlassTests, W12PairingGuideTests, CamloStudioTests: 45/91 → 46/92).
+
+### Verification and limits
+
+- CI for this version must pass build, Swift tests, SwiftLint and license checks at the same source revision. Previous 5.0.0 passes are not a pass for 5.1.0.
+- Real-device installation, eSIM, Apple Intelligence, restore behavior and DVT location simulation have not been measured for this version. No risk-free upgrade or measured performance improvement is claimed.
+- DVT on iOS 27.0.1 is **unverified**: there is no real-device evidence that `LocationSimulation` takes effect on 27.0.1, and GeoPort Desktop has a public iOS 27 report of "shows success, map does not move" (issue #195). The acceptance test is the map's blue dot actually moving, not a successful DVT return.
+
+### Known issues
+
+- DVT on iOS 27.0.1 unverified (see above); FFI gaps G-1 (re-pairing always mints a fresh identity) and G-2 (RSD handshake UUID has no FFI binding yet); unproven items U-A (Rust mdns-sd multicast inside the iOS sandbox) and U-B (the real iOS 27.0.1 location-reset window; keep-alive uses the most conservative public precedent, 5 s).
+- One-way mutual exclusion only: the Reloc page cannot block itself while DVT is simulating.
+- BrandMark (white-background new logo) shows as a white square in dark mode until a screenshot decision is made.
+
 ## [5.0.0] - Unreleased (prepared 2026-11-28)
 
 Major update from the 4.2.1 source lineage. In-app version `5.0.0`, build `50000003`; expected IPA file `LilaShift_5.0.0.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.0.0 record](docs/RELEASE_5_0_0.md). This entry does not assert that a release has been published or a real device has been tested.

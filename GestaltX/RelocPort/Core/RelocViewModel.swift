@@ -49,9 +49,6 @@ public final class RelocViewModel: ObservableObject {
             keepAlive.setBackgroundIndicatorEnabled(backgroundLocationIndicatorEnabled)
         }
     }
-    @Published public var appearanceMode: AppAppearanceMode {
-        didSet { store.appearanceMode = appearanceMode }
-    }
     @Published public var mapStyle: MapDisplayStyle {
         didSet { store.mapStyle = mapStyle }
     }
@@ -308,7 +305,6 @@ public final class RelocViewModel: ObservableObject {
         self.gcj02CorrectionEnabled = store.gcj02CorrectionEnabled
         self.microJitterEnabled = store.microJitterEnabled
         self.backgroundLocationIndicatorEnabled = store.backgroundLocationIndicatorEnabled
-        self.appearanceMode = store.appearanceMode
         self.mapStyle = store.mapStyle
         self.mapSource = store.mapSource
         self.refreshCountdownPreset = store.refreshCountdownPreset

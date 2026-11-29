@@ -450,6 +450,44 @@ their values checked against the upstream file.
   AGPL-3.0-only terms. License: GNU Affero General Public License v3;
   full text: Reloc-AGPL-3.0.txt (byte-identical to the upstream LICENSE).
 
+15. LilaShift 5.1.0 — DVT developer-simulation virtual location (2026-11-30)
+- jkcoxson/idevice (MIT, idevice-ffi v0.1.68, commit c8fff6d7fb2690eaeb591ce510754effa7b1e19b):
+  https://github.com/jkcoxson/idevice
+  Copyright 2026 Jackson Coxson. DVT engine baseline: the Rust
+  library is not vendored — GestaltX/DVTPort/FFI/build-xcframework.sh
+  clones the pinned commit at build time and assembles
+  IDevice.xcframework; the only checked-in upstream-derived artifact
+  is GestaltX/DVTPort/FFI/IDeviceFFI.h, a hand-written reviewed subset
+  of the cbindgen-generated header (DVT path only). The Swift engine
+  (GestaltX/DVTPort/Core/) is LilaShift's own new work, written from
+  the protocol description in records/dvt-port-audit-2026-11-30.md.
+  License: MIT License; full text: idevice-MIT.txt.
+- GeoPortApp/geoport-desktop (GPL-3.0, v5.0.3, commit df94568173f988545e5f6cc6695b68a3be0a429d):
+  https://github.com/GeoPortApp/geoport-desktop
+  Author: davesc63 / GeoPortApp. Flow order only (discover →
+  developer-mode gate → tunnel probe → DVT set → hold session →
+  clear); its DVT calls are stale against current pymobiledevice3
+  and no GeoPort code was copied. License: GNU General Public License
+  v3; full text: GeoPort-GPL-3.0.txt (byte-identical to the root LICENSE).
+- doronz88/pymobiledevice3 (GPL-3.0, commit a7821be5833160bf33e4035f172f841bd41c5343):
+  https://github.com/doronz88/pymobiledevice3
+  Protocol logic only (RSD handshake, DTX capability handshake,
+  simulateLocationWithLatitude:longitude: / stopLocationSimulation),
+  re-expressed in Swift/Rust-FFI terms; no pymobiledevice3 code was
+  copied. License: GNU General Public License v3; full text:
+  pymobiledevice3-GPL-3.0.txt (byte-identical to the root LICENSE).
+- jkcoxson/LocalDevVPN (StosVPN License, Copyright (c) 2025 SideStore Team):
+  https://github.com/jkcoxson/LocalDevVPN
+  https://apps.apple.com/us/app/localdevvpn/id6755608044
+  Not bundled and no code reused: LilaShift only opens the external
+  app via the localdevvpn://enable?scheme=gestaltx URL to connect its
+  loopback tunnel (10.7.0.1). The DVT page states that the simulated
+  location is developer simulation (isSimulatedBySoftware = true),
+  that apps with their own location checks may refuse it, and that
+  effectiveness on iOS 27.0.1 / iPhone Air is unverified. No shared
+  MFi credential is bundled; DVT needs no MFi credential. See
+  GestaltX/DVTPort/NOTICE.md.
+
 Not used here: Leaflet, gcoord, libimobiledevice, zsign, Feather,
 SideStore, AltStore and LiveContainer do not appear in this tree; they
 belong to other projects (WLOC web tooling and the LilaShift 2.0

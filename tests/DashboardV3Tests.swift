@@ -10,12 +10,13 @@ final class DashboardV3Tests: XCTestCase {
 
     func testCustomOrderingSurvivesReload() {
         // Merge (LilaShift 5.0.0): nine destinations; Reloc
-        // port: ten now — the stored order must cover all of
-        // them for the round-trip to be exact.
+        // port: ten now; DVT port (5.1.0): eleven now — the
+        // stored order must cover all of them for the
+        // round-trip to be exact.
         let desired: [DashboardV3Destination] = [
             .esimRegion, .unlock, .aiOnly, .advanced,
             .siriAIMode, .diagnostics, .restore, .presets,
-            .officialTools, .virtualLocation,
+            .officialTools, .virtualLocation, .dvtLocation,
         ]
         XCTAssertEqual(desired.count, DashboardV3Destination.allCases.count)
         let stored = desired.map(\.rawValue).joined(separator: ",")

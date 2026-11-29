@@ -8,16 +8,16 @@
 
 | チャネル | バージョン | 状態 |
 | --- | --- | --- |
-| 現在のソース | **5.0.0** · ビルド `50000003` | [変更と検証の記録](docs/RELEASE_5_0_0.md) · 未公開 |
+| 現在のソース | **5.1.0** · ビルド `51000000` | [変更と検証の記録](docs/RELEASE_5_1_0.md) · 未公開 |
 | 現在の公開ダウンロード版 | **4.2.0** · ビルド `42000001` | 公開済み |
 
-CI の成功は実機検証を意味しません。5.0.0 の実機へのインストール、デバイス固有の機能、復元は未検証です。
+CI の成功は実機検証を意味しません。5.1.0 の実機へのインストール、デバイス固有の機能、復元は未検証です。
 
 [互換性](docs/COMPATIBILITY_ZH-CN.md) · [ユーザーガイド](docs/USER_GUIDE_ZH-CN.md) · [バックアップと復元](docs/BACKUP_RESTORE_ZH-CN.md) · [問題を報告](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
 
 GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` はアプリのバージョンではありません。
 
-[![Version](https://img.shields.io/badge/version-5.0.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
+[![Version](https://img.shields.io/badge/version-5.1.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
 
 ---
 
@@ -25,6 +25,7 @@ GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` は
 
 - [検証済みの内容と未検証の内容](#検証済みの内容と未検証の内容)
 - [このリポジトリについて](#このリポジトリについて)
+- [5.1.0 の更新内容](#510-の更新内容)
 - [5.0.0 の更新内容](#500-の更新内容)
 - [3.0.0-rc.1 の過去の変更](#300-rc1-の新機能)
 - [4.1.0 の新機能](#410-の新機能)
@@ -67,6 +68,17 @@ MobileGestalt のフラグを変更することと、その機能が実際に動
 - 上流 [huamidev/GestaltX](https://github.com/huami1314/GestaltX) `v1.0.7`（コミット `dfd4a7e`、ビルド `11130112`）を基にし、上流の壁紙削除修正 PR #126（コミット `c60519c`）を含みます。
 - 以前のパッチベースのビルドリポジトリ（[fafa888uk/LilaShift](https://github.com/fafa888uk/LilaShift)）はそのまま残されており、積極的な開発は行われていません。
 - LilaShift の機能強化は **`@steam8871`** がメンテナンスしています。上流 GestaltX の作業は引き続き huamidev のものです。
+
+## 5.1.0 の更新内容
+
+- **DVT 仮想位置**——Reloc と並ぶ 2 本目の仮想位置ルート（idevice FFI v0.1.68、MIT）。オンデバイスのペアリングと外部の LocalDevVPN アプリが必要で、**MFi 認証情報は不要**です。Reloc には引き続きご自身の MFi-v3 認証情報が必要です。2 つのルートを同時に実行してはいけません。
+- **VPN ジャンプと起動時の案内**——明示的なボタンで LocalDevVPN を開き、LilaShift に戻るとトンネルを再確認してから位置ボタンを有効化します。バックグラウンドでの自動接続は行いません。
+- **ダークモードの修正**——アクセント、深紫、青紫のトークンが外観に適応するようになりました（ライト値は固定）。ダークモードではステータス色を明るくし、本文レベルのトークンは両モードで WCAG AA 4.5:1 を満たします。新しいコントラストテストがこれを保証します。
+- **新しいロゴ**——AppIcon と AppMark の両方がコンパクトなデュアル L マークに変わり、旧来の紫の花のロゴは廃止されました。
+- **ローカライズ**——`dvt.*` キー 124 件を 10 言語すべてに追加しました（2626 → 2750 キー）。
+- **ナビゲーション**——カタログは 45 → 46 ページ、91 → 92 項目、移動先は 10 → 11、ホームセクションは 10 → 11 になりました。
+
+iOS 27.0.1 での DVT は**未検証**です。シミュレーション位置が実際に反映される実機の証拠はまだなく、受け入れ基準は地図の青いドットが実際に移動することです。バージョン履歴は [CHANGELOG.md](CHANGELOG.md) を参照してください。
 
 ## 5.0.0 の更新内容
 
@@ -152,13 +164,13 @@ MobileGestalt のフラグを変更することと、その機能が実際に動
 
 ## ダウンロード
 
-5.0.0 を取得するには、対象のソースコミットに対して成功した [Build LilaShift IPA の実行](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml)から、`LilaShift-5.0.0-<run_id>-<run_attempt>` 成果物をダウンロードしてください。GitHub のワークフロー成果物のダウンロードにはサインインが必要な場合があります。展開後は次のファイルを確認します。
+5.1.0 を取得するには、対象のソースコミットに対して成功した [Build LilaShift IPA の実行](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml)から、`LilaShift-5.1.0-<run_id>-<run_attempt>` 成果物をダウンロードしてください。GitHub のワークフロー成果物のダウンロードにはサインインが必要な場合があります。展開後は次のファイルを確認します。
 
-- `LilaShift_5.0.0.ipa`
-- `LilaShift_5.0.0.ipa.sha256`
+- `LilaShift_5.1.0.ipa`
+- `LilaShift_5.1.0.ipa.sha256`
 - `build-manifest.json`（ソースコミット、バージョン、ビルド番号、ツールチェーン、IPA ハッシュ）
 
-SHA-256 を照合し、manifest のバージョンが `5.0.0`、ビルド番号が `50000003`、ソースコミットが対象の更新と一致することを確認してください。ワークフロー成果物の保存期間は 14 日です。ビルド成果物と公開リリースは別に管理され、公開済みバージョンは [Releases](https://github.com/fafa888uk/LilaShift-3.0/releases) に表示されます。
+SHA-256 を照合し、manifest のバージョンが `5.1.0`、ビルド番号が `51000000`、ソースコミットが対象の更新と一致することを確認してください。ワークフロー成果物の保存期間は 14 日です。ビルド成果物と公開リリースは別に管理され、公開済みバージョンは [Releases](https://github.com/fafa888uk/LilaShift-3.0/releases) に表示されます。
 
 以前の公開版は [LilaShift 4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0) です。過去の `LilaShift_3.0.0.ipa` は 4.x のパッケージではありません。ダウンロードが不完全、またはハッシュが一致しない場合は、インストール前に再取得してください。
 
@@ -186,7 +198,7 @@ SHA-256 を照合し、manifest のバージョンが `5.0.0`、ビルド番号�
 
 ## スクリーンショット
 
-5.0.0 の実機スクリーンショットはここにはまだ記録されていません。シミュレータのスナップショットはテスト用の参照画像であり、このバージョンの実機インストールやデバイス機能の動作を証明するものではありません。
+5.1.0 の実機スクリーンショットはここにはまだ記録されていません。シミュレータのスナップショットはテスト用の参照画像であり、このバージョンの実機インストールやデバイス機能の動作を証明するものではありません。
 
 ## よくある質問
 
