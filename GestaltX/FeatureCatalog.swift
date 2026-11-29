@@ -8,7 +8,7 @@
 // are the eighteen non-preset destinations (diagnostics pages,
 // backups, modified values, personalization, launch artwork) that
 // have no `PresetEntry` of their own. Together they are the whole
-// browsable surface of the app: 64 items, each with a Simplified
+// browsable surface of the app: 74 items, each with a Simplified
 // Chinese name and description.
 //
 // The eleven categories are the task's list, in the task's order
@@ -165,7 +165,7 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
 
 // MARK: - Catalog
 
-/// The unified catalog: 46 preset items + 18 page items = 64.
+/// The unified catalog: 46 preset items + 28 page items = 74.
 /// Built from `PresetCatalog.all` plus the explicit page table, so
 /// a preset added to the catalog appears here with no extra edit,
 /// and a preset dropped there disappears here (the count test fails
@@ -340,6 +340,24 @@ enum FeatureCatalog {
              title: "网络探针",
              subtitle: "Ping 测速、路由追踪与出口 ASN / BGP，均为实测值；ASN 在线时来自 RIPEstat，离线只显示本地测量。",
              destination: .diagnostics, symbol: "network"),
+        // Wave 2 W7 AppleLens iOS subset (LilaShift 5.0.0): three
+        // pages for one card (`W7AppleLensCard`). The merged
+        // `page.intelligenceReport` is a different feature (the
+        // offline Apple Intelligence report counter) and is not
+        // duplicated here. All three point at `.diagnostics`, where
+        // the card is hosted at the end of the page.
+        page(id: "page.reportLens", category: .deviceDiagnostics,
+             title: "透明报告解码",
+             subtitle: "导入 Apple Intelligence 报告 JSON 或 .ips 诊断报告，只读解码为可读摘要；只数条目、不留存原文、不上传。",
+             destination: .diagnostics, symbol: "doc.text.magnifyingglass"),
+        page(id: "page.faultTranslator", category: .deviceDiagnostics,
+             title: "故障翻译器",
+             subtitle: "粘贴系统日志文本，按 8 类已知故障模式给出结构化说明与下一步建议；含 UAF 模型下载进度解析。",
+             destination: .diagnostics, symbol: "text.badge.checkmark"),
+        page(id: "page.egressProbe", category: .deviceDiagnostics,
+             title: "出口与 QUIC / TLS 探针",
+             subtitle: "实测网络出口、UDP 443 QUIC 握手与 9 个端点的 TLS 证书链；只读实测，不读系统代理配置、不判定 Fake-IP。",
+             destination: .diagnostics, symbol: "network.badge.shield.half.filled"),
         page(id: "page.restoreIntelligence", category: .backupRestore,
              title: "Restore Intelligence",
              subtitle: "Modification timeline and precise restore, from trusted records only.",

@@ -475,6 +475,13 @@ struct ContentView: View {
                     StructuredLogView()
                     IPAAuditView()
                     NetworkProbeCard()
+                    // Wave 2 W7 AppleLens iOS subset: one card for
+                    // the transparent report decoder, the fault
+                    // translator and the egress / QUIC / TLS probe.
+                    // Appended at the end, below the fold of the
+                    // 390x844 diagnostics snapshot, like the Wave 1
+                    // cards above it.
+                    W7AppleLensCard()
                 }
                 .padding()
             }

@@ -127104,6 +127104,2182 @@
           }
         }
       }
+    },
+    "Transparent report decoder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparent report decoder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明报告解码"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decodificador de informes transparente"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمزگشای گزارش شفاف"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明レポートデコーダー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "투명 보고서 디코더"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Декодер прозрачных отчётов"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ giải mã báo cáo minh bạch"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明報告解碼"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明報告解碼"
+          }
+        }
+      }
+    },
+    "Import a report or log file to decode it on this device. Nothing is uploaded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a report or log file to decode it on this device. Nothing is uploaded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入报告或日志文件，在本机上解码，不上传任何内容。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa un informe o un archivo de registro para decodificarlo en este dispositivo. No se sube nada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک گزارش یا پروندهٔ گزارش را برای رمزگشایی در همین دستگاه وارد کنید. چیزی بارگذاری نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポートまたはログファイルをこのデバイス上でデコードするために読み込みます。何もアップロードされません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보고서나 로그 파일을 이 기기에서 디코딩하도록 가져옵니다. 아무것도 업로드되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортируйте отчёт или файл журнала, чтобы декодировать его на этом устройстве. Ничего не загружается."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập báo cáo hoặc tệp nhật ký để giải mã trên thiết bị này. Không có gì được tải lên."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入報告或記錄檔，在本機上解碼，不上傳任何內容。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入報告或記錄檔，在本機上解碼，不上傳任何內容。"
+          }
+        }
+      }
+    },
+    "Choose a file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un archivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتخاب پرونده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを選択"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 선택"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать файл"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn tệp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇檔案"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇檔案"
+          }
+        }
+      }
+    },
+    "No file chosen yet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No file chosen yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未选择文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se ha elegido ningún archivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز پرونده‌ای انتخاب نشده است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルがまだ選択されていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 선택한 파일이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл пока не выбран."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa chọn tệp nào."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未選擇檔案。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未選擇檔案。"
+          }
+        }
+      }
+    },
+    "Could not read this file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read this file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取此文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer este archivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن این پرونده ممکن نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルを読み取れませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 파일을 읽을 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать этот файл."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể đọc tệp này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取此檔案。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取此檔案。"
+          }
+        }
+      }
+    },
+    "Fault translator": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fault translator"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "故障翻译器"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traductor de fallos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مترجم خطا"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "障害翻訳ツール"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오류 번역기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переводчик ошибок"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ dịch lỗi"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "故障翻譯器"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "故障翻譯器"
+          }
+        }
+      }
+    },
+    "Paste system log text to translate it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste system log text to translate it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴系统日志文本进行翻译。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pega el texto del registro del sistema para traducirlo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متن گزارش سیستم را برای ترجمه بچسبانید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムログのテキストを貼り付けて翻訳します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 로그 텍스트를 붙여넣어 번역합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте текст системного журнала для перевода."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dán văn bản nhật ký hệ thống để dịch."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上系統記錄文字進行翻譯。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上系統記錄文字進行翻譯。"
+          }
+        }
+      }
+    },
+    "Translate pasted text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate pasted text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译粘贴的文本"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traducir el texto pegado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترجمهٔ متن چسبانده‌شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼り付けたテキストを翻訳"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "붙여넣은 텍스트 번역"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перевести вставленный текст"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dịch văn bản đã dán"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯貼上的文字"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻譯貼上的文字"
+          }
+        }
+      }
+    },
+    "Load the sample log": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load the sample log"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "载入示例日志"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargar el registro de ejemplo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بارگذاری گزارش نمونه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプルログを読み込む"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샘플 로그 불러오기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузить журнал-образец"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải nhật ký mẫu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "載入範例記錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "載入範例記錄"
+          }
+        }
+      }
+    },
+    "This is a built-in sample, not a real log.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is a built-in sample, not a real log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是内置示例，不是真实日志。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto es un ejemplo integrado, no un registro real."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این یک نمونهٔ داخلی است، نه یک گزارش واقعی."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これは組み込みのサンプルであり、実際のログではありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이것은 내장 샘플이며 실제 로그가 아닙니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это встроенный образец, а не настоящий журнал."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đây là mẫu tích hợp, không phải nhật ký thật."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是內建範例，不是真實記錄。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是內建範例，不是真實記錄。"
+          }
+        }
+      }
+    },
+    "No known fault pattern was found in this text.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No known fault pattern was found in this text."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本中未发现已知故障模式。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró ningún patrón de fallo conocido en este texto."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هیچ الگوی خطای شناخته‌شده‌ای در این متن یافت نشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このテキストに既知の障害パターンは見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 텍스트에서 알려진 오류 패턴을 찾지 못했습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом тексте не найдены известные шаблоны ошибок."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy mẫu lỗi nào đã biết trong văn bản này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字中未發現已知故障模式。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字中未發現已知故障模式。"
+          }
+        }
+      }
+    },
+    "Egress, QUIC and TLS probe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Egress, QUIC and TLS probe"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口与 QUIC / TLS 探针"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonda de salida, QUIC y TLS"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاوشگر خروجی، QUIC و TLS"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口・QUIC・TLSプローブ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "송출, QUIC 및 TLS 프로브"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проба исходящего трафика, QUIC и TLS"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe đường ra, QUIC và TLS"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口與 QUIC / TLS 探針"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口與 QUIC / TLS 探針"
+          }
+        }
+      }
+    },
+    "Run the probe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run the probe"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行探针"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar la sonda"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجرای کاوشگر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プローブを実行"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로브 실행"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запустить пробу"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạy probe"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行探針"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行探針"
+          }
+        }
+      }
+    },
+    "Model download progress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model download progress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型下载进度"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progreso de descarga del modelo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیشرفت دانلود مدل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルのダウンロード進捗"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 다운로드 진행률"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ход загрузки модели"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiến độ tải mô hình"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型下載進度"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型下載進度"
+          }
+        }
+      }
+    },
+    "Photos Clean Up (high-quality infill)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos Clean Up (high-quality infill)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片消除（高质量填充）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpieza de fotos (relleno de alta calidad)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک‌سازی عکس (پرکردن با کیفیت بالا)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真クリーンアップ（高品質インペイント）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진 정리(고품질 인필)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистка фото (высококачественная заливка)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dọn ảnh (tô chất lượng cao)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相片消除（高品質填充）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相片消除（高品質填充）"
+          }
+        }
+      }
+    },
+    "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探针只测量本应用能到达的内容，不读取系统代理设置，也无法判断 Fake-IP 地址。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sonda solo mide lo que esta app puede alcanzar. No lee la configuración del proxy del sistema ni puede juzgar direcciones Fake-IP."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاوشگر فقط همان چیزی را می‌سنجد که این برنامه می‌تواند به آن برسد. تنظیمات پروکسی سیستم را نمی‌خواند و نمی‌تواند آدرس‌های Fake-IP را قضاوت کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プローブはこのアプリが到達できるものだけを測定します。システムのプロキシ設定は読まず、Fake-IPアドレスも判定できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프로브는 이 앱이 도달할 수 있는 것만 측정합니다. 시스템 프록시 설정을 읽지 않으며 Fake-IP 주소를 판단할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проба измеряет только то, до чего может добраться это приложение. Она не читает настройки системного прокси и не может судить об адресах Fake-IP."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe chỉ đo những gì ứng dụng này có thể tới được. Nó không đọc cài đặt proxy hệ thống và không thể đánh giá địa chỉ Fake-IP."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探針只量測本應用能到達的內容，不讀取系統代理設定，也無法判斷 Fake-IP 位址。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探針只量測本應用能到達的內容，不讀取系統代理設定，也無法判斷 Fake-IP 位址。"
+          }
+        }
+      }
+    },
+    "Report sections": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report sections"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告分区"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secciones del informe"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بخش‌های گزارش"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポートのセクション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보고서 섹션"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разделы отчёта"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các mục của báo cáo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告分區"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告分區"
+          }
+        }
+      }
+    },
+    "Possible proxy intercept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Possible proxy intercept"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能存在代理拦截"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posible interceptación por proxy"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رهگیری احتمالی توسط پروکسی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロキシによる傍受の可能性"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "프록시 가로채기 가능성"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возможный перехват прокси"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có thể bị proxy chặn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能存在代理攔截"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可能存在代理攔截"
+          }
+        }
+      }
+    },
+    "PCC blind-token leak (Code 32033)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC blind-token leak (Code 32033)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 盲签名令牌泄漏（代码 32033）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuga de token ciego de PCC (código 32033)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشت توکن کور PCC (کد 32033)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCCブラインドトークン漏洩（コード32033）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 블라인드 토큰 누출(코드 32033)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Утечка слепого токена PCC (код 32033)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rò rỉ token mù PCC (mã 32033)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 盲簽名權杖洩漏（代碼 32033）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 盲簽名權杖洩漏（代碼 32033）"
+          }
+        }
+      }
+    },
+    "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "盲签名令牌域名请求失败，请求泄漏到了直连。请把 issuer.apple.com 经支持 UDP 的美国节点分流，然后重启设备。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dominio de token ciego falló, así que la solicitud se filtró a una conexión directa. Dirige issuer.apple.com por un nodo de EE. UU. compatible con UDP y reinicia el dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دامنهٔ توکن کور ناموفق بود، پس درخواست به یک اتصال مستقیم نشت کرد. issuer.apple.com را از یک گرهٔ آمریکا که UDP را پشتیبانی می‌کند عبور دهید، سپس دستگاه را راه‌اندازی مجدد کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブラインドトークンのドメインが失敗し、リクエストが直接接続に漏れました。issuer.apple.comをUDP対応の米国ノード経由にし、デバイスを再起動してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "블라인드 토큰 도메인이 실패하여 요청이 직접 연결로 누출되었습니다. issuer.apple.com을 UDP를 지원하는 미국 노드로 라우팅한 뒤 기기를 다시 시작하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Домен слепого токена дал сбой, поэтому запрос ушёл напрямую. Направьте issuer.apple.com через узел США с поддержкой UDP, затем перезагрузите устройство."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miền token mù bị lỗi nên yêu cầu rò sang kết nối trực tiếp. Định tuyến issuer.apple.com qua nút Mỹ hỗ trợ UDP rồi khởi động lại thiết bị."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "盲簽名權杖網域請求失敗，請求洩漏到了直連。請把 issuer.apple.com 經支援 UDP 的美國節點分流，然後重新啟動裝置。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "盲簽名權杖網域請求失敗，請求洩漏到了直連。請把 issuer.apple.com 經支援 UDP 的美國節點分流，然後重新啟動裝置。"
+          }
+        }
+      }
+    },
+    "PCC QUIC blocked (UDP 443)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC QUIC blocked (UDP 443)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC QUIC 被阻断（UDP 443）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QUIC de PCC bloqueado (UDP 443)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QUIC مربوط به PCC مسدود شد (UDP 443)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCCのQUICがブロックされました（UDP 443）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC QUIC 차단됨(UDP 443)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QUIC для PCC заблокирован (UDP 443)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QUIC của PCC bị chặn (UDP 443)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC QUIC 被阻斷（UDP 443）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC QUIC 被阻斷（UDP 443）"
+          }
+        }
+      }
+    },
+    "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到 PCC 中继的 UDP 443 路径超时，QUIC 握手未完成。请换到允许 UDP 443 的节点再试。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ruta UDP 443 al relé de PCC agotó el tiempo de espera, así que el handshake QUIC nunca se completó. Cambia a un nodo que permita UDP 443 e inténtalo de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسیر UDP 443 به رلهٔ PCC به پایان زمان رسید، پس دست‌دهی QUIC هرگز کامل نشد. به گره‌ای که UDP 443 را مجاز می‌داند بروید و دوباره تلاش کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCCリレーへのUDP 443経路がタイムアウトし、QUICハンドシェイクが完了しませんでした。UDP 443を許可するノードに切り替えて再試行してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 릴레이로의 UDP 443 경로가 시간 초과되어 QUIC 핸드셰이크가 완료되지 않았습니다. UDP 443을 허용하는 노드로 전환한 뒤 다시 시도하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Путь UDP 443 к ретранслятору PCC превысил время ожидания, поэтому рукопожатие QUIC не завершилось. Перейдите на узел, разрешающий UDP 443, и попробуйте снова."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đường UDP 443 tới relay PCC đã hết thời gian chờ nên bắt tay QUIC không hoàn tất. Chuyển sang nút cho phép UDP 443 rồi thử lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到 PCC 中繼的 UDP 443 路徑逾時，QUIC 握手未完成。請換到允許 UDP 443 的節點再試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到 PCC 中繼的 UDP 443 路徑逾時，QUIC 握手未完成。請換到允許 UDP 443 的節點再試。"
+          }
+        }
+      }
+    },
+    "PCC cooling down (Code 1009)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC cooling down (Code 1009)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 冷却中（代码 1009）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC en enfriamiento (código 1009)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC در حال خنک‌شدن (کد 1009)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC冷却中（コード1009）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 냉각 중(코드 1009)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC охлаждается (код 1009)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC đang hạ nhiệt (mã 1009)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 冷卻中（代碼 1009）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 冷卻中（代碼 1009）"
+          }
+        }
+      }
+    },
+    "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备已缓存冷却倒计时，新请求需要等待。请先修好分流规则，再关机重启一次以清除缓存。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El dispositivo guardó un temporizador de enfriamiento, así que las solicitudes nuevas esperan. Corrige primero las reglas de enrutado y luego apaga y enciende el dispositivo una vez para borrar la caché."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دستگاه یک زمان‌سنج خنک‌شدن را ذخیره کرده است، پس درخواست‌های جدید منتظر می‌مانند. نخست قوانین مسیریابی را اصلاح کنید، سپس دستگاه را یک بار خاموش و روشن کنید تا حافظهٔ پنهان پاک شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスが冷却タイマーをキャッシュしているため、新しいリクエストは待機します。まず振り分けルールを修正し、電源を一度オフオンしてキャッシュを消去してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기가 냉각 타이머를 캐시했으므로 새 요청은 대기합니다. 먼저 라우팅 규칙을 수정한 뒤 기기를 껐다 켜서 캐시를 지우세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройство сохранило таймер охлаждения, поэтому новые запросы ждут. Сначала исправьте правила маршрутизации, затем выключите и включите устройство один раз, чтобы очистить кеш."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị đã lưu bộ hẹn giờ hạ nhiệt nên các yêu cầu mới phải chờ. Sửa quy tắc định tuyến trước, rồi tắt và bật thiết bị một lần để xóa bộ nhớ đệm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置已快取冷卻倒數計時，新請求需要等待。請先修好分流規則，再關機重啟一次以清除快取。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置已快取冷卻倒數計時，新請求需要等待。請先修好分流規則，再關機重啟一次以清除快取。"
+          }
+        }
+      }
+    },
+    "PCC server quota (Code 1009)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC server quota (Code 1009)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 服务端配额（代码 1009）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuota del servidor de PCC (código 1009)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سهمیهٔ سرور PCC (کد 1009)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCCサーバーのクォータ（コード1009）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 서버 할당량(코드 1009)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Квота сервера PCC (код 1009)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hạn ngạch máy chủ PCC (mã 1009)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 伺服器端配額（代碼 1009）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PCC 伺服器端配額（代碼 1009）"
+          }
+        }
+      }
+    },
+    "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 服务端正在对此路由限流令牌，通常是因为节点被共享。请停止重试，等待几小时。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor de Apple está limitando los tokens para esta ruta, normalmente porque el nodo es compartido. Deja de reintentar y espera unas horas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سرور Apple توکن‌های این مسیر را محدود می‌کند، معمولاً چون گره مشترک است. تلاش مجدد را متوقف کنید و چند ساعت صبر کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appleのサーバーがこの経路のトークンを制限しています。通常はノードが共有されているためです。再試行をやめ、数時間待ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 서버가 이 경로의 토큰을 제한하고 있습니다. 보통 노드가 공유되기 때문입니다. 다시 시도를 멈추고 몇 시간 기다리세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер Apple ограничивает токены для этого маршрута, обычно потому что узел общий. Прекратите повторные попытки и подождите несколько часов."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ Apple đang giới hạn token cho tuyến này, thường vì nút được chia sẻ. Ngừng thử lại và chờ vài giờ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 伺服器正在對此路由限流權杖，通常是因為節點被共用。請停止重試，等待幾小時。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 伺服器正在對此路由限流權杖，通常是因為節點被共用。請停止重試，等待幾小時。"
+          }
+        }
+      }
+    },
+    "iOS 27.3 region policy lock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 region policy lock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 地区策略锁定"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueo de política de región de iOS 27.3"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل سیاست منطقه در iOS 27.3"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3の地域ポリシーロック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 지역 정책 잠금"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировка политики региона iOS 27.3"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa chính sách vùng iOS 27.3"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 地區政策鎖定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 27.3 地區政策鎖定"
+          }
+        }
+      }
+    },
+    "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该版本系统直接从硬件读取地区策略，缓存的地区改不了。请勿注入 slot -1 键，改查兼容性。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sistema lee la política de región desde el hardware en esta versión, así que la región en caché no puede cambiarla. No inyectes una clave slot -1; comprueba la compatibilidad."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سیستم در این نسخه سیاست منطقه را از سخت‌افزار می‌خواند، پس منطقهٔ ذخیره‌شده نمی‌تواند آن را تغییر دهد. کلید slot -1 تزریق نکنید؛ در عوض سازگاری را بررسی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このバージョンではシステムが地域ポリシーをハードウェアから読むため、キャッシュされた地域では変更できません。slot -1キーを注入しないでください。互換性を確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 버전에서는 시스템이 지역 정책을 하드웨어에서 읽으므로 캐시된 지역으로는 바꿀 수 없습니다. slot -1 키를 주입하지 말고 호환성을 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этой версии система читает политику региона из оборудования, поэтому кешированный регион не может её изменить. Не внедряйте ключ slot -1; вместо этого проверьте совместимость."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hệ thống đọc chính sách vùng từ phần cứng trên phiên bản này nên vùng đã lưu trong bộ nhớ đệm không thể thay đổi nó. Đừng chèn khóa slot -1; hãy kiểm tra tính tương thích."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該版本系統直接從硬體讀取地區政策，快取的地區改不了。請勿注入 slot -1 鍵，改查相容性。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該版本系統直接從硬體讀取地區政策，快取的地區改不了。請勿注入 slot -1 鍵，改查相容性。"
+          }
+        }
+      }
+    },
+    "Siri gateway misrouted by proxy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri gateway misrouted by proxy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 网关被代理误路由"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puerta de enlace de Siri desviada por proxy"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دروازهٔ Siri توسط پروکسی به اشتباه مسیریابی شد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siriゲートウェイがプロキシで誤ルーティング"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 게이트웨이가 프록시로 잘못 라우팅됨"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шлюз Siri неверно направлен через прокси"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cổng Siri bị định tuyến sai qua proxy"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 閘道被代理誤路由"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 閘道被代理誤路由"
+          }
+        }
+      }
+    },
+    "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 网关走了代理或 Fake-IP 地址，而非直连。请为 guzzoni.apple.com 添加 skip-proxy 与 always-real-ip 规则，再走直连。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La puerta de enlace de Siri pasó por un proxy o una dirección Fake-IP en lugar de una conexión directa. Añade una regla skip-proxy y always-real-ip para guzzoni.apple.com y usa una ruta directa."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دروازهٔ Siri به جای اتصال مستقیم از یک پروکسی یا آدرس Fake-IP عبور کرد. یک قانون skip-proxy و always-real-ip برای guzzoni.apple.com اضافه کنید، سپس از مسیر مستقیم استفاده کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siriゲートウェイは直接接続ではなくプロキシまたはFake-IPアドレスを経由しました。guzzoni.apple.comにskip-proxyとalways-real-ipのルールを追加し、直接経路を使ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 게이트웨이는 직접 연결 대신 프록시나 Fake-IP 주소를 거쳤습니다. guzzoni.apple.com에 skip-proxy 및 always-real-ip 규칙을 추가한 뒤 직접 경로를 사용하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шлюз Siri прошёл через прокси или адрес Fake-IP вместо прямого соединения. Добавьте правила skip-proxy и always-real-ip для guzzoni.apple.com, затем используйте прямой маршрут."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cổng Siri đã đi qua proxy hoặc địa chỉ Fake-IP thay vì kết nối trực tiếp. Thêm quy tắc skip-proxy và always-real-ip cho guzzoni.apple.com rồi dùng tuyến trực tiếp."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 閘道走了代理或 Fake-IP 位址，而非直連。請為 guzzoni.apple.com 加入 skip-proxy 與 always-real-ip 規則，再走直連。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 閘道走了代理或 Fake-IP 位址，而非直連。請為 guzzoni.apple.com 加入 skip-proxy 與 always-real-ip 規則，再走直連。"
+          }
+        }
+      }
+    },
+    "Personal Translator slot aborted (#266)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal Translator slot aborted (#266)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "个人翻译槽位已中止（#266）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ranura del Traductor personal cancelada (#266)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شکاف مترجم شخصی لغو شد (#266)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パーソナル翻訳スロットが中止されました（#266）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개인 번역 슬롯 중단됨(#266)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слот «Личный переводчик» прерван (#266)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khe Dịch cá nhân bị hủy (#266)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個人翻譯槽位已中止（#266）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個人翻譯槽位已中止（#266）"
+          }
+        }
+      }
+    },
+    "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#266 槽位基线异常，模型目录中止。请重新运行一键解锁修复槽位，再重新读取设备。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La base de la ranura #266 es anormal, así que el catálogo de modelos se cancela. Vuelve a ejecutar el desbloqueo en un toque para reparar la ranura y lee el dispositivo de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خط پایهٔ شکاف #266 غیرعادی است، پس فهرست مدل لغو می‌شود. بازکردن با یک ضربه را دوباره اجرا کنید تا شکاف تعمیر شود، سپس دستگاه را دوباره بخوانید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#266スロットのベースラインが異常なため、モデルカタログが中止されます。ワンタップ解除を再実行してスロットを修復し、デバイスを再度読み取ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#266 슬롯 기준선이 비정상이라 모델 카탈로그가 중단됩니다. 원탭 잠금 해제를 다시 실행하여 슬롯을 복구하고 기기를 다시 읽으세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Базовое значение слота #266 ненормально, поэтому каталог моделей прерывается. Повторно запустите разблокировку в одно касание, чтобы восстановить слот, затем прочитайте устройство снова."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mốc khe #266 bất thường nên danh mục mô hình bị hủy. Chạy lại mở khóa một chạm để sửa khe rồi đọc lại thiết bị."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#266 槽位基線異常，模型目錄中止。請重新執行一鍵解鎖修復槽位，再重新讀取裝置。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#266 槽位基線異常，模型目錄中止。請重新執行一鍵解鎖修復槽位，再重新讀取裝置。"
+          }
+        }
+      }
+    },
+    "Model download in progress (UAF)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model download in progress (UAF)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型下载中（UAF）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descarga de modelo en curso (UAF)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دانلود مدل در حال انجام (UAF)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデルをダウンロード中（UAF）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델 다운로드 중(UAF)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка модели (UAF)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tải mô hình (UAF)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型下載中（UAF）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型下載中（UAF）"
+          }
+        }
+      }
+    },
+    "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端侧模型仍在下载中。请等待下载完成，再检查 ASR、NLRouter 与 IntelligenceFlow 的就绪状态。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo en el dispositivo aún se está descargando. Espera a que termine la descarga y vuelve a comprobar la disponibilidad de ASR, NLRouter e IntelligenceFlow."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدل روی دستگاه هنوز در حال دانلود است. صبر کنید تا دانلود تمام شود و آمادگی ASR و NLRouter و IntelligenceFlow را دوباره بررسی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイス上のモデルはまだダウンロード中です。ダウンロードが終わるのを待ってから、ASR、NLRouter、IntelligenceFlowの準備状況を再度確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 내 모델이 아직 다운로드 중입니다. 다운로드가 끝날 때까지 기다린 뒤 ASR, NLRouter, IntelligenceFlow 준비 상태를 다시 확인하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель на устройстве всё ещё загружается. Дождитесь завершения загрузки и снова проверьте готовность ASR, NLRouter и IntelligenceFlow."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mô hình trên thiết bị vẫn đang tải. Chờ tải xong rồi kiểm tra lại mức sẵn sàng của ASR, NLRouter và IntelligenceFlow."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端側模型仍在下載中。請等待下載完成，再檢查 ASR、NLRouter 與 IntelligenceFlow 的就緒狀態。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端側模型仍在下載中。請等待下載完成，再檢查 ASR、NLRouter 與 IntelligenceFlow 的就緒狀態。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

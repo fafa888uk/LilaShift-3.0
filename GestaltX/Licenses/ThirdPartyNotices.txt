@@ -297,6 +297,19 @@ entry states the license and what was (and was not) taken.
   the lockdownd protocol stack, CSStore2/MCM forensics, proxy-client
   shields, wqguard-cli, CMS certificate-chain validation.
   License: MIT License; full text: WQGuard-MIT.txt.
+- Kianuni/AppleLens (MIT, v1.2.0, commit 3e4919433ebaaa0797544603ef9e1da4ba961b4c):
+  https://github.com/Kianuni/AppleLens
+  Independent reimplementation of the iOS-portable subset of the
+  macOS ReportLens / DiagnosticTranslator / Probe ideas — in
+  GestaltX/W7AppleLensReport.swift (transparent report decoding,
+  counts only), W7FaultTranslator.swift (the eight-rule fault
+  translator with UAF model-download progress parsing) and
+  W7EgressProbe.swift (cdn-cgi/trace lanes, QUIC h3 handshake,
+  nine-endpoint TLS certificate checks) — no upstream code was
+  copied. Not ported: the libproc AI radar, USB syslog_relay log
+  stream, Mac unified log, MenuBar/CLI, system proxy-exception
+  audit and Fake-IP verdicts (not possible inside the iOS sandbox).
+  License: MIT License; full text: AppleLens-MIT.txt.
 - GoldensHQ/worstgestalt (GPL-3.0 — not AGPL): https://github.com/GoldensHQ/worstgestalt
   Author: awesomenull; the worse_query escape chain is credited to
   Taj C / forcequitOS (see the upstream README "Licenses" section).

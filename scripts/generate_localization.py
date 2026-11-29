@@ -1988,6 +1988,40 @@ network.check	使用 RIPEstat 检查	Check using RIPEstat
 network.result	服务观测到的公网地址	Observed public address
 network.scope	只有点检查才联网。RIPEstat 会看到此次请求的公网 IP；地址仅在本次会话显示。应用不会上传诊断报告或图片。	Only sends a request when you tap Check. RIPEstat sees your connection's public IP. The app displays it for this session; it does not upload your diagnostics or photos.
 network.failed	RIPEstat 未返回格式有效的公网地址，没有记录结果。	RIPEstat did not return a verified-format public address. No result was recorded.
+Transparent report decoder	透明报告解码
+Import a report or log file to decode it on this device. Nothing is uploaded.	导入报告或日志文件，在本机上解码，不上传任何内容。
+Choose a file	选择文件
+No file chosen yet.	尚未选择文件。
+Could not read this file.	无法读取此文件。
+Fault translator	故障翻译器
+Paste system log text to translate it.	粘贴系统日志文本进行翻译。
+Translate pasted text	翻译粘贴的文本
+Load the sample log	载入示例日志
+This is a built-in sample, not a real log.	这是内置示例，不是真实日志。
+No known fault pattern was found in this text.	文本中未发现已知故障模式。
+Egress, QUIC and TLS probe	出口与 QUIC / TLS 探针
+Run the probe	运行探针
+Model download progress	模型下载进度
+Photos Clean Up (high-quality infill)	照片消除（高质量填充）
+The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.	探针只测量本应用能到达的内容，不读取系统代理设置，也无法判断 Fake-IP 地址。
+Report sections	报告分区
+Possible proxy intercept	可能存在代理拦截
+PCC blind-token leak (Code 32033)	PCC 盲签名令牌泄漏（代码 32033）
+The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.	盲签名令牌域名请求失败，请求泄漏到了直连。请把 issuer.apple.com 经支持 UDP 的美国节点分流，然后重启设备。
+PCC QUIC blocked (UDP 443)	PCC QUIC 被阻断（UDP 443）
+The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.	到 PCC 中继的 UDP 443 路径超时，QUIC 握手未完成。请换到允许 UDP 443 的节点再试。
+PCC cooling down (Code 1009)	PCC 冷却中（代码 1009）
+The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.	设备已缓存冷却倒计时，新请求需要等待。请先修好分流规则，再关机重启一次以清除缓存。
+PCC server quota (Code 1009)	PCC 服务端配额（代码 1009）
+Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.	Apple 服务端正在对此路由限流令牌，通常是因为节点被共享。请停止重试，等待几小时。
+iOS 27.3 region policy lock	iOS 27.3 地区策略锁定
+The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.	该版本系统直接从硬件读取地区策略，缓存的地区改不了。请勿注入 slot -1 键，改查兼容性。
+Siri gateway misrouted by proxy	Siri 网关被代理误路由
+The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.	Siri 网关走了代理或 Fake-IP 地址，而非直连。请为 guzzoni.apple.com 添加 skip-proxy 与 always-real-ip 规则，再走直连。
+Personal Translator slot aborted (#266)	个人翻译槽位已中止（#266）
+The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.	#266 槽位基线异常，模型目录中止。请重新运行一键解锁修复槽位，再重新读取设备。
+Model download in progress (UAF)	模型下载中（UAF）
+The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.	端侧模型仍在下载中。请等待下载完成，再检查 ASR、NLRouter 与 IntelligenceFlow 的就绪状态。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
