@@ -116,6 +116,7 @@
 | 壁纸描述符布局与 PosterBoard 目标（`.tendies`） | **第三方参考成果**：Erosion，**设计参考**（`GestaltX/CustomizationThemes.swift`、`GXCustomizationAccess.m`）；Gester，**设计参考**（描述符提供者、标识符再生、刷新标志） |
 | 壁纸导入/验证/应用/备份/恢复 | **原始代码**（上游 GestaltX）+ **LilaShift 新增实现**（有界压缩包校验、运行时容器身份检查、隔离的壁纸归属记录、已验证写入与原始文件恢复） |
 | ZIP 压缩包读取 | **第三方参考成果**：ZIPFoundation 0.9.21，**直接集成**（MIT，Swift Package 链接，`GestaltX/CustomizationFiles.swift`） |
+| Camlo 创作工坊（上滑变身、裸眼 3D 视差、AI 抠图、粒子流光、视频/Live 动态锁屏、昼夜双生、120Hz 试穿预览、已装锁屏管理、X-Ray 透视/导出） | **第三方参考成果**：Kianuni/Camlo v1.3.4，GPL-3.0，**设计参考**后重新实现（`GestaltX/CamloStudio*.swift`、`CamloTendiesInspector.swift`）；6 条变身曲线、视差深度 25%–100%、8 款粒子、12/18/24 FPS 与 150 帧预算、appearanceAware 双生清单与 .tendies X-Ray 检查均按上游文档参数范围复现，无源码逐字复制；**未移植**：`wallpapers/` 内容、Duo 双屏引擎、直写 PosterBoard（本版只导出静态 PNG 与清单 JSON 到照片/文件，不写锁屏）；120Hz 试穿预览仅为预览效果，不宣称实测帧率 |
 
 ## 13. Respring
 

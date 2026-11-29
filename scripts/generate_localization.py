@@ -2042,6 +2042,106 @@ Scope: RIPEstat HTTPS diagnostic traffic through URLSession since app launch (re
 Scope: time since this app launch (the monitor is created with the app). This is not system uptime; the error is within app launch time.	口径：自本次 App 启动以来的时长（监控器随 App 启动创建）；不是系统开机时间，误差在 App 启动耗时内。
 Pressure events	压力事件
 Samples	采样点数
+上滑变身工坊	上滑变身工坊	Slide-to-Morph Studio
+裸眼3D视差	裸眼3D视差	Naked-Eye 3D Parallax
+AI 抠图破框	AI 抠图破框	AI Cutout
+粒子流光	粒子流光	Particle Light
+视频/Live 动态锁屏	视频/Live 动态锁屏	Video & Live Lock Screen
+昼夜双生	昼夜双生	Day & Night Pair
+120Hz 试穿预览	120Hz 试穿预览	120Hz Try-On Preview
+已装锁屏管理	已装锁屏管理	Installed Lock Screens
+X-Ray 透视/导出	X-Ray 透视/导出	X-Ray & Export
+2–3张图合成变身方案，导出静态PNG；不直写锁屏。	2–3张图合成变身方案，导出静态PNG；不直写锁屏。	2–3 photos become a morph plan; exports a static PNG, never writes the Lock Screen.
+陀螺仪视差，立体深度25%–100%可调；导出静态PNG。	陀螺仪视差，立体深度25%–100%可调；导出静态PNG。	Gyroscope parallax with 25%–100% depth; exports a static PNG.
+端侧Vision抠出主体，透明PNG可作视差前景。	端侧Vision抠出主体，透明PNG可作视差前景。	On-device Vision lifts the subject; the transparent PNG works as a parallax foreground.
+8款粒子流光，熄屏自动休眠；渲染为静态PNG。	8款粒子流光，熄屏自动休眠；渲染为静态PNG。	8 particle light styles that rest in Sleep; rendered as a static PNG.
+按12/18/24FPS与150帧预算规划，导出海报帧PNG。	按12/18/24FPS与150帧预算规划，导出海报帧PNG。	Planned at 12/18/24 FPS within a 150-frame budget; exports a poster-frame PNG.
+一对昼夜壁纸与双生清单，分别导出PNG。	一对昼夜壁纸与双生清单，分别导出PNG。	A day/night wallpaper pair with a manifest; exports two PNGs.
+手指拖动试穿变身与视差；仅为预览，不宣称帧率。	手指拖动试穿变身与视差；仅为预览，不宣称帧率。	Scrub the morph and parallax by hand; preview only, no frame rate claimed.
+管理本App已导入的壁纸包，可批量删除本地副本。	管理本App已导入的壁纸包，可批量删除本地副本。	Manage packs imported into this app, with batch delete of local copies.
+透视.tendies包结构与清单，检查路径安全，导出原包。	透视.tendies包结构与清单，检查路径安全，导出原包。	Inspect a .tendies pack's structure and manifest, check path safety, export the original.
+Camlo Studio	Camlo 创作工坊
+Inspired by Kianuni/Camlo 1.3.4 (GPL-3.0). Everything here exports files only; nothing writes the Lock Screen directly.	创意源自 Kianuni/Camlo 1.3.4（GPL-3.0）。这里只导出文件，不直接写锁屏。
+Choose Sleep Image	选择熄屏画面
+Choose Locked Image	选择锁屏画面
+Choose Unlock Image	选择解锁画面
+Choose AOD Image	选择 AOD 画面
+AOD Frame	AOD 专属画面
+Morph Preset	变身预设
+Duration	时长
+Spring Tension	弹簧张力
+Scrub the morph	拖动查看变身过程
+Export Morph Frame	导出变身帧
+Pick two or three images to build the morph.	选两到三张图来制作变身。
+Exports one scrubbed frame as a static PNG. The AOD frame, when set, stands in for Sleep at the start of the scrub.	导出当前帧为静态 PNG。设置了 AOD 画面时，它在变身开头代替熄屏画面。
+Choose Background	选择背景图
+Choose Foreground	选择前景图
+Remove Foreground	移除前景
+Center Layers	居中图层
+Depth	立体深度
+Drag to preview the parallax.	拖动预览视差。
+Export Parallax PNG	导出视差 PNG
+Exports a static 1080 × 1920 PNG at the current depth and shift. It does not set your wallpaper.	按当前深度与位移导出一张 1080 × 1920 静态 PNG，不会设置壁纸。
+Use a JPG, PNG, or HEIC background and an optional PNG with transparency. Images stay on this device.	用 JPG、PNG 或 HEIC 背景，加一张可选的透明 PNG 前景。图片只留在本机。
+Use a JPG, PNG, or HEIC background. Images stay on this device.	用 JPG、PNG 或 HEIC 背景。图片只留在本机。
+Cut Out Subject	抠出主体
+No foreground subject was found in this image.	这张图里没有找到前景主体。
+Vision could not run on this image.	无法在这张图上运行 Vision。
+Export Cutout PNG	导出抠图 PNG
+The cutout runs on this device with the Apple Neural Engine. Nothing is uploaded.	抠图在设备上用 Apple Neural Engine 完成，不上传。
+The transparent PNG can be picked as the foreground in the parallax studio.	这张透明 PNG 可以在视差工坊里选为前景。
+Particle Style	粒子款式
+Seed	种子
+Export Particle PNG	导出粒子 PNG
+In Sleep, the emitter rests: birth rate is zero, so the Always-On Display costs no extra standby power.	熄屏时粒子休眠（生成率为零），不增加待机耗电。
+Exports a static 1080 × 1920 PNG of the particle still. It does not set your wallpaper.	导出粒子静帧的 1080 × 1920 静态 PNG，不会设置壁纸。
+Choose Video	选择视频
+Video Length	视频时长
+Frame Rate	帧率
+Frame Budget	帧预算
+Loop	循环方式
+Loop Frames	循环帧数
+Over budget: shorten the clip or lower the frame rate.	超出预算：缩短视频或降低帧率。
+Poster Frame	海报帧
+Export Poster Frame	导出海报帧
+This plans the frame budget and exports one poster frame. It does not build a live video Lock Screen.	这里只规划帧预算并导出一张海报帧，不生成动态锁屏。
+This video could not be used. Choose another video.	无法使用这个视频，请选择其他视频。
+Export Day PNG	导出昼间 PNG
+Export Night PNG	导出夜间 PNG
+Export Pair Manifest	导出双生清单
+Day Variant	昼间版
+Night Variant	夜间版
+Manifest saved.	清单已保存。
+Could not save the manifest.	无法保存清单。
+The night variant is a moonlit grade of the day image.	夜间版是昼间图的月色调色。
+Exports the day PNG, the night PNG, and an appearanceAware manifest JSON. Nothing is written to the Lock Screen.	导出昼间 PNG、夜间 PNG 与 appearanceAware 清单 JSON，不写锁屏。
+Drag sideways to scrub the morph and parallax.	左右拖动试穿变身与视差。
+Preview only: this animation is driven by the preview renderer. No frame rate is measured or claimed.	仅为预览效果：动画由预览渲染驱动，未测量也不宣称任何帧率。
+Choose a background to start the try-on.	选一张背景图开始试穿。
+PNG saved.	PNG 已保存。
+Could not save PNG.	无法保存 PNG。
+Could not render PNG.	无法渲染 PNG。
+Choose Package	选择壁纸包
+Read-only: the package is inspected, never extracted or installed.	只读：只透视检查，不解压、不安装。
+File	文件
+Entries	条目
+Animation Files	动画文件
+Images	图片
+Property Lists	属性列表
+Appearance Aware	支持昼夜双生
+Manifest Keys	清单键
+X-Ray Report	透视报告
+Unsafe paths found in this package.	这个包里发现了不安全的路径。
+No unsafe paths.	没有不安全的路径。
+Export Original Package	导出原始包
+No imported wallpapers yet.	还没有导入的壁纸。
+Only packs imported into LilaShift are listed here. The system Lock Screen cannot be listed from the sandbox, and deleting here only removes the local copy.	这里只列出已导入 紫序 的壁纸包。沙盒内无法列出系统锁屏；删除只删本地副本。
+Delete the selected wallpapers?	删除所选壁纸？
+Deleted.	已删除。
+Some wallpapers could not be deleted.	部分壁纸未能删除。
+The wallpaper library could not be read.	无法读取壁纸库。
+This package could not be opened.	无法打开这个包。
+This package exceeds the 50 MiB limit.	这个包超过了 50 MiB 上限。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

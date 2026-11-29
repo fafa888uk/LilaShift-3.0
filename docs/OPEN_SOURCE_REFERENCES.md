@@ -341,6 +341,16 @@ W4 MG 键值表、W5 网络探针、W6 文件浏览）。审计记录见 `audit/
 | Kianuni/Erosion-CN v1.0.8（开屏路径 v1.0.6/v1.0.7） | GPL-3.0 | W6 文件浏览多选/导入/开屏路径表；开屏路径全部“待核实”，未移植批量删除、广告锁定与跨应用清理 |
 | kolbicz/WQFiles | GPL-3.0 | W6 只读跨应用浏览与缓存统计；未移植任何清理 |
 
+## LilaShift 5.0.0 Wave 2 — 新增来源（2026-11-29）
+
+Wave 2 W9 Camlo 创作子集（9 项）。审计记录见 `audit/`；以下来源未逐行复制源码——
+机制用 LilaShift 自有 Swift 重写，参数范围按上游文档复现。完整声明见
+`THIRD_PARTY_NOTICES.md`（Camlo 条目）。
+
+| 来源 | 许可证 | 移植范围 |
+|---|---|---|
+| Kianuni/Camlo v1.3.4（`be573b39`） | GPL-3.0 | 上滑变身 6 曲线、视差深度 25%–100%、AI 抠图（端侧 Vision）、8 款粒子、视频 12/18/24 FPS 与 150 帧预算、昼夜双生 appearanceAware 清单、120Hz 试穿预览（仅预览，不宣称帧率）、已装锁屏管理、.tendies X-Ray 检查；只导出静态 PNG 与清单 JSON 到照片/文件，不直写 PosterBoard；未移植 `wallpapers/` 内容与 Duo 双屏引擎 |
+
 **暂缓（未进 5.0.0）**：GoldenNugget-mobile（AGPL，5 组须三项评审）、`bad_query` 后端
 （须 iOS 26.x 真机验证）、airlift 第二漏洞链（须产品决策）、idevice_pair 结构校验
 （仅 airlift 后有意义）。

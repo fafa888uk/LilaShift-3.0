@@ -150,6 +150,7 @@
 		930DE4E3A578066172F5C943 /* W8ResourceMetricsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */; };
 		519DBF072D0112451DCAFE90 /* W8LiveChartsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25645E49C8DA0AAC3BFC9493 /* W8LiveChartsTests.swift */; };
 		B71BA9F6D13D4D96B363D635 /* W9WallpaperStudioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAB27FE89BD56931FD07266 /* W9WallpaperStudioTests.swift */; };
+		DAE85D0928398F9F4BA71AB7 /* CamloStudioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0504A56CC6BE1805FDF179 /* CamloStudioTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -329,6 +330,7 @@
 		A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W8ResourceMetricsTests.swift; sourceTree = "<group>"; };
 		25645E49C8DA0AAC3BFC9493 /* W8LiveChartsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W8LiveChartsTests.swift; sourceTree = "<group>"; };
 		EEAB27FE89BD56931FD07266 /* W9WallpaperStudioTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W9WallpaperStudioTests.swift; sourceTree = "<group>"; };
+		AC0504A56CC6BE1805FDF179 /* CamloStudioTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CamloStudioTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -575,6 +577,7 @@
 				A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */,
 				25645E49C8DA0AAC3BFC9493 /* W8LiveChartsTests.swift */,
 				EEAB27FE89BD56931FD07266 /* W9WallpaperStudioTests.swift */,
+				AC0504A56CC6BE1805FDF179 /* CamloStudioTests.swift */,
 			);
 			name = Tests;
 			path = tests;
@@ -862,6 +865,7 @@
 				930DE4E3A578066172F5C943 /* W8ResourceMetricsTests.swift in Sources */,
 				519DBF072D0112451DCAFE90 /* W8LiveChartsTests.swift in Sources */,
 				B71BA9F6D13D4D96B363D635 /* W9WallpaperStudioTests.swift in Sources */,
+				DAE85D0928398F9F4BA71AB7 /* CamloStudioTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

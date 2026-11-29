@@ -14,9 +14,10 @@ import XCTest
 @testable import GestaltX
 
 final class WiringTests: XCTestCase {
-    /// The five Wave 1 pages added by the wiring step: id, the
-    /// catalog category the registration files assign, and the
-    /// dashboard destination the page lives on.
+    /// The five Wave 1 pages added by the wiring step, plus the
+    /// nine Wave 2 Camlo pages: id, the catalog category the
+    /// registration files assign, and the dashboard destination
+    /// the page lives on.
     private var expectedPages: [(id: String, category: FeatureCatalogCategory, destination: DashboardV3Destination)] {
         [
             ("page.deviceDiagnostics", .deviceDiagnostics, .diagnostics),
@@ -24,6 +25,15 @@ final class WiringTests: XCTestCase {
             ("page.ipaAudit", .deviceDiagnostics, .diagnostics),
             ("page.networkProbe", .deviceDiagnostics, .diagnostics),
             ("page.fileBrowser", .advancedTools, .advanced),
+            ("page.camloMorph", .launchArtwork, .officialTools),
+            ("page.camloParallax", .launchArtwork, .officialTools),
+            ("page.camloCutout", .launchArtwork, .officialTools),
+            ("page.camloParticles", .launchArtwork, .officialTools),
+            ("page.camloVideo", .launchArtwork, .officialTools),
+            ("page.camloDayNight", .launchArtwork, .officialTools),
+            ("page.camloPreview", .launchArtwork, .officialTools),
+            ("page.camloInstalled", .launchArtwork, .officialTools),
+            ("page.camloXray", .launchArtwork, .officialTools),
         ]
     }
 
@@ -36,7 +46,7 @@ final class WiringTests: XCTestCase {
     func testNewPageItemsExistWithCorrectCategoryAndDestination() {
         for expected in expectedPages {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == expected.id }) else {
-                XCTFail("Missing Wave 1 page \(expected.id)")
+                XCTFail("Missing page \(expected.id)")
                 continue
             }
             XCTAssertEqual(item.kind, .page, "\(expected.id) must be a page, not a preset")
@@ -47,7 +57,7 @@ final class WiringTests: XCTestCase {
             XCTAssertFalse(item.symbol.isEmpty, "Missing symbol for \(expected.id)")
             XCTAssertNil(item.riskLevel, "Page item \(expected.id) must not carry a risk level")
         }
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 29)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 38)
     }
 
     func testNewPageIDsAreUniqueAcrossTheCatalog() {

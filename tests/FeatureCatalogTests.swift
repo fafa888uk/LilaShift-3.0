@@ -62,8 +62,8 @@ final class FeatureCatalogTests: XCTestCase {
     func testCatalogCounts() {
         XCTAssertEqual(PresetCatalog.all.count, 46)
         XCTAssertEqual(FeatureCatalog.presetItems.count, 46)
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 29)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 75)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 38)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 84)
     }
 
     func testCatalogHasNoDuplicateIDsAndCoversEveryPreset() {
@@ -82,7 +82,7 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(counts[.screenLock], 13)
         XCTAssertEqual(counts[.systemSettings], 14)
         XCTAssertEqual(counts[.personalization], 1)
-        XCTAssertEqual(counts[.launchArtwork], 2)
+        XCTAssertEqual(counts[.launchArtwork], 11)
         XCTAssertEqual(counts[.deviceDiagnostics], 19)
         XCTAssertEqual(counts[.modifiedRecords], 1)
         XCTAssertEqual(counts[.backupRestore], 2)

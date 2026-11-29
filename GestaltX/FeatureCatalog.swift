@@ -5,10 +5,10 @@
 // The catalog does not duplicate the preset database: every preset
 // item is a view of a `PresetEntry` from `PresetCatalog` (46 entries),
 // mapped onto one of the eleven feature categories below. Page items
-// are the twenty-nine non-preset destinations (diagnostics pages,
+// are the thirty-eight non-preset destinations (diagnostics pages,
 // backups, modified values, personalization, launch artwork) that
 // have no `PresetEntry` of their own. Together they are the whole
-// browsable surface of the app: 75 items, each with a Simplified
+// browsable surface of the app: 84 items, each with a Simplified
 // Chinese name and description.
 //
 // The eleven categories are the task's list, in the task's order
@@ -165,7 +165,7 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
 
 // MARK: - Catalog
 
-/// The unified catalog: 46 preset items + 28 page items = 74.
+/// The unified catalog: 46 preset items + 38 page items = 84.
 /// Built from `PresetCatalog.all` plus the explicit page table, so
 /// a preset added to the catalog appears here with no extra edit,
 /// and a preset dropped there disappears here (the count test fails
@@ -283,7 +283,7 @@ enum FeatureCatalog {
             categorySortRank: rank)
     }
 
-    /// The twenty-six page items. Each reuses the localized title and
+    /// The thirty-eight page items. Each reuses the localized title and
     /// subtitle of the card or page it points at — no new strings,
     /// no invented descriptions.
     static let pageItems: [FeatureCatalogItem] = [
@@ -417,6 +417,46 @@ enum FeatureCatalog {
              title: "壁纸工坊",
              subtitle: "背景加透明前景双层合成，视差位移，导出静态 PNG；不设系统壁纸。",
              destination: .officialTools, symbol: "photo.stack"),
+        // Wave 2 Camlo creation subset (LilaShift 5.0.0, W9 Camlo):
+        // nine creation pages from Kianuni/Camlo 1.3.4. All nine
+        // live on the official-tools page and only export files;
+        // none writes PosterBoard or the system Lock Screen.
+        page(id: "page.camloMorph", category: .launchArtwork,
+             title: "上滑变身工坊",
+             subtitle: "2–3张图合成变身方案，导出静态PNG；不直写锁屏。",
+             destination: .officialTools, symbol: "square.stack.3d.up"),
+        page(id: "page.camloParallax", category: .launchArtwork,
+             title: "裸眼3D视差",
+             subtitle: "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。",
+             destination: .officialTools, symbol: "move.3d"),
+        page(id: "page.camloCutout", category: .launchArtwork,
+             title: "AI 抠图破框",
+             subtitle: "端侧Vision抠出主体，透明PNG可作视差前景。",
+             destination: .officialTools, symbol: "person.crop.circle"),
+        page(id: "page.camloParticles", category: .launchArtwork,
+             title: "粒子流光",
+             subtitle: "8款粒子流光，熄屏自动休眠；渲染为静态PNG。",
+             destination: .officialTools, symbol: "sparkles"),
+        page(id: "page.camloVideo", category: .launchArtwork,
+             title: "视频/Live 动态锁屏",
+             subtitle: "按12/18/24FPS与150帧预算规划，导出海报帧PNG。",
+             destination: .officialTools, symbol: "film"),
+        page(id: "page.camloDayNight", category: .launchArtwork,
+             title: "昼夜双生",
+             subtitle: "一对昼夜壁纸与双生清单，分别导出PNG。",
+             destination: .officialTools, symbol: "moon.stars"),
+        page(id: "page.camloPreview", category: .launchArtwork,
+             title: "120Hz 试穿预览",
+             subtitle: "手指拖动试穿变身与视差；仅为预览，不宣称帧率。",
+             destination: .officialTools, symbol: "eye"),
+        page(id: "page.camloInstalled", category: .launchArtwork,
+             title: "已装锁屏管理",
+             subtitle: "管理本App已导入的壁纸包，可批量删除本地副本。",
+             destination: .officialTools, symbol: "square.stack"),
+        page(id: "page.camloXray", category: .launchArtwork,
+             title: "X-Ray 透视/导出",
+             subtitle: "透视.tendies包结构与清单，检查路径安全，导出原包。",
+             destination: .officialTools, symbol: "doc.text.magnifyingglass"),
         page(id: "page.plistWorkspace", category: .advancedTools,
              title: "本地 plist 工作区",
              subtitle: "在应用内副本上编辑自选 plist，逐键差异、写后读回核对、可恢复原始或上次备份；绝不改来源文件。",

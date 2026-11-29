@@ -368,6 +368,31 @@ entry states the license and what was (and was not) taken.
   through LilaShift's existing ContainerAccess choke point) and
   per-app cache usage statistics. No cleanup was ported (no per-app
   clear, no "clear all"). License: GNU GPL v3; full text: GestaltX-GPL-3.0.txt.
+- Kianuni/Camlo (GPL-3.0, v1.3.4, commit be573b398da45b3834cb11104748ce742e826c38):
+  https://github.com/Kianuni/Camlo
+  Wave 2 additions (W9 Camlo Studio). Design and parameter ranges
+  reimplemented in LilaShift's own Swift — GestaltX/CamloStudio.swift,
+  CamloStudioView.swift, CamloStudioCreationView.swift,
+  CamloStudioLibraryView.swift and CamloTendiesInspector.swift — from
+  Camlo's documented features (docs/FEATURES.md): the six morph curves
+  (Curtain Rise, Burst Awaken, Silk Crossfade, Flash Morph, Holo Flip,
+  AOD Gaze) with duration 0.35–1.40 s and tension 0–100%, the parallax
+  depth range 25%–100% with six parallax groups, the eight particle
+  styles (starfall, Tyndall, aurora, petals, snow, starburst, embers,
+  fireflies), the video frame budget (12/18/24 FPS, 150-frame cap),
+  the appearanceAware day/night pair, the Vision foreground-instance
+  cutout, and the .tendies package X-Ray checks (canvas, CALayer
+  count, LKState, transitions, textures) with Zip-Slip defense. No
+  Camlo source file was copied verbatim; the particle fields are
+  deterministic seeded layouts rendered with CoreGraphics, the cutout
+  uses Apple's on-device Vision API, and the X-Ray reader is a
+  read-only ZIPFoundation inspection. Not ported: the wallpapers/
+  content, the Duo dual-screen engine, and direct PosterBoard writes
+  (LilaShift exports static PNGs and a manifest JSON to Files/Photos
+  only — writing to the Lock Screen is a separate second stage and
+  is not done here). The 120Hz try-on preview is preview-only: no
+  frame rate is measured or claimed. License: GNU GPL v3; full text:
+  Camlo-GPL-3.0.txt.
 
 Not used here: Leaflet, gcoord, libimobiledevice, zsign, Feather,
 SideStore, AltStore and LiveContainer do not appear in this tree; they
