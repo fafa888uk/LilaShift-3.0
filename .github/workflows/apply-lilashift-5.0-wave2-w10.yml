@@ -1,0 +1,118 @@
+name: Apply LilaShift 5.0 Wave 2 W10
+
+# One-shot: apply lilashift-5.0-wave2-w10-aircard-integrated.patch to the 5.0 branch.
+# The patch file must already be uploaded to the branch root.
+# Patch SHA-256: 0a65305d44978961faa7c585869bc6edf224de57132e581e38ef58afff525c3a (verified)
+# Base: feature/lilashift-5.0 @ 7fe4623
+# Dispatch with ref = feature/lilashift-5.0.
+#
+# This file must exist identically on main (so it can be dispatched)
+# and on feature/lilashift-5.0 (so the run checks out the branch
+# with the patch file). It stays on main afterwards as scaffolding.
+#
+# TEMPLATE SOURCE (authoritative): the fix1 apply workflow as it
+# exists on main @ e707691, copied verbatim except for the
+# parameters below (patch name, SHA-256, base, expected tree, file
+# count / statistics, commit message). That template includes the
+# fetch-depth: 0 fix.
+#
+# PLACEHOLDERS -- all filled in after the integration landed locally
+# (2026-11-29):
+#   SHA-256 0a65305d44978961faa7c585869bc6edf224de57132e581e38ef58afff525c3a
+#   27 files, +6006/-37, expected tree 4ae1a82c887d9e740d64ff0b7d8d6aa31657d30a
+#   (local integration commit, verified by clean-checkout apply test)
+#   Commit message "LilaShift 5.0.0 wave2 w10: AirCard wallet and lock-screen previews"
+#   confirmed by the coordinator.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          ref: feature/lilashift-5.0
+          fetch-depth: 0
+
+      - name: Verify baseline is an ancestor
+        run: |
+          git merge-base --is-ancestor 7fe4623c5038bc4cf701e647bd5d3f606d3474b2 HEAD
+          echo "base 7fe4623 is an ancestor of HEAD"
+
+      - name: Verify patch file
+        run: |
+          ls -l lilashift-5.0-wave2-w10-aircard-integrated.patch
+          echo "0a65305d44978961faa7c585869bc6edf224de57132e581e38ef58afff525c3a  lilashift-5.0-wave2-w10-aircard-integrated.patch" | sha256sum -c -
+
+      - name: Apply patch
+        run: |
+          git config user.name "fafa888uk"
+          git config user.email "fafa888uk@users.noreply.github.com"
+          git apply --index lilashift-5.0-wave2-w10-aircard-integrated.patch
+
+      - name: Verify staged files
+        run: |
+          echo "=== staged files ==="
+          git diff --cached --name-only
+          echo "=== staged stat ==="
+          git diff --cached --stat
+          # Expect exactly 27 files, +6006/-37
+          test "$(git diff --cached --name-only | wc -l)" -eq 27
+          git diff --cached --name-only | grep -qxF "GestaltX.xcodeproj/project.pbxproj"
+          git diff --cached --name-only | grep -qxF "GestaltX/AboutView.swift"
+          git diff --cached --name-only | grep -qxF "GestaltX/FeatureCatalog.swift"
+          git diff --cached --name-only | grep -qxF "GestaltX/Licenses/AirCard-MIT.txt"
+          git diff --cached --name-only | grep -qxF "GestaltX/Licenses/ThirdPartyNotices.txt"
+          git diff --cached --name-only | grep -qxF "GestaltX/Localizable.xcstrings"
+          git diff --cached --name-only | grep -qxF "GestaltX/OfficialToolsPage.swift"
+          git diff --cached --name-only | grep -qxF "GestaltX/W10AirCard.swift"
+          git diff --cached --name-only | grep -qxF "GestaltX/W10AirCardViews.swift"
+          git diff --cached --name-only | grep -qxF "THIRD_PARTY_NOTICES.md"
+          git diff --cached --name-only | grep -qxF "docs/FEATURE_ORIGIN_MATRIX.md"
+          git diff --cached --name-only | grep -qxF "docs/OPEN_SOURCE_REFERENCES.md"
+          git diff --cached --name-only | grep -qxF "localization/es.json"
+          git diff --cached --name-only | grep -qxF "localization/fa.json"
+          git diff --cached --name-only | grep -qxF "localization/ja.json"
+          git diff --cached --name-only | grep -qxF "localization/ko.json"
+          git diff --cached --name-only | grep -qxF "localization/ru.json"
+          git diff --cached --name-only | grep -qxF "localization/vi.json"
+          git diff --cached --name-only | grep -qxF "localization/zh-Hant-HK.json"
+          git diff --cached --name-only | grep -qxF "localization/zh-Hant-TW.json"
+          git diff --cached --name-only | grep -qxF "scripts/check-licenses.py"
+          git diff --cached --name-only | grep -qxF "scripts/generate_localization.py"
+          git diff --cached --name-only | grep -qxF "tests/DashboardV3NavigationTests.swift"
+          git diff --cached --name-only | grep -qxF "tests/FeatureCatalogTests.swift"
+          git diff --cached --name-only | grep -qxF "tests/ThirdPartyNoticesTests.py"
+          git diff --cached --name-only | grep -qxF "tests/W10AirCardTests.swift"
+          git diff --cached --name-only | grep -qxF "tests/WiringTests.swift"
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print s}')" -eq 6006
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print d}')" -eq 37
+          # The branch also tracks the uploaded patch file and this
+          # workflow file, so the staged tree includes them and can
+          # never equal the expected tree. Remove them from the index
+          # (disk copies stay) before comparing the tree.
+          git rm --cached -q lilashift-5.0-wave2-w10-aircard-integrated.patch .github/workflows/apply-lilashift-5.0-wave2-w10.yml
+          # Expect tree 4ae1a82c887d9e740d64ff0b7d8d6aa31657d30a
+          # (base 7fe4623 + patch)
+          test "$(git write-tree)" = "4ae1a82c887d9e740d64ff0b7d8d6aa31657d30a"
+
+      - name: Commit and push
+        run: |
+          git commit -m "LilaShift 5.0.0 wave2 w10: AirCard wallet and lock-screen previews"
+          git push origin feature/lilashift-5.0
+
+      - name: Clean up patch file
+        if: always()
+        # The patch file was already removed from the index by the
+        # verify step, so it is not in the fix commit; it is only an
+        # untracked file on disk in this ephemeral runner. Delete it
+        # from disk; there is nothing to commit.
+        run: |
+          rm -f lilashift-5.0-wave2-w10-aircard-integrated.patch
+          git status --porcelain
