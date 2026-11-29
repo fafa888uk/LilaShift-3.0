@@ -4,7 +4,7 @@ English | [简体中文](CHANGELOG_ZH-CN.md)
 
 ## [5.0.0] - Unreleased (prepared 2026-11-28)
 
-Major update from the 4.2.1 source lineage. In-app version `5.0.0`, build `50000002`; expected IPA file `LilaShift_5.0.0.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.0.0 record](docs/RELEASE_5_0_0.md). This entry does not assert that a release has been published or a real device has been tested.
+Major update from the 4.2.1 source lineage. In-app version `5.0.0`, build `50000003`; expected IPA file `LilaShift_5.0.0.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.0.0 record](docs/RELEASE_5_0_0.md). This entry does not assert that a release has been published or a real device has been tested.
 
 ### Added — Wave 1 diagnostics and audit (23 features)
 
@@ -25,6 +25,19 @@ Major update from the 4.2.1 source lineage. In-app version `5.0.0`, build `50000
 - Wiring fix: the four Wave 1 cards (device diagnostics, structured log, IPA audit, network probe) are now also hosted on the Advanced & Diagnostics page, so the catalog pages that pointed there are no longer dead ends.
 - Not merged: the parallel `LilaShift.xcodeproj` project, the standalone `LilaShiftApp.swift` entry point, the `UnavailableLegacyView` "unsupported" list (its claims are false in the full tree — every feature it lists works here), the incomplete `PrivacyInfo.xcprivacy`, the CI-only `check-merged-offline.yml` workflow, and the `Package.swift` second build system. None of these is a feature loss; the reasons are recorded in the merge record.
 
+
+### Added — Wave 2 (21 features plus the Liquid Glass UI pass, build 50000003)
+
+- AppleLens iOS subset (W7, AppleLens-inspired, MIT): transparent report/log decoder that decodes on-device and uploads nothing, a structured fault translator, and iOS egress / QUIC / TLS probes. Independent implementation; no upstream code copied.
+- Live monitoring charts (W8): own-process memory curve, memory-pressure trend, cumulative traffic totals and uptime, each labelled with its measurement definition.
+- Camlo creation subset (W9, Camlo 1.3.4, GPL-3.0): morph workshop, naked-eye 3D parallax, AI cutout break-frame, particle glow, video/Live dynamic lock screens, day/night pairs, 120 Hz try-on preview (preview only, no frame-rate claim), installed lock-screen management, and X-Ray view/export. Export-only: nothing writes PosterBoard or the Lock Screen.
+- AirCard (W10, AirCard-iOS 1.3.2, MIT): wallet card-face personalization, lock-screen passcode keyboard themes, and pairing-file import/export with a device self-pairing guide. Preview and export only: no write path exists yet, so no button is a dead end.
+- Liquid Glass UI (W11): dark / light / follow-system app appearance (default light, as in 4.2.0), unified buttons, alerts and settings pages, motion / haptics / transitions, new-feature icons, category search, and Simplified Chinese.
+- Upstream pairing (W12, GestaltX v1.1.1, GPL-3.0): device-pairing and notification-sound capture guides mirroring the upstream flows. Guidance only: neither guide pairs a device or captures sounds in this app.
+- Navigation wiring: 19 new pages join the feature catalog (25 → 44 page items, 71 → 90 total).
+- Localization: 269 new Wave 2 strings across all 10 supported locales (1986 → 2255 keys).
+- Licenses: Wave 2 third-party notices merged into `THIRD_PARTY_NOTICES.md` (Camlo GPL-3.0, AirCard MIT, AppleLens MIT); the in-app notices stay byte-identical. The AirCard notice is listed in the in-app About page, and the license check gates exactly 18 entries.
+
 ### Changed
 
 - Version 4.2.1 → 5.0.0, build 42000002 → 50000002. The README now carries a version badge checked by the license CI.
@@ -34,7 +47,7 @@ Major update from the 4.2.1 source lineage. In-app version `5.0.0`, build `50000
 
 - CI for this version must pass build, Swift tests, SwiftLint and license checks at the same source revision. Previous 4.2.1 passes are not a pass for 5.0.0.
 - Real-device installation, eSIM, Apple Intelligence, restore behavior and performance have not been measured for this version. No risk-free upgrade or measured performance improvement is claimed.
-- Wave 1 items still needing a real device: the `iPhone18,4` model mapping and Display Zoom verdict, biometrics states, unprivileged ICMP inside the iOS 27.x sandbox, the 14 splash-ad paths, and DER Slot 7 regression on a genuinely signed IPA. Wave 2 (AppleLens diagnostics subset, live monitoring charts, Camlo creation subset, AirCard wallet themes, Liquid Glass UI, upstream pairing/notification-sound capture) is not in this version.
+- Wave 1 items still needing a real device: the `iPhone18,4` model mapping and Display Zoom verdict, biometrics states, unprivileged ICMP inside the iOS 27.x sandbox, the 14 splash-ad paths, and DER Slot 7 regression on a genuinely signed IPA. Wave 2 (AppleLens diagnostics subset, live monitoring charts, Camlo creation subset, AirCard wallet themes, Liquid Glass UI, upstream pairing/notification-sound capture) is in this version at build 50000003. The Wave 2 items still needing a real device are the same as their per-feature records: QUIC/TLS probe behaviour on a live network, Camlo export fidelity on a real Lock Screen, and the pairing guides against a real upstream app.
 
 ## [4.2.1] - Unreleased (prepared 2026-11-27)
 
