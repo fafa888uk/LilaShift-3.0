@@ -310,7 +310,7 @@ struct W7AppleLensCard: View {
                     }
                 }
             }
-            ForEach(quicResults, id: \.host) { result in
+            ForEach(quicResults, id: \.host) { (result: W7QUICResult) in
                 HStack(spacing: 8) {
                     Text(result.host)
                         .font(.caption.monospaced())
