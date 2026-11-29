@@ -157,6 +157,7 @@
 | `GestaltX/HomeDiagnosticsCache.swift`、`HomeDiagnosticsSection.swift` | **LilaShift 新增实现** | 诊断计算缓存（后台算一次、只发变化值）+ 11 张诊断卡的二级页 |
 | `GestaltX/HomeSorting.swift` | **LilaShift 新增实现** | 排序规则（预设、历史、修改字段）与测试 |
 | `GestaltX/ContentView.swift`（3.0 路由） | **原始代码** + **LilaShift 新增实现** | 上游 ContentView 为基线；3.0 加入首页路由与旧工具页懒加载 |
+| `GestaltX/W10AirCard.swift`、`W10AirCardViews.swift` | **LilaShift 新增实现**（改编自 AirCard-iOS 1.3.2，MIT） | 钱包卡面预览（1536×969 / 1024×646、AID 发卡网络、昵称）、锁屏密码键盘主题预览（海报/圆形裁切、.passthm 导入导出）、配对文件结构校验；仅预览与导出，不写入 Wallet / 锁屏 |
 | `tests/` 新增的 3.0 测试 | **LilaShift 新增实现** | 首页/目标快照、缓存失效、并发、导航可达、功能目录测试 |
 
 ---
@@ -171,6 +172,7 @@
 | 电池与崩溃诊断（真实读数） | 已实现（MEDIUM 轮 A7/A8，重新实现；真实读数，无法访问时报 unavailable 而非编造） | Erosion-CN，GPL-3.0；电池/温度 `GestaltX/PowerTelemetry.swift`，崩溃报告 `GestaltX/CrashDiagnostics.swift` |
 | 应用存档备份、跨容器写操作 | 未实现（Tier 2，须单独评估权限与风险） | Erosion-CN，GPL-3.0 |
 | 铃声管理 / 设备配对 / 桌面助手 | 铃声库已实现；配对、通知捕获和桌面助手未实现 | GestaltX v1.1.1 的 App Audio Library 已选择移植；idevice 与 libimobiledevice 未打包 |
+| 钱包卡面 / 锁屏密码键盘写入 | 未实现（须 airlift 决策） | AirCard-iOS 1.3.2，MIT；W10 只做预览与导出；写入须 airlift 第二漏洞链（上限 iOS 27.2 beta 2）与 LocalDevVPN 常驻，待产品决策 |
 | iOS 27.2 逃逸（Gester class 7 symlink） | 研究中，未实现 | Gester，MIT；须先真机验证；class-2 无 App Group 回退保持默认关闭 |
 | 自定义预设编辑器（Preset Lab 模式） | 计划与编辑界面已实现；不替代受控写入事务 | `PresetLab.swift` / `PresetLabViews.swift` 为本项目实现；WorkPlot 仅作设计参考，其 beta-only 写实现未移植 |
 | 完整中文功能数据库 | 未实现（Tier 3） | MGKeys 数据 + 人工编写中文条目 |

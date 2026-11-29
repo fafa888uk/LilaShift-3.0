@@ -7,12 +7,14 @@
 // (Wave 2, W9 Camlo: morph, parallax, cutout, particles, video
 // budget, day/night pair, try-on preview, installed lock-screen
 // management, `.tendies` X-Ray — all export-only, nothing writes
-// the Lock Screen), the local plist workspace, the session log, and
-// the app appearance mode. Nothing on this page writes MobileGestalt,
-// wallet cards, or another app's container. The full 4.2.0
-// feature set (including the sandbox-escape-backed writes) stays
-// reachable from the rest of the app; this page adds to it, it
-// does not replace it.
+// the Lock Screen), the local plist workspace, the session log, the
+// app appearance mode, and the W10 wallet card / passcode previews
+// and pairing-file check. Nothing on this page writes
+// MobileGestalt, eSIM, Apple Intelligence eligibility, the system
+// appearance, wallet cards, or another app's container. The full
+// 4.2.0 feature set (including the sandbox-escape-backed writes)
+// stays reachable from the rest of the app; this page adds to it,
+// it does not replace it.
 import SwiftUI
 
 struct OfficialToolsPage: View {
@@ -58,6 +60,21 @@ struct OfficialToolsPage: View {
                     LocalPlistWorkspaceView()
                 } label: {
                     Label("本地 plist 工作区", systemImage: "doc.badge.gearshape")
+                }
+                NavigationLink {
+                    W10WalletCardView()
+                } label: {
+                    Label(W10WalletCardView.title, systemImage: "creditcard.fill")
+                }
+                NavigationLink {
+                    W10PasscodeThemeView()
+                } label: {
+                    Label(W10PasscodeThemeView.title, systemImage: "lock.circle")
+                }
+                NavigationLink {
+                    W10PairingFileView()
+                } label: {
+                    Label(W10PairingFileView.title, systemImage: "link")
                 }
                 NavigationLink {
                     UnifiedOperationLogView()

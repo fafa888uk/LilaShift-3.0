@@ -2142,6 +2142,63 @@ Some wallpapers could not be deleted.	部分壁纸未能删除。
 The wallpaper library could not be read.	无法读取壁纸库。
 This package could not be opened.	无法打开这个包。
 This package exceeds the 50 MiB limit.	这个包超过了 50 MiB 上限。
+Wallet Card Skin	钱包卡面
+Passcode Theme	锁屏密码键盘主题
+Pairing File	配对文件
+Choose artwork, add a nickname and a network, preview the card face, then export. Preview only — it never writes to Wallet.	选择图片、填写昵称与发卡网络，预览卡面后导出。仅供预览——不会写入 Wallet。
+Slice one image across the ten lock-screen keys or cut a circle per key, then import or export a .passthm theme. Preview only — it never writes the lock screen.	将一张图横跨十个锁屏按键，或为每个按键裁切圆形，再导入或导出 .passthm 主题。仅供预览——不会写入锁屏。
+Import a pairing file, check its structure, and export the original back. Structure only — it never proves the file works.	导入配对文件、检查其结构，并可导出原文件。仅检查结构——不能证明该文件可用。
+Card Nickname	卡片昵称
+Applet AID (optional)	应用 AID（可选）
+Paste the card applet AID to detect its network. Leave it empty to skip detection.	粘贴卡片应用的 AID 以识别发卡网络，留空则跳过识别。
+Network	发卡网络
+Preview	预览
+Export Wallet Skin (.zip)	导出钱包卡面（.zip）
+Wallet skin exported.	钱包卡面已导出。
+Could not export the wallet skin.	无法导出钱包卡面。
+Could not open this image.	无法打开这张图片。
+Choose a Wallet image first.	请先选择一张钱包图片。
+Nicknames are at most 40 characters.	昵称最多 40 个字符。
+Preview only. The exported ZIP holds the card faces, a transit PDF, your original image, and a summary. It never writes to Wallet.	仅供预览。导出的 ZIP 包含卡面、交通卡 PDF、原始图片与摘要，绝不会写入 Wallet。
+Poster Layout	海报布局
+Circle Layout	圆形布局
+Number Labels	数字下标
+English	英语
+Ukrainian	乌克兰语
+Russian	俄语
+Zoom	缩放
+Import .passthm Theme	导入 .passthm 主题
+Export .passthm Theme	导出 .passthm 主题
+Theme imported.	主题已导入。
+Could not read this theme file.	无法读取该主题文件。
+Theme exported.	主题已导出。
+Could not export the theme.	无法导出主题。
+Choose a theme image first.	请先选择一张主题图片。
+Keys Found	已找到按键
+Preview only. The theme exports the keys you chose, for the selected language and TelephonyUI-10. It never writes the lock screen.	仅供预览。主题将按所选语言与 TelephonyUI-10 导出所选按键，绝不会写入锁屏。
+One image spans all ten keys, or each key gets its own circular cutout.	一张图横跨十个按键，或每个按键各取一个圆形裁切。
+Reset Zoom	重置缩放
+Imported Theme	已导入的主题
+Import Pairing File	导入配对文件
+No pairing file imported.	尚未导入配对文件。
+Host ID	主机 ID
+System BUID	系统 BUID
+Missing Keys	缺失的键
+Escrow Bag	托管包
+Structure	结构
+Structure Valid	结构有效
+Structure Invalid	结构无效
+Pairing file imported.	配对文件已导入。
+Could not read this pairing file.	无法读取该配对文件。
+Pairing file removed.	配对文件已移除。
+File exported.	文件已导出。
+Could not export the file.	无法导出文件。
+Export Original File	导出原始文件
+Remove Pairing File	移除配对文件
+How to Get a Pairing File	如何获取配对文件
+SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.	SideStore 已生成了一份：iPhone 的“我的 iPhone”› SideStore › ALTPairingFile.mobiledevicepairing。Mac 上复制 /var/db/lockdown/<UDID>.plist；Windows 上从 Apple Lockdown 文件夹复制对应文件，再发送到本设备。iOS 27 及以上可从“设置”›“隐私与安全”›“开发者模式”进行设备自配对；紫序不执行该配对操作。
+This check only reads the file structure. It never proves the file works, and this app never pairs with a device.	本检查只读取文件结构，不能证明该文件可用；本应用也不会与设备配对。
+Slice Mode	裁切方式
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

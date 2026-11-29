@@ -322,6 +322,25 @@
 
 ---
 
+## 18. AirCard — 改编
+
+| 字段 | 内容 |
+|---|---|
+| 作者 / 组织 | Mak5er |
+| GitHub | https://github.com/Mak5er/AirCard-iOS |
+| 使用的版本 / 提交 | v1.3.2 |
+| 许可证 | **MIT**（Copyright (c) 2026 Johnny Franks） |
+| 证据来源 | https://github.com/Mak5er/AirCard-iOS（仓库页许可证标注与 `LICENSE` 文件）；`audit/audit-aircard-worstgestalt-idevicepair.md` |
+| LilaShift 对应功能 | 钱包卡面预览、锁屏密码键盘主题预览、配对文件结构校验（仅预览与导出，不写入 Wallet / 锁屏） |
+| 对应源码文件 | `GestaltX/W10AirCard.swift`、`GestaltX/W10AirCardViews.swift` |
+| 使用关系 | **改编**（adapted code）：机制用 LilaShift 自有 Swift 重写，数据表（卡面尺寸与文件名、AID → 发卡网络前缀、键盘几何与拉丁/俄/乌下标表、.passthm 条目命名）逐值转录核对 |
+| 主要修改 | 未移植 RespringHelper（NeoSpring，无许可证）、预编译 AirliftFFI、LocalDevVPN、实时卡片发现与全部写入路径 |
+| 是否打包进入 IPA | 是（预览功能随 App 分发；MIT 全文见 `GestaltX/Licenses/AirCard-MIT.txt`） |
+| 版权与许可证义务 | MIT；署名与来源已记入 `THIRD_PARTY_NOTICES.md` §13 与 About 页 |
+| 仍需人工确认 | 否（许可证已核实；版本 v1.3.2 已记录） |
+
+---
+
 ## LilaShift 5.0.0 Wave 1 — 新增来源（2026-11-28）
 
 Wave 1 新增六项诊断/审计功能（W1 设备诊断、W2 结构化日志、W3 IPA 安全审计、
@@ -354,6 +373,21 @@ Wave 2 W9 Camlo 创作子集（9 项）。审计记录见 `audit/`；以下来�
 **暂缓（未进 5.0.0）**：GoldenNugget-mobile（AGPL，5 组须三项评审）、`bad_query` 后端
 （须 iOS 26.x 真机验证）、airlift 第二漏洞链（须产品决策）、idevice_pair 结构校验
 （仅 airlift 后有意义）。
+
+## LilaShift 5.0.0 Wave 2 — 新增来源（2026-11-29）
+
+Wave 2 W10 新增三项预览功能（钱包卡面、锁屏密码键盘主题、配对文件检查）。
+审计记录见 `audit/audit-aircard-worstgestalt-idevicepair.md`；以下来源均未逐行
+复制源码——机制用 LilaShift 自有 Swift 重写，数据表逐值转录核对。完整声明见
+`THIRD_PARTY_NOTICES.md` §13。
+
+| 来源 | 许可证 | 移植范围 |
+|---|---|---|
+| Mak5er/AirCard-iOS v1.3.2 | MIT（Copyright (c) 2026 Johnny Franks） | 卡面尺寸与文件名、AID → 发卡网络前缀、键盘几何与拉丁/俄/乌下标表、.passthm 条目命名、配对文件来源；未移植 RespringHelper（NeoSpring，无许可证）、预编译 AirliftFFI、LocalDevVPN、实时卡片发现与全部写入路径 |
+| jkcoxson/idevice_pair | 许可证不明（无 LICENSE 文件） | 不可用；配对文件结构校验为 LilaShift 独立实现，仅解析 plist，不用其代码 |
+
+**仍暂缓（未进 5.0.0）**：airlift 第二漏洞链（须产品决策）、idevice_pair 的
+USB/Wi-Fi 配对创建（iOS 沙盒内不可行）。
 
 ## 已调研、未集成（仅作记录，防止未来误认）
 

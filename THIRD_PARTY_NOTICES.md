@@ -394,6 +394,35 @@ entry states the license and what was (and was not) taken.
   frame rate is measured or claimed. License: GNU GPL v3; full text:
   Camlo-GPL-3.0.txt.
 
+13. LilaShift 5.0.0 — Wave 2 W10 AirCard (2026-11-29)
+Wave 2 W10 adds three preview-only features (wallet card skin
+preview, lock-screen passcode theme preview with .passthm
+import/export, pairing-file structure check). The source was
+audited 2026-11-28; no upstream source file was copied verbatim
+into this repository — mechanisms were reimplemented in
+LilaShift's own Swift, and data tables were transcribed with
+their values checked against the upstream file.
+
+- Mak5er/AirCard-iOS (MIT, v1.3.2): https://github.com/Mak5er/AirCard-iOS
+  Author: Mak5er (@mak5er); the AirLift research underneath is by
+  0xjohnny (@0xjohnnydev), and the MIT copyright holder is Johnny
+  Franks (Copyright (c) 2026 Johnny Franks). Adapted code in
+  GestaltX/W10AirCard.swift and GestaltX/W10AirCardViews.swift:
+  card sizes and file names (cardBackgroundCombined@3x.png
+  1536x969, @2x.png 1024x646, transit PDF), the AID → network
+  prefixes (Visa / Mastercard / Amex / UnionPay / Discover / JCB),
+  the keypad geometry (915x1148 grid, 305x287 cells, 225 circle
+  tiles) and Latin / Russian / Ukrainian subtext tables, the
+  .passthm entry naming
+  (TelephonyUI-10/<lang>-<digit>-<subtext>--white[-bold].png),
+  and the pairing-file sources (SideStore / LiveContainer /
+  iLoader / AltStore / Jitterbug / Mac / PC). Not ported:
+  RespringHelper.swift (NeoSpring, no license), the precompiled
+  AirliftFFI.xcframework, LocalDevVPN, live card discovery, the
+  airlift write path, and any write to Wallet, the lock screen,
+  or another app's container — W10 previews and exports only.
+  License: MIT License; full text: AirCard-MIT.txt.
+
 Not used here: Leaflet, gcoord, libimobiledevice, zsign, Feather,
 SideStore, AltStore and LiveContainer do not appear in this tree; they
 belong to other projects (WLOC web tooling and the LilaShift 2.0

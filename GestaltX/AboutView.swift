@@ -41,6 +41,7 @@ let openSourceProjects: [OpenSourceProject] = [
     OpenSourceProject(name: "WQFiles", author: "kolbicz", relationshipKey: "Research reference", tech: "LaunchServices discovery", license: "GPL-3.0", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/kolbicz/WQFiles", shippedInIPA: false),
     OpenSourceProject(name: "SnapshotTesting", author: "Point-Free, Inc.", relationshipKey: "Test tool", tech: "Snapshot tests · 1.19.7", license: "MIT", licenseFile: nil, url: "https://github.com/pointfreeco/swift-snapshot-testing", shippedInIPA: false),
     OpenSourceProject(name: "SwiftLint", author: "Realm Inc.", relationshipKey: "Build tool", tech: "Code style checks", license: "MIT", licenseFile: nil, url: "https://github.com/realm/SwiftLint", shippedInIPA: false),
+    OpenSourceProject(name: "AirCard", author: "Mak5er", relationshipKey: "Reused data", tech: "Wallet card skins · Passcode themes · Pairing files", license: "MIT", licenseFile: "AirCard-MIT", url: "https://github.com/Mak5er/AirCard-iOS", shippedInIPA: true),
 ]
 
 struct AboutView: View {
@@ -114,6 +115,7 @@ struct AboutView: View {
                 licenseRow("Gester · MIT", file: "Gester-MIT")
                 licenseRow("ZIPFoundation · MIT", file: "ZIPFoundation-MIT")
                 licenseRow("Primer Octicons · MIT", file: "Primer-Octicons-MIT")
+                licenseRow("AirCard · MIT", file: "AirCard-MIT")
             } header: {
                 Text(L("Third-Party Licenses"))
             } footer: {

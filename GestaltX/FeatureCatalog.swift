@@ -5,10 +5,10 @@
 // The catalog does not duplicate the preset database: every preset
 // item is a view of a `PresetEntry` from `PresetCatalog` (46 entries),
 // mapped onto one of the eleven feature categories below. Page items
-// are the thirty-eight non-preset destinations (diagnostics pages,
+// are the forty-one non-preset destinations (diagnostics pages,
 // backups, modified values, personalization, launch artwork) that
 // have no `PresetEntry` of their own. Together they are the whole
-// browsable surface of the app: 84 items, each with a Simplified
+// browsable surface of the app: 87 items, each with a Simplified
 // Chinese name and description.
 //
 // The eleven categories are the task's list, in the task's order
@@ -165,7 +165,7 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
 
 // MARK: - Catalog
 
-/// The unified catalog: 46 preset items + 38 page items = 84.
+/// The unified catalog: 46 preset items + 41 page items = 87.
 /// Built from `PresetCatalog.all` plus the explicit page table, so
 /// a preset added to the catalog appears here with no extra edit,
 /// and a preset dropped there disappears here (the count test fails
@@ -283,7 +283,7 @@ enum FeatureCatalog {
             categorySortRank: rank)
     }
 
-    /// The thirty-eight page items. Each reuses the localized title and
+    /// The forty-one page items. Each reuses the localized title and
     /// subtitle of the card or page it points at — no new strings,
     /// no invented descriptions.
     static let pageItems: [FeatureCatalogItem] = [
@@ -465,6 +465,24 @@ enum FeatureCatalog {
              title: "会话日志",
              subtitle: "本次会话的操作日志，可按级别筛选、搜索、导出 JSON；只记本应用的操作。",
              destination: .officialTools, symbol: "list.bullet.rectangle"),
+        // Wave 2 W10 (LilaShift 5.0.0): wallet card preview,
+        // passcode theme preview, and pairing-file check, from
+        // AirCard-iOS 1.3.2 (MIT). Preview and export only: no
+        // write path exists yet, so all three point at the
+        // official-tools destination, where nothing writes to
+        // Wallet, the lock screen, or another app's container.
+        page(id: "page.walletCardSkin", category: .personalization,
+             title: "Wallet Card Skin",
+             subtitle: "Choose artwork, add a nickname and a network, preview the card face, then export. Preview only — it never writes to Wallet.",
+             destination: .officialTools, symbol: "creditcard.fill"),
+        page(id: "page.passcodeTheme", category: .screenLock,
+             title: "Passcode Theme",
+             subtitle: "Slice one image across the ten lock-screen keys or cut a circle per key, then import or export a .passthm theme. Preview only — it never writes the lock screen.",
+             destination: .officialTools, symbol: "lock.circle"),
+        page(id: "page.pairingFile", category: .advancedTools,
+             title: "Pairing File",
+             subtitle: "Import a pairing file, check its structure, and export the original back. Structure only — it never proves the file works.",
+             destination: .officialTools, symbol: "link"),
     ]
 
     private static func page(
