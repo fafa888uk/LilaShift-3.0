@@ -1,0 +1,54 @@
+name: Probe LilaShift 5.0 Wave 2 W12 tree
+
+# One-shot read-only probe: apply the W12 patch to the branch index
+# and report the resulting tree hash, file count and numstat sums.
+# It commits and pushes NOTHING. The reported tree becomes the
+# expected tree of the real apply workflow.
+# Patch SHA-256: 87a58810770693f61acf33dd183a3f49635396be6ca46027d0f7878ae0a45d04
+# Base: feature/lilashift-5.0 @ 9785b6b
+# Dispatch with ref = main (this file lives only on main; the
+# checkout step below checks out the branch).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          ref: feature/lilashift-5.0
+          fetch-depth: 0
+
+      - name: Verify baseline is an ancestor
+        run: |
+          git merge-base --is-ancestor 9785b6b9f59335491449ab16315f81925315cbd1 HEAD
+          echo "base 9785b6b is an ancestor of HEAD"
+
+      - name: Verify patch file
+        run: |
+          ls -l lilashift-5.0-wave2-w12-pairing-integrated.patch
+          echo "87a58810770693f61acf33dd183a3f49635396be6ca46027d0f7878ae0a45d04  lilashift-5.0-wave2-w12-pairing-integrated.patch" | sha256sum -c -
+
+      - name: Apply patch to index (no commit)
+        run: |
+          git apply --index lilashift-5.0-wave2-w12-pairing-integrated.patch
+
+      - name: Report staged files and tree
+        run: |
+          echo "=== staged files ==="
+          git diff --cached --name-only
+          echo "=== staged count ==="
+          git diff --cached --name-only | wc -l
+          echo "=== staged stat ==="
+          git diff --cached --stat
+          echo "=== numstat sums ==="
+          git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print "insertions:", s, "deletions:", d}'
+          echo "=== tree after removing patch file from index ==="
+          git rm --cached -q lilashift-5.0-wave2-w12-pairing-integrated.patch
+          git write-tree
