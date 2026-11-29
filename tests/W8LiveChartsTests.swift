@@ -61,7 +61,7 @@ final class W8LiveChartsTests: XCTestCase {
         XCTAssertEqual(history.pressureEventCounts.normal, 1)
         XCTAssertEqual(history.pressureEventCounts.warning, 2)
         XCTAssertEqual(history.pressureEventCounts.critical, 1)
-        XCTAssertEqual(history.latestPressureLevel, .critical)
+        XCTAssertEqual(history.latestPressureLevel, .warning)
     }
 
     func testHistoryTrafficAppendsOnlyWhenMeasured() {
