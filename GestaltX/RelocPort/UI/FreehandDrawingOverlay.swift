@@ -3,6 +3,7 @@
 // adapted for LilaShift: MapKit only, LilaShift theme (RLTheme),
 // reloc.-prefixed L() strings. GCJ-02 correction logic kept as-is.
 import CoreLocation
+import SwiftUI
 import UIKit
 import UIKit.UIGestureRecognizerSubclass
 
