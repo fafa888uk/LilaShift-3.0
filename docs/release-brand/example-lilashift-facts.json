@@ -1,0 +1,51 @@
+{
+  "repo": "LilaShift-3.0",
+  "tag": "v5.0.0-merge",
+  "version": "5.0.0",
+  "commit": "72e5b078a6f65e5bd7074ea2bb7389da82c186f4",
+  "build": "50000002",
+  "channel": "prerelease",
+  "acceptance": "not-run",
+  "highlights": [
+    [
+      "25 页、71 项目录。",
+      "25 pages and 71 entries."
+    ]
+  ],
+  "added": [
+    [
+      "新增设备诊断、IPA 静态审计及网络检测。",
+      "Adds device diagnostics, static IPA auditing, and network checks."
+    ]
+  ],
+  "refinements": [
+    [
+      "修复本地化冲突，更新预设快照。",
+      "Resolves localization conflicts and updates preset snapshots."
+    ]
+  ],
+  "compatibility": [
+    [
+      "最低 iOS / iPadOS 26.0，ARM64；需要合适的签名及安装配置。",
+      "Minimum iOS / iPadOS 26.0, ARM64; requires appropriate signing and provisioning."
+    ]
+  ],
+  "tests": [
+    [
+      "历史 XCTest 报告 974 项，2 项跳过、0 失败；构建、许可证检查及 SwiftLint 通过。",
+      "Historical XCTest report: 974 tests, 2 skipped, 0 failures. IPA build, license check and SwiftLint passed."
+    ]
+  ],
+  "notices": [
+    "基于 huamidev 的 GestaltX；保留 GPLv3 及第三方署名。静态审计不保证安全。",
+    "Based on GestaltX by huamidev; GPLv3 and third-party attribution retained. Static analysis does not guarantee safety."
+  ],
+  "assets": [
+    {
+      "name": "LilaShift_5.0.0.ipa",
+      "size": 8145597,
+      "digest": "sha256:c2ce0e72556d11b9aa3e521af47c03e1d48cb00a4c2ceb41ebc0af2638960e74",
+      "browser_download_url": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.0.0-merge/LilaShift_5.0.0.ipa"
+    }
+  ]
+}
