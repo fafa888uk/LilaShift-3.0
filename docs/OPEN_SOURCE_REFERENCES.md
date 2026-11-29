@@ -413,7 +413,7 @@ USB/Wi-Fi 配对创建（iOS 沙盒内不可行）。
 ## LilaShift 5.1.0 DVT — 开发者模拟虚拟定位（2026-11-30）
 
 第二条虚拟定位路线，与 Reloc 的 MFi 外设路线并存（见
-`GestaltX/DVTPort/NOTICE.md` 与 `THIRD_PARTY_NOTICES.md` §15）。
+`GestaltX/DVTPort/DVT-NOTICE.md` 与 `THIRD_PARTY_NOTICES.md` §15）。
 
 | 来源 | 许可证 | 移植范围 |
 |---|---|---|

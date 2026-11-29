@@ -19,7 +19,7 @@ layer, which is unit-testable without hardware.
 - Upstream: `jkcoxson/idevice`
 - Commit: `c8fff6d7fb2690eaeb591ce510754effa7b1e19b`
   (idevice-ffi v0.1.68). Verified by fetching that exact
-  commit and reading `ffi/src/*.rs` (see `../NOTICE.md` for
+  commit and reading `ffi/src/*.rs` (see `../DVT-NOTICE.md` for
   the per-function source locations).
 - Features: `remote_pairing`, `rsd`, `xpc`, `dvt`,
   `location_simulation`, `core_device_proxy`,

@@ -7,7 +7,7 @@
 //  The C declarations LilaShift's Swift DVT engine calls, for the pinned
 //  upstream `jkcoxson/idevice` @ c8fff6d7fb2690eaeb591ce510754effa7b1e19b
 //  (idevice-ffi v0.1.68, MIT). Every declaration below was verified
-//  against that commit's `ffi/src/*.rs` (see `GestaltX/DVTPort/NOTICE.md`
+//  against that commit's `ffi/src/*.rs` (see `GestaltX/DVTPort/DVT-NOTICE.md`
 //  for the per-function source locations). Only the DVT path is
 //  declared here: pairing-file bytes, pairable-host accept, RPPairing
 //  tunnel, RSD handshake, DVT remote server, LocationSimulation, logger

@@ -486,7 +486,7 @@ their values checked against the upstream file.
   that apps with their own location checks may refuse it, and that
   effectiveness on iOS 27.0.1 / iPhone Air is unverified. No shared
   MFi credential is bundled; DVT needs no MFi credential. See
-  GestaltX/DVTPort/NOTICE.md.
+  GestaltX/DVTPort/DVT-NOTICE.md.
 
 Not used here: Leaflet, gcoord, libimobiledevice, zsign, Feather,
 SideStore, AltStore and LiveContainer do not appear in this tree; they
