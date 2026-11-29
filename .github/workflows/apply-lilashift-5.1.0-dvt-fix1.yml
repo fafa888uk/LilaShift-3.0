@@ -1,0 +1,99 @@
+name: Apply LilaShift 5.1.0 DVT Fix1
+
+# One-shot: apply lilashift-5.1.0-dvt-fix1.patch to the 5.1 branch.
+# Baseline: feature/lilashift-5.1-dvt @ e6b9d14 (DVT port applied,
+# Build 51000000, 46 pages / 92 items); see records/dvt-fix1-2026-11-30.md.
+# The patch file must already be uploaded to the branch root.
+# Patch SHA-256: d9dceabcc0adb1e5bcc513cfbd9a8c2d6d030220fbb6790e8b9774794d554d3f
+# Base: feature/lilashift-5.1-dvt @ e6b9d14ddd17a6fc3fe89455bc747b3694564672
+# Dispatch with ref = feature/lilashift-5.1-dvt.
+#
+# This file must exist identically on main (so it can be dispatched)
+# and on feature/lilashift-5.1-dvt (so the run checks out the branch
+# with the patch file). It stays on main afterwards as scaffolding.
+#
+# TEMPLATE SOURCE (authoritative): the DVT Port apply workflow
+# (patches/apply-lilashift-5.1.0-dvt.yml), copied verbatim except
+# for the parameters below (patch name, SHA-256, base, expected tree,
+# file count / statistics, commit message). That template includes the
+# fetch-depth: 0 fix.
+#
+#   SHA-256 d9dceabcc0adb1e5bcc513cfbd9a8c2d6d030220fbb6790e8b9774794d554d3f
+#   6 files (rename counts as one name), +5/-5 (verified by clean-checkout apply test)
+#   Base: e6b9d14ddd17a6fc3fe89455bc747b3694564672
+#   Expected tree: 2a021e54a3082721113eba6dd129d729fc5f1b9a (computed by the probe below)
+#   Commit message "LilaShift 5.1.0 DVT fix1: rename DVTPort NOTICE.md to avoid duplicate resource output"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          ref: feature/lilashift-5.1-dvt
+          fetch-depth: 0
+
+      - name: Verify baseline is an ancestor
+        run: |
+          git merge-base --is-ancestor e6b9d14ddd17a6fc3fe89455bc747b3694564672 HEAD
+          echo "base e6b9d14 is an ancestor of HEAD"
+
+      - name: Verify patch file
+        run: |
+          ls -l lilashift-5.1.0-dvt-fix1.patch
+          echo "d9dceabcc0adb1e5bcc513cfbd9a8c2d6d030220fbb6790e8b9774794d554d3f  lilashift-5.1.0-dvt-fix1.patch" | sha256sum -c -
+
+      - name: Apply patch
+        run: |
+          git config user.name "fafa888uk"
+          git config user.email "fafa888uk@users.noreply.github.com"
+          git apply --index lilashift-5.1.0-dvt-fix1.patch
+
+      - name: Verify staged files
+        run: |
+          echo "=== staged files ==="
+          git diff --cached --name-only
+          echo "=== staged stat ==="
+          git diff --cached --stat
+          # Expect exactly 6 names (rename counts as one), +5/-5
+          test "$(git diff --cached --name-only | wc -l)" -eq 6
+          git diff --cached --name-only | grep -qxF "GestaltX/DVTPort/DVT-NOTICE.md"
+          git diff --cached --name-only | grep -qxF "GestaltX/DVTPort/FFI/IDeviceFFI.h"
+          git diff --cached --name-only | grep -qxF "GestaltX/DVTPort/FFI/README.md"
+          git diff --cached --name-only | grep -qxF "GestaltX/Licenses/ThirdPartyNotices.txt"
+          git diff --cached --name-only | grep -qxF "THIRD_PARTY_NOTICES.md"
+          git diff --cached --name-only | grep -qxF "docs/OPEN_SOURCE_REFERENCES.md"
+          # The old path must be gone (rename, not a copy)
+          ! git diff --cached --name-only | grep -qxF "GestaltX/DVTPort/NOTICE.md"
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print s}')" -eq 5
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print d}')" -eq 5
+          # The branch also tracks the uploaded patch file and this
+          # workflow file, so the staged tree includes them and can
+          # never equal the expected tree. Remove them from the index
+          # (disk copies stay) before comparing the tree.
+          git rm --cached -q lilashift-5.1.0-dvt-fix1.patch .github/workflows/apply-lilashift-5.1.0-dvt-fix1.yml
+          # Expect tree 2a021e54a3082721113eba6dd129d729fc5f1b9a
+          # (base e6b9d14ddd17a6fc3fe89455bc747b3694564672 + patch)
+          test "$(git write-tree)" = "2a021e54a3082721113eba6dd129d729fc5f1b9a"
+
+      - name: Commit and push
+        run: |
+          git commit -m "LilaShift 5.1.0 DVT fix1: rename DVTPort NOTICE.md to avoid duplicate resource output"
+          git push origin feature/lilashift-5.1-dvt
+
+      - name: Clean up patch file
+        if: always()
+        # The patch file was already removed from the index by the
+        # verify step, so it is not in the fix commit; it is only an
+        # untracked file on disk in this ephemeral runner. Delete it
+        # from disk; there is nothing to commit.
+        run: |
+          rm -f lilashift-5.1.0-dvt-fix1.patch
+          git status --porcelain
