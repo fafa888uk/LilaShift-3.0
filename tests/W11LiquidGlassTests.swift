@@ -110,8 +110,8 @@ final class W11LiquidGlassTests: XCTestCase {
     }
 
     func testCatalogCountsAfterW11() {
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 42)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 88)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 44)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 90)
         let counts = Dictionary(grouping: FeatureCatalog.allItems, by: { $0.category })
             .mapValues { $0.count }
         XCTAssertEqual(counts[.screenLock], 15)
@@ -124,7 +124,7 @@ final class W11LiquidGlassTests: XCTestCase {
         XCTAssertTrue(hits.contains { $0.id == "page.brightnessWrite" })
         XCTAssertTrue(hits.allSatisfy { $0.category == .screenLock })
         XCTAssertEqual(FeatureCatalog.search("", category: .screenLock).count, 15)
-        XCTAssertEqual(FeatureCatalog.search("   ", category: .deviceDiagnostics).count, 19)
+        XCTAssertEqual(FeatureCatalog.search("   ", category: .deviceDiagnostics).count, 21)
         XCTAssertTrue(FeatureCatalog.search("不存在的功能-zzz", category: .screenLock).isEmpty)
     }
 
