@@ -1,0 +1,3229 @@
+diff --git a/GestaltX.xcodeproj/project.pbxproj b/GestaltX.xcodeproj/project.pbxproj
+index e098e06..ef8eb24 100644
+--- a/GestaltX.xcodeproj/project.pbxproj
++++ b/GestaltX.xcodeproj/project.pbxproj
+@@ -145,6 +145,7 @@
+ 		FF46ABDC425AEBBFF43FCAD8 /* LocalPlistWorkspaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47078458B9A33988346ED8AB /* LocalPlistWorkspaceTests.swift */; };
+ 		BBFA4AA230B83C214B572614 /* VerifiedChangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */; };
+ 		92178F3572E73284E2A6CFF4 /* W11AppearanceModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */; };
++		71FDFB1125205986B0E535F5 /* W11LiquidGlassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */; };
+ 		83A0D5EF86B80B3339BCEFCD /* W7IntelligenceReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */; };
+ 		CF965E91789C3AB911DAA49D /* W7AppleLensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */; };
+ 		930DE4E3A578066172F5C943 /* W8ResourceMetricsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */; };
+@@ -326,6 +327,7 @@
+ 		47078458B9A33988346ED8AB /* LocalPlistWorkspaceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalPlistWorkspaceTests.swift; sourceTree = "<group>"; };
+ 		C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VerifiedChangeTests.swift; sourceTree = "<group>"; };
+ 		5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W11AppearanceModeTests.swift; sourceTree = "<group>"; };
++		6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W11LiquidGlassTests.swift; sourceTree = "<group>"; };
+ 		F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W7IntelligenceReportTests.swift; sourceTree = "<group>"; };
+ 		D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W7AppleLensTests.swift; sourceTree = "<group>"; };
+ 		A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W8ResourceMetricsTests.swift; sourceTree = "<group>"; };
+@@ -574,6 +576,7 @@
+ 				47078458B9A33988346ED8AB /* LocalPlistWorkspaceTests.swift */,
+ 				C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */,
+ 				5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */,
++				6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */,
+ 				F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */,
+ 				D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */,
+ 				A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */,
+@@ -863,6 +866,7 @@
+ 				FF46ABDC425AEBBFF43FCAD8 /* LocalPlistWorkspaceTests.swift in Sources */,
+ 				BBFA4AA230B83C214B572614 /* VerifiedChangeTests.swift in Sources */,
+ 				92178F3572E73284E2A6CFF4 /* W11AppearanceModeTests.swift in Sources */,
++				71FDFB1125205986B0E535F5 /* W11LiquidGlassTests.swift in Sources */,
+ 				83A0D5EF86B80B3339BCEFCD /* W7IntelligenceReportTests.swift in Sources */,
+ 				CF965E91789C3AB911DAA49D /* W7AppleLensTests.swift in Sources */,
+ 				930DE4E3A578066172F5C943 /* W8ResourceMetricsTests.swift in Sources */,
+diff --git a/GestaltX/BrightnessWriteView.swift b/GestaltX/BrightnessWriteView.swift
+--- a/GestaltX/BrightnessWriteView.swift
++++ b/GestaltX/BrightnessWriteView.swift
+@@ -132,25 +132,27 @@
+         case .unchanged:
+             operationLog.record(.screen, .info, "屏幕亮度已相同，没有写入")
+         default:
+             operationLog.record(.screen, .warning, "屏幕亮度写入未获确认")
++            LilaHaptics.warning()
+         }
+         transaction = change
+         selectedScreen = change.canRestore ? screen : nil
+         refresh()
+     }
+ 
+     private func restore() {
+         guard let screen = selectedScreen else { return }
+         var change = transaction
+         let outcome = change.restore(
+             read: { Double(screen.brightness) },
+             write: { screen.brightness = CGFloat($0) }, equals: matches
+         )
+         result = outcome
+         if outcome == .restored {
+             operationLog.record(.screen, .info, "原始屏幕亮度已恢复并读回")
+         } else {
+             operationLog.record(.screen, .warning, "屏幕亮度恢复未获确认")
++            LilaHaptics.warning()
+         }
+         transaction = change
+         if !change.canRestore { selectedScreen = nil }
+diff --git a/GestaltX/ChangeReviewView.swift b/GestaltX/ChangeReviewView.swift
+--- a/GestaltX/ChangeReviewView.swift
++++ b/GestaltX/ChangeReviewView.swift
+@@ -76,6 +76,6 @@
+         .onChange(of: model.isBusy) { _, busy in if applying && !busy { applying = false } }
+         .alert(L("Apply these changes?"), isPresented: $asksApply) {
+-            Button(L("Cancel"), role: .cancel) {}
+-            Button(L("Apply")) { applying = true; Task { await model.apply(); applying = false; if model.changeCount == 0 { dismiss() } } }
++            LilaAlert.cancelButton()
++            LilaAlert.defaultButton(L("Apply")) { applying = true; Task { await model.apply(); applying = false; if model.changeCount == 0 { dismiss() } } }
+         } message: { Text(L(model.sourceIsDevice ? "Incorrect system values can affect device behavior. A verified backup will be kept. No restart is triggered automatically." : "The current local document will be backed up before saving your edits.")) }
+     }
+diff --git a/GestaltX/FeatureCatalog.swift b/GestaltX/FeatureCatalog.swift
+index 98f5bfd..6fba9c5 100644
+--- a/GestaltX/FeatureCatalog.swift
++++ b/GestaltX/FeatureCatalog.swift
+@@ -5,10 +5,10 @@
+ // The catalog does not duplicate the preset database: every preset
+ // item is a view of a `PresetEntry` from `PresetCatalog` (46 entries),
+ // mapped onto one of the eleven feature categories below. Page items
+-// are the forty-one non-preset destinations (diagnostics pages,
++// are the forty-two non-preset destinations (diagnostics pages,
+ // backups, modified values, personalization, launch artwork) that
+ // have no `PresetEntry` of their own. Together they are the whole
+-// browsable surface of the app: 87 items, each with a Simplified
++// browsable surface of the app: 88 items, each with a Simplified
+ // Chinese name and description.
+ //
+ // The eleven categories are the task's list, in the task's order
+@@ -165,7 +165,7 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
+ 
+ // MARK: - Catalog
+ 
+-/// The unified catalog: 46 preset items + 41 page items = 87.
++/// The unified catalog: 46 preset items + 42 page items = 88.
+ /// Built from `PresetCatalog.all` plus the explicit page table, so
+ /// a preset added to the catalog appears here with no extra edit,
+ /// and a preset dropped there disappears here (the count test fails
+@@ -283,7 +283,7 @@ enum FeatureCatalog {
+             categorySortRank: rank)
+     }
+ 
+-    /// The forty-one page items. Each reuses the localized title and
++    /// The forty-two page items. Each reuses the localized title and
+     /// subtitle of the card or page it points at — no new strings,
+     /// no invented descriptions.
+     static let pageItems: [FeatureCatalogItem] = [
+@@ -458,7 +458,7 @@ enum FeatureCatalog {
+              subtitle: "透视.tendies包结构与清单，检查路径安全，导出原包。",
+              destination: .officialTools, symbol: "doc.text.magnifyingglass"),
+         page(id: "page.plistWorkspace", category: .advancedTools,
+-             title: "本地 plist 工作区",
++             title: "本地plist工作区",
+              subtitle: "在应用内副本上编辑自选 plist，逐键差异、写后读回核对、可恢复原始或上次备份；绝不改来源文件。",
+              destination: .officialTools, symbol: "doc.badge.gearshape"),
+         page(id: "page.sessionLog", category: .advancedTools,
+@@ -483,6 +483,14 @@ enum FeatureCatalog {
+              title: "Pairing File",
+              subtitle: "Import a pairing file, check its structure, and export the original back. Structure only — it never proves the file works.",
+              destination: .officialTools, symbol: "link"),
++        // W11 (LilaShift 5.0.0 Wave 2): the appearance mode itself
++        // is a catalog page, so it is searchable and reachable from
++        // the catalog like every other merged feature. It points at
++        // .officialTools, where the mode row lives.
++        page(id: "page.appearance", category: .screenLock,
++             title: "应用外观",
++             subtitle: "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。",
++             destination: .officialTools, symbol: "circle.lefthalf.filled"),
+     ]
+ 
+     private static func page(
+@@ -516,6 +524,43 @@ enum FeatureCatalog {
+         }
+     }
+ 
++    /// Category-scoped search (W11): the same substring match as
++    /// `search`, restricted to one category. An empty or blank
++    /// query returns every item in the category. The catalog
++    /// browser combines this with the category picker; the grouped
++    /// view below is the same result shown under its headers.
++    static func search(
++        _ query: String,
++        category: FeatureCatalogCategory,
++        in items: [FeatureCatalogItem] = allItems
++    ) -> [FeatureCatalogItem] {
++        filtered(search(query, in: items), category: category)
++    }
++
++    /// One category's share of a grouped search result: the
++    /// category and its matching items, in display order. A
++    /// struct (not a tuple) so views and tests can key-path into
++    /// it (`\.category`).
++    struct SearchGroup: Equatable, Sendable {
++        let category: FeatureCatalogCategory
++        let items: [FeatureCatalogItem]
++    }
++
++    /// Groups items by category in display order (`allCases`
++    /// order), omitting empty categories. Used by the catalog
++    /// browser to show search results under one header per
++    /// category, so a match also shows which part of the catalog
++    /// it lives in. Every input item appears exactly once.
++    static func groupByCategory(
++        _ items: [FeatureCatalogItem]
++    ) -> [SearchGroup] {
++        FeatureCatalogCategory.allCases.compactMap { category in
++            let matches = items.filter { $0.category == category }
++            guard !matches.isEmpty else { return nil }
++            return SearchGroup(category: category, items: matches)
++        }
++    }
++
+     /// Filters by category and risk level. Page items carry no risk
+     /// level, so a risk filter excludes them — a page is not a
+     /// preset and has nothing risky to rank.
+diff --git a/GestaltX/FeatureCatalogViews.swift b/GestaltX/FeatureCatalogViews.swift
+index 1233945..8de0b31 100644
+--- a/GestaltX/FeatureCatalogViews.swift
++++ b/GestaltX/FeatureCatalogViews.swift
+@@ -79,6 +79,15 @@ struct FeatureCatalogView: View {
+             favoriteIDs: Set(favoriteIDs))
+     }
+ 
++    @Environment(\.accessibilityReduceMotion) private var reduceMotion
++
++    /// Whether a search is active (debounced text non-blank).
++    /// While searching, results render grouped by category (W11);
++    /// with no query the flat list below is unchanged.
++    private var isSearching: Bool {
++        !searchDebouncer.debounced.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
++    }
++
+     var body: some View {
+         // One pipeline run per body evaluation: `visibleItems` is
+         // read for both the empty check and the list below.
+@@ -142,6 +151,23 @@ struct FeatureCatalogView: View {
+                     Text(L("No features match this search."))
+                         .font(.subheadline)
+                         .foregroundStyle(.secondary)
++                } else if isSearching {
++                    // W11: while searching, results are grouped
++                    // under one header per category, so a match
++                    // also shows which part of the catalog it lives
++                    // in. The groups are the same visible items,
++                    // in category display order, each item once.
++                    ForEach(FeatureCatalog.groupByCategory(items), id: \.category) { group in
++                        VStack(alignment: .leading, spacing: 6) {
++                            Text(group.category.title)
++                                .font(.subheadline.weight(.semibold))
++                                .foregroundStyle(.secondary)
++                            ForEach(group.items) { item in
++                                catalogRow(item)
++                            }
++                        }
++                    }
++                    .transition(LilaTransition.slide)
+                 } else {
+                     ForEach(items) { item in
+                         catalogRow(item)
+@@ -158,7 +184,8 @@ struct FeatureCatalogView: View {
+                     Text(catalogSettingsError).font(.caption).foregroundStyle(.red)
+                 }
+             }
+             .padding(GlassTokens.cardPadding)
++            .animation(reduceMotion ? nil : LilaMotion.standard, value: isSearching)
+         }
+         .onAppear { reloadSettings(); reloadCatalogSettings(); reloadFavorites() }
+         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
+@@ -455,8 +482,7 @@ private struct FeatureCatalogManageView: View {
+                             settings = updated
+                             save(updated)
+                         }
+-                        .font(.subheadline)
+-                        .frame(minHeight: GlassTokens.buttonMinHeight)
++                        .buttonStyle(LilaTextButtonStyle())
+                     }
+                     .opacity(settings.hiddenIDs.contains(item.id) ? 0.5 : 1)
+                 }
+diff --git a/GestaltX/LilaMotion.swift b/GestaltX/LilaMotion.swift
+new file mode 100644
+index 0000000..f6a87cc
+--- /dev/null
++++ b/GestaltX/LilaMotion.swift
+@@ -0,0 +1,99 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// W11 Liquid Glass UI (LilaShift 5.0.0 Wave 2): the one source of
++// truth for animation, haptics and transitions. Before W11 every
++// view picked its own durations (0.15 here, 0.2 there) and no view
++// gave haptic feedback at all; the glass styles now read these
++// tokens so a press feels the same on every page. Reduce Motion
++// is honored by the callers (the styles pass `nil` animation when
++// it is on); these tokens only define the moving values.
++//
++// No force-try, no force unwrap, no trailing whitespace (SwiftLint).
++import Foundation
++import SwiftUI
++import UIKit
++
++/// Animation durations and transitions for the whole app. The
++/// durations are plain numbers so tests can assert their order
++/// and values; the `Animation` values are built from them.
++enum LilaMotion {
++    /// Quick press feedback (button press scale, opacity dip).
++    static let quickDuration: TimeInterval = 0.15
++    /// The default for state changes (status badge, row expand).
++    static let standardDuration: TimeInterval = 0.25
++    /// Slow, deliberate movement (page-level transitions).
++    static let slowDuration: TimeInterval = 0.4
++    /// Press scale shared by every button style (was 0.97 in the
++    /// glass primary style only).
++    static let pressScale: CGFloat = 0.97
++
++    static var quick: Animation { .easeOut(duration: quickDuration) }
++    static var standard: Animation { .easeInOut(duration: standardDuration) }
++    static var slow: Animation { .easeInOut(duration: slowDuration) }
++
++    /// Runs `body` inside the standard animation transaction and
++    /// returns its value. For programmatic state changes that
++    /// should animate exactly like the styles do.
++    static func withStandardAnimation<Result>(_ body: () throws -> Result) rethrows -> Result {
++        try withAnimation(standard, body)
++    }
++
++    /// Runs `body` inside the quick animation transaction and
++    /// returns its value.
++    static func withQuickAnimation<Result>(_ body: () throws -> Result) rethrows -> Result {
++        try withAnimation(quick, body)
++    }
++}
++
++/// The app's transitions. Views use these instead of inventing a
++/// per-page `.move` / `.opacity` combination.
++enum LilaTransition {
++    /// New content slides in from the trailing edge while fading.
++    static let slide: AnyTransition = .move(edge: .trailing).combined(with: .opacity)
++    /// Fade only, for content that swaps in place.
++    static let fade: AnyTransition = .opacity
++    /// Slight shrink + fade, for sheets and popovers.
++    static let scale: AnyTransition = .scale(scale: 0.95).combined(with: .opacity)
++}
++
++/// Haptics, behind one entry point so the style (light impact on
++/// press, notification feedback on success / failure) never drifts
++/// per view. Feedback generators must run on the main thread; calls
++/// from anywhere else are bounced there instead of crashing.
++/// On the simulator these are no-ops, so tests can call them.
++enum LilaHaptics {
++    static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .light) {
++        runOnMain {
++            let generator = UIImpactFeedbackGenerator(style: style)
++            generator.prepare()
++            generator.impactOccurred()
++        }
++    }
++
++    static func selection() {
++        runOnMain {
++            let generator = UISelectionFeedbackGenerator()
++            generator.prepare()
++            generator.selectionChanged()
++        }
++    }
++
++    static func success() {
++        runOnMain { UINotificationFeedbackGenerator().notificationOccurred(.success) }
++    }
++
++    static func warning() {
++        runOnMain { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
++    }
++
++    static func error() {
++        runOnMain { UINotificationFeedbackGenerator().notificationOccurred(.error) }
++    }
++
++    private static func runOnMain(_ work: @escaping () -> Void) {
++        if Thread.isMainThread {
++            work()
++        } else {
++            DispatchQueue.main.async(execute: work)
++        }
++    }
++}
+diff --git a/GestaltX/LilaUnifiedStyles.swift b/GestaltX/LilaUnifiedStyles.swift
+new file mode 100644
+index 0000000..0472697
+--- /dev/null
++++ b/GestaltX/LilaUnifiedStyles.swift
+@@ -0,0 +1,128 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// W11 Liquid Glass UI (LilaShift 5.0.0 Wave 2): the unified button,
++// alert and settings-row styles. Before W11 the glass primary
++// button lived in LiquidGlass.swift and every other button was
++// hand-styled per view (ad-hoc capsule fills, ad-hoc fonts, no
++// shared minimum height, no shared haptic). New and touched views
++// use these; the primary glass style stays where it is and now
++// reads the same motion tokens.
++//
++// Callers pass already-localized strings to `LilaAlert` (via
++// `L()`): the alert builders take `String`, and `Text(String)` /
++// `Button(String)` do not localize a second time.
++import SwiftUI
++
++/// Secondary action button: accent-tinted capsule on a translucent
++/// fill. Used for non-primary actions such as Export; the primary
++/// glass gradient (`GlassPrimaryButtonStyle`) stays reserved for
++/// the one-tap unlock / apply actions.
++struct LilaSecondaryButtonStyle: ButtonStyle {
++    @Environment(\.accessibilityReduceMotion) private var reduceMotion
++
++    func makeBody(configuration: Configuration) -> some View {
++        configuration.label
++            .font(.subheadline.weight(.semibold))
++            .foregroundStyle(Color.gestaltAccent)
++            .frame(minHeight: GlassTokens.buttonMinHeight)
++            .padding(.horizontal, 16)
++            .padding(.vertical, 8)
++            .background(Color.gestaltAccent.opacity(0.12), in: Capsule())
++            .overlay(Capsule().stroke(Color.gestaltAccent.opacity(0.35), lineWidth: 0.5))
++            .scaleEffect(configuration.isPressed && !reduceMotion ? LilaMotion.pressScale : 1)
++            .opacity(configuration.isPressed ? 0.85 : 1)
++            .animation(reduceMotion ? nil : LilaMotion.quick, value: configuration.isPressed)
++            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in newValue }
++    }
++}
++
++/// Plain text button for list rows (Show / Hide, row actions):
++/// accent text, the platform 44pt minimum height, no fill.
++struct LilaTextButtonStyle: ButtonStyle {
++    @Environment(\.accessibilityReduceMotion) private var reduceMotion
++
++    func makeBody(configuration: Configuration) -> some View {
++        configuration.label
++            .font(.subheadline.weight(.semibold))
++            .foregroundStyle(Color.gestaltAccent)
++            .frame(minHeight: GlassTokens.buttonMinHeight)
++            .opacity(configuration.isPressed ? 0.6 : 1)
++            .animation(reduceMotion ? nil : LilaMotion.quick, value: configuration.isPressed)
++    }
++}
++
++/// The standard alert / confirmation-dialog buttons, so every
++/// alert in the app says Cancel / OK the same way. `title` must
++/// already be localized (pass `L(…)`); the builders do not
++/// localize it again.
++enum LilaAlert {
++    /// The single acknowledge button for a failure alert ("OK",
++    /// cancel role, no action).
++    static func acknowledgeButton(action: @escaping () -> Void = {}) -> Button<Text> {
++        Button(L("OK"), role: .cancel, action: action)
++    }
++
++    /// The standard cancel button for alerts and confirmation
++    /// dialogs ("Cancel", cancel role, no action).
++    static func cancelButton(action: @escaping () -> Void = {}) -> Button<Text> {
++        Button(L("Cancel"), role: .cancel, action: action)
++    }
++
++    /// A destructive action button. `title` must already be
++    /// localized (pass `L(…)`).
++    static func destructiveButton(_ title: String, action: @escaping () -> Void) -> Button<Text> {
++        Button(title, role: .destructive, action: action)
++    }
++
++    /// A default (non-destructive, non-cancel) action button.
++    /// `title` must already be localized (pass `L(…)`).
++    static func defaultButton(_ title: String, action: @escaping () -> Void) -> Button<Text> {
++        Button(title, action: action)
++    }
++}
++
++/// One settings row: glass icon pedestal, title, optional
++/// subtitle, and the control below (a picker, toggle or stepper).
++/// The control sits full-width under the header so segmented
++/// pickers and toggles are not squeezed into a trailing slot.
++/// Used by the appearance row; other settings rows should adopt
++/// it instead of hand-building the same header.
++struct LilaSettingsRow<Content: View>: View {
++    let title: String
++    let subtitle: String?
++    let systemImage: String
++    let tint: Color
++    let content: Content
++
++    init(
++        title: String,
++        subtitle: String? = nil,
++        systemImage: String,
++        tint: Color = .gestaltAccent,
++        @ViewBuilder content: () -> Content
++    ) {
++        self.title = title
++        self.subtitle = subtitle
++        self.systemImage = systemImage
++        self.tint = tint
++        self.content = content()
++    }
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: 8) {
++            HStack(spacing: 10) {
++                GlassIconPedestal(systemImage: systemImage, tint: tint, size: GlassTokens.iconSizeSmall)
++                VStack(alignment: .leading, spacing: 2) {
++                    Text(title)
++                        .font(.subheadline.weight(.semibold))
++                        .foregroundStyle(.primary)
++                    if let subtitle {
++                        Text(subtitle)
++                            .font(.caption)
++                            .foregroundStyle(.secondary)
++                    }
++                }
++            }
++            content
++        }
++    }
++}
+diff --git a/GestaltX/LiquidGlass.swift b/GestaltX/LiquidGlass.swift
+index 95d8eba..92363d7 100644
+--- a/GestaltX/LiquidGlass.swift
++++ b/GestaltX/LiquidGlass.swift
+@@ -2,7 +2,14 @@
+ // Copyright (C) 2026 LilaShift
+ // LilaShift original: light-lavender Liquid Glass design system.
+ // Maintainer: @steam8871. Not derived from upstream GestaltX code.
++// W11 (LilaShift 5.0.0 Wave 2): the lavender glass now adapts to
++// dark mode — the tint, the page background and the opaque
++// Reduce-Transparency fallback all read the current color scheme.
++// The 4.2.0 "forced light" decision this file used to encode is
++// superseded by the task-book requirement (three appearance modes,
++// default light); see records/wave2-w11-liquidglass.md.
+ import SwiftUI
++import UIKit
+ 
+ /// Liquid Glass design system for the Tools home, preset groups and change
+ /// review pages. Presentation only: no preset, staging, backup or write
+@@ -14,7 +21,8 @@ import SwiftUI
+ /// SwiftUI Material plus a hairline stroke and a soft shadow, used when
+ /// the SDK check fails or when the user turned on Reduce Transparency
+ /// (in which case the fallback is an opaque system background instead of
+-/// any blur). Reduce Motion disables press-scale and transition
++/// any blur — `Color.lilaOpaqueSurface`, which follows the appearance
++/// mode). Reduce Motion disables press-scale and transition
+ /// animations; Dynamic Type is honored by the callers (adaptive grids
+ /// collapse to one column at accessibility sizes).
+ enum GlassTokens {
+@@ -36,9 +44,8 @@ enum GlassTokens {
+     /// spacing does not drift per card.
+     static let rowSpacing: CGFloat = 12
+     /// Light-purple glass tint for hero cards (#EAE1FF at 65%
+-    /// opacity). The app is light-only: there is no dark mode, so
+-    /// this tint never changes. Every hero card uses this, not a
+-    /// per-card copy.
++    /// opacity in light mode; a deep purple in dark mode, W11).
++    /// Every hero card uses this, not a per-card copy.
+     static let heroTint: Color = Color.lavenderGlass.opacity(0.65)
+     /// The inner padding of a card's content (the inset from the
+     /// glass edge to the text). The cards apply this to their outer
+@@ -82,39 +89,64 @@ enum GlassTokens {
+ }
+ 
+ extension Color {
+-    /// Primary lavender accent (#8652DC). The app is light-only: there
+-    /// is no dark mode, so the accent never changes. Used for the tab
+-    /// bar, primary buttons, accent pills and the author badge.
++    /// Primary lavender accent (#8652DC). The same accent in both
++    /// appearance modes by design (W11): it reads on light and
++    /// dark glass alike. Used for the tab bar, primary buttons,
++    /// accent pills and the author badge.
+     static let gestaltAccent = Color(red: 0.53, green: 0.32, blue: 0.86)
+ 
+     /// Soft periwinkle for the two blue-ish category/preset tints, so
+     /// icons keep a slight colour distinction without system blue.
+     static let lavenderBlue = Color(red: 0.45, green: 0.42, blue: 0.88)
+ 
+-    /// Light-purple glass tint (#EAE1FF) for the unlock hero card.
+-    static let lavenderGlass = Color(red: 0.92, green: 0.88, blue: 1.0)
++    /// Light-purple glass tint (#EAE1FF in light mode). W11:
++    /// adaptive — a deep purple in dark mode, so hero cards and
++    /// the home-wallpaper gradient stay readable instead of
++    /// glowing light lavender on a dark page.
++    static let lavenderGlass = Color(uiColor: UIColor { traits in
++        traits.userInterfaceStyle == .dark
++            ? UIColor(red: 0.16, green: 0.13, blue: 0.26, alpha: 1.0)
++            : UIColor(red: 0.92, green: 0.88, blue: 1.0, alpha: 1.0)
++    })
++
++    /// Opaque surface for the places glass cannot go (the Reduce
++    /// Transparency fallback in `GlassCard` and `GlassBackground`).
++    /// W11: white in light mode, dark gray in dark mode — the old
++    /// fixed white made those surfaces glare in dark mode.
++    static let lilaOpaqueSurface = Color(uiColor: UIColor { traits in
++        traits.userInterfaceStyle == .dark
++            ? UIColor(red: 0.11, green: 0.11, blue: 0.13, alpha: 1.0)
++            : UIColor.white
++    })
+ 
+     /// Deep purple end of the primary-button gradient (#643ACB).
+     static let lavenderDeep = Color(red: 0.39, green: 0.23, blue: 0.80)
+ }
+ 
+ /// Light-lavender page background (#F6F3FF family) with a few soft,
+-/// static lavender light spots. The app is light-only: there is no
+-/// dark mode, so this background never changes. No animation, no
+-/// strong glow. When Reduce Transparency is on, the spots disappear
+-/// and the background is solid light.
++/// static lavender light spots. W11: in dark mode the gradient is a
++/// deep purple-black with the same spots dimmed, so the page stays
++/// dark instead of glowing light. When Reduce Transparency is on,
++/// the spots disappear and the background is the opaque adaptive
++/// surface (`Color.lilaOpaqueSurface`).
+ struct GlassBackground: View {
+     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
++    @Environment(\.colorScheme) private var colorScheme
+ 
+     private var gradientColors: [Color] {
+-        [Color(red: 0.96, green: 0.95, blue: 1.0),
+-         Color(red: 0.94, green: 0.91, blue: 1.0),
+-         Color(red: 0.92, green: 0.88, blue: 1.0)]
++        if colorScheme == .dark {
++            return [Color(red: 0.10, green: 0.08, blue: 0.16),
++                    Color(red: 0.13, green: 0.10, blue: 0.22),
++                    Color(red: 0.08, green: 0.07, blue: 0.14)]
++        }
++        return [Color(red: 0.96, green: 0.95, blue: 1.0),
++                Color(red: 0.94, green: 0.91, blue: 1.0),
++                Color(red: 0.92, green: 0.88, blue: 1.0)]
+     }
+ 
+     var body: some View {
+         if reduceTransparency {
+-            Color(red: 0.95, green: 0.95, blue: 0.97).ignoresSafeArea()
++            Color.lilaOpaqueSurface.ignoresSafeArea()
+         } else {
+             ZStack {
+                 LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
+@@ -173,7 +205,7 @@ private struct GlassCardModifier: ViewModifier {
+     func body(content: Content) -> some View {
+         if reduceTransparency {
+             content
+-                .background(Color.white,
++                .background(Color.lilaOpaqueSurface,
+                             in: RoundedRectangle(cornerRadius: cornerRadius))
+         } else if #available(iOS 26.0, *) {
+             // No .shadow() here on purpose: on iOS 26+ the glass effect
+@@ -220,9 +252,10 @@ struct GlassPrimaryButtonStyle: ButtonStyle {
+             .overlay(RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
+                 .stroke(.white.opacity(0.4), lineWidth: 0.5))
+             .shadow(color: Color.gestaltAccent.opacity(0.35), radius: 10, y: 4)
+-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
++            .scaleEffect(configuration.isPressed && !reduceMotion ? LilaMotion.pressScale : 1)
+             .opacity(configuration.isPressed ? 0.88 : 1)
+-            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: configuration.isPressed)
++            .animation(reduceMotion ? nil : LilaMotion.quick, value: configuration.isPressed)
++            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in newValue }
+     }
+ 
+     private var glassBackground: some View {
+@@ -396,7 +429,7 @@ struct GlassFeatureRow<Menu: View>: View {
+             }
+         }
+         .padding(.vertical, 6)
+-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: statusText)
++        .animation(reduceMotion ? nil : LilaMotion.standard, value: statusText)
+     }
+ }
+ 
+diff --git a/GestaltX/LocalPlistWorkspaceView.swift b/GestaltX/LocalPlistWorkspaceView.swift
+index a75e477..013327c 100644
+--- a/GestaltX/LocalPlistWorkspaceView.swift
++++ b/GestaltX/LocalPlistWorkspaceView.swift
+@@ -39,7 +39,7 @@ struct LocalPlistWorkspaceView: View {
+     var body: some View {
+         List {
+             Section {
+-                Button("导入 plist 副本", systemImage: "doc.badge.plus") { importing = true }
++                Button("导入plist副本", systemImage: "doc.badge.plus") { importing = true }
+                 ForEach(records) { record in
+                     Button { select(record) } label: {
+                         Label(record.name, systemImage: record.id == selected?.id ? "checkmark.circle.fill" : "doc")
+@@ -64,7 +64,7 @@ struct LocalPlistWorkspaceView: View {
+                     Section("写入前核对") {
+                         LabeledContent("变更字段", value: proposal.changedKeys.count.formatted())
+                         ForEach(proposal.changedKeys.prefix(25), id: \.self) { Text($0) }
+-                        if proposal.changedKeys.count > 25 { Text("这里只列出前 25 项。") }
++                        if proposal.changedKeys.count > 25 { Text("这里只列出前25项。") }
+                         Text("原 SHA256：\(proposal.beforeSHA)").font(.caption.monospaced())
+                         Text("新 SHA256：\(proposal.afterSHA)").font(.caption.monospaced())
+                         Button("写入副本并校验", systemImage: "checkmark.shield") { apply(proposal) }
+@@ -86,7 +86,7 @@ struct LocalPlistWorkspaceView: View {
+ 
+             if let notice { Text(notice).foregroundStyle(.secondary) }
+         }
+-        .navigationTitle("本地 plist 工作区")
++        .navigationTitle("本地plist工作区")
+         .onChange(of: draft) { _, _ in proposal = nil }
+         .task { refresh() }
+         .fileImporter(isPresented: $importing, allowedContentTypes: [.propertyList]) { result in
+@@ -99,7 +99,11 @@ struct LocalPlistWorkspaceView: View {
+             document = nil
+         }
+         .confirmationDialog("用核对过的备份恢复当前副本？", isPresented: $restoring, titleVisibility: .visible) {
+-            Button("恢复并校验", role: .destructive) { restore() }
++            // W11: the standard destructive + cancel buttons. The
++            // dialog used to rely on the system-provided Cancel;
++            // the explicit cancel button states the choice.
++            LilaAlert.destructiveButton(L("恢复并校验")) { restore() }
++            LilaAlert.cancelButton()
+         } message: {
+             if let selected {
+                 let target = restoreLast ? selected.previousSHA : selected.originalSHA
+diff --git a/GestaltX/Localizable.xcstrings b/GestaltX/Localizable.xcstrings
+index 2ce85b4..4e2f80a 100644
+--- a/GestaltX/Localizable.xcstrings
++++ b/GestaltX/Localizable.xcstrings
+@@ -140608,6 +140608,1798 @@
+           }
+         }
+       }
++    },
++    "屏幕亮度写入": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Screen Brightness Write"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "屏幕亮度写入"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Escribir brillo de pantalla"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "نوشتن روشنایی صفحه"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "画面の明るさを書き込む"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "화면 밝기 쓰기"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Записать яркость экрана"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Ghi độ sáng màn hình"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "螢幕亮度寫入"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "螢幕亮度寫入"
++          }
++        }
++      }
++    },
++    "本地plist工作区": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Local Plist Workspace"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "本地plist工作区"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Espacio de trabajo de plist local"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "فضای کاری plist محلی"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ローカル plist ワークスペース"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "로컬 plist 작업 공간"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Локальная рабочая область plist"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Không gian làm việc plist cục bộ"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "本機 plist 工作區"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "本機 plist 工作區"
++          }
++        }
++      }
++    },
++    "会话日志": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Session Log"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "会话日志"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Registro de sesión"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "گزارش جلسه"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "セッションログ"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "세션 로그"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Журнал сеанса"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Nhật ký phiên"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "工作階段記錄"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "工作階段記錄"
++          }
++        }
++      }
++    },
++    "导入plist副本": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Import Plist Copy"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "导入plist副本"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Importar copia de plist"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "وارد کردن کپی plist"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "plist のコピーを読み込む"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "plist 복사본 가져오기"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Импортировать копию plist"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Nhập bản sao plist"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯入 plist 副本"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯入 plist 副本"
++          }
++        }
++      }
++    },
++    "只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Edits only an independent copy inside the app. It never changes the source file, system settings, or MobileGestalt."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Solo edita una copia independiente dentro de la app. Nunca cambia el archivo de origen, los ajustes del sistema ni MobileGestalt."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "فقط یک کپی مستقل را درون برنامه ویرایش می‌کند. هرگز فایل منبع، تنظیمات سیستم یا MobileGestalt را تغییر نمی‌دهد."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "アプリ内の独立したコピーのみを編集します。元のファイル、システム設定、MobileGestalt を変更することはありません。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "앱 안의 독립적인 복사본만 편집합니다. 원본 파일, 시스템 설정 또는 MobileGestalt를 변경하지 않습니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Изменяется только независимая копия внутри приложения. Исходный файл, системные настройки и MobileGestalt не меняются."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Chỉ chỉnh sửa một bản sao độc lập trong ứng dụng. Không bao giờ thay đổi tệp gốc, cài đặt hệ thống hoặc MobileGestalt."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "只編輯應用程式內的獨立副本，不修改來源檔案、系統設定或 MobileGestalt。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "只編輯應用程式內的獨立副本，不修改來源檔案、系統設定或 MobileGestalt。"
++          }
++        }
++      }
++    },
++    "检查差异": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Check Differences"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "检查差异"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Comprobar diferencias"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "بررسی تفاوت‌ها"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "差分を確認"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "차이 확인"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Проверить различия"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Kiểm tra khác biệt"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "檢查差異"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "檢查差異"
++          }
++        }
++      }
++    },
++    "变更字段": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Changed Fields"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "变更字段"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Campos modificados"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "فیلدهای تغییرکرده"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "変更された項目"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "변경된 필드"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Изменённые поля"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Trường đã thay đổi"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "變更欄位"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "變更欄位"
++          }
++        }
++      }
++    },
++    "这里只列出前25项。": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Only the first 25 items are listed here."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "这里只列出前25项。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Aquí solo se muestran los primeros 25 elementos."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "در اینجا فقط ۲۵ مورد اول فهرست شده‌اند。"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ここには最初の 25 件のみ表示されます。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "여기에는 처음 25개 항목만 표시됩니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Здесь показаны только первые 25 элементов."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Chỉ 25 mục đầu tiên được liệt kê tại đây."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "這裡只列出前 25 項。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "這裡只列出前 25 項。"
++          }
++        }
++      }
++    },
++    "写入副本并校验": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Write Copy and Verify"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "写入副本并校验"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Escribir copia y verificar"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "نوشتن کپی و بررسی"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "コピーを書き込んで検証"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "복사본 쓰고 검증"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Записать копию и проверить"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Ghi bản sao và xác minh"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "寫入副本並校驗"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "寫入副本並校驗"
++          }
++        }
++      }
++    },
++    "导出当前副本": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Export Current Copy"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "导出当前副本"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Exportar copia actual"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "صدور کپی فعلی"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "現在のコピーを書き出す"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "현재 복사본 내보내기"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Экспортировать текущую копию"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Xuất bản sao hiện tại"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯出目前副本"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯出目前副本"
++          }
++        }
++      }
++    },
++    "导出原始备份": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Export Original Backup"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "导出原始备份"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Exportar copia de seguridad original"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "صدور پشتیبان اصلی"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "元のバックアップを書き出す"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "원래 백업 내보내기"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Экспортировать исходную резервную копию"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Xuất bản sao lưu gốc"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯出原始備份"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯出原始備份"
++          }
++        }
++      }
++    },
++    "导出上次写入前的备份": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Export Backup Before Last Write"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "导出上次写入前的备份"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Exportar la copia anterior a la última escritura"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "صدور پشتیبان پیش از آخرین نوشتن"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "前回書き込み前のバックアップを書き出す"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "마지막 쓰기 전 백업 내보내기"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Экспортировать копию до последней записи"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Xuất bản sao lưu trước lần ghi cuối"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯出上次寫入前的備份"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯出上次寫入前的備份"
++          }
++        }
++      }
++    },
++    "恢复上次写入前的备份": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Restore Backup Before Last Write"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "恢复上次写入前的备份"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Restaurar la copia anterior a la última escritura"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "بازیابی پشتیبان پیش از آخرین نوشتن"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "前回書き込み前のバックアップを復元"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "마지막 쓰기 전 백업 복원"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Восстановить копию до последней записи"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Khôi phục bản sao lưu trước lần ghi cuối"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "恢復上次寫入前的備份"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "恢復上次寫入前的備份"
++          }
++        }
++      }
++    },
++    "恢复原始备份": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Restore Original Backup"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "恢复原始备份"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Restaurar copia de seguridad original"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "بازیابی پشتیبان اصلی"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "元のバックアップを復元"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "원래 백업 복원"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Восстановить исходную резервную копию"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Khôi phục bản sao lưu gốc"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "恢復原始備份"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "恢復原始備份"
++          }
++        }
++      }
++    },
++    "恢复并校验": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Restore and Verify"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "恢复并校验"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Restaurar y verificar"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "بازیابی و بررسی"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "復元して検証"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "복원하고 검증"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Восстановить и проверить"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Khôi phục và xác minh"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "恢復並校驗"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "恢復並校驗"
++          }
++        }
++      }
++    },
++    "副本编辑": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Copy Editing"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "副本编辑"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Edición de copia"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ویرایش کپی"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "コピー編集"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "복사본 편집"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Редактирование копии"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Chỉnh sửa bản sao"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "副本編輯"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "副本編輯"
++          }
++        }
++      }
++    },
++    "写入前核对": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Review Before Writing"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "写入前核对"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Revisar antes de escribir"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "بازبینی پیش از نوشتن"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "書き込み前の確認"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "쓰기 전 확인"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Проверить перед записью"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Xem lại trước khi ghi"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "寫入前核對"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "寫入前核對"
++          }
++        }
++      }
++    },
++    "备份与恢复": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Backup & Restore"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "备份与恢复"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Copia de seguridad y restauración"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "پشتیبان و بازیابی"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "バックアップと復元"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "백업 및 복원"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Резервное копирование и восстановление"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Sao lưu và khôi phục"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "備份與恢復"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "備份與恢復"
++          }
++        }
++      }
++    },
++    "用核对过的备份恢复当前副本？": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Restore the current copy from the verified backup?"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "用核对过的备份恢复当前副本？"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "¿Restaurar la copia actual desde la copia verificada?"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "کپی فعلی را از پشتیبان بررسی‌شده بازیابی کنیم؟"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "確認済みのバックアップから現在のコピーを復元しますか？"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "확인된 백업에서 현재 복사본을 복원할까요?"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Восстановить текущую копию из проверенной резервной копии?"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Khôi phục bản sao hiện tại từ bản sao lưu đã xác minh?"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "要用核對過的備份恢復目前副本嗎？"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "要用核對過的備份恢復目前副本嗎？"
++          }
++        }
++      }
++    },
++    "日志级别": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Log Level"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "日志级别"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Nivel de registro"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "سطح گزارش"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ログレベル"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "로그 수준"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Уровень журнала"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Mức nhật ký"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "記錄層級"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "記錄層級"
++          }
++        }
++      }
++    },
++    "全部": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "All"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "全部"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Todos"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "همه"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "すべて"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "전체"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Все"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Tất cả"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "全部"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "全部"
++          }
++        }
++      }
++    },
++    "导出当前筛选结果": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Export Current Filtered Results"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "导出当前筛选结果"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Exportar resultados filtrados actuales"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "صدور نتایج فیلترشده فعلی"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "現在の絞り込み結果を書き出す"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "현재 필터링된 결과 내보내기"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Экспортировать текущие отфильтрованные результаты"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Xuất kết quả đã lọc hiện tại"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯出目前篩選結果"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "匯出目前篩選結果"
++          }
++        }
++      }
++    },
++    "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Only real actions from this app session, up to 500. File contents, paths, and network addresses are never recorded."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Solo acciones reales de esta sesión de la app, hasta 500. Nunca se registran contenidos de archivos, rutas ni direcciones de red."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "فقط اقدام‌های واقعی این جلسه برنامه، تا ۵۰۰ مورد. محتوای فایل‌ها، مسیرها و نشانی‌های شبکه هرگز ثبت نمی‌شوند."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "このアプリのセッション中の実際の操作のみ、最大 500 件。ファイルの内容、パス、ネットワークアドレスは記録されません。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "이번 앱 세션의 실제 작업만, 최대 500개. 파일 내용, 경로, 네트워크 주소는 기록되지 않습니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Только реальные действия этого сеанса приложения, до 500. Содержимое файлов, пути и сетевые адреса никогда не записываются."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Chỉ các hành động thực trong phiên ứng dụng này, tối đa 500. Nội dung tệp, đường dẫn và địa chỉ mạng không bao giờ được ghi lại."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "僅本次應用程式工作階段內的真實操作，最多 500 條。不記錄檔案內容、路徑或網路位址。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "僅本次應用程式工作階段內的真實操作，最多 500 條。不記錄檔案內容、路徑或網路位址。"
++          }
++        }
++      }
++    },
++    "本次会话还没有可记录的操作。": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "No actions have been recorded in this session yet."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "本次会话还没有可记录的操作。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Aún no se ha registrado ninguna acción en esta sesión."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "هنوز هیچ اقدامی در این جلسه ثبت نشده است."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "このセッションではまだ操作が記録されていません。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "이번 세션에 기록된 작업이 아직 없습니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "В этом сеансе пока не записано ни одного действия."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Chưa có hành động nào được ghi lại trong phiên này."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "本次工作階段還沒有可記錄的操作。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "本次工作階段還沒有可記錄的操作。"
++          }
++        }
++      }
++    },
++    "没有匹配的日志。": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "No matching log entries."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "没有匹配的日志。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "No hay registros coincidentes."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "هیچ گزارش منطبقی نیست."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "一致するログがありません。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "일치하는 로그가 없습니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Подходящих записей журнала нет."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Không có nhật ký phù hợp."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "沒有相符的記錄。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "沒有相符的記錄。"
++          }
++        }
++      }
++    },
++    "未能导出日志": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Log Export Failed"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "未能导出日志"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "No se pudo exportar el registro"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "صدور گزارش ناموفق بود"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ログを書き出せませんでした"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "로그를 내보내지 못했습니다"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Не удалось экспортировать журнал"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Không xuất được nhật ký"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "無法匯出記錄"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "無法匯出記錄"
++          }
++        }
++      }
++    },
++    "应用外观": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "App Appearance"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "应用外观"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Apariencia de la app"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ظاهر برنامه"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "アプリの外観"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "앱 외관"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Оформление приложения"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Giao diện ứng dụng"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "App 外觀"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "App 外觀"
++          }
++        }
++      }
++    },
++    "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Dark, light, or follow system. Changes only this app, never the iOS appearance setting."
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Oscuro, claro o seguir el sistema. Solo afecta a esta app, nunca al ajuste de apariencia de iOS."
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "تیره، روشن یا دنبال کردن سیستم. فقط همین برنامه را تغییر می‌دهد، هرگز تنظیم ظاهر iOS را تغییر نمی‌دهد."
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "ダーク、ライト、またはシステムに従う。このアプリのみに影響し、iOS の外観設定は変更しません。"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "다크, 라이트 또는 시스템 따르기. 이 앱에만 영향을 주며 iOS 외관 설정을 변경하지 않습니다."
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Тёмное, светлое или как в системе. Влияет только на это приложение и никогда не меняет оформление iOS."
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Tối, sáng hoặc theo hệ thống. Chỉ ảnh hưởng đến ứng dụng này, không bao giờ thay đổi cài đặt giao diện iOS."
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "深色、淺色或跟隨系統，僅影響本應用程式，不會更改 iOS 的系統外觀。"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "深色、淺色或跟隨系統，僅影響本應用程式，不會更改 iOS 的系統外觀。"
++          }
++        }
++      }
+     }
+   },
+   "version": "1.0"
+diff --git a/GestaltX/OfficialToolsPage.swift b/GestaltX/OfficialToolsPage.swift
+index e7bd16f..b2869c9 100644
+--- a/GestaltX/OfficialToolsPage.swift
++++ b/GestaltX/OfficialToolsPage.swift
+@@ -59,7 +59,7 @@ struct OfficialToolsPage: View {
+                 NavigationLink {
+                     LocalPlistWorkspaceView()
+                 } label: {
+-                    Label("本地 plist 工作区", systemImage: "doc.badge.gearshape")
++                    Label("本地plist工作区", systemImage: "doc.badge.gearshape")
+                 }
+                 NavigationLink {
+                     W10WalletCardView()
+@@ -87,9 +87,11 @@ struct OfficialToolsPage: View {
+                 W11AppearanceSettingsRow()
+             } header: {
+                 Text("appearance.heading")
+-            } footer: {
+-                Text(String(localized: "Changes only LilaShift, not the iOS appearance setting.", table: "W11Appearance"))
+             }
++            // W11: the scope note ("Changes only LilaShift…") used
++            // to be this section's footer; it is the appearance
++            // row's subtitle now, so it appears once, next to the
++            // control, instead of twice on the page.
+         }
+         .navigationTitle(L("Official API Tools"))
+     }
+diff --git a/GestaltX/UnifiedOperationLogView.swift b/GestaltX/UnifiedOperationLogView.swift
+index de6340d..85c9e7d 100644
+--- a/GestaltX/UnifiedOperationLogView.swift
++++ b/GestaltX/UnifiedOperationLogView.swift
+@@ -74,9 +74,10 @@ struct UnifiedOperationLogView: View {
+                     }
+                 }
+                 Button("导出当前筛选结果", systemImage: "square.and.arrow.up") { prepareExport() }
++                    .buttonStyle(LilaSecondaryButtonStyle())
+                     .disabled(matched.isEmpty)
+             } footer: {
+-                Text("仅本次应用会话内的真实操作，最多 500 条。不记录文件内容、路径或网络地址。")
++                Text("仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。")
+             }
+             if matched.isEmpty {
+                 Text(log.entries.isEmpty ? "本次会话还没有可记录的操作。" : "没有匹配的日志。")
+@@ -96,9 +97,15 @@ struct UnifiedOperationLogView: View {
+         .fileExporter(isPresented: $exporting, document: document, contentType: .json, defaultFilename: "LilaShift-Session-Log") {
+-            if case .failure = $0 { exportFailed = true }
++            if case .success = $0 { LilaHaptics.success() }
++            if case .failure = $0 {
++                exportFailed = true
++                LilaHaptics.error()
++            }
+             document = nil
+         }
+         .alert("未能导出日志", isPresented: $exportFailed) {
+-            Button("好", role: .cancel) {}
++            // W11: the standard acknowledge button ("OK"); the old
++            // hardcoded "好" is gone, so the alert localizes.
++            LilaAlert.acknowledgeButton()
+         }
+     }
+ 
+@@ -110,5 +117,8 @@
+             document = .init(bytes: try encoder.encode(matched))
+             exporting = true
+-        } catch { exportFailed = true }
++        } catch {
++            exportFailed = true
++            LilaHaptics.error()
++        }
+     }
+ }
+diff --git a/GestaltX/W11AppearanceMode.swift b/GestaltX/W11AppearanceMode.swift
+index 3fd72ce..c498260 100644
+--- a/GestaltX/W11AppearanceMode.swift
++++ b/GestaltX/W11AppearanceMode.swift
+@@ -28,31 +28,67 @@ enum W11AppearanceMode: String, CaseIterable, Identifiable {
+         case .system: String(localized: "Follow System", table: "W11Appearance")
+         }
+     }
++
++    /// The SF Symbol for this mode. The settings row shows the
++    /// icon of the currently selected mode, so the row reads as
++    /// the mode itself rather than a generic control.
++    var systemImageName: String {
++        switch self {
++        case .light: "sun.max.fill"
++        case .dark: "moon.fill"
++        case .system: "circle.lefthalf.filled"
++        }
++    }
+ }
+ 
++/// The appearance row on the official-tools page. W11: a
++/// segmented control (the iOS Settings pattern for a three-way
++/// mode) inside the unified `LilaSettingsRow`, instead of the
++/// menu picker the merge shipped. The scope note that used to be
++/// the section footer is the row subtitle now, so it is not
++/// repeated twice on the page. The binding, the storage key and
++/// the accessibility identifier are unchanged: the mode is still
++/// stored per app (`LilaShift.appearanceMode.v1`, default light)
++/// and the root view still applies it through
++/// `preferredColorScheme` — dark really switches the whole app,
++/// it is not a preview.
+ struct W11AppearanceSettingsRow: View {
+     @AppStorage(W11AppearanceMode.storageKey) private var storedMode = W11AppearanceMode.defaultMode.rawValue
++    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+ 
+     private var selection: Binding<W11AppearanceMode> {
+         Binding(
+             get: { W11AppearanceMode.stored(storedMode) },
+-            set: { storedMode = $0.rawValue }
++            // W11: a light selection tick on change — the one
++            // programmatic haptics call site; button presses use
++            // the styles' sensory feedback instead. The mode write
++            // animates slowly (a page-level theme transition);
++            // Reduce Motion skips the animation.
++            set: {
++                withAnimation(reduceMotion ? nil : LilaMotion.slow) {
++                    storedMode = $0.rawValue
++                }
++                LilaHaptics.selection()
++            }
+         )
+     }
+ 
+     var body: some View {
+-        Picker(selection: selection) {
+-            ForEach(W11AppearanceMode.allCases) { mode in
+-                Text(mode.title).tag(mode)
+-            }
+-        } label: {
+-            Label {
+-                Text("App Appearance", tableName: "W11Appearance")
+-            } icon: {
+-                Image(systemName: "circle.lefthalf.filled")
++        LilaSettingsRow(
++            title: String(localized: "App Appearance", table: "W11Appearance"),
++            subtitle: String(localized: "Changes only LilaShift, not the iOS appearance setting.", table: "W11Appearance"),
++            systemImage: W11AppearanceMode.stored(storedMode).systemImageName
++        ) {
++            Picker(selection: selection) {
++                ForEach(W11AppearanceMode.allCases) { mode in
++                    Text(mode.title).tag(mode)
++                }
++            } label: {
++                Text(String(localized: "App Appearance", table: "W11Appearance"))
+             }
++            .labelsHidden()
++            .pickerStyle(.segmented)
++            .accessibilityIdentifier("lilashift.appearance.mode")
+         }
+-        .pickerStyle(.menu)
+-        .accessibilityIdentifier("lilashift.appearance.mode")
+     }
+ }
+diff --git a/localization/es.json b/localization/es.json
+index 79360a8..6097dbc 100644
+--- a/localization/es.json
++++ b/localization/es.json
+@@ -2195,5 +2195,33 @@
+   "How to Get a Pairing File": "Cómo obtener un archivo de emparejamiento",
+   "SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.": "SideStore ya creó uno: En mi iPhone › SideStore › ALTPairingFile.mobiledevicepairing. En un Mac, copia /var/db/lockdown/<UDID>.plist; en Windows, copia el archivo correspondiente de la carpeta Apple Lockdown y envíalo a este dispositivo. En iOS 27 y versiones posteriores, el emparejamiento en el dispositivo se hace en Ajustes › Privacidad y seguridad › Modo de desarrollador; LilaShift no realiza ese paso.",
+   "This check only reads the file structure. It never proves the file works, and this app never pairs with a device.": "Esta comprobación solo lee la estructura del archivo. Nunca demuestra que el archivo funcione, y esta app nunca se empareja con un dispositivo.",
+-  "Slice Mode": "Modo de recorte"
++  "Slice Mode": "Modo de recorte",
++  "屏幕亮度写入": "Escribir brillo de pantalla",
++  "本地plist工作区": "Espacio de trabajo de plist local",
++  "会话日志": "Registro de sesión",
++  "导入plist副本": "Importar copia de plist",
++  "只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。": "Solo edita una copia independiente dentro de la app. Nunca cambia el archivo de origen, los ajustes del sistema ni MobileGestalt.",
++  "检查差异": "Comprobar diferencias",
++  "变更字段": "Campos modificados",
++  "这里只列出前25项。": "Aquí solo se muestran los primeros 25 elementos.",
++  "写入副本并校验": "Escribir copia y verificar",
++  "导出当前副本": "Exportar copia actual",
++  "导出原始备份": "Exportar copia de seguridad original",
++  "导出上次写入前的备份": "Exportar la copia anterior a la última escritura",
++  "恢复上次写入前的备份": "Restaurar la copia anterior a la última escritura",
++  "恢复原始备份": "Restaurar copia de seguridad original",
++  "恢复并校验": "Restaurar y verificar",
++  "副本编辑": "Edición de copia",
++  "写入前核对": "Revisar antes de escribir",
++  "备份与恢复": "Copia de seguridad y restauración",
++  "用核对过的备份恢复当前副本？": "¿Restaurar la copia actual desde la copia verificada?",
++  "日志级别": "Nivel de registro",
++  "全部": "Todos",
++  "导出当前筛选结果": "Exportar resultados filtrados actuales",
++  "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。": "Solo acciones reales de esta sesión de la app, hasta 500. Nunca se registran contenidos de archivos, rutas ni direcciones de red.",
++  "本次会话还没有可记录的操作。": "Aún no se ha registrado ninguna acción en esta sesión.",
++  "没有匹配的日志。": "No hay registros coincidentes.",
++  "未能导出日志": "No se pudo exportar el registro",
++  "应用外观": "Apariencia de la app",
++  "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。": "Oscuro, claro o seguir el sistema. Solo afecta a esta app, nunca al ajuste de apariencia de iOS."
+ }
+diff --git a/localization/fa.json b/localization/fa.json
+index dfe8198..6bf7368 100644
+--- a/localization/fa.json
++++ b/localization/fa.json
+@@ -2195,5 +2195,33 @@
+   "How to Get a Pairing File": "چگونه یک پرونده جفت‌سازی بگیریم",
+   "SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.": "SideStore قبلاً یکی ساخته است: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. در Mac، /var/db/lockdown/<UDID>.plist را کپی کنید؛ در Windows، پرونده متناظر را از پوشه Apple Lockdown کپی کنید و سپس آن را به این دستگاه بفرستید. در iOS 27 و جدیدتر، جفت‌سازی روی دستگاه از Settings › Privacy & Security › Developer Mode انجام می‌شود؛ LilaShift آن مرحله را انجام نمی‌دهد.",
+   "This check only reads the file structure. It never proves the file works, and this app never pairs with a device.": "این بررسی فقط ساختار پرونده را می‌خواند. هرگز ثابت نمی‌کند که پرونده کار می‌کند، و این برنامه هرگز با دستگاهی جفت نمی‌شود.",
+-  "Slice Mode": "حالت برش"
++  "Slice Mode": "حالت برش",
++  "屏幕亮度写入": "نوشتن روشنایی صفحه",
++  "本地plist工作区": "فضای کاری plist محلی",
++  "会话日志": "گزارش جلسه",
++  "导入plist副本": "وارد کردن کپی plist",
++  "只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。": "فقط یک کپی مستقل را درون برنامه ویرایش می‌کند. هرگز فایل منبع، تنظیمات سیستم یا MobileGestalt را تغییر نمی‌دهد.",
++  "检查差异": "بررسی تفاوت‌ها",
++  "变更字段": "فیلدهای تغییرکرده",
++  "这里只列出前25项。": "در اینجا فقط ۲۵ مورد اول فهرست شده‌اند。",
++  "写入副本并校验": "نوشتن کپی و بررسی",
++  "导出当前副本": "صدور کپی فعلی",
++  "导出原始备份": "صدور پشتیبان اصلی",
++  "导出上次写入前的备份": "صدور پشتیبان پیش از آخرین نوشتن",
++  "恢复上次写入前的备份": "بازیابی پشتیبان پیش از آخرین نوشتن",
++  "恢复原始备份": "بازیابی پشتیبان اصلی",
++  "恢复并校验": "بازیابی و بررسی",
++  "副本编辑": "ویرایش کپی",
++  "写入前核对": "بازبینی پیش از نوشتن",
++  "备份与恢复": "پشتیبان و بازیابی",
++  "用核对过的备份恢复当前副本？": "کپی فعلی را از پشتیبان بررسی‌شده بازیابی کنیم؟",
++  "日志级别": "سطح گزارش",
++  "全部": "همه",
++  "导出当前筛选结果": "صدور نتایج فیلترشده فعلی",
++  "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。": "فقط اقدام‌های واقعی این جلسه برنامه، تا ۵۰۰ مورد. محتوای فایل‌ها، مسیرها و نشانی‌های شبکه هرگز ثبت نمی‌شوند.",
++  "本次会话还没有可记录的操作。": "هنوز هیچ اقدامی در این جلسه ثبت نشده است.",
++  "没有匹配的日志。": "هیچ گزارش منطبقی نیست.",
++  "未能导出日志": "صدور گزارش ناموفق بود",
++  "应用外观": "ظاهر برنامه",
++  "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。": "تیره، روشن یا دنبال کردن سیستم. فقط همین برنامه را تغییر می‌دهد، هرگز تنظیم ظاهر iOS را تغییر نمی‌دهد."
+ }
+diff --git a/localization/ja.json b/localization/ja.json
+index efc5831..736c5e3 100644
+--- a/localization/ja.json
++++ b/localization/ja.json
+@@ -2195,5 +2195,33 @@
+   "How to Get a Pairing File": "ペアリングファイルの入手方法",
+   "SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.": "SideStore が既に作成済みです：「この iPhone 内」› SideStore › ALTPairingFile.mobiledevicepairing。Mac では /var/db/lockdown/<UDID>.plist をコピーし、Windows では Apple Lockdown フォルダから対応するファイルをコピーして、このデバイスに送信してください。iOS 27 以降では、設定 › プライバシーとセキュリティ › デベロッパモードからデバイス上でペアリングします。LilaShift はその手順を実行しません。",
+   "This check only reads the file structure. It never proves the file works, and this app never pairs with a device.": "この確認はファイル構造を読むだけです。ファイルが使えることの証明にはならず、このアプリがデバイスとペアリングすることもありません。",
+-  "Slice Mode": "スライス方法"
++  "Slice Mode": "スライス方法",
++  "屏幕亮度写入": "画面の明るさを書き込む",
++  "本地plist工作区": "ローカル plist ワークスペース",
++  "会话日志": "セッションログ",
++  "导入plist副本": "plist のコピーを読み込む",
++  "只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。": "アプリ内の独立したコピーのみを編集します。元のファイル、システム設定、MobileGestalt を変更することはありません。",
++  "检查差异": "差分を確認",
++  "变更字段": "変更された項目",
++  "这里只列出前25项。": "ここには最初の 25 件のみ表示されます。",
++  "写入副本并校验": "コピーを書き込んで検証",
++  "导出当前副本": "現在のコピーを書き出す",
++  "导出原始备份": "元のバックアップを書き出す",
++  "导出上次写入前的备份": "前回書き込み前のバックアップを書き出す",
++  "恢复上次写入前的备份": "前回書き込み前のバックアップを復元",
++  "恢复原始备份": "元のバックアップを復元",
++  "恢复并校验": "復元して検証",
++  "副本编辑": "コピー編集",
++  "写入前核对": "書き込み前の確認",
++  "备份与恢复": "バックアップと復元",
++  "用核对过的备份恢复当前副本？": "確認済みのバックアップから現在のコピーを復元しますか？",
++  "日志级别": "ログレベル",
++  "全部": "すべて",
++  "导出当前筛选结果": "現在の絞り込み結果を書き出す",
++  "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。": "このアプリのセッション中の実際の操作のみ、最大 500 件。ファイルの内容、パス、ネットワークアドレスは記録されません。",
++  "本次会话还没有可记录的操作。": "このセッションではまだ操作が記録されていません。",
++  "没有匹配的日志。": "一致するログがありません。",
++  "未能导出日志": "ログを書き出せませんでした",
++  "应用外观": "アプリの外観",
++  "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。": "ダーク、ライト、またはシステムに従う。このアプリのみに影響し、iOS の外観設定は変更しません。"
+ }
+diff --git a/localization/ko.json b/localization/ko.json
+index 3ea0be6..003a034 100644
+--- a/localization/ko.json
++++ b/localization/ko.json
+@@ -2195,5 +2195,33 @@
+   "How to Get a Pairing File": "페어링 파일 가져오는 방법",
+   "SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.": "SideStore에서 이미 만들었습니다: 나의 iPhone › SideStore › ALTPairingFile.mobiledevicepairing. Mac에서는 /var/db/lockdown/<UDID>.plist를 복사하고, Windows에서는 Apple Lockdown 폴더에서 해당 파일을 복사한 뒤 이 기기로 보내세요. iOS 27 이상에서는 설정 › 개인정보 보호 및 보안 › 개발자 모드에서 기기 자체 페어링이 진행됩니다. LilaShift는 해당 handshaking을 수행하지 않습니다.",
+   "This check only reads the file structure. It never proves the file works, and this app never pairs with a device.": "이 검사는 파일 구조만 읽습니다. 파일이 동작한다는 증명이 아니며, 이 앱은 기기와 페어링하지 않습니다.",
+-  "Slice Mode": "자르기 방식"
++  "Slice Mode": "자르기 방식",
++  "屏幕亮度写入": "화면 밝기 쓰기",
++  "本地plist工作区": "로컬 plist 작업 공간",
++  "会话日志": "세션 로그",
++  "导入plist副本": "plist 복사본 가져오기",
++  "只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。": "앱 안의 독립적인 복사본만 편집합니다. 원본 파일, 시스템 설정 또는 MobileGestalt를 변경하지 않습니다.",
++  "检查差异": "차이 확인",
++  "变更字段": "변경된 필드",
++  "这里只列出前25项。": "여기에는 처음 25개 항목만 표시됩니다.",
++  "写入副本并校验": "복사본 쓰고 검증",
++  "导出当前副本": "현재 복사본 내보내기",
++  "导出原始备份": "원래 백업 내보내기",
++  "导出上次写入前的备份": "마지막 쓰기 전 백업 내보내기",
++  "恢复上次写入前的备份": "마지막 쓰기 전 백업 복원",
++  "恢复原始备份": "원래 백업 복원",
++  "恢复并校验": "복원하고 검증",
++  "副本编辑": "복사본 편집",
++  "写入前核对": "쓰기 전 확인",
++  "备份与恢复": "백업 및 복원",
++  "用核对过的备份恢复当前副本？": "확인된 백업에서 현재 복사본을 복원할까요?",
++  "日志级别": "로그 수준",
++  "全部": "전체",
++  "导出当前筛选结果": "현재 필터링된 결과 내보내기",
++  "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。": "이번 앱 세션의 실제 작업만, 최대 500개. 파일 내용, 경로, 네트워크 주소는 기록되지 않습니다.",
++  "本次会话还没有可记录的操作。": "이번 세션에 기록된 작업이 아직 없습니다.",
++  "没有匹配的日志。": "일치하는 로그가 없습니다.",
++  "未能导出日志": "로그를 내보내지 못했습니다",
++  "应用外观": "앱 외관",
++  "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。": "다크, 라이트 또는 시스템 따르기. 이 앱에만 영향을 주며 iOS 외관 설정을 변경하지 않습니다."
+ }
+diff --git a/localization/ru.json b/localization/ru.json
+index 57c02a9..f0a00c6 100644
+--- a/localization/ru.json
++++ b/localization/ru.json
+@@ -2195,5 +2195,33 @@
+   "How to Get a Pairing File": "Как получить файл сопряжения",
+   "SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.": "SideStore уже создал такой файл: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. На Mac скопируйте /var/db/lockdown/<UDID>.plist; в Windows скопируйте соответствующий файл из папки Apple Lockdown и отправьте его на это устройство. В iOS 27 и новее сопряжение на устройстве выполняется в «Настройки» › «Конфиденциальность и безопасность» › «Режим разработчика»; LilaShift это рукопожатие не выполняет.",
+   "This check only reads the file structure. It never proves the file works, and this app never pairs with a device.": "Эта проверка только читает структуру файла. Она не доказывает, что файл работает, а приложение никогда не выполняет сопряжение с устройством.",
+-  "Slice Mode": "Режим нарезки"
++  "Slice Mode": "Режим нарезки",
++  "屏幕亮度写入": "Записать яркость экрана",
++  "本地plist工作区": "Локальная рабочая область plist",
++  "会话日志": "Журнал сеанса",
++  "导入plist副本": "Импортировать копию plist",
++  "只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。": "Изменяется только независимая копия внутри приложения. Исходный файл, системные настройки и MobileGestalt не меняются.",
++  "检查差异": "Проверить различия",
++  "变更字段": "Изменённые поля",
++  "这里只列出前25项。": "Здесь показаны только первые 25 элементов.",
++  "写入副本并校验": "Записать копию и проверить",
++  "导出当前副本": "Экспортировать текущую копию",
++  "导出原始备份": "Экспортировать исходную резервную копию",
++  "导出上次写入前的备份": "Экспортировать копию до последней записи",
++  "恢复上次写入前的备份": "Восстановить копию до последней записи",
++  "恢复原始备份": "Восстановить исходную резервную копию",
++  "恢复并校验": "Восстановить и проверить",
++  "副本编辑": "Редактирование копии",
++  "写入前核对": "Проверить перед записью",
++  "备份与恢复": "Резервное копирование и восстановление",
++  "用核对过的备份恢复当前副本？": "Восстановить текущую копию из проверенной резервной копии?",
++  "日志级别": "Уровень журнала",
++  "全部": "Все",
++  "导出当前筛选结果": "Экспортировать текущие отфильтрованные результаты",
++  "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。": "Только реальные действия этого сеанса приложения, до 500. Содержимое файлов, пути и сетевые адреса никогда не записываются.",
++  "本次会话还没有可记录的操作。": "В этом сеансе пока не записано ни одного действия.",
++  "没有匹配的日志。": "Подходящих записей журнала нет.",
++  "未能导出日志": "Не удалось экспортировать журнал",
++  "应用外观": "Оформление приложения",
++  "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。": "Тёмное, светлое или как в системе. Влияет только на это приложение и никогда не меняет оформление iOS."
+ }
+diff --git a/localization/vi.json b/localization/vi.json
+index 913c727..bd7f776 100644
+--- a/localization/vi.json
++++ b/localization/vi.json
+@@ -2195,5 +2195,33 @@
+   "How to Get a Pairing File": "Cách lấy tệp ghép nối",
+   "SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.": "SideStore đã tạo một tệp: Trên iPhone của tôi › SideStore › ALTPairingFile.mobiledevicepairing. Trên máy Mac, sao chép /var/db/lockdown/<UDID>.plist; trên Windows, sao chép tệp tương ứng từ thư mục Apple Lockdown rồi gửi sang thiết bị này. Trên iOS 27 trở lên, ghép nối trên thiết bị chạy từ Cài đặt › Quyền riêng tư & Bảo mật › Chế độ nhà phát triển; LilaShift không thực hiện bước bắt tay đó.",
+   "This check only reads the file structure. It never proves the file works, and this app never pairs with a device.": "Lần kiểm tra này chỉ đọc cấu trúc tệp. Nó không chứng minh tệp hoạt động, và ứng dụng này không bao giờ ghép nối với thiết bị.",
+-  "Slice Mode": "Chế độ cắt"
++  "Slice Mode": "Chế độ cắt",
++  "屏幕亮度写入": "Ghi độ sáng màn hình",
++  "本地plist工作区": "Không gian làm việc plist cục bộ",
++  "会话日志": "Nhật ký phiên",
++  "导入plist副本": "Nhập bản sao plist",
++  "只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。": "Chỉ chỉnh sửa một bản sao độc lập trong ứng dụng. Không bao giờ thay đổi tệp gốc, cài đặt hệ thống hoặc MobileGestalt.",
++  "检查差异": "Kiểm tra khác biệt",
++  "变更字段": "Trường đã thay đổi",
++  "这里只列出前25项。": "Chỉ 25 mục đầu tiên được liệt kê tại đây.",
++  "写入副本并校验": "Ghi bản sao và xác minh",
++  "导出当前副本": "Xuất bản sao hiện tại",
++  "导出原始备份": "Xuất bản sao lưu gốc",
++  "导出上次写入前的备份": "Xuất bản sao lưu trước lần ghi cuối",
++  "恢复上次写入前的备份": "Khôi phục bản sao lưu trước lần ghi cuối",
++  "恢复原始备份": "Khôi phục bản sao lưu gốc",
++  "恢复并校验": "Khôi phục và xác minh",
++  "副本编辑": "Chỉnh sửa bản sao",
++  "写入前核对": "Xem lại trước khi ghi",
++  "备份与恢复": "Sao lưu và khôi phục",
++  "用核对过的备份恢复当前副本？": "Khôi phục bản sao hiện tại từ bản sao lưu đã xác minh?",
++  "日志级别": "Mức nhật ký",
++  "全部": "Tất cả",
++  "导出当前筛选结果": "Xuất kết quả đã lọc hiện tại",
++  "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。": "Chỉ các hành động thực trong phiên ứng dụng này, tối đa 500. Nội dung tệp, đường dẫn và địa chỉ mạng không bao giờ được ghi lại.",
++  "本次会话还没有可记录的操作。": "Chưa có hành động nào được ghi lại trong phiên này.",
++  "没有匹配的日志。": "Không có nhật ký phù hợp.",
++  "未能导出日志": "Không xuất được nhật ký",
++  "应用外观": "Giao diện ứng dụng",
++  "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。": "Tối, sáng hoặc theo hệ thống. Chỉ ảnh hưởng đến ứng dụng này, không bao giờ thay đổi cài đặt giao diện iOS."
+ }
+diff --git a/localization/zh-Hant-HK.json b/localization/zh-Hant-HK.json
+index 6781a62..1dd0758 100644
+--- a/localization/zh-Hant-HK.json
++++ b/localization/zh-Hant-HK.json
+@@ -2195,5 +2195,33 @@
+   "How to Get a Pairing File": "如何取得配對檔案",
+   "SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.": "SideStore 已建立一份：iPhone 的「我的 iPhone」› SideStore › ALTPairingFile.mobiledevicepairing。Mac 上複製 /var/db/lockdown/<UDID>.plist；Windows 上從 Apple Lockdown 資料夾複製對應檔案，再傳送到此裝置。iOS 27 及以上可從「設定」›「隱私權與安全性」›「開發者模式」進行裝置自配對；紫序不執行該配對操作。",
+   "This check only reads the file structure. It never proves the file works, and this app never pairs with a device.": "本檢查只讀取檔案結構，不能證明該檔案可用；本應用也不會與裝置配對。",
+-  "Slice Mode": "裁切方式"
++  "Slice Mode": "裁切方式",
++  "屏幕亮度写入": "螢幕亮度寫入",
++  "本地plist工作区": "本機 plist 工作區",
++  "会话日志": "工作階段記錄",
++  "导入plist副本": "匯入 plist 副本",
++  "只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。": "只編輯應用程式內的獨立副本，不修改來源檔案、系統設定或 MobileGestalt。",
++  "检查差异": "檢查差異",
++  "变更字段": "變更欄位",
++  "这里只列出前25项。": "這裡只列出前 25 項。",
++  "写入副本并校验": "寫入副本並校驗",
++  "导出当前副本": "匯出目前副本",
++  "导出原始备份": "匯出原始備份",
++  "导出上次写入前的备份": "匯出上次寫入前的備份",
++  "恢复上次写入前的备份": "恢復上次寫入前的備份",
++  "恢复原始备份": "恢復原始備份",
++  "恢复并校验": "恢復並校驗",
++  "副本编辑": "副本編輯",
++  "写入前核对": "寫入前核對",
++  "备份与恢复": "備份與恢復",
++  "用核对过的备份恢复当前副本？": "要用核對過的備份恢復目前副本嗎？",
++  "日志级别": "記錄層級",
++  "全部": "全部",
++  "导出当前筛选结果": "匯出目前篩選結果",
++  "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。": "僅本次應用程式工作階段內的真實操作，最多 500 條。不記錄檔案內容、路徑或網路位址。",
++  "本次会话还没有可记录的操作。": "本次工作階段還沒有可記錄的操作。",
++  "没有匹配的日志。": "沒有相符的記錄。",
++  "未能导出日志": "無法匯出記錄",
++  "应用外观": "App 外觀",
++  "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。": "深色、淺色或跟隨系統，僅影響本應用程式，不會更改 iOS 的系統外觀。"
+ }
+diff --git a/localization/zh-Hant-TW.json b/localization/zh-Hant-TW.json
+index e30b23c..ef10bb2 100644
+--- a/localization/zh-Hant-TW.json
++++ b/localization/zh-Hant-TW.json
+@@ -2195,5 +2195,33 @@
+   "How to Get a Pairing File": "如何取得配對檔案",
+   "SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.": "SideStore 已建立一份：iPhone 的「我的 iPhone」› SideStore › ALTPairingFile.mobiledevicepairing。Mac 上複製 /var/db/lockdown/<UDID>.plist；Windows 上從 Apple Lockdown 資料夾複製對應檔案，再傳送到此裝置。iOS 27 及以上可從「設定」›「隱私權與安全性」›「開發者模式」進行裝置自配對；紫序不執行該配對操作。",
+   "This check only reads the file structure. It never proves the file works, and this app never pairs with a device.": "本檢查只讀取檔案結構，不能證明該檔案可用；本應用也不會與裝置配對。",
+-  "Slice Mode": "裁切方式"
++  "Slice Mode": "裁切方式",
++  "屏幕亮度写入": "螢幕亮度寫入",
++  "本地plist工作区": "本機 plist 工作區",
++  "会话日志": "工作階段記錄",
++  "导入plist副本": "匯入 plist 副本",
++  "只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。": "只編輯應用程式內的獨立副本，不修改來源檔案、系統設定或 MobileGestalt。",
++  "检查差异": "檢查差異",
++  "变更字段": "變更欄位",
++  "这里只列出前25项。": "這裡只列出前 25 項。",
++  "写入副本并校验": "寫入副本並校驗",
++  "导出当前副本": "匯出目前副本",
++  "导出原始备份": "匯出原始備份",
++  "导出上次写入前的备份": "匯出上次寫入前的備份",
++  "恢复上次写入前的备份": "恢復上次寫入前的備份",
++  "恢复原始备份": "恢復原始備份",
++  "恢复并校验": "恢復並校驗",
++  "副本编辑": "副本編輯",
++  "写入前核对": "寫入前核對",
++  "备份与恢复": "備份與恢復",
++  "用核对过的备份恢复当前副本？": "要用核對過的備份恢復目前副本嗎？",
++  "日志级别": "記錄層級",
++  "全部": "全部",
++  "导出当前筛选结果": "匯出目前篩選結果",
++  "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。": "僅本次應用程式工作階段內的真實操作，最多 500 條。不記錄檔案內容、路徑或網路位址。",
++  "本次会话还没有可记录的操作。": "本次工作階段還沒有可記錄的操作。",
++  "没有匹配的日志。": "沒有相符的記錄。",
++  "未能导出日志": "無法匯出記錄",
++  "应用外观": "App 外觀",
++  "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。": "深色、淺色或跟隨系統，僅影響本應用程式，不會更改 iOS 的系統外觀。"
+ }
+diff --git a/scripts/generate_localization.py b/scripts/generate_localization.py
+index 837e253..3b149ac 100644
+--- a/scripts/generate_localization.py
++++ b/scripts/generate_localization.py
+@@ -2199,6 +2199,34 @@ How to Get a Pairing File	如何获取配对文件
+ SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.	SideStore 已生成了一份：iPhone 的“我的 iPhone”› SideStore › ALTPairingFile.mobiledevicepairing。Mac 上复制 /var/db/lockdown/<UDID>.plist；Windows 上从 Apple Lockdown 文件夹复制对应文件，再发送到本设备。iOS 27 及以上可从“设置”›“隐私与安全”›“开发者模式”进行设备自配对；紫序不执行该配对操作。
+ This check only reads the file structure. It never proves the file works, and this app never pairs with a device.	本检查只读取文件结构，不能证明该文件可用；本应用也不会与设备配对。
+ Slice Mode	裁切方式
++屏幕亮度写入	屏幕亮度写入	Screen Brightness Write
++本地plist工作区	本地plist工作区	Local Plist Workspace
++会话日志	会话日志	Session Log
++导入plist副本	导入plist副本	Import Plist Copy
++只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。	只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。	Edits only an independent copy inside the app. It never changes the source file, system settings, or MobileGestalt.
++检查差异	检查差异	Check Differences
++变更字段	变更字段	Changed Fields
++这里只列出前25项。	这里只列出前25项。	Only the first 25 items are listed here.
++写入副本并校验	写入副本并校验	Write Copy and Verify
++导出当前副本	导出当前副本	Export Current Copy
++导出原始备份	导出原始备份	Export Original Backup
++导出上次写入前的备份	导出上次写入前的备份	Export Backup Before Last Write
++恢复上次写入前的备份	恢复上次写入前的备份	Restore Backup Before Last Write
++恢复原始备份	恢复原始备份	Restore Original Backup
++恢复并校验	恢复并校验	Restore and Verify
++副本编辑	副本编辑	Copy Editing
++写入前核对	写入前核对	Review Before Writing
++备份与恢复	备份与恢复	Backup & Restore
++用核对过的备份恢复当前副本？	用核对过的备份恢复当前副本？	Restore the current copy from the verified backup?
++日志级别	日志级别	Log Level
++全部	全部	All
++导出当前筛选结果	导出当前筛选结果	Export Current Filtered Results
++仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。	仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。	Only real actions from this app session, up to 500. File contents, paths, and network addresses are never recorded.
++本次会话还没有可记录的操作。	本次会话还没有可记录的操作。	No actions have been recorded in this session yet.
++没有匹配的日志。	没有匹配的日志。	No matching log entries.
++未能导出日志	未能导出日志	Log Export Failed
++应用外观	应用外观	App Appearance
++深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。	深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。	Dark, light, or follow system. Changes only this app, never the iOS appearance setting.
+ '''
+ entries = {}
+ for line in TRANSLATIONS.strip().splitlines():
+diff --git a/tests/CamloStudioTests.swift b/tests/CamloStudioTests.swift
+index 09216ce..ccfe827 100644
+--- a/tests/CamloStudioTests.swift
++++ b/tests/CamloStudioTests.swift
+@@ -349,8 +349,8 @@ final class CamloStudioTests: XCTestCase {
+             XCTAssertFalse(page.chineseDescription.isEmpty, "\(item.id) must have a subtitle")
+             XCTAssertNil(page.riskLevel, "\(item.id) must not carry a risk level")
+         }
+-        XCTAssertEqual(FeatureCatalog.pageItems.count, 41)
+-        XCTAssertEqual(FeatureCatalog.allItems.count, 87)
++        XCTAssertEqual(FeatureCatalog.pageItems.count, 42)
++        XCTAssertEqual(FeatureCatalog.allItems.count, 88)
+     }
+ 
+     // MARK: - Stored-ZIP fixture (mirrors `IPAAuditTests`)
+diff --git a/tests/DashboardV3NavigationTests.swift b/tests/DashboardV3NavigationTests.swift
+index f71972b..1148a02 100644
+--- a/tests/DashboardV3NavigationTests.swift
++++ b/tests/DashboardV3NavigationTests.swift
+@@ -13,7 +13,7 @@
+ //     of their own (the home keeps its nine sections); they are
+ //     reached from their group tiles and from the catalog, so
+ //     they are not orphans — the test asserts exactly that.
+-//   - Every one of the 87 catalog items is reachable: it has a
++//   - Every one of the 88 catalog items is reachable: it has a
+ //     non-empty id, names and symbol, and a destination that is
+ //     a real dashboard destination.
+ //   - Every dashboard destination is reached by at least one
+@@ -60,7 +60,7 @@ final class DashboardV3NavigationTests: XCTestCase {
+     }
+ 
+     func testEveryCatalogItemIsReachable() {
+-        XCTAssertEqual(FeatureCatalog.allItems.count, 87)
++        XCTAssertEqual(FeatureCatalog.allItems.count, 88)
+         for item in FeatureCatalog.allItems {
+             XCTAssertFalse(item.id.isEmpty, "Catalog item has an empty id")
+             XCTAssertFalse(item.chineseName.isEmpty, "Missing name for \(item.id)")
+diff --git a/tests/FeatureCatalogTests.swift b/tests/FeatureCatalogTests.swift
+index da5e1ec..fdc493f 100644
+--- a/tests/FeatureCatalogTests.swift
++++ b/tests/FeatureCatalogTests.swift
+@@ -62,8 +62,8 @@ final class FeatureCatalogTests: XCTestCase {
+     func testCatalogCounts() {
+         XCTAssertEqual(PresetCatalog.all.count, 46)
+         XCTAssertEqual(FeatureCatalog.presetItems.count, 46)
+-        XCTAssertEqual(FeatureCatalog.pageItems.count, 41)
+-        XCTAssertEqual(FeatureCatalog.allItems.count, 87)
++        XCTAssertEqual(FeatureCatalog.pageItems.count, 42)
++        XCTAssertEqual(FeatureCatalog.allItems.count, 88)
+     }
+ 
+     func testCatalogHasNoDuplicateIDsAndCoversEveryPreset() {
+@@ -79,7 +79,7 @@ final class FeatureCatalogTests: XCTestCase {
+         XCTAssertEqual(counts[.smartUnlock], 1)
+         XCTAssertEqual(counts[.appleIntelligence], 10)
+         XCTAssertEqual(counts[.esimRegion], 4)
+-        XCTAssertEqual(counts[.screenLock], 14)
++        XCTAssertEqual(counts[.screenLock], 15)
+         XCTAssertEqual(counts[.systemSettings], 14)
+         XCTAssertEqual(counts[.personalization], 2)
+         XCTAssertEqual(counts[.launchArtwork], 11)
+@@ -143,7 +143,7 @@ final class FeatureCatalogTests: XCTestCase {
+ 
+     func testFilterByCategoryAndRisk() {
+         XCTAssertEqual(
+-            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .screenLock).count, 14)
++            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .screenLock).count, 15)
+         XCTAssertEqual(
+             FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 19)
+         // A risk filter excludes page items: they carry no risk.
+diff --git a/tests/W11LiquidGlassTests.swift b/tests/W11LiquidGlassTests.swift
+new file mode 100644
+index 0000000..a7d5fb5
+--- /dev/null
++++ b/tests/W11LiquidGlassTests.swift
+@@ -0,0 +1,153 @@
++// SPDX-License-Identifier: GPL-3.0-only
++// Tests for W11 Liquid Glass UI (LilaShift 5.0.0 Wave 2): the new
++// appearance-mode surface (`systemImageName`, the storage key),
++// the unified motion / haptics / transition tokens, the dark-mode
++// glass tokens, the appearance catalog page, and the
++// category-scoped / grouped search. The mode basics (default
++// light, stored fallback, scheme mapping) are already covered by
++// `W11AppearanceModeTests` (ported in the merge) and are not
++// repeated here. No snapshot here: the appearance page adds one
++// catalog row, so the presets snapshot is re-recorded by CI (see
++// the record).
++import UIKit
++import XCTest
++@testable import GestaltX
++
++final class W11LiquidGlassTests: XCTestCase {
++    // MARK: - Appearance mode (new W11 surface only)
++
++    func testStorageKeyIsStable() {
++        XCTAssertEqual(W11AppearanceMode.storageKey, "LilaShift.appearanceMode.v1")
++    }
++
++    func testAllModesHaveDistinctTitlesAndSymbols() {
++        let titles = W11AppearanceMode.allCases.map { $0.title }
++        XCTAssertEqual(W11AppearanceMode.allCases.count, 3)
++        XCTAssertEqual(Set(titles).count, 3, "Every mode needs its own title")
++        XCTAssertFalse(titles.contains(where: { $0.isEmpty }))
++        let symbols = W11AppearanceMode.allCases.map { $0.systemImageName }
++        XCTAssertEqual(Set(symbols).count, 3, "Every mode needs its own icon")
++        XCTAssertFalse(symbols.contains(where: { $0.isEmpty }))
++    }
++
++    // MARK: - Motion, haptics, transitions
++
++    func testMotionDurationsAreOrdered() {
++        XCTAssertEqual(LilaMotion.quickDuration, 0.15, accuracy: 0.001)
++        XCTAssertEqual(LilaMotion.standardDuration, 0.25, accuracy: 0.001)
++        XCTAssertEqual(LilaMotion.slowDuration, 0.4, accuracy: 0.001)
++        XCTAssertLessThan(LilaMotion.quickDuration, LilaMotion.standardDuration)
++        XCTAssertLessThan(LilaMotion.standardDuration, LilaMotion.slowDuration)
++        XCTAssertLessThan(LilaMotion.pressScale, 1)
++        XCTAssertGreaterThan(LilaMotion.pressScale, 0.9)
++    }
++
++    func testWithStandardAnimationRunsBodyAndReturnsValue() {
++        XCTAssertEqual(LilaMotion.withStandardAnimation { 42 }, 42)
++        XCTAssertEqual(LilaMotion.withQuickAnimation { "ok" }, "ok")
++    }
++
++    func testTransitionsExist() {
++        // AnyTransition is not Equatable; constructing the three
++        // shared transitions is the assertion (a typo in the
++        // combination would not compile).
++        _ = LilaTransition.slide
++        _ = LilaTransition.fade
++        _ = LilaTransition.scale
++    }
++
++    func testHapticsDoNotCrash() {
++        // No-ops on the simulator; the assertion is that the one
++        // entry point runs for every style without trapping.
++        LilaHaptics.impact()
++        LilaHaptics.impact(.medium)
++        LilaHaptics.selection()
++        LilaHaptics.success()
++        LilaHaptics.warning()
++        LilaHaptics.error()
++    }
++
++    // MARK: - Dark-mode glass tokens
++
++    func testOpaqueSurfaceAdaptsToDarkMode() {
++        let light = UIColor(Color.lilaOpaqueSurface)
++            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
++        let dark = UIColor(Color.lilaOpaqueSurface)
++            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
++        XCTAssertNotEqual(light, dark, "The Reduce Transparency surface must differ per mode")
++    }
++
++    func testLavenderGlassAdaptsToDarkMode() {
++        let light = UIColor(Color.lavenderGlass)
++            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
++        let dark = UIColor(Color.lavenderGlass)
++            .resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
++        XCTAssertNotEqual(light, dark, "The hero tint must differ per mode")
++        // The dark tint stays dark: it must not glow light lavender.
++        var red: CGFloat = 0
++        var green: CGFloat = 0
++        var blue: CGFloat = 0
++        var alpha: CGFloat = 0
++        XCTAssertTrue(dark.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
++        XCTAssertLessThan(red, 0.5)
++        XCTAssertLessThan(green, 0.5)
++        XCTAssertLessThan(blue, 0.5)
++    }
++
++    // MARK: - Catalog: the appearance page
++
++    func testAppearancePageIsRegistered() {
++        guard let item = FeatureCatalog.allItems.first(where: { $0.id == "page.appearance" }) else {
++            XCTFail("The appearance page must be registered in the catalog")
++            return
++        }
++        XCTAssertEqual(item.kind, .page)
++        XCTAssertEqual(item.category, .screenLock)
++        XCTAssertEqual(item.destination, .officialTools)
++        XCTAssertFalse(item.chineseName.isEmpty, "The appearance page needs a name")
++        XCTAssertFalse(item.chineseDescription.isEmpty, "The appearance page needs a description")
++    }
++
++    func testCatalogCountsAfterW11() {
++        XCTAssertEqual(FeatureCatalog.pageItems.count, 42)
++        XCTAssertEqual(FeatureCatalog.allItems.count, 88)
++        let counts = Dictionary(grouping: FeatureCatalog.allItems, by: { $0.category })
++            .mapValues { $0.count }
++        XCTAssertEqual(counts[.screenLock], 15)
++    }
++
++    // MARK: - Category-scoped and grouped search
++
++    func testCategoryScopedSearch() {
++        let hits = FeatureCatalog.search("亮度", category: .screenLock)
++        XCTAssertTrue(hits.contains { $0.id == "page.brightnessWrite" })
++        XCTAssertTrue(hits.allSatisfy { $0.category == .screenLock })
++        XCTAssertEqual(FeatureCatalog.search("", category: .screenLock).count, 15)
++        XCTAssertEqual(FeatureCatalog.search("   ", category: .deviceDiagnostics).count, 19)
++        XCTAssertTrue(FeatureCatalog.search("不存在的功能-zzz", category: .screenLock).isEmpty)
++    }
++
++    func testGroupByCategoryCoversEveryItemOnceInDisplayOrder() {
++        let grouped = FeatureCatalog.groupByCategory(FeatureCatalog.allItems)
++        XCTAssertEqual(grouped.count, FeatureCatalogCategory.allCases.count)
++        XCTAssertEqual(grouped.map { $0.category }, FeatureCatalogCategory.allCases)
++        XCTAssertEqual(
++            grouped.flatMap { $0.items }.map { $0.id }.sorted(),
++            FeatureCatalog.allItems.map { $0.id }.sorted(),
++            "Grouping must neither drop nor duplicate an item")
++        XCTAssertTrue(FeatureCatalog.groupByCategory([]).isEmpty)
++    }
++
++    func testGroupedSearchKeepsOnlyMatchingCategories() {
++        let grouped = FeatureCatalog.groupByCategory(FeatureCatalog.search("壁纸"))
++        XCTAssertFalse(grouped.isEmpty)
++        XCTAssertTrue(grouped.allSatisfy { !$0.items.isEmpty })
++        for item in grouped.flatMap({ $0.items }) {
++            let matches = item.chineseName.localizedCaseInsensitiveContains("壁纸")
++                || item.englishTitle.localizedCaseInsensitiveContains("壁纸")
++                || item.chineseDescription.localizedCaseInsensitiveContains("壁纸")
++                || item.id.localizedCaseInsensitiveContains("壁纸")
++            XCTAssertTrue(matches, "Grouped result \(item.id) must match the query")
++        }
++    }
++}
+diff --git a/tests/WiringTests.swift b/tests/WiringTests.swift
+index c322a1b..e1f86db 100644
+--- a/tests/WiringTests.swift
++++ b/tests/WiringTests.swift
+@@ -57,7 +57,7 @@ final class WiringTests: XCTestCase {
+             XCTAssertFalse(item.symbol.isEmpty, "Missing symbol for \(expected.id)")
+             XCTAssertNil(item.riskLevel, "Page item \(expected.id) must not carry a risk level")
+         }
+-        XCTAssertEqual(FeatureCatalog.pageItems.count, 41)
++        XCTAssertEqual(FeatureCatalog.pageItems.count, 42)
+     }
+ 
+     func testNewPageIDsAreUniqueAcrossTheCatalog() {
