@@ -120,6 +120,22 @@ class LocalizationTests(unittest.TestCase):
                     self.assertIn(script, scripts)
                     self.assertLessEqual(scripts, {"LATIN", script})
 
+    def test_w12_guide_keys_exist(self):
+        # W12 guides store their strings as titleKey/bodyKey/
+        # introKey/footerKey data, not as L("...") literals, so
+        # the L()-literal scan above cannot see them. Pin every
+        # W12 key against the catalog.
+        source = (ROOT / "GestaltX/W12PairingGuide.swift").read_text()
+        keys = re.findall(
+            r'(?:titleKey|bodyKey|introKey|footerKey):\s*"([^"\\]*(?:\\.[^"\\]*)*)"',
+            source)
+        self.assertTrue(keys, "No W12 guide keys found")
+        self.assertEqual(len(keys), len(set(keys)), "Duplicate W12 guide key")
+        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        for key in keys:
+            with self.subTest(key=key):
+                self.assertTrue(key in catalog, f"Missing localization key: {key!r}")
+
     def test_catalog_matches_translation_sources(self):
         catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
         for path in sorted((ROOT / "localization").glob("*.json")):

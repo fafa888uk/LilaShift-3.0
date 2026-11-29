@@ -142400,6 +142400,1926 @@
           }
         }
       }
+    },
+    "Device Pairing Guide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device Pairing Guide"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备配对指引"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guía de emparejamiento del dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "راهنمای جفت‌سازی دستگاه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスペアリングガイド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 페어링 안내"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Руководство по сопряжению устройства"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hướng dẫn ghép nối thiết bị"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置配對指引"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置配對指引"
+          }
+        }
+      }
+    },
+    "Notification Sound Capture Guide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification Sound Capture Guide"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知声音捕获指引"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guía de captura de sonidos de notificación"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "راهنمای ضبط صداهای اعلان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知音キャプチャガイド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알림음 캡처 안내"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Руководство по захвату звуков уведомлений"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hướng dẫn ghi âm thanh thông báo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知音擷取指引"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知音擷取指引"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步骤"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مراحل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手順"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단계"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шаги"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các bước"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步驟"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步驟"
+          }
+        }
+      }
+    },
+    "Needs another app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs another app"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要其他 App"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita otra app"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به یک برنامه دیگر نیاز دارد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のアプリが必要"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다른 앱 필요"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужно другое приложение"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần một ứng dụng khác"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要其他 App"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要其他 App"
+          }
+        }
+      }
+    },
+    "Device Pairing & Sound Capture": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device Pairing & Sound Capture"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备配对与声音捕获"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emparejamiento del dispositivo y captura de sonido"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جفت‌سازی دستگاه و ضبط صدا"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスのペアリングと音声キャプチャ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 페어링 및 사운드 캡처"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сопряжение устройства и захват звука"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghép nối thiết bị và ghi âm thanh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置配對與聲音擷取"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置配對與聲音擷取"
+          }
+        }
+      }
+    },
+    "Guides only: LilaShift does not pair devices or capture sounds.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guides only: LilaShift does not pair devices or capture sounds."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅作指引：紫序不会替你配对设备或捕获声音。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo guías: LilaShift no empareja dispositivos ni captura sonidos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط راهنما: LilaShift دستگاه‌ها را جفت نمی‌کند و صداها را ضبط نمی‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ガイドのみ：LilaShift はデバイスのペアリングや音声のキャプチャを行いません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "안내만 제공합니다. LilaShift는 기기를 페어링하거나 소리를 캡처하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только руководства: LilaShift не выполняет сопряжение устройств и не захватывает звуки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ là hướng dẫn: LilaShift không tự ghép nối thiết bị hay ghi âm thanh."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅作指引：紫序不會替你配對裝置或擷取聲音。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅作指引：紫序不會替你配對裝置或擷取聲音。"
+          }
+        }
+      }
+    },
+    "Pairing connects this iPhone to the upstream app so it can obtain the paths it needs. LilaShift only explains the steps: pairing itself runs in upstream GestaltX v1.1.1, not in LilaShift.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing connects this iPhone to the upstream app so it can obtain the paths it needs. LilaShift only explains the steps: pairing itself runs in upstream GestaltX v1.1.1, not in LilaShift."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对把这台 iPhone 与上游 App 连接起来，让它能拿到所需的路径。紫序只讲步骤：配对本身在上游 GestaltX v1.1.1 里完成，不在紫序里完成。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El emparejamiento conecta este iPhone con la app original para que pueda obtener las rutas que necesita. LilaShift solo explica los pasos: el emparejamiento se realiza en GestaltX v1.1.1 original, no en LilaShift."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جفت‌سازی این iPhone را به برنامه اصلی وصل می‌کند تا مسیرهای مورد‌نیاز را به دست آورد. LilaShift فقط مراحل را توضیح می‌دهد: خود جفت‌سازی در GestaltX نسخه 1.1.1 اصلی انجام می‌شود، نه در LilaShift."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングはこの iPhone を上流アプリに接続し、必要なパスを取得できるようにします。LilaShift は手順を説明するだけです。ペアリング自体は上流の GestaltX v1.1.1 で行われ、LilaShift では行われません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페어링은 이 iPhone을 상위 앱에 연결하여 필요한 경로를 얻을 수 있게 합니다. LilaShift는 단계만 설명합니다. 페어링 자체는 상위 GestaltX v1.1.1에서 수행되며 LilaShift에서는 수행되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сопряжение подключает этот iPhone к исходному приложению, чтобы оно могло получить нужные пути. LilaShift только объясняет шаги: само сопряжение выполняется в исходном GestaltX v1.1.1, а не в LilaShift."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghép nối kết nối iPhone này với ứng dụng gốc để ứng dụng có thể lấy các đường dẫn cần thiết. LilaShift chỉ giải thích các bước: việc ghép nối diễn ra trong GestaltX v1.1.1 gốc, không phải trong LilaShift."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對把這台 iPhone 與上游 App 連接起來，讓它能拿到所需的路徑。紫序只講步驟：配對本身在上游 GestaltX v1.1.1 裡完成，不在紫序裡完成。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對把這台 iPhone 與上游 App 連接起來，讓它能拿到所需的路徑。紫序只講步驟：配對本身在上游 GestaltX v1.1.1 裡完成，不在紫序裡完成。"
+          }
+        }
+      }
+    },
+    "Start pairing in GestaltX": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start pairing in GestaltX"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GestaltX 里开始配对"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia el emparejamiento en GestaltX"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جفت‌سازی را در GestaltX شروع کنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GestaltX でペアリングを開始"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GestaltX에서 페어링 시작"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать сопряжение в GestaltX"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu ghép nối trong GestaltX"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GestaltX 裡開始配對"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GestaltX 裡開始配對"
+          }
+        }
+      }
+    },
+    "In GestaltX v1.1.1, open Tools → Device Pairing and tap Start Pairing. The app broadcasts as GestaltX and waits for this iPhone to connect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In GestaltX v1.1.1, open Tools → Device Pairing and tap Start Pairing. The app broadcasts as GestaltX and waits for this iPhone to connect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GestaltX v1.1.1 里，打开“工具 → 设备配对”，点“开始配对”。App 会以 GestaltX 的名义广播，等待这台 iPhone 连接。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En GestaltX v1.1.1, abre Herramientas → Emparejamiento del dispositivo y toca Iniciar emparejamiento. La app emite como GestaltX y espera a que este iPhone se conecte."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در GestaltX نسخه 1.1.1، ابزارها → جفت‌سازی دستگاه را باز کنید و روی شروع جفت‌سازی بزنید. برنامه با نام GestaltX پخش می‌شود و منتظر اتصال این iPhone می‌ماند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GestaltX v1.1.1 で「ツール → デバイスのペアリング」を開き、「ペアリングを開始」をタップします。アプリは GestaltX としてブロードキャストし、この iPhone の接続を待ちます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GestaltX v1.1.1에서 도구 → 기기 페어링을 열고 페어링 시작을 탭하세요. 앱은 GestaltX로 브로드캐스트하며 이 iPhone의 연결을 기다립니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В GestaltX v1.1.1 откройте «Инструменты → Сопряжение устройства» и нажмите «Начать сопряжение». Приложение вещает как GestaltX и ждёт подключения этого iPhone."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trong GestaltX v1.1.1, mở Công cụ → Ghép nối thiết bị rồi chạm Bắt đầu ghép nối. Ứng dụng phát với tên GestaltX và chờ iPhone này kết nối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GestaltX v1.1.1 裡，開啟「工具 → 裝置配對」，點「開始配對」。App 會以 GestaltX 的名義廣播，等待這台 iPhone 連接。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GestaltX v1.1.1 裡，開啟「工具 → 裝置配對」，點「開始配對」。App 會以 GestaltX 的名義廣播，等待這台 iPhone 連接。"
+          }
+        }
+      }
+    },
+    "On this iPhone, go to Settings, then Privacy & Security → Developer Mode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this iPhone, go to Settings, then Privacy & Security → Developer Mode."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台 iPhone 上，打开“设置”，再进“隐私与安全性 → 开发者模式”。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este iPhone, ve a Ajustes y luego a Privacidad y seguridad → Modo desarrollador."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در این iPhone، به تنظیمات بروید، سپس حریم خصوصی و امنیت → حالت توسعه‌دهنده."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone で「設定」を開き、「プライバシーとセキュリティ → デベロッパモード」へ進みます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iPhone에서 설정을 열고 개인정보 보호 및 보안 → 개발자 모드로 이동하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом iPhone откройте «Настройки», затем «Конфиденциальность и безопасность → Режим разработчика»."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên iPhone này, mở Cài đặt, rồi vào Quyền riêng tư và bảo mật → Chế độ nhà phát triển."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在這台 iPhone 上，開啟「設定」，再進「隱私權與安全性 → 開發者模式」。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在這台 iPhone 上，開啟「設定」，再進「隱私權與安全性 → 開發者模式」。"
+          }
+        }
+      }
+    },
+    "Tap Pair with GestaltX": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Pair with GestaltX"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点“与 GestaltX 配对”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca Emparejar con GestaltX"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روی جفت‌سازی با GestaltX بزنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「GestaltX とペアリング」をタップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GestaltX와 페어링 탭"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите «Сопряжение с GestaltX»"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm Ghép nối với GestaltX"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點「與 GestaltX 配對」"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點「與 GestaltX 配對」"
+          }
+        }
+      }
+    },
+    "In Developer Mode, tap Pair with GestaltX.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Developer Mode, tap Pair with GestaltX."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在开发者模式里，点“与 GestaltX 配对”。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el modo desarrollador, toca Emparejar con GestaltX."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حالت توسعه‌دهنده، روی جفت‌سازی با GestaltX بزنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デベロッパモードで「GestaltX とペアリング」をタップします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개발자 모드에서 GestaltX와 페어링을 탭하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В режиме разработчика нажмите «Сопряжение с GestaltX»."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trong Chế độ nhà phát triển, chạm Ghép nối với GestaltX."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在開發者模式裡，點「與 GestaltX 配對」。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在開發者模式裡，點「與 GestaltX 配對」。"
+          }
+        }
+      }
+    },
+    "Enter the 6-digit code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the 6-digit code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入 6 位配对码"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce el código de 6 dígitos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کد 6 رقمی را وارد کنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 桁のコードを入力"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6자리 코드 입력"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите 6-значный код"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập mã 6 chữ số"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入 6 位數配對碼"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入 6 位數配對碼"
+          }
+        }
+      }
+    },
+    "Enter the 6-digit code shown in the app, in the Dynamic Island, or in the notification.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the 6-digit code shown in the app, in the Dynamic Island, or in the notification."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入 App 里、灵动岛上或通知里显示的 6 位配对码。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce el código de 6 dígitos que aparece en la app, en la Dynamic Island o en la notificación."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کد 6 رقمی نمایش‌داده‌شده در برنامه، Dynamic Island یا اعلان را وارد کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ、Dynamic Island、または通知に表示される 6 桁のコードを入力します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱, Dynamic Island 또는 알림에 표시되는 6자리 코드를 입력하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите 6-значный код, показанный в приложении, в Dynamic Island или в уведомлении."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập mã 6 chữ số hiển thị trong ứng dụng, trong Dynamic Island hoặc trong thông báo."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入 App 裡、動態島上或通知裡顯示的 6 位數配對碼。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入 App 裡、動態島上或通知裡顯示的 6 位數配對碼。"
+          }
+        }
+      }
+    },
+    "Check the pairing record": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the pairing record"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对配对记录"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba el registro de emparejamiento"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رکورد جفت‌سازی را بررسی کنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリング記録を確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페어링 기록 확인"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте запись о сопряжении"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra bản ghi ghép nối"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核對配對記錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核對配對記錄"
+          }
+        }
+      }
+    },
+    "When pairing finishes, the app shows this device's name and model and saves the pairing record. If the saved pairing file is missing, pair this iPhone again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When pairing finishes, the app shows this device's name and model and saves the pairing record. If the saved pairing file is missing, pair this iPhone again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配对完成后，App 会显示这台设备的名称和型号，并保存配对记录。如果保存的配对文件不见了，请重新配对这台 iPhone。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando termina el emparejamiento, la app muestra el nombre y el modelo de este dispositivo y guarda el registro de emparejamiento. Si falta el archivo de emparejamiento guardado, vuelve a emparejar este iPhone."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وقتی جفت‌سازی تمام شد، برنامه نام و مدل این دستگاه را نشان می‌دهد و رکورد جفت‌سازی را ذخیره می‌کند. اگر فایل جفت‌سازی ذخیره‌شده پیدا نشد، این iPhone را دوباره جفت کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングが完了すると、アプリにこのデバイスの名前とモデルが表示され、ペアリング記録が保存されます。保存されたペアリングファイルがない場合は、この iPhone を再ペアリングしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페어링이 완료되면 앱에 이 기기의 이름과 모델이 표시되고 페어링 기록이 저장됩니다. 저장된 페어링 파일이 없으면 이 iPhone을 다시 페어링하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда сопряжение завершено, приложение показывает имя и модель этого устройства и сохраняет запись о сопряжении. Если сохранённый файл сопряжения отсутствует, сопрягите этот iPhone заново."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi ghép nối xong, ứng dụng hiển thị tên và kiểu máy của thiết bị này và lưu bản ghi ghép nối. Nếu không tìm thấy tệp ghép nối đã lưu, hãy ghép nối lại iPhone này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對完成後，App 會顯示這台裝置的名稱和型號，並儲存配對記錄。如果儲存的配對檔案不見了，請重新配對這台 iPhone。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對完成後，App 會顯示這台裝置的名稱和型號，並儲存配對記錄。如果儲存的配對檔案不見了，請重新配對這台 iPhone。"
+          }
+        }
+      }
+    },
+    "Pair once: the saved record is reused whenever the app needs the device console, including notification-sound capture. To remove it, use Forget Pairing in the upstream app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair once: the saved record is reused whenever the app needs the device console, including notification-sound capture. To remove it, use Forget Pairing in the upstream app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只需配对一次：之后每次用到设备控制台（包括采集通知声音）都会复用这条记录。要删除它，请在上游 App 里使用“忘记配对”。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empareja una vez: el registro guardado se reutiliza cada vez que la app necesita la consola del dispositivo, incluida la captura de sonidos de notificación. Para eliminarlo, usa Olvidar emparejamiento en la app original."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک‌بار جفت کنید: رکورد ذخیره‌شده هر بار که برنامه به کنسول دستگاه نیاز دارد، از جمله ضبط صداهای اعلان، دوباره استفاده می‌شود. برای حذف آن، در برنامه اصلی از گزینه فراموش کردن جفت‌سازی استفاده کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度ペアリングすれば、通知音のキャプチャを含め、アプリがデバイスコンソールを必要とするたびに保存された記録が再利用されます。削除するには、上流アプリでペアリングの削除を使ってください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 번만 페어링하세요. 저장된 기록은 알림음 캡처를 포함하여 앱에 기기 콘솔이 필요할 때마다 재사용됩니다. 삭제하려면 상위 앱에서 페어링 지우기를 사용하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сопрягите один раз: сохранённая запись повторно используется всякий раз, когда приложению нужна консоль устройства, включая захват звуков уведомлений. Чтобы удалить её, используйте «Забыть сопряжение» в исходном приложении."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ ghép nối một lần: bản ghi đã lưu sẽ được dùng lại mỗi khi ứng dụng cần bảng điều khiển thiết bị, kể cả khi ghi âm thanh thông báo. Để xóa, hãy dùng Quên ghép nối trong ứng dụng gốc."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只需配對一次：之後每次用到裝置控制台（包括擷取通知聲音）都會重複使用這條記錄。要刪除它，請在上游 App 裡使用「忘記配對」。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只需配對一次：之後每次用到裝置控制台（包括擷取通知聲音）都會重複使用這條記錄。要刪除它，請在上游 App 裡使用「忘記配對」。"
+          }
+        }
+      }
+    },
+    "Capture listens to the device system log while a notification sound plays, and records which app played which sound file. LilaShift only explains the steps: capture itself runs in upstream GestaltX v1.1.1, not in LilaShift.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture listens to the device system log while a notification sound plays, and records which app played which sound file. LilaShift only explains the steps: capture itself runs in upstream GestaltX v1.1.1, not in LilaShift."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "采集会在通知声音播放时读取设备系统日志，记录是哪个 App 播放了哪个声音文件。紫序只讲步骤：采集本身在上游 GestaltX v1.1.1 里完成，不在紫序里完成。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La captura lee el registro del sistema del dispositivo mientras suena un sonido de notificación y registra qué app reprodujo cada archivo de sonido. LilaShift solo explica los pasos: la captura se realiza en GestaltX v1.1.1 original, no en LilaShift."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضبط هنگام پخش صدای اعلان به گزارش سیستم دستگاه گوش می‌دهد و ثبت می‌کند کدام برنامه کدام فایل صوتی را پخش کرده است. LilaShift فقط مراحل را توضیح می‌دهد: خود ضبط در GestaltX نسخه 1.1.1 اصلی انجام می‌شود، نه در LilaShift."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャプチャは通知音の再生中にデバイスのシステムログを読み取り、どのアプリがどのサウンドファイルを再生したかを記録します。LilaShift は手順を説明するだけです。キャプチャ自体は上流の GestaltX v1.1.1 で行われ、LilaShift では行われません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캡처는 알림음이 재생되는 동안 기기 시스템 로그를 읽고 어떤 앱이 어떤 사운드 파일을 재생했는지 기록합니다. LilaShift는 단계만 설명합니다. 캡처 자체는 상위 GestaltX v1.1.1에서 수행되며 LilaShift에서는 수행되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Захват читает системный журнал устройства, пока играет звук уведомления, и записывает, какое приложение воспроизвело какой звуковой файл. LilaShift только объясняет шаги: сам захват выполняется в исходном GestaltX v1.1.1, а не в LilaShift."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tính năng ghi sẽ đọc nhật ký hệ thống của thiết bị trong khi âm thanh thông báo phát ra và ghi lại ứng dụng nào đã phát tệp âm thanh nào. LilaShift chỉ giải thích các bước: việc ghi diễn ra trong GestaltX v1.1.1 gốc, không phải trong LilaShift."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擷取會在通知聲音播放時讀取裝置系統記錄，記錄是哪個 App 播放了哪個聲音檔案。紫序只講步驟：擷取本身在上游 GestaltX v1.1.1 裡完成，不在紫序裡完成。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擷取會在通知聲音播放時讀取裝置系統記錄，記錄是哪個 App 播放了哪個聲音檔案。紫序只講步驟：擷取本身在上游 GestaltX v1.1.1 裡完成，不在紫序裡完成。"
+          }
+        }
+      }
+    },
+    "Pair this iPhone first. Capture reads the saved pairing record, and it cannot start without it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair this iPhone first. Capture reads the saved pairing record, and it cannot start without it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先配对这台 iPhone。采集要读取保存的配对记录，没有它就无法开始。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empareja primero este iPhone. La captura lee el registro de emparejamiento guardado y no puede empezar sin él."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اول این iPhone را جفت کنید. ضبط رکورد جفت‌سازی ذخیره‌شده را می‌خواند و بدون آن نمی‌تواند شروع شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まずこの iPhone をペアリングしてください。キャプチャは保存されたペアリング記録を読み取るため、それがないと開始できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 이 iPhone을 페어링하세요. 캡처는 저장된 페어링 기록을 읽으며, 기록이 없으면 시작할 수 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала сопрягите этот iPhone. Захват читает сохранённую запись о сопряжении и не может начаться без неё."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy ghép nối iPhone này trước. Tính năng ghi đọc bản ghi ghép nối đã lưu và không thể bắt đầu nếu thiếu nó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先配對這台 iPhone。擷取要讀取儲存的配對記錄，沒有它就無法開始。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先配對這台 iPhone。擷取要讀取儲存的配對記錄，沒有它就無法開始。"
+          }
+        }
+      }
+    },
+    "Open LocalDevVPN and wait until the loopback VPN tunnel connects. Capture checks the tunnel's RSD port (49152); an ordinary proxy VPN is not enough, and capture stops if the tunnel does not connect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open LocalDevVPN and wait until the loopback VPN tunnel connects. Capture checks the tunnel's RSD port (49152); an ordinary proxy VPN is not enough, and capture stops if the tunnel does not connect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 LocalDevVPN，等回路 VPN 隧道接通。采集会检查隧道的 RSD 端口（49152）；普通的代理 VPN 不够用，隧道不通采集就会停止。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre LocalDevVPN y espera a que se conecte el túnel VPN de bucle local. La captura comprueba el puerto RSD del túnel (49152); una VPN proxy normal no basta, y la captura se detiene si el túnel no se conecta."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN را باز کنید و صبر کنید تا تونل VPN حلقه‌ای وصل شود. ضبط پورت RSD تونل (49152) را بررسی می‌کند؛ یک VPN پراکسی معمولی کافی نیست و اگر تونل وصل نشود، ضبط متوقف می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN を開き、ループバック VPN トンネルが接続するまで待ちます。キャプチャはトンネルの RSD ポート（49152）を確認します。通常のプロキシ VPN では不十分で、トンネルが接続しなければキャプチャは停止します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN을 열고 루프백 VPN 터널이 연결될 때까지 기다리세요. 캡처는 터널의 RSD 포트(49152)를 확인합니다. 일반 프록시 VPN으로는 부족하며 터널이 연결되지 않으면 캡처가 중지됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте LocalDevVPN и дождитесь подключения туннеля loopback VPN. Захват проверяет RSD-порт туннеля (49152); обычного прокси-VPN недостаточно, и если туннель не подключается, захват останавливается."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở LocalDevVPN và chờ đường hầm VPN vòng lặp kết nối. Tính năng ghi kiểm tra cổng RSD của đường hầm (49152); một VPN proxy thông thường là không đủ, và quá trình ghi sẽ dừng nếu đường hầm không kết nối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 LocalDevVPN，等回路 VPN 隧道接通。擷取會檢查隧道的 RSD 連接埠（49152）；普通的代理 VPN 不夠用，隧道不通擷取就會停止。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 LocalDevVPN，等回路 VPN 隧道接通。擷取會檢查隧道的 RSD 連接埠（49152）；普通的代理 VPN 不夠用，隧道不通擷取就會停止。"
+          }
+        }
+      }
+    },
+    "In the upstream app, open Capture Notification Sounds from the App Audio Library, then tap Start Capture.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the upstream app, open Capture Notification Sounds from the App Audio Library, then tap Start Capture."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在上游 App 里，从“应用音频库”打开“采集通知音”，再点“开始采集”。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la app original, abre Capturar sonidos de notificación desde la Biblioteca de audio de apps y luego toca Iniciar captura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در برنامه اصلی، ضبط صداهای اعلان را از کتابخانه صوتی برنامه‌ها باز کنید، سپس روی شروع ضبط بزنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上流アプリで、App オーディオライブラリから「通知音をキャプチャ」を開き、「キャプチャを開始」をタップします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "상위 앱에서 앱 오디오 라이브러리에서 알림음 캡처를 열고 캡처 시작을 탭하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В исходном приложении откройте «Захват звуков уведомлений» из «Аудиобиблиотеки приложений», затем нажмите «Начать захват»."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trong ứng dụng gốc, mở Ghi âm thanh thông báo từ Thư viện âm thanh ứng dụng, rồi chạm Bắt đầu chụp."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在上游 App 裡，從「應用程式音訊庫」開啟「擷取通知音」，再點「開始擷取」。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在上游 App 裡，從「應用程式音訊庫」開啟「擷取通知音」，再點「開始擷取」。"
+          }
+        }
+      }
+    },
+    "Trigger the notification": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trigger the notification"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触发那条通知"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa la notificación"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعلان را فعال کنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知を発生させる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알림 발생시키기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вызовите уведомление"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kích hoạt thông báo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觸發那則通知"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觸發那則通知"
+          }
+        }
+      }
+    },
+    "While capture is running, let the app send you a notification so its sound plays. Only sounds that play while capturing are recorded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While capture is running, let the app send you a notification so its sound plays. Only sounds that play while capturing are recorded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "采集进行时，让那个 App 给你发一条通知，让它的提示音响起来。只有在采集时实际响起的声音才会被记录。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras la captura está en curso, deja que la app te envíe una notificación para que suene su sonido. Solo se registran los sonidos que suenan durante la captura."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنگام ضبط، بگذارید برنامه یک اعلان برای شما بفرستد تا صدای آن پخش شود. فقط صداهایی که هنگام ضبط پخش می‌شوند ثبت می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャプチャ中は、アプリから通知を送らせて音を鳴らしてください。キャプチャ中に実際に鳴った音だけが記録されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캡처가 실행되는 동안 앱에서 알림을 보내 소리가 재생되게 하세요. 캡처 중에 재생된 소리만 기록됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока идёт захват, пусть приложение отправит вам уведомление, чтобы прозвучал его звук. Записываются только звуки, прозвучавшие во время захвата."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trong khi đang ghi, hãy để ứng dụng gửi cho bạn một thông báo để âm thanh của nó phát ra. Chỉ những âm thanh phát ra trong lúc ghi mới được ghi lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擷取進行時，讓那個 App 給你發一則通知，讓它的提示音響起來。只有在擷取時實際響起的聲音才會被記錄。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擷取進行時，讓那個 App 給你發一則通知，讓它的提示音響起來。只有在擷取時實際響起的聲音才會被記錄。"
+          }
+        }
+      }
+    },
+    "Tap Stop Capture and review the list. Each entry shows the app and the sound file name with its location, such as Library/Sounds. A system default tone has no file to replace.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Stop Capture and review the list. Each entry shows the app and the sound file name with its location, such as Library/Sounds. A system default tone has no file to replace."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点“停止采集”，查看列表。每条记录会显示 App、声音文件名和它的位置，例如 Library/Sounds。系统默认提示音没有可替换的文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca Detener captura y revisa la lista. Cada entrada muestra la app, el nombre del archivo de sonido y su ubicación, por ejemplo Library/Sounds. Un tono predeterminado del sistema no tiene archivo que reemplazar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روی توقف ضبط بزنید و فهرست را مرور کنید. هر مورد، برنامه و نام فایل صوتی را با مکان آن، مثلاً Library/Sounds، نشان می‌دهد. آهنگ پیش‌فرض سیستم فایلی برای جایگزینی ندارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「キャプチャを停止」をタップして一覧を確認します。各項目にはアプリ、サウンドファイル名とその場所（例：Library/Sounds）が表示されます。システムデフォルトの音には置き換えるファイルがありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캡처 중지를 탭하고 목록을 확인하세요. 각 항목에는 앱, 사운드 파일 이름과 Library/Sounds 같은 위치가 표시됩니다. 시스템 기본음에는 교체할 파일이 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите «Остановить захват» и просмотрите список. Каждая запись показывает приложение, имя звукового файла и его расположение, например Library/Sounds. У системного звука по умолчанию нет файла для замены."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm Dừng chụp và xem lại danh sách. Mỗi mục hiển thị ứng dụng, tên tệp âm thanh và vị trí của nó, ví dụ Library/Sounds. Âm mặc định của hệ thống không có tệp để thay thế."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點「停止擷取」，查看列表。每條記錄會顯示 App、聲音檔案名稱和它的位置，例如 Library/Sounds。系統預設提示音沒有可替換的檔案。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點「停止擷取」，查看列表。每條記錄會顯示 App、聲音檔案名稱和它的位置，例如 Library/Sounds。系統預設提示音沒有可替換的檔案。"
+          }
+        }
+      }
+    },
+    "Apps that are not shown in the audio library can use this capture to obtain their notification-sound paths.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps that are not shown in the audio library can use this capture to obtain their notification-sound paths."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音频库里没有列出的 App，也可以用这次采集拿到它的通知声音路径。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las apps que no aparecen en la biblioteca de audio pueden usar esta captura para obtener sus rutas de sonidos de notificación."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برنامه‌هایی که در کتابخانه صوتی نمایش داده نمی‌شوند می‌توانند با این ضبط، مسیرهای صداهای اعلان خود را به دست آورند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オーディオライブラリに表示されないアプリも、このキャプチャを使って通知音のパスを取得できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오디오 라이브러리에 표시되지 않는 앱도 이 캡처를 사용하여 알림음 경로를 얻을 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложения, которых нет в аудиобиблиотеке, могут использовать этот захват, чтобы получить пути своих звуков уведомлений."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các ứng dụng không hiển thị trong thư viện âm thanh vẫn có thể dùng tính năng ghi này để lấy đường dẫn âm thanh thông báo của chúng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音訊庫裡沒有列出的 App，也可以用這次擷取拿到它的通知聲音路徑。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音訊庫裡沒有列出的 App，也可以用這次擷取拿到它的通知聲音路徑。"
+          }
+        }
+      }
+    },
+    "Privacy & Security → Developer Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy & Security → Developer Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私与安全性 → 开发者模式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacidad y seguridad → Modo desarrollador"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حریم خصوصی و امنیت → حالت توسعه‌دهنده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライバシーとセキュリティ → デベロッパモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개인정보 보호 및 보안 → 개발자 모드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Конфиденциальность и безопасность → Режим разработчика"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quyền riêng tư và bảo mật → Chế độ nhà phát triển"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱私權與安全性 → 開發者模式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱私權與安全性 → 開發者模式"
+          }
+        }
+      }
+    },
+    "Pair this iPhone once": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair this iPhone once"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 iPhone 只需配对一次"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empareja este iPhone una vez"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این iPhone را یک‌بار جفت کنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この iPhone を一度ペアリング"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 iPhone을 한 번 페어링"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сопрягите этот iPhone один раз"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghép nối iPhone này một lần"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台 iPhone 只需配對一次"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台 iPhone 只需配對一次"
+          }
+        }
+      }
+    },
+    "Open LocalDevVPN": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open LocalDevVPN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 LocalDevVPN"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir LocalDevVPN"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن LocalDevVPN"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN を開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN 열기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть LocalDevVPN"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở LocalDevVPN"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 LocalDevVPN"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 LocalDevVPN"
+          }
+        }
+      }
+    },
+    "Start Capture": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Capture"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始采集"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar captura"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شروع ضبط"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャプチャを開始"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캡처 시작"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать захват"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu chụp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始擷取"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始擷取"
+          }
+        }
+      }
+    },
+    "Stop Capture": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RIPEstat did not return a verified-format public address. No result was recorded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止采集"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener captura"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقف ضبط"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャプチャを停止"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캡처 중지"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить захват"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng chụp"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止擷取"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止擷取"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -5,10 +5,10 @@
 // The catalog does not duplicate the preset database: every preset
 // item is a view of a `PresetEntry` from `PresetCatalog` (46 entries),
 // mapped onto one of the eleven feature categories below. Page items
-// are the forty-two non-preset destinations (diagnostics pages,
+// are the forty-four non-preset destinations (diagnostics pages,
 // backups, modified values, personalization, launch artwork) that
 // have no `PresetEntry` of their own. Together they are the whole
-// browsable surface of the app: 88 items, each with a Simplified
+// browsable surface of the app: 90 items, each with a Simplified
 // Chinese name and description.
 //
 // The eleven categories are the task's list, in the task's order
@@ -165,7 +165,7 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
 
 // MARK: - Catalog
 
-/// The unified catalog: 46 preset items + 42 page items = 88.
+/// The unified catalog: 46 preset items + 44 page items = 90.
 /// Built from `PresetCatalog.all` plus the explicit page table, so
 /// a preset added to the catalog appears here with no extra edit,
 /// and a preset dropped there disappears here (the count test fails
@@ -283,7 +283,7 @@ enum FeatureCatalog {
             categorySortRank: rank)
     }
 
-    /// The forty-two page items. Each reuses the localized title and
+    /// The forty-four page items. Each reuses the localized title and
     /// subtitle of the card or page it points at — no new strings,
     /// no invented descriptions.
     static let pageItems: [FeatureCatalogItem] = [
@@ -491,6 +491,19 @@ enum FeatureCatalog {
              title: "应用外观",
              subtitle: "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。",
              destination: .officialTools, symbol: "circle.lefthalf.filled"),
+        // W12 upstream pairing guides (LilaShift 5.0.0): guidance
+        // only, mirroring upstream GestaltX v1.1.1 (DeviceConnectionView
+        // and NotificationCaptureView). Both point at .officialTools,
+        // where OfficialToolsPage links the guide views. Neither
+        // guide performs pairing or capture in this app.
+        page(id: "page.devicePairingGuide", category: .deviceDiagnostics,
+             title: "设备配对指引",
+             subtitle: "按上游 GestaltX v1.1.1 的配对流程操作：先在上游 App 里开始配对，再到开发者模式输入 6 位配对码；本页只给指引，不替你配对。",
+             destination: .officialTools, symbol: "link"),
+        page(id: "page.notificationSoundCaptureGuide", category: .deviceDiagnostics,
+             title: "通知声音捕获指引",
+             subtitle: "按上游 GestaltX v1.1.1 的采集流程操作：先配对、再接通 LocalDevVPN 回路，最后开始采集；本页只给指引，不替你采集。",
+             destination: .officialTools, symbol: "dot.radiowaves.left.and.right"),
     ]
 
     private static func page(

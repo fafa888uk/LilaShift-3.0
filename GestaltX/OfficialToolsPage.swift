@@ -8,13 +8,15 @@
 // budget, day/night pair, try-on preview, installed lock-screen
 // management, `.tendies` X-Ray — all export-only, nothing writes
 // the Lock Screen), the local plist workspace, the session log, the
-// app appearance mode, and the W10 wallet card / passcode previews
-// and pairing-file check. Nothing on this page writes
-// MobileGestalt, eSIM, Apple Intelligence eligibility, the system
-// appearance, wallet cards, or another app's container. The full
-// 4.2.0 feature set (including the sandbox-escape-backed writes)
-// stays reachable from the rest of the app; this page adds to it,
-// it does not replace it.
+// app appearance mode, the W10 wallet card / passcode previews
+// and pairing-file check, and the two W12 upstream pairing guides
+// (guidance only: they do not pair devices or capture sounds).
+// Nothing on this page writes MobileGestalt,
+// eSIM, Apple Intelligence eligibility, the system appearance,
+// wallet cards, or another app's container. The full 4.2.0
+// feature set (including the sandbox-escape-backed writes) stays
+// reachable from the rest of the app; this page adds to it, it
+// does not replace it.
 import SwiftUI
 
 struct OfficialToolsPage: View {
@@ -81,6 +83,23 @@ struct OfficialToolsPage: View {
                 } label: {
                     Label("会话日志", systemImage: "list.bullet.rectangle")
                 }
+            }
+
+            Section {
+                NavigationLink {
+                    W12PairingGuideView(guide: W12PairingGuide.pairing)
+                } label: {
+                    Label("设备配对指引", systemImage: "link")
+                }
+                NavigationLink {
+                    W12PairingGuideView(guide: W12PairingGuide.capture)
+                } label: {
+                    Label("通知声音捕获指引", systemImage: "dot.radiowaves.left.and.right")
+                }
+            } header: {
+                Text(L("Device Pairing & Sound Capture"))
+            } footer: {
+                Text(L("Guides only: LilaShift does not pair devices or capture sounds."))
             }
 
             Section {

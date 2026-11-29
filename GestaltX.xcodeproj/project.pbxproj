@@ -89,6 +89,7 @@
 		3F3BE99F7D8C4C9A2152E28C /* UnchangedRestoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29A583AA06A71D72C9F62655 /* UnchangedRestoreTests.swift */; };
 		59DA5925A2034C4D2808B15D /* ViewSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58DF818EB4147F37DD09ECF2 /* ViewSnapshotTests.swift */; };
 		05E8AD526D6A33B31C40A1DB /* WiringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB11364F3F0D5B2C0F7ACE16 /* WiringTests.swift */; };
+		A6DC950A486608B62A841519 /* W12PairingGuideTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB7D09058E77E25943A0E355 /* W12PairingGuideTests.swift */; };
 		6134BCAD77768E4E541731FF /* WAPITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AA3056B3986D64E163E886F /* WAPITests.swift */; };
 		F412F296D4FF2A1C61ADF81B /* HomeDiagnosticsCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CC7FB59F120F6B63EAAA34D /* HomeDiagnosticsCacheTests.swift */; };
 		DB12434CDC500609761216B1 /* HomeDiagnosticsCacheConcurrencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 007542ED35DFB2E93B7F0F41 /* HomeDiagnosticsCacheConcurrencyTests.swift */; };
@@ -271,6 +272,7 @@
 		29A583AA06A71D72C9F62655 /* UnchangedRestoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UnchangedRestoreTests.swift; sourceTree = "<group>"; };
 		58DF818EB4147F37DD09ECF2 /* ViewSnapshotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ViewSnapshotTests.swift; sourceTree = "<group>"; };
 		EB11364F3F0D5B2C0F7ACE16 /* WiringTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WiringTests.swift; sourceTree = "<group>"; };
+		EB7D09058E77E25943A0E355 /* W12PairingGuideTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W12PairingGuideTests.swift; sourceTree = "<group>"; };
 		2AA3056B3986D64E163E886F /* WAPITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WAPITests.swift; sourceTree = "<group>"; };
 		4CC7FB59F120F6B63EAAA34D /* HomeDiagnosticsCacheTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeDiagnosticsCacheTests.swift; sourceTree = "<group>"; };
 		007542ED35DFB2E93B7F0F41 /* HomeDiagnosticsCacheConcurrencyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeDiagnosticsCacheConcurrencyTests.swift; sourceTree = "<group>"; };
@@ -554,6 +556,7 @@
 				29A583AA06A71D72C9F62655 /* UnchangedRestoreTests.swift */,
 				58DF818EB4147F37DD09ECF2 /* ViewSnapshotTests.swift */,
 				EB11364F3F0D5B2C0F7ACE16 /* WiringTests.swift */,
+				EB7D09058E77E25943A0E355 /* W12PairingGuideTests.swift */,
 				7556512817589391802482C6 /* VoiceMemoExportTests.swift */,
 				E6F16064205BE1E172B832B1 /* W4AppleWikiKeyTableTests.swift */,
 				1808E9EC5587C243C7092E34 /* W5NetworkProbeTests.swift */,
@@ -844,6 +847,7 @@
 				3F3BE99F7D8C4C9A2152E28C /* UnchangedRestoreTests.swift in Sources */,
 				59DA5925A2034C4D2808B15D /* ViewSnapshotTests.swift in Sources */,
 				05E8AD526D6A33B31C40A1DB /* WiringTests.swift in Sources */,
+				A6DC950A486608B62A841519 /* W12PairingGuideTests.swift in Sources */,
 				5960EF71B34F29F537D2FBA1 /* VoiceMemoExportTests.swift in Sources */,
 				6EC27EA9D6B9B559F8FADE96 /* W4AppleWikiKeyTableTests.swift in Sources */,
 				424E9D51A52ED05AAC14DE71 /* W5NetworkProbeTests.swift in Sources */,
