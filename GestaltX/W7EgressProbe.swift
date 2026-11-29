@@ -282,7 +282,7 @@ enum W7EgressProbe {
 private final class W7QUICProbeSession: @unchecked Sendable {
     private let host: String
     private let timeout: TimeInterval
-    private let start: ContinuousClock.Instant
+    private let startedAt: ContinuousClock.Instant
     private let continuation: CheckedContinuation<W7QUICResult, Never>
     private let lock = NSLock()
     private var finished = false
@@ -295,7 +295,7 @@ private final class W7QUICProbeSession: @unchecked Sendable {
     ) {
         self.host = host
         self.timeout = timeout
-        self.start = start
+        self.startedAt = start
         self.continuation = continuation
         self.connection = NWConnection(
             host: NWEndpoint.Host(host),
@@ -330,7 +330,7 @@ private final class W7QUICProbeSession: @unchecked Sendable {
     }
 
     private func finish(_ outcome: W7QUICOutcome) {
-        let elapsed = w7Seconds(of: ContinuousClock.now - start)
+        let elapsed = w7Seconds(of: ContinuousClock.now - startedAt)
         let shouldResume: Bool = lock.withLock {
             guard !finished else { return false }
             finished = true
