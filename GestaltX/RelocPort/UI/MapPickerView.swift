@@ -2,6 +2,7 @@
 // Ported from Reloc v1.0.6 (AGPL-3.0-only, https://github.com/Reukix/Reloc),
 // adapted for LilaShift: MapKit only, LilaShift theme (RLTheme),
 // reloc.-prefixed L() strings. GCJ-02 correction logic kept as-is.
+import Combine
 import CoreLocation
 import MapKit
 import SwiftUI
