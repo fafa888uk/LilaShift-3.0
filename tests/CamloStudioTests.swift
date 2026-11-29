@@ -423,7 +423,7 @@ final class CamloStudioTests: XCTestCase {
         out.append(u32le(0x0605_4b50))
         out.append(u16le(0))
         out.append(u16le(0))
-        out.append(u16le(entries.count))
+        out.append(u16le(UInt16(entries.count)))
         out.append(u16le(UInt16(entries.count)))
         out.append(u32le(UInt32(central.count)))
         out.append(u32le(UInt32(cdOffset)))
