@@ -317,7 +317,7 @@ struct W7AppleLensCard: View {
                         .foregroundStyle(.secondary)
                     Text(quicOutcomeText(result.outcome))
                         .font(.subheadline)
-                        .foregroundStyle(result.outcome == .connected ? .primary : .red)
+                        .foregroundStyle(result.outcome == .connected ? Color.primary : Color.red)
                     if let elapsed = result.elapsed {
                         Text(W5NetworkProbeFormatting.milliseconds(elapsed))
                             .font(.caption)
