@@ -12,13 +12,34 @@ import MapKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// Picker selection for the map style. MapKit's `MapStyle`
+/// is a struct with no `Hashable` conformance, so it cannot
+/// be a `Picker` selection value directly (Tests #556:
+/// "generic struct 'Picker' requires that 'MapStyle'
+/// conform to 'Hashable'"). This enum is the Hashable
+/// stand-in and maps 1:1 onto the three styles the picker
+/// offers; `.mapStyle` takes the mapped value.
+private enum DVTMapStyleChoice: String, Hashable, CaseIterable {
+    case standard
+    case imagery
+    case hybrid
+
+    var mapStyle: MapStyle {
+        switch self {
+        case .standard: return .standard
+        case .imagery: return .imagery
+        case .hybrid: return .hybrid
+        }
+    }
+}
+
 /// Map + search + favorites + GPX for the DVT page.
 /// The view model owns the pin; this view only renders it.
 struct DVTMapView: View {
     @ObservedObject var viewModel: DVTLocationViewModel
 
     @State private var position: MapCameraPosition = .region(DVTMapView.defaultRegion)
-    @State private var mapStyle: MapStyle = .standard
+    @State private var mapStyle: DVTMapStyleChoice = .standard
     @State private var showSearch = false
     @State private var showFavorites = false
     @State private var showImporter = false
@@ -42,7 +63,7 @@ struct DVTMapView: View {
                         }
                     }
                 }
-                .mapStyle(mapStyle)
+                .mapStyle(mapStyle.mapStyle)
                 .mapControls {
                     MapUserLocationButton()
                     MapCompass()
@@ -61,9 +82,9 @@ struct DVTMapView: View {
             }
 
             Picker("", selection: $mapStyle) {
-                Text(L("dvt.map.style_standard")).tag(MapStyle.standard)
-                Text(L("dvt.map.style_satellite")).tag(MapStyle.imagery)
-                Text(L("dvt.map.style_hybrid")).tag(MapStyle.hybrid)
+                Text(L("dvt.map.style_standard")).tag(DVTMapStyleChoice.standard)
+                Text(L("dvt.map.style_satellite")).tag(DVTMapStyleChoice.imagery)
+                Text(L("dvt.map.style_hybrid")).tag(DVTMapStyleChoice.hybrid)
             }
             .pickerStyle(.segmented)
 

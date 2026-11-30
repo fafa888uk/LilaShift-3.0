@@ -184,6 +184,25 @@ struct DVTLocationPage: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(GlassTokens.warningColor)
                     vpnOpenRow
+                case .notConnected(.connected):
+                    // Unreachable by construction (Tests #556):
+                    // `checkVPN()` maps a `.connected` probe
+                    // result to `.connected`, never to
+                    // `.notConnected`, so this payload can never
+                    // arrive here — `probeCombined()` only
+                    // returns `.connected` when both layers
+                    // pass. Spelled out instead of `default:`
+                    // because the switch must stay exhaustive.
+                    // If it ever did arrive, the honest display
+                    // is the not-connected card: `vpnState` is
+                    // what gates Start, and it is not
+                    // `.connected`, so the page must not claim
+                    // the tunnel is up. Re-check re-probes and
+                    // corrects the state.
+                    Label(L("dvt.vpn.not_connected"), systemImage: "wifi.exclamationmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(GlassTokens.warningColor)
+                    vpnOpenRow
                 case .notInstalled:
                     Label(L("dvt.vpn.not_installed"), systemImage: "exclamationmark.triangle.fill")
                         .font(.subheadline.weight(.semibold))
