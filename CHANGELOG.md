@@ -2,6 +2,46 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.1.1] - Unreleased (prepared 2026-11-30)
+
+Patch update from the 5.1.0 source lineage. In-app version `5.1.1`, build `51000001`; expected IPA file `LilaShift_5.1.1.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.1.1 record](docs/RELEASE_5_1_1.md). This entry does not assert that a release has been published or a real device has been tested. This is a **Stable** (not pre-release) release once published.
+
+### Fixed — DVT pairing (real-device failure, 2026-11-30)
+
+- At's real-device pairing attempt on 5.1.0 (iPhone Air, iOS 27.0.1) failed at the handshake: Settings showed "Pair with LilaShift", he entered the 6-digit lock-screen passcode, then the page spun forever with no success and no error. Root cause: iOS suspends the app when the user leaves for Settings, and the whole pairing accept runtime (Rust tokio + Swift countdown / timeout) freezes with the process — the device connects, sends the handshake, and gets no reply. 5.1.0 held no background keep-alive on the pairing path.
+- Background keep-alive: `BGContinuedProcessingTask` (same shape as the published AltLoad app on the same stack) submitted at `startPairing()` and released when the accept ends, plus a `beginBackgroundTask` bridge (~30 s, transition only).
+- Split accept: Rust only binds + generates the identity (`pairable_host_prepare`); Swift publishes with NetService and owns a POSIX listener (no more invisible mdns-sd broadcast, no more unobservable port/connection). The split API already exists at the pinned idevice commit `c8fff6d7` — no pin move; only the code setter is a local Rust patch (`FFI/patches/idevice-fix14-preset-code.patch`).
+- Preset 6-digit code: generated, set on the handle, shown, delivered and copied to the clipboard before the user leaves the app, so the user holds the code before going to Settings; notification authorization is requested at `startPairing()`.
+- Diagnostics D1–D5: bind port / inbound connection / PIN callback / accept return reason / background-task state, events only, never code values or keys, with in-app view + export.
+- Residual protection: generation numbers, late results discarded, a retry while the old accept is in flight is refused with `.pairingRetryBlocked` and named in the UI; the broadcast is now stopped when the attempt ends (it previously stayed up).
+- Pairing UI renders four states distinctly: waiting / connected-handshaking / handshake-unresponsive / timeout naming the stage. 16 new localization keys (2766 → 2768 keys).
+- The pairing fix itself is **not yet device-verified**: At tries the new build once; if it still fails, the in-app diagnostic export shows which of D1/D2/D3 is missing.
+
+### Fixed — compile errors found by CI
+
+- `DVTPairableHost` stored closure properties wrongly carried `@escaping` (illegal outside parameter position); removed.
+- `DVTPairingAdvertiser` `return nil` inside `withLock` had no contextual type; the callbacks now carry explicit types.
+- `DVTPairingHostRunner` could not find the `pairable_host_*` split symbols: the CI xcframework cache key (`v3`) predated fix14's header change, so CI restored a stale pre-fix14 xcframework. The cache key is now `v4` in all three workflows, and the build script refuses a cached xcframework whose header lacks the split declarations.
+- `BGContinuedProcessingTaskRequest` needs `title`/`subtitle` on the iOS 26 SDK; both now come from `dvt.*` localization keys.
+- `DVTPairingListener` bare `close(fd)` was shadowed by the class's own `close()`; now `Darwin.close(fd)`.
+- A test function with a bare `try await` outside do/catch is now declared `async throws`.
+
+### Changed
+
+- Version 5.1.0 → 5.1.1, build 51000000 → 51000001.
+- Home snapshot references re-recorded (4 files): the only pixel difference is the dashboard header version digit, "LilaShift 5.1.0" → "LilaShift 5.1.1".
+
+### Verification and limits
+
+- CI for this version must pass build, Swift tests, SwiftLint and license checks at the same source revision. Previous 5.1.0 passes are not a pass for 5.1.1.
+- The pairing fix and DVT location simulation on iOS 27.0.1 are **unverified**: there is no real-device evidence that `LocationSimulation` takes effect on 27.0.1, and GeoPort Desktop has a public iOS 27 report of "shows success, map does not move" (issue #195). The acceptance test is the map's blue dot actually moving, not a successful DVT return.
+
+### Known issues
+
+- DVT on iOS 27.0.1 unverified (see above); FFI gaps G-1 (re-pairing always mints a fresh identity) and G-2 (RSD handshake UUID has no FFI binding yet). U-A discovery half is now confirmed by At's real-device test (2026-11-30): "Pair with LilaShift" appeared in Settings, so the mdns-sd broadcast works in the sandbox; the accept path is what fix14 reworks and is not yet device-verified. U-B (the real iOS 27.0.1 location-reset window) still unproven.
+- One-way mutual exclusion only: the Reloc page cannot block itself while DVT is simulating.
+- BrandMark (white-background new logo) shows as a white square in dark mode until a screenshot decision is made.
+
 ## [5.1.0] - Unreleased (prepared 2026-11-30)
 
 Minor update from the 5.0.0 source lineage. In-app version `5.1.0`, build `51000000`; expected IPA file `LilaShift_5.1.0.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.1.0 record](docs/RELEASE_5_1_0.md). This entry does not assert that a release has been published or a real device has been tested. This is a **Stable** (not pre-release) release once published.

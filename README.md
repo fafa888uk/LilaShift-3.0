@@ -8,16 +8,16 @@
 
 | Channel | Version | Status |
 | --- | --- | --- |
-| Current source | **5.1.0** · build `51000000` | [Changes and verification](docs/RELEASE_5_1_0.md) · not a public release |
+| Current source | **5.1.1** · build `51000001` | [Changes and verification](docs/RELEASE_5_1_1.md) · not a public release |
 | Current public download | **4.2.0** · build `42000001` | Published version |
 
-CI passing does not imply real-device validation. Installation, device-specific features, and restore are not yet verified on devices for 5.1.0.
+CI passing does not imply real-device validation. Installation, device-specific features, and restore are not yet verified on devices for 5.1.1.
 
 [Compatibility](docs/COMPATIBILITY_ZH-CN.md) · [User guide](docs/USER_GUIDE_ZH-CN.md) · [Backup and restore](docs/BACKUP_RESTORE_ZH-CN.md) · [Report an issue](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
 
 Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not the app version.
 
-[![Version](https://img.shields.io/badge/version-5.1.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
+[![Version](https://img.shields.io/badge/version-5.1.1-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
 
 ---
 
@@ -25,6 +25,7 @@ Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not th
 
 - [What is verified, and what is not](#what-is-verified-and-what-is-not)
 - [What this repository is](#what-this-repository-is)
+- [What's new in 5.1.1](#whats-new-in-511)
 - [What's new in 5.1.0](#whats-new-in-510)
 - [What's new in 5.0.0](#whats-new-in-500)
 - [Historical 3.0.0-rc.1 changes](#whats-new-in-300-rc1)
@@ -66,6 +67,15 @@ This is the **full-source project** for LilaShift 5.x (紫序), the China Unlock
 - Based on upstream [huamidev/GestaltX](https://github.com/huami1314/GestaltX) `v1.0.7` (commit `dfd4a7e`, build `11130112`), plus the upstream wallpaper-delete fix in PR #126 (commit `c60519c`).
 - The previous patch-based build repository ([fafa888uk/LilaShift](https://github.com/fafa888uk/LilaShift)) is kept as-is and not actively developed.
 - LilaShift enhancements maintained by **`@steam8871`**. Upstream GestaltX work remains the work of huamidev.
+
+## What's new in 5.1.1
+
+- **DVT pairing fix** — fixes the real-device pairing handshake failure: leaving for Settings suspended the app and froze the handshake. A background keep-alive now holds the pairing listener, the accept is split so the port and connection are observable, and the 6-digit code is generated, shown and copied to the clipboard before you leave the app. Pairing states are shown distinctly: waiting / connected-handshaking / handshake-unresponsive / timeout naming the stage.
+- **Compile and CI fixes** — stored-closure `@escaping`, Advertiser `return nil`, stale xcframework cache (key v3 → v4), BG task title/subtitle, `close` ambiguity, test function `throws`.
+- **Snapshot re-record** — 4 home snapshots re-recorded; the only pixel change is the dashboard version digit, 5.1.0 → 5.1.1.
+- **Localization** — 2 new `dvt.*` keys (2766 → 2768 keys).
+
+DVT on iOS 27.0.1 is **unverified**: there is no real-device evidence yet that the simulated location takes effect, and the acceptance test is the map's blue dot actually moving. Full details are in [CHANGELOG.md](CHANGELOG.md).
 
 ## What's new in 5.1.0
 
@@ -145,13 +155,13 @@ Full compatibility table: [docs/COMPATIBILITY_ZH-CN.md](docs/COMPATIBILITY_ZH-CN
 
 ## Download
 
-For 5.1.0, open a successful [Build LilaShift IPA run](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) for the update's exact commit, then download its `LilaShift-5.1.0-<run_id>-<run_attempt>` artifact. GitHub may require sign-in for workflow-artifact downloads. Unzip the artifact to obtain:
+For 5.1.1, open a successful [Build LilaShift IPA run](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) for the update's exact commit, then download its `LilaShift-5.1.1-<run_id>-<run_attempt>` artifact. GitHub may require sign-in for workflow-artifact downloads. Unzip the artifact to obtain:
 
-- `LilaShift_5.1.0.ipa`
-- `LilaShift_5.1.0.ipa.sha256`
+- `LilaShift_5.1.1.ipa`
+- `LilaShift_5.1.1.ipa.sha256`
 - `build-manifest.json` (source commit, version, build, toolchain and IPA hash)
 
-Check the checksum and confirm that the manifest records version `5.1.0`, build `51000000`, and the intended source commit. Workflow artifacts are retained for 14 days. A downloadable workflow artifact is separate from a published release; published versions remain listed in [Releases](https://github.com/fafa888uk/LilaShift-3.0/releases).
+Check the checksum and confirm that the manifest records version `5.1.1`, build `51000001`, and the intended source commit. Workflow artifacts are retained for 14 days. A downloadable workflow artifact is separate from a published release; published versions remain listed in [Releases](https://github.com/fafa888uk/LilaShift-3.0/releases).
 
 The previous published artifact is [LilaShift 4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0). The historical `LilaShift_3.0.0.ipa` is not a 4.x package. If a download is incomplete or its checksum differs, download it again before installing.
 
@@ -179,7 +189,7 @@ Full step-by-step tutorial (Chinese): [docs/INSTALL_ZH-CN.md](docs/INSTALL_ZH-CN
 
 ## Screenshots
 
-No real-device screenshots for 5.1.0 are recorded here. Simulator snapshot references are test fixtures, not evidence that installation or device features work on this release.
+No real-device screenshots for 5.1.1 are recorded here. Simulator snapshot references are test fixtures, not evidence that installation or device features work on this release.
 
 ## Frequently asked questions
 

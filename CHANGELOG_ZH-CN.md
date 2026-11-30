@@ -2,6 +2,46 @@
 
 [English](CHANGELOG.md) | 简体中文
 
+## [5.1.1] - 未发布（2026-11-30 准备）
+
+基于 5.1.0 源码历史的补丁更新。应用内版本 `5.1.1`，构建号 `51000001`；预期 IPA 文件名 `LilaShift_5.1.1.ipa`。确切源码、CI 与产物证据见 [5.1.1 记录](docs/RELEASE_5_1_1.md)。此条目不代表已经公开发布或完成真机验证。发布后为**正式版**（非预发布）。
+
+### 修复 — DVT 配对（2026-11-30 真机失败）
+
+- At 在 5.1.0 上真机配对失败（iPhone Air，iOS 27.0.1）：设定里出现「Pair with LilaShift」，输完 6 位锁屏密码后页面一直转圈，无成功、无报错。根因：用户去设定后 iOS 挂起 App，整个配对 accept 运行时（Rust tokio + Swift 倒计时/超时）随进程一起冻结——设备连上监听端口、发出握手，等不到任何回应。5.1.0 的配对路径上没有任何后台保活。
+- 后台保活：`BGContinuedProcessingTask`（同栈已发布应用 AltLoad 同款）于 `startPairing()` 提交、accept 结束释放，另加约 30 秒 `beginBackgroundTask` 桥接（仅过渡）。
+- 拆分 accept：Rust 只绑定并生成身份（`pairable_host_prepare`）；Swift 用 NetService 发布、自持 POSIX 监听（不再有不可见的 mdns-sd 广播、不可观测的端口/连接）。拆分 API 在 pin 住的 idevice 提交 `c8fff6d7` 内已存在，无需移 pin；唯一的本地 Rust 补丁是设码器（`FFI/patches/idevice-fix14-preset-code.patch`）。
+- 预置 6 位码：离开 App 前生成、写入句柄、显示、投递并复制到剪贴板，用户去设定前手里已有码；`startPairing()` 时请求通知授权。
+- 诊断日志 D1–D5：绑定端口 / 入站连接 / PIN 回调 / accept 返回原因 / 后台任务状态，只记事件、绝不含码值或密钥，应用内可看、可导出。
+- 残留防护：代际号、迟到结果丢弃、旧 accept 在途时重试被拒（`.pairingRetryBlocked`，UI 内明示）；尝试结束后广播现已停止（之前一直挂着）。
+- 配对页四态区分显示：等待 / 已连接握手中 / 握手无响应 / 超时（注明停在哪阶段）。新增 16 个本地化键（2766 → 2768 键）。
+- 配对修复本身**尚未真机验证**：At 用新版只试一次；若仍失败，应用内导出的诊断日志会显示 D1/D2/D3 缺了哪一段。
+
+### 修复 — CI 发现的编译错误
+
+- `DVTPairableHost` 存储闭包属性误写 `@escaping`（只允许在参数位置）；已删除。
+- `DVTPairingAdvertiser` 的 `return nil` 在 `withLock` 闭包内无上下文类型；回调现已加显式类型。
+- `DVTPairingHostRunner` 找不到 `pairable_host_*` 拆分符号：CI xcframework 缓存键（`v3`）早于 fix14 的头文件改动，CI 一直恢复旧的 fix14 前 xcframework。缓存键现为 `v4`（三处工作流），构建脚本会拒绝头文件缺拆分声明的缓存 xcframework。
+- iOS 26 SDK 的 `BGContinuedProcessingTaskRequest` 须传 `title`/`subtitle`；两者现来自 `dvt.*` 本地化键。
+- `DVTPairingListener` 裸 `close(fd)` 被本类的 `close()` 遮蔽；改为 `Darwin.close(fd)`。
+- do/catch 外裸 `try await` 的测试函数现声明 `async throws`。
+
+### 变更
+
+- 版本 5.1.0 → 5.1.1，构建号 51000000 → 51000001。
+- 首页快照参考图重录（4 个文件）：唯一像素差异是仪表盘顶栏版本号末位，「LilaShift 5.1.0」→「LilaShift 5.1.1」。
+
+### 验证与限制
+
+- 本版 CI 须在同一源码提交上通过构建、Swift 测试、SwiftLint 与许可证检查。5.1.0 的旧通过不算 5.1.1 的通过。
+- 配对修复与 iOS 27.0.1 上的 DVT 定位模拟**未验证**：尚无真机证据表明 `LocationSimulation` 在 27.0.1 上生效，GeoPort Desktop 有公开的 iOS 27 报告「显示成功、地图不动」（issue #195）。验收标准是地图蓝点实际移动，不是 DVT 返回成功。
+
+### 已知问题
+
+- DVT 在 iOS 27.0.1 上未验证（见上）；FFI 缺口 G-1（重配对总生成新身份）、G-2（RSD 握手 UUID 无 FFI 绑定）。U-A 的发现一半已由 At 2026-11-30 真机测试证实：设定里出现「Pair with LilaShift」，mdns-sd 组播在沙盒里通；fix14 改的是 accept 路径，尚未真机验证。U-B（真实 iOS 27.0.1 定位重置窗口）仍未证实。
+- 互斥仅单向：Reloc 页无法在 DVT 模拟时反向拦截自己。
+- BrandMark（白底新 Logo）在深色下显示为白色方块，待截图决定。
+
 ## [5.1.0] - 未发布（2026-11-30 准备）
 
 基于 5.0.0 源码历史的小版本更新。应用内版本 `5.1.0`，构建号 `51000000`；预期 IPA 文件名 `LilaShift_5.1.0.ipa`。确切源码、CI 与产物证据见 [5.1.0 记录](docs/RELEASE_5_1_0.md)。此条目不代表已经公开发布或完成真机验证。发布后为**正式版**（非预发布）。
