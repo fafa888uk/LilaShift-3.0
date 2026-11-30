@@ -355,7 +355,7 @@ final class DVTLocationViewModel: ObservableObject {
         guard let coordinate = selectedCoordinate else { return }
         refreshRelocState()
         guard !relocRunning else { return }
-        guard vpnState == .connected else {
+        if vpnState != .connected {
             await checkVPN()
             guard vpnState == .connected else { return }
         }
