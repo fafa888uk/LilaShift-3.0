@@ -38,7 +38,7 @@ index 924a0d3..7658053 100644
          let session = makeSession(transport: transport)
 @@ -457,7 +457,7 @@ final class DVTPortCoreTests: XCTestCase {
          XCTAssertEqual(transport.closeCount, 1)
-         }
+     }
  
 -    func testSessionPairVerifyFailureNeedsRePairing() async {
 +    func testSessionPairVerifyFailureNeedsRePairing() async throws {
