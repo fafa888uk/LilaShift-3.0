@@ -1,0 +1,107 @@
+name: Apply LilaShift 5.1.0 DVT Fix5
+
+# One-shot: apply lilashift-5.1.0-dvt-fix5.patch to the 5.1 branch.
+# Baseline: feature/lilashift-5.1-dvt @ 55501ad (DVT port + fix1 +
+# fix2 + fix3 + fix4, Build 51000000, 46 pages / 92 items); see
+# records/dvt-fix5-2026-11-30.md.
+# The patch file must already be uploaded to the branch root.
+# Patch SHA-256: 02d7986b7ac059c80ba0b802515f840698a03a1c2ec99857709048b2d5869c60
+# Base: feature/lilashift-5.1-dvt @ 55501ad5be0554ebbda4ce8afa7e094d67c8184f
+# Dispatch with ref = feature/lilashift-5.1-dvt.
+#
+# WHAT FIX5 IS: Tests #550 failed in "Build IDevice xcframework"
+# because xcodebuild -create-xcframework was handed
+# ffi/target/aarch64-apple-ios/release/libidevice_ffi.a, a path
+# that never exists: `ffi` is a workspace member (upstream root
+# Cargo.toml: members = ["ffi", ...]), so cargo puts artifacts
+# in the workspace-root target/ dir, not ffi/target/. The patch
+# corrects the three library paths to target/<triple>/release/,
+# adds a pre-flight existence + lipo -info check for each library,
+# and lipo-merges the two simulator slices into one fat library
+# before xcodebuild (same shape as upstream's justfile xcframework
+# recipe). No file under .github/workflows/ is touched, so no
+# split is needed for this fix.
+#
+# This file must exist identically on main (so it can be dispatched)
+# and on feature/lilashift-5.1-dvt (so the run checks out the branch
+# with the patch file). It stays on main afterwards as scaffolding.
+#
+# TEMPLATE SOURCE (authoritative): the DVT Fix4 apply workflow
+# (patches/apply-lilashift-5.1.0-dvt-fix4.yml), copied verbatim except
+# for the parameters below (patch name, SHA-256, base, expected tree,
+# file count / statistics, commit message). That template includes the
+# fetch-depth: 0 fix.
+#
+#   SHA-256 02d7986b7ac059c80ba0b802515f840698a03a1c2ec99857709048b2d5869c60
+#   2 files, +81/-6 (verified by two clean-checkout apply tests)
+#   Base: 55501ad5be0554ebbda4ce8afa7e094d67c8184f
+#   Expected tree: 8bc29299224561bacbbf2c847d554cfcef558923 (computed by the probe below)
+#   Commit message "LilaShift 5.1.0 DVT fix5: use workspace-root target dir and lipo-merge simulator slices"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          ref: feature/lilashift-5.1-dvt
+          fetch-depth: 0
+
+      - name: Verify baseline is an ancestor
+        run: |
+          git merge-base --is-ancestor 55501ad5be0554ebbda4ce8afa7e094d67c8184f HEAD
+          echo "base 55501ad is an ancestor of HEAD"
+
+      - name: Verify patch file
+        run: |
+          ls -l lilashift-5.1.0-dvt-fix5.patch
+          echo "02d7986b7ac059c80ba0b802515f840698a03a1c2ec99857709048b2d5869c60  lilashift-5.1.0-dvt-fix5.patch" | sha256sum -c -
+
+      - name: Apply patch
+        run: |
+          git config user.name "fafa888uk"
+          git config user.email "fafa888uk@users.noreply.github.com"
+          git apply --index lilashift-5.1.0-dvt-fix5.patch
+
+      - name: Verify staged files
+        run: |
+          echo "=== staged files ==="
+          git diff --cached --name-only
+          echo "=== staged stat ==="
+          git diff --cached --stat
+          # Expect exactly 2 files, +81/-6
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git diff --cached --name-only | grep -qxF ".github/scripts/build-idevice-xcframework.sh"
+          git diff --cached --name-only | grep -qxF "GestaltX/DVTPort/FFI/build-xcframework.sh"
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print s}')" -eq 81
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print d}')" -eq 6
+          # The branch also tracks the uploaded patch file and this
+          # workflow file, so the staged tree includes them and can
+          # never equal the expected tree. Remove them from the index
+          # (disk copies stay) before comparing the tree.
+          git rm --cached -q lilashift-5.1.0-dvt-fix5.patch .github/workflows/apply-lilashift-5.1.0-dvt-fix5.yml
+          # Expect tree 8bc29299224561bacbbf2c847d554cfcef558923
+          # (base 55501ad5be0554ebbda4ce8afa7e094d67c8184f + patch)
+          test "$(git write-tree)" = "8bc29299224561bacbbf2c847d554cfcef558923"
+
+      - name: Commit and push
+        run: |
+          git commit -m "LilaShift 5.1.0 DVT fix5: use workspace-root target dir and lipo-merge simulator slices"
+          git push origin feature/lilashift-5.1-dvt
+
+      - name: Clean up patch file
+        if: always()
+        # The patch file was already removed from the index by the
+        # verify step, so it is not in the fix commit; it is only an
+        # untracked file on disk in this ephemeral runner. Delete it
+        # from disk; there is nothing to commit.
+        run: |
+          rm -f lilashift-5.1.0-dvt-fix5.patch
+          git status --porcelain
