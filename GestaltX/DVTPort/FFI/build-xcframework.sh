@@ -171,6 +171,80 @@ done
 if [ "$FAIL" -ne 0 ]; then exit 1; fi
 echo "header subset check passed"
 
+echo "== verifying built libraries =="
+# NOTE (fix5, Tests #550): `ffi` is a workspace member (upstream
+# root Cargo.toml: members = ["ffi", "idevice", "tests", "tools"]),
+# so cargo places artifacts in the WORKSPACE ROOT target dir,
+# not ffi/target/. The old ffi/target/<triple>/release/... paths
+# never existed; xcodebuild rejected the first one with
+# "error: the path does not point to a valid library:
+# .../idevice/ffi/target/aarch64-apple-ios/release/libidevice_ffi.a"
+# even though all three cargo builds had Finished. Verify each
+# library exists and `lipo -info` reports the expected
+# architecture before assembling, so a missing or wrong-arch
+# library fails here with a loud message (plus a listing of the
+# actual target directory) instead of a truncated xcodebuild error.
+DEVICE_LIB="target/aarch64-apple-ios/release/libidevice_ffi.a"
+SIM_ARM_LIB="target/aarch64-apple-ios-sim/release/libidevice_ffi.a"
+SIM_X86_LIB="target/x86_64-apple-ios/release/libidevice_ffi.a"
+check_lib() {
+    _lib="$1"
+    _arch="$2"
+    if [ ! -f "$_lib" ]; then
+        echo "error: expected library missing: $_lib" >&2
+        echo "target directory contents:" >&2
+        ls -R target 2>&1 | head -50 >&2 || true
+        exit 1
+    fi
+    _info="$(lipo -info "$_lib")"
+    echo "$_lib: $_info"
+    # Match the architecture list only, not the whole line: the
+    # line also contains the file path, and the path itself holds
+    # the target triple (e.g. x86_64-apple-ios), which would make
+    # a naive substring match pass regardless of the real arch.
+    # Single-arch form: "... is architecture: arm64";
+    # fat form: "Architectures in the fat file: ... are: arm64 x86_64".
+    _arches="$(printf '%s' "$_info" | sed -e 's/.*architecture: //' -e 's/.*are: //')"
+    case " $_arches " in
+        *" $_arch "*) ;;
+        *)
+            echo "error: $_lib does not contain expected architecture $_arch (has: $_arches)" >&2
+            exit 1
+            ;;
+    esac
+}
+check_lib "$DEVICE_LIB" "arm64"
+check_lib "$SIM_ARM_LIB" "arm64"
+check_lib "$SIM_X86_LIB" "x86_64"
+
+echo "== merging simulator slices =="
+# Upstream's justfile (xcframework recipe) lipo-merges the two
+# simulator slices into one fat library and passes a single
+# -library for the simulator platform; do the same instead of
+# passing two same-platform libraries to xcodebuild.
+SIM_FAT_LIB="$SCRATCH/idevice-ios-sim.a"
+rm -f "$SIM_FAT_LIB"
+lipo -create -output "$SIM_FAT_LIB" "$SIM_ARM_LIB" "$SIM_X86_LIB"
+SIM_INFO="$(lipo -info "$SIM_FAT_LIB")"
+echo "$SIM_FAT_LIB: $SIM_INFO"
+# Same path-vs-arch caution as check_lib: match the arch list only.
+SIM_ARCHES="$(printf '%s' "$SIM_INFO" | sed -e 's/.*architecture: //' -e 's/.*are: //')"
+# Word-match both arches (a case pattern on the joined string
+# cannot express "arm64 and x86_64 in either order" without
+# tripping on the single space shared between the two words).
+_has_arm64=0
+_has_x86_64=0
+for _a in $SIM_ARCHES; do
+    case "$_a" in
+        arm64) _has_arm64=1 ;;
+        x86_64) _has_x86_64=1 ;;
+    esac
+done
+if [ "$_has_arm64" -ne 1 ] || [ "$_has_x86_64" -ne 1 ]; then
+    echo "error: merged simulator library lacks an expected architecture (has: $SIM_ARCHES)" >&2
+    exit 1
+fi
+
 echo "== assembling IDevice.xcframework =="
 HEADERS_DIR="$SCRATCH/headers"
 mkdir -p "$HEADERS_DIR"
@@ -190,14 +264,14 @@ XCFRAMEWORK="$SCRATCH/IDevice.xcframework"
 rm -rf "$XCFRAMEWORK"
 # The Intel slice is built from the `x86_64-apple-ios` triple:
 # there is no `x86_64-apple-ios-sim` triple in the Rust
-# distribution (fix3, Tests #546).
+# distribution (fix3, Tests #546). The simulator slice is the
+# lipo-merged fat library built above (fix5, Tests #550), the
+# same shape as upstream's justfile xcframework recipe.
 # shellcheck disable=SC2086
 xcodebuild -create-xcframework \
-    -library "ffi/target/aarch64-apple-ios/release/libidevice_ffi.a" \
+    -library "$DEVICE_LIB" \
     -headers "$HEADERS_DIR" \
-    -library "ffi/target/aarch64-apple-ios-sim/release/libidevice_ffi.a" \
-    -headers "$HEADERS_DIR" \
-    -library "ffi/target/x86_64-apple-ios/release/libidevice_ffi.a" \
+    -library "$SIM_FAT_LIB" \
     -headers "$HEADERS_DIR" \
     -output "$XCFRAMEWORK"
 

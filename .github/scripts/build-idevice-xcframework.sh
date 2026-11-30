@@ -33,7 +33,8 @@ verify_xcframework() {
   # for the device slice and at least one simulator slice. The
   # library file is libidevice_ffi.a (library-style xcframework:
   # no .framework bundle), so the check is by extension, not name.
-  # The two simulator targets are merged by xcodebuild into one
+  # The two simulator targets are lipo-merged into one fat library
+  # by build-xcframework.sh before xcodebuild creates the single
   # ios-arm64_x86_64-simulator slice, so the simulator check is a
   # wildcard, not a fixed directory name.
   [ -d "$XCFRAMEWORK" ] || return 1
