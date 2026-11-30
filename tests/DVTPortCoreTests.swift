@@ -1192,7 +1192,7 @@ final class DVTPortCoreTests: XCTestCase {
                       "phase must stay timed-out after the late success")
     }
 
-    func testPairingRetryRefusedWhileAcceptOutstanding() async {
+    func testPairingRetryRefusedWhileAcceptOutstanding() async throws {
         // (e) Cancel ends the waiter promptly, but the FFI
         // call is still in flight: a retry is refused with
         // .pairingRetryBlocked, and allowed once the old call
