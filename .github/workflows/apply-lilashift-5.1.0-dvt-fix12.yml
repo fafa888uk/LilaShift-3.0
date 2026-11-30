@@ -1,0 +1,169 @@
+name: Apply LilaShift 5.1.0 DVT Fix12
+
+# One-shot: apply lilashift-5.1.0-dvt-fix12.patch to the 5.1 branch.
+# Baseline: feature/lilashift-5.1-dvt @ 85cda3a (DVT port + fix1 +
+# fix2 + fix3 + fix4 + fix5 + fix6 + fix7 + fix8 + fix9 + fix10 +
+# fix11, Build 51000000, 46 pages / 92 items); see
+# records/dvt-fix12-2026-11-30.md.
+# The patch file must already be uploaded to the branch root.
+# Patch SHA-256: b3b84a183bca5b46dfe8915c84775005c2c4d314bfad0556a67bebe61736d5c9
+# Base: feature/lilashift-5.1-dvt @ 85cda3ac0dedecfcac9a3fd95b84f8f6b12ab355
+# Dispatch with ref = feature/lilashift-5.1-dvt.
+#
+# WHAT FIX12 IS: Tests #564 was cancelled twice by the 60-minute
+# job limit, 0 failures — not a slow suite but one hung test.
+# The raw log (0_test.txt, 8,456 lines) shows hundreds of tests
+# finishing in ~1 s until DVTPortCoreTests.testLoopbackProbe
+# started at 06:29:41.993Z, then 48 minutes of silence:
+# (1) the NWListener's socket creation failed in the simulator
+# (`SO_NECP_LISTENUUID`, yet the listener still reported
+# `.ready`, so it listened on nothing); (2) +0.25 s a connect
+# to 127.0.0.1:49977 was refused (61); (3) +60 s another
+# connection was reset by peer (54) with a failed SO_LINGER,
+# after which the NWConnection never reached a terminal state
+# and the checked continuation was never resumed.
+# Root cause (production bug, not test-only): DVTLoopbackProbe
+# raced a sleep task in a task group, but a checked continuation
+# ignores cancellation and a task group waits for its stuck child
+# even after `cancelAll()` — the 5 s timeout only won the race
+# for `group.next()`, it never unblocked the waiter. The probe
+# is also called by the real VPN check (DVTVPNProbe.swift:98),
+# so a wedged loopback connection would hang the app's VPN
+# check the same way. Fix11's "both sides bounded, likely CI
+# flake" judgment was wrong; this fix corrects it.
+# (1) DVTLoopbackProbe: the timeout is now a dispatch timer
+# inside connectOnce that resumes the continuation itself
+# (shared DVTResumeGuard guarantees exactly-once resume) and
+# cancels the connection; the task group is gone. Same
+# signature, same 5 s default, timeout still returns false.
+# (2) Same-class sweep found and fixed two more instances of
+# the identical flaw: `withDVTTimeout` (FFI call-layer timeout)
+# and `DVTCoreLocationReadingProvider.currentReading` (location
+# read timeout) — both were task-group races whose own doc
+# comments wrongly claimed the timeout "unblocks the waiter".
+# Both are now checked-continuation races with a dispatch timer;
+# the operation keeps running detached and its late result is
+# discarded, exactly as the withDVTTimeout doc already described.
+# The remaining checked continuations were audited and need no
+# change: DVTFFIRunner.run always resumes from its serial queue
+# (bounded by the caller's withDVTTimeout), and the
+# CoreLocation delegate continuations are leaf callbacks bounded
+# by the enclosing currentReading race.
+# (3) testLoopbackProbe: the listener is now a POSIX socket
+# (bind/listen on lo0) instead of NWListener, whose socket
+# creation fails in the simulator while still reporting ready.
+# Same two assertions (reachable while listening, unreachable
+# after close). Two new regression tests: the probe against a
+# blackhole address must return within its 2 s timer, and the
+# withDVTTimeout slow path must throw timedOut near its 5 s
+# budget instead of hanging. No test deleted, no assertion
+# weakened, no timeout value changed, no workflow touched.
+# (4) Snapshots: NOT in this patch. In #564 the snapshot suites
+# never ran (the hang was in DVTPortCoreTests, which sorts
+# before them), so no new references were recorded; the
+# snapshot-references artifacts from #564 hold only the 13
+# pre-existing references. After this fix lands, the next Tests
+# run will re-record the 12 deleted references (and fail those
+# 12 by design, record:.missing); a follow-up commit must add
+# those 12 PNGs, and only the run after that can be fully green.
+#
+# NO SPLIT: this fix touches no .github/workflows/ file and no
+# cache key, so there are no web-editor edits to do before
+# dispatch — the patch contains all changes. The expected tree
+# below is base + patch only. The 60-minute job limit is NOT
+# raised: once the hang is gone the test step takes ~1-2 minutes
+# (#562 ran 26 minutes total including the xcframework build).
+#
+# PATCH FORMAT NOTE: this patch was generated with
+# `git diff --full-index` (not plain git diff), as in fix11.
+# The patch contains 8 single-space diff lines (context blank
+# lines in the text hunks, lines 49, 123, 162, 236, 263, 267,
+# 333, 352); they are one space + newline, not empty lines —
+# verify them byte-for-byte when uploading (fix7/fix8/fix10
+# lesson).
+#
+# This file must exist identically on main (so it can be dispatched)
+# and on feature/lilashift-5.1-dvt (so the run checks out the branch
+# with the patch file). It stays on main afterwards as scaffolding.
+#
+# TEMPLATE SOURCE (authoritative): the DVT Fix11 apply workflow
+# (patches/apply-lilashift-5.1.0-dvt-fix11.yml), copied verbatim except
+# for the parameters below (patch name, SHA-256, base, expected tree,
+# file count / statistics, commit message). That template includes the
+# fetch-depth: 0 fix.
+#
+#   SHA-256 b3b84a183bca5b46dfe8915c84775005c2c4d314bfad0556a67bebe61736d5c9
+#   4 files, +187/-62 (verified by two clean-checkout apply tests)
+#   Base: 85cda3ac0dedecfcac9a3fd95b84f8f6b12ab355
+#   Expected tree: d1560f5b8554155fb83abd40b425d98921d1bcbb (base + patch; computed by dry-run)
+#   Commit message "LilaShift 5.1.0 DVT fix12: bounded probe timeouts, POSIX test listener"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          ref: feature/lilashift-5.1-dvt
+          fetch-depth: 0
+
+      - name: Verify baseline is an ancestor
+        run: |
+          git merge-base --is-ancestor 85cda3ac0dedecfcac9a3fd95b84f8f6b12ab355 HEAD
+          echo "base 85cda3a is an ancestor of HEAD"
+
+      - name: Verify patch file
+        run: |
+          ls -l lilashift-5.1.0-dvt-fix12.patch
+          echo "b3b84a183bca5b46dfe8915c84775005c2c4d314bfad0556a67bebe61736d5c9  lilashift-5.1.0-dvt-fix12.patch" | sha256sum -c -
+
+      - name: Apply patch
+        run: |
+          git config user.name "fafa888uk"
+          git config user.email "fafa888uk@users.noreply.github.com"
+          git apply --index lilashift-5.1.0-dvt-fix12.patch
+
+      - name: Verify staged files
+        run: |
+          echo "=== staged files ==="
+          git diff --cached --name-only
+          echo "=== staged stat ==="
+          git diff --cached --stat
+          # Expect exactly 4 files, +187/-62
+          test "$(git diff --cached --name-only | wc -l)" -eq 4
+          git diff --cached --name-only | grep -qxF "GestaltX/DVTPort/Core/DVTSessionConfirmation.swift"
+          git diff --cached --name-only | grep -qxF "GestaltX/DVTPort/Core/DVTTimeouts.swift"
+          git diff --cached --name-only | grep -qxF "GestaltX/DVTPort/Core/DVTTransport.swift"
+          git diff --cached --name-only | grep -qxF "tests/DVTPortCoreTests.swift"
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print s}')" -eq 187
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print d}')" -eq 62
+          # The branch also tracks the uploaded patch file and this
+          # workflow file, so the staged tree includes them and can
+          # never equal the expected tree. Remove them from the index
+          # (disk copies stay) before comparing the tree.
+          git rm --cached -q lilashift-5.1.0-dvt-fix12.patch .github/workflows/apply-lilashift-5.1.0-dvt-fix12.yml
+          # Expect tree d1560f5b8554155fb83abd40b425d98921d1bcbb
+          # (base 85cda3ac0dedecfcac9a3fd95b84f8f6b12ab355 + patch)
+          test "$(git write-tree)" = "d1560f5b8554155fb83abd40b425d98921d1bcbb"
+
+      - name: Commit and push
+        run: |
+          git commit -m "LilaShift 5.1.0 DVT fix12: bounded probe timeouts, POSIX test listener"
+          git push origin feature/lilashift-5.1-dvt
+
+      - name: Clean up patch file
+        if: always()
+        # The patch file was already removed from the index by the
+        # verify step, so it is not in the fix commit; it is only an
+        # untracked file on disk in this ephemeral runner. Delete it
+        # from disk; there is nothing to commit.
+        run: |
+          rm -f lilashift-5.1.0-dvt-fix12.patch
+          git status --porcelain
