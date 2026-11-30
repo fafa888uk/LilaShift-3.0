@@ -1,0 +1,465 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 140d020..ae77d6d 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,46 @@
+ 
+ English | [简体中文](CHANGELOG_ZH-CN.md)
+ 
++## [5.1.1] - Unreleased (prepared 2026-11-30)
++
++Patch update from the 5.1.0 source lineage. In-app version `5.1.1`, build `51000001`; expected IPA file `LilaShift_5.1.1.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.1.1 record](docs/RELEASE_5_1_1.md). This entry does not assert that a release has been published or a real device has been tested. This is a **Stable** (not pre-release) release once published.
++
++### Fixed — DVT pairing (real-device failure, 2026-11-30)
++
++- At's real-device pairing attempt on 5.1.0 (iPhone Air, iOS 27.0.1) failed at the handshake: Settings showed "Pair with LilaShift", he entered the 6-digit lock-screen passcode, then the page spun forever with no success and no error. Root cause: iOS suspends the app when the user leaves for Settings, and the whole pairing accept runtime (Rust tokio + Swift countdown / timeout) freezes with the process — the device connects, sends the handshake, and gets no reply. 5.1.0 held no background keep-alive on the pairing path.
++- Background keep-alive: `BGContinuedProcessingTask` (same shape as the published AltLoad app on the same stack) submitted at `startPairing()` and released when the accept ends, plus a `beginBackgroundTask` bridge (~30 s, transition only).
++- Split accept: Rust only binds + generates the identity (`pairable_host_prepare`); Swift publishes with NetService and owns a POSIX listener (no more invisible mdns-sd broadcast, no more unobservable port/connection). The split API already exists at the pinned idevice commit `c8fff6d7` — no pin move; only the code setter is a local Rust patch (`FFI/patches/idevice-fix14-preset-code.patch`).
++- Preset 6-digit code: generated, set on the handle, shown, delivered and copied to the clipboard before the user leaves the app, so the user holds the code before going to Settings; notification authorization is requested at `startPairing()`.
++- Diagnostics D1–D5: bind port / inbound connection / PIN callback / accept return reason / background-task state, events only, never code values or keys, with in-app view + export.
++- Residual protection: generation numbers, late results discarded, a retry while the old accept is in flight is refused with `.pairingRetryBlocked` and named in the UI; the broadcast is now stopped when the attempt ends (it previously stayed up).
++- Pairing UI renders four states distinctly: waiting / connected-handshaking / handshake-unresponsive / timeout naming the stage. 16 new localization keys (2766 → 2768 keys).
++- The pairing fix itself is **not yet device-verified**: At tries the new build once; if it still fails, the in-app diagnostic export shows which of D1/D2/D3 is missing.
++
++### Fixed — compile errors found by CI
++
++- `DVTPairableHost` stored closure properties wrongly carried `@escaping` (illegal outside parameter position); removed.
++- `DVTPairingAdvertiser` `return nil` inside `withLock` had no contextual type; the callbacks now carry explicit types.
++- `DVTPairingHostRunner` could not find the `pairable_host_*` split symbols: the CI xcframework cache key (`v3`) predated fix14's header change, so CI restored a stale pre-fix14 xcframework. The cache key is now `v4` in all three workflows, and the build script refuses a cached xcframework whose header lacks the split declarations.
++- `BGContinuedProcessingTaskRequest` needs `title`/`subtitle` on the iOS 26 SDK; both now come from `dvt.*` localization keys.
++- `DVTPairingListener` bare `close(fd)` was shadowed by the class's own `close()`; now `Darwin.close(fd)`.
++- A test function with a bare `try await` outside do/catch is now declared `async throws`.
++
++### Changed
++
++- Version 5.1.0 → 5.1.1, build 51000000 → 51000001.
++- Home snapshot references re-recorded (4 files): the only pixel difference is the dashboard header version digit, "LilaShift 5.1.0" → "LilaShift 5.1.1".
++
++### Verification and limits
++
++- CI for this version must pass build, Swift tests, SwiftLint and license checks at the same source revision. Previous 5.1.0 passes are not a pass for 5.1.1.
++- The pairing fix and DVT location simulation on iOS 27.0.1 are **unverified**: there is no real-device evidence that `LocationSimulation` takes effect on 27.0.1, and GeoPort Desktop has a public iOS 27 report of "shows success, map does not move" (issue #195). The acceptance test is the map's blue dot actually moving, not a successful DVT return.
++
++### Known issues
++
++- DVT on iOS 27.0.1 unverified (see above); FFI gaps G-1 (re-pairing always mints a fresh identity) and G-2 (RSD handshake UUID has no FFI binding yet). U-A discovery half is now confirmed by At's real-device test (2026-11-30): "Pair with LilaShift" appeared in Settings, so the mdns-sd broadcast works in the sandbox; the accept path is what fix14 reworks and is not yet device-verified. U-B (the real iOS 27.0.1 location-reset window) still unproven.
++- One-way mutual exclusion only: the Reloc page cannot block itself while DVT is simulating.
++- BrandMark (white-background new logo) shows as a white square in dark mode until a screenshot decision is made.
++
+ ## [5.1.0] - Unreleased (prepared 2026-11-30)
+ 
+ Minor update from the 5.0.0 source lineage. In-app version `5.1.0`, build `51000000`; expected IPA file `LilaShift_5.1.0.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.1.0 record](docs/RELEASE_5_1_0.md). This entry does not assert that a release has been published or a real device has been tested. This is a **Stable** (not pre-release) release once published.
+diff --git a/CHANGELOG_ZH-CN.md b/CHANGELOG_ZH-CN.md
+index 1aa878c..b05cac0 100644
+--- a/CHANGELOG_ZH-CN.md
++++ b/CHANGELOG_ZH-CN.md
+@@ -2,6 +2,46 @@
+ 
+ [English](CHANGELOG.md) | 简体中文
+ 
++## [5.1.1] - 未发布（2026-11-30 准备）
++
++基于 5.1.0 源码历史的补丁更新。应用内版本 `5.1.1`，构建号 `51000001`；预期 IPA 文件名 `LilaShift_5.1.1.ipa`。确切源码、CI 与产物证据见 [5.1.1 记录](docs/RELEASE_5_1_1.md)。此条目不代表已经公开发布或完成真机验证。发布后为**正式版**（非预发布）。
++
++### 修复 — DVT 配对（2026-11-30 真机失败）
++
++- At 在 5.1.0 上真机配对失败（iPhone Air，iOS 27.0.1）：设定里出现「Pair with LilaShift」，输完 6 位锁屏密码后页面一直转圈，无成功、无报错。根因：用户去设定后 iOS 挂起 App，整个配对 accept 运行时（Rust tokio + Swift 倒计时/超时）随进程一起冻结——设备连上监听端口、发出握手，等不到任何回应。5.1.0 的配对路径上没有任何后台保活。
++- 后台保活：`BGContinuedProcessingTask`（同栈已发布应用 AltLoad 同款）于 `startPairing()` 提交、accept 结束释放，另加约 30 秒 `beginBackgroundTask` 桥接（仅过渡）。
++- 拆分 accept：Rust 只绑定并生成身份（`pairable_host_prepare`）；Swift 用 NetService 发布、自持 POSIX 监听（不再有不可见的 mdns-sd 广播、不可观测的端口/连接）。拆分 API 在 pin 住的 idevice 提交 `c8fff6d7` 内已存在，无需移 pin；唯一的本地 Rust 补丁是设码器（`FFI/patches/idevice-fix14-preset-code.patch`）。
++- 预置 6 位码：离开 App 前生成、写入句柄、显示、投递并复制到剪贴板，用户去设定前手里已有码；`startPairing()` 时请求通知授权。
++- 诊断日志 D1–D5：绑定端口 / 入站连接 / PIN 回调 / accept 返回原因 / 后台任务状态，只记事件、绝不含码值或密钥，应用内可看、可导出。
++- 残留防护：代际号、迟到结果丢弃、旧 accept 在途时重试被拒（`.pairingRetryBlocked`，UI 内明示）；尝试结束后广播现已停止（之前一直挂着）。
++- 配对页四态区分显示：等待 / 已连接握手中 / 握手无响应 / 超时（注明停在哪阶段）。新增 16 个本地化键（2766 → 2768 键）。
++- 配对修复本身**尚未真机验证**：At 用新版只试一次；若仍失败，应用内导出的诊断日志会显示 D1/D2/D3 缺了哪一段。
++
++### 修复 — CI 发现的编译错误
++
++- `DVTPairableHost` 存储闭包属性误写 `@escaping`（只允许在参数位置）；已删除。
++- `DVTPairingAdvertiser` 的 `return nil` 在 `withLock` 闭包内无上下文类型；回调现已加显式类型。
++- `DVTPairingHostRunner` 找不到 `pairable_host_*` 拆分符号：CI xcframework 缓存键（`v3`）早于 fix14 的头文件改动，CI 一直恢复旧的 fix14 前 xcframework。缓存键现为 `v4`（三处工作流），构建脚本会拒绝头文件缺拆分声明的缓存 xcframework。
++- iOS 26 SDK 的 `BGContinuedProcessingTaskRequest` 须传 `title`/`subtitle`；两者现来自 `dvt.*` 本地化键。
++- `DVTPairingListener` 裸 `close(fd)` 被本类的 `close()` 遮蔽；改为 `Darwin.close(fd)`。
++- do/catch 外裸 `try await` 的测试函数现声明 `async throws`。
++
++### 变更
++
++- 版本 5.1.0 → 5.1.1，构建号 51000000 → 51000001。
++- 首页快照参考图重录（4 个文件）：唯一像素差异是仪表盘顶栏版本号末位，「LilaShift 5.1.0」→「LilaShift 5.1.1」。
++
++### 验证与限制
++
++- 本版 CI 须在同一源码提交上通过构建、Swift 测试、SwiftLint 与许可证检查。5.1.0 的旧通过不算 5.1.1 的通过。
++- 配对修复与 iOS 27.0.1 上的 DVT 定位模拟**未验证**：尚无真机证据表明 `LocationSimulation` 在 27.0.1 上生效，GeoPort Desktop 有公开的 iOS 27 报告「显示成功、地图不动」（issue #195）。验收标准是地图蓝点实际移动，不是 DVT 返回成功。
++
++### 已知问题
++
++- DVT 在 iOS 27.0.1 上未验证（见上）；FFI 缺口 G-1（重配对总生成新身份）、G-2（RSD 握手 UUID 无 FFI 绑定）。U-A 的发现一半已由 At 2026-11-30 真机测试证实：设定里出现「Pair with LilaShift」，mdns-sd 组播在沙盒里通；fix14 改的是 accept 路径，尚未真机验证。U-B（真实 iOS 27.0.1 定位重置窗口）仍未证实。
++- 互斥仅单向：Reloc 页无法在 DVT 模拟时反向拦截自己。
++- BrandMark（白底新 Logo）在深色下显示为白色方块，待截图决定。
++
+ ## [5.1.0] - 未发布（2026-11-30 准备）
+ 
+ 基于 5.0.0 源码历史的小版本更新。应用内版本 `5.1.0`，构建号 `51000000`；预期 IPA 文件名 `LilaShift_5.1.0.ipa`。确切源码、CI 与产物证据见 [5.1.0 记录](docs/RELEASE_5_1_0.md)。此条目不代表已经公开发布或完成真机验证。发布后为**正式版**（非预发布）。
+diff --git a/README.md b/README.md
+index e58c156..73129c7 100644
+--- a/README.md
++++ b/README.md
+@@ -8,16 +8,16 @@
+ 
+ | Channel | Version | Status |
+ | --- | --- | --- |
+-| Current source | **5.1.0** · build `51000000` | [Changes and verification](docs/RELEASE_5_1_0.md) · not a public release |
++| Current source | **5.1.1** · build `51000001` | [Changes and verification](docs/RELEASE_5_1_1.md) · not a public release |
+ | Current public download | **4.2.0** · build `42000001` | Published version |
+ 
+-CI passing does not imply real-device validation. Installation, device-specific features, and restore are not yet verified on devices for 5.1.0.
++CI passing does not imply real-device validation. Installation, device-specific features, and restore are not yet verified on devices for 5.1.1.
+ 
+ [Compatibility](docs/COMPATIBILITY_ZH-CN.md) · [User guide](docs/USER_GUIDE_ZH-CN.md) · [Backup and restore](docs/BACKUP_RESTORE_ZH-CN.md) · [Report an issue](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
+ 
+ Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not the app version.
+ 
+-[![Version](https://img.shields.io/badge/version-5.1.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
++[![Version](https://img.shields.io/badge/version-5.1.1-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
+ 
+ ---
+ 
+@@ -25,6 +25,7 @@ Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not th
+ 
+ - [What is verified, and what is not](#what-is-verified-and-what-is-not)
+ - [What this repository is](#what-this-repository-is)
++- [What's new in 5.1.1](#whats-new-in-511)
+ - [What's new in 5.1.0](#whats-new-in-510)
+ - [What's new in 5.0.0](#whats-new-in-500)
+ - [Historical 3.0.0-rc.1 changes](#whats-new-in-300-rc1)
+@@ -67,6 +68,15 @@ This is the **full-source project** for LilaShift 5.x (紫序), the China Unlock
+ - The previous patch-based build repository ([fafa888uk/LilaShift](https://github.com/fafa888uk/LilaShift)) is kept as-is and not actively developed.
+ - LilaShift enhancements maintained by **`@steam8871`**. Upstream GestaltX work remains the work of huamidev.
+ 
++## What's new in 5.1.1
++
++- **DVT pairing fix** — fixes the real-device pairing handshake failure: leaving for Settings suspended the app and froze the handshake. A background keep-alive now holds the pairing listener, the accept is split so the port and connection are observable, and the 6-digit code is generated, shown and copied to the clipboard before you leave the app. Pairing states are shown distinctly: waiting / connected-handshaking / handshake-unresponsive / timeout naming the stage.
++- **Compile and CI fixes** — stored-closure `@escaping`, Advertiser `return nil`, stale xcframework cache (key v3 → v4), BG task title/subtitle, `close` ambiguity, test function `throws`.
++- **Snapshot re-record** — 4 home snapshots re-recorded; the only pixel change is the dashboard version digit, 5.1.0 → 5.1.1.
++- **Localization** — 2 new `dvt.*` keys (2766 → 2768 keys).
++
++DVT on iOS 27.0.1 is **unverified**: there is no real-device evidence yet that the simulated location takes effect, and the acceptance test is the map's blue dot actually moving. Full details are in [CHANGELOG.md](CHANGELOG.md).
++
+ ## What's new in 5.1.0
+ 
+ - **DVT virtual location** — a second virtual-location route alongside Reloc (idevice FFI v0.1.68, MIT). It needs on-device pairing and the external LocalDevVPN app, and needs **no MFi credential**; Reloc still needs your own MFi-v3 credential. The two routes must not run at the same time.
+@@ -145,13 +155,13 @@ Full compatibility table: [docs/COMPATIBILITY_ZH-CN.md](docs/COMPATIBILITY_ZH-CN
+ 
+ ## Download
+ 
+-For 5.1.0, open a successful [Build LilaShift IPA run](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) for the update's exact commit, then download its `LilaShift-5.1.0-<run_id>-<run_attempt>` artifact. GitHub may require sign-in for workflow-artifact downloads. Unzip the artifact to obtain:
++For 5.1.1, open a successful [Build LilaShift IPA run](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) for the update's exact commit, then download its `LilaShift-5.1.1-<run_id>-<run_attempt>` artifact. GitHub may require sign-in for workflow-artifact downloads. Unzip the artifact to obtain:
+ 
+-- `LilaShift_5.1.0.ipa`
+-- `LilaShift_5.1.0.ipa.sha256`
++- `LilaShift_5.1.1.ipa`
++- `LilaShift_5.1.1.ipa.sha256`
+ - `build-manifest.json` (source commit, version, build, toolchain and IPA hash)
+ 
+-Check the checksum and confirm that the manifest records version `5.1.0`, build `51000000`, and the intended source commit. Workflow artifacts are retained for 14 days. A downloadable workflow artifact is separate from a published release; published versions remain listed in [Releases](https://github.com/fafa888uk/LilaShift-3.0/releases).
++Check the checksum and confirm that the manifest records version `5.1.1`, build `51000001`, and the intended source commit. Workflow artifacts are retained for 14 days. A downloadable workflow artifact is separate from a published release; published versions remain listed in [Releases](https://github.com/fafa888uk/LilaShift-3.0/releases).
+ 
+ The previous published artifact is [LilaShift 4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0). The historical `LilaShift_3.0.0.ipa` is not a 4.x package. If a download is incomplete or its checksum differs, download it again before installing.
+ 
+@@ -179,7 +189,7 @@ Full step-by-step tutorial (Chinese): [docs/INSTALL_ZH-CN.md](docs/INSTALL_ZH-CN
+ 
+ ## Screenshots
+ 
+-No real-device screenshots for 5.1.0 are recorded here. Simulator snapshot references are test fixtures, not evidence that installation or device features work on this release.
++No real-device screenshots for 5.1.1 are recorded here. Simulator snapshot references are test fixtures, not evidence that installation or device features work on this release.
+ 
+ ## Frequently asked questions
+ 
+diff --git a/README_JA.md b/README_JA.md
+index db7d0fd..2808e34 100644
+--- a/README_JA.md
++++ b/README_JA.md
+@@ -8,16 +8,16 @@
+ 
+ | チャネル | バージョン | 状態 |
+ | --- | --- | --- |
+-| 現在のソース | **5.1.0** · ビルド `51000000` | [変更と検証の記録](docs/RELEASE_5_1_0.md) · 未公開 |
++| 現在のソース | **5.1.1** · ビルド `51000001` | [変更と検証の記録](docs/RELEASE_5_1_1.md) · 未公開 |
+ | 現在の公開ダウンロード版 | **4.2.0** · ビルド `42000001` | 公開済み |
+ 
+-CI の成功は実機検証を意味しません。5.1.0 の実機へのインストール、デバイス固有の機能、復元は未検証です。
++CI の成功は実機検証を意味しません。5.1.1 の実機へのインストール、デバイス固有の機能、復元は未検証です。
+ 
+ [互換性](docs/COMPATIBILITY_ZH-CN.md) · [ユーザーガイド](docs/USER_GUIDE_ZH-CN.md) · [バックアップと復元](docs/BACKUP_RESTORE_ZH-CN.md) · [問題を報告](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
+ 
+ GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` はアプリのバージョンではありません。
+ 
+-[![Version](https://img.shields.io/badge/version-5.1.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
++[![Version](https://img.shields.io/badge/version-5.1.1-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
+ 
+ ---
+ 
+@@ -25,6 +25,7 @@ GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` は
+ 
+ - [検証済みの内容と未検証の内容](#検証済みの内容と未検証の内容)
+ - [このリポジトリについて](#このリポジトリについて)
++- [5.1.1 の更新内容](#511-の更新内容)
+ - [5.1.0 の更新内容](#510-の更新内容)
+ - [5.0.0 の更新内容](#500-の更新内容)
+ - [3.0.0-rc.1 の過去の変更](#300-rc1-の新機能)
+@@ -69,6 +70,15 @@ MobileGestalt のフラグを変更することと、その機能が実際に動
+ - 以前のパッチベースのビルドリポジトリ（[fafa888uk/LilaShift](https://github.com/fafa888uk/LilaShift)）はそのまま残されており、積極的な開発は行われていません。
+ - LilaShift の機能強化は **`@steam8871`** がメンテナンスしています。上流 GestaltX の作業は引き続き huamidev のものです。
+ 
++## 5.1.1 の更新内容
++
++- **DVT ペアリングの修正**——実機で失敗したペアリングの握手を修正しました。設定に移動すると App がサスペンドされ、握手が凍結していました。バックグラウンドの keep-alive がペアリング待機を維持し、accept を分割してポートと接続を可視化し、6 桁のコードを移動前に生成・表示・コピーします。ペアリングの状態は「待機中 / 接続済み / 握手が応答しない / タイムアウト（段階付き）」で区別して表示します。
++- **コンパイルと CI の修正**——保存用クロージャの `@escaping`、Advertiser の `return nil`、期限切れの xcframework キャッシュ（キー v3→v4）、BG タスクの title/subtitle、`close` の曖昧さ、テスト関数の `throws` を修正しました。
++- **スナップショットの再記録**——ホーム画面のスナップショット 4 枚を再記録しました。変わったのはダッシュボードのバージョン表示の末尾 1 桁だけです。
++- **ローカライズ**——`dvt.*` キー 2 件を追加しました（2766 → 2768 キー）。
++
++iOS 27.0.1 での DVT は**未検証**です。シミュレーション位置が実際に反映される実機の証拠はまだなく、受け入れ基準は地図の青いドットが実際に移動することです。バージョン履歴は [CHANGELOG.md](CHANGELOG.md) を参照してください。
++
+ ## 5.1.0 の更新内容
+ 
+ - **DVT 仮想位置**——Reloc と並ぶ 2 本目の仮想位置ルート（idevice FFI v0.1.68、MIT）。オンデバイスのペアリングと外部の LocalDevVPN アプリが必要で、**MFi 認証情報は不要**です。Reloc には引き続きご自身の MFi-v3 認証情報が必要です。2 つのルートを同時に実行してはいけません。
+@@ -164,13 +174,13 @@ iOS 27.0.1 での DVT は**未検証**です。シミュレーション位置が
+ 
+ ## ダウンロード
+ 
+-5.1.0 を取得するには、対象のソースコミットに対して成功した [Build LilaShift IPA の実行](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml)から、`LilaShift-5.1.0-<run_id>-<run_attempt>` 成果物をダウンロードしてください。GitHub のワークフロー成果物のダウンロードにはサインインが必要な場合があります。展開後は次のファイルを確認します。
++5.1.1 を取得するには、対象のソースコミットに対して成功した [Build LilaShift IPA の実行](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml)から、`LilaShift-5.1.1-<run_id>-<run_attempt>` 成果物をダウンロードしてください。GitHub のワークフロー成果物のダウンロードにはサインインが必要な場合があります。展開後は次のファイルを確認します。
+ 
+-- `LilaShift_5.1.0.ipa`
+-- `LilaShift_5.1.0.ipa.sha256`
++- `LilaShift_5.1.1.ipa`
++- `LilaShift_5.1.1.ipa.sha256`
+ - `build-manifest.json`（ソースコミット、バージョン、ビルド番号、ツールチェーン、IPA ハッシュ）
+ 
+-SHA-256 を照合し、manifest のバージョンが `5.1.0`、ビルド番号が `51000000`、ソースコミットが対象の更新と一致することを確認してください。ワークフロー成果物の保存期間は 14 日です。ビルド成果物と公開リリースは別に管理され、公開済みバージョンは [Releases](https://github.com/fafa888uk/LilaShift-3.0/releases) に表示されます。
++SHA-256 を照合し、manifest のバージョンが `5.1.1`、ビルド番号が `51000001`、ソースコミットが対象の更新と一致することを確認してください。ワークフロー成果物の保存期間は 14 日です。ビルド成果物と公開リリースは別に管理され、公開済みバージョンは [Releases](https://github.com/fafa888uk/LilaShift-3.0/releases) に表示されます。
+ 
+ 以前の公開版は [LilaShift 4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0) です。過去の `LilaShift_3.0.0.ipa` は 4.x のパッケージではありません。ダウンロードが不完全、またはハッシュが一致しない場合は、インストール前に再取得してください。
+ 
+@@ -198,7 +208,7 @@ SHA-256 を照合し、manifest のバージョンが `5.1.0`、ビルド番号
+ 
+ ## スクリーンショット
+ 
+-5.1.0 の実機スクリーンショットはここにはまだ記録されていません。シミュレータのスナップショットはテスト用の参照画像であり、このバージョンの実機インストールやデバイス機能の動作を証明するものではありません。
++5.1.1 の実機スクリーンショットはここにはまだ記録されていません。シミュレータのスナップショットはテスト用の参照画像であり、このバージョンの実機インストールやデバイス機能の動作を証明するものではありません。
+ 
+ ## よくある質問
+ 
+diff --git a/README_ZH-CN.md b/README_ZH-CN.md
+index 05fb1d2..398f5ba 100644
+--- a/README_ZH-CN.md
++++ b/README_ZH-CN.md
+@@ -8,16 +8,16 @@
+ 
+ | 渠道 | 版本 | 状态 |
+ | --- | --- | --- |
+-| 当前源码 | **5.1.0** · 构建 `51000000` | [变更与验证记录](docs/RELEASE_5_1_0.md) · 尚未公开发布 |
++| 当前源码 | **5.1.1** · 构建 `51000001` | [变更与验证记录](docs/RELEASE_5_1_1.md) · 尚未公开发布 |
+ | 当前公开下载版 | **4.2.0** · 构建 `42000001` | 已发布 |
+ 
+-CI 通过不等于真机验收。5.1.0 的真机安装、设备相关功能与恢复仍待验证。
++CI 通过不等于真机验收。5.1.1 的真机安装、设备相关功能与恢复仍待验证。
+ 
+ [兼容性](docs/COMPATIBILITY_ZH-CN.md) · [使用指南](docs/USER_GUIDE_ZH-CN.md) · [备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md) · [问题反馈](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
+ 
+ 项目基于 GestaltX。仓库名沿用 `LilaShift-3.0`，不代表应用版本。
+ 
+-[![Version](https://img.shields.io/badge/version-5.1.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
++[![Version](https://img.shields.io/badge/version-5.1.1-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
+ 
+ ---
+ 
+@@ -25,6 +25,7 @@ CI 通过不等于真机验收。5.1.0 的真机安装、设备相关功能与
+ 
+ - [已验证内容与未验证内容](#已验证内容与未验证内容)
+ - [本仓库是什么](#本仓库是什么)
++- [5.1.1 更新内容](#511-更新内容)
+ - [5.1.0 更新内容](#510-更新内容)
+ - [5.0.0 更新内容](#500-更新内容)
+ - [3.0.0-rc.1 历史内容](#300-rc1-新增内容)
+@@ -67,6 +68,15 @@ CI 通过不等于真机验收。5.1.0 的真机安装、设备相关功能与
+ - 旧的基于补丁的构建仓库（[fafa888uk/LilaShift](https://github.com/fafa888uk/LilaShift)）保持原样，不再积极维护。
+ - 紫序增强功能维护者：**`@steam8871`**。上游 GestaltX 工作归功于 huamidev。
+ 
++## 5.1.1 更新内容
++
++- **DVT 配对修复**——修复真机配对握手失败：去设定后 App 被系统挂起、握手冻住。后台保活维持配对监听，accept 拆分让端口与连接可观测，6 位码在离开 App 前生成、显示并复制到剪贴板；配对状态按「等待 / 已连接握手中 / 握手无响应 / 超时（分阶段）」区分显示。
++- **编译与 CI 修复**——存储闭包 `@escaping`、Advertiser `return nil`、过期 xcframework 缓存（键 v3→v4）、BG 任务 title/subtitle、`close` 歧义、测试函数 `throws`。
++- **快照重录**——首页快照 4 张重录，仅仪表盘版本号末位由 5.1.0 变为 5.1.1。
++- **本地化**——新增 2 个 `dvt.*` 键（2766 → 2768 键）。
++
++DVT 在 iOS 27.0.1 上**未验证**：尚无真机证据表明模拟定位生效，验收标准是地图蓝点实际移动。完整版本历史见 [CHANGELOG_ZH-CN.md](CHANGELOG_ZH-CN.md)。
++
+ ## 5.1.0 更新内容
+ 
+ - **DVT 虚拟定位**——与 Reloc 并存的第二条虚拟定位路线（idevice FFI v0.1.68，MIT）。需要本机配对与外部 LocalDevVPN 应用，**无需 MFi 凭据**；Reloc 仍须用户自备 MFi-v3 凭据。两条路线不得同时运行。
+@@ -145,13 +155,13 @@ DVT 在 iOS 27.0.1 上**未验证**：尚无真机证据表明模拟定位生效
+ 
+ ## 下载
+ 
+-获取 5.1.0 时，打开对应源码提交的成功 [Build LilaShift IPA 运行记录](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml)，下载其中的 `LilaShift-5.1.0-<run_id>-<run_attempt>` 产物。GitHub 工作流产物下载可能需要登录。解压后应包含：
++获取 5.1.1 时，打开对应源码提交的成功 [Build LilaShift IPA 运行记录](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml)，下载其中的 `LilaShift-5.1.1-<run_id>-<run_attempt>` 产物。GitHub 工作流产物下载可能需要登录。解压后应包含：
+ 
+-- `LilaShift_5.1.0.ipa`
+-- `LilaShift_5.1.0.ipa.sha256`
++- `LilaShift_5.1.1.ipa`
++- `LilaShift_5.1.1.ipa.sha256`
+ - `build-manifest.json`（源码提交、版本、构建号、工具链与 IPA 摘要）
+ 
+-校验 SHA-256，并确认 manifest 中版本为 `5.1.0`、构建号为 `51000000`、源码提交与本次更新一致。工作流产物保留 14 天。构建产物与正式 Release 分开管理，已发布版本以 [Releases 页面](https://github.com/fafa888uk/LilaShift-3.0/releases)为准。
++校验 SHA-256，并确认 manifest 中版本为 `5.1.1`、构建号为 `51000001`、源码提交与本次更新一致。工作流产物保留 14 天。构建产物与正式 Release 分开管理，已发布版本以 [Releases 页面](https://github.com/fafa888uk/LilaShift-3.0/releases)为准。
+ 
+ 此前已发布的版本为 [LilaShift 4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0)。历史文件 `LilaShift_3.0.0.ipa` 不是 4.x 安装包。如果下载不完整或摘要不一致，请重新下载后再安装。
+ 
+@@ -179,7 +189,7 @@ DVT 在 iOS 27.0.1 上**未验证**：尚无真机证据表明模拟定位生效
+ 
+ ## 截图
+ 
+-此处尚未记录 5.1.0 的真机截图。模拟器快照参考图用于测试，不作为本版真机安装或设备功能正常的证明。
++此处尚未记录 5.1.1 的真机截图。模拟器快照参考图用于测试，不作为本版真机安装或设备功能正常的证明。
+ 
+ ## 常见问题
+ 
+diff --git a/SECURITY.md b/SECURITY.md
+index 7c7698f..23a735d 100644
+--- a/SECURITY.md
++++ b/SECURITY.md
+@@ -2,11 +2,12 @@
+ 
+ ## Version and report scope
+ 
+-**Status checked 2026-11-30:** the current source is 5.1.0, build `51000000`, prepared as a minor update (DVT virtual location, VPN jump, dark-mode fixes, new logo). [v4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0) is the most recent published release verified when this record was prepared. See the [5.1.0 verification record](docs/RELEASE_5_1_0.md) for the integrated source and build evidence. Preparing source or passing CI does not publish a release or establish real-device safety.
++**Status checked 2026-11-30:** the current source is 5.1.1, build `51000001`, prepared as a patch update (DVT pairing fix, compile fixes, snapshot re-record). [v5.1.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) is the most recent published release verified when this record was prepared. See the [5.1.1 verification record](docs/RELEASE_5_1_1.md) for the integrated source and build evidence. Preparing source or passing CI does not publish a release or establish real-device safety.
+ 
+ | Version | Reporting context |
+ | --- | --- |
+-| 5.1.0 source / build `51000000` | Include the exact source commit and workflow/build-manifest evidence; integration and real-device verification must be distinguished. |
++| 5.1.1 source / build `51000001` | Include the exact source commit and workflow/build-manifest evidence; integration and real-device verification must be distinguished. |
++| Published 5.1.0 / build `51000000` | Source commit `94e6245f7e6c4115ad2c6befc1e9b38d4e5ef96c`; include this version when reporting against the published IPA. |
+ | 5.0.0 source / build `50000003` | Previous source version (major update, not separately published); include the exact source commit when reporting against it. |
+ | 4.2.1 source / build `42000002` | Previous source version (maintenance update, not separately published); include the exact source commit when reporting against it. |
+ | Published 4.2.0 / build `42000001` | Source commit `3152fc7c49ccb00f80f97da90666a65fb66a6d89`; include this version when reporting against the published IPA. |
+diff --git a/docs/RELEASE_5_1_1.md b/docs/RELEASE_5_1_1.md
+new file mode 100644
+index 0000000..61f8ae7
+--- /dev/null
++++ b/docs/RELEASE_5_1_1.md
+@@ -0,0 +1,79 @@
++# LilaShift 5.1.1 · 更新与验收记录
++
++准备日期：2026-11-30（Asia/Shanghai）。应用版本 `5.1.1`，构建号 `51000001`，预期文件名 `LilaShift_5.1.1.ipa`。
++
++本文随构建源码冻结，记录更新范围和验收入口。最终源码 SHA、实际 CI 结果和下载位置以本次集成 PR 与构建 manifest 为准；本文不预填运行结果，准备源码不等于已经公开发布。此前已发布版本为 [v5.1.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0)（正式版，源码提交 `94e6245f7e6c4115ad2c6befc1e9b38d4e5ef96c`，build `51000000`）。5.1.1 发布为**正式版（Stable，不勾 Pre-release）**。
++
++## 本次更新
++
++| 范围 | 实际改动 |
++|---|---|
++| DVT 配对修复（fix14，真机失败根因） | iOS 挂起导致握手冻住：`BGContinuedProcessingTask` 保活（`DVTPairingKeepAlive`，`com.huami.gestultx.dvt.pairing-keepalive`）+ `beginBackgroundTask` 桥接；accept 拆分（Rust `prepare` + Swift NetService 发布 + POSIX 监听，pin 不动 `c8fff6d7`）；预置 6 位码（先生成先显示先投递，本地 Rust 补丁 `FFI/patches/idevice-fix14-preset-code.patch` 加 `pairable_host_set_setup_code`）；诊断日志 D1–D5（21 种事件、环形缓冲 200 条、可导出）；残留防护（代际号 + `acceptOutstanding` 重试被拒 + 超时分阶段）；配对页四态（等待 / 已连接 / 握手无响应 / 超时分阶段）+ 16 个新本地化键（2766 → 2768 键） |
++| 编译修复（fix15–fix17） | 存储闭包删 `@escaping`；Advertiser 回调显式类型；KeepAlive 补 `title`/`subtitle`；Listener 改 `Darwin.close(fd)`；测试函数加 `throws`；xcframework 缓存键 v3→v4（三处工作流）+ 构建脚本头文件内容兜底检查 |
++| 快照重录（fix18） | 首页快照 4 张重录：唯一差异是仪表盘顶栏版本号末位「5.1.0」→「5.1.1」，像素比对已证实无布局/文字/颜色变化；其余 14 张参考图在 #579 全部通过，未动 |
++| 版本与文档 | 版本 5.1.0 → 5.1.1，构建号 51000000 → 51000001；CHANGELOG（中英）、三语 README、SECURITY.md、治理文档同步；`tests/PrepareReleaseTests.py` 期望值同步 |
++| 验证发现的修复 | Check Licenses #370 失败：CHANGELOG 顶条目与 README 徽章仍为 5.1.0，与 MARKETING_VERSION 5.1.1 不一致；本次文档同步即修复该项 |
++
++现有 5.1.0 导航、Wave 1/Wave 2 全部功能、Reloc 路线、DVT 引擎继续保留。本次只修配对握手与编译/文档问题，不改 DVT 定位逻辑。没有把此次修复宣称为已真机验证，也没有把源码存在视为性能提升。
++
++## 开源更新核查
++
++核查日期为 2026-11-30。本次无新增第三方依赖：idevice pin 不动（`c8fff6d7`，v0.1.68，MIT）；无新增许可证文本；THIRD_PARTY_NOTICES 与应用内 `ThirdPartyNotices.txt` 未动；AboutView 保持 18 项。完整审计见 `records/dvt-port-audit-2026-11-30.md`，完整声明见 `THIRD_PARTY_NOTICES.md` §15 与 `docs/OPEN_SOURCE_REFERENCES.md` 的 5.1.0 DVT 节。
++
++## 验收记录
++
++下列证据必须关联到同一份待交付源码。历史 PR 的绿色检查、分支徽章、被取消的任务以及旧版 IPA 均不能替代这份记录。本地无 Xcode 工具链，编译与 XCTest 须走 CI；本地已跑的 Python 套件与许可证检查见下表。
++
++| 验收项 | 本记录状态 | 证据入口 |
++|---|---|---|
++| 最终源码 SHA | 由构建 manifest / 集成 PR 记录 | [Pull requests](https://github.com/fafa888uk/LilaShift-3.0/pulls) |
++| IPA 构建 | 以同一源码对应运行的结论为准 | [Build LilaShift IPA](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) |
++| Swift 单元测试 | 以对应运行日志的实际结果与计数为准 | [Run Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) |
++| SwiftLint | 以完成结果为准；排队/取消不记为通过 | [SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) |
++| 许可证检查 | 本地 `python3 scripts/check-licenses.py` 通过（文档同步后重跑，版本一致为 5.1.1）；CI 运行结论以对应运行为准 | [Check Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) |
++| Python 套件 | 本地全量通过（见验证者记录） | `tests/`（本地运行） |
++| 本地化 | 生成器两次运行幂等，2768 键，`tests/LocalizationTests.py` 5/5 通过 | `scripts/generate_localization.py` |
++| IPA 大小与 SHA-256 | 成功构建后随产物生成，不在源码中预填 | `build-manifest.json` 与 `.ipa.sha256` |
++| 真机安装、eSIM、AI 与恢复 | 未验证 | 尚无本版本的真机证据 |
++| DVT 配对（iOS 27.0.1） | **未验证** | 验收标准是 At 真机一次配对成功并出现 6 位码；若失败，以应用内导出的诊断日志（D1/D2/D3）判定卡在哪段 |
++| DVT 定位模拟（iOS 27.0.1） | **未验证** | 验收标准是地图蓝点实际移动，不是 DVT 返回成功 |
++| 真机性能 | 未测量 | 不报告未经测量的提升百分比 |
++
++已知的 5.1.0 测试计数不复用为 5.1.1 结果。fix18 树（6cfab70）曾跑 Tests #580（1,128 执行、1,126 通过、2 跳过、0 失败）与 Build #572（IPA 5.1.1/51000001）；本次文档更新后，最终提交须重跑四项 CI，全部以最终提交对应运行为准。
++
++## 与 5.1.0 Build 51000000 的对比
++
++| 维度 | 5.1.0 Build 51000000 | 5.1.1 Build 51000001 |
++|---|---|---|
++| DVT 配对 | 去设定后 App 被挂起、握手冻住；码只在设备发 M1 后才出现；无诊断日志；广播一直挂着 | BG 保活 + 拆分 accept + 预置码 + 诊断 D1–D5 + 残留防护 + 配对页四态 |
++| 编译 / CI | Tests #570/#573/#576 编译失败 | 10 处编译错误已修；缓存键 v3→v4 |
++| 首页快照 | 5.1.0 参考图 | 4 张重录（仅版本号末位变化） |
++| 本地化键数 | 2766 | 2768（+2 `dvt.*`） |
++| 版本 / tag | 5.1.0 / v5.1.0（正式版） | 5.1.1 / v5.1.1（正式版） |
++
++## 是否建议更新
++
++建议已在用 5.1.0 的用户更新：配对握手失败是 5.1.0 的真机实测问题，本次修复直接针对它；无已知回归（快照重录仅版本号末位变化）。但须注意：配对修复与 DVT 定位在 iOS 27.0.1 上尚未真机验证，**不要仅为 DVT 定位而更新后立刻依赖它完成重要行程**；Reloc 路线不受影响，可继续使用。最终是否建议安装的判断以 TG 频道发布时附的判断为准。
++
++## 获取与核对 IPA
++
++成功的构建会上传 `LilaShift-5.1.1-<run_id>-<run_attempt>` 产物，保留 14 天。解压后有以下文件：
++
++- `LilaShift_5.1.1.ipa`
++- `LilaShift_5.1.1.ipa.sha256`
++- `build-manifest.json`
++
++manifest 记录真实源码提交、源码仓库、构建 ref、版本/构建号、构建时间、Xcode、runner 镜像、工作流链接、依赖锁定、IPA 大小及摘要。App 与分享扩展的版本一致性、ad-hoc 签名和 App Group 检查在打包中执行；这些检查不代替重新签名后的安装验证。
++
++在 macOS / Linux 上，可在文件所在目录核对：
++
++```bash
++shasum -a 256 -c LilaShift_5.1.1.ipa.sha256
++```
++
++## 发布与遗留项
++
++- 发布形态：正式版（Stable），tag `v5.1.1`，不勾 Pre-release；绝不复用、绝不覆盖、绝不移动 `v5.1.0` 标签。
++- TG 只发频道（不发群组），仍发 IPA 给 At，附是否建议安装的判断 + 与上一版对比。
++- 已知问题（发布说明中同样列出，不得删除或隐藏）：DVT 配对修复与定位模拟在 iOS 27.0.1 上未验证（GeoPort issue #195 前例）；FFI 缺口 G-1/G-2、未证实项 U-B；U-A 发现一半已由 At 真机证实（设定里出现「Pair with LilaShift」），accept 路径尚未真机验证；互斥仅单向（Reloc 页无法反向拦截 DVT）；BrandMark 白底在深色下显示为白色方块，待截图决定；6 个非中文语种的 `dvt.*` 文案暂用英文兜底，待真实翻译。
++- 首页快照：版本号升位会改变首页快照顶栏一位数字，属预期差异，重录前须像素比对确认无其他变化。
+diff --git a/docs/REPOSITORY_GOVERNANCE_ZH-CN.md b/docs/REPOSITORY_GOVERNANCE_ZH-CN.md
+index f101a8b..a638dc4 100644
+--- a/docs/REPOSITORY_GOVERNANCE_ZH-CN.md
++++ b/docs/REPOSITORY_GOVERNANCE_ZH-CN.md
+@@ -1,11 +1,15 @@
+ # 紫序 · 仓库维护与发布治理
+ 
+-状态：2026-11-26 原始审计，2026-11-27 补充 4.2.1 实施范围，2026-11-28 补充 5.0.0 实施范围，2026-11-30 补充 5.1.0 实施范围。本文件区分源码改动、远端合并和实际验收，不把文档或配置本身当作完成证据。
++状态：2026-11-26 原始审计，2026-11-27 补充 4.2.1 实施范围，2026-11-28 补充 5.0.0 实施范围，2026-11-30 补充 5.1.0 实施范围，2026-11-30 补充 5.1.1 实施范围。本文件区分源码改动、远端合并和实际验收，不把文档或配置本身当作完成证据。
+ 
+ ## 5.1.0 实施记录（2026-11-30）
+ 
+ 当前源码版本为 `5.1.0`（build `51000000`）。本次以 5.0.0 为基线，新增 DVT 虚拟定位第二条路线（idevice FFI v0.1.68，MIT；需本机配对与外部 LocalDevVPN，无需 MFi 凭据；与 Reloc 并存）、VPN 跳转与启动提示、深色 token 层修复与 Reloc 页深色修复、新 Logo（AppIcon 与 AppMark 同换紧凑版双 L 标）、124 个 `dvt.*` 本地化键（2626 → 2750 键）、深色对比度单元测试；目录 45 → 46 页、91 → 92 项，目的页 10 → 11，首页分区 10 → 11。版本号与三语文档同步更新。证据集中记录在 [5.1.0 更新记录](RELEASE_5_1_0.md)。DVT 在 iOS 27.0.1 上未验证；未完成真机验证时发正式版仍须在发布说明中如实写“未验证”，关键测试失败时禁止发布。
+ 
++## 5.1.1 实施记录（2026-11-30）
++
++当前源码版本为 `5.1.1`（build `51000001`）。本次以 5.1.0 为基线，修复 At 真机配对失败（去设定后 App 被系统挂起、握手冻住）：BG 保活、拆分 accept、预置 6 位码、诊断日志 D1–D5、残留防护、配对页四态；修 CI 编译错误（存储闭包 `@escaping`、Advertiser `return nil`、过期 xcframework 缓存键 v3→v4、BG 任务 title/subtitle、`close` 歧义、测试函数加 `throws`）；首页快照重录 4 张（仅版本号末位变化）；版本号与三语文档同步更新。证据集中记录在 [5.1.1 更新记录](RELEASE_5_1_1.md)。配对修复与 DVT 定位均未真机验证；未完成真机验证时发正式版仍须在发布说明中如实写“未验证”，关键测试失败时禁止发布。
++
+ ## 5.0.0 实施记录（2026-11-28）
+ 
+ 当前源码版本为 `5.0.0`（build `50000003`）。2026-11-29 集成 Wave 2（W7 AppleLens、W8 实时监控图表、W9 Camlo、W10 AirCard、W11 Liquid Glass、W12 上游配对，共 21 项加 Liquid Glass 界面统整；目录 71 → 90 项，本地化 1986 → 2255 键）。本次以 5.x 为应用基线，纳入 Wave 1 六路诊断与审计功能（W1 设备诊断、W2 结构化日志、W3 IPA 安全审计、W4 MG 键值表、W5 网络探针、W6 文件浏览，共 23 项）、导航接线（目录 59 → 71 项：Wave 1 后 64 项，合并官方接口工具后再加 7 项）、281 个本地化键补齐与许可证登记，并合并 4.2.0 全部功能与官方接口版新增功能（亮度写入、智能报告、资源监控、壁纸工坊、应用外观、本地 plist 工作区、会话日志）；版本号与三语文档同步更新，README 新增版本徽章。证据集中记录在 [5.0.0 更新记录](RELEASE_5_0_0.md)。未完成真机验证时发预发布，关键测试失败时禁止正式发布。
+diff --git a/tests/PrepareReleaseTests.py b/tests/PrepareReleaseTests.py
+index d88deec..24a0626 100644
+--- a/tests/PrepareReleaseTests.py
++++ b/tests/PrepareReleaseTests.py
+@@ -209,7 +209,7 @@ class ProjectVersionTests(unittest.TestCase):
+     def test_read_real_project_version(self):
+         self.assertEqual(
+             pr.read_project_version(),
+-            ("5.1.0", 51000000))
++            ("5.1.1", 51000001))
+ 
+     def test_bump_project_version_updates_all_occurrences(self):
+         with tempfile.TemporaryDirectory() as tmp:
