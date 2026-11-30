@@ -157,17 +157,35 @@ enum DVTConfirmationError: Error, Sendable {
 /// harmlessly in the background).
 final class DVTCoreLocationReadingProvider: DVTLocationReadingProvider {
     func currentReading(timeout: TimeInterval) async throws -> DVTLocationReading {
-        try await withThrowingTaskGroup(of: DVTLocationReading.self) { group in
-            group.addTask { try await self.readOnce() }
-            group.addTask {
-                try await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
-                throw DVTConfirmationError.timedOut
+        // MECHANISM (Tests #564): the timeout is a dispatch
+        // timer that resumes the continuation itself. A
+        // task-group race against a sleep task does NOT bound
+        // this call — the group waits for its stuck child even
+        // after `cancelAll()`, and `readOnce()` can wait forever
+        // (e.g. the user never answers the authorization
+        // dialog, so `waitForAuthorizationChange()` never
+        // resumes). The abandoned read keeps running detached;
+        // its late result is discarded, and the delegate
+        // continuation leak documented on the provider class
+        // still applies to that abandoned request.
+        try await withCheckedThrowingContinuation { continuation in
+            let once = DVTResumeGuard()
+            let task = Task {
+                do {
+                    let reading = try await self.readOnce()
+                    if once.take() { continuation.resume(returning: reading) }
+                } catch {
+                    if once.take() { continuation.resume(throwing: error) }
+                }
             }
-            guard let reading = try await group.next() else {
-                throw DVTConfirmationError.timedOut
+            let timer = DispatchWorkItem {
+                if once.take() {
+                    task.cancel()
+                    continuation.resume(throwing: DVTConfirmationError.timedOut)
+                }
             }
-            group.cancelAll()
-            return reading
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(
+                deadline: .now() + timeout, execute: timer)
         }
     }
 

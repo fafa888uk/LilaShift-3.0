@@ -137,22 +137,60 @@ enum DVTTimeouts {
 /// discarded. Callers must therefore treat a timeout as
 /// "outcome unknown, session unusable" and tear the session
 /// down, never as "the call did not happen".
+///
+/// MECHANISM (Tests #564): the timeout is a dispatch timer
+/// that resumes the continuation itself. A task-group race
+/// against a sleep task does NOT bound this call — a task
+/// group waits for its stuck child even after `cancelAll()`,
+/// so a hung FFI call would hang the waiter forever (the
+/// same flaw that hung the loopback probe for 48 minutes in
+/// #564). Cancelling the waiter does not propagate into the
+/// operation task; an FFI call ignores cancellation anyway.
 func withDVTTimeout<T: Sendable>(
     stage: DVTStage,
     operation: @escaping @Sendable () async throws -> T
 ) async throws -> T {
     let seconds = stage.timeout
-    return try await withThrowingTaskGroup(of: T.self) { group in
-        group.addTask { try await operation() }
-        group.addTask {
-            try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-            throw DVTError.timedOut(stage: stage, after: seconds)
+    return try await withCheckedThrowingContinuation { continuation in
+        let once = DVTResumeGuard()
+        let task = Task {
+            do {
+                let value = try await operation()
+                if once.take() { continuation.resume(returning: value) }
+            } catch {
+                if once.take() { continuation.resume(throwing: error) }
+            }
         }
-        guard let result = try await group.next() else {
-            throw DVTError.timedOut(stage: stage, after: seconds)
+        let timer = DispatchWorkItem {
+            if once.take() {
+                task.cancel()
+                continuation.resume(
+                    throwing: DVTError.timedOut(stage: stage, after: seconds))
+            }
         }
-        group.cancelAll()
-        return result
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(
+            deadline: .now() + seconds, execute: timer)
+    }
+}
+
+/// Exactly-once resume flag for continuations raced against
+/// a timeout. The timeout and the completion path both call
+/// `take()`; only the first caller owns the resume, so a late
+/// timer (or a late callback) can never resume twice. Used by
+/// `withDVTTimeout`, `DVTLoopbackProbe`, and the CoreLocation
+/// one-shot read — every place where a timeout must force a
+/// continuation to complete (see Tests #564).
+final class DVTResumeGuard: @unchecked Sendable {
+    private let lock = NSLock()
+    private var resumed = false
+
+    /// Returns true exactly once: the first caller owns the resume.
+    func take() -> Bool {
+        lock.withLock {
+            guard !resumed else { return false }
+            resumed = true
+            return true
+        }
     }
 }
 

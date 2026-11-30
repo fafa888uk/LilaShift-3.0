@@ -287,27 +287,28 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
 /// fully up (that needs pair-verify) and does NOT prove
 /// simulation works (that needs the session confirmation).
 /// A failure is `vpnUnreachable`, never "pairing invalid".
+///
+/// BOUND (Tests #564): the timeout is a dispatch timer inside
+/// `connectOnce` that resumes the continuation itself. The
+/// old shape raced a sleep task in a task group, which does
+/// NOT bound this call — a checked continuation ignores
+/// cancellation, and a task group waits for its stuck child
+/// even after `cancelAll()`, so the probe hung for 48 minutes
+/// when the connection never reached a terminal state
+/// (simulator: listener socket creation failed, connect
+/// refused, then reset with a failed SO_LINGER, then silence).
 enum DVTLoopbackProbe {
     static func probe(
         host: String = DVTLoopbackEndpoint.host,
         port: UInt16 = DVTLoopbackEndpoint.port,
         timeout: TimeInterval = DVTTimeouts.loopbackProbe
     ) async -> Bool {
-        await withTaskGroup(of: Bool.self) { group in
-            group.addTask {
-                await Self.connectOnce(host: host, port: port)
-            }
-            group.addTask {
-                try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
-                return false
-            }
-            let result = await group.next() ?? false
-            group.cancelAll()
-            return result
-        }
+        await Self.connectOnce(host: host, port: port, timeout: timeout)
     }
 
-    private static func connectOnce(host: String, port: UInt16) async -> Bool {
+    private static func connectOnce(
+        host: String, port: UInt16, timeout: TimeInterval
+    ) async -> Bool {
         await withCheckedContinuation { continuation in
             let connection = NWConnection(
                 host: NWEndpoint.Host(host),
@@ -316,16 +317,30 @@ enum DVTLoopbackProbe {
             // Guarded by a lock: the state handler can fire on
             // the connection queue, and the continuation must be
             // resumed exactly once.
-            let state = ProbeResumeGuard()
+            let state = DVTResumeGuard()
+            // The timer fires on a dispatch queue regardless of
+            // task cancellation, cancels the connection, and
+            // resumes with false; the guard makes the timeout
+            // and the state handler mutually exclusive.
+            let timer = DispatchWorkItem {
+                if state.take() {
+                    connection.cancel()
+                    continuation.resume(returning: false)
+                }
+            }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(
+                deadline: .now() + timeout, execute: timer)
             connection.stateUpdateHandler = { update in
                 switch update {
                 case .ready:
                     if state.take() {
+                        timer.cancel()
                         connection.cancel()
                         continuation.resume(returning: true)
                     }
                 case .failed, .cancelled:
                     if state.take() {
+                        timer.cancel()
                         continuation.resume(returning: false)
                     }
                 default:
@@ -333,21 +348,6 @@ enum DVTLoopbackProbe {
                 }
             }
             connection.start(queue: .global(qos: .userInitiated))
-        }
-    }
-}
-
-/// One-shot resume guard for a loopback probe continuation.
-private final class ProbeResumeGuard: @unchecked Sendable {
-    private let lock = NSLock()
-    private var resumed = false
-
-    /// Returns true exactly once: the first caller owns the resume.
-    func take() -> Bool {
-        lock.withLock {
-            guard !resumed else { return false }
-            resumed = true
-            return true
         }
     }
 }

@@ -22,6 +22,7 @@
 //   • Real pairing, tunnel, RSD, DVT, or map movement.
 //   • The slow path of `withDVTTimeout` (stage budgets are
 //     10–30 s; the fast path + error passthrough are tested).
+import Darwin
 import Foundation
 import Network
 import XCTest
@@ -228,6 +229,31 @@ final class DVTPortCoreTests: XCTestCase {
         } catch let error as DVTError {
             XCTAssertEqual(error, .sessionLost)
         }
+    }
+
+    func testTimeoutHelperSlowPathThrowsTimedOut() async {
+        // Slow path (Tests #564): the operation never returns,
+        // so the timeout must unblock the waiter. A task-group
+        // race would hang here forever — the old shape did
+        // exactly that in the loopback probe. Uses the shortest
+        // stage budget (loopbackProbe, 5 s) to keep the suite
+        // fast; the operation task is cancelled when the timer
+        // fires, so the 60 s sleep never runs out.
+        let start = Date()
+        do {
+            _ = try await withDVTTimeout(stage: .loopbackProbe) { () -> String in
+                try await Task.sleep(nanoseconds: 60_000_000_000)
+                return "never"
+            }
+            XCTFail("expected timedOut to be thrown")
+        } catch let error as DVTError {
+            XCTAssertEqual(error, .timedOut(stage: .loopbackProbe, after: 5))
+        } catch {
+            XCTFail("expected DVTError.timedOut, got \(error)")
+        }
+        XCTAssertLessThan(
+            Date().timeIntervalSince(start), 10,
+            "timeout must unblock the waiter near the 5 s budget, not hang")
     }
 
     // MARK: - Haversine + confirmation
@@ -566,28 +592,71 @@ final class DVTPortCoreTests: XCTestCase {
     // MARK: - Loopback probe (local listener only, no LAN)
 
     func testLoopbackProbe() async throws {
-        let listener = try NWListener(using: .tcp, on: .any)
-        listener.newConnectionHandler = { connection in
-            connection.start(queue: .global(qos: .userInitiated))
+        // A POSIX socket listener, not NWListener: in the CI
+        // simulator NWListener's socket creation fails
+        // (`SO_NECP_LISTENUUID`, Tests #564) while the listener
+        // still reports `.ready`, so it listens on nothing and
+        // the probe can never succeed against it. A BSD socket
+        // binds lo0 directly and really listens; the probe
+        // under test (NWConnection) still gets a real TCP target.
+        // The kernel completes the handshake into the backlog,
+        // so no accept loop is needed for the probe to see
+        // `.ready`.
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        XCTAssertGreaterThanOrEqual(fd, 0, "socket() must succeed")
+        guard fd >= 0 else { return }
+        var openFD = fd
+        defer { if openFD >= 0 { close(openFD) } }
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
+        addr.sin_port = 0 // ephemeral port, chosen by the kernel
+        let bound = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
         }
-        let ready = expectation(description: "listener ready")
-        listener.stateUpdateHandler = { state in
-            if case .ready = state { ready.fulfill() }
+        XCTAssertEqual(bound, 0, "bind() must succeed")
+        guard bound == 0 else { return }
+        XCTAssertEqual(listen(fd, 1), 0, "listen() must succeed")
+        var boundAddr = sockaddr_in()
+        var boundLen = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let named = withUnsafeMutablePointer(to: &boundAddr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                getsockname(fd, $0, &boundLen)
+            }
         }
-        listener.start(queue: .global(qos: .userInitiated))
-        await fulfillment(of: [ready], timeout: 5)
-        guard let port = listener.port else {
-            XCTFail("listener has no port")
-            return
-        }
+        XCTAssertEqual(named, 0, "getsockname() must succeed")
+        guard named == 0 else { return }
+        let port = UInt16(bigEndian: boundAddr.sin_port)
+        XCTAssertGreaterThan(port, 0, "kernel must assign an ephemeral port")
         let reachable = await DVTLoopbackProbe.probe(
-            host: "127.0.0.1", port: port.rawValue)
+            host: "127.0.0.1", port: port)
         XCTAssertTrue(reachable, "probe must succeed against the local listener")
-        listener.cancel()
+        close(openFD)
+        openFD = -1
         try? await Task.sleep(nanoseconds: 300_000_000)
         let unreachable = await DVTLoopbackProbe.probe(
-            host: "127.0.0.1", port: port.rawValue)
+            host: "127.0.0.1", port: port)
         XCTAssertFalse(unreachable, "probe must fail after the listener stops")
+    }
+
+    func testLoopbackProbeTimeoutIsBounded() async {
+        // Regression test for Tests #564: the probe must return
+        // even when the connection never reaches a terminal
+        // state. 10.255.255.1 blackholes the SYN (no route, no
+        // refusal), so only the probe's own timer can end the
+        // call; with the old task-group shape this test would
+        // hang the suite. 2 s timer, generous 5 s bound for a
+        // loaded CI runner.
+        let start = Date()
+        let reachable = await DVTLoopbackProbe.probe(
+            host: "10.255.255.1", port: 49152, timeout: 2)
+        XCTAssertFalse(reachable, "probe must fail against a blackhole address")
+        XCTAssertLessThan(
+            Date().timeIntervalSince(start), 5,
+            "probe must return near its 2 s timeout, not hang")
     }
 
     // MARK: - `dvt.*` key contract
