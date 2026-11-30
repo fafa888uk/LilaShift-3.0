@@ -34,7 +34,8 @@ layer, which is unit-testable without hardware.
 |---|---|
 | `IDeviceFFI.h` | Checked-in C declarations for the DVT path only, verified against the pinned `ffi/src/*.rs`. The authoritative header is cbindgen-generated at build time; CI diffs the two (see below). |
 | `cbindgen.toml` | cbindgen 0.29.0 configuration used to regenerate the header. |
-| `build-xcframework.sh` | macOS-only build script: clone at pin → verify SHA → build 3 iOS targets → regenerate header → subset-diff → assemble `IDevice.xcframework` with a module map → install. |
+| `build-xcframework.sh` | macOS-only build script: clone at pin → verify SHA → build 3 iOS targets → regenerate header → subset-diff → assemble `IDevice.xcframework` with a module map → install. Applies the local patch in `patches/` first (see below). |
+| `patches/idevice-fix14-preset-code.patch` | LilaShift-local Rust patch, applied by `build-xcframework.sh` after pin verification (fix14, 5.1.1). Adds `PairableHostInfo.setup_code` + `pairable_host_set_setup_code` so the app can preset the 6-digit code before the accept runs (the pinned FFI draws its own random code at M1 and offers no setter). See "Local patches" below. |
 | `IDevice.xcframework/` | **Not present yet.** Built by `build-xcframework.sh` on a Mac; see "Build or buy" below. |
 
 ## How Swift consumes it
@@ -53,9 +54,40 @@ header` to match the canonical library-xcframework shape; the
 by the map — the seven FFI handle types are opaque structs, so
 Swift imports them as `OpaquePointer` and their names are not
 visible in Swift at all (see `Core/DVTFFI.swift`). The two files that import
-it are `Core/DVTFFI.swift` and `Core/DVTPairableHost.swift`;
+it are `Core/DVTFFI.swift` and `Core/DVTPairingHostRunner.swift`;
 all other engine files are pure Swift and compile (and test)
 without the xcframework.
+
+## Local patches
+
+`patches/idevice-fix14-preset-code.patch` (fix14, 5.1.1) is
+the only local patch against the pin. It adds one field and
+one FFI function, nothing else:
+
+- `idevice/src/remote_pairing/responder.rs`: `PairableHostInfo`
+  gains `setup_code: Option<String>` (default `None`); the
+  pin selection in `pair_setup` becomes: preset (if set) →
+  random draw. The `"000000"` pinless branch is unchanged.
+- `ffi/src/pairing_host.rs`: new `pairable_host_set_setup_code
+  (handle, code)` — validates six ASCII digits (else
+  `FfiInvalidArg`), stores the code on the handle. Must be
+  called after `pairable_host_prepare`, before
+  `pairable_host_accept_fd`.
+
+Upstream status: the split API itself (`pairable_host_prepare`
+/ `pairable_host_accept_fd` / `pairable_host_handshake`) is
+already present at the pinned commit — no pin move was needed
+for it. Only the code setter is LilaShift-local; upstream has
+no equivalent at the pin, and whether a later upstream commit
+adds one is unverified (an earlier note claimed commit
+`6fb49ae` added `ffi/src/pairing_host.rs` — that is wrong as
+stated: the file already exists at the pin; the contents of
+`6fb49ae` were never verified). If upstream later ships a
+setter, this patch should be dropped and the pin re-verified
+against the new signature. The patch is hand-authored (not
+copied from upstream source) and verified hunk-by-hunk
+against the pinned files; `build-xcframework.sh` runs `git
+apply --check` before applying and fails loudly on mismatch.
 
 ## Build or buy (validator decision)
 
@@ -90,12 +122,15 @@ Either way the header subset check in the script must pass.
 2. Add `tests/DVTPortCoreTests.swift` to the GestaltXTests
    target (PBXBuildFile + PBXFileReference + Sources entry,
    following the `RelocPortCoreTests.swift` entries).
-3. No new entitlement, capability, or Info.plist key is needed
-   for the engine itself. (`LSApplicationQueriesSchemes` for
-   `localdevvpn` and `NSLocalNetworkUsageDescription` belong to
-   implementer two's VPN integration; the two `NSLocation*`
-   descriptions are already in `Configuration/App-Info.plist`
-   from the Reloc port.)
+3. No new entitlement or capability is needed for the engine
+   itself. One Info.plist key was added by fix14 (5.1.1):
+   `BGTaskSchedulerPermittedIdentifiers` with
+   `com.huami.gestultx.dvt.pairing-keepalive` (the pairing
+   background task; see `Core/DVTPairingKeepAlive.swift`).
+   (`LSApplicationQueriesSchemes` for `localdevvpn` and
+   `NSLocalNetworkUsageDescription` belong to implementer two's
+   VPN integration; the two `NSLocation*` descriptions are
+   already in `Configuration/App-Info.plist` from the Reloc port.)
 4. No bridging-header change.
 
 ## Log-redaction gate (build-time)
@@ -135,15 +170,19 @@ itself is what keeps secrets out of logs.
   handshake UUID anyway (read back via `rsd_get_uuid` after
   each tunnel) so a future FFI addition can inject it; full
   iOS 27.2+ single-UUID compliance needs that upstream addition.
-- **U-A — mdns-sd inside the iOS sandbox.** `pairable_host_accept`
-  advertises `_remotepairing-pairable-host._tcp` itself via the
-  Rust `mdns-sd` crate (raw multicast UDP). Whether that works
-  inside the iOS app sandbox without the multicast entitlement
-  is UNVERIFIED (no device, no entitlement in the app). If it
-  is blocked, the broadcast must move to `NetService` and the
-  accept must be split (bind without advertise) — an upstream
-  change. The Swift side isolates this behind `DVTPairableHost`
-  so the swap is local.
+- **U-A — mdns-sd inside the iOS sandbox. CLOSED by fix14
+  (5.1.1).** The monolithic `pairable_host_accept` advertised
+  `_remotepairing-pairable-host._tcp` itself via the Rust
+  `mdns-sd` crate (raw multicast UDP), which was unverified
+  inside the iOS app sandbox. The pairing path no longer calls
+  it: `DVTPairableHost` uses the split API (`pairable_host_
+  prepare` + `pairable_host_accept_fd`, already present at the
+  pin), publishes with `NetService` (mDNSResponder, via
+  `Core/DVTPairingAdvertiser.swift`), and owns the listener
+  (`Core/DVTPairingListener.swift`), so the port and the
+  inbound connection are both observable and logged (D1/D2).
+  The monolithic accept remains in the pinned library but is
+  no longer called from Swift.
 - **U-B — DVT on iOS 27.0.1.** No upstream evidence covers
   iOS 27.0.1 / iPhone Air; GeoPort Desktop has a public iOS 27
   report of "success reported, map does not move" (issue #195).

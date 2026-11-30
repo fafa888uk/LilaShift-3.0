@@ -138,6 +138,15 @@ enum DVTError: Error, Sendable {
     /// The user cancelled (FFI code 27, or the pairing
     /// countdown expired and signalled the cancel token).
     case userCancelled
+    /// A retry was refused because the previous pairing
+    /// attempt's FFI call has not returned yet (fix14, E).
+    /// The split accept has no cancel token: a call already in
+    /// flight runs to completion, and starting a second accept
+    /// on the same serial FFI queue would only queue behind it
+    /// while the old broadcast is still up. The UI must say
+    /// "the previous pairing is still winding down" and offer
+    /// a re-check, never silently retry.
+    case pairingRetryBlocked
     /// No pairing record is stored at all. Distinct from
     /// `pairVerifyFailed`: there is nothing to verify.
     case noPairingRecord
@@ -242,6 +251,8 @@ enum DVTError: Error, Sendable {
             return .m13KeepAliveRecovery
         case .userCancelled:
             return .m7PairSetup
+        case .pairingRetryBlocked:
+            return .m7PairSetup
         case .timedOut:
             return .m14Timeouts
         case .invalidArgument, .underlying:
@@ -280,6 +291,7 @@ enum DVTError: Error, Sendable {
         case .sessionLost: return DVTStrings.Error.sessionLost
         case .dvtChannelFailed: return DVTStrings.Error.dvtChannelFailed
         case .userCancelled: return DVTStrings.Error.userCancelled
+        case .pairingRetryBlocked: return DVTStrings.Error.pairingRetryBlocked
         case .noPairingRecord: return DVTStrings.Error.noPairingRecord
         case .timedOut: return DVTStrings.Error.timedOut
         case .invalidArgument: return DVTStrings.Error.invalidArgument
@@ -303,6 +315,7 @@ enum DVTError: Error, Sendable {
         case .sessionLost: return DVTStrings.Recovery.sessionLost
         case .dvtChannelFailed: return DVTStrings.Recovery.dvtChannelFailed
         case .userCancelled: return DVTStrings.Recovery.userCancelled
+        case .pairingRetryBlocked: return DVTStrings.Recovery.pairingRetryBlocked
         case .noPairingRecord: return DVTStrings.Recovery.noPairingRecord
         case .timedOut: return DVTStrings.Recovery.timedOut
         case .invalidArgument: return DVTStrings.Recovery.invalidArgument

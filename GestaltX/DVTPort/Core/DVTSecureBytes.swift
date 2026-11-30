@@ -86,12 +86,18 @@ final class DVTSecureBytes: @unchecked Sendable {
 }
 
 /// The 6-digit pairing code, held as raw ASCII bytes in memory
-/// only. Created when the FFI hands the PIN to Swift, invalidated
-/// the moment pairing ends (success, failure, cancel, or
-/// countdown expiry). Never logged, never persisted, never put
-/// in a notification body by the engine itself — code delivery
-/// (see `DVTPairingCodeDelivery`) is the only place that renders
-/// it, and only while the attempt is live.
+/// only. Since fix14 (5.1.1) it is created twice in one attempt:
+/// first as a preset (`makeRandom()`) at the start, so the user
+/// holds it before leaving the app — then the FFI hands the same
+/// code back through the PIN callback, which the host checks
+/// against the preset (a mismatch is logged as an event, never
+/// with the values, and the callback code wins: it is what the
+/// device expects). Invalidated the moment pairing ends
+/// (success, failure, cancel, or countdown expiry). Never
+/// logged, never persisted, never put in a notification body by
+/// the engine itself — code delivery (see
+/// `DVTPairingCodeDelivery`) is the only place that renders it,
+/// and only while the attempt is live.
 struct DVTPairingCode: Sendable {
     private var digits: [UInt8]
 
@@ -111,6 +117,29 @@ struct DVTPairingCode: Sendable {
         guard trimmed.count == 6,
             trimmed.utf8.allSatisfy({ ($0 >= 0x30) && ($0 <= 0x39) }) else { return nil }
         self.digits = [UInt8](trimmed.utf8)
+    }
+
+    /// Generates a fresh random 6-digit code (fix14, C): the
+    /// preset code, drawn at the start of a pairing attempt so
+    /// the user holds it before leaving the app for Settings.
+    /// Same distribution as the upstream draw (`0..<1_000_000`
+    /// formatted `%06d`): six independent uniform digits, so
+    /// leading zeroes occur exactly as often as upstream.
+    /// The code is valid by construction and is never logged or
+    /// persisted; it is handed to the FFI with
+    /// `pairable_host_set_setup_code` so the device must type
+    /// this code, not a different one drawn later.
+    static func makeRandom() -> DVTPairingCode {
+        var digits: [UInt8] = []
+        digits.reserveCapacity(6)
+        for _ in 0..<6 {
+            digits.append(UInt8.random(in: 0...9) + 0x30)
+        }
+        return DVTPairingCode(digits: digits)
+    }
+
+    private init(digits: [UInt8]) {
+        self.digits = digits
     }
 
     mutating func invalidate() {

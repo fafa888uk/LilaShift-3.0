@@ -16,12 +16,26 @@
 //     loopback probe against a local listener.
 //   • The `dvt.*` key contract (every engine-referenced key
 //     has the `dvt.` prefix and is unique).
+//   • Pairing host (fix14, 5.1.1): preset code delivered
+//     before publishing, keep-alive held for the attempt,
+//     bounded no-connection timeout, prompt cancel, late
+//     success discarded, retry refused while the old accept
+//     is in flight, blackhole connection naming the
+//     unresponsive phase, notification-denied reporting, the
+//     real POSIX listener reachable over TCP, and the
+//     advertiser TXT wire format.
 //
 // What is NOT covered here (needs a Mac / device / CI):
-//   • Any real FFI call (needs IDevice.xcframework).
+//   • Any real FFI call (needs IDevice.xcframework) — the
+//     split `pairable_host_*` path is fake-tested only; the
+//     real call chain is compile-verified by CI and
+//     device-verified by At.
 //   • Real pairing, tunnel, RSD, DVT, or map movement.
 //   • The slow path of `withDVTTimeout` (stage budgets are
 //     10–30 s; the fast path + error passthrough are tested).
+//   • The real `BGTaskScheduler` submission path (the
+//     simulator cannot reproduce background-suspension
+//     timing); the keep-alive contract is fake-tested.
 import Darwin
 import Foundation
 import Network
@@ -120,6 +134,14 @@ final class DVTCodeDeliveryFake: DVTPairingCodeDelivery {
     private let lock = NSLock()
     private(set) var delivered: [String] = []
     private(set) var withdrawCount = 0
+    /// Scripted authorization answer (fix14, C).
+    var authorizationGranted = true
+    private(set) var requestAuthorizationCount = 0
+
+    func requestAuthorization() async -> Bool {
+        lock.withLock { requestAuthorizationCount += 1 }
+        return authorizationGranted
+    }
 
     func deliver(_ code: DVTPairingCode) async {
         lock.withLock { delivered.append(code.displayString) }
@@ -127,6 +149,245 @@ final class DVTCodeDeliveryFake: DVTPairingCodeDelivery {
 
     func withdraw() async {
         lock.withLock { withdrawCount += 1 }
+    }
+}
+
+/// Scriptable split-API runner (fix14, B/C): records the
+/// preset code and scripts the accept without the FFI.
+final class DVTPairingHostRunnerFake: DVTPairingHostRunner, @unchecked Sendable {
+    enum AcceptBehavior {
+        /// Never returns until `completeAccept()` is called.
+        case hang
+        /// Fires the PIN callback with the preset code after
+        /// `delay`, then returns success.
+        case succeedFiringPIN(delay: TimeInterval = 0.1)
+        /// Fires the PIN callback, then hangs (the handshake
+        /// never completes).
+        case firePINThenHang
+    }
+
+    private let lock = NSLock()
+    var behavior: AcceptBehavior = .succeedFiringPIN()
+    private(set) var setCodes: [String] = []
+    private(set) var acceptCallCount = 0
+    private var completion: CheckedContinuation<DVTPairingAcceptResult, Error>?
+
+    var successResult: DVTPairingAcceptResult {
+        DVTPairingAcceptResult(
+            pairingFileBytes: DVTSecureBytes([7, 7, 7]),
+            peer: DVTPairingStore.PeerDevice(
+                udid: "udid-test", model: "iPhone18,1",
+                name: "Test iPhone", accountID: "account-test"))
+    }
+
+    func prepare(
+        name: String, model: String, allowsPinlessPairing: Bool
+    ) throws -> DVTPairingPreparation {
+        DVTPairingPreparation(
+            handle: DVTPairingHostHandle(raw: nil),
+            serviceID: "test-service",
+            txtRecords: ["name": "LilaShift", "identifier": "test-id"],
+            hostAltIRK: [UInt8](repeating: 1, count: 16))
+    }
+
+    func setSetupCode(handle: DVTPairingHostHandle, code: DVTPairingCode) throws {
+        lock.withLock { setCodes.append(code.displayString) }
+    }
+
+    func acceptFD(
+        handle: DVTPairingHostHandle,
+        fd: Int32,
+        onPIN: @escaping @Sendable (String) -> Void
+    ) async throws -> DVTPairingAcceptResult {
+        lock.withLock { acceptCallCount += 1 }
+        switch behavior {
+        case .hang, .firePINThenHang:
+            if case .firePINThenHang = behavior {
+                let preset = lock.withLock { setCodes.last }
+                if let preset { onPIN(preset) }
+            }
+            return try await withCheckedThrowingContinuation { continuation in
+                lock.withLock { completion = continuation }
+            }
+        case .succeedFiringPIN(let delay):
+            if delay > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            }
+            let preset = lock.withLock { setCodes.last }
+            if let preset { onPIN(preset) }
+            return successResult
+        }
+    }
+
+    /// Resumes a hanging accept with the success result (the
+    /// late-success path: the waiter may already have left).
+    func completeAccept() {
+        let continuation = lock.withLock {
+            let stored = completion
+            completion = nil
+            return stored
+        }
+        continuation?.resume(returning: successResult)
+    }
+}
+
+/// Scriptable pairing listener (fix14, B): the test drives
+/// the device side by calling `simulateConnection()`.
+final class DVTPairingListenerFake: DVTPairingListenerProtocol, @unchecked Sendable {
+    private let lock = NSLock()
+    private var waiting: CheckedContinuation<DVTPairingConnection, Error>?
+    private var closedFlag = false
+    private(set) var bindCount = 0
+    private(set) var acceptNextCount = 0
+    private(set) var closeCount = 0
+    var port: UInt16 = 49999
+
+    func bindAndListen() throws -> UInt16 {
+        lock.withLock { bindCount += 1 }
+        return port
+    }
+
+    func acceptNext() async throws -> DVTPairingConnection {
+        try await withCheckedThrowingContinuation { continuation in
+            lock.withLock {
+                acceptNextCount += 1
+                if closedFlag {
+                    continuation.resume(throwing: DVTPairingListenerError.closed)
+                    return
+                }
+                waiting = continuation
+            }
+        }
+    }
+
+    /// Simulates the device connecting (D2). The fd is -1: no
+    /// real socket exists, and the host closes its copy after
+    /// the accept returns — `close(-1)` is a harmless EBADF.
+    func simulateConnection(peer: String = "127.0.0.1:54321") {
+        let waiter = lock.withLock {
+            let stored = waiting
+            waiting = nil
+            return stored
+        }
+        waiter?.resume(returning: DVTPairingConnection(fd: -1, peerDescription: peer))
+    }
+
+    func close() {
+        let waiter = lock.withLock {
+            closeCount += 1
+            closedFlag = true
+            let stored = waiting
+            waiting = nil
+            return stored
+        }
+        waiter?.resume(throwing: DVTPairingListenerError.closed)
+    }
+
+    /// Clears the closed flag so the same fake can serve a
+    /// second attempt (the retry test reuses the host, whose
+    /// factory returns this instance).
+    func reset() {
+        lock.withLock { closedFlag = false }
+    }
+}
+
+/// Scriptable pairing advertiser (fix14, B).
+final class DVTPairingAdvertiserFake: DVTPairingAdvertiserProtocol, @unchecked Sendable {
+    private let lock = NSLock()
+    private(set) var publishedServiceID: String?
+    private(set) var publishedPort: Int?
+    private(set) var stopCount = 0
+    /// When set, `publish` reports failure instead of success.
+    var publishError: Error?
+
+    func publish(
+        serviceID: String,
+        txtRecords: [String: String],
+        port: Int,
+        onPublished: @escaping @Sendable () -> Void,
+        onFailure: @escaping @Sendable (Error) -> Void
+    ) {
+        lock.withLock {
+            publishedServiceID = serviceID
+            publishedPort = port
+        }
+        if let publishError { onFailure(publishError) } else { onPublished() }
+    }
+
+    func stop() {
+        lock.withLock { stopCount += 1 }
+    }
+}
+
+/// Scriptable pairing keep-alive (fix14, A).
+final class DVTPairingKeepAliveFake: DVTPairingKeepAliveProtocol, @unchecked Sendable {
+    private let lock = NSLock()
+    private(set) var beginGenerations: [Int] = []
+    private(set) var endGenerations: [Int] = []
+    /// Scripted submit result (false = BG submit failed,
+    /// bridge only).
+    var beginResult = true
+    private var activeFlag = false
+
+    var isActive: Bool { lock.withLock { activeFlag } }
+
+    func begin(generation: Int) -> Bool {
+        lock.withLock {
+            beginGenerations.append(generation)
+            activeFlag = beginResult
+        }
+        return beginResult
+    }
+
+    func end(generation: Int) {
+        lock.withLock {
+            endGenerations.append(generation)
+            activeFlag = false
+        }
+    }
+
+    /// Simulates the BG task expiring while the attempt runs.
+    func simulateExpiration() {
+        lock.withLock { activeFlag = false }
+    }
+}
+
+/// Thread-safe collector for `DVTPairingEvent`s (the events
+/// arrive on the main actor; the test reads them from its own
+/// executor, so the collection is lock-guarded).
+final class DVTPairingEventCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private(set) var events: [DVTPairingEvent] = []
+
+    func record(_ event: DVTPairingEvent) {
+        lock.withLock { events.append(event) }
+    }
+
+    var phases: [DVTPairingPhase] {
+        lock.withLock {
+            events.compactMap {
+                if case .phase(let phase) = $0 { return phase }
+                return nil
+            }
+        }
+    }
+
+    var pins: [String] {
+        lock.withLock {
+            events.compactMap {
+                if case .pin(let code) = $0 { return code.displayString }
+                return nil
+            }
+        }
+    }
+
+    var authorizationOutcomes: [Bool] {
+        lock.withLock {
+            events.compactMap {
+                if case .notificationAuthorization(let granted) = $0 { return granted }
+                return nil
+            }
+        }
     }
 }
 
@@ -140,6 +401,9 @@ final class DVTPortCoreTests: XCTestCase {
         // Isolated Keychain namespace; never touches production.
         store = DVTPairingStore(servicePrefix: "com.huami.gestultx.dvt.test")
         try? store.deleteAll()
+        // The pairing diagnostics are a shared ring buffer;
+        // each test starts from an empty log.
+        DVTPairingDiagnostics.shared.clear()
     }
 
     override func tearDown() {
@@ -216,6 +480,11 @@ final class DVTPortCoreTests: XCTestCase {
         XCTAssertEqual(DVTError.sessionLost.mechanism, .m13KeepAliveRecovery)
         XCTAssertEqual(DVTError.dvtServiceNotFound.mechanism, .m10RSDService)
         XCTAssertEqual(DVTError.tunnelFailed.mechanism, .m9TLSPSKTunnel)
+        // fix14 (5.1.1): a retry refused while the old accept
+        // is in flight is a pair-setup (M7) failure, not a
+        // timeout or a cancel.
+        XCTAssertEqual(DVTError.pairingRetryBlocked.mechanism, .m7PairSetup)
+        XCTAssertEqual(DVTError.pairingRetryBlocked.outcome, .failed)
     }
 
     func testTimeoutHelperFastPathAndPassthrough() async throws {
@@ -670,7 +939,7 @@ final class DVTPortCoreTests: XCTestCase {
             .tunnelFailed, .vpnUnreachable, .sessionLost,
             .dvtChannelFailed, .userCancelled, .noPairingRecord,
             .timedOut(stage: .setLocation, after: 10),
-            .invalidArgument,
+            .invalidArgument, .pairingRetryBlocked,
             .underlying(code: 0, subCode: 0, message: "x"),
         ]
         var messageKeys: [String] = []
@@ -689,6 +958,445 @@ final class DVTPortCoreTests: XCTestCase {
                        "message keys must be unique per error case")
         XCTAssertEqual(Set(recoveryKeys).count, recoveryKeys.count,
                        "recovery keys must be unique per error case")
+    }
+
+    // MARK: - Pairing host (fix14, 5.1.1)
+
+    /// A pairing host wired to scriptable fakes, with short
+    /// budgets so the timeout/cancel paths run in seconds.
+    private func makePairingHost(
+        runner: DVTPairingHostRunnerFake,
+        listener: DVTPairingListenerFake,
+        advertiser: DVTPairingAdvertiserFake,
+        keepAlive: DVTPairingKeepAliveFake,
+        delivery: DVTCodeDeliveryFake,
+        countdown: TimeInterval = 2,
+        backstopGrace: TimeInterval = 1,
+        silence: TimeInterval = 1,
+        publish: TimeInterval = 10
+    ) -> DVTPairableHost {
+        DVTPairableHost(
+            pairingStore: store,
+            codeDelivery: delivery,
+            runner: runner,
+            listenerFactory: { listener },
+            advertiserFactory: { advertiser },
+            keepAlive: keepAlive,
+            diagnostics: DVTPairingDiagnostics.shared,
+            configuration: DVTPairingAttemptConfiguration(
+                countdown: countdown, backstopGrace: backstopGrace,
+                handshakeSilenceThreshold: silence, publishTimeout: publish))
+    }
+
+    private func diagnosticKinds() -> [DVTPairingDiagnosticKind] {
+        DVTPairingDiagnostics.shared.entries.map { $0.kind }
+    }
+
+    func testPairingPresetCodeDeliveredBeforePublish() async throws {
+        // (a) The preset code is set on the handle, shown, and
+        // delivered — all before anything is published, so the
+        // user holds it before leaving the app.
+        let delivery = DVTCodeDeliveryFake()
+        let runner = DVTPairingHostRunnerFake()
+        let listener = DVTPairingListenerFake()
+        let advertiser = DVTPairingAdvertiserFake()
+        let keepAlive = DVTPairingKeepAliveFake()
+        let host = makePairingHost(
+            runner: runner, listener: listener, advertiser: advertiser,
+            keepAlive: keepAlive, delivery: delivery)
+        let collector = DVTPairingEventCollector()
+        let attempt = Task {
+            try await host.startPairing { event in collector.record(event) }
+        }
+        // Reaching the accept wait means deliver + bind +
+        // publish already happened; the code was in the user's
+        // hands before the device could even connect.
+        let waiting = await waitUntil(timeout: 5) { listener.acceptNextCount >= 1 }
+        XCTAssertTrue(waiting, "host must reach the accept wait")
+        XCTAssertEqual(runner.setCodes.count, 1, "exactly one preset code must be set")
+        let preset = runner.setCodes.first ?? ""
+        XCTAssertEqual(preset.count, 6)
+        XCTAssertTrue(preset.allSatisfy { $0.isNumber })
+        XCTAssertEqual(delivery.delivered.first, preset)
+        XCTAssertEqual(collector.pins.first, preset)
+        XCTAssertEqual(listener.bindCount, 1)
+        XCTAssertEqual(advertiser.publishedServiceID, "test-service")
+        XCTAssertEqual(advertiser.publishedPort, 49999)
+        listener.simulateConnection()
+        let device = try await attempt.value
+        XCTAssertEqual(device.udid, "udid-test")
+        XCTAssertEqual(device.model, "iPhone18,1")
+        XCTAssertEqual(device.name, "Test iPhone")
+        XCTAssertEqual(device.accountID, "account-test")
+        // The callback code is the same preset code (a second
+        // .pin event + delivery, on a detached MainActor hop).
+        let secondDelivery = await waitUntil(timeout: 3) { delivery.delivered.count >= 2 }
+        XCTAssertTrue(secondDelivery, "callback code must be delivered too")
+        XCTAssertTrue(delivery.delivered.allSatisfy { $0 == preset })
+        XCTAssertTrue(collector.pins.allSatisfy { $0 == preset })
+        // Keep-alive held for the whole attempt.
+        XCTAssertEqual(keepAlive.beginGenerations, [1])
+        XCTAssertEqual(keepAlive.endGenerations, [1])
+        XCTAssertFalse(keepAlive.isActive)
+        // The publication is withdrawn when the attempt ends.
+        XCTAssertEqual(advertiser.stopCount, 1)
+        // Diagnostics: the code is set before the bind, the
+        // bind before the publish; the PIN callback fired.
+        let kinds = diagnosticKinds()
+        XCTAssertTrue(kinds.contains(.attemptStarted))
+        XCTAssertTrue(kinds.contains(.backgroundTaskSubmitted))
+        XCTAssertTrue(kinds.contains(.presetCodeSet))
+        XCTAssertTrue(kinds.contains(.bindSucceeded))
+        XCTAssertTrue(kinds.contains(.servicePublished))
+        XCTAssertTrue(kinds.contains(.connectionAccepted))
+        XCTAssertTrue(kinds.contains(.pinCallbackFired))
+        XCTAssertTrue(kinds.contains(.acceptReturned))
+        let presetIndex = kinds.firstIndex(of: .presetCodeSet)
+        let bindIndex = kinds.firstIndex(of: .bindSucceeded)
+        let publishIndex = kinds.firstIndex(of: .servicePublished)
+        XCTAssertNotNil(presetIndex)
+        XCTAssertNotNil(bindIndex)
+        XCTAssertNotNil(publishIndex)
+        if let presetIndex, let bindIndex, let publishIndex {
+            XCTAssertLessThan(presetIndex, bindIndex)
+            XCTAssertLessThan(bindIndex, publishIndex)
+        }
+        // No diagnostic entry contains the code value.
+        let export = DVTPairingDiagnostics.shared.exportText()
+        XCTAssertFalse(export.contains(preset), "no diagnostic entry may contain the code")
+        // The pairing file was persisted.
+        XCTAssertTrue(try store.hasPairingFile())
+        XCTAssertEqual(try store.loadPeerDevice()?.udid, "udid-test")
+    }
+
+    func testPairingNoConnectionTimeoutIsBounded() async {
+        // (b) No device ever connects: the attempt throws
+        // .timedOut near the 2 s countdown (not the 3 s
+        // backstop), names the stage, and releases everything.
+        let delivery = DVTCodeDeliveryFake()
+        let runner = DVTPairingHostRunnerFake()
+        let listener = DVTPairingListenerFake()
+        let advertiser = DVTPairingAdvertiserFake()
+        let keepAlive = DVTPairingKeepAliveFake()
+        let host = makePairingHost(
+            runner: runner, listener: listener, advertiser: advertiser,
+            keepAlive: keepAlive, delivery: delivery)
+        let collector = DVTPairingEventCollector()
+        let start = Date()
+        do {
+            _ = try await host.startPairing { event in collector.record(event) }
+            XCTFail("expected timedOut")
+        } catch let error as DVTError {
+            XCTAssertEqual(error, .timedOut(stage: .pairingAccept, after: 2))
+        } catch {
+            XCTFail("expected DVTError.timedOut, got \(error)")
+        }
+        let elapsed = Date().timeIntervalSince(start)
+        XCTAssertGreaterThanOrEqual(
+            elapsed, 1.9, "must wait out the countdown before timing out")
+        XCTAssertLessThan(
+            elapsed, 5, "timeout must be bounded near the countdown, not hang")
+        XCTAssertTrue(collector.phases.contains(.timedOut(.noConnection)))
+        XCTAssertEqual(keepAlive.endGenerations, [1])
+        XCTAssertFalse(keepAlive.isActive)
+        XCTAssertEqual(listener.closeCount, 1)
+        XCTAssertEqual(advertiser.stopCount, 1)
+        XCTAssertEqual(runner.acceptCallCount, 0, "no connection, no accept")
+        XCTAssertFalse(try store.hasPairingFile())
+        let kinds = diagnosticKinds()
+        XCTAssertTrue(kinds.contains(.bindSucceeded))
+        XCTAssertTrue(kinds.contains(.servicePublished))
+        XCTAssertTrue(kinds.contains(.acceptReturned))
+        XCTAssertFalse(kinds.contains(.connectionAccepted))
+    }
+
+    func testPairingCancelIsBounded() async {
+        // (c) Cancel while waiting returns promptly — it must
+        // not wait out the 30 s countdown.
+        let delivery = DVTCodeDeliveryFake()
+        let runner = DVTPairingHostRunnerFake()
+        let listener = DVTPairingListenerFake()
+        let advertiser = DVTPairingAdvertiserFake()
+        let keepAlive = DVTPairingKeepAliveFake()
+        let host = makePairingHost(
+            runner: runner, listener: listener, advertiser: advertiser,
+            keepAlive: keepAlive, delivery: delivery, countdown: 30)
+        let attempt = Task {
+            try await host.startPairing { _ in }
+        }
+        let waiting = await waitUntil(timeout: 5) { listener.acceptNextCount >= 1 }
+        XCTAssertTrue(waiting, "host must reach the accept wait")
+        let start = Date()
+        host.cancel()
+        do {
+            _ = try await attempt.value
+            XCTFail("expected userCancelled")
+        } catch let error as DVTError {
+            XCTAssertEqual(error, .userCancelled)
+        } catch {
+            XCTFail("expected DVTError.userCancelled, got \(error)")
+        }
+        XCTAssertLessThan(
+            Date().timeIntervalSince(start), 3,
+            "cancel must return promptly, not wait for the countdown")
+        XCTAssertEqual(listener.closeCount, 1)
+        XCTAssertEqual(keepAlive.endGenerations, [1])
+        XCTAssertFalse(keepAlive.isActive)
+        XCTAssertFalse(try store.hasPairingFile())
+        XCTAssertTrue(diagnosticKinds().contains(.attemptCancelled))
+    }
+
+    func testPairingLateSuccessDoesNotPersist() async {
+        // (d) The accept hangs, the countdown expires, and the
+        // late success must neither persist nor clear the
+        // timed-out phase.
+        let delivery = DVTCodeDeliveryFake()
+        let runner = DVTPairingHostRunnerFake()
+        runner.behavior = .hang
+        let listener = DVTPairingListenerFake()
+        let advertiser = DVTPairingAdvertiserFake()
+        let keepAlive = DVTPairingKeepAliveFake()
+        let host = makePairingHost(
+            runner: runner, listener: listener, advertiser: advertiser,
+            keepAlive: keepAlive, delivery: delivery)
+        let collector = DVTPairingEventCollector()
+        let attempt = Task {
+            try await host.startPairing { event in collector.record(event) }
+        }
+        let waiting = await waitUntil(timeout: 5) { listener.acceptNextCount >= 1 }
+        XCTAssertTrue(waiting, "host must reach the accept wait")
+        listener.simulateConnection()
+        let acceptStarted = await waitUntil(timeout: 5) { runner.acceptCallCount >= 1 }
+        XCTAssertTrue(acceptStarted, "accept must be in flight before the timeout")
+        do {
+            _ = try await attempt.value
+            XCTFail("expected timedOut")
+        } catch let error as DVTError {
+            XCTAssertEqual(error, .timedOut(stage: .pairingAccept, after: 2))
+        } catch {
+            XCTFail("expected DVTError.timedOut, got \(error)")
+        }
+        XCTAssertTrue(host.isAcceptOutstanding, "the old accept is still in flight")
+        XCTAssertTrue(collector.phases.contains(.timedOut(.connectedNoHandshake)))
+        // The late accept now completes — it must be discarded.
+        runner.completeAccept()
+        let discarded = await waitUntil(timeout: 3) {
+            self.diagnosticKinds().contains(.lateResultDiscarded)
+        }
+        XCTAssertTrue(discarded, "late accept return must be logged as discarded")
+        let cleared = await waitUntil(timeout: 3) { !host.isAcceptOutstanding }
+        XCTAssertTrue(cleared, "gate must clear when the old accept returns")
+        XCTAssertFalse(try store.hasPairingFile())
+        XCTAssertNil(try store.loadPeerDevice())
+        XCTAssertTrue(collector.phases.contains(.timedOut(.connectedNoHandshake)),
+                      "phase must stay timed-out after the late success")
+    }
+
+    func testPairingRetryRefusedWhileAcceptOutstanding() async {
+        // (e) Cancel ends the waiter promptly, but the FFI
+        // call is still in flight: a retry is refused with
+        // .pairingRetryBlocked, and allowed once the old call
+        // returns.
+        let delivery = DVTCodeDeliveryFake()
+        let runner = DVTPairingHostRunnerFake()
+        runner.behavior = .hang
+        let listener = DVTPairingListenerFake()
+        let advertiser = DVTPairingAdvertiserFake()
+        let keepAlive = DVTPairingKeepAliveFake()
+        let host = makePairingHost(
+            runner: runner, listener: listener, advertiser: advertiser,
+            keepAlive: keepAlive, delivery: delivery)
+        let attempt = Task {
+            try await host.startPairing { _ in }
+        }
+        let waiting = await waitUntil(timeout: 5) { listener.acceptNextCount >= 1 }
+        XCTAssertTrue(waiting, "host must reach the accept wait")
+        listener.simulateConnection()
+        let acceptStarted = await waitUntil(timeout: 5) { runner.acceptCallCount >= 1 }
+        XCTAssertTrue(acceptStarted, "accept must be in flight before the cancel")
+        host.cancel()
+        do {
+            _ = try await attempt.value
+            XCTFail("expected userCancelled")
+        } catch let error as DVTError {
+            XCTAssertEqual(error, .userCancelled)
+        } catch {
+            XCTFail("expected DVTError.userCancelled, got \(error)")
+        }
+        XCTAssertTrue(host.isAcceptOutstanding)
+        do {
+            _ = try await host.startPairing { _ in }
+            XCTFail("expected pairingRetryBlocked")
+        } catch let error as DVTError {
+            XCTAssertEqual(error, .pairingRetryBlocked)
+            XCTAssertEqual(error.mechanism, .m7PairSetup)
+        } catch {
+            XCTFail("expected DVTError.pairingRetryBlocked, got \(error)")
+        }
+        XCTAssertTrue(diagnosticKinds().contains(.retryRefused))
+        // Once the old call returns, a retry is allowed again.
+        runner.completeAccept()
+        let cleared = await waitUntil(timeout: 3) { !host.isAcceptOutstanding }
+        XCTAssertTrue(cleared, "gate must clear when the old accept returns")
+        runner.behavior = .succeedFiringPIN()
+        listener.reset()
+        let collector2 = DVTPairingEventCollector()
+        let retry = Task {
+            try await host.startPairing { event in collector2.record(event) }
+        }
+        let waiting2 = await waitUntil(timeout: 5) { listener.acceptNextCount >= 2 }
+        XCTAssertTrue(waiting2, "retry must reach the accept wait")
+        listener.simulateConnection()
+        let device = try await retry.value
+        XCTAssertEqual(device.udid, "udid-test")
+        XCTAssertTrue(try store.hasPairingFile())
+    }
+
+    func testPairingBlackholeConnectionNamesUnresponsiveThenTimesOut() async {
+        // (f) The device connects but the handshake never
+        // answers: the unresponsive phase fires at the silence
+        // threshold, then the timeout names the stage.
+        let delivery = DVTCodeDeliveryFake()
+        let runner = DVTPairingHostRunnerFake()
+        runner.behavior = .hang
+        let listener = DVTPairingListenerFake()
+        let advertiser = DVTPairingAdvertiserFake()
+        let keepAlive = DVTPairingKeepAliveFake()
+        let host = makePairingHost(
+            runner: runner, listener: listener, advertiser: advertiser,
+            keepAlive: keepAlive, delivery: delivery)
+        let collector = DVTPairingEventCollector()
+        let attempt = Task {
+            try await host.startPairing { event in collector.record(event) }
+        }
+        let waiting = await waitUntil(timeout: 5) { listener.acceptNextCount >= 1 }
+        XCTAssertTrue(waiting, "host must reach the accept wait")
+        listener.simulateConnection()
+        let unresponsive = await waitUntil(timeout: 3) {
+            collector.phases.contains(.handshakeUnresponsive)
+        }
+        XCTAssertTrue(unresponsive, "silence watchdog must name the unresponsive phase")
+        do {
+            _ = try await attempt.value
+            XCTFail("expected timedOut")
+        } catch let error as DVTError {
+            XCTAssertEqual(error, .timedOut(stage: .pairingAccept, after: 2))
+        } catch {
+            XCTFail("expected DVTError.timedOut, got \(error)")
+        }
+        XCTAssertEqual(
+            collector.phases,
+            [.waitingForDevice, .deviceConnected, .handshakeUnresponsive,
+             .timedOut(.connectedNoHandshake)])
+        let kinds = diagnosticKinds()
+        XCTAssertTrue(kinds.contains(.connectionAccepted))
+        XCTAssertTrue(kinds.contains(.handshakeSilenceNoted))
+        XCTAssertTrue(kinds.contains(.acceptReturned))
+        // Clean up the hanging fake so the suite does not leak
+        // a suspended task.
+        runner.completeAccept()
+        _ = await waitUntil(timeout: 3) { !host.isAcceptOutstanding }
+    }
+
+    func testPairingNotificationDeniedIsReported() async throws {
+        // (g) Authorization refused at the start: the event
+        // says so, the diagnostic records it, and delivery
+        // still happens (clipboard first, banner skipped).
+        let delivery = DVTCodeDeliveryFake()
+        delivery.authorizationGranted = false
+        let runner = DVTPairingHostRunnerFake()
+        let listener = DVTPairingListenerFake()
+        let advertiser = DVTPairingAdvertiserFake()
+        let keepAlive = DVTPairingKeepAliveFake()
+        let host = makePairingHost(
+            runner: runner, listener: listener, advertiser: advertiser,
+            keepAlive: keepAlive, delivery: delivery)
+        let collector = DVTPairingEventCollector()
+        let attempt = Task {
+            try await host.startPairing { event in collector.record(event) }
+        }
+        let waiting = await waitUntil(timeout: 5) { listener.acceptNextCount >= 1 }
+        XCTAssertTrue(waiting, "host must reach the accept wait")
+        XCTAssertEqual(delivery.requestAuthorizationCount, 1)
+        XCTAssertEqual(collector.authorizationOutcomes, [false])
+        listener.simulateConnection()
+        let device = try await attempt.value
+        XCTAssertEqual(device.udid, "udid-test")
+        XCTAssertFalse(delivery.delivered.isEmpty, "code must still be delivered")
+        XCTAssertTrue(diagnosticKinds().contains(.notificationAuthorizationDenied))
+    }
+
+    func testPairingListenerIsReachableOverTCP() async throws {
+        // (h) The real POSIX listener (not a fake): a plain
+        // TCP client connects like the device would, the
+        // accept yields the loopback peer, and closing ends
+        // a waiting accept with .closed.
+        let listener = DVTPairingListener()
+        let port = try listener.bindAndListen()
+        XCTAssertGreaterThan(port, 0, "kernel must assign an ephemeral port")
+        let clientFD = socket(AF_INET, SOCK_STREAM, 0)
+        XCTAssertGreaterThanOrEqual(clientFD, 0, "socket() must succeed")
+        guard clientFD >= 0 else { return }
+        defer { close(clientFD) }
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
+        addr.sin_port = port.bigEndian
+        let connected = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                connect(clientFD, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        XCTAssertEqual(connected, 0, "TCP connect to the pairing listener must succeed")
+        guard connected == 0 else { return }
+        let connection = try await listener.acceptNext()
+        XCTAssertTrue(
+            connection.peerDescription.contains("127.0.0.1"),
+            "accepted peer must be the loopback client")
+        close(connection.fd)
+        listener.close()
+        do {
+            _ = try await listener.acceptNext()
+            XCTFail("accept after close must throw .closed")
+        } catch let error as DVTPairingListenerError {
+            if case .closed = error { } else {
+                XCTFail("expected .closed, got \(error)")
+            }
+        }
+    }
+
+    func testPairingCodeMakeRandomFormat() {
+        // (i) The preset generator: six independent uniform
+        // digits, same distribution as the upstream %06d draw.
+        for _ in 0..<100 {
+            let code = DVTPairingCode.makeRandom()
+            XCTAssertEqual(code.displayString.count, 6)
+            XCTAssertTrue(code.displayString.allSatisfy { $0.isNumber })
+            XCTAssertTrue(code.isValid)
+        }
+    }
+
+    func testAdvertiserTXTRecordRoundTrip() {
+        // (j) The mDNS TXT wire format: length-prefixed
+        // key=value entries, keys sorted for a stable layout.
+        let records = ["name": "LilaShift", "identifier": "abc", "ver": "1"]
+        let data = DVTPairingAdvertiser.txtRecordData(from: records)
+        var decoded: [String: String] = [:]
+        var offset = data.startIndex
+        while offset < data.endIndex {
+            let length = Int(data[offset])
+            offset = data.index(after: offset)
+            let entry = data[offset..<data.index(offset, offsetBy: length)]
+            offset = data.index(offset, offsetBy: length)
+            let text = String(decoding: entry, as: UTF8.self)
+            let parts = text.split(separator: "=", maxSplits: 1)
+            XCTAssertEqual(parts.count, 2)
+            if parts.count == 2 {
+                decoded[String(parts[0])] = String(parts[1])
+            }
+        }
+        XCTAssertEqual(decoded, records)
     }
 
     // MARK: - Helpers

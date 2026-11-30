@@ -37,6 +37,16 @@ struct GestaltXApp: App {
     // only changes this app's scheme, never the iOS setting.
     @AppStorage(W11AppearanceMode.storageKey) private var appearance = W11AppearanceMode.defaultMode.rawValue
 
+    init() {
+        // DVT port (5.1.1, fix14): register the pairing
+        // keep-alive task handler at launch — a
+        // BGContinuedProcessingTask must be registered
+        // before any task is submitted, and the system only
+        // delivers it while the app is backgrounded (i.e.
+        // exactly when the user is in Settings pairing).
+        DVTPairingKeepAlive.registerTaskHandler()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

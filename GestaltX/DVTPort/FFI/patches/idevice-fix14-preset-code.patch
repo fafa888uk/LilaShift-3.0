@@ -1,0 +1,84 @@
+diff --git a/idevice/src/remote_pairing/responder.rs b/idevice/src/remote_pairing/responder.rs
+--- a/idevice/src/remote_pairing/responder.rs
++++ b/idevice/src/remote_pairing/responder.rs
+@@ -72,4 +72,11 @@ pub struct PairableHostInfo {
+     /// Advertise pinless pairing support. When enabled, pair-setup uses Apple's
+     /// conventional all-zero setup code instead of a user-entered random PIN.
+     pub allows_pinless_pairing: bool,
++    /// A preset 6-digit setup code, when the caller generated one before the
++    /// device connected (LilaShift fix14: the code must exist before the user
++    /// leaves the app for Settings, but upstream only draws it after the
++    /// device's M1 arrives). When set, pair-setup uses it instead of the
++    /// random draw; when unset, the random draw stands. Ignored when
++    /// `allows_pinless_pairing` is set. Held in memory only, never logged.
++    pub setup_code: Option<String>,
+ }
+@@ -106,6 +113,7 @@ impl Default for PairableHostInfo {
+             wire_protocol_version: 26,
+             alt_irk: [0u8; 16],
+             allows_pinless_pairing: false,
++            setup_code: None,
+         }
+     }
+ }
+@@ -268,5 +276,11 @@ impl<R: super::RpPairingSocketProvider> PairableHost<R> {
+         let pin = if self.host_info.allows_pinless_pairing {
+             "000000".to_string()
++        } else if let Some(preset) = &self.host_info.setup_code {
++            // LilaShift fix14: a caller-preset code (set before the device
++            // connected) wins over the random draw, so the code the user was
++            // shown before leaving the app is the code the device must type.
++            // Pinless pairing keeps its conventional all-zero code.
++            preset.clone()
+         } else {
+             format!("{:06}", rand::rng().random_range(0..1_000_000))
+         };
+diff --git a/ffi/src/pairing_host.rs b/ffi/src/pairing_host.rs
+--- a/ffi/src/pairing_host.rs
++++ b/ffi/src/pairing_host.rs
+@@ -218,10 +218,45 @@ pub unsafe extern "C" fn pairable_host_free(handle: *mut PairableHostHandle) {
+ /// Frees a `PairableHostHandle`.
+ ///
+ /// # Safety
+ /// `handle` must be a handle from `pairable_host_prepare`/`pairable_host_new`, or NULL.
+ #[unsafe(no_mangle)]
+ pub unsafe extern "C" fn pairable_host_free(handle: *mut PairableHostHandle) {
+     if !handle.is_null() {
+         let _ = unsafe { Box::from_raw(handle) };
+     }
+ }
++
++/// Presets the 6-digit setup code the next `pairable_host_accept_fd` on this
++/// handle will use, instead of the random PIN drawn when the device's M1
++/// arrives (LilaShift fix14: the user must hold the code before leaving the
++/// app for Settings, but upstream only draws it after the device connects).
++/// Must be called after `pairable_host_prepare` and before
++/// `pairable_host_accept_fd`; the accept clones the handle's host info, so a
++/// code set after the accept started has no effect. The code is held in
++/// memory only, never logged, and is consumed by the single accept the
++/// handle is used for. Returns `FfiInvalidArg` unless `code` is exactly six
++/// ASCII digits. Ignored when the handle was prepared with pinless pairing.
++///
++/// # Safety
++/// `handle` must be a handle from `pairable_host_prepare`/`pairable_host_new`.
++/// `code` must be a valid null-terminated C string.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn pairable_host_set_setup_code(
++    handle: *mut PairableHostHandle,
++    code: *const c_char,
++) -> *mut IdeviceFfiError {
++    if handle.is_null() || code.is_null() {
++        return ffi_err!(IdeviceError::FfiInvalidArg);
++    }
++    let code = match unsafe { CStr::from_ptr(code) }.to_str() {
++        Ok(s) => s,
++        Err(_) => return ffi_err!(IdeviceError::FfiInvalidString),
++    };
++    if code.len() != 6 || !code.bytes().all(|b| b.is_ascii_digit()) {
++        return ffi_err!(IdeviceError::FfiInvalidArg);
++    }
++    unsafe {
++        (*handle).host_info.setup_code = Some(code.to_string());
++    }
++    null_mut()
++}

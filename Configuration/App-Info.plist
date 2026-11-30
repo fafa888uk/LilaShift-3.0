@@ -49,6 +49,10 @@
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.huami.gestultx.dvt.pairing-keepalive</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

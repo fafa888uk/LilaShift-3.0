@@ -2646,6 +2646,7 @@ dvt.error.no_pairing_record	没有配对记录	No pairing record
 dvt.error.timed_out	操作超时	Timed out
 dvt.error.invalid_argument	参数无效	Invalid argument
 dvt.error.underlying	出现未知错误	An unknown error occurred
+dvt.error.pairing_retry_blocked	上一配对还在退出	Previous pairing still winding down
 dvt.recovery.pair_verify_failed	请重新配对	Please pair again
 dvt.recovery.srp_auth_failed	请检查 6 位配对码后重试	Check the 6-digit code and try again
 dvt.recovery.pairing_rejected	请在设备上允许配对后重试	Allow pairing on the device and try again
@@ -2664,6 +2665,7 @@ dvt.recovery.no_pairing_record	请先完成配对	Pair the device first
 dvt.recovery.timed_out	设备无响应，请重试	The device did not respond. Try again.
 dvt.recovery.invalid_argument	请检查输入后重试	Check the input and try again
 dvt.recovery.underlying	请重试，若反复出现请反馈	Try again, and report it if it keeps happening
+dvt.recovery.pairing_retry_blocked	请稍等，待上一配对退出后再重试。	Wait for the previous pairing to finish winding down, then retry.
 dvt.status.idle	就绪	Ready
 dvt.status.pairing	正在配对…	Pairing…
 dvt.status.verifying	正在验证配对…	Verifying pairing…
@@ -2726,6 +2728,20 @@ dvt.pairing.unknown_hint	无法读取钥匙串中的配对记录，请稍后重�
 dvt.pairing.step_code	输入 App 显示的 6 位配对码	Enter the 6-digit code shown by the app
 dvt.pairing.step_developer_mode	在“设置”中开启开发者模式	Turn on Developer Mode in Settings
 dvt.pairing.step_pair	在“开发者模式”里点“与 App 配对”，选择 LilaShift	In Developer Mode, tap “Pair with App” and choose LilaShift
+dvt.pairing.phase_waiting	正在等待设备连接…	Waiting for the device to connect…
+dvt.pairing.phase_connected	设备已连上，正在握手…	Device connected — handshaking…
+dvt.pairing.phase_unresponsive	设备已连上，但握手没有回应	Device connected, but the handshake is not responding
+dvt.pairing.phase_unresponsive_hint	请确认设备仍在配对页，或点重试重新开始。	Check the device is still on the pairing screen, or retry.
+dvt.pairing.timeout_no_connection	超时：设备一直没有连接（广播已发出，未收到连接）。	Timed out: the device never connected (advertised, no connection arrived).
+dvt.pairing.timeout_connected	超时：设备已连上，但握手没有回应。	Timed out: the device connected but the handshake never answered.
+dvt.pairing.timeout_code_delivered	超时：配对码已发出，但配对没有完成。	Timed out: the code was delivered but pairing did not finish.
+dvt.pairing.notification_denied	通知横幅不可用（未授权）：请记下上方配对码，或从剪贴板粘贴。	Notification banners are unavailable (not authorized): note the code above or paste it from the clipboard.
+dvt.pairing.retry_blocked	上一配对还在退出，请稍等再重试。	The previous pairing is still winding down — please wait before retrying.
+dvt.pairing.retry_blocked_recheck	重新检查	Check Again
+dvt.pairing.retry_button	重试	Retry
+dvt.pairing.diagnostics_title	配对诊断日志	Pairing Diagnostics
+dvt.pairing.diagnostics_empty	暂无诊断记录。	No diagnostic entries yet.
+dvt.pairing.diagnostics_export	导出诊断日志	Export Diagnostics
 dvt.session.no_coordinate	请先在地图上选一个坐标	Pick a coordinate on the map first
 dvt.session.rebuild	重建会话	Rebuild Session
 dvt.session.start	开始定位	Start Location

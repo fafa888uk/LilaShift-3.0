@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Swift side of the idevice FFI (the ONLY file that calls C,
-// besides `DVTPairableHost.swift` which drives the accept call).
+// besides `DVTPairingHostRunner.swift` which drives the split
+// pairable-host accept and `DVTPairableHost.swift` which used
+// to drive the monolithic one).
 //
 // THREADING
 // ---------

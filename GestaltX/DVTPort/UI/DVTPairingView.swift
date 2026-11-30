@@ -48,6 +48,19 @@ struct DVTPairingView: View {
                                 Text(viewModel.pairingCode ?? L("dvt.pairing.no_code_yet"))
                                     .font(.system(size: 44, weight: .bold, design: .monospaced))
                                     .foregroundStyle(Color.gestaltAccent)
+                                // fix14 (5.1.1), F: the four phases
+                                // each render their own line — the
+                                // old single "waiting" text hid
+                                // "connected but silent" entirely.
+                                Text(pairingPhaseText)
+                                    .font(.subheadline.weight(.semibold))
+                                    .multilineTextAlignment(.center)
+                                if viewModel.pairingPhase == .handshakeUnresponsive {
+                                    Text(L(DVTStrings.Pairing.phaseUnresponsiveHint))
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                        .multilineTextAlignment(.center)
+                                }
                                 Text(L(DVTStrings.Pairing.codeHint))
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
@@ -56,13 +69,39 @@ struct DVTPairingView: View {
                                           Int(viewModel.pairingSecondsRemaining)))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(Color.gestaltAccent)
-                                Button(L(DVTStrings.Pairing.cancel)) {
-                                    viewModel.cancelPairing()
+                                HStack(spacing: 8) {
+                                    if viewModel.pairingPhase == .handshakeUnresponsive {
+                                        Button(L(DVTStrings.Pairing.retryButton)) {
+                                            viewModel.retryPairing()
+                                        }
+                                        .buttonStyle(GlassPrimaryButtonStyle())
+                                    }
+                                    Button(L(DVTStrings.Pairing.cancel)) {
+                                        viewModel.cancelPairing()
+                                    }
+                                    .buttonStyle(GlassPrimaryButtonStyle())
+                                }
+                            }
+                            .padding(GlassTokens.cardPadding)
+                            .frame(maxWidth: .infinity)
+                        }
+                    } else if isPairingTimedOut {
+                        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                // fix14 (5.1.1), F state 4: the
+                                // timeout says WHERE it stopped,
+                                // not just "timed out".
+                                Text(viewModel.pairingTimeoutMessageKey().map { L($0) } ?? L(DVTStrings.Error.timedOut))
+                                    .font(.subheadline.weight(.semibold))
+                                Text(L(DVTStrings.Recovery.timedOut))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                Button(L(DVTStrings.Pairing.retryButton)) {
+                                    viewModel.startPairing()
                                 }
                                 .buttonStyle(GlassPrimaryButtonStyle())
                             }
                             .padding(GlassTokens.cardPadding)
-                            .frame(maxWidth: .infinity)
                         }
                     } else if let error = viewModel.lastError,
                               viewModel.pairingState != .paired {
@@ -94,6 +133,64 @@ struct DVTPairingView: View {
                         }
                     }
 
+                    // fix14 (5.1.1), C: the banner channel was
+                    // refused — say so, and point at the in-app
+                    // code / clipboard instead of hiding it.
+                    if viewModel.pairingNotificationUnavailable {
+                        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+                            Text(L(DVTStrings.Pairing.notificationDenied))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .padding(GlassTokens.cardPadding)
+                        }
+                    }
+
+                    // fix14 (5.1.1), E: a retry was refused
+                    // because the previous accept has not
+                    // returned yet — say so, with a re-check.
+                    if viewModel.pairingRetryBlocked {
+                        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(L(DVTStrings.Pairing.retryBlocked))
+                                    .font(.subheadline.weight(.semibold))
+                                Button(L(DVTStrings.Pairing.retryBlockedRecheck)) {
+                                    viewModel.refreshPairingGate()
+                                }
+                                .buttonStyle(GlassSecondaryButtonStyle())
+                            }
+                            .padding(GlassTokens.cardPadding)
+                        }
+                    }
+
+                    // fix14 (5.1.1), D: in-app diagnostics.
+                    // Events carry no secret material (see
+                    // `DVTPairingDiagnostics`); the export is a
+                    // plain text file for sharing back.
+                    if !viewModel.pairingDiagnostics.isEmpty {
+                        GlassCard(cornerRadius: GlassTokens.cardRadius) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(L(DVTStrings.Pairing.diagnosticsTitle))
+                                    .font(GlassTokens.cardTitleFont)
+                                ForEach(viewModel.pairingDiagnostics.suffix(12)) { event in
+                                    Text(diagnosticLine(event))
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(.secondary)
+                                }
+                                HStack(spacing: 8) {
+                                    Button(L(DVTStrings.Pairing.diagnosticsExport)) {
+                                        viewModel.exportDiagnostics()
+                                    }
+                                    .buttonStyle(GlassSecondaryButtonStyle())
+                                    if let url = viewModel.diagnosticsExportURL {
+                                        ShareLink(item: url)
+                                            .buttonStyle(GlassSecondaryButtonStyle())
+                                    }
+                                }
+                            }
+                            .padding(GlassTokens.cardPadding)
+                        }
+                    }
+
                     Text(L("dvt.pairing.fresh_identity_note"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -113,12 +210,52 @@ struct DVTPairingView: View {
             .background(GlassBackground())
             .navigationTitle(L("dvt.pairing.start_title"))
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                viewModel.refreshPairingGate()
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(L("Done")) { dismiss() }
                 }
             }
         }
+    }
+
+    /// Whether the pairing phase is a timeout (fix14, F state
+    /// 4): the timeout card replaces the generic error card.
+    private var isPairingTimedOut: Bool {
+        if case .timedOut = viewModel.pairingPhase { return true }
+        return false
+    }
+
+    /// The phase line for the live pairing card (fix14, F).
+    private var pairingPhaseText: String {
+        switch viewModel.pairingPhase {
+        case .idle, .waitingForDevice:
+            return L(DVTStrings.Pairing.phaseWaiting)
+        case .deviceConnected:
+            return L(DVTStrings.Pairing.phaseConnected)
+        case .handshakeUnresponsive:
+            return L(DVTStrings.Pairing.phaseUnresponsive)
+        case .timedOut:
+            return viewModel.pairingTimeoutMessageKey().map { L($0) }
+                ?? L(DVTStrings.Error.timedOut)
+        }
+    }
+
+    private static let diagnosticTimeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        return formatter
+    }()
+
+    private func diagnosticLine(_ event: DVTPairingDiagnosticEvent) -> String {
+        let time = Self.diagnosticTimeFormatter.string(from: event.timestamp)
+        if event.detail.isEmpty {
+            return "\(time) [\(event.generation)] \(event.kind.rawValue)"
+        }
+        return "\(time) [\(event.generation)] \(event.kind.rawValue) \(event.detail)"
     }
 
     private func stepRow(number: Int, text: String) -> some View {

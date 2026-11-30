@@ -35,6 +35,14 @@ and no credentials.
   a hand-written, reviewed subset of the cbindgen-generated
   header (DVT path only), verified declaration-by-declaration
   against the pinned `ffi/src/*.rs`.
+- `FFI/patches/idevice-fix14-preset-code.patch` (fix14, 5.1.1)
+  is a hand-authored patch file, not vendored upstream source:
+  it is applied by `build-xcframework.sh` to the freshly
+  cloned pin at build time and adds one field plus one FFI
+  function (`pairable_host_set_setup_code`) so the app can
+  preset the 6-digit pairing code. See `FFI/README.md`
+  ("Local patches") for the upstream status and the
+  correction to the earlier `6fb49ae` claim.
 - `Core/*.swift` is LilaShift's own new work, written from the
   protocol description in the DVT audit
   (`records/dvt-port-audit-2026-11-30.md` §2–§5) and from the

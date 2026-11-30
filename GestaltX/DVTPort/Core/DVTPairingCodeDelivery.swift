@@ -46,9 +46,17 @@ import UIKit
 import UserNotifications
 
 /// Delivers a live pairing code outside the app. The engine
-/// calls `deliver` once per code (normally once per attempt)
-/// and `withdraw` when the attempt ends.
+/// calls `requestAuthorization` once when pairing starts
+/// (fix14, C: the user is about to leave the app, and a prompt
+/// shown while they are in Settings cannot be answered),
+/// `deliver` once per code (normally once per attempt), and
+/// `withdraw` when the attempt ends.
 protocol DVTPairingCodeDelivery: Sendable {
+    /// Requests notification authorization (one-time system
+    /// prompt on first use). Returns whether banners may be
+    /// shown. Must be called before `deliver`; `deliver` no
+    /// longer requests authorization itself.
+    func requestAuthorization() async -> Bool
     func deliver(_ code: DVTPairingCode) async
     func withdraw() async
 }
@@ -57,19 +65,31 @@ protocol DVTPairingCodeDelivery: Sendable {
 struct DVTDefaultCodeDelivery: DVTPairingCodeDelivery {
     private static let notificationID = "com.huami.gestultx.dvt.pairing-code"
 
+    func requestAuthorization() async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        return (try? await center.requestAuthorization(
+            options: [.alert, .sound])) ?? false
+    }
+
     func deliver(_ code: DVTPairingCode) async {
         // Clipboard first: it works even when notifications
         // are denied, and it is what lets the user paste.
         await MainActor.run {
             UIPasteboard.general.string = code.displayString
         }
-        // Notification banner: best effort. If the user has
-        // not granted notification authorization, this silently
-        // does nothing — the clipboard + in-app view remain.
+        // Notification banner: best effort, and only when
+        // authorization was granted at the start of the attempt
+        // (see `requestAuthorization`). If it was refused, the
+        // banner silently does nothing — the clipboard +
+        // in-app view remain, and the UI says the banner is
+        // unavailable (fix14, C) instead of hiding it.
         let center = UNUserNotificationCenter.current()
-        let granted = (try? await center.requestAuthorization(
-            options: [.alert, .sound])) ?? false
-        guard granted else { return }
+        let settings = await center.notificationSettings()
+        // `requestAuthorization` reports true for provisional
+        // grants too, so the banner gate must accept both.
+        guard settings.authorizationStatus == .authorized
+                || settings.authorizationStatus == .provisional
+        else { return }
         let content = UNMutableNotificationContent()
         content.title = L(DVTStrings.Pairing.codeTitle)
         // The body is the code itself: visible on the Lock

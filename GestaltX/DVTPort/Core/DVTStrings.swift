@@ -36,6 +36,7 @@ enum DVTStrings {
         static let sessionLost = "dvt.error.session_lost"
         static let dvtChannelFailed = "dvt.error.dvt_channel_failed"
         static let userCancelled = "dvt.error.user_cancelled"
+        static let pairingRetryBlocked = "dvt.error.pairing_retry_blocked"
         static let noPairingRecord = "dvt.error.no_pairing_record"
         static let timedOut = "dvt.error.timed_out"
         static let invalidArgument = "dvt.error.invalid_argument"
@@ -63,6 +64,7 @@ enum DVTStrings {
         static let sessionLost = "dvt.recovery.session_lost"
         static let dvtChannelFailed = "dvt.recovery.dvt_channel_failed"
         static let userCancelled = "dvt.recovery.user_cancelled"
+        static let pairingRetryBlocked = "dvt.recovery.pairing_retry_blocked"
         static let noPairingRecord = "dvt.recovery.no_pairing_record"
         static let timedOut = "dvt.recovery.timed_out"
         static let invalidArgument = "dvt.recovery.invalid_argument"
@@ -97,6 +99,29 @@ enum DVTStrings {
         static let cancel = "dvt.pairing.cancel"
         static let startTitle = "dvt.pairing.start_title"
         static let startHint = "dvt.pairing.start_hint"
+
+        /// fix14 (5.1.1), F: the four pairing phases, each with
+        /// its own copy — never one shared "waiting" line.
+        static let phaseWaiting = "dvt.pairing.phase_waiting"
+        static let phaseConnected = "dvt.pairing.phase_connected"
+        static let phaseUnresponsive = "dvt.pairing.phase_unresponsive"
+        static let phaseUnresponsiveHint = "dvt.pairing.phase_unresponsive_hint"
+        static let timeoutNoConnection = "dvt.pairing.timeout_no_connection"
+        static let timeoutConnected = "dvt.pairing.timeout_connected"
+        static let timeoutCodeDelivered = "dvt.pairing.timeout_code_delivered"
+        /// fix14 (5.1.1), C: shown when notification banners
+        /// were refused, so the user knows to use the in-app
+        /// code or the clipboard instead.
+        static let notificationDenied = "dvt.pairing.notification_denied"
+        /// fix14 (5.1.1), E: shown when a retry is refused
+        /// because the previous accept has not returned yet.
+        static let retryBlocked = "dvt.pairing.retry_blocked"
+        static let retryBlockedRecheck = "dvt.pairing.retry_blocked_recheck"
+        static let retryButton = "dvt.pairing.retry_button"
+        /// fix14 (5.1.1), D: in-app diagnostics viewer/export.
+        static let diagnosticsTitle = "dvt.pairing.diagnostics_title"
+        static let diagnosticsEmpty = "dvt.pairing.diagnostics_empty"
+        static let diagnosticsExport = "dvt.pairing.diagnostics_export"
     }
 
     /// Honesty copy the DVT page must show (audit §6.3/§11):

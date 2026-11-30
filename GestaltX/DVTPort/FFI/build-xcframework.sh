@@ -110,6 +110,26 @@ if [ "$ACTUAL" != "$PIN" ]; then
 fi
 echo "pin verified: $ACTUAL"
 
+echo "== applying LilaShift FFI patches (fix14: preset setup code) =="
+# fix14 (5.1.1): upstream at the pin draws the 6-digit setup code only
+# after the device connects and sends M1, but the user must hold the
+# code BEFORE leaving the app for Settings — so the code is preset
+# through `pairable_host_set_setup_code` (see
+# GestaltX/DVTPort/FFI/patches/idevice-fix14-preset-code.patch and
+# FFI/README.md). The patch is applied to the pinned tree only, after
+# the pin check above, and must apply cleanly or the build fails here.
+PATCH_FILE="$FFI_DIR/patches/idevice-fix14-preset-code.patch"
+if [ ! -f "$PATCH_FILE" ]; then
+    echo "error: missing FFI patch: $PATCH_FILE" >&2
+    exit 1
+fi
+if ! git apply --check "$PATCH_FILE"; then
+    echo "error: FFI patch does not apply cleanly to pin $PIN" >&2
+    exit 1
+fi
+git apply "$PATCH_FILE"
+echo "patch applied: $PATCH_FILE"
+
 echo "== upstream debug-log report (informational; production uses error level only) =="
 # These two sites print pairing material at Debug level in the
 # pinned library. The mitigation is the log LEVEL (error only),

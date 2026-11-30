@@ -27,9 +27,11 @@
 // - G-2: the RSD handshake UUID is only recorded to the
 //   Keychain for future use; no FFI setter exists, so the
 //   value on the wire today is the library's own default.
-// - U-A: Rust `mdns-sd` multicast inside the iOS sandbox is
-//   unverified. A discovery failure is shown as "device not
-//   found / discovery unproven", never as "pairing invalid".
+// - U-A (closed by fix14, 5.1.1): the pairing broadcast no
+//   longer uses the Rust `mdns-sd` crate — the split accept
+//   publishes with `NetService` (mDNSResponder), and the
+//   listening port is Swift-owned, so the broadcast and the
+//   port are both observable and logged (D1/D2).
 // - U-B: the iOS 27.0.1 reset window is unverified; keep-alive
 //   is the most conservative public precedent (5 s). The page
 //   never presents 5 s as a measured value.
@@ -89,6 +91,23 @@ final class DVTLocationViewModel: ObservableObject {
     @Published private(set) var pairingCode: String?
     @Published private(set) var pairingSecondsRemaining: TimeInterval = 0
     @Published private(set) var pairingActive = false
+    /// The pairing phase (fix14, F): waiting / connected /
+    /// unresponsive / timed-out-with-stage. The sheet renders
+    /// each with its own copy.
+    @Published private(set) var pairingPhase: DVTPairingPhase = .idle
+    /// True when notification banners were refused for this
+    /// attempt (fix14, C): the sheet must say the banner is
+    /// unavailable and point at the in-app code / clipboard.
+    @Published private(set) var pairingNotificationUnavailable = false
+    /// True while a retry is refused because the previous
+    /// attempt's FFI accept has not returned yet (fix14, E).
+    @Published private(set) var pairingRetryBlocked = false
+    /// Snapshot of the pairing diagnostics for the sheet
+    /// (fix14, D). Refreshed on every pairing event.
+    @Published private(set) var pairingDiagnostics: [DVTPairingDiagnosticEvent] = []
+    /// The exported diagnostics file, for the ShareLink in the
+    /// pairing sheet (fix14, D).
+    @Published var diagnosticsExportURL: URL?
     @Published var pairingSheetShown = false
 
     // MARK: - Session (M9–M13)
@@ -289,11 +308,28 @@ final class DVTLocationViewModel: ObservableObject {
     /// The engine's 120 s countdown cancels the FFI accept at
     /// zero; the countdown here is display-only and mirrors it
     /// (the engine's own countdown is authoritative). The code
-    /// is shown once, never logged, never persisted.
+    /// is shown once, never logged, never persisted. Since
+    /// fix14 (5.1.1) the code is a preset generated at the
+    /// start, so it is shown before the user leaves the app;
+    /// the phase, the notification-authorization outcome, and
+    /// the diagnostics arrive through the engine's event
+    /// callback.
     func startPairing() {
         guard !pairingActive else { return }
+        // E: refuse a retry while the previous accept is still
+        // in flight — without starting anything, and say so.
+        if pairableHost.isAcceptOutstanding {
+            pairingRetryBlocked = true
+            lastError = .pairingRetryBlocked
+            setMechanism(DVTError.pairingRetryBlocked.status())
+            refreshDiagnostics()
+            return
+        }
+        pairingRetryBlocked = false
         pairingActive = true
         pairingCode = nil
+        pairingPhase = .waitingForDevice
+        pairingNotificationUnavailable = false
         pairingSecondsRemaining = DVTTimeouts.pairingCountdown
         lastError = nil
         let display = DVTCountdown(duration: DVTTimeouts.pairingCountdown)
@@ -302,15 +338,31 @@ final class DVTLocationViewModel: ObservableObject {
             onTick: { [weak self] left in self?.pairingSecondsRemaining = left },
             onExpire: {})
         Task {
+            var timedOut = false
             defer {
                 pairingDisplayCountdown?.cancel()
                 pairingDisplayCountdown = nil
                 pairingActive = false
                 pairingCode = nil
+                // A timeout phase must survive the attempt so
+                // the sheet can say where it stopped; any other
+                // ending resets to idle (success shows the
+                // paired card).
+                if !timedOut { pairingPhase = .idle }
+                refreshDiagnostics()
             }
             do {
-                let device = try await pairableHost.startPairing { [weak self] code in
-                    self?.pairingCode = code.displayString
+                let device = try await pairableHost.startPairing { [weak self] event in
+                    guard let self else { return }
+                    switch event {
+                    case let .pin(code):
+                        self.pairingCode = code.displayString
+                    case let .phase(phase):
+                        self.pairingPhase = phase
+                        self.refreshDiagnostics()
+                    case let .notificationAuthorization(granted):
+                        self.pairingNotificationUnavailable = !granted
+                    }
                 }
                 setMechanism(DVTMechanismStatus(
                     mechanism: .m7PairSetup, outcome: .success,
@@ -321,9 +373,53 @@ final class DVTLocationViewModel: ObservableObject {
             } catch let error as DVTError {
                 lastError = error
                 setMechanism(error.status())
+                if case .timedOut = error { timedOut = true }
+                if error == .pairingRetryBlocked { pairingRetryBlocked = true }
             } catch {
                 lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
             }
+        }
+    }
+
+    /// Re-reads the retry gate (fix14, E): true while a
+    /// previous attempt's FFI accept has not returned yet.
+    /// Called when the pairing sheet opens and from the
+    /// retry-blocked card's re-check button — the flag only
+    /// clears when the old call actually returns.
+    func refreshPairingGate() {
+        pairingRetryBlocked = pairableHost.isAcceptOutstanding
+        refreshDiagnostics()
+    }
+
+    /// Re-reads the diagnostics snapshot for the sheet
+    /// (fix14, D).
+    func refreshDiagnostics() {
+        pairingDiagnostics = DVTPairingDiagnostics.shared.entries
+    }
+
+    /// Exports the diagnostics as a shareable text file
+    /// (fix14, D). The text contains no secret material by
+    /// construction (see `DVTPairingDiagnostics`).
+    func exportDiagnostics() {
+        let text = DVTPairingDiagnostics.shared.exportText()
+        do {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("lilashift-dvt-diagnostics.txt")
+            try text.write(to: url, atomically: true, encoding: .utf8)
+            diagnosticsExportURL = url
+        } catch {
+            lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
+        }
+    }
+
+    /// The localisation key for a pairing timeout's stage
+    /// (fix14, F state 4). Nil unless the phase is a timeout.
+    func pairingTimeoutMessageKey() -> String? {
+        guard case let .timedOut(stage) = pairingPhase else { return nil }
+        switch stage {
+        case .noConnection: return DVTStrings.Pairing.timeoutNoConnection
+        case .connectedNoHandshake: return DVTStrings.Pairing.timeoutConnected
+        case .codeDeliveredIncomplete: return DVTStrings.Pairing.timeoutCodeDelivered
         }
     }
 
@@ -332,6 +428,27 @@ final class DVTLocationViewModel: ObservableObject {
     /// it as `.userCancelled`, never as a timeout.
     func cancelPairing() {
         pairableHost.cancel()
+    }
+
+    /// Retries after a stalled handshake (fix14, F state 3):
+    /// cancels the current attempt, waits for its Task to
+    /// finish (prompt: the engine's cancel resumes the
+    /// waiter at once), then starts a fresh attempt — unless
+    /// the old FFI accept is still in flight, in which case
+    /// the retry-blocked card explains instead of silently
+    /// queueing behind it (fix14, E).
+    func retryPairing() {
+        cancelPairing()
+        Task {
+            let deadline = Date().addingTimeInterval(5)
+            while pairingActive && Date() < deadline {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            refreshPairingGate()
+            if !pairingRetryBlocked {
+                startPairing()
+            }
+        }
     }
 
     /// Deletes the stored pairing identity (Keychain only).

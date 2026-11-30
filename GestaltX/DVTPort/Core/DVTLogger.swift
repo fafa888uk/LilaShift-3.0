@@ -71,6 +71,18 @@ enum DVTLogger {
         }
     }
 
+    /// Logs a pairing-diagnostic event (fix14, D): bind, connect,
+    /// PIN-callback-fired, accept-returned, background-task state.
+    /// Available in both builds: the message carries an event
+    /// name plus non-secret metadata only (a port, a peer
+    /// address, a reason code) — never a PIN, key, pairing byte,
+    /// or full identifier. Callers must not pass secret material
+    /// here; the API takes a plain string, so the discipline is
+    /// at the call site (see `DVTPairingDiagnostics`).
+    static func info(_ message: String) {
+        NSLog("[DVT] %@", message)
+    }
+
 #if DEBUG
     /// Debug-only diagnostic (compiled out of Release builds).
     /// Must still never carry secret material.

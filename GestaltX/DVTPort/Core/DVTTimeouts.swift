@@ -111,6 +111,30 @@ enum DVTTimeouts {
     /// discarded.
     static let pairingAcceptHardBackstop: TimeInterval = 180
 
+    /// Grace after the pairing countdown before the backstop
+    /// abandons the waiter. The backstop budget is
+    /// `pairingCountdown + pairingAcceptGrace` (= 180 s, the
+    /// `pairingAcceptHardBackstop` above). The split accept
+    /// (fix14) has no FFI cancel token, so this grace is the
+    /// only bound on an accept already in flight when the
+    /// countdown expires: the listener is closed at zero, and
+    /// the waiter is abandoned when the grace runs out.
+    static let pairingAcceptGrace: TimeInterval = 60
+
+    /// How long a connected device may stay silent (no PIN
+    /// callback) before the pairing UI says so (fix14, F state
+    /// 3). Chosen: long enough for the handshake + M1 round
+    /// trip on a local network, short enough that "connected
+    /// but nothing happens" is named instead of spinning.
+    static let pairingHandshakeSilenceThreshold: TimeInterval = 15
+
+    /// How long the Bonjour publication may take to answer
+    /// (fix14, B). `NetService` publish is delegate-driven; a
+    /// publish that never answers is a failure, not a hang.
+    /// Chosen: local mDNS publication answers in well under a
+    /// second when the network is up.
+    static let pairingPublish: TimeInterval = 10
+
     /// Session-level effectiveness confirmation
     /// (own CoreLocation read-back). Chosen: long enough for one
     /// `requestLocation` round-trip, short enough to fail visibly.
@@ -150,7 +174,22 @@ func withDVTTimeout<T: Sendable>(
     stage: DVTStage,
     operation: @escaping @Sendable () async throws -> T
 ) async throws -> T {
-    let seconds = stage.timeout
+    try await withDVTTimeoutBudget(
+        seconds: stage.timeout, stage: stage, operation: operation)
+}
+
+/// Same mechanism as `withDVTTimeout`, but with an explicit
+/// budget instead of the stage default. The pairing accept
+/// (fix14) uses it with `countdown + grace`: the countdown
+/// (120 s) is the user-visible budget and the grace (60 s) is
+/// the unwind allowance, so the waiter is abandoned at the
+/// same 180 s the old stage budget gave — but the budget is
+/// now a testable parameter instead of a fixed stage value.
+func withDVTTimeoutBudget<T: Sendable>(
+    seconds: TimeInterval,
+    stage: DVTStage,
+    operation: @escaping @Sendable () async throws -> T
+) async throws -> T {
     return try await withCheckedThrowingContinuation { continuation in
         let once = DVTResumeGuard()
         let task = Task {

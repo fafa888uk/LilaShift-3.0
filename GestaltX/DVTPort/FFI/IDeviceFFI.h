@@ -215,6 +215,108 @@ IdeviceFfiError *pairable_host_accept(
     RpPairingPeerDeviceC **out_peer_device,
     RpPairingFileHandle **out_pairing_file);
 
+// MARK: - Split pairable host (fix14, 5.1.1)
+//
+// The monolithic accept above binds, advertises (Rust `mdns-sd`),
+// and blocks in one call, so Swift never learns the listening
+// port and never sees the device connect — and the whole accept
+// freezes when iOS suspends the app (fix14 diagnosis). The split
+// API (upstream `ffi/src/pairing_host.rs`, already present at the
+// pinned commit) separates the steps so Swift owns the network:
+// `pairable_host_prepare` generates the host identity and returns
+// the Bonjour service name + TXT records; Swift binds its own
+// listener, publishes with `NetService`, accepts one TCP
+// connection, and hands the connected socket to
+// `pairable_host_accept_fd`, which runs pair-setup on it.
+// `pairable_host_set_setup_code` is NOT upstream: it is the
+// LilaShift-local FFI patch in `FFI/patches/` (fix14), applied
+// by `build-xcframework.sh` after the pin check. It presets the
+// 6-digit code before the device connects, so the user holds the
+// code before leaving the app for Settings. The monolithic
+// accept declarations above are kept (the FFI still exports
+// them) but the app no longer calls them.
+
+typedef struct PairableHostHandle PairableHostHandle;
+
+/// Generates a fresh host identity and returns the data needed
+/// to publish `_remotepairing-pairable-host._tcp` with the
+/// caller's own Bonjour API. `model` NULL defaults to
+/// `"Mac17,7"`. `out_service_id` receives the Bonjour service
+/// instance name (free with `idevice_string_free`);
+/// `out_txt_data`/`out_txt_len` receive the TXT records as an
+/// XML plist dictionary (free with `idevice_data_free`);
+/// `out_host_alt_irk` receives the 16-byte altIRK when
+/// non-NULL. `out_handle` must be passed to
+/// `pairable_host_accept_fd` and freed with
+/// `pairable_host_free`. A fresh identity is generated on every
+/// call (G-1, unchanged).
+IdeviceFfiError *pairable_host_prepare(
+    const char *name,
+    const char *model,
+    bool allows_pinless_pairing,
+    PairableHostHandle **out_handle,
+    char **out_service_id,
+    uint8_t **out_txt_data,
+    uintptr_t *out_txt_len,
+    uint8_t *out_host_alt_irk);
+
+/// Backwards-compatible alias for AltStore's original function
+/// name. Prefer `pairable_host_prepare` for new callers.
+/// `model` is required here and pinless pairing is disabled.
+IdeviceFfiError *pairable_host_new(
+    const char *name,
+    const char *model,
+    PairableHostHandle **out_handle,
+    char **out_service_id,
+    uint8_t **out_txt_data,
+    uintptr_t *out_txt_len);
+
+/// Runs pair-setup against a device that has already connected
+/// to `fd`. Blocks the calling thread until pairing succeeds or
+/// fails. The fd is duplicated before use, so the caller keeps
+/// ownership of its socket. `handle` must come from
+/// `pairable_host_prepare`/`pairable_host_new`; `pin_callback`
+/// is invoked once with the 6-digit setup code. On success
+/// `out_pairing_file` holds the freshly generated pairing file
+/// and `out_peer_device` the paired device identity when
+/// non-NULL. No cancel token: the caller stops a waiting
+/// accept by closing its own listener (no new connection can
+/// arrive); an accept already in flight runs to completion and
+/// its late result is discarded.
+IdeviceFfiError *pairable_host_accept_fd(
+    PairableHostHandle *handle,
+    int32_t fd,
+    IDevicePairingPINCallback pin_callback,
+    void *pin_context,
+    RpPairingPeerDeviceC **out_peer_device,
+    RpPairingFileHandle **out_pairing_file);
+
+/// Backwards-compatible alias for AltStore's original function
+/// name. Prefer `pairable_host_accept_fd` for new callers.
+IdeviceFfiError *pairable_host_handshake(
+    PairableHostHandle *handle,
+    int32_t fd,
+    IDevicePairingPINCallback pin_callback,
+    void *pin_context,
+    RpPairingFileHandle **out_pairing_file);
+
+/// Frees a `PairableHostHandle` from `pairable_host_prepare` /
+/// `pairable_host_new`, or NULL.
+void pairable_host_free(PairableHostHandle *handle);
+
+/// Presets the 6-digit setup code the next
+/// `pairable_host_accept_fd` on this handle will use, instead
+/// of the random PIN drawn when the device's M1 arrives.
+/// LilaShift-local patch (see `FFI/patches/`), NOT upstream.
+/// Must be called after `pairable_host_prepare` and before
+/// `pairable_host_accept_fd`. Returns an error unless `code`
+/// is exactly six ASCII digits. Ignored when the handle was
+/// prepared with pinless pairing. The code is held in memory
+/// only and is never logged.
+IdeviceFfiError *pairable_host_set_setup_code(
+    PairableHostHandle *handle,
+    const char *code);
+
 // MARK: - Tunnel (RPPairing over the LocalDevVPN loopback)
 
 typedef struct AdapterHandle AdapterHandle;
