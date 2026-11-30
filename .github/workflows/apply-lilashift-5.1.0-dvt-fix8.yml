@@ -1,0 +1,113 @@
+name: Apply LilaShift 5.1.0 DVT Fix8
+
+# One-shot: apply lilashift-5.1.0-dvt-fix8.patch to the 5.1 branch.
+# Baseline: feature/lilashift-5.1-dvt @ 06bf552 (DVT port + fix1 +
+# fix2 + fix3 + fix4 + fix5 + fix6 + fix7, Build 51000000, 46 pages /
+# 92 items); see records/dvt-fix8-2026-11-30.md.
+# The patch file must already be uploaded to the branch root.
+# Patch SHA-256: c6b6514d558df42994261c74ee08246df8f8c3fe9154cdc698e9149be95020d9
+# Base: feature/lilashift-5.1-dvt @ 06bf55238ae4f3095574e8a19539d3e1c8eccab5
+# Dispatch with ref = feature/lilashift-5.1-dvt.
+#
+# WHAT FIX8 IS: Tests #556 failed in "Run unit tests" with 3 Swift
+# compile errors in files fix7 never touched (a second wave that
+# #554's errors had masked): DVTLocationPage.swift:153 "switch
+# must be exhaustive" (missing case `.notConnected(.connected)`,
+# unreachable by construction — `checkVPN()` maps a `.connected`
+# probe result to `.connected`, never to `.notConnected`) and
+# DVTMapView.swift:63-64 "generic struct 'Picker' requires that
+# 'MapStyle' conform to 'Hashable'" (MapKit's `MapStyle` is a
+# struct with no `Hashable` conformance). The patch adds the
+# missing switch case (not-connected card, same shape as the
+# other two `.notConnected` cases) and introduces a small
+# Hashable `DVTMapStyleChoice` enum as the Picker selection,
+# mapped 1:1 onto MapKit's `MapStyle`.
+#
+# NO SPLIT: this fix touches no .github/workflows/ file and no
+# cache key, so there are no web-editor edits to do before
+# dispatch — the patch contains all changes. The expected tree
+# below is base + patch only.
+#
+# This file must exist identically on main (so it can be dispatched)
+# and on feature/lilashift-5.1-dvt (so the run checks out the branch
+# with the patch file). It stays on main afterwards as scaffolding.
+#
+# TEMPLATE SOURCE (authoritative): the DVT Fix7 apply workflow
+# (patches/apply-lilashift-5.1.0-dvt-fix7.yml), copied verbatim except
+# for the parameters below (patch name, SHA-256, base, expected tree,
+# file count / statistics, commit message). That template includes the
+# fetch-depth: 0 fix.
+#
+#   SHA-256 c6b6514d558df42994261c74ee08246df8f8c3fe9154cdc698e9149be95020d9
+#   2 files, +45/-5 (verified by two clean-checkout apply tests)
+#   Base: 06bf55238ae4f3095574e8a19539d3e1c8eccab5
+#   Expected tree: b71365c9b925d3585be1fc084ea5f9966aefdf69 (base + patch; computed by dry-run)
+#   Commit message "LilaShift 5.1.0 DVT fix8: exhaustive VPN switch, Hashable map-style choice"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          ref: feature/lilashift-5.1-dvt
+          fetch-depth: 0
+
+      - name: Verify baseline is an ancestor
+        run: |
+          git merge-base --is-ancestor 06bf55238ae4f3095574e8a19539d3e1c8eccab5 HEAD
+          echo "base 06bf552 is an ancestor of HEAD"
+
+      - name: Verify patch file
+        run: |
+          ls -l lilashift-5.1.0-dvt-fix8.patch
+          echo "c6b6514d558df42994261c74ee08246df8f8c3fe9154cdc698e9149be95020d9  lilashift-5.1.0-dvt-fix8.patch" | sha256sum -c -
+
+      - name: Apply patch
+        run: |
+          git config user.name "fafa888uk"
+          git config user.email "fafa888uk@users.noreply.github.com"
+          git apply --index lilashift-5.1.0-dvt-fix8.patch
+
+      - name: Verify staged files
+        run: |
+          echo "=== staged files ==="
+          git diff --cached --name-only
+          echo "=== staged stat ==="
+          git diff --cached --stat
+          # Expect exactly 2 files, +45/-5
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git diff --cached --name-only | grep -qxF "GestaltX/DVTPort/UI/DVTLocationPage.swift"
+          git diff --cached --name-only | grep -qxF "GestaltX/DVTPort/UI/DVTMapView.swift"
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print s}')" -eq 45
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print d}')" -eq 5
+          # The branch also tracks the uploaded patch file and this
+          # workflow file, so the staged tree includes them and can
+          # never equal the expected tree. Remove them from the index
+          # (disk copies stay) before comparing the tree.
+          git rm --cached -q lilashift-5.1.0-dvt-fix8.patch .github/workflows/apply-lilashift-5.1.0-dvt-fix8.yml
+          # Expect tree b71365c9b925d3585be1fc084ea5f9966aefdf69
+          # (base 06bf55238ae4f3095574e8a19539d3e1c8eccab5 + patch)
+          test "$(git write-tree)" = "b71365c9b925d3585be1fc084ea5f9966aefdf69"
+
+      - name: Commit and push
+        run: |
+          git commit -m "LilaShift 5.1.0 DVT fix8: exhaustive VPN switch, Hashable map-style choice"
+          git push origin feature/lilashift-5.1-dvt
+
+      - name: Clean up patch file
+        if: always()
+        # The patch file was already removed from the index by the
+        # verify step, so it is not in the fix commit; it is only an
+        # untracked file on disk in this ephemeral runner. Delete it
+        # from disk; there is nothing to commit.
+        run: |
+          rm -f lilashift-5.1.0-dvt-fix8.patch
+          git status --porcelain
