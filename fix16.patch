@@ -1,0 +1,364 @@
+diff --git a/.github/scripts/build-idevice-xcframework.sh b/.github/scripts/build-idevice-xcframework.sh
+index 0cfb314..c571731 100755
+--- a/.github/scripts/build-idevice-xcframework.sh
++++ b/.github/scripts/build-idevice-xcframework.sh
+@@ -59,6 +59,19 @@ verify_xcframework() {
+     if ! grep -q "^module IDevice" "$map"; then return 1; fi
+     if ! grep -q 'umbrella header "IDeviceFFI.h"' "$map"; then return 1; fi
+     if [ ! -f "$(dirname "$map")/IDeviceFFI.h" ]; then return 1; fi
++    # NOTE (fix16, Tests #573): the actions/cache key is pin-only,
++    # so a cached xcframework built before fix14 passes every
++    # structural check above yet its header lacks the split
++    # pairable-host declarations (and its .a lacks the local
++    # pairable_host_set_setup_code symbol) — Swift then fails
++    # with "cannot find 'pairable_host_*' in scope". Reject a
++    # cached header that lacks the split API so it is rebuilt
++    # instead of silently reused. (The cache key bump v3->v4 in
++    # the calling workflows is the primary fix; this check is
++    # the backstop for any future header/patch change that
++    # forgets a bump.)
++    if ! grep -q "pairable_host_prepare" "$(dirname "$map")/IDeviceFFI.h"; then return 1; fi
++    if ! grep -q "pairable_host_set_setup_code" "$(dirname "$map")/IDeviceFFI.h"; then return 1; fi
+   done < <(find "$XCFRAMEWORK" -name module.modulemap)
+   [ "$found_map" -eq 1 ] || return 1
+   return 0
+diff --git a/GestaltX/DVTPort/Core/DVTPairingAdvertiser.swift b/GestaltX/DVTPort/Core/DVTPairingAdvertiser.swift
+index e3a93d2..fd50015 100644
+--- a/GestaltX/DVTPort/Core/DVTPairingAdvertiser.swift
++++ b/GestaltX/DVTPort/Core/DVTPairingAdvertiser.swift
+@@ -138,7 +138,7 @@ final class DVTPairingAdvertiser: NSObject, DVTPairingAdvertiserProtocol, NetSer
+     }
+ 
+     private func reportPublished() {
+-        let callback = lock.withLock {
++        let callback: (@Sendable () -> Void)? = lock.withLock {
+             guard !outcomeReported else { return nil }
+             outcomeReported = true
+             return onPublished
+@@ -147,7 +147,7 @@ final class DVTPairingAdvertiser: NSObject, DVTPairingAdvertiserProtocol, NetSer
+     }
+ 
+     private func reportFailure(_ error: Error) {
+-        let callback = lock.withLock {
++        let callback: (@Sendable (Error) -> Void)? = lock.withLock {
+             guard !outcomeReported else { return nil }
+             outcomeReported = true
+             return onFailure
+diff --git a/GestaltX/DVTPort/Core/DVTPairingKeepAlive.swift b/GestaltX/DVTPort/Core/DVTPairingKeepAlive.swift
+index cf60351..b94c493 100644
+--- a/GestaltX/DVTPort/Core/DVTPairingKeepAlive.swift
++++ b/GestaltX/DVTPort/Core/DVTPairingKeepAlive.swift
+@@ -134,7 +134,9 @@ final class DVTPairingKeepAlive: DVTPairingKeepAliveProtocol, @unchecked Sendabl
+             }
+         }
+         let request = BGContinuedProcessingTaskRequest(
+-            identifier: Self.taskIdentifier)
++            identifier: Self.taskIdentifier,
++            title: L(DVTStrings.Pairing.keepaliveTitle),
++            subtitle: L(DVTStrings.Pairing.keepaliveSubtitle))
+         do {
+             try BGTaskScheduler.shared.submit(request)
+             return true
+diff --git a/GestaltX/DVTPort/Core/DVTPairingListener.swift b/GestaltX/DVTPort/Core/DVTPairingListener.swift
+index f05832b..12a1ed2 100644
+--- a/GestaltX/DVTPort/Core/DVTPairingListener.swift
++++ b/GestaltX/DVTPort/Core/DVTPairingListener.swift
+@@ -96,14 +96,14 @@ final class DVTPairingListener: DVTPairingListenerProtocol, @unchecked Sendable
+         }
+         guard bound == 0 else {
+             let detail = errnoDescription()
+-            close(fd)
++            Darwin.close(fd)
+             throw DVTError.underlying(
+                 code: 1, subCode: 0,
+                 message: "pairing listener bind failed: \(detail)")
+         }
+         guard listen(fd, 1) == 0 else {
+             let detail = errnoDescription()
+-            close(fd)
++            Darwin.close(fd)
+             throw DVTError.underlying(
+                 code: 1, subCode: 0,
+                 message: "pairing listener listen failed: \(detail)")
+@@ -120,7 +120,7 @@ final class DVTPairingListener: DVTPairingListenerProtocol, @unchecked Sendable
+         }
+         guard named == 0 else {
+             let detail = errnoDescription()
+-            close(fd)
++            Darwin.close(fd)
+             throw DVTError.underlying(
+                 code: 1, subCode: 0,
+                 message: "pairing listener getsockname failed: \(detail)")
+diff --git a/GestaltX/DVTPort/Core/DVTStrings.swift b/GestaltX/DVTPort/Core/DVTStrings.swift
+index fa1972d..743740c 100644
+--- a/GestaltX/DVTPort/Core/DVTStrings.swift
++++ b/GestaltX/DVTPort/Core/DVTStrings.swift
+@@ -122,6 +122,12 @@ enum DVTStrings {
+         static let diagnosticsTitle = "dvt.pairing.diagnostics_title"
+         static let diagnosticsEmpty = "dvt.pairing.diagnostics_empty"
+         static let diagnosticsExport = "dvt.pairing.diagnostics_export"
++        /// fix16 (5.1.1): BGContinuedProcessingTaskRequest
++        /// title/subtitle (the iOS 26 SDK requires them); shown
++        /// by the system while the pairing keep-alive runs in
++        /// the background.
++        static let keepaliveTitle = "dvt.pairing.keepalive_title"
++        static let keepaliveSubtitle = "dvt.pairing.keepalive_subtitle"
+     }
+ 
+     /// Honesty copy the DVT page must show (audit §6.3/§11):
+diff --git a/GestaltX/Localizable.xcstrings b/GestaltX/Localizable.xcstrings
+index e6ff584..48a2579 100644
+--- a/GestaltX/Localizable.xcstrings
++++ b/GestaltX/Localizable.xcstrings
+@@ -175361,6 +175361,134 @@
+         }
+       }
+     },
++    "dvt.pairing.keepalive_title": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "LilaShift Pairing"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "紫序配对"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "LilaShift Pairing"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "LilaShift Pairing"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "LilaShift Pairing"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "LilaShift Pairing"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "LilaShift Pairing"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "LilaShift Pairing"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "紫序配對"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "紫序配對"
++          }
++        }
++      }
++    },
++    "dvt.pairing.keepalive_subtitle": {
++      "localizations": {
++        "en": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Waiting for the device to connect"
++          }
++        },
++        "zh-Hans": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "正在等待设备连接"
++          }
++        },
++        "es": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Waiting for the device to connect"
++          }
++        },
++        "fa": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Waiting for the device to connect"
++          }
++        },
++        "ja": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Waiting for the device to connect"
++          }
++        },
++        "ko": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Waiting for the device to connect"
++          }
++        },
++        "ru": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Waiting for the device to connect"
++          }
++        },
++        "vi": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "Waiting for the device to connect"
++          }
++        },
++        "zh-Hant-HK": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "正在等待裝置連接"
++          }
++        },
++        "zh-Hant-TW": {
++          "stringUnit": {
++            "state": "translated",
++            "value": "正在等待裝置連接"
++          }
++        }
++      }
++    },
+     "dvt.session.no_coordinate": {
+       "localizations": {
+         "en": {
+diff --git a/localization/es.json b/localization/es.json
+index 1a461dd..01f80e2 100644
+--- a/localization/es.json
++++ b/localization/es.json
+@@ -2739,6 +2739,8 @@
+   "dvt.pairing.diagnostics_title": "Pairing Diagnostics",
+   "dvt.pairing.diagnostics_empty": "No diagnostic entries yet.",
+   "dvt.pairing.diagnostics_export": "Export Diagnostics",
++  "dvt.pairing.keepalive_subtitle": "Waiting for the device to connect",
++  "dvt.pairing.keepalive_title": "LilaShift Pairing",
+   "dvt.session.no_coordinate": "Pick a coordinate on the map first",
+   "dvt.session.rebuild": "Rebuild Session",
+   "dvt.session.start": "Start Location",
+diff --git a/localization/fa.json b/localization/fa.json
+index 4c8c86c..1c7dbff 100644
+--- a/localization/fa.json
++++ b/localization/fa.json
+@@ -2739,6 +2739,8 @@
+   "dvt.pairing.diagnostics_title": "Pairing Diagnostics",
+   "dvt.pairing.diagnostics_empty": "No diagnostic entries yet.",
+   "dvt.pairing.diagnostics_export": "Export Diagnostics",
++  "dvt.pairing.keepalive_subtitle": "Waiting for the device to connect",
++  "dvt.pairing.keepalive_title": "LilaShift Pairing",
+   "dvt.session.no_coordinate": "Pick a coordinate on the map first",
+   "dvt.session.rebuild": "Rebuild Session",
+   "dvt.session.start": "Start Location",
+diff --git a/localization/ja.json b/localization/ja.json
+index 9793fb4..675c776 100644
+--- a/localization/ja.json
++++ b/localization/ja.json
+@@ -2739,6 +2739,8 @@
+   "dvt.pairing.diagnostics_title": "Pairing Diagnostics",
+   "dvt.pairing.diagnostics_empty": "No diagnostic entries yet.",
+   "dvt.pairing.diagnostics_export": "Export Diagnostics",
++  "dvt.pairing.keepalive_subtitle": "Waiting for the device to connect",
++  "dvt.pairing.keepalive_title": "LilaShift Pairing",
+   "dvt.session.no_coordinate": "Pick a coordinate on the map first",
+   "dvt.session.rebuild": "Rebuild Session",
+   "dvt.session.start": "Start Location",
+diff --git a/localization/ko.json b/localization/ko.json
+index 0089c14..9441cd5 100644
+--- a/localization/ko.json
++++ b/localization/ko.json
+@@ -2739,6 +2739,8 @@
+   "dvt.pairing.diagnostics_title": "Pairing Diagnostics",
+   "dvt.pairing.diagnostics_empty": "No diagnostic entries yet.",
+   "dvt.pairing.diagnostics_export": "Export Diagnostics",
++  "dvt.pairing.keepalive_subtitle": "Waiting for the device to connect",
++  "dvt.pairing.keepalive_title": "LilaShift Pairing",
+   "dvt.session.no_coordinate": "Pick a coordinate on the map first",
+   "dvt.session.rebuild": "Rebuild Session",
+   "dvt.session.start": "Start Location",
+diff --git a/localization/ru.json b/localization/ru.json
+index c791a64..6a4dc31 100644
+--- a/localization/ru.json
++++ b/localization/ru.json
+@@ -2739,6 +2739,8 @@
+   "dvt.pairing.diagnostics_title": "Pairing Diagnostics",
+   "dvt.pairing.diagnostics_empty": "No diagnostic entries yet.",
+   "dvt.pairing.diagnostics_export": "Export Diagnostics",
++  "dvt.pairing.keepalive_subtitle": "Waiting for the device to connect",
++  "dvt.pairing.keepalive_title": "LilaShift Pairing",
+   "dvt.session.no_coordinate": "Pick a coordinate on the map first",
+   "dvt.session.rebuild": "Rebuild Session",
+   "dvt.session.start": "Start Location",
+diff --git a/localization/vi.json b/localization/vi.json
+index 58d19d3..0c35a8f 100644
+--- a/localization/vi.json
++++ b/localization/vi.json
+@@ -2739,6 +2739,8 @@
+   "dvt.pairing.diagnostics_title": "Pairing Diagnostics",
+   "dvt.pairing.diagnostics_empty": "No diagnostic entries yet.",
+   "dvt.pairing.diagnostics_export": "Export Diagnostics",
++  "dvt.pairing.keepalive_subtitle": "Waiting for the device to connect",
++  "dvt.pairing.keepalive_title": "LilaShift Pairing",
+   "dvt.session.no_coordinate": "Pick a coordinate on the map first",
+   "dvt.session.rebuild": "Rebuild Session",
+   "dvt.session.start": "Start Location",
+diff --git a/localization/zh-Hant-HK.json b/localization/zh-Hant-HK.json
+index f7a8d88..902d3fc 100644
+--- a/localization/zh-Hant-HK.json
++++ b/localization/zh-Hant-HK.json
+@@ -2739,6 +2739,8 @@
+   "dvt.pairing.diagnostics_title": "配對診斷記錄",
+   "dvt.pairing.diagnostics_empty": "暫無診斷記錄。",
+   "dvt.pairing.diagnostics_export": "匯出診斷記錄",
++  "dvt.pairing.keepalive_subtitle": "正在等待裝置連接",
++  "dvt.pairing.keepalive_title": "紫序配對",
+   "dvt.session.no_coordinate": "請先在地圖上選一個座標",
+   "dvt.session.rebuild": "重建工作階段",
+   "dvt.session.start": "開始定位",
+diff --git a/localization/zh-Hant-TW.json b/localization/zh-Hant-TW.json
+index 8791fb4..d3729e0 100644
+--- a/localization/zh-Hant-TW.json
++++ b/localization/zh-Hant-TW.json
+@@ -2739,6 +2739,8 @@
+   "dvt.pairing.diagnostics_title": "配對診斷記錄",
+   "dvt.pairing.diagnostics_empty": "暫無診斷記錄。",
+   "dvt.pairing.diagnostics_export": "匯出診斷記錄",
++  "dvt.pairing.keepalive_subtitle": "正在等待裝置連接",
++  "dvt.pairing.keepalive_title": "紫序配對",
+   "dvt.session.no_coordinate": "請先在地圖上選一個座標",
+   "dvt.session.rebuild": "重建工作階段",
+   "dvt.session.start": "開始定位",
+diff --git a/scripts/generate_localization.py b/scripts/generate_localization.py
+index e767f30..04079f4 100644
+--- a/scripts/generate_localization.py
++++ b/scripts/generate_localization.py
+@@ -2742,6 +2742,8 @@ dvt.pairing.retry_button	重试	Retry
+ dvt.pairing.diagnostics_title	配对诊断日志	Pairing Diagnostics
+ dvt.pairing.diagnostics_empty	暂无诊断记录。	No diagnostic entries yet.
+ dvt.pairing.diagnostics_export	导出诊断日志	Export Diagnostics
++dvt.pairing.keepalive_title	紫序配对	LilaShift Pairing
++dvt.pairing.keepalive_subtitle	正在等待设备连接	Waiting for the device to connect
+ dvt.session.no_coordinate	请先在地图上选一个坐标	Pick a coordinate on the map first
+ dvt.session.rebuild	重建会话	Rebuild Session
+ dvt.session.start	开始定位	Start Location
