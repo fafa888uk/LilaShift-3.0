@@ -50,7 +50,7 @@ index affcae1..24c5cb0 100644
 +// "Cannot find type 'RpPairingFileHandle' in scope" (Tests #554;
 +// same symptom as SDL_Window in Swift Forums #28265, whose
 +// answer is exactly this: use OpaquePointer). So every handle
-+// below is stored as `OpaquePointer?`, and every `Foo **` 
++// below is stored as `OpaquePointer?`, and every `Foo **`
 +// out-parameter is passed as `&handle` where `handle` is
 +// `OpaquePointer?` (which Swift passes as
 +// `UnsafeMutablePointer<OpaquePointer?>`). `idevice_sockaddr`
