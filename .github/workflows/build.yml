@@ -58,10 +58,11 @@ jobs:
         # with "Unable to resolve module dependency: 'IDevice'"
         # (Tests #543). Cache key includes the idevice pin, so a pin
         # move invalidates the cache.
+        # Key generation v2: v1 cached a broken xcframework (fix6, Tests #552).
         uses: actions/cache@v4
         with:
           path: GestaltX/DVTPort/FFI/IDevice.xcframework
-          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v1
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v2
 
       - name: Build IDevice xcframework (if not cached)
         # First run after a cache miss pays the full build (Rust
