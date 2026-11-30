@@ -96,14 +96,14 @@ final class DVTPairingListener: DVTPairingListenerProtocol, @unchecked Sendable 
         }
         guard bound == 0 else {
             let detail = errnoDescription()
-            close(fd)
+            Darwin.close(fd)
             throw DVTError.underlying(
                 code: 1, subCode: 0,
                 message: "pairing listener bind failed: \(detail)")
         }
         guard listen(fd, 1) == 0 else {
             let detail = errnoDescription()
-            close(fd)
+            Darwin.close(fd)
             throw DVTError.underlying(
                 code: 1, subCode: 0,
                 message: "pairing listener listen failed: \(detail)")
@@ -120,7 +120,7 @@ final class DVTPairingListener: DVTPairingListenerProtocol, @unchecked Sendable 
         }
         guard named == 0 else {
             let detail = errnoDescription()
-            close(fd)
+            Darwin.close(fd)
             throw DVTError.underlying(
                 code: 1, subCode: 0,
                 message: "pairing listener getsockname failed: \(detail)")

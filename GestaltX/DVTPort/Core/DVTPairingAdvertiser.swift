@@ -138,7 +138,7 @@ final class DVTPairingAdvertiser: NSObject, DVTPairingAdvertiserProtocol, NetSer
     }
 
     private func reportPublished() {
-        let callback = lock.withLock {
+        let callback: (@Sendable () -> Void)? = lock.withLock {
             guard !outcomeReported else { return nil }
             outcomeReported = true
             return onPublished
@@ -147,7 +147,7 @@ final class DVTPairingAdvertiser: NSObject, DVTPairingAdvertiserProtocol, NetSer
     }
 
     private func reportFailure(_ error: Error) {
-        let callback = lock.withLock {
+        let callback: (@Sendable (Error) -> Void)? = lock.withLock {
             guard !outcomeReported else { return nil }
             outcomeReported = true
             return onFailure

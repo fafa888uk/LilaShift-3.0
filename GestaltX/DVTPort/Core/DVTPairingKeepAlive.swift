@@ -134,7 +134,9 @@ final class DVTPairingKeepAlive: DVTPairingKeepAliveProtocol, @unchecked Sendabl
             }
         }
         let request = BGContinuedProcessingTaskRequest(
-            identifier: Self.taskIdentifier)
+            identifier: Self.taskIdentifier,
+            title: L(DVTStrings.Pairing.keepaliveTitle),
+            subtitle: L(DVTStrings.Pairing.keepaliveSubtitle))
         do {
             try BGTaskScheduler.shared.submit(request)
             return true

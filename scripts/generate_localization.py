@@ -2742,6 +2742,8 @@ dvt.pairing.retry_button	重试	Retry
 dvt.pairing.diagnostics_title	配对诊断日志	Pairing Diagnostics
 dvt.pairing.diagnostics_empty	暂无诊断记录。	No diagnostic entries yet.
 dvt.pairing.diagnostics_export	导出诊断日志	Export Diagnostics
+dvt.pairing.keepalive_title	紫序配对	LilaShift Pairing
+dvt.pairing.keepalive_subtitle	正在等待设备连接	Waiting for the device to connect
 dvt.session.no_coordinate	请先在地图上选一个坐标	Pick a coordinate on the map first
 dvt.session.rebuild	重建会话	Rebuild Session
 dvt.session.start	开始定位	Start Location

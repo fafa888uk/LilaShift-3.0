@@ -59,6 +59,19 @@ verify_xcframework() {
     if ! grep -q "^module IDevice" "$map"; then return 1; fi
     if ! grep -q 'umbrella header "IDeviceFFI.h"' "$map"; then return 1; fi
     if [ ! -f "$(dirname "$map")/IDeviceFFI.h" ]; then return 1; fi
+    # NOTE (fix16, Tests #573): the actions/cache key is pin-only,
+    # so a cached xcframework built before fix14 passes every
+    # structural check above yet its header lacks the split
+    # pairable-host declarations (and its .a lacks the local
+    # pairable_host_set_setup_code symbol) — Swift then fails
+    # with "cannot find 'pairable_host_*' in scope". Reject a
+    # cached header that lacks the split API so it is rebuilt
+    # instead of silently reused. (The cache key bump v3->v4 in
+    # the calling workflows is the primary fix; this check is
+    # the backstop for any future header/patch change that
+    # forgets a bump.)
+    if ! grep -q "pairable_host_prepare" "$(dirname "$map")/IDeviceFFI.h"; then return 1; fi
+    if ! grep -q "pairable_host_set_setup_code" "$(dirname "$map")/IDeviceFFI.h"; then return 1; fi
   done < <(find "$XCFRAMEWORK" -name module.modulemap)
   [ "$found_map" -eq 1 ] || return 1
   return 0

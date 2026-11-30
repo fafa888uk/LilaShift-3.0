@@ -2739,6 +2739,8 @@
   "dvt.pairing.diagnostics_title": "配對診斷記錄",
   "dvt.pairing.diagnostics_empty": "暫無診斷記錄。",
   "dvt.pairing.diagnostics_export": "匯出診斷記錄",
+  "dvt.pairing.keepalive_subtitle": "正在等待裝置連接",
+  "dvt.pairing.keepalive_title": "紫序配對",
   "dvt.session.no_coordinate": "請先在地圖上選一個座標",
   "dvt.session.rebuild": "重建工作階段",
   "dvt.session.start": "開始定位",

@@ -122,6 +122,12 @@ enum DVTStrings {
         static let diagnosticsTitle = "dvt.pairing.diagnostics_title"
         static let diagnosticsEmpty = "dvt.pairing.diagnostics_empty"
         static let diagnosticsExport = "dvt.pairing.diagnostics_export"
+        /// fix16 (5.1.1): BGContinuedProcessingTaskRequest
+        /// title/subtitle (the iOS 26 SDK requires them); shown
+        /// by the system while the pairing keep-alive runs in
+        /// the background.
+        static let keepaliveTitle = "dvt.pairing.keepalive_title"
+        static let keepaliveSubtitle = "dvt.pairing.keepalive_subtitle"
     }
 
     /// Honesty copy the DVT page must show (audit §6.3/§11):

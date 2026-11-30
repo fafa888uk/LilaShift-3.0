@@ -2739,6 +2739,8 @@
   "dvt.pairing.diagnostics_title": "Pairing Diagnostics",
   "dvt.pairing.diagnostics_empty": "No diagnostic entries yet.",
   "dvt.pairing.diagnostics_export": "Export Diagnostics",
+  "dvt.pairing.keepalive_subtitle": "Waiting for the device to connect",
+  "dvt.pairing.keepalive_title": "LilaShift Pairing",
   "dvt.session.no_coordinate": "Pick a coordinate on the map first",
   "dvt.session.rebuild": "Rebuild Session",
   "dvt.session.start": "Start Location",
