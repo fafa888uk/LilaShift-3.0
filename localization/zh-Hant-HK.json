@@ -2766,5 +2766,9 @@
   "dvt.confirmation.failure.location_unavailable": "讀不到本機定位。",
   "dvt.confirmation.failure.not_simulated": "讀到的定位不是模擬定位。",
   "dvt.confirmation.failure.coordinate_mismatch": "讀到的座標與目標不一致。",
-  "dvt.confirmation.failure.authorization_denied": "定位權限被拒絕。"
+  "dvt.confirmation.failure.authorization_denied": "定位權限被拒絕。",
+  "dvt.error.pairing_publish_failed": "未能廣播本機配對服務",
+  "dvt.error.pairing_network_denied": "無法存取本地網絡",
+  "dvt.recovery.pairing_local_network": "請在「設定 > 私隱與保安 > 本地網絡」允許 LilaShift，然後返回 App 重試。如仍失敗，請匯出配對診斷。",
+  "dvt.recovery.pairing_bonjour_configuration": "此版本未宣告所需的 Bonjour 服務，請更新 LilaShift。"
 }

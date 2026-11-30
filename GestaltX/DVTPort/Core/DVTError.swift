@@ -147,6 +147,8 @@ enum DVTError: Error, Sendable {
     /// "the previous pairing is still winding down" and offer
     /// a re-check, never silently retry.
     case pairingRetryBlocked
+    /// Bonjour publication failed before the device connected.
+    case pairingPublication(DVTPairingPublishFailure)
     /// No pairing record is stored at all. Distinct from
     /// `pairVerifyFailed`: there is nothing to verify.
     case noPairingRecord
@@ -251,7 +253,7 @@ enum DVTError: Error, Sendable {
             return .m13KeepAliveRecovery
         case .userCancelled:
             return .m7PairSetup
-        case .pairingRetryBlocked:
+        case .pairingRetryBlocked, .pairingPublication:
             return .m7PairSetup
         case .timedOut:
             return .m14Timeouts
@@ -270,6 +272,11 @@ enum DVTError: Error, Sendable {
         default:
             return .failed
         }
+    }
+
+    var isPairingPublicationFailure: Bool {
+        if case .pairingPublication = self { return true }
+        return false
     }
 
     /// Localisation keys for the status line / next action.
@@ -292,6 +299,8 @@ enum DVTError: Error, Sendable {
         case .dvtChannelFailed: return DVTStrings.Error.dvtChannelFailed
         case .userCancelled: return DVTStrings.Error.userCancelled
         case .pairingRetryBlocked: return DVTStrings.Error.pairingRetryBlocked
+        case let .pairingPublication(failure):
+            return failure.isPermissionDenied ? DVTStrings.Error.pairingNetworkDenied : DVTStrings.Error.pairingPublishFailed
         case .noPairingRecord: return DVTStrings.Error.noPairingRecord
         case .timedOut: return DVTStrings.Error.timedOut
         case .invalidArgument: return DVTStrings.Error.invalidArgument
@@ -316,6 +325,9 @@ enum DVTError: Error, Sendable {
         case .dvtChannelFailed: return DVTStrings.Recovery.dvtChannelFailed
         case .userCancelled: return DVTStrings.Recovery.userCancelled
         case .pairingRetryBlocked: return DVTStrings.Recovery.pairingRetryBlocked
+        case let .pairingPublication(failure):
+            if failure.isMissingConfiguration { return DVTStrings.Recovery.pairingBonjourConfiguration }
+            return DVTStrings.Recovery.pairingLocalNetwork
         case .noPairingRecord: return DVTStrings.Recovery.noPairingRecord
         case .timedOut: return DVTStrings.Recovery.timedOut
         case .invalidArgument: return DVTStrings.Recovery.invalidArgument

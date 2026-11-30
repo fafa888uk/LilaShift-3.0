@@ -104,7 +104,7 @@ struct DVTPairingView: View {
                             .padding(GlassTokens.cardPadding)
                         }
                     } else if let error = viewModel.lastError,
-                              viewModel.pairingState != .paired {
+                              viewModel.pairingState != .paired || error.isPairingPublicationFailure {
                         GlassCard(cornerRadius: GlassTokens.cardRadius) {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(L(error.messageKey))

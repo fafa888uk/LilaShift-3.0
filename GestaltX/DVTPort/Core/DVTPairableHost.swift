@@ -147,6 +147,7 @@ final class DVTPairableHost: @unchecked Sendable {
     private var countdown: DVTCountdown?
     private var currentCode: DVTPairingCode?
     private var countdownExpired = false
+    private var cancelRequested = false
     private var running = false
     /// Attempt generation: every `startPairing` increments it.
     /// PIN callbacks, deliveries, and persists check it, so a
@@ -167,9 +168,9 @@ final class DVTPairableHost: @unchecked Sendable {
     private var currentListener: (any DVTPairingListenerProtocol)?
     private var currentAdvertiser: (any DVTPairingAdvertiserProtocol)?
     private var silenceWatchdog: Task<Void, Never>?
-    /// Resumes the waiting accept with `.userCancelled` (or
+    /// Resumes the publication or accept waiter with `.userCancelled` (or
     /// `.timedOut` when the countdown expired). Set by
-    /// `waitForAccept`, invoked by `cancel()`, cleared when the
+    /// the current phase, invoked by `cancel()`, cleared when the
     /// attempt ends. This is what makes Cancel prompt even
     /// while the FFI accept is in flight: the waiter is
     /// abandoned at once, the call itself runs to completion
@@ -224,6 +225,7 @@ final class DVTPairableHost: @unchecked Sendable {
             running = true
             generation += 1
             countdownExpired = false
+            cancelRequested = false
             attemptLive = true
             deviceConnected = false
             pinFired = false
@@ -304,7 +306,6 @@ final class DVTPairableHost: @unchecked Sendable {
 
         // Listener (D1) + advertiser.
         let listener = listenerFactory()
-        lock.withLock { currentListener = listener }
         let port: UInt16
         do {
             port = try listener.bindAndListen()
@@ -312,6 +313,15 @@ final class DVTPairableHost: @unchecked Sendable {
             diagnostics.record(
                 .attemptFailed, generation: gen, detail: "bind")
             throw error
+        }
+        lock.withLock { currentListener = listener }
+        defer {
+            let listenerToClose = lock.withLock {
+                let listener = currentListener
+                currentListener = nil
+                return listener
+            }
+            listenerToClose?.close()
         }
         diagnostics.record(
             .bindSucceeded, generation: gen, detail: "port \(port)")
@@ -323,6 +333,10 @@ final class DVTPairableHost: @unchecked Sendable {
             txtRecords: preparation.txtRecords,
             port: Int(port),
             generation: gen)
+        guard !lock.withLock({ cancelRequested }) else {
+            diagnostics.record(.attemptCancelled, generation: gen)
+            throw DVTError.userCancelled
+        }
         diagnostics.record(
             .servicePublished, generation: gen,
             detail: DVTLogRedaction.redactedIdentifier(preparation.serviceID))
@@ -374,7 +388,7 @@ final class DVTPairableHost: @unchecked Sendable {
         // E). On the normal path this is trivially true — no
         // other attempt can have started while `running` — but
         // the check is what makes the late path safe.
-        let live = lock.withLock { attemptLive && generation == gen }
+        let live = lock.withLock { attemptLive && !cancelRequested && generation == gen }
         guard live else {
             diagnostics.record(.lateResultDiscarded, generation: gen)
             throw DVTError.userCancelled
@@ -405,11 +419,14 @@ final class DVTPairableHost: @unchecked Sendable {
     /// completion detached and its late result is discarded.
     /// The keep-alive ends in the attempt's defer.
     func cancel() {
-        let waiter = lock.withLock {
+        let (listener, waiter) = lock.withLock {
+            if running { cancelRequested = true }
             countdown?.cancel()
-            currentListener?.close()
-            return cancelWaiter
+            let listener = currentListener
+            currentListener = nil
+            return (listener, cancelWaiter)
         }
+        listener?.close()
         waiter?()
     }
 
@@ -435,7 +452,7 @@ final class DVTPairableHost: @unchecked Sendable {
     ) async throws -> DVTPairingAcceptResult {
         try await withCheckedThrowingContinuation { continuation in
             let once = DVTResumeGuard()
-            lock.withLock {
+            let (cancelled, expired) = lock.withLock {
                 cancelWaiter = { [weak self] in
                     guard let self else { return }
                     let expired = self.lock.withLock { self.countdownExpired }
@@ -447,6 +464,15 @@ final class DVTPairableHost: @unchecked Sendable {
                             : DVTError.userCancelled)
                     }
                 }
+                return (cancelRequested, countdownExpired)
+            }
+            if cancelled {
+                if once.take() {
+                    continuation.resume(throwing: expired
+                        ? DVTError.timedOut(stage: .pairingAccept, after: configuration.countdown)
+                        : DVTError.userCancelled)
+                }
+                return
             }
             let budget = configuration.countdown + configuration.backstopGrace
             let timer = DispatchWorkItem {
@@ -530,34 +556,54 @@ final class DVTPairableHost: @unchecked Sendable {
         port: Int,
         generation: Int
     ) async throws {
+        defer { lock.withLock { cancelWaiter = nil } }
         do {
-            try await withCheckedThrowingContinuation { continuation in
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 let once = DVTResumeGuard()
+                let finish: @Sendable (Result<Void, Error>) -> Void = { result in
+                    if once.take() { continuation.resume(with: result) }
+                }
+                let timer = DispatchWorkItem {
+                    finish(.failure(DVTError.pairingPublication(.timedOut)))
+                }
+                let cancelled = lock.withLock {
+                    cancelWaiter = {
+                        timer.cancel()
+                        finish(.failure(DVTError.userCancelled))
+                    }
+                    return cancelRequested
+                }
+                if cancelled {
+                    finish(.failure(DVTError.userCancelled))
+                    return
+                }
+                DispatchQueue.global(qos: .userInitiated).asyncAfter(
+                    deadline: .now() + configuration.publishTimeout, execute: timer)
                 advertiser.publish(
                     serviceID: serviceID,
                     txtRecords: txtRecords,
                     port: port,
                     onPublished: {
-                        if once.take() { continuation.resume() }
+                        timer.cancel()
+                        finish(.success(()))
                     },
                     onFailure: { error in
-                        if once.take() { continuation.resume(throwing: error) }
+                        timer.cancel()
+                        finish(.failure(error))
                     })
-                let timer = DispatchWorkItem {
-                    if once.take() {
-                        advertiser.stop()
-                        continuation.resume(throwing: DVTError.underlying(
-                            code: 1, subCode: 0,
-                            message: "pairing publish timed out"))
-                    }
-                }
-                DispatchQueue.global(qos: .userInitiated).asyncAfter(
-                    deadline: .now() + configuration.publishTimeout,
-                    execute: timer)
             }
+        } catch let error as DVTError where error == .userCancelled {
+            diagnostics.record(.attemptCancelled, generation: generation)
+            throw error
         } catch {
-            diagnostics.record(
-                .servicePublishFailed, generation: generation)
+            let detail: String
+            if let dvtError = error as? DVTError, case let .pairingPublication(failure) = dvtError {
+                detail = failure.diagnosticDetail
+            } else {
+                // Arbitrary error descriptions could contain pairing information.
+                detail = "reason=unclassified"
+            }
+            diagnostics.record(.servicePublishFailed, generation: generation, detail: detail)
             throw error
         }
     }
@@ -645,6 +691,7 @@ extension DVTError: Equatable {
         switch (lhs, rhs) {
         case (.userCancelled, .userCancelled): return true
         case (.pairingRetryBlocked, .pairingRetryBlocked): return true
+        case let (.pairingPublication(left), .pairingPublication(right)): return left == right
         case (.pairVerifyFailed, .pairVerifyFailed): return true
         case (.srpAuthFailed, .srpAuthFailed): return true
         case (.pairingRejected, .pairingRejected): return true

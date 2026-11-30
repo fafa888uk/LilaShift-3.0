@@ -2766,5 +2766,9 @@
   "dvt.confirmation.failure.location_unavailable": "No location reading available.",
   "dvt.confirmation.failure.not_simulated": "The reading is not a simulated location.",
   "dvt.confirmation.failure.coordinate_mismatch": "The reading does not match the target coordinate.",
-  "dvt.confirmation.failure.authorization_denied": "Location permission was denied."
+  "dvt.confirmation.failure.authorization_denied": "Location permission was denied.",
+  "dvt.error.pairing_publish_failed": "Не удалось объявить сервис сопряжения",
+  "dvt.error.pairing_network_denied": "Доступ к локальной сети недоступен",
+  "dvt.recovery.pairing_local_network": "Разрешите LilaShift доступ в Настройки > Конфиденциальность и безопасность > Локальная сеть и повторите попытку. Если ошибка повторится, экспортируйте диагностику сопряжения.",
+  "dvt.recovery.pairing_bonjour_configuration": "В этой сборке не объявлен необходимый сервис Bonjour. Обновите LilaShift."
 }

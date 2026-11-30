@@ -299,6 +299,8 @@ final class DVTPairingAdvertiserFake: DVTPairingAdvertiserProtocol, @unchecked S
     private(set) var stopCount = 0
     /// When set, `publish` reports failure instead of success.
     var publishError: Error?
+    var holdsPublication = false
+    var didStartPublication: Bool { lock.withLock { publishedPort != nil } }
 
     func publish(
         serviceID: String,
@@ -311,11 +313,55 @@ final class DVTPairingAdvertiserFake: DVTPairingAdvertiserProtocol, @unchecked S
             publishedServiceID = serviceID
             publishedPort = port
         }
+        guard !holdsPublication else { return }
         if let publishError { onFailure(publishError) } else { onPublished() }
     }
 
     func stop() {
         lock.withLock { stopCount += 1 }
+    }
+}
+
+/// Exercises the real NetServiceDelegate adapter without sending network traffic.
+private final class DVTPairingNetServiceSpy: NetService, @unchecked Sendable {
+    var nextError: [String: NSNumber]?
+    var txt: Data?
+    var scheduleCount = 0
+    var removeCount = 0
+    var stopCount = 0
+
+    override func setTXTRecord(_ recordData: Data?) -> Bool {
+        txt = recordData
+        return true
+    }
+
+    override func schedule(in runLoop: RunLoop, forMode mode: RunLoop.Mode) {
+        XCTAssertTrue(Thread.isMainThread)
+        XCTAssertEqual(runLoop, .main)
+        XCTAssertEqual(mode, .common)
+        scheduleCount += 1
+    }
+
+    override func remove(from runLoop: RunLoop, forMode mode: RunLoop.Mode) {
+        XCTAssertTrue(Thread.isMainThread)
+        XCTAssertEqual(runLoop, .main)
+        XCTAssertEqual(mode, .common)
+        removeCount += 1
+    }
+
+    override func publish() {
+        XCTAssertTrue(Thread.isMainThread)
+        if let nextError {
+            delegate?.netService?(self, didNotPublish: nextError)
+        } else {
+            delegate?.netServiceDidPublish?(self)
+            delegate?.netServiceDidPublish?(self) // Only the first callback counts.
+        }
+    }
+
+    override func stop() {
+        XCTAssertTrue(Thread.isMainThread)
+        stopCount += 1
     }
 }
 
@@ -1397,6 +1443,136 @@ final class DVTPortCoreTests: XCTestCase {
             }
         }
         XCTAssertEqual(decoded, records)
+    }
+
+    func testPairingBonjourDeclarationMatchesHostedApp() throws {
+        let info = try XCTUnwrap(Bundle.main.infoDictionary)
+        let declared = try XCTUnwrap(info["NSBonjourServices"] as? [String])
+        XCTAssertEqual(declared.filter { $0 + "." == DVTPairingAdvertiser.serviceType }.count, 1)
+        XCTAssertTrue(DVTPairingAdvertiser.hasBonjourDeclaration(in: info))
+        XCTAssertFalse(DVTPairingAdvertiser.hasBonjourDeclaration(in: [
+            "NSBonjourServices": [DVTPairingAdvertiser.serviceType],
+            "NSLocalNetworkUsageDescription": "Uses Bonjour"
+        ]))
+    }
+
+    @MainActor
+    func testPairingBonjourDelegatePublishesOnceAndStopsOnMain() async {
+        let spy = DVTPairingNetServiceSpy(domain: "local.", type: DVTPairingAdvertiser.serviceType,
+                                          name: "test-service", port: 49999)
+        let advertiser = DVTPairingAdvertiser(makeService: { domain, type, name, port in
+            XCTAssertEqual(domain, "local.")
+            XCTAssertEqual(type, DVTPairingAdvertiser.serviceType)
+            XCTAssertEqual(name, "test-service")
+            XCTAssertEqual(port, 49999)
+            return spy
+        }, declared: { true })
+        let published = expectation(description: "reported once")
+        published.assertForOverFulfill = true
+        let txt = ["name": "LilaShift 紫序", "identifier": "fixture", "ver": "1"]
+        advertiser.publish(serviceID: "test-service", txtRecords: txt, port: 49999,
+                           onPublished: { published.fulfill() },
+                           onFailure: { _ in XCTFail("unexpected failure") })
+        await fulfillment(of: [published], timeout: 3)
+        XCTAssertEqual(spy.scheduleCount, 1)
+        XCTAssertEqual(spy.stopCount, 0)
+        XCTAssertEqual(spy.txt, DVTPairingAdvertiser.txtRecordData(from: txt))
+        if let bytes = spy.txt {
+            XCTAssertEqual(NetService.dictionary(fromTXTRecord: bytes)["name"], Data("LilaShift 紫序".utf8))
+        }
+        advertiser.stop()
+        advertiser.stop()
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        XCTAssertNil(spy.delegate)
+        XCTAssertEqual(spy.stopCount, 1)
+        XCTAssertEqual(spy.removeCount, 1)
+    }
+
+    @MainActor
+    func testPairingBonjourDelegatePreservesFailureAndReleasesService() async {
+        let spy = DVTPairingNetServiceSpy(domain: "local.", type: DVTPairingAdvertiser.serviceType,
+                                          name: "test-service", port: 49999)
+        let system: [String: NSNumber] = [NetService.errorDomain: 10, NetService.errorCode: -65570]
+        spy.nextError = system
+        let advertiser = DVTPairingAdvertiser(makeService: { _, _, _, _ in spy }, declared: { true })
+        let failed = expectation(description: "system failure")
+        let expected = DVTError.pairingPublication(DVTPairingPublishFailure(system: system))
+        advertiser.publish(serviceID: "test-service", txtRecords: ["name": "Fixture"], port: 49999,
+                           onPublished: { XCTFail("failure must not report success") },
+                           onFailure: { error in
+                               XCTAssertEqual(error as? DVTError, expected)
+                               failed.fulfill()
+                           })
+        await fulfillment(of: [failed], timeout: 3)
+        XCTAssertEqual(spy.stopCount, 1)
+        XCTAssertEqual(spy.removeCount, 1)
+        XCTAssertNil(spy.delegate)
+        XCTAssertEqual(expected.messageKey, DVTStrings.Error.pairingNetworkDenied)
+        let unknown = DVTPairingPublishFailure(system: [NetService.errorDomain: 10])
+        XCTAssertEqual(unknown.diagnosticDetail, "domain=10 code=unreported")
+        XCTAssertFalse(unknown.isPermissionDenied)
+    }
+
+    func testPairingPublishFailureRecordsOnlyDomainAndCodeAndClosesListener() async throws {
+        let advertiser = DVTPairingAdvertiserFake()
+        let system = DVTPairingPublishFailure(system: [
+            NetService.errorDomain: 10, NetService.errorCode: -65570, "other-field": 999
+        ])
+        advertiser.publishError = DVTError.pairingPublication(system)
+        let listener = DVTPairingListenerFake()
+        let keepAlive = DVTPairingKeepAliveFake()
+        let host = makePairingHost(runner: .init(), listener: listener, advertiser: advertiser,
+                                   keepAlive: keepAlive, delivery: .init())
+        do {
+            _ = try await host.startPairing { _ in }
+            XCTFail("failed advertisement must not pair")
+        } catch let error as DVTError {
+            XCTAssertEqual(error, .pairingPublication(system))
+        }
+        let events = DVTPairingDiagnostics.shared.entries
+        XCTAssertEqual(events.last(where: { $0.kind == .servicePublishFailed })?.detail, "domain=10 code=-65570")
+        XCTAssertFalse(events.contains { $0.kind == .servicePublished })
+        XCTAssertEqual(listener.acceptNextCount, 0)
+        XCTAssertEqual(listener.closeCount, 1)
+        XCTAssertEqual(advertiser.stopCount, 1)
+        XCTAssertEqual(keepAlive.endGenerations, [1])
+    }
+
+    func testCancelDuringBonjourPublishAllowsRetryWithFreshAdvertiser() async throws {
+        let first = DVTPairingAdvertiserFake()
+        first.holdsPublication = true
+        let second = DVTPairingAdvertiserFake()
+        let runner = DVTPairingHostRunnerFake()
+        let firstListener = DVTPairingListenerFake()
+        let secondListener = DVTPairingListenerFake()
+        let host = DVTPairableHost(
+            pairingStore: store, codeDelivery: DVTCodeDeliveryFake(), runner: runner,
+            listenerFactory: { first.didStartPublication ? secondListener : firstListener },
+            advertiserFactory: { first.didStartPublication ? second : first },
+            keepAlive: DVTPairingKeepAliveFake(), diagnostics: DVTPairingDiagnostics(),
+            configuration: DVTPairingAttemptConfiguration(countdown: 5, publishTimeout: 10))
+        let attempt = Task { try await host.startPairing { _ in } }
+        let firstStarted = await waitUntil(timeout: 3) { first.didStartPublication }
+        XCTAssertTrue(firstStarted)
+        host.cancel()
+        do {
+            _ = try await attempt.value
+            XCTFail("publication cancellation must not pair")
+        } catch let error as DVTError {
+            XCTAssertEqual(error, .userCancelled)
+        }
+        XCTAssertEqual(first.stopCount, 1)
+        XCTAssertEqual(firstListener.acceptNextCount, 0)
+        let retry = Task { try await host.startPairing { _ in } }
+        let accepting = await waitUntil(timeout: 3) { secondListener.acceptNextCount == 1 }
+        XCTAssertTrue(accepting)
+        secondListener.simulateConnection()
+        let device = try await retry.value
+        XCTAssertEqual(device.udid, "udid-test")
+        XCTAssertTrue(second.didStartPublication)
+        XCTAssertEqual(second.stopCount, 1)
     }
 
     // MARK: - Helpers

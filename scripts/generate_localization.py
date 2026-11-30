@@ -2647,6 +2647,8 @@ dvt.error.timed_out	操作超时	Timed out
 dvt.error.invalid_argument	参数无效	Invalid argument
 dvt.error.underlying	出现未知错误	An unknown error occurred
 dvt.error.pairing_retry_blocked	上一配对还在退出	Previous pairing still winding down
+dvt.error.pairing_publish_failed	未能广播本机配对服务	Could not advertise the pairing service
+dvt.error.pairing_network_denied	没有可用的本地网络权限	Local Network access is unavailable
 dvt.recovery.pair_verify_failed	请重新配对	Please pair again
 dvt.recovery.srp_auth_failed	请检查 6 位配对码后重试	Check the 6-digit code and try again
 dvt.recovery.pairing_rejected	请在设备上允许配对后重试	Allow pairing on the device and try again
@@ -2666,6 +2668,8 @@ dvt.recovery.timed_out	设备无响应，请重试	The device did not respond. T
 dvt.recovery.invalid_argument	请检查输入后重试	Check the input and try again
 dvt.recovery.underlying	请重试，若反复出现请反馈	Try again, and report it if it keeps happening
 dvt.recovery.pairing_retry_blocked	请稍等，待上一配对退出后再重试。	Wait for the previous pairing to finish winding down, then retry.
+dvt.recovery.pairing_local_network	请在“设置 > 隐私与安全性 > 本地网络”中允许 LilaShift，然后回到 App 重试。若仍失败，请导出配对诊断。	Allow LilaShift in Settings > Privacy & Security > Local Network, then return to the app and try again. Export pairing diagnostics if it still fails.
+dvt.recovery.pairing_bonjour_configuration	当前安装包未声明配对服务，请更新 LilaShift。	This build lacks the required Bonjour service declaration. Update LilaShift.
 dvt.status.idle	就绪	Ready
 dvt.status.pairing	正在配对…	Pairing…
 dvt.status.verifying	正在验证配对…	Verifying pairing…

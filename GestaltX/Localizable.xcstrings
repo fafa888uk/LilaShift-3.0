@@ -169281,6 +169281,134 @@
         }
       }
     },
+    "dvt.error.pairing_publish_failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not advertise the pairing service"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能广播本机配对服务"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo anunciar el servicio de enlace"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعلان سرویس جفت‌سازی ممکن نشد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングサービスを公開できませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페어링 서비스를 알릴 수 없습니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось объявить сервис сопряжения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể thông báo dịch vụ ghép đôi"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能廣播本機配對服務"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法廣播本機配對服務"
+          }
+        }
+      }
+    },
+    "dvt.error.pairing_network_denied": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local Network access is unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可用的本地网络权限"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El acceso a la red local no está disponible"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دسترسی به شبکهٔ محلی در دسترس نیست"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルネットワークへのアクセスが利用できません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로컬 네트워크에 접근할 수 없습니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ к локальной сети недоступен"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có quyền truy cập mạng cục bộ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法存取本地網絡"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法存取區域網路"
+          }
+        }
+      }
+    },
     "dvt.recovery.pair_verify_failed": {
       "localizations": {
         "en": {
@@ -170493,6 +170621,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "請稍等，待上一配對退出後再重試。"
+          }
+        }
+      }
+    },
+    "dvt.recovery.pairing_local_network": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow LilaShift in Settings > Privacy & Security > Local Network, then return to the app and try again. Export pairing diagnostics if it still fails."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“设置 > 隐私与安全性 > 本地网络”中允许 LilaShift，然后回到 App 重试。若仍失败，请导出配对诊断。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite LilaShift en Ajustes > Privacidad y seguridad > Red local y vuelve a intentarlo. Si sigue fallando, exporta el diagnóstico de enlace."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در تنظیمات > حریم خصوصی و امنیت > شبکهٔ محلی به LilaShift اجازه دهید و دوباره تلاش کنید. اگر مشکل ادامه داشت، گزارش جفت‌سازی را صادر کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「設定 > プライバシーとセキュリティ > ローカルネットワーク」で LilaShift を許可し、アプリに戻って再試行してください。失敗が続く場合は診断をエクスポートしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 > 개인정보 보호 및 보안 > 로컬 네트워크에서 LilaShift를 허용한 다음 다시 시도하세요. 계속 실패하면 페어링 진단을 내보내세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите LilaShift доступ в Настройки > Конфиденциальность и безопасность > Локальная сеть и повторите попытку. Если ошибка повторится, экспортируйте диагностику сопряжения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép LilaShift tại Cài đặt > Quyền riêng tư & Bảo mật > Mạng cục bộ, rồi thử lại. Nếu vẫn thất bại, hãy xuất chẩn đoán ghép đôi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「設定 > 私隱與保安 > 本地網絡」允許 LilaShift，然後返回 App 重試。如仍失敗，請匯出配對診斷。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請在「設定 > 隱私權與安全性 > 區域網路」允許 LilaShift，然後返回 App 再試一次。若仍失敗，請匯出配對診斷。"
+          }
+        }
+      }
+    },
+    "dvt.recovery.pairing_bonjour_configuration": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This build lacks the required Bonjour service declaration. Update LilaShift."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前安装包未声明配对服务，请更新 LilaShift。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta compilación no declara el servicio Bonjour requerido. Actualiza LilaShift."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این بیلد سرویس Bonjour لازم را اعلام نمی‌کند. LilaShift را به‌روزرسانی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このビルドには必要な Bonjour サービスの宣言がありません。LilaShift を更新してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 빌드에는 필요한 Bonjour 서비스 선언이 없습니다. LilaShift를 업데이트하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этой сборке не объявлен необходимый сервис Bonjour. Обновите LilaShift."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản dựng này chưa khai báo dịch vụ Bonjour cần thiết. Hãy cập nhật LilaShift."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本未宣告所需的 Bonjour 服務，請更新 LilaShift。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本未宣告所需的 Bonjour 服務，請更新 LilaShift。"
           }
         }
       }

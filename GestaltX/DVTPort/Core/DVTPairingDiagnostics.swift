@@ -62,7 +62,7 @@ enum DVTPairingDiagnosticKind: String, Sendable, CaseIterable {
     /// service instance name.
     case servicePublished
     /// Publishing the Bonjour service failed.
-    /// Detail is the failure reason (code only).
+    /// Detail carries raw numeric system domain/code or an app-side reason.
     case servicePublishFailed
     /// D2: a device connected to the listener.
     /// Detail is the peer `IP:port`, nothing more.
