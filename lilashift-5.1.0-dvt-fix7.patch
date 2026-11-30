@@ -1,0 +1,314 @@
+diff --git a/.github/scripts/build-idevice-xcframework.sh b/.github/scripts/build-idevice-xcframework.sh
+index 2a9180b..0cfb314 100755
+--- a/.github/scripts/build-idevice-xcframework.sh
++++ b/.github/scripts/build-idevice-xcframework.sh
+@@ -41,19 +41,23 @@ verify_xcframework() {
+   find "$XCFRAMEWORK" -name module.modulemap | grep -q . || return 1
+   find "$XCFRAMEWORK/ios-arm64" -name '*.a' 2>/dev/null | grep -q . || return 1
+   find "$XCFRAMEWORK" -path '*simulator*' -name '*.a' 2>/dev/null | grep -q . || return 1
+-  # NOTE (fix6, Tests #552): the module map must be the plain-module
+-  # form upstream uses (`module IDevice { header ... }`) and the
+-  # header it names must sit next to it in every slice. The
+-  # `framework module` + `umbrella header` form made Xcode copy the
+-  # map into the build products dir and fail to find the umbrella
+-  # header there, so a cached xcframework in that form must be
+-  # rejected here (and rebuilt), never silently reused.
++  # NOTE (fix7, Tests #554): the module map must be the plain-module
++  # + umbrella-header form (`module IDevice { umbrella header
++  # "IDeviceFFI.h" export * }`) and the header it names must sit
++  # next to it in every slice. The `framework module` form made
++  # Xcode copy the map into the build products dir and fail to
++  # find the umbrella header there, so a cached xcframework in
++  # that form must be rejected here (and rebuilt), never silently
++  # reused. (The umbrella-header form itself is NOT what fixes
++  # the #554 type errors — OpaquePointer in the Swift code does;
++  # see DVTFFI.swift. This check only pins one known-good shape.)
+   local map
+   local found_map=0
+   while IFS= read -r map; do
+     found_map=1
+     if grep -q "framework module" "$map"; then return 1; fi
+     if ! grep -q "^module IDevice" "$map"; then return 1; fi
++    if ! grep -q 'umbrella header "IDeviceFFI.h"' "$map"; then return 1; fi
+     if [ ! -f "$(dirname "$map")/IDeviceFFI.h" ]; then return 1; fi
+   done < <(find "$XCFRAMEWORK" -name module.modulemap)
+   [ "$found_map" -eq 1 ] || return 1
+diff --git a/GestaltX/DVTPort/Core/DVTFFI.swift b/GestaltX/DVTPort/Core/DVTFFI.swift
+index affcae1..24c5cb0 100644
+--- a/GestaltX/DVTPort/Core/DVTFFI.swift
++++ b/GestaltX/DVTPort/Core/DVTFFI.swift
+@@ -58,38 +58,53 @@ enum DVTFFIBridge {
+ 
+ // MARK: - Handle wrappers (one Rust object each, freed in deinit)
+ 
++// The FFI header declares the handle types as opaque structs
++// (`typedef struct RpPairingFileHandle RpPairingFileHandle;`
++// etc. — incomplete types with no fields). Swift imports a
++// pointer to an incomplete struct as `OpaquePointer`, and the
++// type name itself is NOT visible in Swift at all — writing
++// `UnsafeMutablePointer<RpPairingFileHandle>` fails with
++// "Cannot find type 'RpPairingFileHandle' in scope" (Tests #554;
++// same symptom as SDL_Window in Swift Forums #28265, whose
++// answer is exactly this: use OpaquePointer). So every handle
++// below is stored as `OpaquePointer?`, and every `Foo **` 
++// out-parameter is passed as `&handle` where `handle` is
++// `OpaquePointer?` (which Swift passes as
++// `UnsafeMutablePointer<OpaquePointer?>`). `idevice_sockaddr`
++// is opaque the same way (see `dvtWithLoopbackSockaddr`).
++
+ final class DVTFFIPairingFile: @unchecked Sendable {
+-    var raw: UnsafeMutablePointer<RpPairingFileHandle>?
+-    init(raw: UnsafeMutablePointer<RpPairingFileHandle>?) { self.raw = raw }
++    var raw: OpaquePointer?
++    init(raw: OpaquePointer?) { self.raw = raw }
+     deinit { if let raw { rp_pairing_file_free(raw) } }
+ }
+ 
+ final class DVTFFIAdapter: @unchecked Sendable {
+-    var raw: UnsafeMutablePointer<AdapterHandle>?
+-    init(raw: UnsafeMutablePointer<AdapterHandle>?) { self.raw = raw }
++    var raw: OpaquePointer?
++    init(raw: OpaquePointer?) { self.raw = raw }
+     deinit { if let raw { adapter_free(raw) } }
+ }
+ 
+ final class DVTFFIRSDHandshake: @unchecked Sendable {
+-    var raw: UnsafeMutablePointer<RsdHandshakeHandle>?
+-    init(raw: UnsafeMutablePointer<RsdHandshakeHandle>?) { self.raw = raw }
++    var raw: OpaquePointer?
++    init(raw: OpaquePointer?) { self.raw = raw }
+     deinit { if let raw { rsd_handshake_free(raw) } }
+ }
+ 
+ final class DVTFFIRemoteServer: @unchecked Sendable {
+-    var raw: UnsafeMutablePointer<RemoteServerHandle>?
+-    init(raw: UnsafeMutablePointer<RemoteServerHandle>?) { self.raw = raw }
++    var raw: OpaquePointer?
++    init(raw: OpaquePointer?) { self.raw = raw }
+     deinit { if let raw { remote_server_free(raw) } }
+ }
+ 
+ final class DVTFFILocationSimulation: @unchecked Sendable {
+-    var raw: UnsafeMutablePointer<LocationSimulationHandle>?
+-    init(raw: UnsafeMutablePointer<LocationSimulationHandle>?) { self.raw = raw }
++    var raw: OpaquePointer?
++    init(raw: OpaquePointer?) { self.raw = raw }
+     deinit { if let raw { location_simulation_free(raw) } }
+ }
+ 
+ final class DVTFFIPairableHostCancel: @unchecked Sendable {
+-    var raw: UnsafeMutablePointer<PairableHostCancel>?
++    var raw: OpaquePointer?
+     init() { raw = pairable_host_cancel_new() }
+     func signal() { if let raw { pairable_host_cancel_signal(raw) } }
+     deinit { if let raw { pairable_host_cancel_free(raw) } }
+@@ -147,7 +162,7 @@ extension DVTFFIPairingFile {
+     /// read synchronously and the caller's `DVTSecureBytes`
+     /// should be wiped right after this returns.
+     static func fromBytes(_ bytes: DVTSecureBytes) throws -> DVTFFIPairingFile {
+-        var handle: UnsafeMutablePointer<RpPairingFileHandle>?
++        var handle: OpaquePointer?
+         try bytes.withUnsafeBytes { raw in
+             guard let base = raw.baseAddress else {
+                 throw DVTError.invalidArgument
+@@ -166,7 +181,7 @@ extension DVTFFIPairingFile {
+     /// when no record exists yet (first pairing). The returned
+     /// handle's bytes must be persisted immediately.
+     static func generate(hostname: String) throws -> DVTFFIPairingFile {
+-        var handle: UnsafeMutablePointer<RpPairingFileHandle>?
++        var handle: OpaquePointer?
+         let err = hostname.withCString { cHostname in
+             rp_pairing_file_generate(cHostname, &handle)
+         }
+@@ -229,10 +244,17 @@ struct DVTFFIPeerDevice: Sendable {
+ // MARK: - Loopback sockaddr
+ 
+ /// Builds a `sockaddr_in` for 10.7.0.1:49152 and calls `body`
+-/// with it rebound as `idevice_sockaddr` (the FFI's opaque
+-/// socket-address placeholder).
++/// with its address as an opaque pointer. `idevice_sockaddr`
++/// is an opaque struct in the FFI header (`typedef struct
++/// idevice_sockaddr idevice_sockaddr;`, header line 123), so
++/// Swift sees it as `OpaquePointer`, not as a rebindable
++/// struct type (Tests #554: `withMemoryRebound(to:
++/// idevice_sockaddr.self, ...)` fails with "Cannot find type
++/// 'idevice_sockaddr' in scope"). The bytes passed are still
++/// exactly the `sockaddr_in` above; only the Swift spelling
++/// changed.
+ func dvtWithLoopbackSockaddr<T>(
+-    _ body: (UnsafePointer<idevice_sockaddr>, idevice_socklen_t) throws -> T
++    _ body: (OpaquePointer, idevice_socklen_t) throws -> T
+ ) rethrows -> T {
+     var sin = sockaddr_in()
+     sin.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+@@ -240,8 +262,6 @@ func dvtWithLoopbackSockaddr<T>(
+     sin.sin_port = DVTLoopbackEndpoint.port.bigEndian
+     sin.sin_addr = in_addr(s_addr: inet_addr(DVTLoopbackEndpoint.host))
+     return try withUnsafePointer(to: &sin) { pointer in
+-        try pointer.withMemoryRebound(to: idevice_sockaddr.self, capacity: 1) { sock in
+-            try body(sock, idevice_socklen_t(MemoryLayout<sockaddr_in>.size))
+-        }
++        try body(OpaquePointer(pointer), idevice_socklen_t(MemoryLayout<sockaddr_in>.size))
+     }
+ }
+diff --git a/GestaltX/DVTPort/Core/DVTPairableHost.swift b/GestaltX/DVTPort/Core/DVTPairableHost.swift
+index bd82c0e..543f703 100644
+--- a/GestaltX/DVTPort/Core/DVTPairableHost.swift
++++ b/GestaltX/DVTPort/Core/DVTPairableHost.swift
+@@ -175,7 +175,7 @@ final class DVTPairableHost: @unchecked Sendable {
+             try await DVTFFIRunner.run { () throws -> DVTPairedDevice in
+                 var outAltIRK = [UInt8](repeating: 0, count: 16)
+                 var outPeer: UnsafeMutablePointer<RpPairingPeerDeviceC>?
+-                var outFile: UnsafeMutablePointer<RpPairingFileHandle>?
++                var outFile: OpaquePointer?
+                 let err = hostName.withCString { cName in
+                     "Mac17,7".withCString { cModel in
+                         outAltIRK.withUnsafeMutableBufferPointer { altPointer in
+diff --git a/GestaltX/DVTPort/Core/DVTTransport.swift b/GestaltX/DVTPort/Core/DVTTransport.swift
+index 0bef230..ba8a63d 100644
+--- a/GestaltX/DVTPort/Core/DVTTransport.swift
++++ b/GestaltX/DVTPort/Core/DVTTransport.swift
+@@ -117,8 +117,8 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
+         let file = try loadPairingFileHandle()
+         let uuidString = try await withDVTTimeout(stage: .tunnelCreate) {
+             try await DVTFFIRunner.run { () throws -> String in
+-                var adapter: UnsafeMutablePointer<AdapterHandle>?
+-                var handshake: UnsafeMutablePointer<RsdHandshakeHandle>?
++                var adapter: OpaquePointer?
++                var handshake: OpaquePointer?
+                 let err = dvtWithLoopbackSockaddr { sock, len in
+                     tunnel_create_rppairing(
+                         sock, len,
+@@ -183,7 +183,7 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
+         }
+         try await withDVTTimeout(stage: .dtxHandshake) {
+             try await DVTFFIRunner.run {
+-                var server: UnsafeMutablePointer<RemoteServerHandle>?
++                var server: OpaquePointer?
+                 let err = remote_server_connect_rsd(
+                     adapter.raw, handshake.raw, &server)
+                 try dvtThrowIfFFIError(err, stage: .dtxHandshake)
+@@ -198,7 +198,7 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
+         }
+         try await withDVTTimeout(stage: .openChannel) {
+             try await DVTFFIRunner.run {
+-                var channel: UnsafeMutablePointer<LocationSimulationHandle>?
++                var channel: OpaquePointer?
+                 let err = location_simulation_new(server.raw, &channel)
+                 try dvtThrowIfFFIError(err, stage: .openChannel)
+                 guard let channel else { throw DVTError.invalidArgument }
+diff --git a/GestaltX/DVTPort/FFI/README.md b/GestaltX/DVTPort/FFI/README.md
+index e68042f..6980d45 100644
+--- a/GestaltX/DVTPort/FFI/README.md
++++ b/GestaltX/DVTPort/FFI/README.md
+@@ -40,15 +40,19 @@ layer, which is unit-testable without hardware.
+ ## How Swift consumes it
+ 
+ Swift files do `import IDevice`. The xcframework's module map
+-(`module IDevice { header "IDeviceFFI.h" export * }`)
++(`module IDevice { umbrella header "IDeviceFFI.h" export * }`)
+ is written by the build script into the headers directory, so
+ no bridging-header change is needed. It must stay a plain
+-`module` with a `header` directive — the form upstream uses in
+-`swift/include/module.modulemap`. The earlier `framework module`
+-+ `umbrella header` form broke the test build (Tests #552:
+-Xcode copied the map into the build products directory and
+-could not find the umbrella header next to the copy); see
+-`build-xcframework.sh` (fix6). The two files that import
++`module` — the earlier `framework module` form broke the test
++build (Tests #552: Xcode copied the map into the build
++products directory and could not find the umbrella header next
++to the copy); see `build-xcframework.sh` (fix6). The map form
++changed in fix7 (Tests #554) from `header` to `umbrella
++header` to match the canonical library-xcframework shape; the
++#554 type errors themselves were fixed in the Swift code, not
++by the map — the seven FFI handle types are opaque structs, so
++Swift imports them as `OpaquePointer` and their names are not
++visible in Swift at all (see `Core/DVTFFI.swift`). The two files that import
+ it are `Core/DVTFFI.swift` and `Core/DVTPairableHost.swift`;
+ all other engine files are pure Swift and compile (and test)
+ without the xcframework.
+diff --git a/GestaltX/DVTPort/FFI/build-xcframework.sh b/GestaltX/DVTPort/FFI/build-xcframework.sh
+index 8cf8f08..3803a2c 100755
+--- a/GestaltX/DVTPort/FFI/build-xcframework.sh
++++ b/GestaltX/DVTPort/FFI/build-xcframework.sh
+@@ -252,19 +252,29 @@ cp "$CHECKED_IN_HEADER" "$HEADERS_DIR/IDeviceFFI.h"
+ # Module map so Swift can `import IDevice`. xcodebuild does not
+ # reliably generate one for `-library` xcframeworks, so the
+ # script writes it explicitly and verifies it afterwards.
+-# NOTE (fix6, Tests #552): this must be a plain `module` with a
+-# `header` directive, exactly the form upstream uses in
+-# swift/include/module.modulemap (`module IDevice {
+-# header "idevice.h" export * }`). The previous `framework module`
+-# + `umbrella header` form made Xcode copy the map into
+-# Build/Products/.../include/ and then fail to find the umbrella
+-# header next to the copy ("module.modulemap:2:21: error: umbrella
+-# header 'IDeviceFFI.h' not found"), so `import IDevice` failed in
+-# all four DVT Swift files. Do NOT reintroduce `framework module`
+-# or `umbrella header` here; the verify step below rejects them.
++# NOTE (fix7, Tests #554): this is a plain `module` with an
++# `umbrella header` directive — the canonical form for a
++# library xcframework (cf. sqlite3's module map). The fix6 form
++# (plain `module` + `header`, copied from upstream's
++# swift/include/module.modulemap) built the module, but the
++# opaque handle typedefs were still invisible to Swift; the
++# real fix for that is OpaquePointer in the Swift code (see
++# DVTFFI.swift), not the map form — Clang's docs give `header`
++# and `umbrella header` the same standing for a single header
++# (both contribute its declarations to the module), and the SDL
++# precedent (Swift Forums #28265) shows opaque typedefs stay
++# invisible even under an umbrella header. The map form is
++# changed here only to match the canonical library form, so
++# there is exactly one known-good shape to reason about. What
++# must NEVER come back is `framework module` (Tests #552): it
++# made Xcode copy the map into Build/Products/.../include/ and
++# then fail to find the umbrella header next to the copy
++# ("module.modulemap:2:21: error: umbrella header 'IDeviceFFI.h'
++# not found"), so `import IDevice` failed in all four DVT Swift
++# files. The verify step below rejects `framework module`.
+ cat > "$HEADERS_DIR/module.modulemap" <<'EOF'
+ module IDevice {
+-    header "IDeviceFFI.h"
++    umbrella header "IDeviceFFI.h"
+     export *
+ }
+ EOF
+@@ -296,16 +306,21 @@ if [ ! -f "$XCFRAMEWORK/ios-arm64/IDevice.framework/module.modulemap" ] && \
+     fi
+ fi
+ find "$XCFRAMEWORK" -name "module.modulemap" -print
+-# NOTE (fix6, Tests #552): the map must be the plain-module form
+-# (see above) and the header it names must sit in the same
+-# directory in every slice; the old verify only checked that a
+-# map exists somewhere, so a map whose umbrella header was
+-# unresolvable passed here and only failed at test compile time.
++# NOTE (fix7, Tests #554): the map must be the plain-module +
++# umbrella-header form (see above) and the header it names must
++# sit in the same directory in every slice; the old verify only
++# checked that a map exists somewhere, so a map whose umbrella
++# header was unresolvable passed here and only failed at test
++# compile time.
+ for _map in $(find "$XCFRAMEWORK" -name "module.modulemap"); do
+     if grep -q "framework module" "$_map"; then
+         echo "error: $_map uses 'framework module'; library xcframeworks need plain 'module' (fix6)" >&2
+         exit 1
+     fi
++    if ! grep -q 'umbrella header "IDeviceFFI.h"' "$_map"; then
++        echo "error: $_map lacks 'umbrella header \"IDeviceFFI.h\"' (fix7)" >&2
++        exit 1
++    fi
+     if [ ! -f "$(dirname "$_map")/IDeviceFFI.h" ]; then
+         echo "error: IDeviceFFI.h missing next to $_map" >&2
+         find "$XCFRAMEWORK" | sort >&2
+diff --git a/GestaltX/DVTPort/UI/DVTLocationViewModel.swift b/GestaltX/DVTPort/UI/DVTLocationViewModel.swift
+index acec80b..cfdde37 100644
+--- a/GestaltX/DVTPort/UI/DVTLocationViewModel.swift
++++ b/GestaltX/DVTPort/UI/DVTLocationViewModel.swift
+@@ -33,6 +33,7 @@
+ // - U-B: the iOS 27.0.1 reset window is unverified; keep-alive
+ //   is the most conservative public precedent (5 s). The page
+ //   never presents 5 s as a measured value.
++import Combine
+ import CoreLocation
+ import Foundation
+ import MapKit
