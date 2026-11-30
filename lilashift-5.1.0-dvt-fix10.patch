@@ -1,0 +1,47 @@
+diff --git a/tests/DVTDarkContrastTests.swift b/tests/DVTDarkContrastTests.swift
+index ecfbda4..a1f7c59 100644
+--- a/tests/DVTDarkContrastTests.swift
++++ b/tests/DVTDarkContrastTests.swift
+@@ -159,8 +159,9 @@ final class DVTDarkContrastTests: XCTestCase {
+        let dark = components(of: GlassTokens.heroTint, style: .dark)
+        XCTAssertGreaterThanOrEqual(
+            contrastRatio(dark, pageBackground(style: .dark)), 1.5)
+-        XCTAssertNotEqual(dark, components(of: .lavenderGlass, style: .dark),
+-                          "The dark hero tint must be its own card colour, not lavenderGlass")
++        let lavender = components(of: .lavenderGlass, style: .dark)
++        XCTAssertTrue(dark.red != lavender.red || dark.green != lavender.green || dark.blue != lavender.blue,
++                      "The dark hero tint must be its own card colour, not lavenderGlass")
+        // Light hero tint is byte-identical to the old value
+        // (lavenderGlass light #EAE1FF at 65% opacity).
+        let light = UIColor(GlassTokens.heroTint)
+diff --git a/tests/DVTPortCoreTests.swift b/tests/DVTPortCoreTests.swift
+index 924a0d3..7658053 100644
+--- a/tests/DVTPortCoreTests.swift
++++ b/tests/DVTPortCoreTests.swift
+@@ -422,7 +422,7 @@ final class DVTPortCoreTests: XCTestCase {
+        }
+    }
+ 
+-    func testSessionRejectsInvalidCoordinates() async {
++    func testSessionRejectsInvalidCoordinates() async throws {
+        let session = makeSession(transport: DVTTransportFake())
+        do {
+            _ = try await session.start(latitude: 91, longitude: 0)
+@@ -438,7 +438,7 @@ final class DVTPortCoreTests: XCTestCase {
+        }
+    }
+ 
+-    func testSessionServiceMissingFailsAsDVTServiceNotFound() async {
++    func testSessionServiceMissingFailsAsDVTServiceNotFound() async throws {
+        let transport = DVTTransportFake()
+        transport.serviceAvailable = false
+        let session = makeSession(transport: transport)
+@@ -457,7 +457,7 @@ final class DVTPortCoreTests: XCTestCase {
+        }
+    }
+ 
+-    func testSessionPairVerifyFailureNeedsRePairing() async {
++    func testSessionPairVerifyFailureNeedsRePairing() async throws {
+        let transport = DVTTransportFake()
+        transport.verifyError = .pairVerifyFailed
+        let session = makeSession(transport: transport)
