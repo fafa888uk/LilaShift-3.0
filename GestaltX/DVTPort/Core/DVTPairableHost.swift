@@ -175,7 +175,7 @@ final class DVTPairableHost: @unchecked Sendable {
             try await DVTFFIRunner.run { () throws -> DVTPairedDevice in
                 var outAltIRK = [UInt8](repeating: 0, count: 16)
                 var outPeer: UnsafeMutablePointer<RpPairingPeerDeviceC>?
-                var outFile: UnsafeMutablePointer<RpPairingFileHandle>?
+                var outFile: OpaquePointer?
                 let err = hostName.withCString { cName in
                     "Mac17,7".withCString { cModel in
                         outAltIRK.withUnsafeMutableBufferPointer { altPointer in

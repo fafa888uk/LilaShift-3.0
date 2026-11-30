@@ -41,19 +41,23 @@ verify_xcframework() {
   find "$XCFRAMEWORK" -name module.modulemap | grep -q . || return 1
   find "$XCFRAMEWORK/ios-arm64" -name '*.a' 2>/dev/null | grep -q . || return 1
   find "$XCFRAMEWORK" -path '*simulator*' -name '*.a' 2>/dev/null | grep -q . || return 1
-  # NOTE (fix6, Tests #552): the module map must be the plain-module
-  # form upstream uses (`module IDevice { header ... }`) and the
-  # header it names must sit next to it in every slice. The
-  # `framework module` + `umbrella header` form made Xcode copy the
-  # map into the build products dir and fail to find the umbrella
-  # header there, so a cached xcframework in that form must be
-  # rejected here (and rebuilt), never silently reused.
+  # NOTE (fix7, Tests #554): the module map must be the plain-module
+  # + umbrella-header form (`module IDevice { umbrella header
+  # "IDeviceFFI.h" export * }`) and the header it names must sit
+  # next to it in every slice. The `framework module` form made
+  # Xcode copy the map into the build products dir and fail to
+  # find the umbrella header there, so a cached xcframework in
+  # that form must be rejected here (and rebuilt), never silently
+  # reused. (The umbrella-header form itself is NOT what fixes
+  # the #554 type errors — OpaquePointer in the Swift code does;
+  # see DVTFFI.swift. This check only pins one known-good shape.)
   local map
   local found_map=0
   while IFS= read -r map; do
     found_map=1
     if grep -q "framework module" "$map"; then return 1; fi
     if ! grep -q "^module IDevice" "$map"; then return 1; fi
+    if ! grep -q 'umbrella header "IDeviceFFI.h"' "$map"; then return 1; fi
     if [ ! -f "$(dirname "$map")/IDeviceFFI.h" ]; then return 1; fi
   done < <(find "$XCFRAMEWORK" -name module.modulemap)
   [ "$found_map" -eq 1 ] || return 1

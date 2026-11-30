@@ -58,38 +58,53 @@ enum DVTFFIBridge {
 
 // MARK: - Handle wrappers (one Rust object each, freed in deinit)
 
+// The FFI header declares the handle types as opaque structs
+// (`typedef struct RpPairingFileHandle RpPairingFileHandle;`
+// etc. — incomplete types with no fields). Swift imports a
+// pointer to an incomplete struct as `OpaquePointer`, and the
+// type name itself is NOT visible in Swift at all — writing
+// `UnsafeMutablePointer<RpPairingFileHandle>` fails with
+// "Cannot find type 'RpPairingFileHandle' in scope" (Tests #554;
+// same symptom as SDL_Window in Swift Forums #28265, whose
+// answer is exactly this: use OpaquePointer). So every handle
+// below is stored as `OpaquePointer?`, and every `Foo **`
+// out-parameter is passed as `&handle` where `handle` is
+// `OpaquePointer?` (which Swift passes as
+// `UnsafeMutablePointer<OpaquePointer?>`). `idevice_sockaddr`
+// is opaque the same way (see `dvtWithLoopbackSockaddr`).
+
 final class DVTFFIPairingFile: @unchecked Sendable {
-    var raw: UnsafeMutablePointer<RpPairingFileHandle>?
-    init(raw: UnsafeMutablePointer<RpPairingFileHandle>?) { self.raw = raw }
+    var raw: OpaquePointer?
+    init(raw: OpaquePointer?) { self.raw = raw }
     deinit { if let raw { rp_pairing_file_free(raw) } }
 }
 
 final class DVTFFIAdapter: @unchecked Sendable {
-    var raw: UnsafeMutablePointer<AdapterHandle>?
-    init(raw: UnsafeMutablePointer<AdapterHandle>?) { self.raw = raw }
+    var raw: OpaquePointer?
+    init(raw: OpaquePointer?) { self.raw = raw }
     deinit { if let raw { adapter_free(raw) } }
 }
 
 final class DVTFFIRSDHandshake: @unchecked Sendable {
-    var raw: UnsafeMutablePointer<RsdHandshakeHandle>?
-    init(raw: UnsafeMutablePointer<RsdHandshakeHandle>?) { self.raw = raw }
+    var raw: OpaquePointer?
+    init(raw: OpaquePointer?) { self.raw = raw }
     deinit { if let raw { rsd_handshake_free(raw) } }
 }
 
 final class DVTFFIRemoteServer: @unchecked Sendable {
-    var raw: UnsafeMutablePointer<RemoteServerHandle>?
-    init(raw: UnsafeMutablePointer<RemoteServerHandle>?) { self.raw = raw }
+    var raw: OpaquePointer?
+    init(raw: OpaquePointer?) { self.raw = raw }
     deinit { if let raw { remote_server_free(raw) } }
 }
 
 final class DVTFFILocationSimulation: @unchecked Sendable {
-    var raw: UnsafeMutablePointer<LocationSimulationHandle>?
-    init(raw: UnsafeMutablePointer<LocationSimulationHandle>?) { self.raw = raw }
+    var raw: OpaquePointer?
+    init(raw: OpaquePointer?) { self.raw = raw }
     deinit { if let raw { location_simulation_free(raw) } }
 }
 
 final class DVTFFIPairableHostCancel: @unchecked Sendable {
-    var raw: UnsafeMutablePointer<PairableHostCancel>?
+    var raw: OpaquePointer?
     init() { raw = pairable_host_cancel_new() }
     func signal() { if let raw { pairable_host_cancel_signal(raw) } }
     deinit { if let raw { pairable_host_cancel_free(raw) } }
@@ -147,7 +162,7 @@ extension DVTFFIPairingFile {
     /// read synchronously and the caller's `DVTSecureBytes`
     /// should be wiped right after this returns.
     static func fromBytes(_ bytes: DVTSecureBytes) throws -> DVTFFIPairingFile {
-        var handle: UnsafeMutablePointer<RpPairingFileHandle>?
+        var handle: OpaquePointer?
         try bytes.withUnsafeBytes { raw in
             guard let base = raw.baseAddress else {
                 throw DVTError.invalidArgument
@@ -166,7 +181,7 @@ extension DVTFFIPairingFile {
     /// when no record exists yet (first pairing). The returned
     /// handle's bytes must be persisted immediately.
     static func generate(hostname: String) throws -> DVTFFIPairingFile {
-        var handle: UnsafeMutablePointer<RpPairingFileHandle>?
+        var handle: OpaquePointer?
         let err = hostname.withCString { cHostname in
             rp_pairing_file_generate(cHostname, &handle)
         }
@@ -229,10 +244,17 @@ struct DVTFFIPeerDevice: Sendable {
 // MARK: - Loopback sockaddr
 
 /// Builds a `sockaddr_in` for 10.7.0.1:49152 and calls `body`
-/// with it rebound as `idevice_sockaddr` (the FFI's opaque
-/// socket-address placeholder).
+/// with its address as an opaque pointer. `idevice_sockaddr`
+/// is an opaque struct in the FFI header (`typedef struct
+/// idevice_sockaddr idevice_sockaddr;`, header line 123), so
+/// Swift sees it as `OpaquePointer`, not as a rebindable
+/// struct type (Tests #554: `withMemoryRebound(to:
+/// idevice_sockaddr.self, ...)` fails with "Cannot find type
+/// 'idevice_sockaddr' in scope"). The bytes passed are still
+/// exactly the `sockaddr_in` above; only the Swift spelling
+/// changed.
 func dvtWithLoopbackSockaddr<T>(
-    _ body: (UnsafePointer<idevice_sockaddr>, idevice_socklen_t) throws -> T
+    _ body: (OpaquePointer, idevice_socklen_t) throws -> T
 ) rethrows -> T {
     var sin = sockaddr_in()
     sin.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
@@ -240,8 +262,6 @@ func dvtWithLoopbackSockaddr<T>(
     sin.sin_port = DVTLoopbackEndpoint.port.bigEndian
     sin.sin_addr = in_addr(s_addr: inet_addr(DVTLoopbackEndpoint.host))
     return try withUnsafePointer(to: &sin) { pointer in
-        try pointer.withMemoryRebound(to: idevice_sockaddr.self, capacity: 1) { sock in
-            try body(sock, idevice_socklen_t(MemoryLayout<sockaddr_in>.size))
-        }
+        try body(OpaquePointer(pointer), idevice_socklen_t(MemoryLayout<sockaddr_in>.size))
     }
 }

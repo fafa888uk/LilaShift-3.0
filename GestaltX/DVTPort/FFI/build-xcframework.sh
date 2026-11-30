@@ -252,19 +252,29 @@ cp "$CHECKED_IN_HEADER" "$HEADERS_DIR/IDeviceFFI.h"
 # Module map so Swift can `import IDevice`. xcodebuild does not
 # reliably generate one for `-library` xcframeworks, so the
 # script writes it explicitly and verifies it afterwards.
-# NOTE (fix6, Tests #552): this must be a plain `module` with a
-# `header` directive, exactly the form upstream uses in
-# swift/include/module.modulemap (`module IDevice {
-# header "idevice.h" export * }`). The previous `framework module`
-# + `umbrella header` form made Xcode copy the map into
-# Build/Products/.../include/ and then fail to find the umbrella
-# header next to the copy ("module.modulemap:2:21: error: umbrella
-# header 'IDeviceFFI.h' not found"), so `import IDevice` failed in
-# all four DVT Swift files. Do NOT reintroduce `framework module`
-# or `umbrella header` here; the verify step below rejects them.
+# NOTE (fix7, Tests #554): this is a plain `module` with an
+# `umbrella header` directive — the canonical form for a
+# library xcframework (cf. sqlite3's module map). The fix6 form
+# (plain `module` + `header`, copied from upstream's
+# swift/include/module.modulemap) built the module, but the
+# opaque handle typedefs were still invisible to Swift; the
+# real fix for that is OpaquePointer in the Swift code (see
+# DVTFFI.swift), not the map form — Clang's docs give `header`
+# and `umbrella header` the same standing for a single header
+# (both contribute its declarations to the module), and the SDL
+# precedent (Swift Forums #28265) shows opaque typedefs stay
+# invisible even under an umbrella header. The map form is
+# changed here only to match the canonical library form, so
+# there is exactly one known-good shape to reason about. What
+# must NEVER come back is `framework module` (Tests #552): it
+# made Xcode copy the map into Build/Products/.../include/ and
+# then fail to find the umbrella header next to the copy
+# ("module.modulemap:2:21: error: umbrella header 'IDeviceFFI.h'
+# not found"), so `import IDevice` failed in all four DVT Swift
+# files. The verify step below rejects `framework module`.
 cat > "$HEADERS_DIR/module.modulemap" <<'EOF'
 module IDevice {
-    header "IDeviceFFI.h"
+    umbrella header "IDeviceFFI.h"
     export *
 }
 EOF
@@ -296,14 +306,19 @@ if [ ! -f "$XCFRAMEWORK/ios-arm64/IDevice.framework/module.modulemap" ] && \
     fi
 fi
 find "$XCFRAMEWORK" -name "module.modulemap" -print
-# NOTE (fix6, Tests #552): the map must be the plain-module form
-# (see above) and the header it names must sit in the same
-# directory in every slice; the old verify only checked that a
-# map exists somewhere, so a map whose umbrella header was
-# unresolvable passed here and only failed at test compile time.
+# NOTE (fix7, Tests #554): the map must be the plain-module +
+# umbrella-header form (see above) and the header it names must
+# sit in the same directory in every slice; the old verify only
+# checked that a map exists somewhere, so a map whose umbrella
+# header was unresolvable passed here and only failed at test
+# compile time.
 for _map in $(find "$XCFRAMEWORK" -name "module.modulemap"); do
     if grep -q "framework module" "$_map"; then
         echo "error: $_map uses 'framework module'; library xcframeworks need plain 'module' (fix6)" >&2
+        exit 1
+    fi
+    if ! grep -q 'umbrella header "IDeviceFFI.h"' "$_map"; then
+        echo "error: $_map lacks 'umbrella header \"IDeviceFFI.h\"' (fix7)" >&2
         exit 1
     fi
     if [ ! -f "$(dirname "$_map")/IDeviceFFI.h" ]; then

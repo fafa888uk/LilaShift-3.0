@@ -117,8 +117,8 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
         let file = try loadPairingFileHandle()
         let uuidString = try await withDVTTimeout(stage: .tunnelCreate) {
             try await DVTFFIRunner.run { () throws -> String in
-                var adapter: UnsafeMutablePointer<AdapterHandle>?
-                var handshake: UnsafeMutablePointer<RsdHandshakeHandle>?
+                var adapter: OpaquePointer?
+                var handshake: OpaquePointer?
                 let err = dvtWithLoopbackSockaddr { sock, len in
                     tunnel_create_rppairing(
                         sock, len,
@@ -183,7 +183,7 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
         }
         try await withDVTTimeout(stage: .dtxHandshake) {
             try await DVTFFIRunner.run {
-                var server: UnsafeMutablePointer<RemoteServerHandle>?
+                var server: OpaquePointer?
                 let err = remote_server_connect_rsd(
                     adapter.raw, handshake.raw, &server)
                 try dvtThrowIfFFIError(err, stage: .dtxHandshake)
@@ -198,7 +198,7 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
         }
         try await withDVTTimeout(stage: .openChannel) {
             try await DVTFFIRunner.run {
-                var channel: UnsafeMutablePointer<LocationSimulationHandle>?
+                var channel: OpaquePointer?
                 let err = location_simulation_new(server.raw, &channel)
                 try dvtThrowIfFFIError(err, stage: .openChannel)
                 guard let channel else { throw DVTError.invalidArgument }

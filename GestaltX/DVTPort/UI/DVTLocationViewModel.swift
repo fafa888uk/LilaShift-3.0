@@ -33,6 +33,7 @@
 // - U-B: the iOS 27.0.1 reset window is unverified; keep-alive
 //   is the most conservative public precedent (5 s). The page
 //   never presents 5 s as a measured value.
+import Combine
 import CoreLocation
 import Foundation
 import MapKit
