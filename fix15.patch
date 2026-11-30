@@ -1,0 +1,15 @@
+diff --git a/GestaltX/DVTPort/Core/DVTPairableHost.swift b/GestaltX/DVTPort/Core/DVTPairableHost.swift
+index 48b4837..853867f 100644
+--- a/GestaltX/DVTPort/Core/DVTPairableHost.swift
++++ b/GestaltX/DVTPort/Core/DVTPairableHost.swift
+@@ -138,8 +138,8 @@ final class DVTPairableHost: @unchecked Sendable {
+     private let pairingStore: DVTPairingStore
+     private let codeDelivery: any DVTPairingCodeDelivery
+     private let runner: any DVTPairingHostRunner
+-    private let listenerFactory: @escaping @Sendable () -> any DVTPairingListenerProtocol
+-    private let advertiserFactory: @escaping @Sendable () -> any DVTPairingAdvertiserProtocol
++    private let listenerFactory: @Sendable () -> any DVTPairingListenerProtocol
++    private let advertiserFactory: @Sendable () -> any DVTPairingAdvertiserProtocol
+     private let keepAlive: any DVTPairingKeepAliveProtocol
+     private let diagnostics: DVTPairingDiagnostics
+     private let configuration: DVTPairingAttemptConfiguration
