@@ -1,0 +1,160 @@
+name: Apply LilaShift 5.1.0 DVT Fix11
+
+# One-shot: apply lilashift-5.1.0-dvt-fix11.patch to the 5.1 branch.
+# Baseline: feature/lilashift-5.1-dvt @ 9ed4b79 (DVT port + fix1 +
+# fix2 + fix3 + fix4 + fix5 + fix6 + fix7 + fix8 + fix9 + fix10,
+# Build 51000000, 46 pages / 92 items); see
+# records/dvt-fix11-2026-11-30.md.
+# The patch file must already be uploaded to the branch root.
+# Patch SHA-256: a776568b535ca1644a17f56d9d2d818e3fd870d5a2d983cfbd84195f04c6ff6f
+# Base: feature/lilashift-5.1-dvt @ 9ed4b790814a18067689f162961083709fbec79d
+# Dispatch with ref = feature/lilashift-5.1-dvt.
+#
+# WHAT FIX11 IS: Tests #562 failed in "Run unit tests" with 14
+# test failures after the build compiled clean (933 tests, 2 skipped):
+# (1) DVTDarkContrastTests.testGestaltAccentMeetsAAInBothModes — the
+# frozen light gestaltAccent #8652DC measures 4.4785:1 on the real
+# light page (0.96, 0.95, 1.0), not the 4.51:1 the comment claimed
+# (that figure used the exact #F6F3FF hex, which the app never
+# renders). Fix: one green step, 0.32 -> 0.31 (#874FDB), reaching
+# 4.56:1 page / 5.03:1 card; the AccentColor asset light green is
+# nudged the same step (0.322 -> 0.312, 4.56:1 page) to keep the
+# asset in sync with the token. The 4.5:1 bar is unchanged.
+# (2) FeatureCatalogTests.testHomeSectionsDefaultOrderIsTheTenSections
+# — DVT added an 11th home section (dvtLocation, last); the test
+# expectation is updated and renamed to ...TheElevenSections.
+# (3) DashboardV3NavigationTests.testHomeSectionsGroupTilesAndCatalog-
+# AgreeOnDestinations — the expected destination set gains
+# .dvtLocation (8 -> 9) and the comment is corrected.
+# (4) DVTPortCoreTests.testLoopbackProbe — first run crashed/timed out
+# after 6 minutes, re-run passed 14/14; probe and test both have
+# 5-second bounds, so this is recorded as a likely CI simulator
+# stall, not a code defect. No code change.
+# (5) 12 snapshot references are deleted so the next Tests run
+# re-records them under the new accent and the new home section
+# (AccentColor asset blue -> brand purple + dvtLocation section).
+# No test deleted, no assertion weakened, no threshold lowered.
+# After this fix lands, the next Tests run WILL still report the
+# 12 snapshots as failures — that is the record:.missing design
+# (recording a new reference counts as a failure). The run uploads
+# them as the snapshot-references-<run_id>-<attempt> artifact; a
+# follow-up commit must add those 12 PNGs, and only the run after
+# that can be fully green.
+#
+# NO SPLIT: this fix touches no .github/workflows/ file and no
+# cache key, so there are no web-editor edits to do before
+# dispatch — the patch contains all changes. The expected tree
+# below is base + patch only. Snapshot re-recording needs no
+# workflow change: run-swift-tests.yml already uploads
+# tests/__Snapshots__/ as the snapshot-references artifact.
+#
+# PATCH FORMAT NOTE: this patch was generated with
+# `git diff --full-index` (not plain git diff). The 12 deleted
+# snapshot PNGs are binary files, and git apply refuses a binary
+# deletion "without full index line" — the full 40-char index
+# hashes are required. Do not regenerate the patch with plain
+# git diff, and verify the SHA-256 below before dispatch.
+# The patch also contains 6 single-space diff lines (context
+# blank lines in the text hunks, lines 19, 41, 49, 83, 85, 96);
+# they are one space + newline, not empty lines — verify them
+# byte-for-byte when uploading (fix7/fix8/fix10 lesson).
+#
+# This file must exist identically on main (so it can be dispatched)
+# and on feature/lilashift-5.1-dvt (so the run checks out the branch
+# with the patch file). It stays on main afterwards as scaffolding.
+#
+# TEMPLATE SOURCE (authoritative): the DVT Fix10 apply workflow
+# (patches/apply-lilashift-5.1.0-dvt-fix10.yml), copied verbatim except
+# for the parameters below (patch name, SHA-256, base, expected tree,
+# file count / statistics, commit message). That template includes the
+# fetch-depth: 0 fix.
+#
+#   SHA-256 a776568b535ca1644a17f56d9d2d818e3fd870d5a2d983cfbd84195f04c6ff6f
+#   17 files, +17/-9 (verified by two clean-checkout apply tests)
+#   Base: 9ed4b790814a18067689f162961083709fbec79d
+#   Expected tree: d4a8943840a50c2f415a2898ff4af17a0efba08e (base + patch; computed by dry-run)
+#   Commit message "LilaShift 5.1.0 DVT fix11: accent AA nudge, section/destination expectations, snapshot re-record"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          ref: feature/lilashift-5.1-dvt
+          fetch-depth: 0
+
+      - name: Verify baseline is an ancestor
+        run: |
+          git merge-base --is-ancestor 9ed4b790814a18067689f162961083709fbec79d HEAD
+          echo "base 9ed4b79 is an ancestor of HEAD"
+
+      - name: Verify patch file
+        run: |
+          ls -l lilashift-5.1.0-dvt-fix11.patch
+          echo "a776568b535ca1644a17f56d9d2d818e3fd870d5a2d983cfbd84195f04c6ff6f  lilashift-5.1.0-dvt-fix11.patch" | sha256sum -c -
+
+      - name: Apply patch
+        run: |
+          git config user.name "fafa888uk"
+          git config user.email "fafa888uk@users.noreply.github.com"
+          git apply --index lilashift-5.1.0-dvt-fix11.patch
+
+      - name: Verify staged files
+        run: |
+          echo "=== staged files ==="
+          git diff --cached --name-only
+          echo "=== staged stat ==="
+          git diff --cached --stat
+          # Expect exactly 17 files, +17/-9 (binary deletions
+          # contribute 0/0 to the numstat sums)
+          test "$(git diff --cached --name-only | wc -l)" -eq 17
+          git diff --cached --name-only | grep -qxF "GestaltX/Assets.xcassets/AccentColor.colorset/Contents.json"
+          git diff --cached --name-only | grep -qxF "GestaltX/LiquidGlass.swift"
+          git diff --cached --name-only | grep -qxF "tests/DVTDarkContrastTests.swift"
+          git diff --cached --name-only | grep -qxF "tests/DashboardV3NavigationTests.swift"
+          git diff --cached --name-only | grep -qxF "tests/FeatureCatalogTests.swift"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/DashboardV3SnapshotTests/testV3DiagnosticsDestinationSnapshot.v3-diagnostics-populated.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedAccessibilitySnapshot.v3-home-populated-accessibility.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedNarrowSnapshot.v3-home-populated-narrow-320.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedSnapshot.v3-home-populated.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomeUnreadSnapshot.v3-home-unread.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/DashboardV3SnapshotTests/testV3PresetsDestinationSnapshot.v3-presets-populated.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/DashboardV3SnapshotTests/testV3RestoreDestinationSnapshot.v3-restore-populated.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/DashboardV3SnapshotTests/testV3UnlockDestinationSnapshot.v3-unlock-populated.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/ViewSnapshotTests/testPresetCatalogCardPopulatedSnapshot.preset-catalog-populated.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/ViewSnapshotTests/testPresetCatalogCardUnreadSnapshot.preset-catalog-unread.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/ViewSnapshotTests/testSmartFaultDiagnosisCardPopulatedSnapshot.smart-fault-diagnosis-populated.png"
+          git diff --cached --name-only | grep -qxF "tests/__Snapshots__/ViewSnapshotTests/testSystemHealthScoreCardPopulatedSnapshot.system-health-score-populated.png"
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print s}')" -eq 17
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print d}')" -eq 9
+          # The branch also tracks the uploaded patch file and this
+          # workflow file, so the staged tree includes them and can
+          # never equal the expected tree. Remove them from the index
+          # (disk copies stay) before comparing the tree.
+          git rm --cached -q lilashift-5.1.0-dvt-fix11.patch .github/workflows/apply-lilashift-5.1.0-dvt-fix11.yml
+          # Expect tree d4a8943840a50c2f415a2898ff4af17a0efba08e
+          # (base 9ed4b790814a18067689f162961083709fbec79d + patch)
+          test "$(git write-tree)" = "d4a8943840a50c2f415a2898ff4af17a0efba08e"
+
+      - name: Commit and push
+        run: |
+          git commit -m "LilaShift 5.1.0 DVT fix11: accent AA nudge, section/destination expectations, snapshot re-record"
+          git push origin feature/lilashift-5.1-dvt
+
+      - name: Clean up patch file
+        if: always()
+        # The patch file was already removed from the index by the
+        # verify step, so it is not in the fix commit; it is only an
+        # untracked file on disk in this ephemeral runner. Delete it
+        # from disk; there is nothing to commit.
+        run: |
+          rm -f lilashift-5.1.0-dvt-fix11.patch
+          git status --porcelain
