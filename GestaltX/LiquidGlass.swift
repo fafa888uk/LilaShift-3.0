@@ -122,8 +122,13 @@ enum GlassTokens {
 
 extension Color {
     /// Primary lavender accent. DVT (5.1.0): trait adaptive.
-    /// Light keeps the W11 value #8652DC (4.51:1 on the light
-    /// page #F6F3FF, frozen). Dark is brightened to #9B6BF0 —
+    /// Light is the W11 value #8652DC darkened by one green
+    /// step (0.32 -> 0.31, fix11): the frozen value measured
+    /// 4.4785:1 on the real light page (0.96, 0.95, 1.0), not
+    /// the 4.51:1 the comment claimed (that figure used the
+    /// exact #F6F3FF hex, which the app never renders). The
+    /// nudge keeps the hue and reaches 4.56:1 on the page and
+    /// 5.03:1 on a white card. Dark is brightened to #9B6BF0 —
     /// same hue, 4.89:1 on the dark page #1A1429 and 4.65:1 on
     /// the dark card #1C1C21, so purple text and icons pass AA
     /// in dark mode. White button text on the dark accent is
@@ -132,7 +137,7 @@ extension Color {
     static let gestaltAccent = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.61, green: 0.42, blue: 0.94, alpha: 1.0)
-            : UIColor(red: 0.53, green: 0.32, blue: 0.86, alpha: 1.0)
+            : UIColor(red: 0.53, green: 0.31, blue: 0.86, alpha: 1.0)
     })
 
     /// Soft periwinkle for the two blue-ish category/preset tints, so

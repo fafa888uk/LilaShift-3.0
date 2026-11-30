@@ -113,12 +113,12 @@ final class DashboardV3NavigationTests: XCTestCase {
     func testHomeSectionsGroupTilesAndCatalogAgreeOnDestinations() {
         let sectionDestinations = Set(HomeSectionID.allCases.compactMap(\.destination))
         let catalogDestinations = Set(FeatureCatalog.allItems.map(\.destination))
-        // Eight destinations have a home section; the other two
+        // Nine destinations have a home section; the other two
         // (Siri AI Mode, eSIM & region) are reached from the group
         // tiles instead — see testEveryDestinationIsReachedFromTheHome.
         XCTAssertEqual(
             sectionDestinations,
-            [.unlock, .aiOnly, .diagnostics, .restore, .presets, .advanced, .officialTools, .virtualLocation])
+            [.unlock, .aiOnly, .diagnostics, .restore, .presets, .advanced, .officialTools, .virtualLocation, .dvtLocation])
         XCTAssertEqual(catalogDestinations, Set(DashboardV3Destination.allCases))
         XCTAssertEqual(sectionDestinations.union(groupTileDestinations), catalogDestinations)
     }

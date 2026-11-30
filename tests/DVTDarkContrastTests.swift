@@ -77,7 +77,10 @@ final class DVTDarkContrastTests: XCTestCase {
     // MARK: - Body-text tokens: AA in both variants
 
     func testGestaltAccentMeetsAAInBothModes() {
-        // Light #8652DC: 4.51:1 page / 4.94:1 card (frozen).
+        // Light #874FDB (fix11: W11 #8652DC darkened by one
+        // green step, 0.32 -> 0.31 — the frozen value measured
+        // 4.4785:1 on the real page, not the 4.51:1 claimed):
+        // 4.56:1 page / 5.03:1 card.
         // Dark #9B6BF0: 4.89:1 page / 4.65:1 card.
         assertBodyTextAA(.gestaltAccent, name: "gestaltAccent", style: .light)
         assertBodyTextAA(.gestaltAccent, name: "gestaltAccent", style: .dark)

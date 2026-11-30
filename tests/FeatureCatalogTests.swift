@@ -321,13 +321,13 @@ final class FeatureCatalogTests: XCTestCase {
 
     // MARK: - Home sections
 
-    func testHomeSectionsDefaultOrderIsTheTenSections() {
+    func testHomeSectionsDefaultOrderIsTheElevenSections() {
         XCTAssertEqual(
             HomeSectionID.resolvedSections(""),
             [.deviceOverview, .commonFeatures, .chinaUnlock,
              .appleIntelligenceEsim, .securityDiagnosis, .backupRestore,
              .presetManagement, .moreTools, .officialTools,
-             .virtualLocation])
+             .virtualLocation, .dvtLocation])
     }
 
     func testHomeSectionsFollowDestinationOrder() {
