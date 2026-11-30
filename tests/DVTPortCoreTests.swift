@@ -422,7 +422,7 @@ final class DVTPortCoreTests: XCTestCase {
         }
     }
 
-    func testSessionRejectsInvalidCoordinates() async {
+    func testSessionRejectsInvalidCoordinates() async throws {
         let session = makeSession(transport: DVTTransportFake())
         do {
             _ = try await session.start(latitude: 91, longitude: 0)
@@ -438,7 +438,7 @@ final class DVTPortCoreTests: XCTestCase {
         }
     }
 
-    func testSessionServiceMissingFailsAsDVTServiceNotFound() async {
+    func testSessionServiceMissingFailsAsDVTServiceNotFound() async throws {
         let transport = DVTTransportFake()
         transport.serviceAvailable = false
         let session = makeSession(transport: transport)
@@ -457,7 +457,7 @@ final class DVTPortCoreTests: XCTestCase {
         XCTAssertEqual(transport.closeCount, 1)
     }
 
-    func testSessionPairVerifyFailureNeedsRePairing() async {
+    func testSessionPairVerifyFailureNeedsRePairing() async throws {
         let transport = DVTTransportFake()
         transport.verifyError = .pairVerifyFailed
         let session = makeSession(transport: transport)

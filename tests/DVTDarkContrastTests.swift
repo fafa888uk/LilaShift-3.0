@@ -159,8 +159,9 @@ final class DVTDarkContrastTests: XCTestCase {
         let dark = components(of: GlassTokens.heroTint, style: .dark)
         XCTAssertGreaterThanOrEqual(
             contrastRatio(dark, pageBackground(style: .dark)), 1.5)
-        XCTAssertNotEqual(dark, components(of: .lavenderGlass, style: .dark),
-                          "The dark hero tint must be its own card colour, not lavenderGlass")
+        let lavender = components(of: .lavenderGlass, style: .dark)
+        XCTAssertTrue(dark.red != lavender.red || dark.green != lavender.green || dark.blue != lavender.blue,
+                      "The dark hero tint must be its own card colour, not lavenderGlass")
         // Light hero tint is byte-identical to the old value
         // (lavenderGlass light #EAE1FF at 65% opacity).
         let light = UIColor(GlassTokens.heroTint)
