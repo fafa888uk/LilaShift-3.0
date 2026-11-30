@@ -138,8 +138,8 @@ final class DVTPairableHost: @unchecked Sendable {
     private let pairingStore: DVTPairingStore
     private let codeDelivery: any DVTPairingCodeDelivery
     private let runner: any DVTPairingHostRunner
-    private let listenerFactory: @escaping @Sendable () -> any DVTPairingListenerProtocol
-    private let advertiserFactory: @escaping @Sendable () -> any DVTPairingAdvertiserProtocol
+    private let listenerFactory: @Sendable () -> any DVTPairingListenerProtocol
+    private let advertiserFactory: @Sendable () -> any DVTPairingAdvertiserProtocol
     private let keepAlive: any DVTPairingKeepAliveProtocol
     private let diagnostics: DVTPairingDiagnostics
     private let configuration: DVTPairingAttemptConfiguration
