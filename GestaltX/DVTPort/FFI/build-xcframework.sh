@@ -21,7 +21,7 @@
 #      reminder that production MUST initialise the logger at
 #      error level only (see DVTLogger.swift).
 #   5. Assembles IDevice.xcframework (device + simulator slices)
-#      with a framework module map so Swift can `import IDevice`,
+#      with a plain module map so Swift can `import IDevice`,
 #      and installs it to GestaltX/DVTPort/FFI/IDevice.xcframework.
 #
 # RUNS ON: macOS only (needs Xcode + a Rust toolchain with the
@@ -252,11 +252,20 @@ cp "$CHECKED_IN_HEADER" "$HEADERS_DIR/IDeviceFFI.h"
 # Module map so Swift can `import IDevice`. xcodebuild does not
 # reliably generate one for `-library` xcframeworks, so the
 # script writes it explicitly and verifies it afterwards.
+# NOTE (fix6, Tests #552): this must be a plain `module` with a
+# `header` directive, exactly the form upstream uses in
+# swift/include/module.modulemap (`module IDevice {
+# header "idevice.h" export * }`). The previous `framework module`
+# + `umbrella header` form made Xcode copy the map into
+# Build/Products/.../include/ and then fail to find the umbrella
+# header next to the copy ("module.modulemap:2:21: error: umbrella
+# header 'IDeviceFFI.h' not found"), so `import IDevice` failed in
+# all four DVT Swift files. Do NOT reintroduce `framework module`
+# or `umbrella header` here; the verify step below rejects them.
 cat > "$HEADERS_DIR/module.modulemap" <<'EOF'
-framework module IDevice {
-    umbrella header "IDeviceFFI.h"
+module IDevice {
+    header "IDeviceFFI.h"
     export *
-    module * { export * }
 }
 EOF
 
@@ -287,6 +296,23 @@ if [ ! -f "$XCFRAMEWORK/ios-arm64/IDevice.framework/module.modulemap" ] && \
     fi
 fi
 find "$XCFRAMEWORK" -name "module.modulemap" -print
+# NOTE (fix6, Tests #552): the map must be the plain-module form
+# (see above) and the header it names must sit in the same
+# directory in every slice; the old verify only checked that a
+# map exists somewhere, so a map whose umbrella header was
+# unresolvable passed here and only failed at test compile time.
+for _map in $(find "$XCFRAMEWORK" -name "module.modulemap"); do
+    if grep -q "framework module" "$_map"; then
+        echo "error: $_map uses 'framework module'; library xcframeworks need plain 'module' (fix6)" >&2
+        exit 1
+    fi
+    if [ ! -f "$(dirname "$_map")/IDeviceFFI.h" ]; then
+        echo "error: IDeviceFFI.h missing next to $_map" >&2
+        find "$XCFRAMEWORK" | sort >&2
+        exit 1
+    fi
+    echo "verified: $(dirname "$_map")/IDeviceFFI.h present"
+done
 echo "slices:"
 ls "$XCFRAMEWORK"
 

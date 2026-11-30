@@ -40,9 +40,15 @@ layer, which is unit-testable without hardware.
 ## How Swift consumes it
 
 Swift files do `import IDevice`. The xcframework's module map
-(`framework module IDevice { umbrella header "IDeviceFFI.h" }`)
+(`module IDevice { header "IDeviceFFI.h" export * }`)
 is written by the build script into the headers directory, so
-no bridging-header change is needed. The two files that import
+no bridging-header change is needed. It must stay a plain
+`module` with a `header` directive — the form upstream uses in
+`swift/include/module.modulemap`. The earlier `framework module`
++ `umbrella header` form broke the test build (Tests #552:
+Xcode copied the map into the build products directory and
+could not find the umbrella header next to the copy); see
+`build-xcframework.sh` (fix6). The two files that import
 it are `Core/DVTFFI.swift` and `Core/DVTPairableHost.swift`;
 all other engine files are pure Swift and compile (and test)
 without the xcframework.
