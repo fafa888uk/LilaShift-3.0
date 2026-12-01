@@ -464,8 +464,15 @@ final class WallpaperLibraryTests: XCTestCase {
         XCTAssertNotNil(bytes, "load() publishes the thumbnail bytes")
         let decoded = await model.decodedPreview(for: entry.id)
         XCTAssertNotNil(decoded, "load() decodes the thumbnail once, off the main thread, into the cache")
-        XCTAssertEqual(decoded?.size.width, 64, accuracy: 1)
-        XCTAssertEqual(decoded?.size.height, 48, accuracy: 1)
+        // fix24: `decoded` is `UIImage?`, so `decoded?.size.width`
+        // is `CGFloat?` — there is no `XCTAssertEqual` overload with
+        // `accuracy:` for an optional, and the compiler fell back
+        // to the `Int` overload and failed (Tests #599, two errors,
+        // 0 tests ran). Unwrap with `?? 0` first, the same pattern
+        // the other accuracy assertions in this target already use
+        // (DVTPortCoreTests, PowerTelemetryTests, W7AppleLensTests).
+        XCTAssertEqual(decoded?.size.width ?? 0, 64, accuracy: 1)
+        XCTAssertEqual(decoded?.size.height ?? 0, 48, accuracy: 1)
     }
 
     func testDeleteDropsCachedPreview() async throws {
