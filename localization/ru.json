@@ -2443,5 +2443,9 @@
   "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "Эти резервные копии не включают: текст экрана блокировки (восстановите его в «Системных настройках»); изображения запуска и скины клавиатуры набора номера (у каждого есть своё восстановление); сопряжение DVT (хранится в Связке ключей — забудьте его на странице DVT и выполните сопряжение заново); импортированные пакеты обоев (только локальные копии).",
   "视频海报帧导出": "Video Poster Frame Export",
   "已导入壁纸管理": "Imported Wallpaper Management",
-  "试穿预览": "Try-On Preview"
+  "试穿预览": "Try-On Preview",
+  "软件更新": "Обновление ПО",
+  "有新版本": "Доступно обновление",
+  "远程资源中心": "Центр удалённых ресурсов",
+  "消息中心": "Центр сообщений"
 }

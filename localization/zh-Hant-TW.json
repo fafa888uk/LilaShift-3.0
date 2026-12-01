@@ -2443,5 +2443,9 @@
   "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "這些備份不包含：鎖屏文字（請在「系統設定」還原）；啟動圖與撥號鍵盤皮膚（各自有還原入口）；DVT 配對（保存在鑰匙圈中——請在 DVT 頁面忘記配對後重新配對）；已匯入的壁紙包（僅為本機副本）。",
   "视频海报帧导出": "影片海報幀匯出",
   "已导入壁纸管理": "已匯入壁紙管理",
-  "试穿预览": "試穿預覽"
+  "试穿预览": "試穿預覽",
+  "软件更新": "軟體更新",
+  "有新版本": "有新版本",
+  "远程资源中心": "遠端資源中心",
+  "消息中心": "訊息中心"
 }

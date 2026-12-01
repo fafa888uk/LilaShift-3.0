@@ -2447,6 +2447,10 @@ How to recover	如何恢复
 Sort by Frequency	按使用频率排序
 No recent activity yet.	暂无最近操作。
 No pending items.	暂无待处理事项。
+软件更新	软件更新	Software Update
+有新版本	有新版本	Update Available
+远程资源中心	远程资源中心	Remote Resource Center
+消息中心	消息中心	Message Center
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
