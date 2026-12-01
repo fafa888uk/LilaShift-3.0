@@ -2344,7 +2344,7 @@
   "dvt.page.title": "DVT Virtual Location",
   "dvt.page.subtitle": "Developer-simulated location (needs pairing and LocalDevVPN)",
   "dvt.catalog.title": "DVT Virtual Location",
-  "dvt.catalog.subtitle": "Developer-simulated location, no MFi credential needed",
+  "dvt.catalog.subtitle": "Developer-simulated location",
   "dvt.pairing.discovery_note": "After pairing starts, finish it in Settings > Privacy & Security > Developer Mode > Pair with App.",
   "dvt.pairing.forget": "Forget Pairing",
   "dvt.pairing.forget_confirm": "Delete the pairing record saved on this device? You will need to pair again.",

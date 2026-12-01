@@ -333,6 +333,15 @@ final class Stage8AcceptanceTests: XCTestCase {
     private func render(_ view: some View) {
         let controller = UIHostingController(rootView: view)
         controller.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        // fix26: the hosting view builds its SwiftUI subtree only
+        // once it is in a window. Without one, loadViewIfNeeded +
+        // layoutIfNeeded leaves `subviews` empty and the check
+        // below fails even though the view renders fine (Tests
+        // #603, both render tests). The window is kept alive for
+        // the duration of this call.
+        let window = UIWindow(frame: controller.view.frame)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
         controller.loadViewIfNeeded()
         controller.view.layoutIfNeeded()
         XCTAssertFalse(controller.view.subviews.isEmpty)

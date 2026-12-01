@@ -150918,61 +150918,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location, no MFi credential needed"
+            "value": "Developer-simulated location"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开发者模拟定位，无需 MFi 凭据"
+            "value": "开发者模拟定位"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location, no MFi credential needed"
+            "value": "Developer-simulated location"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location, no MFi credential needed"
+            "value": "Developer-simulated location"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location, no MFi credential needed"
+            "value": "Developer-simulated location"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location, no MFi credential needed"
+            "value": "Developer-simulated location"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location, no MFi credential needed"
+            "value": "Developer-simulated location"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location, no MFi credential needed"
+            "value": "Developer-simulated location"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "開發者模擬定位，無需 MFi 憑據"
+            "value": "開發者模擬定位"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "開發者模擬定位，無需 MFi 憑據"
+            "value": "開發者模擬定位"
           }
         }
       }

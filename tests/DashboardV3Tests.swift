@@ -45,7 +45,15 @@ final class DashboardV3Tests: XCTestCase {
         // remain the only virtual-location destination.
         XCTAssertNil(DashboardV3Destination(rawValue: "virtualLocation"))
         let order = DashboardV3Destination.resolvedOrder("unlock,virtualLocation,dvtLocation")
-        XCTAssertEqual(order, [.unlock, .dvtLocation])
+        // fix26: resolvedOrder returns the FULL destination list —
+        // unknown raw values are dropped and the destinations the
+        // stored order omits are appended (its contract, see
+        // testCustomOrderingSurvivesReload and
+        // testUnknownAndDuplicateIdentifiersAreIgnored) — so the
+        // order is ten long, not two. What this test owns is the
+        // head: virtualLocation ignored, unlock then dvtLocation.
+        XCTAssertEqual(order.count, DashboardV3Destination.allCases.count)
+        XCTAssertEqual(Array(order.prefix(2)), [.unlock, .dvtLocation])
         XCTAssertFalse(FeatureCatalog.allItems.contains { $0.id == "page.virtualLocation" })
         XCTAssertTrue(FeatureCatalog.allItems.contains { $0.id == "page.dvtLocation" })
         XCTAssertFalse(HomeSectionID.allCases.contains { $0.rawValue == "virtualLocation" })

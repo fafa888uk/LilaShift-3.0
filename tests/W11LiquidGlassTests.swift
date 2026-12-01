@@ -110,8 +110,8 @@ final class W11LiquidGlassTests: XCTestCase {
     }
 
     func testCatalogCountsAfterW11() {
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 46)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 92)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 45)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 91)
         let counts = Dictionary(grouping: FeatureCatalog.allItems, by: { $0.category })
             .mapValues { $0.count }
         XCTAssertEqual(counts[.screenLock], 15)

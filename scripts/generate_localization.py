@@ -2360,7 +2360,7 @@ dvt.mechanism.pair_verify_ok	配对验证通过	Pairing verified
 dvt.page.title	DVT 虚拟定位	DVT Virtual Location
 dvt.page.subtitle	开发者模拟定位（需配对与 LocalDevVPN）	Developer-simulated location (needs pairing and LocalDevVPN)
 dvt.catalog.title	DVT 虚拟定位	DVT Virtual Location
-dvt.catalog.subtitle	开发者模拟定位，无需 MFi 凭据	Developer-simulated location, no MFi credential needed
+dvt.catalog.subtitle	开发者模拟定位	Developer-simulated location
 dvt.pairing.discovery_note	配对开始后，请去“设置 > 隐私与安全性 > 开发者模式 > 与 App 配对”完成配对。	After pairing starts, finish it in Settings > Privacy & Security > Developer Mode > Pair with App.
 dvt.pairing.forget	忘记配对	Forget Pairing
 dvt.pairing.forget_confirm	确定要删除本机保存的配对记录吗？删除后须重新配对。	Delete the pairing record saved on this device? You will need to pair again.

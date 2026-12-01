@@ -2344,7 +2344,7 @@
   "dvt.page.title": "DVT 虛擬定位",
   "dvt.page.subtitle": "開發者模擬定位（需配對與 LocalDevVPN）",
   "dvt.catalog.title": "DVT 虛擬定位",
-  "dvt.catalog.subtitle": "開發者模擬定位，無需 MFi 憑據",
+  "dvt.catalog.subtitle": "開發者模擬定位",
   "dvt.pairing.discovery_note": "配對開始後，請去「設定 > 隱私權與安全性 > 開發者模式 > 與 App 配對」完成配對。",
   "dvt.pairing.forget": "忘記配對",
   "dvt.pairing.forget_confirm": "確定要刪除本機儲存的配對記錄嗎？刪除後須重新配對。",
