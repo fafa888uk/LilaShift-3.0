@@ -8,6 +8,9 @@ from pathlib import Path
 out = Path(sys.argv[1])
 manifest = json.loads((out / "build-manifest.json").read_text())
 result = json.loads((out / "test-results.json").read_text())
+simulator = json.loads((out / "SIMULATOR-BUILD-INFO.json").read_text())
+if simulator["source_commit"] != manifest["source_commit"]:
+    raise SystemExit("The IPA and simulator evidence refer to different source commits")
 pins = manifest["package_pins"]
 yams = next(pin for pin in pins if pin["identity"] == "yams")
 components = [
@@ -55,6 +58,8 @@ if not passed or failed:
     f"- Commit `{manifest['source_commit']}`\n"
     f"- [CI evidence]({manifest['workflow_run_url']})\n"
     f"- iOS simulator XCTest passed {passed}, failed {failed}, skipped {skipped}\n"
+    f"- Simulator ran with {simulator['xcode_version'].splitlines()[0]} on {simulator['runner_architecture']}\n"
+    f"- IPA packaged with {manifest['xcode_version'].splitlines()[0]}\n"
     "- Network Hub Swift package tests passed in the workflow prerequisite.\n"
     "- iPhone installation and full VPN signing and routing await device testing.\n"
 )

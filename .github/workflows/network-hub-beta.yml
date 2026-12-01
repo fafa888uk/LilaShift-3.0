@@ -50,55 +50,125 @@ jobs:
         run: bash .github/scripts/resolve-packages.sh
       - name: Lint Network Hub Swift
         run: swiftlint lint --reporter github-actions-logging GestaltX/NetworkHub
-      - name: Run iOS simulator tests
-        id: simulator
-        run: |
-          set -o pipefail
-          xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
-            -disableAutomaticPackageResolution \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
-            -resultBundlePath "$RUNNER_TEMP/GestaltXTests.xcresult" \
-            -parallel-testing-enabled NO \
-            -only-testing:GestaltXTests 2>&1 | tee "$RUNNER_TEMP/tests.log"
-          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/GestaltXTests.xcresult" > "$RUNNER_TEMP/test-results.json"
-      - name: Upload simulator test evidence
-        if: always() && steps.simulator.outcome != 'skipped'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: network-hub-simulator-evidence
-          path: |
-            ${{ runner.temp }}/GestaltXTests.xcresult
-            ${{ runner.temp }}/tests.log
-            ${{ runner.temp }}/test-results.json
-          if-no-files-found: ignore
-      - name: Package the tested commit
+      - name: Package the candidate
         run: |
           export BUILD_DATE="$(git show -s --format=%cs HEAD)"
           .github/scripts/build-ipa.sh "$RUNNER_TEMP/release"
           cp CHANGELOG.md "$RUNNER_TEMP/release/"
           cp THIRD_PARTY_NOTICES.md "$RUNNER_TEMP/release/THIRD-PARTY-LICENSES.txt"
           cp docs/NETWORK_HUB.md "$RUNNER_TEMP/release/COMPATIBILITY.md"
-          cp "$RUNNER_TEMP/test-results.json" "$RUNNER_TEMP/release/"
-          python3 .github/scripts/network-hub-evidence.py "$RUNNER_TEMP/release"
-      - name: Upload basic compatibility IPA and evidence
+      - name: Upload the IPA candidate and build provenance
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: LilaShift-Network-Hub-basic-${{ github.sha }}
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
 
+  simulator:
+    needs: verify
+    # Reuse the image, compiler and simulator on which the committed
+    # Liquid Glass references were last verified.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Select the reference Xcode 27.2
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+      - name: Prepare existing IDevice dependency
+        run: bash .github/scripts/build-idevice-xcframework.sh
+      - name: Verify the frozen Xcode 27.2 package graph
+        run: |
+          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          cp .github/locks/xcode-27.2-Package.resolved "$lock"
+          bash .github/scripts/resolve-packages.sh
+      - name: Compile the iOS simulator app and test target
+        id: simulator_build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project GestaltX.xcodeproj -scheme GestaltX \
+            -disableAutomaticPackageResolution \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath "$RUNNER_TEMP/BetaDerivedData" 2>&1 | tee "$RUNNER_TEMP/tests-build.log"
+      - name: Run all iOS simulator tests
+        id: simulator
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project GestaltX.xcodeproj -scheme GestaltX \
+            -disableAutomaticPackageResolution \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath "$RUNNER_TEMP/BetaDerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/GestaltXTests.xcresult" \
+            -only-testing:GestaltXTests 2>&1 | tee "$RUNNER_TEMP/tests.log"
+      - name: Read the simulator test summary
+        if: always() && steps.simulator.outcome != 'skipped' && steps.simulator.outcome != ''
+        run: |
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/GestaltXTests.xcresult" > "$RUNNER_TEMP/test-results.json"
+          jq '{passedTests, failedTests, skippedTests}' "$RUNNER_TEMP/test-results.json" >> "$GITHUB_STEP_SUMMARY"
+          jq -n --arg ref "$GITHUB_SHA" --arg xcode "$(xcodebuild -version)" --arg machine "$(uname -m)" \
+            '{source_commit:$ref,xcode_version:$xcode,runner_architecture:$machine}' > "$RUNNER_TEMP/SIMULATOR-BUILD-INFO.json"
+      - name: Capture the installed Network Hub
+        if: steps.simulator.outcome == 'success'
+        run: |
+          sim="$(xcrun simctl list devices available -j | jq -er '[.devices|to_entries|sort_by(.key)|reverse|.[]|select(.key|contains(".iOS-"))|.value[]|select(.name=="iPhone 17")][0].udid')"
+          if ! xcrun simctl list devices booted -j | jq -e --arg sim "$sim" 'any(.devices[][]; .udid==$sim)' > /dev/null; then
+            xcrun simctl boot "$sim"
+          fi
+          xcrun simctl bootstatus "$sim" -b
+          xcrun simctl status_bar "$sim" override --time '9:41' --batteryState charged --batteryLevel 100
+          xcrun simctl install "$sim" "$RUNNER_TEMP/BetaDerivedData/Build/Products/Debug-iphonesimulator/GestaltX.app"
+          xcrun simctl launch --terminate-running-process "$sim" com.huami.gestultx --preview-tab 4
+          sleep 4
+          xcrun simctl io "$sim" screenshot "$RUNNER_TEMP/Network-Hub-Simulator.png"
+      - name: Upload simulator report and running screenshot
+        if: always() && steps.simulator.outcome != 'skipped' && steps.simulator.outcome != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: network-hub-simulator-summary-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/test-results.json
+            ${{ runner.temp }}/SIMULATOR-BUILD-INFO.json
+            ${{ runner.temp }}/Network-Hub-Simulator.png
+          if-no-files-found: warn
+      - name: Upload simulator test evidence
+        if: always() && steps.simulator_build.outcome != 'skipped' && steps.simulator_build.outcome != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: network-hub-simulator-evidence
+          path: |
+            ${{ runner.temp }}/GestaltXTests.xcresult
+            ${{ runner.temp }}/tests-build.log
+            ${{ runner.temp }}/tests.log
+          if-no-files-found: ignore
+
   publish:
     if: github.repository == 'fafa888uk/LilaShift-3.0' && github.ref == 'refs/heads/codex/network-hub-5.2.0'
-    needs: build
+    needs: [build, simulator]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: LilaShift-Network-Hub-basic-${{ github.sha }}
           path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: network-hub-simulator-summary-${{ github.sha }}
+          path: release
+      - name: Prepare the release evidence
+        run: python3 .github/scripts/network-hub-evidence.py release
       - name: Verify release inputs
         working-directory: release
         run: |
@@ -108,8 +178,10 @@ jobs:
           jq -e --arg ref "$GITHUB_SHA" --arg digest "$digest" --argjson size "$size" \
             '.source_commit == $ref and .ipa.sha256 == $digest and .ipa.size_bytes == $size and .signature == "ad-hoc"' \
             BUILD-INFO.json > /dev/null
+          jq -e --arg ref "$GITHUB_SHA" '.source_commit == $ref and .runner_architecture == "arm64"' \
+            SIMULATOR-BUILD-INFO.json > /dev/null
           jq -e '.passedTests > 0 and .failedTests == 0' test-results.json > /dev/null
-          for file in CHANGELOG.md THIRD-PARTY-LICENSES.txt COMPATIBILITY.md TEST-REPORT.md SBOM.json; do
+          for file in CHANGELOG.md THIRD-PARTY-LICENSES.txt COMPATIBILITY.md TEST-REPORT.md SBOM.json Network-Hub-Simulator.png; do
             test -s "$file"
           done
       - name: Publish an immutable prerelease
@@ -144,4 +216,4 @@ jobs:
             --prerelease --latest=false --title 'LilaShift 5.2.0 Network Hub Beta 1' \
             --notes-file "$RUNNER_TEMP/network-hub-beta-notes.md" \
             LilaShift_5.2.0.ipa LilaShift_5.2.0.ipa.sha256 CHANGELOG.md BUILD-INFO.json \
-            SBOM.json THIRD-PARTY-LICENSES.txt TEST-REPORT.md COMPATIBILITY.md test-results.json
+            SBOM.json THIRD-PARTY-LICENSES.txt TEST-REPORT.md COMPATIBILITY.md test-results.json SIMULATOR-BUILD-INFO.json Network-Hub-Simulator.png
