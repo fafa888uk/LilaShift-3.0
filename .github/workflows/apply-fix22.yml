@@ -90,9 +90,9 @@ jobs:
           git diff --cached --stat
           # Expect exactly 1 file, +7/-2
           test "$(git diff --cached --name-only | wc -l)" -eq 1
-          git diff --cached --name-only | grep -qxF "GestaltX/WallpaperLibraryViews.swift"
-          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print s}')" -eq 16
-          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print d}')" -eq 7
+          git diff --cached --name-only | grep -qxF "GestaltX/FeatureCardDetail.swift"
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print s}')" -eq 7
+          test "$(git diff --cached --numstat | awk '{s+=$1; d+=$2} END {print d}')" -eq 2
           # The branch also tracks the uploaded patch file and this
           # workflow file, so the staged tree includes them and can
           # never equal the expected tree. Remove them from the index
