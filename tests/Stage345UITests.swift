@@ -214,6 +214,13 @@ final class Stage345UITests: XCTestCase {
         }
     }
 
+    func testHomeTileColumnsKeepCompactAndAccessibilityLabelsReadable() {
+        XCTAssertEqual(DashboardV3HomeLayout.tileColumnCount(viewportWidth: 320, accessibility: false), 1)
+        XCTAssertEqual(DashboardV3HomeLayout.tileColumnCount(viewportWidth: 390, accessibility: false), 1)
+        XCTAssertEqual(DashboardV3HomeLayout.tileColumnCount(viewportWidth: 700, accessibility: true), 1)
+        XCTAssertEqual(DashboardV3HomeLayout.tileColumnCount(viewportWidth: 700, accessibility: false), 2)
+    }
+
     // MARK: - Dynamic Type (render, no snapshot)
 
     func testFeatureCardRendersAtLargestDynamicType() throws {
@@ -224,13 +231,7 @@ final class Stage345UITests: XCTestCase {
         let entry = try XCTUnwrap(PresetCatalog.entry(for: "ai"))
         let detail = FeatureCardDetailBuilder.detail(
             for: item, entry: entry, status: nil, deviceRead: false)
-        let controller = UIHostingController(
-            rootView: FeatureCardView(detail: detail)
-                .environment(\.dynamicTypeSize, .accessibility5))
-        controller.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        controller.loadViewIfNeeded()
-        controller.view.layoutIfNeeded()
-        XCTAssertFalse(controller.view.subviews.isEmpty)
-        XCTAssertGreaterThan(controller.view.bounds.width, 0)
+        try FeatureCardRenderAssertions.assertVisible(
+            FeatureCardView(detail: detail).environment(\.dynamicTypeSize, .accessibility5))
     }
 }

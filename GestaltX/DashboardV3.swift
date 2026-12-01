@@ -176,6 +176,15 @@ enum DashboardHomeSection: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum DashboardV3HomeLayout {
+    /// Allow space for both localized labels after the icon and chevron.
+    static func tileColumnCount(viewportWidth: CGFloat, accessibility: Bool) -> Int {
+        let contentWidth = viewportWidth - 2 * GlassTokens.pageMargin
+        let minimumTileWidth: CGFloat = 200
+        return !accessibility && contentWidth >= 2 * minimumTileWidth + GlassTokens.gridSpacing ? 2 : 1
+    }
+}
+
 /// The home, restructured (Phase D) into summary sections that show
 /// summaries only — the full cards live on the destination pages —
 /// and redesigned (LilaShift 5.1.2 stage 3, task book §4.1) into
@@ -288,29 +297,27 @@ struct DashboardV3Home<DestinationView: View>: View {
         commonItems = Array(ordered.filter { $0.kind == .preset }.prefix(3))
     }
 
-    private var columns: [GridItem] {
-        dynamicTypeSize.isAccessibilitySize
-            ? [GridItem(.flexible(), spacing: GlassTokens.gridSpacing)]
-            : [GridItem(.flexible(), spacing: GlassTokens.gridSpacing),
-               GridItem(.flexible(), spacing: GlassTokens.gridSpacing)]
-    }
-
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.sectionSpacing) {
-                deviceOverviewSection
-                deviceStatusSection
-                commonFeaturesSection
-                smartEnhancementSection
-                diagnosticsSummarySection
-                recentActivitySection
-                pendingItemsSection
-                allFeaturesSection
-                Text(L("Device-specific results are available after reading the device."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+        GeometryReader { geometry in
+            let count = DashboardV3HomeLayout.tileColumnCount(
+                viewportWidth: geometry.size.width, accessibility: dynamicTypeSize.isAccessibilitySize)
+            let columns = Array(repeating: GridItem(.flexible(), spacing: GlassTokens.gridSpacing), count: count)
+            ScrollView {
+                LazyVStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.sectionSpacing) {
+                    deviceOverviewSection
+                    deviceStatusSection
+                    commonFeaturesSection(columns: columns)
+                    smartEnhancementSection
+                    diagnosticsSummarySection
+                    recentActivitySection(columns: columns)
+                    pendingItemsSection
+                    allFeaturesSection
+                    Text(L("Device-specific results are available after reading the device."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(GlassTokens.pageMargin)
             }
-            .padding(GlassTokens.pageMargin)
         }
         .background(HomeBackgroundView(image: homeBackground.image))
         // Stage 14: the title reads the real bundle version instead
@@ -455,7 +462,7 @@ struct DashboardV3Home<DestinationView: View>: View {
 
     // MARK: - Section 3: common features
 
-    private var commonFeaturesSection: some View {
+    private func commonFeaturesSection(columns: [GridItem]) -> some View {
         VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
             homeSectionHeader(.commonFeatures)
             LazyVGrid(columns: columns, spacing: GlassTokens.gridSpacing) {
@@ -517,7 +524,7 @@ struct DashboardV3Home<DestinationView: View>: View {
     /// first, as tiles that open their destination page. Tapping
     /// one records the use again, so the list stays fresh. An
     /// honest empty state when nothing has been used yet.
-    private var recentActivitySection: some View {
+    private func recentActivitySection(columns: [GridItem]) -> some View {
         VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
             displaySectionHeader(.recentActivity)
             if recentItems.isEmpty {

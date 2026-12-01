@@ -36,6 +36,7 @@
 //     .restore round-trip is covered by SystemSettingsTests.
 //   - DVT pairing / live location on a real device: untested
 //     until At verifies on hardware; nothing here claims it.
+import CoreGraphics
 import Foundation
 import SwiftUI
 import XCTest
@@ -330,60 +331,62 @@ final class Stage8AcceptanceTests: XCTestCase {
             for: item, entry: nil, status: nil, deviceRead: false)
     }
 
-    private func render(_ view: some View) {
-        let controller = UIHostingController(rootView: view)
-        controller.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        // fix27: fix26 attached the controller to a plain
-        // `UIWindow(frame:)`, but on iOS 13+ a window with no
-        // windowScene is never displayed, so makeKeyAndVisible
-        // was a no-op and the subtree stayed empty (Tests #605,
-        // both render tests still failed at :347). The window
-        // must be backed by the app's windowScene, and SwiftUI
-        // commits its render asynchronously, so the runloop must
-        // turn once before the subviews exist. The window is kept
-        // alive for the duration of this call.
-        let window: UIWindow
-        if let scene = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene }).first {
-            window = UIWindow(windowScene: scene)
-        } else {
-            window = UIWindow(frame: controller.view.frame)
-        }
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-        controller.loadViewIfNeeded()
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-        controller.view.layoutIfNeeded()
-        XCTAssertFalse(controller.view.subviews.isEmpty)
-        XCTAssertGreaterThan(controller.view.bounds.width, 0)
-    }
-
     func testPageCardRendersAtLargestDynamicType() throws {
         // The preset-card path is covered by Stage345UITests;
         // this is the page-card path (no preset entry).
         // A no-crash render check only: pixel regression stays
         // with the snapshot suite (stage 9).
         let detail = try camloVideoDetail()
-        render(FeatureCardView(detail: detail)
+        try FeatureCardRenderAssertions.assertVisible(FeatureCardView(detail: detail)
             .environment(\.dynamicTypeSize, .accessibility5))
     }
 
     func testCardRendersWithReduceMotionEnabled() throws {
-        // The card itself holds no animation; the caller's
-        // expand/collapse follows Reduce Motion.
-        // fix25: the render used to force the environment with
-        // `.environment(\.accessibilityReduceMotion, true)`, but
-        // that key path is read-only and `View.environment`
-        // requires a writable key path, so it does not compile
-        // (Tests #601, one error, 0 tests ran). The same
-        // non-compiling modifier was already removed from
-        // DashboardV3SnapshotTests (Tests #215): there is no
-        // supported way to flip Reduce Motion per view in a
-        // test — the value comes from the system setting. The
-        // render check stays: the card builds either way, and
-        // the Reduce Motion readers (press scale, statusText)
-        // hold no animation in this card.
+        // Render with animations disabled; the system Reduce Motion
+        // preference itself remains a real-device check.
         let detail = try camloVideoDetail()
-        render(FeatureCardView(detail: detail))
+        try FeatureCardRenderAssertions.assertVisible(FeatureCardView(detail: detail), disablesAnimations: true)
+    }
+}
+
+/// Check rendered SwiftUI pixels, not UIHostingController's private subviews.
+@MainActor
+enum FeatureCardRenderAssertions {
+    static func assertVisible<Content: View>(
+        _ content: Content, disablesAnimations: Bool = false,
+        file: StaticString = #filePath, line: UInt = #line
+    ) throws {
+        let renderer = ImageRenderer(
+            content: content.frame(width: 390, alignment: .leading)
+                .transaction { transaction in
+                    if disablesAnimations {
+                        transaction.animation = nil
+                        transaction.disablesAnimations = true
+                    }
+                })
+        renderer.scale = 1
+        let image = try XCTUnwrap(renderer.cgImage, "Expected SwiftUI to render the card", file: file, line: line)
+        XCTAssertEqual(image.width, 390, file: file, line: line)
+        XCTAssertGreaterThan(image.height, 0, file: file, line: line)
+
+        let side = 96
+        var raster = [UInt8](repeating: 0, count: side * side * 4)
+        let visible = raster.withUnsafeMutableBytes { bytes -> Bool in
+            guard let context = CGContext(
+                data: bytes.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(side), height: CGFloat(side)))
+            let first = bytes.loadUnaligned(as: UInt32.self)
+            var hasVisiblePixel = false
+            var hasVariation = false
+            for offset in stride(from: 0, to: bytes.count, by: 4) {
+                hasVisiblePixel = hasVisiblePixel || bytes[offset + 3] != 0
+                hasVariation = hasVariation || bytes.loadUnaligned(fromByteOffset: offset, as: UInt32.self) != first
+            }
+            return hasVisiblePixel && hasVariation
+        }
+        XCTAssertTrue(visible, "Expected visible, nonuniform card content", file: file, line: line)
     }
 }

@@ -54,7 +54,8 @@ jobs:
         # Key generation v2: v1 cached a broken xcframework (fix6, Tests #552).
         # Key generation v3: v2 cached the old header-form module map (fix7, Tests #554).
         # Key generation v4: v3 cached a pre-fix14 xcframework without the split pairable-host declarations and the local set_setup_code symbol (fix16, Tests #573).
-        uses: actions/cache@v4
+        id: idevice_cache
+        uses: actions/cache/restore@v4
         with:
           path: GestaltX/DVTPort/FFI/IDevice.xcframework
           key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
@@ -66,6 +67,15 @@ jobs:
         # covers it. The script is idempotent and exits at once when
         # the cached xcframework verifies.
         run: bash .github/scripts/build-idevice-xcframework.sh
+
+      - name: Save the verified IDevice xcframework
+        # Recording missing snapshots fails XCTest by design. Save the
+        # verified dependency immediately instead of rebuilding after it.
+        if: steps.idevice_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: ${{ steps.idevice_cache.outputs.cache-primary-key }}
 
       - name: Resolve and verify committed package pins
         run: bash .github/scripts/resolve-packages.sh
