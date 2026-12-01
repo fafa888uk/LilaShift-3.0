@@ -1,0 +1,20 @@
+diff --git a/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedAccessibilitySnapshot.v3-home-populated-accessibility.png b/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedAccessibilitySnapshot.v3-home-populated-accessibility.png
+deleted file mode 100644
+index 6e6be8ea2734a0b9965b49193d04eae5dd3d54ab..0000000000000000000000000000000000000000
+Binary files a/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedAccessibilitySnapshot.v3-home-populated-accessibility.png and /dev/null differ
+diff --git a/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedNarrowSnapshot.v3-home-populated-narrow-320.png b/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedNarrowSnapshot.v3-home-populated-narrow-320.png
+deleted file mode 100644
+index 9919802efea88b9710c41911ea94d998e772a568..0000000000000000000000000000000000000000
+Binary files a/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedNarrowSnapshot.v3-home-populated-narrow-320.png and /dev/null differ
+diff --git a/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedSnapshot.v3-home-populated.png b/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedSnapshot.v3-home-populated.png
+deleted file mode 100644
+index b9331e2ef3ece790aa42d9d08acce3e4d62ed82f..0000000000000000000000000000000000000000
+Binary files a/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedSnapshot.v3-home-populated.png and /dev/null differ
+diff --git a/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomeUnreadSnapshot.v3-home-unread.png b/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomeUnreadSnapshot.v3-home-unread.png
+deleted file mode 100644
+index 6c76be32ae61f0028843a9883199b35979d5d78c..0000000000000000000000000000000000000000
+Binary files a/tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomeUnreadSnapshot.v3-home-unread.png and /dev/null differ
+diff --git a/tests/__Snapshots__/DashboardV3SnapshotTests/testV3PresetsDestinationSnapshot.v3-presets-populated.png b/tests/__Snapshots__/DashboardV3SnapshotTests/testV3PresetsDestinationSnapshot.v3-presets-populated.png
+deleted file mode 100644
+index 11a97ae1a03ab7d3e10423fedf502ab10163aa57..0000000000000000000000000000000000000000
+Binary files a/tests/__Snapshots__/DashboardV3SnapshotTests/testV3PresetsDestinationSnapshot.v3-presets-populated.png and /dev/null differ
