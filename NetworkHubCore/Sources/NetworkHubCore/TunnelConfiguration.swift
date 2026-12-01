@@ -7,7 +7,7 @@ public enum HubTunnelMode: String, CaseIterable, Identifiable, Sendable {
 }
 
 public enum HubTunnelConfigurationError: Error, LocalizedError {
-    case unsupportedNode, unrecognizedParameter, unsafeTLS, missingNode, invalidRule(Int), invalidDomain(Int), invalidCandidates
+    case unsupportedNode, unrecognizedParameter, unsafeTLS, missingNode, invalidRule(Int), invalidDomain(Int), invalidCandidates, invalidRuleFeed
 
     public var errorDescription: String? {
         switch self {
@@ -18,6 +18,7 @@ public enum HubTunnelConfigurationError: Error, LocalizedError {
         case .invalidRule(let index): "Invalid custom rule at entry \(index)."
         case .invalidDomain(let index): "Invalid DNS filtering domain at entry \(index)."
         case .invalidCandidates: "Select two to eight distinct nodes for automatic routing."
+        case .invalidRuleFeed: "A rule feed is missing, has the wrong rule type, or uses unsupported source fields."
         }
     }
 }
@@ -37,7 +38,8 @@ public enum HubTunnelConfiguration {
     public static func make(
         mode: HubTunnelMode, node: HubNode?, dns: HubTunnelDNS = .https, customRules: String = "",
         filter: HubDNSFilter = HubDNSFilter(), automaticNodes: [HubNode] = [],
-        directResolver: HubTunnelDNSProvider = .cloudflare, proxyResolver: HubTunnelDNSProvider = .cloudflare
+        directResolver: HubTunnelDNSProvider = .cloudflare, proxyResolver: HubTunnelDNSProvider = .cloudflare,
+        ruleFeeds: [HubTunnelRuleFeed] = []
     ) throws -> Data {
         var outbounds: [[String: Any]] = [["type": "direct", "tag": "direct"]]
         if mode != .direct {
@@ -76,8 +78,19 @@ public enum HubTunnelConfiguration {
             ["ip_cidr": [dns4Address + "/32", dns6Address + "/128"], "port": 53, "action": "hijack-dns"]
         ]
         var finalOutbound = throughProxy ? "proxy" : "direct"
+        var inlineRules: [[String: Any]] = []
         if mode == .rules {
+            guard ruleFeeds.count <= 4, Set(ruleFeeds.map(\.name)).count == ruleFeeds.count else {
+                throw HubTunnelConfigurationError.invalidRuleFeed
+            }
             let custom = try HubTunnelCustomRule.parse(customRules)
+            for rule in custom {
+                if let type = rule.referenceType,
+                   !ruleFeeds.contains(where: { $0.name == rule.value && $0.supports(type) }) {
+                    throw HubTunnelConfigurationError.invalidRuleFeed
+                }
+            }
+            inlineRules = ruleFeeds.map(\.coreConfiguration)
             rules += custom.filter { !$0.isFinal }.map(\.route)
             rules += [
                 ["ip_is_private": true, "outbound": "direct"],
@@ -108,10 +121,12 @@ public enum HubTunnelConfiguration {
             ]],
             "outbounds": outbounds,
             "dns": ["servers": servers, "final": resolverName, "rules": dnsRules, "cache_capacity": 1024],
-            "route": ["rules": rules, "final": finalOutbound,
+            "route": ["rules": rules, "final": finalOutbound, "rule_set": inlineRules,
                       "default_domain_resolver": "bootstrap"]
         ]
-        return try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
+        let data = try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
+        guard data.count <= 262_144 else { throw HubError.tooLarge }
+        return data
     }
 
     private static func resolver(

@@ -40,6 +40,7 @@ struct HubTunnelCustomRule {
     let kind: String
     let value: String
     let policy: String
+    let referenceType: String?
 
     static func parse(_ text: String) throws -> [Self] {
         guard text.utf8.count <= 64 * 1024 else { throw HubError.tooLarge }
@@ -55,7 +56,7 @@ struct HubTunnelCustomRule {
                 guard ["direct", "proxy", "reject"].contains(policy) else {
                     throw HubTunnelConfigurationError.invalidRule(index + 1)
                 }
-                return Self(kind: "", value: "", policy: policy)
+                return Self(kind: "", value: "", policy: policy, referenceType: nil)
             }
             guard parts.count == 3 else { throw HubTunnelConfigurationError.invalidRule(index + 1) }
             let value = parts[1].lowercased()
@@ -64,6 +65,7 @@ struct HubTunnelCustomRule {
                 throw HubTunnelConfigurationError.invalidRule(index + 1)
             }
             let kind: String
+            var referenceType: String?
             switch type {
             case "DOMAIN", "DOMAIN-SUFFIX":
                 guard let query = try? HubDNSQuestion(domain: value, type: .a), query.domain == value else {
@@ -71,8 +73,7 @@ struct HubTunnelCustomRule {
                 }
                 kind = type == "DOMAIN" ? "domain" : "domain_suffix"
             case "DOMAIN-KEYWORD":
-                guard !value.isEmpty, value.utf8.count <= 64,
-                      value.utf8.allSatisfy({ (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 46 }) else {
+                guard validKeyword(value) else {
                     throw HubTunnelConfigurationError.invalidRule(index + 1)
                 }
                 kind = "domain_keyword"
@@ -81,10 +82,14 @@ struct HubTunnelCustomRule {
                     throw HubTunnelConfigurationError.invalidRule(index + 1)
                 }
                 kind = "ip_cidr"
+            case "RULE-SET", "GEOIP", "GEOSITE":
+                guard HubTunnelRuleFeed.validName(value) else { throw HubTunnelConfigurationError.invalidRule(index + 1) }
+                kind = "rule_set"
+                referenceType = type
             default:
                 throw HubTunnelConfigurationError.invalidRule(index + 1)
             }
-            return Self(kind: kind, value: value, policy: policy)
+            return Self(kind: kind, value: value, policy: policy, referenceType: referenceType)
         }
     }
 
@@ -96,7 +101,13 @@ struct HubTunnelCustomRule {
         return route
     }
 
-    private static func validCIDR(_ value: String, ipv6: Bool) -> Bool {
+    static func validKeyword(_ value: String) -> Bool {
+        !value.isEmpty && value.utf8.count <= 64 && value.utf8.allSatisfy {
+            (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 46
+        }
+    }
+
+    static func validCIDR(_ value: String, ipv6: Bool) -> Bool {
         let parts = value.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 2, let prefix = Int(parts[1]), (0...(ipv6 ? 128 : 32)).contains(prefix) else { return false }
         if ipv6 {

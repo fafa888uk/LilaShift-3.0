@@ -110,6 +110,27 @@ func TestPacketFlowForwardsRealTCPAndUDP(t *testing.T) {
 	}
 }
 
+func TestInlineCIDRRuleFeedOverridesProxyDefault(t *testing.T) {
+	address := hostIPv4(t)
+	config := fmt.Sprintf(`{
+		"inbounds":[{"type":"tun","tag":"packet-flow","mtu":1500,"stack":"gvisor","address":["172.19.0.1/30"]}],
+		"outbounds":[{"type":"direct","tag":"direct"},{"type":"socks","tag":"proxy","server":"127.0.0.1","server_port":1,"version":"5"}],
+		"route":{"rules":[{"rule_set":["feed"],"outbound":"direct"}],"final":"proxy",
+		         "rule_set":[{"type":"inline","tag":"feed","rules":[{"ip_cidr":["%s/32"]}]}]}
+	}`, address)
+	core := NewCore()
+	if err := core.Start(config); err != nil {
+		t.Fatal(err)
+	}
+	defer core.Stop()
+	peer, shutdown := testPeer(t, core, netip.MustParseAddr("172.19.0.1"))
+	defer shutdown()
+	testTCP(t, peer, address, address.String())
+	assertRoutedTraffic(t, core, routeTrafficSnapshot{
+		DirectUpload: int64(len(echoBody)), DirectDownload: int64(len(echoBody)), RouteMatches: 1,
+	})
+}
+
 func overrideIPv6TestRoute() string {
 	return `{
 "inbounds":[{"type":"tun","tag":"packet-flow","mtu":1500,"stack":"gvisor","address":["fdfe:dcba:9876::1/126"]}],

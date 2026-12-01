@@ -98,7 +98,8 @@ final class NetworkHubTunnelController {
 
     func start(
         mode: HubTunnelMode, node: HubNode?, dns: HubTunnelDNS, rules: String,
-        filter: HubDNSFilter, automaticNodes: [HubNode], directDNS: HubTunnelDNSProvider, proxyDNS: HubTunnelDNSProvider
+        filter: HubDNSFilter, automaticNodes: [HubNode], directDNS: HubTunnelDNSProvider, proxyDNS: HubTunnelDNSProvider,
+        ruleSources: String
     ) async {
         guard !busy, let identifier = Self.providerIdentifier else { return }
         busy = true
@@ -106,12 +107,18 @@ final class NetworkHubTunnelController {
         defer { busy = false }
         let configuration: Data
         do {
+            let feeds = mode == .rules ? try await NetworkHubRequests.ruleFeeds(ruleSources) : []
             configuration = try HubTunnelConfiguration.make(
                 mode: mode, node: node, dns: dns, customRules: rules, filter: filter,
-                automaticNodes: automaticNodes, directResolver: directDNS, proxyResolver: proxyDNS
+                automaticNodes: automaticNodes, directResolver: directDNS, proxyResolver: proxyDNS, ruleFeeds: feeds
             )
         }
-        catch { self.error = error.localizedDescription; return }
+        catch {
+            self.error = (error as? HubTunnelConfigurationError)?.localizedDescription ??
+                (error as? HubError)?.localizedDescription ??
+                hubText("无法读取规则来源或配置。", "Could not read the rule source or configuration.")
+            return
+        }
 
         do {
             let manager = self.manager ?? NETunnelProviderManager()
@@ -216,6 +223,7 @@ struct NetworkHubTunnelView: View {
     @State private var automatic = false
     @State private var candidateIDs: Set<UUID> = []
     @State private var choosingNodes = false
+    @State private var ruleSources = ""
     @AppStorage(NetworkHubLocalSettings.rules) private var rules = ""
     @AppStorage(NetworkHubLocalSettings.dnsFilterEnabled) private var filterEnabled = false
     @AppStorage(NetworkHubLocalSettings.dnsFilterAllow) private var allow = ""
@@ -282,7 +290,8 @@ struct NetworkHubTunnelView: View {
                         let filter = HubDNSFilter(enabled: filterEnabled, allowedDomains: allow, blockedDomains: deny)
                         let candidates = automatic ? model.nodes.filter { candidateIDs.contains($0.id) } : []
                         await tunnel.start(mode: mode, node: model.nodes.first { $0.id == nodeID }, dns: dns, rules: rules,
-                                           filter: filter, automaticNodes: candidates, directDNS: directDNS, proxyDNS: proxyDNS)
+                                           filter: filter, automaticNodes: candidates, directDNS: directDNS, proxyDNS: proxyDNS,
+                                           ruleSources: ruleSources)
                     }
                 }.disabled(tunnel.busy || (mode != .direct && (automatic ? candidateIDs.count < 2 : nodeID == nil)))
             } else {
@@ -302,8 +311,15 @@ struct NetworkHubTunnelView: View {
                     .accessibilityLabel(hubText("自定义规则", "Custom rules"))
                 Text("DOMAIN-SUFFIX, example.net, DIRECT\nIP-CIDR6, fd00::/8, DIRECT")
                     .font(.caption).foregroundStyle(.secondary)
-                Text(hubText("按行依次匹配，支持域名、关键词和 CIDR。动作可选 DIRECT、PROXY 或 REJECT。FINAL 必须位于末尾。",
-                             "Matches in order. Use domain, keyword and CIDR rules with DIRECT, PROXY or REJECT. FINAL goes last."))
+                Text(hubText("按行匹配域名、关键词、CIDR 和规则集。用 DIRECT、PROXY 或 REJECT，FINAL 位于末尾。",
+                             "Match domains, keywords, CIDRs and rule sets in order. Use DIRECT, PROXY or REJECT. FINAL goes last."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                domainEditor(hubText("HTTPS 规则集来源", "HTTPS rule-set sources"), value: $ruleSources)
+                    .privacySensitive()
+                Text("feed=https://example.net/rules.json\nRULE-SET, feed, DIRECT")
+                    .font(.caption.monospaced()).foregroundStyle(.secondary)
+                Text(hubText("连接时从来源下载 sing-box JSON 规则集。GEOIP 引用 CIDR 规则集，GEOSITE 引用域名规则集。来源可看到本次请求的出口 IP。",
+                             "Connect downloads these sing-box JSON rule sets. GEOIP references CIDRs and GEOSITE references domains. The source can see the request’s egress IP."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

@@ -201,6 +201,41 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertThrowsError(try configuration(unsupported, mode: .proxy))
     }
 
+    func testHTTPSRuleFeedReferencesEnforceDomainAndCIDRTypes() throws {
+        let fixture = #"{"version":5,"rules":[{"domain_suffix":["example.net"]},{"domain":"www.example.org"}]}"#
+        let feed = try HubTunnelRuleFeed(name: "site-feed", data: Data(fixture.utf8))
+        let input = Data("trojan://fixture@example.test:443".utf8)
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(input).nodes.first)
+        let data = try HubTunnelConfiguration.make(
+            mode: .rules, node: node, customRules: "GEOSITE, site-feed, DIRECT", ruleFeeds: [feed]
+        )
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let route = try XCTUnwrap(root["route"] as? [String: Any])
+        let rules = try XCTUnwrap(route["rules"] as? [[String: Any]])
+        let sets = try XCTUnwrap(route["rule_set"] as? [[String: Any]])
+        XCTAssertEqual(rules[3]["rule_set"] as? [String], ["site-feed"])
+        XCTAssertEqual(sets.first?["type"] as? String, "inline")
+        XCTAssertThrowsError(try HubTunnelConfiguration.make(
+            mode: .rules, node: node, customRules: "GEOIP, site-feed, DIRECT", ruleFeeds: [feed]
+        ))
+        XCTAssertThrowsError(try HubTunnelConfiguration.make(
+            mode: .rules, node: node, customRules: "RULE-SET, missing, DIRECT", ruleFeeds: [feed]
+        ))
+        let sources = try HubTunnelRuleFeed.sources("site-feed=https://rules.example.net/geo.json?rev=2")
+        XCTAssertEqual(sources.first?.name, "site-feed")
+        XCTAssertThrowsError(try HubTunnelRuleFeed.sources("site-feed=http://example.net/feed"))
+    }
+
+    func testRuleFeedRejectsUnknownFieldsAndDuplicateKeys() {
+        for fixture in [
+            #"{"version":5,"rules":[{"domain_suffix":["example.net"],"action":"direct"}]}"#,
+            #"{"version":5,"rules":[{"domain":"safe.net","domain":"example.net"}]}"#,
+            #"{"version":5,"rules":[{"ip_cidr":"fd00::/233"}]}"#
+        ] {
+            XCTAssertThrowsError(try HubTunnelRuleFeed(name: "feed", data: Data(fixture.utf8)))
+        }
+    }
+
     private func configuration(_ raw: String, mode: HubTunnelMode) throws -> [String: Any] {
         let node = try XCTUnwrap(HubSubscriptionParser.parse(Data(raw.utf8)).nodes.first)
         let data = try HubTunnelConfiguration.make(mode: mode, node: node)

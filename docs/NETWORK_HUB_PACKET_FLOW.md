@@ -19,6 +19,12 @@ The Go core registers VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, SOCKS 
 
 The route builder provides global direct, global proxy and a built-in domain list for rules. The rules preset routes private addresses, selected domestic services, selected banking and payments domains and Apple services directly. Custom domain and CIDR rules take priority over the built-in domain rules. Users can choose DoH or DoT and select direct and proxy resolvers from six providers. Bootstrap hostname queries use direct Cloudflare DoH. The rules preset sends queries for protected services to the selected direct resolver, and other queries to the selected proxy resolver. The resolver and affected connections receive relevant network data. Rule matching is based on observable domains and addresses. Encrypted traffic is forwarded without interception.
 
+### HTTPS rule sources
+
+In Smart Rules, enter up to four source lines using `name=https://host/path.json`. Add `RULE-SET, name, DIRECT` to priority rules and connect. `GEOIP` accepts a CIDR-only source and `GEOSITE` accepts a domain-only source. A source must use the sing-box JSON source format and can contain domain, suffix, keyword and IPv4 or IPv6 CIDR rules. Each file is limited to 128 KiB and the core configuration must fit the 256 KiB launch message. Unsupported fields, duplicate IDs and unresolved references stop the connection setup with an error. Source URLs are held in the current screen and the app fetches them over HTTPS when connecting. The source receives that request’s egress IP.
+
+在「智能分流」的「HTTPS 规则集来源」中，每行填写 `名称=https://地址/规则.json`，最多四个。在优先规则中填写 `RULE-SET, 名称, DIRECT` 等规则。GEOIP 使用只含 CIDR 的来源，GEOSITE 使用只含域名的来源。连接时刷新选定源，源站可见本次请求的出口 IP。域名、后缀、关键词、IPv4 和 IPv6 CIDR 可用。
+
 ### Evidence and remaining work
 
 Linux integration tests exercise real TCP and UDP echo traffic through each side of the packet bridge using IPv4 and IPv6 and verify restart. Local protocol fixtures verify SOCKS5, HTTP, HTTPS, VLESS, Reality + Vision, VMess, Trojan, Shadowsocks, Shadowsocks 2022, Hysteria2 and TUIC. A TLS DNS fixture checks that blocked names stay local, allow-listed names reach the resolver and cached answers avoid a new upload. A loopback reachability fixture verifies that automatic routing prefers the working candidate. An authenticated SOCKS fixture verifies the explicit HTTPS probe fails when proxy credentials are wrong. These are host tests. A 500-round Linux run of the lifecycle and IPv4/IPv6 TCP/UDP fixtures completed in 32.025 seconds at 33,268 KiB peak Linux process RSS. Device-level IPv4 and IPv6 routing, VPN permissions, DoH leak testing, interoperability with real remote servers and application-specific checks remain separate acceptance items. The DNS filter accepts local domain allow and block lists. Allow-listed and protected domains take precedence. It handles queries arriving on the tunnel’s DNS path. Other encrypted DNS paths and in-app content require separate testing. From the active proxy view, an explicit check dials the selected proxy outbound to contact ipify.org and measures the HTTPS request. The service sees the proxy IP. The separate user-triggered HTTPS bandwidth tool samples the current system network path with 1 MB per upload or download request to Cloudflare. A rate requires a completed transfer and measured URLSession timing.
@@ -27,7 +33,7 @@ The basic tools also accept manually entered nodes and supported configuration f
 
 Optional automatic selection accepts two to eight user-selected nodes. The core uses HTTPS reachability and measured latency with a 100 ms tolerance. It checks candidates at startup, after connection failures, and every five minutes while active. These are HTTPS samples, so they do not establish UDP service quality or a composite throughput score.
 
-Remote rule subscriptions and source audits, region and throughput ranking, system DNS leak checks, scheduled subscription updates and On-Demand credentials are pending.
+Scheduled rule and node subscription updates, regional and throughput ranking, system DNS leak checks and On-Demand credentials are pending.
 
 ### Dependencies and redistribution
 

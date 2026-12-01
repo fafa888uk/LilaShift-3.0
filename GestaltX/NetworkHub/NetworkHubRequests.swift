@@ -129,6 +129,28 @@ enum NetworkHubRequests {
         return SubscriptionResponse(parsed: try HubSubscriptionParser.parse(data), quota: quota, validators: received)
     }
 
+    static func ruleFeeds(_ sourceText: String) async throws -> [HubTunnelRuleFeed] {
+        let sources = try HubTunnelRuleFeed.sources(sourceText)
+        guard !sources.isEmpty else { return [] }
+        let session = session(delegate: HubRequestDelegate())
+        defer { session.invalidateAndCancel() }
+        var feeds: [HubTunnelRuleFeed] = []
+        for source in sources {
+            let (bytes, response) = try await session.bytes(from: source.url)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                throw HubError.httpFailure
+            }
+            let data = try await collect(bytes, response: response, limit: HubTunnelRuleFeed.byteLimit)
+            let name = source.name
+            let feed = try await Task.detached(priority: .userInitiated) {
+                try HubTunnelRuleFeed(name: name, data: data)
+            }.value
+            try Task.checkCancellation()
+            feeds.append(feed)
+        }
+        return feeds
+    }
+
     static func check(_ url: URL) async throws -> HubHTTPResult {
         let delegate = HubRequestDelegate()
         let session = session(delegate: delegate)

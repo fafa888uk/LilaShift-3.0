@@ -121,7 +121,7 @@ extension HubSubscriptionParser {
         }
     }
 
-    private static func validateJSONKeys(_ data: Data) throws {
+    static func validateJSONKeys(_ data: Data) throws {
         do { try validateYAML(data) }
         catch HubError.unsafeYAML { throw HubError.invalidFormat }
     }
