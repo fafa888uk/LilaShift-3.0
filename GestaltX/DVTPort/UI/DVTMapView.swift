@@ -3,11 +3,10 @@
 // place a pin, search a place, or import one GPX waypoint.
 // No route playback, no joystick, no freehand drawing — the
 // DVT session moves the simulated location to exactly one
-// coordinate. Reuses GPXCodec + NominatimSearchClient;
-// Favorites reuse only the shared `FavoriteLocation` list
-// (UserDefaults key `reloc.favorites`); the Reloc sheets
-// themselves are not reused (they take @ObservedObject
-// RelocViewModel, outside this module's scope).
+// coordinate. Reuses GPXCodec + NominatimSearchClient from
+// `GestaltX/LocationShared/`; Favorites reuse only the shared
+// `FavoriteLocation` list (UserDefaults key `reloc.favorites`,
+// kept for compatibility with favorites saved by 5.0.0 / 5.1.x).
 import MapKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -214,8 +213,8 @@ private struct DVTSearchSheet: View {
 }
 
 /// Favorites: the shared `reloc.favorites` list, read and
-/// written through `CredentialStore().loadFavorites() /
-/// saveFavorites(_:)` — the same list the Reloc page sees.
+/// written through `FavoriteLocationStore().loadFavorites() /
+/// saveFavorites(_:)` (see `GestaltX/LocationShared/`).
 private struct DVTFavoritesSheet: View {
     @ObservedObject var viewModel: DVTLocationViewModel
     @Environment(\.dismiss) private var dismiss

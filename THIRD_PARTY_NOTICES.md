@@ -423,32 +423,28 @@ their values checked against the upstream file.
   or another app's container — W10 previews and exports only.
   License: MIT License; full text: AirCard-MIT.txt.
 
-14. LilaShift 5.0.0 — Reloc virtual-location port (2026-11-29)
+14. LilaShift 5.0.0 — Reloc virtual-location port (2026-11-29; MFi route retired in 5.1.2 stage 2)
 - Reukix/Reloc (AGPL-3.0-only, v1.0.6, commit 8946413):
   https://github.com/Reukix/Reloc
   Author: Reukix. Virtual Location: fixed pin, road / freehand route
   simulation, virtual joystick, MFi-v3 accessory GPS over iAP2 with
   NMEA injection, GPX import / export, JSON backup of places and
   routes, anti-snapback proxy rules, and a PiP-guided Location
-  Services refresh. Taken into GestaltX/RelocPort/ (see
-  GestaltX/RelocPort/NOTICE.md): 10 Objective-C files copied verbatim
-  (RLASN1DER, RLIAP2Wire, RLMFiSigner, RLStreamSocket,
-  RLVirtualAccessoryTransport), 12 Swift adapters plus the credential
-  store, 8 SwiftUI views adapted for LilaShift (MapKit only, LilaShift
-  theme, reloc.-prefixed strings), and 12 core tests. All ported files
-  are marked AGPL-3.0-only; three files are LilaShift's own new work
-  (RLTheme, RLVirtualLocationPage, RLCredentialImportView) and are
-  GPL-3.0-only. Not taken: no MFi credentials of any kind — upstream
+  Services refresh. The MFi route was retired in LilaShift 5.1.2
+  (stage 2): the accessory engine, the credential import and the
+  Reloc page are deleted, and DVT developer simulation is the only
+  virtual-location route. What remains is only the transport-free
+  pieces the DVT page reuses, now in GestaltX/LocationShared/ (see
+  GestaltX/LocationShared/NOTICE.md): GPX import/export (GPXCodec),
+  place search (NominatimSearchClient), route geometry (RoutePoint,
+  RouteWaypoint, RouteGeometry), TargetLocation, and the favorites
+  store (FavoriteLocationStore). All retained files are marked
+  AGPL-3.0-only. Not taken: no MFi credentials of any kind — upstream
   ships none, and this port bundles none (no .p7b / .pk8 file in the
-  repository, no bundled signer; the upstream loadBundledMFiSigner
-  bundle path was deleted, not moved here). The user imports their own
-  MFi-v3 certificate and private key; without imported credentials the
-  feature plainly reports that the location cannot be changed. The
-  upstream brand name was replaced with LilaShift in user-facing copy,
-  except for the "Reloc JSON" backup file format name. The
-  corresponding source ships with this repository under the same
-  AGPL-3.0-only terms. License: GNU Affero General Public License v3;
-  full text: Reloc-AGPL-3.0.txt (byte-identical to the upstream LICENSE).
+  repository, no bundled signer). The corresponding source ships with
+  this repository under the same AGPL-3.0-only terms. License: GNU
+  Affero General Public License v3; full text: Reloc-AGPL-3.0.txt
+  (byte-identical to the upstream LICENSE).
 
 15. LilaShift 5.1.0 — DVT developer-simulation virtual location (2026-11-30)
 - jkcoxson/idevice (MIT, idevice-ffi v0.1.68, commit c8fff6d7fb2690eaeb591ce510754effa7b1e19b):

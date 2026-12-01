@@ -20,16 +20,12 @@ struct GestaltXApp: App {
     @State private var w8Counter = W8NetworkCounter()
     @StateObject private var operationLog = UnifiedOperationLog()
     @StateObject private var liveChartsStore = W8LiveChartsStore()
-    // Reloc port: the virtual-location session (RelocViewModel.shared, one
-    // instance app-wide). The UI implementer reads it via environmentObject
-    // or RelocViewModel.shared; the signer inside it is built only from the
-    // user-imported MFi-v3 credential, never from the app bundle.
-    @StateObject private var relocViewModel = RelocViewModel.shared
     // DVT port (5.1.0): the developer-simulation session
     // (DVTLocationViewModel.shared, one instance app-wide). The
-    // page reads it via @StateObject = .shared, like the Reloc
-    // page does with RelocViewModel.shared, so a missing
-    // environment object can never crash a test host.
+    // page reads it via @StateObject = .shared, so a missing
+    // environment object can never crash a test host. DVT is
+    // the only virtual-location route (the Reloc MFi route
+    // retired in 5.1.2 stage 2).
     @StateObject private var dvtViewModel = DVTLocationViewModel.shared
     // Merge: the app appearance mode (W11). Default is light, so
     // the 4.2.0 forced-light behaviour is unchanged until the user
@@ -53,7 +49,6 @@ struct GestaltXApp: App {
                 .preferredColorScheme(W11AppearanceMode.stored(appearance).preferredScheme)
                 .environment(\.w8NetworkCounter, w8Counter)
                 .environmentObject(operationLog)
-                .environmentObject(relocViewModel)
                 .environmentObject(dvtViewModel)
                 .environment(\.w8LiveChartsStore, liveChartsStore)
                 .environment(\.layoutDirection, Bundle.main.preferredLocalizations.first?.hasPrefix("fa") == true ? .rightToLeft : .leftToRight)

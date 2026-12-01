@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// DVT developer-simulation page (audit §6). Coexists with the
-// Reloc page; the Reloc route is untouched, and the two
-// sessions are mutually exclusive (the DVT side blocks its
-// own start while Reloc runs; the reverse direction cannot
-// be enforced from here — see the banner and the record).
+// DVT developer-simulation page (audit §6). DVT is the only
+// virtual-location route (the Reloc MFi route retired in
+// 5.1.2 stage 2); there is no second session to coexist with.
 //
 // Honesty first: this is developer simulation
 // (`isSimulatedBySoftware = true`), never accessory GPS.
@@ -24,7 +22,6 @@ struct DVTLocationPage: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: GlassTokens.cardSpacing) {
                 honestyCard
-                if viewModel.relocRunning { relocRunningBanner }
                 if viewModel.sessionPhase.isLive { dvtRunningBanner }
                 if viewModel.showVPNPrompt { vpnPromptCard }
                 vpnCard
@@ -85,21 +82,6 @@ struct DVTLocationPage: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                 Text(L("dvt.honesty.unverified_note"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(GlassTokens.cardPadding)
-        }
-    }
-
-    private var relocRunningBanner: some View {
-        GlassCard(cornerRadius: GlassTokens.cardRadius) {
-            VStack(alignment: .leading, spacing: 6) {
-                Label(L("dvt.coexistence.reloc_running"),
-                      systemImage: "exclamationmark.triangle.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(GlassTokens.warningColor)
-                Text(L("dvt.coexistence.reloc_running_hint"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -294,7 +276,6 @@ struct DVTLocationPage: View {
     private var canStart: Bool {
         viewModel.selectedCoordinate != nil
             && viewModel.vpnState == .connected
-            && !viewModel.relocRunning
             && (viewModel.sessionPhase == .idle
                 || viewModel.sessionPhase == .failed
                 || viewModel.sessionPhase == .disconnected)
@@ -302,7 +283,6 @@ struct DVTLocationPage: View {
 
     private var startBlockReason: String? {
         if viewModel.selectedCoordinate == nil { return L("dvt.session.no_coordinate") }
-        if viewModel.relocRunning { return L("dvt.coexistence.reloc_running") }
         if viewModel.vpnState != .connected { return L("dvt.session.vpn_required") }
         return nil
     }

@@ -24,14 +24,14 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
     // resource monitor, network egress check, wallpaper studio,
     // local plist workspace, session log, appearance mode). New
     // cases go at the end so stored destination orders never shift.
-    // Reloc port: .virtualLocation hosts the virtual-location
-    // page (fixed pin / route / joystick, settings, live logs,
-    // credential import). New cases go at the end so stored
-    // destination orders never shift.
     // DVT port (5.1.0): .dvtLocation hosts the developer-
     // simulation page over the LocalDevVPN loopback (fixed pin
-    // only in v1). Same end-of-list rule as above.
-    case unlock, aiOnly, siriAIMode, esimRegion, diagnostics, restore, presets, advanced, officialTools, virtualLocation, dvtLocation
+    // only in v1). Same end-of-list rule as above. It is the
+    // only virtual-location destination: the former
+    // .virtualLocation (Reloc MFi route) retired in 5.1.2
+    // stage 2, so stored orders containing it resolve to
+    // nothing — `resolvedOrder` ignores unknown raw values.
+    case unlock, aiOnly, siriAIMode, esimRegion, diagnostics, restore, presets, advanced, officialTools, dvtLocation
 
     var id: String { rawValue }
 
@@ -46,7 +46,6 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
         case .presets: return L("Feature Categories")
         case .advanced: return L("Tools")
         case .officialTools: return L("Official API Tools")
-        case .virtualLocation: return L("reloc.virtual_location.title")
         case .dvtLocation: return L("dvt.page.title")
         }
     }
@@ -62,7 +61,6 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
         case .presets: return L("Personalization")
         case .advanced: return L("All tools")
         case .officialTools: return L("Brightness, reports, resource monitoring, wallpaper studio and local plist workspace — official APIs only.")
-        case .virtualLocation: return L("reloc.virtual_location.subtitle")
         case .dvtLocation: return L("dvt.page.subtitle")
         }
     }
@@ -78,7 +76,6 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
         case .presets: return "square.grid.2x2"
         case .advanced: return "slider.horizontal.3"
         case .officialTools: return "hammer"
-        case .virtualLocation: return "mappin.and.ellipse"
         case .dvtLocation: return "mappin.circle"
         }
     }
@@ -378,7 +375,7 @@ struct DashboardV3Home<DestinationView: View>: View {
     /// The caller then shows the section description instead.
     private func summaryText(for section: HomeSectionID) -> String? {
         switch section {
-        case .deviceOverview, .commonFeatures, .moreTools, .officialTools, .virtualLocation, .dvtLocation:
+        case .deviceOverview, .commonFeatures, .moreTools, .officialTools, .dvtLocation:
             return nil
         case .chinaUnlock:
             guard model.hasDocument else { return nil }

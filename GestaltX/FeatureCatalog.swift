@@ -504,20 +504,11 @@ enum FeatureCatalog {
              title: "通知声音捕获指引",
              subtitle: "按上游 GestaltX v1.1.1 的采集流程操作：先配对、再接通 LocalDevVPN 回路，最后开始采集；本页只给指引，不替你采集。",
              destination: .officialTools, symbol: "dot.radiowaves.left.and.right"),
-        // Reloc port: one page for virtual location. The subtitle
-        // states the WLOC distinction up front: WLOC only saves
-        // coordinates; this changes the location the system
-        // reports. All sub-functions (fixed pin, route, joystick,
-        // favorites, logs, anti-snapback rules, credential import)
-        // live as tabs inside the one destination page.
-        page(id: "page.virtualLocation", category: .advancedTools,
-             title: "reloc.catalog.virtual_location.title",
-             subtitle: "reloc.catalog.virtual_location.subtitle",
-             destination: .virtualLocation, symbol: "mappin.and.ellipse"),
         // DVT port (5.1.0): one page for developer simulation
-        // over the LocalDevVPN loopback. Fixed pin only in v1;
-        // the Reloc page (MFi accessory GPS) is untouched and
-        // the two sessions are mutually exclusive.
+        // over the LocalDevVPN loopback. Fixed pin only in v1.
+        // DVT is the only virtual-location route: the former
+        // Reloc page (MFi accessory GPS) retired in 5.1.2
+        // stage 2.
         page(id: "page.dvtLocation", category: .advancedTools,
              title: "dvt.catalog.title",
              subtitle: "dvt.catalog.subtitle",
@@ -785,11 +776,10 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
     // their own home section. New cases go at the end so stored
     // section orders never shift.
     case officialTools
-    // Reloc port: virtual location gets its own home section.
-    case virtualLocation
     // DVT port (5.1.0): developer simulation gets its own home
     // section. New cases go at the end so stored section orders
-    // never shift.
+    // never shift. (The former .virtualLocation section — Reloc
+    // MFi route — retired in 5.1.2 stage 2.)
     case dvtLocation
 
     var id: String { rawValue }
@@ -805,7 +795,6 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .presetManagement: return L("Preset Management")
         case .moreTools: return L("More Tools")
         case .officialTools: return L("Official API Tools")
-        case .virtualLocation: return L("reloc.virtual_location.title")
         case .dvtLocation: return L("dvt.page.title")
         }
     }
@@ -824,7 +813,6 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .presetManagement: return L("Search, filter and save presets — from the catalog only.")
         case .moreTools: return L("All tools")
         case .officialTools: return L("Brightness, reports, resource monitoring, wallpaper studio and local plist workspace — official APIs only.")
-        case .virtualLocation: return L("reloc.virtual_location.subtitle")
         case .dvtLocation: return L("dvt.page.subtitle")
         }
     }
@@ -840,7 +828,6 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .presetManagement: return "books.vertical"
         case .moreTools: return "slider.horizontal.3"
         case .officialTools: return "hammer"
-        case .virtualLocation: return "mappin.and.ellipse"
         case .dvtLocation: return "mappin.circle"
         }
     }
@@ -862,7 +849,6 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .presetManagement: return .presets
         case .moreTools: return .advanced
         case .officialTools: return .officialTools
-        case .virtualLocation: return .virtualLocation
         case .dvtLocation: return .dvtLocation
         }
     }
@@ -890,8 +876,6 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
                 sections.append(.moreTools)
             case .officialTools:
                 sections.append(.officialTools)
-            case .virtualLocation:
-                sections.append(.virtualLocation)
             case .dvtLocation:
                 sections.append(.dvtLocation)
             }

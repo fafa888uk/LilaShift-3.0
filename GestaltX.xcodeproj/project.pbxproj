@@ -155,7 +155,7 @@
 		B71BA9F6D13D4D96B363D635 /* W9WallpaperStudioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEAB27FE89BD56931FD07266 /* W9WallpaperStudioTests.swift */; };
 		DAE85D0928398F9F4BA71AB7 /* CamloStudioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC0504A56CC6BE1805FDF179 /* CamloStudioTests.swift */; };
 		B22DF70514D73C8BBDE92ECC /* W10AirCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD0750B7C5372A96713950B8 /* W10AirCardTests.swift */; };
-		BCCEC8C42A5F8594358F9449 /* RelocPortCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD78421510B9FAF71B282E41 /* RelocPortCoreTests.swift */; };
+		BCCEC8C42A5F8594358F9449 /* LocationSharedCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD78421510B9FAF71B282E41 /* LocationSharedCoreTests.swift */; };
 		776A5BF88E524322BF870EC4 /* DVTPortCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEDAD99F24174EB19B06EDDC /* DVTPortCoreTests.swift */; };
 		69E03E9150E14F51A653EBC9 /* DVTDarkContrastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA42494581CE49F09906B493 /* DVTDarkContrastTests.swift */; };
 /* End PBXBuildFile section */
@@ -342,7 +342,7 @@
 		EEAB27FE89BD56931FD07266 /* W9WallpaperStudioTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W9WallpaperStudioTests.swift; sourceTree = "<group>"; };
 		AC0504A56CC6BE1805FDF179 /* CamloStudioTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CamloStudioTests.swift; sourceTree = "<group>"; };
 		CD0750B7C5372A96713950B8 /* W10AirCardTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W10AirCardTests.swift; sourceTree = "<group>"; };
-		DD78421510B9FAF71B282E41 /* RelocPortCoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RelocPortCoreTests.swift; sourceTree = "<group>"; };
+		DD78421510B9FAF71B282E41 /* LocationSharedCoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocationSharedCoreTests.swift; sourceTree = "<group>"; };
 		DEDAD99F24174EB19B06EDDC /* DVTPortCoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DVTPortCoreTests.swift; sourceTree = "<group>"; };
 		EA42494581CE49F09906B493 /* DVTDarkContrastTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DVTDarkContrastTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -597,7 +597,7 @@
 				EEAB27FE89BD56931FD07266 /* W9WallpaperStudioTests.swift */,
 				AC0504A56CC6BE1805FDF179 /* CamloStudioTests.swift */,
 				CD0750B7C5372A96713950B8 /* W10AirCardTests.swift */,
-				DD78421510B9FAF71B282E41 /* RelocPortCoreTests.swift */,
+				DD78421510B9FAF71B282E41 /* LocationSharedCoreTests.swift */,
 				DEDAD99F24174EB19B06EDDC /* DVTPortCoreTests.swift */,
 				EA42494581CE49F09906B493 /* DVTDarkContrastTests.swift */,
 			);
@@ -891,7 +891,7 @@
 				B71BA9F6D13D4D96B363D635 /* W9WallpaperStudioTests.swift in Sources */,
 				DAE85D0928398F9F4BA71AB7 /* CamloStudioTests.swift in Sources */,
 				B22DF70514D73C8BBDE92ECC /* W10AirCardTests.swift in Sources */,
-				BCCEC8C42A5F8594358F9449 /* RelocPortCoreTests.swift in Sources */,
+				BCCEC8C42A5F8594358F9449 /* LocationSharedCoreTests.swift in Sources */,
 				776A5BF88E524322BF870EC4 /* DVTPortCoreTests.swift in Sources */,
 				69E03E9150E14F51A653EBC9 /* DVTDarkContrastTests.swift in Sources */,
 			);

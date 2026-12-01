@@ -4,10 +4,11 @@
 The DVT virtual-location engine in this directory
 (`GestaltX/DVTPort/`) talks to Apple's Developer Tools
 (`com.apple.instruments.dtservicehub` / `LocationSimulation`)
-through the open-source **idevice** library. It is the second
-virtual-location route in LilaShift, next to the Reloc MFi route
-(`GestaltX/RelocPort/`). The two routes share no session object
-and no credentials.
+through the open-source **idevice** library. It is the only
+virtual-location route in LilaShift: the Reloc MFi route
+(`GestaltX/RelocPort/`) retired in 5.1.2 stage 2. The two
+routes shared no session object and no credentials while
+both existed.
 
 - Upstream: https://github.com/jkcoxson/idevice
 - Upstream version used: **idevice-ffi v0.1.68**
@@ -97,26 +98,28 @@ and no credentials.
 
 - The DVT destination page (`GestaltX/DVTPort/UI/`) is
   LilaShift's own new work (GPL-3.0-only). It reuses only
-  transport-free Reloc pieces: `GPXCodec` (GPX parse / waypoint
+  transport-free pieces from the former Reloc port, now in
+  `GestaltX/LocationShared/`: `GPXCodec` (GPX parse / waypoint
   export), `NominatimSearchClient` (place search) and
-  `FavoriteLocation` + the favorites store (shared with the
-  Reloc page). `MapPickerView` / `PlacesSheet` /
-  `FavoriteEditorSheet` are **not** reused — they are bound to
-  `RelocViewModel` and the task forbids editing them; the DVT
-  page has its own map, search and favorites sheets.
-  `FreehandDrawingOverlay` is closure-based and directly
-  reusable, but has no DVT consumer in v1 (fixed pin only, no
-  route playback), so it is not wired in.
+  `FavoriteLocation` + the favorites store. The Reloc page
+  itself is deleted (5.1.2 stage 2): `MapPickerView` /
+  `PlacesSheet` / `FavoriteEditorSheet` were bound to
+  `RelocViewModel` and are gone with it; the DVT page has its
+  own map, search and favorites sheets. `FreehandDrawingOverlay`
+  was closure-based and directly reusable, but had no DVT
+  consumer in v1 (fixed pin only, no route playback), so it
+  was deleted, not wired in.
   `TrajectoryEngine` / `JoystickDriver` (NMEA tick loop),
   `LiveCoreLocationMonitor` (`nudgeForAccessoryLock` /
   `pulseForAccessoryLock`), `BackgroundKeepAlive` (MFi
   `locationd` nudge) and `LocationRefreshPresenter` (Reloc PiP
   guide) were checked line by line and **not** reused: their
   steppers and nudges carry MFi / NMEA / accessory-lock
-  semantics that are meaningless or wrong under DVT. No Reloc
-  MFi code (`IAP2Link`, `AccessoryLocationSession`,
+  semantics that are meaningless or wrong under DVT, and they
+  are deleted with the Reloc route. No Reloc MFi code
+  (`IAP2Link`, `AccessoryLocationSession`,
   `NMEAGenerator`, MFi credential store, ObjC files) is
-  referenced by the DVT page.
+  referenced by the DVT page — none of it remains in the tree.
 - **LocalDevVPN** (`jkcoxson/LocalDevVPN`, StosVPN License,
   Copyright (c) 2025 SideStore Team,
   https://apps.apple.com/us/app/localdevvpn/id6755608044):

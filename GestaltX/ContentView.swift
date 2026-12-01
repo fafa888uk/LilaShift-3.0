@@ -545,15 +545,12 @@ struct ContentView: View {
             // tools live on their own page, reached from the new
             // home section and the seven new catalog pages.
             OfficialToolsPage()
-        case .virtualLocation:
-            // Reloc port: the virtual-location page, reached from
-            // the new home section and the new catalog page.
-            RLVirtualLocationPage()
         case .dvtLocation:
             // DVT port (5.1.0): the developer-simulation page
             // over the LocalDevVPN loopback, reached from the new
-            // home section and the new catalog page. The Reloc
-            // page is untouched.
+            // home section and the new catalog page. DVT is the
+            // only virtual-location route (the Reloc MFi route
+            // retired in 5.1.2 stage 2).
             DVTLocationPage()
         }
     }

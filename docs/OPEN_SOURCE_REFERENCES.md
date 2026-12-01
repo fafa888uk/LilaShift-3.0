@@ -389,30 +389,37 @@ Wave 2 W10 新增三项预览功能（钱包卡面、锁屏密码键盘主题、
 **仍暂缓（未进 5.0.0）**：airlift 第二漏洞链（须产品决策）、idevice_pair 的
 USB/Wi-Fi 配对创建（iOS 沙盒内不可行）。
 
-## LilaShift 5.0.0 Reloc — 虚拟定位移植（2026-11-29）
+## LilaShift 5.0.0 Reloc — 虚拟定位移植（2026-11-29；MFi 路线已于 5.1.2 第二阶段退役）
 
 虚拟定位功能移植自 Reukix/Reloc v1.0.6（tag `v1.0.6`，提交 `8946413`），
 许可证 **AGPL-3.0-only**，原作者 Reukix。完整归属见
-`GestaltX/RelocPort/NOTICE.md` 与 `THIRD_PARTY_NOTICES.md` §14；AGPL-3.0
+`GestaltX/LocationShared/NOTICE.md` 与 `THIRD_PARTY_NOTICES.md` §14；AGPL-3.0
 全文随 App 分发（`GestaltX/Licenses/Reloc-AGPL-3.0.txt`，与上游 LICENSE
 逐字节一致）。
 
+**退役（5.1.2 第二阶段）**：MFi 外设路线彻底退出产品——iAP2 传输 / MFi
+签名 10 个 ObjC 文件、凭据库、Reloc 视图模型与 8 个 SwiftUI 视图、NMEA
+逐点引擎、路线引擎、摇杆、反弹回规则与 `Reloc JSON` 备份格式全部删除；
+DVT 开发者模拟是唯一虚拟定位入口。仅保留 DVT 页复用的无传输件，移入
+`GestaltX/LocationShared/`：`GPXCodec`（GPX 导入导出）、
+`NominatimSearchClient`（地点搜索）、`RoutePoint` / `RouteWaypoint` /
+`RouteGeometry`（纯测地几何）、`TargetLocation`、收藏夹存储
+（`FavoriteLocationStore`，`reloc.favorites` 键保留以兼容旧收藏）。
+
 | 来源 | 许可证 | 移植范围 |
 |---|---|---|
-| Reukix/Reloc v1.0.6 | AGPL-3.0-only | 10 个 ObjC 文件逐字原样（ASN.1 DER、iAP2 线路、MFi 签名、流 socket、虚拟外设传输）+ 12 个 Swift 适配 + 凭据库 + 8 个 SwiftUI 视图适配移植（仅 MapKit、LilaShift 主题、reloc. 前缀文案）+ 12 个核心测试；移植文件均为 AGPL-3.0-only；RLTheme / RLVirtualLocationPage / RLCredentialImportView 为 LilaShift 自写（GPL-3.0-only） |
+| Reukix/Reloc v1.0.6 | AGPL-3.0-only | 5.0.0 时：10 个 ObjC 文件逐字原样（ASN.1 DER、iAP2 线路、MFi 签名、流 socket、虚拟外设传输）+ 12 个 Swift 适配 + 凭据库 + 8 个 SwiftUI 视图适配移植（仅 MapKit、LilaShift 主题、reloc. 前缀文案）+ 12 个核心测试；移植文件均为 AGPL-3.0-only；RLTheme / RLVirtualLocationPage / RLCredentialImportView 为 LilaShift 自写（GPL-3.0-only）。5.1.2 第二阶段后仅剩上文所列 5 组无传输件（仍为 AGPL-3.0-only），其余全部删除；核心测试仅剩 GPX 3 项（`tests/LocationSharedCoreTests.swift`） |
 
 **未移植（凭据）**：上游不带任何 MFi 凭据，本移植也不打包任何凭据——
 仓库内无 `.p7b` / `.pk8` 文件、无打包签名器，上游 `loadBundledMFiSigner`
-的 Bundle 路径已删除而非搬入。用户须在「凭据」页导入自己的 MFi-v3
-证书（`.p7b`）与私钥（`.pk8`），验证通过后才保存，仅存本机沙盒；
-未导入凭据时功能明示改不了定位，不假装成功。
+的 Bundle 路径已删除而非搬入。退役后用户也不再需要自备 MFi-v3 凭据。
 
 **品牌**：面向用户的文案已由 Reloc 改为 LilaShift；`Reloc JSON` 备份
-格式名属实，保留。
+格式随退役一并删除，不再保留。
 
 ## LilaShift 5.1.0 DVT — 开发者模拟虚拟定位（2026-11-30）
 
-第二条虚拟定位路线，与 Reloc 的 MFi 外设路线并存（见
+DVT 是唯一虚拟定位路线（Reloc MFi 外设路线已于 5.1.2 第二阶段退役，见
 `GestaltX/DVTPort/DVT-NOTICE.md` 与 `THIRD_PARTY_NOTICES.md` §15）。
 
 | 来源 | 许可证 | 移植范围 |
@@ -450,5 +457,5 @@ Pokémon GO、钉钉增强检测）会拒绝，属预期行为、无解；DVT �
 3. **worse_query 与 Ketamine 的引入提交尚未核实**（见 §2、§3）：低优先级，不影响许可证结论（文件自带完整声明）。
 4. **fa 语言的 32 个新增本地化键未经母语审校**（3.0 集成遗留）；本次新增的 21 个关于页键的 8 语种翻译同样未经母语审校，测试只校验格式与脚本，不校验翻译质量。
 5. **Wave 1（5.0.0）新增的 281 个本地化键的 8 语种翻译未经母语审校**（见 `records/localization-wave1.md`）；`tests/LocalizationTests.py` 只校验格式、占位符与脚本，不校验翻译质量。简体中文（主界面语言）由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。
-6. **Reloc 移植（5.0.0）新增的 371 个本地化键的 8 语种翻译未经母语审校**（见 `records/reloc-port-2026-11-29.md`）；`tests/LocalizationTests.py` 只校验格式、占位符（以英文值为基准）与脚本，不校验翻译质量。简体中文与英文由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。
+6. **Reloc 移植（5.0.0）新增的 371 个本地化键的 8 语种翻译未经母语审校**（见 `records/reloc-port-2026-11-29.md`）；5.1.2 第二阶段退役时已删 363 个 `reloc.*` 键，仅剩 GPX 错误与收藏 starter 共 8 个键；`tests/LocalizationTests.py` 只校验格式、占位符（以英文值为基准）与脚本，不校验翻译质量。简体中文与英文由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。
 7. **DVT 开发者模拟（5.1.0）未验证**：iOS 27.0.1 / iPhone Air 上是否生效无上游证据；GeoPort 桌面版有 iOS 27“显示成功、地图不动”的公开报告（issue #195）；`dtservicehub` 在 27.0.1 上无 DDI 是否存在无直接证据。验收标准是地图蓝点实际移动，不是 DVT 返回成功。另：Rust `mdns-sd` 组播在 iOS 沙盒内是否可用未验证（U-A，后备 NetService 未实现）；27.0.1 重置窗口未证实，保活取最保守 5 秒（U-B）；每次重配对生成全新身份，须重走设置全流程（G-1）；握手 UUID 只记进 Keychain 备用，无 FFI 绑定（G-2）。新增的 `dvt.*` 本地化键待入库（`scripts/generate_localization.py` 两次运行幂等核实），8 语种翻译未经母语审校。

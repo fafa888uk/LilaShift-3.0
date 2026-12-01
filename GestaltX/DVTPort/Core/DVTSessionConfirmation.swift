@@ -33,8 +33,8 @@
 // ----------
 // Needs location permission (WhenInUse is enough for the
 // one-shot read). The two `NSLocation*` descriptions are
-// already in `Configuration/App-Info.plist` from the Reloc
-// port; if the user denies permission the result is
+// already in `Configuration/App-Info.plist` (they predate the
+// DVT port); if the user denies permission the result is
 // `.unconfirmed(.authorizationDenied)` — an honest state, not
 // an error thrown at the session.
 import Foundation

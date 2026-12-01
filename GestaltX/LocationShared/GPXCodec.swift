@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// GPX import/export kept for the DVT virtual-location page.
+// Ported from Reukix/Reloc v1.0.6; moved verbatim (except the
+// Reloc brand strings below) to `GestaltX/LocationShared/`
+// when the Reloc MFi route retired (LilaShift 5.1.2 stage 2).
 import CoreLocation
 import Foundation
 import UniformTypeIdentifiers
@@ -6,7 +10,7 @@ import UniformTypeIdentifiers
 public extension UTType {
     /// GPX (GPS Exchange Format) Uniform Type Identifier with XML fallback so Files/cloud providers
     /// never gray out `.gpx` documents.
-    static var relocGPX: UTType {
+    static var locationGPX: UTType {
         UTType(filenameExtension: "gpx")
             ?? UTType(importedAs: "com.topografix.gpx", conformingTo: .xml)
     }
@@ -187,14 +191,14 @@ public enum GPXCodec {
         speedMetersPerSecond: Double = 3.0,
         startDate: Date = Date()
     ) -> Data {
-        let safeName = cleanName(name) ?? "Reloc Route"
+        let safeName = cleanName(name) ?? "LilaShift Route"
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime]
 
         var lines: [String] = []
         lines.reserveCapacity(points.count + waypoints.count + 16)
         lines.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
-        lines.append("<gpx version=\"1.1\" creator=\"Reloc\" xmlns=\"http://www.topografix.com/GPX/1/1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd\">")
+        lines.append("<gpx version=\"1.1\" creator=\"LilaShift\" xmlns=\"http://www.topografix.com/GPX/1/1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd\">")
         lines.append("  <metadata>")
         lines.append("    <name>\(escapeXML(safeName))</name>")
         lines.append("    <time>\(iso.string(from: startDate))</time>")
@@ -243,7 +247,7 @@ public enum GPXCodec {
         date: Date = Date()
     ) -> Data {
         let wp = RouteWaypoint(
-            name: cleanName(name) ?? "Reloc Pin",
+            name: cleanName(name) ?? "LilaShift Pin",
             latitude: location.latitude,
             longitude: location.longitude,
             altitude: location.altitude
@@ -254,7 +258,7 @@ public enum GPXCodec {
     /// Writes GPX data to a cleanly named temporary `.gpx` file suitable for iOS Share Sheet / AirDrop / Files.
     public static func writeTemporaryFile(name: String, data: Data) throws -> URL {
         let sanitized = sanitizeFilename(name)
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("RelocGPXExport", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LilaShiftGPXExport", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent("\(sanitized).gpx")
         try data.write(to: url, options: .atomic)
@@ -289,7 +293,7 @@ public enum GPXCodec {
         let replaced = trimmed.components(separatedBy: illegal).joined(separator: "_")
         let collapsed = replaced.replacingOccurrences(of: " ", with: "_")
         let limited = String(collapsed.prefix(48))
-        return limited.isEmpty ? "Reloc_Route" : limited
+        return limited.isEmpty ? "LilaShift_Route" : limited
     }
 
     private static func simplifyDouglasPeucker(

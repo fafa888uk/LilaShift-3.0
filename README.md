@@ -79,7 +79,7 @@ DVT on iOS 27.0.1 is **unverified**: there is no real-device evidence yet that t
 
 ## What's new in 5.1.0
 
-- **DVT virtual location** — a second virtual-location route alongside Reloc (idevice FFI v0.1.68, MIT). It needs on-device pairing and the external LocalDevVPN app, and needs **no MFi credential**; Reloc still needs your own MFi-v3 credential. The two routes must not run at the same time.
+- **DVT virtual location** — the virtual-location route (idevice FFI v0.1.68, MIT). It needs on-device pairing and the external LocalDevVPN app, and needs **no MFi credential**. The former Reloc MFi route was retired in 5.1.2 stage 2; DVT is now the only virtual-location route.
 - **VPN jump + launch prompt** — an explicit button opens LocalDevVPN; returning to LilaShift re-probes the tunnel before the location button is enabled. No silent background auto-connect.
 - **Dark-mode fixes** — the accent, deep-purple and periwinkle tokens are now trait-adaptive (light values frozen); status colours are brightened in dark mode; body-text tokens meet WCAG AA 4.5:1 in both variants, covered by a new contrast test suite.
 - **New logo** — AppIcon and AppMark both switch to the compact dual-L mark; the old purple-flower logo is retired.

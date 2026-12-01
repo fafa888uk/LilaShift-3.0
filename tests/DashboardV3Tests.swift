@@ -10,13 +10,14 @@ final class DashboardV3Tests: XCTestCase {
 
     func testCustomOrderingSurvivesReload() {
         // Merge (LilaShift 5.0.0): nine destinations; Reloc
-        // port: ten now; DVT port (5.1.0): eleven now — the
+        // port: ten; DVT port (5.1.0): eleven — then the Reloc
+        // MFi route retired (5.1.2 stage 2), back to ten. The
         // stored order must cover all of them for the
         // round-trip to be exact.
         let desired: [DashboardV3Destination] = [
             .esimRegion, .unlock, .aiOnly, .advanced,
             .siriAIMode, .diagnostics, .restore, .presets,
-            .officialTools, .virtualLocation, .dvtLocation,
+            .officialTools, .dvtLocation,
         ]
         XCTAssertEqual(desired.count, DashboardV3Destination.allCases.count)
         let stored = desired.map(\.rawValue).joined(separator: ",")
@@ -34,5 +35,20 @@ final class DashboardV3Tests: XCTestCase {
         let order = DashboardV3Destination.resolvedOrder("unlock,diagnostics")
         XCTAssertEqual(order.count, DashboardV3Destination.allCases.count)
         XCTAssertEqual(Array(order.prefix(2)), [.unlock, .diagnostics])
+    }
+
+    func testRelocEntryIsRetired() {
+        // 5.1.2 stage 2: the Reloc MFi route is gone. A stored
+        // order from an older build that still names it must
+        // resolve to nothing (unknown raw values are ignored),
+        // the catalog must hold no Reloc page, and DVT must
+        // remain the only virtual-location destination.
+        XCTAssertNil(DashboardV3Destination(rawValue: "virtualLocation"))
+        let order = DashboardV3Destination.resolvedOrder("unlock,virtualLocation,dvtLocation")
+        XCTAssertEqual(order, [.unlock, .dvtLocation])
+        XCTAssertFalse(FeatureCatalog.allItems.contains { $0.id == "page.virtualLocation" })
+        XCTAssertTrue(FeatureCatalog.allItems.contains { $0.id == "page.dvtLocation" })
+        XCTAssertFalse(HomeSectionID.allCases.contains { $0.rawValue == "virtualLocation" })
+        XCTAssertEqual(HomeSectionID.dvtLocation.destination, .dvtLocation)
     }
 }

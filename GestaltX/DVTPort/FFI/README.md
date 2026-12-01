@@ -121,7 +121,7 @@ Either way the header subset check in the script must pass.
    none does).
 2. Add `tests/DVTPortCoreTests.swift` to the GestaltXTests
    target (PBXBuildFile + PBXFileReference + Sources entry,
-   following the `RelocPortCoreTests.swift` entries).
+   following the `LocationSharedCoreTests.swift` entries).
 3. No new entitlement or capability is needed for the engine
    itself. One Info.plist key was added by fix14 (5.1.1):
    `BGTaskSchedulerPermittedIdentifiers` with
@@ -129,8 +129,8 @@ Either way the header subset check in the script must pass.
    background task; see `Core/DVTPairingKeepAlive.swift`).
    (`LSApplicationQueriesSchemes` for `localdevvpn` and
    `NSLocalNetworkUsageDescription` belong to implementer two's
-   VPN integration; the two `NSLocation*` descriptions are
-   already in `Configuration/App-Info.plist` from the Reloc port.)
+   VPN integration; the two `NSLocation*` descriptions
+   predate the DVT port.)
 4. No bridging-header change.
 
 ## Log-redaction gate (build-time)

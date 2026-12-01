@@ -8,16 +8,14 @@
 // this file only drives them and renders their states — it
 // never invents a state the engine did not report.
 //
-// COEXISTENCE WITH RELOC
-// -----------------------
-// The two routes share no session object and must never run at
-// once. This view model reads `RelocViewModel.shared.snapshot
-// .isRunning` before every start and blocks the start while a
-// Reloc session runs; while DVT is simulating it publishes a
-// banner telling the user not to start Reloc. The reverse
-// direction cannot be enforced from here — the Reloc page has
-// no hook into DVT — so that residual gap is recorded, not
-// hidden (see the implementer-two record).
+// DVT IS THE ONLY VIRTUAL-LOCATION ROUTE
+// ---------------------------------------
+// The Reloc MFi route retired in 5.1.2 stage 2, so there is no
+// second session to coexist with and no coexistence check: this
+// view model no longer reads any Reloc state, and the page no
+// longer warns about a Reloc session running. The shared
+// favorites list, GPX codec and place search it reuses live in
+// `GestaltX/LocationShared/` (ported from Reloc, AGPL-3.0-only).
 //
 // HONESTY GAPS CARRIED FROM THE ENGINE
 // ------------------------------------
@@ -143,9 +141,6 @@ final class DVTLocationViewModel: ObservableObject {
     /// One entry per mechanism that has reported (M16). Kept
     /// in M1–M16 order for a stable list.
     @Published private(set) var mechanisms: [DVTMechanismStatus] = []
-    /// True while a Reloc session is running (read from the
-    /// Reloc view model before every start).
-    @Published private(set) var relocRunning = false
 
     // MARK: - Coordinate, search, favorites
 
@@ -173,7 +168,6 @@ final class DVTLocationViewModel: ObservableObject {
 
     func refreshAll() {
         refreshPairingState()
-        refreshRelocState()
         refreshFavorites()
     }
 
@@ -200,12 +194,8 @@ final class DVTLocationViewModel: ObservableObject {
         }
     }
 
-    func refreshRelocState() {
-        relocRunning = RelocViewModel.shared.snapshot.isRunning
-    }
-
     func refreshFavorites() {
-        favorites = CredentialStore().loadFavorites()
+        favorites = FavoriteLocationStore().loadFavorites()
     }
 
     // MARK: - VPN gate
@@ -268,7 +258,6 @@ final class DVTLocationViewModel: ObservableObject {
     /// actor inside.
     nonisolated func noteReturnedToForeground() {
         Task { @MainActor in
-            refreshRelocState()
             guard !sessionPhase.isLive else { return }
             guard awaitingVPNReturn || vpnState == .unknown else { return }
             awaitingVPNReturn = false
@@ -470,8 +459,6 @@ final class DVTLocationViewModel: ObservableObject {
     /// tap can never start a session the page said was blocked.
     func startSimulation() async {
         guard let coordinate = selectedCoordinate else { return }
-        refreshRelocState()
-        guard !relocRunning else { return }
         if vpnState != .connected {
             await checkVPN()
             guard vpnState == .connected else { return }
@@ -609,13 +596,13 @@ final class DVTLocationViewModel: ObservableObject {
         var all = favorites
         all.append(FavoriteLocation(
             name: trimmed, latitude: coordinate.latitude, longitude: coordinate.longitude))
-        CredentialStore().saveFavorites(all)
+        FavoriteLocationStore().saveFavorites(all)
         favorites = all
     }
 
     func removeFavorite(_ favorite: FavoriteLocation) {
         let all = favorites.filter { $0.id != favorite.id }
-        CredentialStore().saveFavorites(all)
+        FavoriteLocationStore().saveFavorites(all)
         favorites = all
     }
 
