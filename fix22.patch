@@ -1,0 +1,29 @@
+diff --git a/GestaltX/FeatureCardDetail.swift b/GestaltX/FeatureCardDetail.swift
+index 9bb3ba4..5e37d60 100644
+--- a/GestaltX/FeatureCardDetail.swift
++++ b/GestaltX/FeatureCardDetail.swift
+@@ -48,9 +48,14 @@ enum FeatureAvailabilityStatus: String, CaseIterable, Sendable {
+     /// The badge tint. Availability is green, conditions and
+     /// experiments are orange, preview-only is the lavender-blue
+     /// category tint, unknown states are the system grays, and
+-    /// unavailable / not implemented are red / tertiary. The
++    /// unavailable / not implemented are red / tertiary label. The
+     /// tints are the same tokens the glass status badges use, so
+     /// a card badge matches the rest of the app in both modes.
++    /// (fix22: `.tertiary` is a ShapeStyle, not a Color — it only
++    /// works in `.foregroundStyle(.tertiary)`. The tertiary system
++    /// gray as a Color is `Color(uiColor: .tertiaryLabel)`, the
++    /// same `Color(uiColor:)` pattern the app already uses for
++    /// `.tertiarySystemFill`.)
+     var tint: Color {
+         switch self {
+         case .available: return GlassTokens.successColor
+@@ -58,7 +63,7 @@ enum FeatureAvailabilityStatus: String, CaseIterable, Sendable {
+         case .previewOnly: return .lavenderBlue
+         case .unverified: return .secondary
+         case .unavailable: return GlassTokens.dangerColor
+-        case .notImplemented: return .tertiary
++        case .notImplemented: return Color(uiColor: .tertiaryLabel)
+         }
+     }
+ }
