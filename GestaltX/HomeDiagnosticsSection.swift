@@ -291,12 +291,27 @@ private struct HomeDiagnosticsDetailPage: View {
     let section: HomeDiagnosticsSectionID
 
     var body: some View {
-        ScrollView {
+        content
+            .background(GlassBackground())
+            .navigationTitle(section.title)
+            .navigationBarTitleDisplayMode(.inline)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if section == .ipaAudit {
+            // 5.1.3 real-device fix: IPAAuditView's root is a List,
+            // which is itself a scroll container. Hosting it inside
+            // the ScrollView below collapsed the List to zero height
+            // and the page rendered blank on device (5.1.2). A
+            // self-scrolling detail view must be hosted directly,
+            // never nested inside another ScrollView.
             section.detailContent
-                .padding()
+        } else {
+            ScrollView {
+                section.detailContent
+                    .padding()
+            }
         }
-        .background(GlassBackground())
-        .navigationTitle(section.title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
