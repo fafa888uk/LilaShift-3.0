@@ -1,0 +1,85 @@
+diff --git a/GestaltX/LocationShared/NominatimSearchClient.swift b/GestaltX/LocationShared/NominatimSearchClient.swift
+index 552c900..73e9292 100644
+--- a/GestaltX/LocationShared/NominatimSearchClient.swift
++++ b/GestaltX/LocationShared/NominatimSearchClient.swift
+@@ -139,3 +139,53 @@ public enum NominatimSearchClient {
+         return results
+     }
+ }
++
++// MARK: - System Language Helpers (fix23: restored verbatim)
++
++// Resolves Nominatim / BigDataCloud request languages from the system locale.
++// LilaShift has no in-app language switch, so this ports only the `.system`
++// branch of Reloc's `L10n` (see upstream `Localization.swift`, not ported).
++//
++// fix23: this enum used to live at the bottom of RelocViewModel.swift
++// (RelocPort/Core, 45afcec). Stage 2 deleted the whole RelocPort
++// directory, but NominatimSearchClient — a shared component moved to
++// LocationShared — still calls `RLSystemLanguage.nominatimAcceptLanguage`,
++// so Build #588 failed with "cannot find 'RLSystemLanguage' in scope".
++// It is restored here, next to its only remaining caller, byte for byte
++// except for this note. The name keeps its historical "RL" (Reloc)
++// prefix so the call site does not change.
++enum RLSystemLanguage {
++    static var resolvedLanguageCode: String {
++        let preferred = Bundle.main.preferredLocalizations.first ?? Locale.preferredLanguages.first ?? "en"
++        let lower = preferred.lowercased()
++        if lower.hasPrefix("zh") {
++            if lower.contains("hant") || lower.contains("tw") || lower.contains("hk") || lower.contains("mo") {
++                return "zh-Hant"
++            }
++            return "zh-Hans"
++        }
++        if lower.hasPrefix("ja") { return "ja" }
++        if lower.hasPrefix("ko") { return "ko" }
++        return "en"
++    }
++
++    static var nominatimAcceptLanguage: String {
++        switch resolvedLanguageCode {
++        case "zh-Hans": return "zh-CN,en"
++        case "zh-Hant": return "zh-TW,zh-HK,en"
++        case "ja": return "ja,en"
++        case "ko": return "ko,en"
++        default: return "en,zh-CN"
++        }
++    }
++
++    static var bigDataCloudLanguage: String {
++        switch resolvedLanguageCode {
++        case "zh-Hans": return "zh"
++        case "zh-Hant": return "zh-Hant"
++        case "ja": return "ja"
++        case "ko": return "ko"
++        default: return "en"
++        }
++    }
++}
+diff --git a/GestaltX/WallpaperLibraryViews.swift b/GestaltX/WallpaperLibraryViews.swift
+index 73bbd67..e4b945d 100644
+--- a/GestaltX/WallpaperLibraryViews.swift
++++ b/GestaltX/WallpaperLibraryViews.swift
+@@ -75,8 +75,20 @@ final class WallpaperLibraryModel: ObservableObject {
+                         UIImage(data: data)
+                     }.value
+                     guard !Task.isCancelled else { return }
+-                    if let image { previewCache.store(image, for: entry.id) }
+-                    previews[entry.id] = data
++                    // fix23: the child task is nonisolated, but the
++                    // cache is @MainActor and `previews` is a
++                    // MainActor-isolated property — storing the image
++                    // and publishing the bytes must hop back to the
++                    // main actor, or the build fails with "main
++                    // actor-isolated property 'previews' can not be
++                    // mutated from a nonisolated context" and
++                    // "expression is 'async' but is not marked with
++                    // 'await'" (Build #588). The I/O and the decode
++                    // above stay off the main thread.
++                    await MainActor.run {
++                        if let image { previewCache.store(image, for: entry.id) }
++                        previews[entry.id] = data
++                    }
+                 }
+             }
+         }
