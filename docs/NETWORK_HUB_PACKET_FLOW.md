@@ -53,3 +53,5 @@ The iOS core uses a small [sing-vmess correction](../NetworkHubTunnelCore/third_
 The IP diagnostics page can optionally check the public Tor Project exit list once an IPv4 egress address has been measured. It compares the downloaded list locally and labels the source and time. Other network classes and IP risk attributes require separate sources.
 
 The candidate registers an Open Network Hub action in Shortcuts and routes it through the same app tab. It continues to require device authentication when Network Hub lock is enabled.
+
+Subscription users may opt in to local notifications based on the most recent quota from the provider. The app schedules expiry notices and warns at 10% remaining data when measured values are available. The notification content omits subscription names and configuration. iOS controls delivery. Provider updates remain subject to the app’s foreground refresh behavior.

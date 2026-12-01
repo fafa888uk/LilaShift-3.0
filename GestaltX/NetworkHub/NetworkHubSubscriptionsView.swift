@@ -10,6 +10,7 @@ struct NetworkHubSubscriptionsView: View {
 
     var body: some View {
         List {
+            NetworkHubQuotaReminderControl(model: model)
             if model.library.subscriptions.isEmpty {
                 ContentUnavailableView(hubText("暂无订阅", "No subscriptions"), systemImage: "tray",
                                        description: Text(hubText("使用添加按钮导入 URL、节点或本地文件。", "Add a URL, node link, or local file.")))

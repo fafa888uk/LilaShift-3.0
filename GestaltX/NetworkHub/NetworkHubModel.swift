@@ -483,6 +483,7 @@ final class NetworkHubModel {
             do {
                 try await body()
                 self.changeToken += 1
+                await NetworkHubQuotaReminders.sync(self.library.subscriptions)
             } catch is CancellationError {
                 self.notice = hubText("已取消", "Canceled")
             } catch {
