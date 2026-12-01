@@ -1,0 +1,446 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Foundation
+import Network
+import NetworkHubCore
+import Observation
+
+struct HubService: Identifiable, Sendable {
+    let name: String
+    let endpoint: URL
+    var id: String { name }
+
+    static let catalog = [
+        ("ChatGPT", "https://chatgpt.com/"), ("OpenAI API", "https://api.openai.com/v1/models"),
+        ("Claude", "https://claude.ai/"), ("Anthropic API", "https://api.anthropic.com/v1/models"),
+        ("Gemini", "https://gemini.google.com/"), ("Google AI Studio", "https://aistudio.google.com/"),
+        ("Microsoft Copilot", "https://copilot.microsoft.com/"), ("Perplexity", "https://www.perplexity.ai/"),
+        ("GitHub", "https://github.com/"), ("GitHub Copilot", "https://api.githubcopilot.com/"),
+        ("Hugging Face", "https://huggingface.co/"), ("Apple Intelligence", "https://www.apple.com/apple-intelligence/"),
+        ("Telegram", "https://telegram.org/"), ("WhatsApp", "https://www.whatsapp.com/"),
+        ("YouTube", "https://www.youtube.com/"), ("X", "https://x.com/"),
+        ("Discord", "https://discord.com/"), ("Netflix", "https://www.netflix.com/")
+    ].compactMap { name, value in URL(string: value).map { HubService(name: name, endpoint: $0) } }
+}
+
+@MainActor @Observable
+final class NetworkHubModel {
+    private let vault = NetworkHubVault()
+    private let monitor = NWPathMonitor()
+    private var task: Task<Void, Never>?
+    var library = HubLibrary()
+    var loaded = false
+    var activity: String?
+    var progress: String?
+    var error: String?
+    var notice: String?
+    var serviceResults: [String: HubHTTPResult] = [:]
+    var publicIPv4: HubPublicIP?
+    var publicIPv6: HubPublicIP?
+    var ipCheckedAt: Date?
+    var path = "—"
+    var pathChanges: [String] = []
+    var lastServicesRun: Date?
+    var lastIPRun: Date?
+    var backupKey: String?
+    var protectedExport: URL?
+    var changeToken = 0
+
+    var nodes: [HubNode] { library.subscriptions.filter(\.enabled).flatMap(\.nodes) }
+    var busy: Bool { activity != nil }
+
+    init() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            let label: String
+            if path.status != .satisfied { label = hubText("离线", "Offline") }
+            else if path.usesInterfaceType(.wifi) { label = "Wi-Fi" }
+            else if path.usesInterfaceType(.cellular) { label = hubText("蜂窝网络", "Cellular") }
+            else if path.usesInterfaceType(.wiredEthernet) { label = hubText("以太网", "Ethernet") }
+            else { label = hubText("其他网络", "Other network") }
+            Task { @MainActor [weak self] in
+                guard let self, self.path != label else { return }
+                self.path = label
+                self.pathChanges = Array(([Date().formatted(date: .omitted, time: .standard) + "  " + label] + self.pathChanges).prefix(12))
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "LilaShift.NetworkHub.Path"))
+    }
+
+    deinit { monitor.cancel() }
+
+    func open() {
+        guard !loaded else { return }
+        perform(hubText("读取本地资料", "Loading local data")) {
+            self.library = try await self.vault.snapshot()
+            self.loaded = true
+            await self.refreshSubscriptions(dueOnly: true)
+        }
+    }
+
+    func runDueRefresh() {
+        if library.subscriptions.contains(where: { $0.isDue(at: Date()) }) { updateAll(dueOnly: true) }
+    }
+
+    func cancel() { task?.cancel() }
+
+    func importText(_ text: String, remote: Bool, name: String) {
+        perform(hubText("导入订阅", "Importing subscription")) {
+            let displayName = Self.name(name, fallback: hubText("已导入节点", "Imported nodes"))
+            if remote {
+                let url = try HubSubscriptionParser.subscriptionURL(text)
+                guard !self.library.subscriptions.contains(where: { $0.source == url }) else { throw HubError.duplicateSource }
+                let (parsed, quota) = try await NetworkHubRequests.subscription(url, userAgent: nil)
+                try Task.checkCancellation()
+                var subscription = HubSubscription(name: displayName, source: url, nodes: [])
+                subscription.apply(parsed, quota: quota, at: Date())
+                try await self.add(subscription, parsed: parsed)
+            } else {
+                let parsed = try await Task.detached(priority: .userInitiated) {
+                    try HubSubscriptionParser.parse(Data(text.utf8))
+                }.value
+                try Task.checkCancellation()
+                try await self.add(HubSubscription(name: displayName, source: nil, nodes: parsed.nodes), parsed: parsed)
+            }
+        }
+    }
+
+    func importFile(_ url: URL) {
+        perform(hubText("读取节点文件", "Reading node file")) {
+            let parsed = try await Task.detached(priority: .userInitiated) {
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                return try HubSubscriptionParser.parse(NetworkHubVault.read(url, limit: HubSubscriptionParser.byteLimit))
+            }.value
+            try Task.checkCancellation()
+            let title = url.deletingPathExtension().lastPathComponent
+            try await self.add(HubSubscription(name: Self.name(title, fallback: hubText("文件导入", "File import")),
+                                               source: nil, nodes: parsed.nodes), parsed: parsed)
+        }
+    }
+
+    private func add(_ subscription: HubSubscription, parsed: HubParsedSubscription) async throws {
+        library = try await vault.update { library in
+            library.subscriptions.append(subscription)
+            Self.recordImport(in: &library, parsed: parsed, kind: .imported)
+        }
+        announce(parsed)
+    }
+
+    func updateAll(dueOnly: Bool = false) {
+        perform(hubText("更新订阅", "Refreshing subscriptions")) { await self.refreshSubscriptions(dueOnly: dueOnly) }
+    }
+
+    func updateSubscription(_ id: UUID) {
+        perform(hubText("更新订阅", "Refreshing subscription")) { try await self.refresh(id) }
+    }
+
+    private func refreshSubscriptions(dueOnly: Bool) async {
+        let now = Date()
+        let sources = library.subscriptions.filter { dueOnly ? $0.isDue(at: now) : $0.enabled && $0.source != nil }
+        var failures = 0
+        for (index, source) in sources.enumerated() {
+            if Task.isCancelled { return }
+            progress = "\(index + 1) / \(sources.count)"
+            do { try await refresh(source.id) }
+            catch is CancellationError { return }
+            catch { failures += 1 }
+        }
+        if failures > 0 {
+            notice = hubText("更新失败的订阅数", "Subscriptions that failed to refresh") + " · \(failures)"
+        }
+    }
+
+    private func refresh(_ id: UUID) async throws {
+        guard let source = library.subscriptions.first(where: { $0.id == id }), source.enabled, let url = source.source else {
+            throw HubError.missingSource
+        }
+        let now = Date()
+        do {
+            let (parsed, quota) = try await NetworkHubRequests.subscription(url, userAgent: source.userAgent)
+            try Task.checkCancellation()
+            library = try await vault.update { library in
+                guard let index = library.subscriptions.firstIndex(where: { $0.id == id }) else { throw HubError.missingSource }
+                library.subscriptions[index].apply(parsed, quota: quota, at: now)
+                Self.recordImport(in: &library, parsed: parsed, kind: .refreshed)
+            }
+            announce(parsed)
+        } catch {
+            try Task.checkCancellation()
+            library = try await vault.update { library in
+                if let index = library.subscriptions.firstIndex(where: { $0.id == id }) {
+                    library.subscriptions[index].lastAttempt = now
+                    library.record(.refreshFailed)
+                }
+            }
+            throw error
+        }
+    }
+
+    func saveSubscription(id: UUID, name: String, source: String, userAgent: String, enabled: Bool, interval: Int?) {
+        perform(hubText("保存订阅", "Saving subscription")) {
+            let url = source.isEmpty ? nil : try HubSubscriptionParser.subscriptionURL(source)
+            let agent = userAgent.isEmpty ? nil : userAgent
+            guard agent.map(HubLibrary.validUserAgent) ?? true else { throw HubError.invalidFormat }
+            let label = Self.name(name, fallback: hubText("订阅", "Subscription"))
+            let old = self.library.subscriptions.first(where: { $0.id == id })?.source
+            let fetched: (HubParsedSubscription, HubQuota)?
+            if let url, old != url {
+                guard !self.library.subscriptions.contains(where: { $0.source == url && $0.id != id }) else {
+                    throw HubError.duplicateSource
+                }
+                fetched = try await NetworkHubRequests.subscription(url, userAgent: agent)
+            } else { fetched = nil }
+            try Task.checkCancellation()
+            self.library = try await self.vault.update { library in
+                guard let index = library.subscriptions.firstIndex(where: { $0.id == id }) else { throw HubError.missingSource }
+                library.subscriptions[index].name = label
+                library.subscriptions[index].source = url
+                library.subscriptions[index].userAgent = agent
+                library.subscriptions[index].enabled = enabled
+                library.subscriptions[index].autoRefreshHours = url == nil ? nil : interval
+                if let (parsed, quota) = fetched {
+                    library.subscriptions[index].apply(parsed, quota: quota, at: Date())
+                    Self.recordImport(in: &library, parsed: parsed, kind: .refreshed)
+                } else if url == nil, old != nil {
+                    library.subscriptions[index].quota = HubQuota(header: nil)
+                }
+            }
+            if let (parsed, _) = fetched { self.announce(parsed) }
+        }
+    }
+
+    func removeSubscription(_ id: UUID) {
+        change { $0.subscriptions.removeAll { $0.id == id } }
+    }
+
+    func removeNodes(_ ids: Set<UUID>) {
+        change { library in
+            for index in library.subscriptions.indices { library.subscriptions[index].nodes.removeAll { ids.contains($0.id) } }
+        }
+    }
+
+    func saveNode(id: UUID, name: String, group: String, favorite: Bool, configuration: String?, original: HubNode) {
+        perform(hubText("保存节点", "Saving node")) {
+            var node = original
+            if let configuration {
+                let parsed = try await Task.detached(priority: .userInitiated) {
+                    try HubSubscriptionParser.parse(Data(configuration.utf8))
+                }.value
+                guard parsed.nodes.count == 1, parsed.rejected == 0, parsed.invalidReality == 0,
+                      let replacement = parsed.nodes.first else { throw HubError.invalidNode }
+                node = replacement
+                node.id = id
+            }
+            node.customName = name.isEmpty ? nil : Self.name(name, fallback: original.name)
+            node.group = group.isEmpty ? nil : Self.name(group, fallback: "")
+            node.favorite = favorite
+            let updated = node
+            self.library = try await self.vault.update { library in
+                for index in library.subscriptions.indices {
+                    if let row = library.subscriptions[index].nodes.firstIndex(where: { $0.id == id }) {
+                        library.subscriptions[index].nodes[row] = updated
+                        return
+                    }
+                }
+                throw HubError.missingSource
+            }
+        }
+    }
+
+    func probe(_ nodes: [HubNode]) {
+        guard !nodes.isEmpty else { return }
+        perform(hubText("测试服务器 TCP", "Measuring server TCP")) {
+            // Save each completed flight. Cancellation preserves prior results.
+            for start in stride(from: 0, to: nodes.count, by: 8) {
+                try Task.checkCancellation()
+                let end = min(start + 8, nodes.count)
+                self.progress = "\(start) / \(nodes.count)"
+                let batch = try await withThrowingTaskGroup(of: (UUID, HubProbeSample).self) { group in
+                    for node in nodes[start..<end] {
+                        group.addTask { (node.id, try await HubTCPProbe.run(host: node.host, port: node.port)) }
+                    }
+                    var measurements: [UUID: HubProbeSample] = [:]
+                    for try await (id, sample) in group { measurements[id] = sample }
+                    return measurements
+                }
+                self.library = try await self.vault.update { library in
+                    for index in library.subscriptions.indices {
+                        for row in library.subscriptions[index].nodes.indices {
+                            let id = library.subscriptions[index].nodes[row].id
+                            guard let sample = batch[id] else { continue }
+                            var samples = library.subscriptions[index].nodes[row].samples
+                            samples.append(sample)
+                            library.subscriptions[index].nodes[row].samples = Array(samples.suffix(24))
+                        }
+                    }
+                    if end == nodes.count { library.record(.probeFinished, count: nodes.count) }
+                }
+            }
+        }
+    }
+
+    func checkServices(_ services: [HubService]) {
+        guard lastServicesRun.map({ Date().timeIntervalSince($0) >= 10 }) ?? true else {
+            notice = hubText("请间隔至少 10 秒再检测", "Wait at least 10 seconds between checks.")
+            return
+        }
+        perform(hubText("检测公开服务", "Checking public services")) {
+            self.lastServicesRun = Date()
+            for (index, service) in services.enumerated() {
+                try Task.checkCancellation()
+                self.progress = "\(index + 1) / \(services.count)"
+                self.serviceResults[service.id] = try await NetworkHubRequests.check(service.endpoint)
+                if index + 1 < services.count { try await Task.sleep(for: .milliseconds(350)) }
+            }
+        }
+    }
+
+    func checkIP() {
+        guard lastIPRun.map({ Date().timeIntervalSince($0) >= 10 }) ?? true else {
+            notice = hubText("请间隔至少 10 秒再检测", "Wait at least 10 seconds between checks.")
+            return
+        }
+        perform(hubText("查询公网地址", "Checking public IP addresses")) {
+            self.lastIPRun = Date()
+            guard let v4 = URL(string: "https://api.ipify.org?format=json"),
+                  let v6 = URL(string: "https://api6.ipify.org?format=json"),
+                  let info = URL(string: "https://ipinfo.io/json") else { throw HubError.invalidURL }
+            async let ipv4 = try? NetworkHubRequests.publicIP(v4, version: 4)
+            async let ipv6 = try? NetworkHubRequests.publicIP(v6, version: 6)
+            try await self.showIP(ipv4: ipv4, ipv6: ipv6, info: info)
+        }
+    }
+
+    private func showIP(ipv4: HubPublicIP?, ipv6: HubPublicIP?, info: URL) async throws {
+        let routing = try? await NetworkHubRequests.publicIP(info, version: 4)
+        try Task.checkCancellation()
+        publicIPv4 = ipv4.flatMap { routing?.address == $0.address ? routing : $0 }
+        publicIPv6 = ipv6
+        ipCheckedAt = Date()
+        if ipv4 == nil, ipv6 == nil { throw HubError.unavailable }
+    }
+
+    func clearEvents() { change { $0.events.removeAll() } }
+
+    func clearLibrary() {
+        perform(hubText("清除网络资料", "Erasing Network Hub data")) {
+            self.library = try await self.vault.clear()
+            self.serviceResults = [:]
+            self.publicIPv4 = nil
+            self.publicIPv6 = nil
+            self.ipCheckedAt = nil
+            self.pathChanges = []
+            self.backupKey = nil
+            self.cleanExport()
+            self.loaded = true
+        }
+    }
+
+    func exportBackup() {
+        perform(hubText("生成加密备份", "Creating encrypted backup")) {
+            let backup = try await self.vault.backup()
+            self.backupKey = backup.recoveryKey
+            try self.writeExport(backup.data, filename: "LilaShift.lilanetbackup")
+        }
+    }
+
+    func restoreBackup(_ url: URL, recoveryKey: String) {
+        perform(hubText("恢复加密备份", "Restoring encrypted backup")) {
+            let data = try await Task.detached {
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                return try NetworkHubVault.read(url)
+            }.value
+            try Task.checkCancellation()
+            self.library = try await self.vault.restore(data, recoveryKey: recoveryKey)
+            self.loaded = true
+        }
+    }
+
+    func exportNode(_ node: HubNode) {
+        do { try writeExport(Data(node.export.utf8), filename: "LilaShift-node." + node.format.fileExtension) }
+        catch { self.error = HubError.storageFailure.localizedDescription }
+    }
+
+    func exportDiagnostics() {
+        let events = library.events.reversed().map {
+            "\($0.date.ISO8601Format())  \($0.kind.rawValue)" + ($0.count.map { "  \($0)" } ?? "")
+        }
+        do { try writeExport(Data(events.joined(separator: "\n").utf8), filename: "LilaShift-network-diagnostics.txt") }
+        catch { self.error = HubError.storageFailure.localizedDescription }
+    }
+
+    func cleanExport() {
+        if let url = protectedExport { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        protectedExport = nil
+    }
+
+    private func writeExport(_ data: Data, filename: String) throws {
+        cleanExport()
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        let file = folder.appending(path: filename)
+        do { try data.write(to: file, options: [.atomic, .completeFileProtection]) }
+        catch {
+            try? FileManager.default.removeItem(at: folder)
+            throw error
+        }
+        protectedExport = file
+    }
+
+    private func change(_ transaction: @escaping @Sendable (inout HubLibrary) throws -> Void) {
+        perform(hubText("保存变更", "Saving changes")) { self.library = try await self.vault.update(transaction) }
+    }
+
+    private func perform(_ title: String, _ body: @escaping @MainActor () async throws -> Void) {
+        guard task == nil else { return }
+        activity = title
+        error = nil
+        notice = nil
+        task = Task {
+            defer {
+                self.task = nil
+                self.activity = nil
+                self.progress = nil
+            }
+            do {
+                try await body()
+                self.changeToken += 1
+            } catch is CancellationError {
+                self.notice = hubText("已取消", "Canceled")
+            } catch {
+                // Raw system errors may contain subscription URLs and tokens.
+                self.error = NetworkHubModel.userMessage(error)
+            }
+        }
+    }
+
+    private func announce(_ parsed: HubParsedSubscription) {
+        if parsed.rejected + parsed.invalidReality > 0 {
+            notice = hubText("跳过不支持或无效的记录", "Unsupported or invalid entries skipped")
+                + " · \(parsed.rejected) · Reality \(parsed.invalidReality)"
+        }
+    }
+
+    nonisolated private static func recordImport(
+        in library: inout HubLibrary, parsed: HubParsedSubscription, kind: HubEvent.Kind
+    ) {
+        library.record(kind, count: parsed.nodes.count)
+        if parsed.rejected > 0 { library.record(.importsRejected, count: parsed.rejected) }
+        if parsed.invalidReality > 0 { library.record(.invalidReality, count: parsed.invalidReality) }
+    }
+
+    private static func userMessage(_ error: Error) -> String {
+        if let error = error as? HubError { return error.localizedDescription }
+        if let error = error as? URLError, error.code == .timedOut { return hubText("网络请求超时。", "The network request timed out.") }
+        return error is URLError ? HubError.unavailable.localizedDescription : HubError.storageFailure.localizedDescription
+    }
+
+    private static func name(_ value: String, fallback: String) -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? fallback : String(trimmed.prefix(100))
+    }
+}
+
+nonisolated func hubText(_ chinese: String, _ english: String) -> String {
+    Locale.preferredLanguages.first?.hasPrefix("zh") == true ? chinese : english
+}

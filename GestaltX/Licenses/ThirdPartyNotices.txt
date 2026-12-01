@@ -495,3 +495,9 @@ LilaShift is not affiliated with Apple or any credited project. Upstream
 sandbox-escape OS support is not a guarantee that the MobileGestalt
 system cache is writable, or that capability flags produce working
 hardware features. A verified file write does not prove a feature works.
+
+
+## Network Hub dependencies
+
+- **Yams 6.2.2** (<https://github.com/jpsim/Yams>), commit `a27b21e0c81c5bf42049b897a62aaf387e80f279`. Copyright (c) 2016 JP Simard. MIT license in [Yams-MIT.txt](GestaltX/Licenses/Yams-MIT.txt).
+- **LibYAML** (<https://github.com/yaml/libyaml>), as included in that same commit of Yams. Copyright (c) 2006–2016 Kirill Simonov and 2017–2020 Ingy döt Net. MIT license in [LibYAML-MIT.txt](GestaltX/Licenses/LibYAML-MIT.txt).

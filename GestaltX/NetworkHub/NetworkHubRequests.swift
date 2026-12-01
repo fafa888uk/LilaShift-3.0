@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Foundation
+import Network
+import NetworkHubCore
+import os
+
+/// A request accepts redirects only within the original HTTPS origin.
+private final class HubRequestDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    struct Timing: Sendable {
+        var dns: Double?
+        var tcp: Double?
+        var tls: Double?
+    }
+
+    private let lock = NSLock()
+    private var timing = Timing()
+
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        guard let original = task.originalRequest?.url, let next = request.url,
+              let checked = try? HubSubscriptionParser.subscriptionURL(next.absoluteString),
+              original.host?.lowercased() == checked.host?.lowercased(),
+              (original.port ?? 443) == (checked.port ?? 443) else {
+            completionHandler(nil)
+            return
+        }
+        completionHandler(request)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+        guard let metric = metrics.transactionMetrics.last, metric.resourceFetchType == .networkLoad else { return }
+        let measured = Timing(
+            dns: Self.elapsed(metric.domainLookupStartDate, metric.domainLookupEndDate),
+            tcp: metric.networkProtocolName?.hasPrefix("h3") == true ? nil : Self.elapsed(metric.connectStartDate, metric.secureConnectionStartDate ?? metric.connectEndDate),
+            tls: Self.elapsed(metric.secureConnectionStartDate, metric.secureConnectionEndDate)
+        )
+        lock.withLock { timing = measured }
+    }
+
+    func snapshot() -> Timing { lock.withLock { timing } }
+
+    private static func elapsed(_ start: Date?, _ end: Date?) -> Double? {
+        guard let start, let end else { return nil }
+        let value = end.timeIntervalSince(start) * 1000
+        return value >= 0 ? value : nil
+    }
+}
+
+struct HubHTTPResult: Sendable {
+    var code: Int?
+    var milliseconds: Double?
+    var dns: Double?
+    var tcp: Double?
+    var tls: Double?
+    var failure: HubProbeFailure?
+    var date = Date()
+}
+
+struct HubPublicIP: Sendable {
+    let address: String
+    let region: String?
+    let asn: String?
+    let network: String?
+}
+
+enum NetworkHubRequests {
+    static func subscription(_ url: URL, userAgent: String?) async throws -> (HubParsedSubscription, HubQuota) {
+        let url = try HubSubscriptionParser.subscriptionURL(url.absoluteString)
+        let session = session(delegate: HubRequestDelegate())
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: url)
+        request.setValue(userAgent ?? "LilaShift-NetworkHub/5.2", forHTTPHeaderField: "User-Agent")
+        let (bytes, response) = try await session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            throw HubError.httpFailure
+        }
+        let data = try await collect(bytes, response: response, limit: HubSubscriptionParser.byteLimit)
+        return (try HubSubscriptionParser.parse(data), HubQuota(header: http.value(forHTTPHeaderField: "Subscription-Userinfo")))
+    }
+
+    static func check(_ url: URL) async throws -> HubHTTPResult {
+        let delegate = HubRequestDelegate()
+        let session = session(delegate: delegate)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: url)
+        request.httpMethod = "HEAD"
+        let start = ContinuousClock.now
+        do {
+            let (_, response) = try await session.data(for: request)
+            guard let response = response as? HTTPURLResponse else { throw HubError.httpFailure }
+            let time = delegate.snapshot()
+            return HubHTTPResult(code: response.statusCode, milliseconds: milliseconds(since: start),
+                                 dns: time.dns, tcp: time.tcp, tls: time.tls, failure: nil)
+        } catch {
+            try Task.checkCancellation()
+            let time = delegate.snapshot()
+            let failure: HubProbeFailure = switch (error as? URLError)?.code {
+            case .timedOut: .timeout
+            case .cannotFindHost, .dnsLookupFailed: .dns
+            case .cannotConnectToHost, .notConnectedToInternet, .networkConnectionLost: .unreachable
+            case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasBadDate,
+                 .serverCertificateHasUnknownRoot, .serverCertificateNotYetValid: .tls
+            default: .other
+            }
+            return HubHTTPResult(code: nil, milliseconds: nil, dns: time.dns, tcp: time.tcp,
+                                 tls: time.tls, failure: failure)
+        }
+    }
+
+    static func publicIP(_ url: URL, version: Int) async throws -> HubPublicIP {
+        let session = session(delegate: HubRequestDelegate())
+        defer { session.invalidateAndCancel() }
+        let (bytes, response) = try await session.bytes(from: url)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { throw HubError.httpFailure }
+        let data = try await collect(bytes, response: response, limit: 16_384)
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let ip = json["ip"] as? String,
+              (version == 4 ? IPv4Address(ip) != nil : IPv6Address(ip) != nil) else { throw HubError.invalidFormat }
+        return HubPublicIP(address: ip, region: json["country_code"] as? String,
+                           asn: json["asn"] as? String, network: json["org"] as? String)
+    }
+
+    private static func session(delegate: HubRequestDelegate) -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpCookieStorage = nil
+        configuration.urlCredentialStorage = nil
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.timeoutIntervalForRequest = 10
+        configuration.timeoutIntervalForResource = 24
+        return URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
+    }
+
+    private static func collect(_ bytes: URLSession.AsyncBytes, response: URLResponse, limit: Int) async throws -> Data {
+        guard response.expectedContentLength <= limit else { throw HubError.tooLarge }
+        var data = Data()
+        data.reserveCapacity(Int(max(0, response.expectedContentLength)))
+        for try await byte in bytes {
+            guard data.count < limit else { throw HubError.tooLarge }
+            data.append(byte)
+        }
+        return data
+    }
+
+    static func milliseconds(since start: ContinuousClock.Instant) -> Double {
+        let duration = start.duration(to: .now).components
+        return Double(duration.seconds) * 1000 + Double(duration.attoseconds) / 1e15
+    }
+}
+
+enum HubTCPProbe {
+    static func run(host: String, port: UInt16) async throws -> HubProbeSample {
+        guard let port = NWEndpoint.Port(rawValue: port) else { throw HubError.invalidNode }
+        let connection = NWConnection(host: NWEndpoint.Host(host), port: port, using: .tcp)
+        let start = ContinuousClock.now
+        return try await withThrowingTaskGroup(of: HubProbeSample.self) { group in
+            group.addTask {
+                try await withTaskCancellationHandler {
+                    try await withCheckedThrowingContinuation { continuation in
+                        let queue = DispatchQueue(label: "LilaShift.NetworkHub.TCP")
+                        let completed = OSAllocatedUnfairLock(initialState: false)
+                        connection.stateUpdateHandler = { state in
+                            let result: Result<HubProbeSample, Error>
+                            switch state {
+                            case .ready:
+                                result = .success(HubProbeSample(
+                                    milliseconds: NetworkHubRequests.milliseconds(since: start), failure: nil
+                                ))
+                            case let .failed(error), let .waiting(error):
+                                result = .success(HubProbeSample(milliseconds: nil, failure: failure(error)))
+                            case .cancelled:
+                                result = .failure(CancellationError())
+                            default: return
+                            }
+                            let first = completed.withLock { delivered in
+                                defer { delivered = true }
+                                return !delivered
+                            }
+                            if first { continuation.resume(with: result) }
+                        }
+                        connection.start(queue: queue)
+                        if Task.isCancelled { connection.cancel() }
+                    }
+                } onCancel: { connection.cancel() }
+            }
+            group.addTask {
+                try await Task.sleep(for: .seconds(6))
+                return HubProbeSample(milliseconds: nil, failure: .timeout)
+            }
+            defer {
+                group.cancelAll()
+                connection.cancel()
+            }
+            guard let sample = try await group.next() else { throw CancellationError() }
+            try Task.checkCancellation()
+            return sample
+        }
+    }
+
+    private static func failure(_ error: NWError) -> HubProbeFailure {
+        switch error {
+        case .dns: .dns
+        case .tls: .tls
+        case .posix(.ECONNREFUSED): .refused
+        case .posix(.ETIMEDOUT): .timeout
+        case .posix(.ENETDOWN), .posix(.ENETUNREACH), .posix(.EHOSTUNREACH): .unreachable
+        default: .other
+        }
+    }
+}

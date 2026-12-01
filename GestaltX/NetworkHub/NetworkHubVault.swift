@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import CryptoKit
+import Foundation
+import NetworkHubCore
+import Security
+
+actor NetworkHubVault {
+    private let file: URL
+    private let service: String
+    private var loaded: HubLibrary?
+
+    init(
+        root: URL = URL.applicationSupportDirectory.appending(path: "NetworkHub", directoryHint: .isDirectory),
+        service: String = (Bundle.main.bundleIdentifier ?? "com.huami.gestultx") + ".network-hub"
+    ) {
+        self.file = root.appending(path: "library.v1")
+        self.service = service
+    }
+
+    func snapshot() throws -> HubLibrary {
+        if let loaded { return loaded }
+        let data: Data
+        do {
+            data = try Self.read(file)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            let empty = HubLibrary()
+            loaded = empty
+            return empty
+        }
+        guard let key = try key(create: false) else { throw HubError.storageFailure }
+        let library = try Self.open(data, key: key)
+        loaded = library
+        return library
+    }
+
+    @discardableResult
+    func update(_ change: @Sendable (inout HubLibrary) throws -> Void) throws -> HubLibrary {
+        var library = try snapshot()
+        try change(&library)
+        return try save(library)
+    }
+
+    func backup() throws -> (data: Data, recoveryKey: String) {
+        let key = SymmetricKey(size: .bits256)
+        let data = try Self.seal(snapshot(), key: key)
+        return (data, key.withUnsafeBytes { Data($0).base64EncodedString() })
+    }
+
+    func restore(_ data: Data, recoveryKey: String) throws -> HubLibrary {
+        guard recoveryKey.utf8.count == 44, let keyData = Data(base64Encoded: recoveryKey),
+              keyData.count == 32 else { throw HubError.invalidBackup }
+        var library = try Self.open(data, key: SymmetricKey(data: keyData))
+        library.record(.storageRestored)
+        return try save(library)
+    }
+
+    func clear() throws -> HubLibrary {
+        do { try FileManager.default.removeItem(at: file) }
+        catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {}
+        let status = SecItemDelete(query as CFDictionary)
+        loaded = HubLibrary()
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw HubError.storageFailure }
+        return HubLibrary()
+    }
+
+    private func save(_ value: HubLibrary) throws -> HubLibrary {
+        let library = try value.validated()
+        guard let key = try key(create: true) else { throw HubError.storageFailure }
+        let encrypted = try Self.seal(library, key: key)
+        let directory = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var directoryURL = directory
+        var options = URLResourceValues()
+        options.isExcludedFromBackup = true
+        try directoryURL.setResourceValues(options)
+        try encrypted.write(to: file, options: [.atomic, .completeFileProtection])
+        loaded = library
+        return library
+    }
+
+    private var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+         kSecAttrAccount as String: "library-v1"]
+    }
+
+    private func key(create: Bool) throws -> SymmetricKey? {
+        var request = query
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(request as CFDictionary, &result)
+        if status == errSecSuccess, let data = result as? Data, data.count == 32 { return SymmetricKey(data: data) }
+        guard status == errSecItemNotFound else { throw HubError.storageFailure }
+        guard create else { return nil }
+
+        let key = SymmetricKey(size: .bits256)
+        var entry = query
+        entry[kSecValueData as String] = key.withUnsafeBytes { Data($0) }
+        entry[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        let addStatus = SecItemAdd(entry as CFDictionary, nil)
+        if addStatus == errSecDuplicateItem { return try self.key(create: false) }
+        guard addStatus == errSecSuccess else { throw HubError.storageFailure }
+        return key
+    }
+
+    private static let context = Data("LilaShift Network Hub v1".utf8)
+
+    private static func seal(_ library: HubLibrary, key: SymmetricKey) throws -> Data {
+        let plaintext = try JSONEncoder().encode(library)
+        guard plaintext.count <= HubLibrary.maxStoredBytes else { throw HubError.tooLarge }
+        guard let combined = try AES.GCM.seal(plaintext, using: key, authenticating: context).combined else {
+            throw HubError.storageFailure
+        }
+        return combined
+    }
+
+    private static func open(_ data: Data, key: SymmetricKey) throws -> HubLibrary {
+        guard data.count <= HubLibrary.maxStoredBytes + 28 else { throw HubError.tooLarge }
+        let plaintext: Data
+        do {
+            plaintext = try AES.GCM.open(AES.GCM.SealedBox(combined: data), using: key, authenticating: context)
+        } catch { throw HubError.invalidBackup }
+        do {
+            return try JSONDecoder().decode(HubLibrary.self, from: plaintext).validated()
+        } catch let error as HubError { throw error }
+        catch { throw HubError.invalidBackup }
+    }
+
+    nonisolated static func read(_ url: URL, limit: Int = HubLibrary.maxStoredBytes + 28) throws -> Data {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var data = Data()
+        while let chunk = try handle.read(upToCount: 65_536), !chunk.isEmpty {
+            guard data.count <= limit - chunk.count else { throw HubError.tooLarge }
+            data.append(chunk)
+        }
+        return data
+    }
+}

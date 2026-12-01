@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A52000000000000000000004 /* NetworkHubPlatformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52000000000000000000005 /* NetworkHubPlatformTests.swift */; };
+		A52000000000000000000006 /* NetworkHubCore in Frameworks */ = {isa = PBXBuildFile; productRef = A52000000000000000000003 /* NetworkHubCore */; };
+		A52000000000000000000001 /* NetworkHubCore in Frameworks */ = {isa = PBXBuildFile; productRef = A52000000000000000000003 /* NetworkHubCore */; };
 		A11800000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = A11800000000000000000003 /* ZIPFoundation */; };
 		FBE9301904214E9C8D40F9EA /* IDevice.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F18EDE3EC4764E0986CBEBE4 /* IDevice.xcframework */; };
 		B4286C9AFE8A4701A199F9E9 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 010006EC5FA1AD4BBDDB7E58 /* SnapshotTesting */; };
@@ -197,6 +200,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A52000000000000000000005 /* NetworkHubPlatformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkHubPlatformTests.swift; sourceTree = "<group>"; };
 		1E4C01D754C14C8B9BB28F96 /* ItemProviderLoad.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ItemProviderLoad.swift; sourceTree = "<group>"; };
 		2EF2633193BB80FFC35C8F39 /* App-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
 		3657C2D9303730E800908AE2 /* GestaltX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GestaltX.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -372,6 +376,7 @@
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				A11800000000000000000001 /* ZIPFoundation in Frameworks */,
+				A52000000000000000000001 /* NetworkHubCore in Frameworks */,
 				FBE9301904214E9C8D40F9EA /* IDevice.xcframework in Frameworks */,
 			);
 		};
@@ -389,6 +394,7 @@
 			files = (
 				100F74C65CA447F76A377DC2 /* XCTest.framework in Frameworks */,
 				B4286C9AFE8A4701A199F9E9 /* SnapshotTesting in Frameworks */,
+				A52000000000000000000006 /* NetworkHubCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -474,6 +480,7 @@
 		4A5E8C205E7B5D1A5D883B3A /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				A52000000000000000000005 /* NetworkHubPlatformTests.swift */,
 				A692040415136F3F6773FF7B /* AIReadinessTests.swift */,
 				8137FC8C21F01FCDA1076102 /* AIBaselineFixTests.swift */,
 				B831EA60248B4944246EDB78 /* AppArchiveEngineTests.swift */,
@@ -640,7 +647,7 @@
 			fileSystemSynchronizedGroups = (
 				3657C2DB303730E800908AE2 /* GestaltX */,
 			);
-			packageProductDependencies = (A11800000000000000000003 /* ZIPFoundation */, );
+			packageProductDependencies = (A11800000000000000000003 /* ZIPFoundation */, A52000000000000000000003 /* NetworkHubCore */, );
 			name = GestaltX;
 			productName = GestaltX;
 			productReference = 3657C2D9303730E800908AE2 /* GestaltX.app */;
@@ -675,7 +682,7 @@
 			dependencies = (
 				407FCEB36D5AE47ECDBC03F1 /* PBXTargetDependency */,
 			);
-			packageProductDependencies = (010006EC5FA1AD4BBDDB7E58 /* SnapshotTesting */, );
+			packageProductDependencies = (010006EC5FA1AD4BBDDB7E58 /* SnapshotTesting */, A52000000000000000000003 /* NetworkHubCore */, );
 			name = GestaltXTests;
 			productName = GestaltXTests;
 			productReference = 581186E75866138A97D667B8 /* GestaltXTests.xctest */;
@@ -719,7 +726,7 @@
 			);
 			mainGroup = 3657C2D0303730E800908AE2;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (A11800000000000000000002 /* ZIPFoundation */, BC827EF4E219251049389456 /* SnapshotTesting */, );
+			packageReferences = (A52000000000000000000002 /* NetworkHubCore */, A11800000000000000000002 /* ZIPFoundation */, BC827EF4E219251049389456 /* SnapshotTesting */, );
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3657C2DA303730E800908AE2 /* Products */;
 			projectDirPath = "";
@@ -772,6 +779,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A52000000000000000000004 /* NetworkHubPlatformTests.swift in Sources */,
 				E1C114AE229D823851B72702 /* AIReadinessTests.swift in Sources */,
 				720DB149D09535A8336B643E /* AIBaselineFixTests.swift in Sources */,
 				6CA2ACDC0E04F88A8AFB4E1F /* AppArchiveEngineTests.swift in Sources */,
@@ -933,11 +941,16 @@
 		};
 /* End PBXTargetDependency section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		A52000000000000000000002 /* NetworkHubCore */ = {isa = XCLocalSwiftPackageReference; relativePath = NetworkHubCore; };
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
         A11800000000000000000002 /* ZIPFoundation */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/weichsel/ZIPFoundation.git"; requirement = {kind = exactVersion; version = 0.9.21; }; };
         BC827EF4E219251049389456 /* SnapshotTesting */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing.git"; requirement = {kind = exactVersion; version = 1.19.7; }; };
 /* End XCRemoteSwiftPackageReference section */
 /* Begin XCSwiftPackageProductDependency section */
+		A52000000000000000000003 /* NetworkHubCore */ = {isa = XCSwiftPackageProductDependency; productName = NetworkHubCore; };
         A11800000000000000000003 /* ZIPFoundation */ = {isa = XCSwiftPackageProductDependency; package = A11800000000000000000002 /* ZIPFoundation */; productName = ZIPFoundation; };
         010006EC5FA1AD4BBDDB7E58 /* SnapshotTesting */ = {isa = XCSwiftPackageProductDependency; package = BC827EF4E219251049389456 /* SnapshotTesting */; productName = SnapshotTesting; };
 /* End XCSwiftPackageProductDependency section */
@@ -1072,7 +1085,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 51000003;
+				CURRENT_PROJECT_VERSION = 52000001;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -1093,7 +1106,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 5.1.2;
+				MARKETING_VERSION = 5.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx;
 				PRODUCT_NAME = GestaltX;
 				REGISTER_APP_GROUPS = YES;
@@ -1120,7 +1133,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 51000003;
+				CURRENT_PROJECT_VERSION = 52000001;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -1141,7 +1154,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 5.1.2;
+				MARKETING_VERSION = 5.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx;
 				PRODUCT_NAME = GestaltX;
 				REGISTER_APP_GROUPS = YES;
@@ -1167,7 +1180,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/GestaltXShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 51000003;
+				CURRENT_PROJECT_VERSION = 52000001;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -1177,7 +1190,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 5.1.2;
+				MARKETING_VERSION = 5.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.ShareExtension;
 				PRODUCT_NAME = GestaltXShare;
 				SDKROOT = iphoneos;
@@ -1199,7 +1212,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/GestaltXShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 51000003;
+				CURRENT_PROJECT_VERSION = 52000001;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -1209,7 +1222,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 5.1.2;
+				MARKETING_VERSION = 5.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.ShareExtension;
 				PRODUCT_NAME = GestaltXShare;
 				SDKROOT = iphoneos;
@@ -1227,7 +1240,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 51000003;
+				CURRENT_PROJECT_VERSION = 52000001;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1236,7 +1249,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 5.1.2;
+				MARKETING_VERSION = 5.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.GestaltXTests;
 				PRODUCT_NAME = GestaltXTests;
 				SDKROOT = iphoneos;
@@ -1253,7 +1266,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 51000003;
+				CURRENT_PROJECT_VERSION = 52000001;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1262,7 +1275,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 5.1.2;
+				MARKETING_VERSION = 5.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.GestaltXTests;
 				PRODUCT_NAME = GestaltXTests;
 				SDKROOT = iphoneos;

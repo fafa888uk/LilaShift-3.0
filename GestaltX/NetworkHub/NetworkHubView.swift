@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import NetworkHubCore
+import SwiftUI
+
+struct NetworkHubView: View {
+    @State private var model = NetworkHubModel()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var showsImport = false
+
+    var body: some View {
+        List {
+            Section {
+                GlassCard(tint: GlassTokens.heroTint) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label(hubText("基础兼容模式", "Basic compatibility mode"), systemImage: "network")
+                            .font(.title3.bold())
+                        Text(hubText("系统 VPN 在此构建中不可用。可管理订阅、检测网络并导出节点。", "System VPN is unavailable in this build. Manage subscriptions, test the network, and export nodes."))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        LabeledContent(hubText("当前网络", "Network path"), value: model.path)
+                        if let ip = model.publicIPv4 ?? model.publicIPv6 {
+                            LabeledContent(hubText("已测出口 IP", "Measured egress IP"), value: ip.address)
+                        }
+                    }
+                    .padding(GlassTokens.cardPadding)
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+            }
+            Section(hubText("资料库", "Library")) {
+                NavigationLink(value: NetworkHubPage.subscriptions) {
+                    label(hubText("我的订阅", "Subscriptions"), icon: "tray.full", count: model.library.subscriptions.count)
+                }
+                NavigationLink(value: NetworkHubPage.nodes) {
+                    label(hubText("节点", "Nodes"), icon: "point.3.connected.trianglepath.dotted", count: model.nodes.count)
+                }
+                Button { showsImport = true } label: {
+                    Label(hubText("导入节点或订阅", "Import nodes or subscription"), systemImage: "plus.circle")
+                }
+                .disabled(model.busy || !model.loaded)
+            }
+            Section(hubText("检测与数据", "Diagnostics and data")) {
+                ForEach(NetworkHubPage.diagnosticPages) { page in
+                    NavigationLink(value: page) { Label(page.title, systemImage: page.symbol) }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(GlassBackground())
+        .navigationTitle(hubText("网络中心", "Network Hub"))
+        .accessibilityIdentifier("network-hub")
+        .navigationDestination(for: NetworkHubPage.self) { page in
+            switch page {
+            case .subscriptions: NetworkHubSubscriptionsView(model: model)
+            case .nodes: NetworkHubNodesView(model: model)
+            case .services: NetworkHubServicesView(model: model)
+            case .ip: NetworkHubIPView(model: model)
+            case .events: NetworkHubEventView(model: model)
+            case .backup: NetworkHubBackupView(model: model)
+            }
+        }
+        .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
+        .task { model.open() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { model.runDueRefresh() } }
+        .refreshable { model.updateAll() }
+        .modifier(HubFeedback(model: model))
+    }
+
+    private func label(_ title: String, icon: String, count: Int) -> some View {
+        LabeledContent {
+            Text(count, format: .number).foregroundStyle(.secondary)
+        } label: {
+            Label(title, systemImage: icon)
+        }
+    }
+}
+
+private enum NetworkHubPage: String, Identifiable, Hashable {
+    case subscriptions, nodes, services, ip, events, backup
+
+    static let diagnosticPages: [Self] = [.services, .ip, .events, .backup]
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .subscriptions: hubText("我的订阅", "Subscriptions")
+        case .nodes: hubText("节点", "Nodes")
+        case .services: hubText("AI 与服务检测", "AI and service checks")
+        case .ip: hubText("公网 IP 与网络", "Public IP and network")
+        case .events: hubText("网络日志", "Network activity")
+        case .backup: hubText("备份与隐私", "Backup and privacy")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .subscriptions: "tray.full"
+        case .nodes: "point.3.connected.trianglepath.dotted"
+        case .services: "waveform.path.ecg"
+        case .ip: "globe"
+        case .events: "list.bullet.rectangle"
+        case .backup: "lock.shield"
+        }
+    }
+}
+
+struct HubFeedback: ViewModifier {
+    let model: NetworkHubModel
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let activity = model.activity {
+                    HStack {
+                        ProgressView()
+                        VStack(alignment: .leading) {
+                            Text(activity).font(.subheadline)
+                            if let progress = model.progress { Text(progress).font(.caption.monospacedDigit()) }
+                        }
+                        Spacer()
+                        Button(hubText("取消", "Cancel")) { model.cancel() }
+                    }
+                    .padding(12)
+                    .background(.regularMaterial)
+                } else if let notice = model.notice {
+                    HStack {
+                        Text(notice).font(.footnote)
+                        Spacer()
+                        Button(hubText("关闭", "Dismiss"), systemImage: "xmark") { model.notice = nil }
+                            .labelStyle(.iconOnly)
+                    }
+                    .padding(12)
+                    .background(.regularMaterial)
+                }
+            }
+            .alert(hubText("网络中心", "Network Hub"), isPresented: Binding(
+                get: { model.error != nil }, set: { if !$0 { model.error = nil } }
+            )) {
+                Button("OK", role: .cancel) { model.error = nil }
+            } message: {
+                Text(model.error ?? "")
+            }
+    }
+}
+
+struct HubExportSheet: ViewModifier {
+    let model: NetworkHubModel
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: Binding(
+            get: { model.protectedExport != nil }, set: { if !$0 { model.cleanExport() } }
+        )) {
+            if let url = model.protectedExport {
+                NavigationStack {
+                    List {
+                        if let key = model.backupKey, url.pathExtension == "lilanetbackup" {
+                            Section(hubText("恢复密钥", "Recovery key")) {
+                                Text(key).font(.callout.monospaced()).textSelection(.enabled)
+                                    .privacySensitive()
+                                Text(hubText("请将密钥与备份文件分开保存。", "Store the recovery key separately from the backup file."))
+                                    .font(.footnote)
+                            }
+                        }
+                        ShareLink(item: url) { Label(hubText("保存或分享文件", "Save or share file"), systemImage: "square.and.arrow.up") }
+                    }
+                    .navigationTitle(hubText("导出", "Export"))
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(hubText("完成", "Done")) { model.cleanExport() }
+                        }
+                    }
+                }
+                .onDisappear { model.backupKey = nil }
+            }
+        }
+    }
+}

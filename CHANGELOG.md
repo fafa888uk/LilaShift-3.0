@@ -2,6 +2,10 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.2.0] - Unreleased
+
+Introduced the Network Hub basic compatibility beta with local subscription and node management, server TCP measurements, public endpoint checks, and encrypted backups.
+
 ## [5.1.2] - Unreleased
 
 Candidate build `51000003`. This entry does not imply an IPA, a Release, or real-device validation.
