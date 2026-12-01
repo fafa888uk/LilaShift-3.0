@@ -447,6 +447,53 @@ final class WallpaperLibraryTests: XCTestCase {
         XCTAssertEqual(copy.height, 2622)
     }
 
+    // MARK: - Model decoded-preview cache (stage 6, TASKBOOK §7.2)
+
+    func testLoadDecodesThumbnailsIntoCache() async throws {
+        let storage = try tempStorage()
+        defer { try? fm.removeItem(at: storage) }
+        let store = WallpaperLibraryStore(storage: storage)
+        let fake = FakeWallpaperPhotoExporter()
+        let model = await WallpaperLibraryModel(store: store, exporter: fake)
+        let entry = try await store.importImage(makePNG(width: 64, height: 48), name: "Cached", category: .abstract)
+        await model.load()
+        // The thumbnail bytes are published AND the decoded image
+        // is in the cache, so the views read the image without
+        // decoding in their body.
+        let bytes = await model.previews[entry.id]
+        XCTAssertNotNil(bytes, "load() publishes the thumbnail bytes")
+        let decoded = await model.decodedPreview(for: entry.id)
+        XCTAssertNotNil(decoded, "load() decodes the thumbnail once, off the main thread, into the cache")
+        // fix24: `decoded` is `UIImage?`, so `decoded?.size.width`
+        // is `CGFloat?` — there is no `XCTAssertEqual` overload with
+        // `accuracy:` for an optional, and the compiler fell back
+        // to the `Int` overload and failed (Tests #599, two errors,
+        // 0 tests ran). Unwrap with `?? 0` first, the same pattern
+        // the other accuracy assertions in this target already use
+        // (DVTPortCoreTests, PowerTelemetryTests, W7AppleLensTests).
+        XCTAssertEqual(decoded?.size.width ?? 0, 64, accuracy: 1)
+        XCTAssertEqual(decoded?.size.height ?? 0, 48, accuracy: 1)
+    }
+
+    func testDeleteDropsCachedPreview() async throws {
+        let storage = try tempStorage()
+        defer { try? fm.removeItem(at: storage) }
+        let store = WallpaperLibraryStore(storage: storage)
+        let fake = FakeWallpaperPhotoExporter()
+        let model = await WallpaperLibraryModel(store: store, exporter: fake)
+        let entry = try await store.importImage(makePNG(width: 64, height: 48), name: "Gone", category: .other)
+        await model.load()
+        // Await first, assert second: `await` inside an assertion
+        // autoclosure does not compile.
+        let cachedAfterLoad = await model.decodedPreview(for: entry.id)
+        XCTAssertNotNil(cachedAfterLoad)
+        await model.deleteEntry(entry)
+        let cachedAfterDelete = await model.decodedPreview(for: entry.id)
+        XCTAssertNil(cachedAfterDelete, "Deleting an entry drops its cached image")
+        let bytesAfterDelete = await model.previews[entry.id]
+        XCTAssertNil(bytesAfterDelete)
+    }
+
     // MARK: - Home background setting (store-level round-trip)
 
     func testHomeWallpaperIDRoundTripsThroughSettingsStore() throws {

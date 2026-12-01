@@ -2,6 +2,140 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.1.2] - Unreleased
+
+Candidate build `51000003`. This entry does not imply an IPA, a Release, or real-device validation.
+
+- Removes the retired Reloc MFi route from the UI; DVT remains the location route.
+- Retains the seven feature groups, unified feature cards, Liquid Glass styling and BrandMark updates.
+- Includes the previously omitted feature-card, category, UI and tool-routing tests in the Xcode test target.
+- Uploads snapshot candidates and XCTest evidence for review without automatically writing back to the branch.
+
+DVT pairing, map movement and all appearance modes still require real-device verification. See [the verification record](docs/RELEASE_5_1_2.md).
+
+## [5.1.1] - Unreleased (prepared 2026-11-30)
+
+Patch update from the 5.1.0 source lineage. In-app version `5.1.1`, build `51000001`; expected IPA file `LilaShift_5.1.1.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.1.1 record](docs/RELEASE_5_1_1.md). This entry does not assert that a release has been published or a real device has been tested. This is a **Stable** (not pre-release) release once published.
+
+### Fixed — DVT pairing (real-device failure, 2026-11-30)
+
+- At's real-device pairing attempt on 5.1.0 (iPhone Air, iOS 27.0.1) failed at the handshake: Settings showed "Pair with LilaShift", he entered the 6-digit lock-screen passcode, then the page spun forever with no success and no error. Root cause: iOS suspends the app when the user leaves for Settings, and the whole pairing accept runtime (Rust tokio + Swift countdown / timeout) freezes with the process — the device connects, sends the handshake, and gets no reply. 5.1.0 held no background keep-alive on the pairing path.
+- Background keep-alive: `BGContinuedProcessingTask` (same shape as the published AltLoad app on the same stack) submitted at `startPairing()` and released when the accept ends, plus a `beginBackgroundTask` bridge (~30 s, transition only).
+- Split accept: Rust only binds + generates the identity (`pairable_host_prepare`); Swift publishes with NetService and owns a POSIX listener (no more invisible mdns-sd broadcast, no more unobservable port/connection). The split API already exists at the pinned idevice commit `c8fff6d7` — no pin move; only the code setter is a local Rust patch (`FFI/patches/idevice-fix14-preset-code.patch`).
+- Preset 6-digit code: generated, set on the handle, shown, delivered and copied to the clipboard before the user leaves the app, so the user holds the code before going to Settings; notification authorization is requested at `startPairing()`.
+- Diagnostics D1–D5: bind port / inbound connection / PIN callback / accept return reason / background-task state, events only, never code values or keys, with in-app view + export.
+- Residual protection: generation numbers, late results discarded, a retry while the old accept is in flight is refused with `.pairingRetryBlocked` and named in the UI; the broadcast is now stopped when the attempt ends (it previously stayed up).
+- Pairing UI renders four states distinctly: waiting / connected-handshaking / handshake-unresponsive / timeout naming the stage. 16 new localization keys (2766 → 2768 keys).
+- The pairing fix itself is **not yet device-verified**: At tries the new build once; if it still fails, the in-app diagnostic export shows which of D1/D2/D3 is missing.
+
+### Fixed — compile errors found by CI
+
+- `DVTPairableHost` stored closure properties wrongly carried `@escaping` (illegal outside parameter position); removed.
+- `DVTPairingAdvertiser` `return nil` inside `withLock` had no contextual type; the callbacks now carry explicit types.
+- `DVTPairingHostRunner` could not find the `pairable_host_*` split symbols: the CI xcframework cache key (`v3`) predated fix14's header change, so CI restored a stale pre-fix14 xcframework. The cache key is now `v4` in all three workflows, and the build script refuses a cached xcframework whose header lacks the split declarations.
+- `BGContinuedProcessingTaskRequest` needs `title`/`subtitle` on the iOS 26 SDK; both now come from `dvt.*` localization keys.
+- `DVTPairingListener` bare `close(fd)` was shadowed by the class's own `close()`; now `Darwin.close(fd)`.
+- A test function with a bare `try await` outside do/catch is now declared `async throws`.
+
+### Changed
+
+- Version 5.1.0 → 5.1.1, build 51000000 → 51000001.
+- Home snapshot references re-recorded (4 files): the only pixel difference is the dashboard header version digit, "LilaShift 5.1.0" → "LilaShift 5.1.1".
+
+### Verification and limits
+
+- CI for this version must pass build, Swift tests, SwiftLint and license checks at the same source revision. Previous 5.1.0 passes are not a pass for 5.1.1.
+- The pairing fix and DVT location simulation on iOS 27.0.1 are **unverified**: there is no real-device evidence that `LocationSimulation` takes effect on 27.0.1, and GeoPort Desktop has a public iOS 27 report of "shows success, map does not move" (issue #195). The acceptance test is the map's blue dot actually moving, not a successful DVT return.
+
+### Known issues
+
+- DVT on iOS 27.0.1 unverified (see above); FFI gaps G-1 (re-pairing always mints a fresh identity) and G-2 (RSD handshake UUID has no FFI binding yet). U-A discovery half is now confirmed by At's real-device test (2026-11-30): "Pair with LilaShift" appeared in Settings, so the mdns-sd broadcast works in the sandbox; the accept path is what fix14 reworks and is not yet device-verified. U-B (the real iOS 27.0.1 location-reset window) still unproven.
+- One-way mutual exclusion only: the Reloc page cannot block itself while DVT is simulating.
+- BrandMark (white-background new logo) shows as a white square in dark mode until a screenshot decision is made.
+
+## [5.1.0] - Unreleased (prepared 2026-11-30)
+
+Minor update from the 5.0.0 source lineage. In-app version `5.1.0`, build `51000000`; expected IPA file `LilaShift_5.1.0.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.1.0 record](docs/RELEASE_5_1_0.md). This entry does not assert that a release has been published or a real device has been tested. This is a **Stable** (not pre-release) release once published.
+
+### Added — DVT virtual location, a second virtual-location route (alongside Reloc)
+
+- DVT virtual location (idevice FFI v0.1.68, MIT, pinned to `jkcoxson/idevice@c8fff6d7`): a second virtual-location route that coexists with Reloc. It needs on-device pairing (iOS 27+ native pairing, 6-digit code) and the external LocalDevVPN app (`localdevvpn://enable?scheme=gestaltx`); it needs **no MFi credential**. Reloc still needs the user's own MFi-v3 credential. The two routes must not run at the same time: the DVT page blocks starting while Reloc is running; the reverse direction cannot be enforced from the DVT side (see Known issues).
+- VPN jump + launch prompt: an explicit entry button opens LocalDevVPN, and returning to LilaShift re-probes the tunnel (utun `10.7.x.x` interface + TCP `10.7.0.1:49152`, up to 6 s). A callback arriving does not mean connected. No silent background auto-connect; the launch switch only controls whether a prompt is shown.
+- Matching mechanisms M1–M16: pairing verification, tunnel, RSD handshake, DVT channel and keep-alive are shown per mechanism with success / failed / timed-out / needs-re-pairing states and distinct recovery text (VPN-not-connected is never reported as pairing-invalid).
+- Session-level confirmation: after `set`, the app reads its own location once and only reports confirmed when the reading is within 100 m **and** `isSimulatedBySoftware` is true. This does not prove the map's blue dot moved.
+- Localization: 124 new `dvt.*` keys across all 10 supported locales (2626 → 2750 keys). The six non-Chinese locales other than English fall back to the English value pending real translation; Traditional Chinese is translated.
+
+### Added — Dark mode fixes and new logo
+
+- Dark-mode token layer: `gestaltAccent`, `lavenderDeep` and `lavenderBlue` are now trait-adaptive (light values frozen); status colours are brightened in dark mode; the dark hero tint is its own card colour (`#402E66`, one step brighter than the dark page). Body-text tokens now meet WCAG AA 4.5:1 in both variants, covered by the new `DVTDarkContrastTests` (light status colours were never AA and stay frozen — see the test's pinned-value case, not a re-grade).
+- Reloc page dark-mode fixes (R9/R10): `RLTheme` colours are trait-adaptive; the dead `AppAppearanceMode` second appearance system is removed (one historical comment line remains in `CredentialStore.swift`).
+- New logo: AppIcon and AppMark both switch to the compact dual-L mark (1024×1024, SHA-256 `90942a27…b200`); the old purple-flower logo is retired. The white-background mark on dark mode is pending a screenshot decision (see Known issues).
+
+### Changed
+
+- Version 5.0.0 → 5.1.0, build 50000003 → 51000000. Navigation wiring: catalog 45 → 46 page items, 91 → 92 total; destinations 10 → 11; home sections 10 → 11.
+- Fixed a compile error found in verification: `GlassSecondaryButtonStyle` used the undefined `Color.heroTint`; it now uses `GlassTokens.heroTint`.
+- Three out-of-scope count assertions updated to the new totals (W11LiquidGlassTests, W12PairingGuideTests, CamloStudioTests: 45/91 → 46/92).
+
+### Verification and limits
+
+- CI for this version must pass build, Swift tests, SwiftLint and license checks at the same source revision. Previous 5.0.0 passes are not a pass for 5.1.0.
+- Real-device installation, eSIM, Apple Intelligence, restore behavior and DVT location simulation have not been measured for this version. No risk-free upgrade or measured performance improvement is claimed.
+- DVT on iOS 27.0.1 is **unverified**: there is no real-device evidence that `LocationSimulation` takes effect on 27.0.1, and GeoPort Desktop has a public iOS 27 report of "shows success, map does not move" (issue #195). The acceptance test is the map's blue dot actually moving, not a successful DVT return.
+
+### Known issues
+
+- DVT on iOS 27.0.1 unverified (see above); FFI gaps G-1 (re-pairing always mints a fresh identity) and G-2 (RSD handshake UUID has no FFI binding yet); unproven items U-A (Rust mdns-sd multicast inside the iOS sandbox) and U-B (the real iOS 27.0.1 location-reset window; keep-alive uses the most conservative public precedent, 5 s).
+- One-way mutual exclusion only: the Reloc page cannot block itself while DVT is simulating.
+- BrandMark (white-background new logo) shows as a white square in dark mode until a screenshot decision is made.
+
+## [5.0.0] - Unreleased (prepared 2026-11-28)
+
+Major update from the 4.2.1 source lineage. In-app version `5.0.0`, build `50000003`; expected IPA file `LilaShift_5.0.0.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.0.0 record](docs/RELEASE_5_0_0.md). This entry does not assert that a release has been published or a real device has been tested.
+
+### Added — Wave 1 diagnostics and audit (23 features)
+
+- Device diagnostics (W1, DeviceKit-inspired, MIT): live screen metrics (points/pixels/scale), biometrics state, Low Power Mode, brightness and free disk space, plus an iPhone model table (iPhone 6 through iPhone 18 Pro Max, including iPhone Air `iPhone18,4`) with published screen facts. No DeviceKit dependency; readings use public iOS APIs.
+- Structured log (W2): levelled operation log with search, filtering and JSON/text export. It records only this app's own operation events; it contains no network request records.
+- IPA security audit (W3, WQGuard-inspired, MIT): Mach-O parsing (fat binaries, load commands, `svc #0x80` scan), code-signature SuperBlob / Slot 5 XML / Slot 7 DER analysis, IPA package scanning with Zip-Slip and decompression-bomb guards, a threat catalog with a four-level verdict, a CVE radar (all 13 scores re-verified against NVD — upstream scores were not used), and JSON/Markdown/text report export.
+- MobileGestalt key table (W4): 943 Apple Wiki keys with readable names and descriptions, verified key-by-key against worstgestalt (GPL-3.0, not AGPL), plus 122 reviewed Simplified Chinese names. The table is regenerated by LilaShift's own generator; no upstream file was copied.
+- Network probe (W5, ip-tools-inspired, MIT): ping and traceroute over an unprivileged ICMP socket, with min/avg/max/stddev/jitter/loss statistics, plus egress ASN/BGP lookup via RIPEstat. Private addresses are refused before any request; offline state is shown honestly.
+- File browser (W6, Erosion-CN v1.0.8 / WQFiles-inspired, GPL-3.0): multi-select with batch share and pack-as-ZIP, recursive folder import with a keep-both-or-overwrite choice, read-only cross-app browsing with per-app cache statistics, and a splash-ad path table (all paths marked pending verification). No batch delete, no ad-cache locking, no cross-app cleanup.
+- Navigation wiring: the five new pages join the feature catalog (13 → 18 page items, 59 → 64 total) and the home diagnostics sections (11 → 15). The MG key table enhances the existing field editor instead of adding a page.
+- Localization: 281 missing Wave 1 strings added across all 10 supported locales (1934 keys total); the localization suite is green again. Twelve fragment keys that carried a leading/trailing space inside `L(...)` were fixed in code (spaces moved into the concatenation); rendered English output is unchanged.
+- Licenses: Wave 1 third-party notices merged into `THIRD_PARTY_NOTICES.md` (§12) with three new bundled MIT texts (DeviceKit, WQGuard, ip-tools); the in-app notices stay byte-identical.
+
+### Added — Merge with 4.2.0 and the official-API build (build 50000002)
+
+- One IPA now holds the full 4.2.0 feature set (verified: all 425 files of the 4.2.0 release are present in this tree, so no 4.2.0 feature was missing or needed to be added back) plus the official-API features from the merged-offline build and the Wave 1 diagnostics. The isolated official-API tree was a stripped CI tree with 465 files removed; none of those deletions were carried into this merge — the merge is additive only.
+- Official-API tools (new "Official API Tools" page, 7 new catalog pages, 18 → 25 pages, 64 → 71 total items): screen-brightness write with read-back verification and automatic restore, an offline Apple Intelligence report reader, a resource monitor (own-process memory curve, pressure events, traffic totals), a network egress check via RIPEstat, a parallax wallpaper studio exporting static PNGs, a local plist workspace (edit in-app copies only, per-key diff, read-back verification, restore to original or last backup), a session operation log, and a three-mode app appearance switch (light / dark / follow system; default light, unchanged from 4.2.0).
+- Wiring fix: the four Wave 1 cards (device diagnostics, structured log, IPA audit, network probe) are now also hosted on the Advanced & Diagnostics page, so the catalog pages that pointed there are no longer dead ends.
+- Not merged: the parallel `LilaShift.xcodeproj` project, the standalone `LilaShiftApp.swift` entry point, the `UnavailableLegacyView` "unsupported" list (its claims are false in the full tree — every feature it lists works here), the incomplete `PrivacyInfo.xcprivacy`, the CI-only `check-merged-offline.yml` workflow, and the `Package.swift` second build system. None of these is a feature loss; the reasons are recorded in the merge record.
+
+
+### Added — Wave 2 (21 features plus the Liquid Glass UI pass, build 50000003)
+
+- AppleLens iOS subset (W7, AppleLens-inspired, MIT): transparent report/log decoder that decodes on-device and uploads nothing, a structured fault translator, and iOS egress / QUIC / TLS probes. Independent implementation; no upstream code copied.
+- Live monitoring charts (W8): own-process memory curve, memory-pressure trend, cumulative traffic totals and uptime, each labelled with its measurement definition.
+- Camlo creation subset (W9, Camlo 1.3.4, GPL-3.0): morph workshop, naked-eye 3D parallax, AI cutout break-frame, particle glow, video/Live dynamic lock screens, day/night pairs, 120 Hz try-on preview (preview only, no frame-rate claim), installed lock-screen management, and X-Ray view/export. Export-only: nothing writes PosterBoard or the Lock Screen.
+- AirCard (W10, AirCard-iOS 1.3.2, MIT): wallet card-face personalization, lock-screen passcode keyboard themes, and pairing-file import/export with a device self-pairing guide. Preview and export only: no write path exists yet, so no button is a dead end.
+- Liquid Glass UI (W11): dark / light / follow-system app appearance (default light, as in 4.2.0), unified buttons, alerts and settings pages, motion / haptics / transitions, new-feature icons, category search, and Simplified Chinese.
+- Upstream pairing (W12, GestaltX v1.1.1, GPL-3.0): device-pairing and notification-sound capture guides mirroring the upstream flows. Guidance only: neither guide pairs a device or captures sounds in this app.
+- Navigation wiring: 19 new pages join the feature catalog (25 → 44 page items, 71 → 90 total).
+- Localization: 269 new Wave 2 strings across all 10 supported locales (1986 → 2255 keys).
+- Licenses: Wave 2 third-party notices merged into `THIRD_PARTY_NOTICES.md` (Camlo GPL-3.0, AirCard MIT, AppleLens MIT); the in-app notices stay byte-identical. The AirCard notice is listed in the in-app About page, and the license check gates exactly 18 entries.
+
+### Changed
+
+- Version 4.2.1 → 5.0.0, build 42000002 → 50000002. The README now carries a version badge checked by the license CI.
+- The 4.2.1 maintenance changes (ZIPFoundation 0.9.21, localization completion, governance/CI) remain part of the baseline.
+
+### Verification and limits
+
+- CI for this version must pass build, Swift tests, SwiftLint and license checks at the same source revision. Previous 4.2.1 passes are not a pass for 5.0.0.
+- Real-device installation, eSIM, Apple Intelligence, restore behavior and performance have not been measured for this version. No risk-free upgrade or measured performance improvement is claimed.
+- Wave 1 items still needing a real device: the `iPhone18,4` model mapping and Display Zoom verdict, biometrics states, unprivileged ICMP inside the iOS 27.x sandbox, the 14 splash-ad paths, and DER Slot 7 regression on a genuinely signed IPA. Wave 2 (AppleLens diagnostics subset, live monitoring charts, Camlo creation subset, AirCard wallet themes, Liquid Glass UI, upstream pairing/notification-sound capture) is in this version at build 50000003. The Wave 2 items still needing a real device are the same as their per-feature records: QUIC/TLS probe behaviour on a live network, Camlo export fidelity on a real Lock Screen, and the pairing guides against a real upstream app.
+
 ## [4.2.1] - Unreleased (prepared 2026-11-27)
 
 Maintenance update from the 4.2.0 source lineage. In-app version `4.2.1`, build `42000002`; expected IPA file `LilaShift_4.2.1.ipa`. The exact source, CI and artifact evidence is tracked in [the 4.2.1 record](docs/RELEASE_4_2_1.md). This entry does not assert that a release has been published or a real device has been tested.

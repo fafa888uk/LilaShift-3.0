@@ -322,14 +322,128 @@
 
 ---
 
+## 18. AirCard — 改编
+
+| 字段 | 内容 |
+|---|---|
+| 作者 / 组织 | Mak5er |
+| GitHub | https://github.com/Mak5er/AirCard-iOS |
+| 使用的版本 / 提交 | v1.3.2 |
+| 许可证 | **MIT**（Copyright (c) 2026 Johnny Franks） |
+| 证据来源 | https://github.com/Mak5er/AirCard-iOS（仓库页许可证标注与 `LICENSE` 文件）；`audit/audit-aircard-worstgestalt-idevicepair.md` |
+| LilaShift 对应功能 | 钱包卡面预览、锁屏密码键盘主题预览、配对文件结构校验（仅预览与导出，不写入 Wallet / 锁屏） |
+| 对应源码文件 | `GestaltX/W10AirCard.swift`、`GestaltX/W10AirCardViews.swift` |
+| 使用关系 | **改编**（adapted code）：机制用 LilaShift 自有 Swift 重写，数据表（卡面尺寸与文件名、AID → 发卡网络前缀、键盘几何与拉丁/俄/乌下标表、.passthm 条目命名）逐值转录核对 |
+| 主要修改 | 未移植 RespringHelper（NeoSpring，无许可证）、预编译 AirliftFFI、LocalDevVPN、实时卡片发现与全部写入路径 |
+| 是否打包进入 IPA | 是（预览功能随 App 分发；MIT 全文见 `GestaltX/Licenses/AirCard-MIT.txt`） |
+| 版权与许可证义务 | MIT；署名与来源已记入 `THIRD_PARTY_NOTICES.md` §13 与 About 页 |
+| 仍需人工确认 | 否（许可证已核实；版本 v1.3.2 已记录） |
+
+---
+
+## LilaShift 5.0.0 Wave 1 — 新增来源（2026-11-28）
+
+Wave 1 新增六项诊断/审计功能（W1 设备诊断、W2 结构化日志、W3 IPA 安全审计、
+W4 MG 键值表、W5 网络探针、W6 文件浏览）。审计记录见 `audit/`；以下来源均未逐行
+复制源码——机制用 LilaShift 自有 Swift 重写，数据表由自有生成器重新生成或逐值转录。
+完整声明见 `THIRD_PARTY_NOTICES.md` §12。
+
+| 来源 | 许可证 | 移植范围 |
+|---|---|---|
+| devicekit/DeviceKit 5.10.0 | MIT | 机型映射与屏幕参数转录（`DeviceDiagnostics.swift`）；无代码复制，无新增依赖 |
+| Kianuni/WQGuard v1.3.6 | MIT | Mach-O / CSBlob / IPA 扫描 / 威胁库 / CVE 雷达设计重写；13 项 CVE 分数已按 NVD 重核，上游分数未入库 |
+| GoldensHQ/worstgestalt | GPL-3.0（**不是 AGPL**） | 仅键值表数据，自有生成器从 The Apple Wiki 重新生成，943 键逐项核对一致 |
+| The Apple Wiki《List of MobileGestalt keys》 | CC BY-SA 4.0 | 943 键可读名 + 671 条英文描述；再分发须保留署名与相同方式共享 |
+| ahmadrezaei/ip-tools | MIT | NetCore 设计重写（ICMP 编解码、无特权 socket、ping/tracer、RIPEstat 端点）；无文件逐字复制 |
+| gewill/PingKit | MIT | 仅设计参考（发送失败计入丢包、局域网提示）；无代码复制 |
+| RIPEstat Data API | 数据源（无代码） | 出口 ASN 查询；仅发送公网出口 IP，私网地址事前拒绝 |
+| Kianuni/Erosion-CN v1.0.8（开屏路径 v1.0.6/v1.0.7） | GPL-3.0 | W6 文件浏览多选/导入/开屏路径表；开屏路径全部“待核实”，未移植批量删除、广告锁定与跨应用清理 |
+| kolbicz/WQFiles | GPL-3.0 | W6 只读跨应用浏览与缓存统计；未移植任何清理 |
+
+## LilaShift 5.0.0 Wave 2 — 新增来源（2026-11-29）
+
+Wave 2 W9 Camlo 创作子集（9 项）。审计记录见 `audit/`；以下来源未逐行复制源码——
+机制用 LilaShift 自有 Swift 重写，参数范围按上游文档复现。完整声明见
+`THIRD_PARTY_NOTICES.md`（Camlo 条目）。
+
+| 来源 | 许可证 | 移植范围 |
+|---|---|---|
+| Kianuni/Camlo v1.3.4（`be573b39`） | GPL-3.0 | 上滑变身 6 曲线、视差深度 25%–100%、AI 抠图（端侧 Vision）、8 款粒子、视频 12/18/24 FPS 与 150 帧预算、昼夜双生 appearanceAware 清单、120Hz 试穿预览（仅预览，不宣称帧率）、已装锁屏管理、.tendies X-Ray 检查；只导出静态 PNG 与清单 JSON 到照片/文件，不直写 PosterBoard；未移植 `wallpapers/` 内容与 Duo 双屏引擎 |
+
+**暂缓（未进 5.0.0）**：GoldenNugget-mobile（AGPL，5 组须三项评审）、`bad_query` 后端
+（须 iOS 26.x 真机验证）、airlift 第二漏洞链（须产品决策）、idevice_pair 结构校验
+（仅 airlift 后有意义）。
+
+## LilaShift 5.0.0 Wave 2 — 新增来源（2026-11-29）
+
+Wave 2 W10 新增三项预览功能（钱包卡面、锁屏密码键盘主题、配对文件检查）。
+审计记录见 `audit/audit-aircard-worstgestalt-idevicepair.md`；以下来源均未逐行
+复制源码——机制用 LilaShift 自有 Swift 重写，数据表逐值转录核对。完整声明见
+`THIRD_PARTY_NOTICES.md` §13。
+
+| 来源 | 许可证 | 移植范围 |
+|---|---|---|
+| Mak5er/AirCard-iOS v1.3.2 | MIT（Copyright (c) 2026 Johnny Franks） | 卡面尺寸与文件名、AID → 发卡网络前缀、键盘几何与拉丁/俄/乌下标表、.passthm 条目命名、配对文件来源；未移植 RespringHelper（NeoSpring，无许可证）、预编译 AirliftFFI、LocalDevVPN、实时卡片发现与全部写入路径 |
+| jkcoxson/idevice_pair | 许可证不明（无 LICENSE 文件） | 不可用；配对文件结构校验为 LilaShift 独立实现，仅解析 plist，不用其代码 |
+
+**仍暂缓（未进 5.0.0）**：airlift 第二漏洞链（须产品决策）、idevice_pair 的
+USB/Wi-Fi 配对创建（iOS 沙盒内不可行）。
+
+## LilaShift 5.0.0 Reloc — 虚拟定位移植（2026-11-29；MFi 路线已于 5.1.2 第二阶段退役）
+
+虚拟定位功能移植自 Reukix/Reloc v1.0.6（tag `v1.0.6`，提交 `8946413`），
+许可证 **AGPL-3.0-only**，原作者 Reukix。完整归属见
+`GestaltX/LocationShared/NOTICE.md` 与 `THIRD_PARTY_NOTICES.md` §14；AGPL-3.0
+全文随 App 分发（`GestaltX/Licenses/Reloc-AGPL-3.0.txt`，与上游 LICENSE
+逐字节一致）。
+
+**退役（5.1.2 第二阶段）**：MFi 外设路线彻底退出产品——iAP2 传输 / MFi
+签名 10 个 ObjC 文件、凭据库、Reloc 视图模型与 8 个 SwiftUI 视图、NMEA
+逐点引擎、路线引擎、摇杆、反弹回规则与 `Reloc JSON` 备份格式全部删除；
+DVT 开发者模拟是唯一虚拟定位入口。仅保留 DVT 页复用的无传输件，移入
+`GestaltX/LocationShared/`：`GPXCodec`（GPX 导入导出）、
+`NominatimSearchClient`（地点搜索）、`RoutePoint` / `RouteWaypoint` /
+`RouteGeometry`（纯测地几何）、`TargetLocation`、收藏夹存储
+（`FavoriteLocationStore`，`reloc.favorites` 键保留以兼容旧收藏）。
+
+| 来源 | 许可证 | 移植范围 |
+|---|---|---|
+| Reukix/Reloc v1.0.6 | AGPL-3.0-only | 5.0.0 时：10 个 ObjC 文件逐字原样（ASN.1 DER、iAP2 线路、MFi 签名、流 socket、虚拟外设传输）+ 12 个 Swift 适配 + 凭据库 + 8 个 SwiftUI 视图适配移植（仅 MapKit、LilaShift 主题、reloc. 前缀文案）+ 12 个核心测试；移植文件均为 AGPL-3.0-only；RLTheme / RLVirtualLocationPage / RLCredentialImportView 为 LilaShift 自写（GPL-3.0-only）。5.1.2 第二阶段后仅剩上文所列 5 组无传输件（仍为 AGPL-3.0-only），其余全部删除；核心测试仅剩 GPX 3 项（`tests/LocationSharedCoreTests.swift`） |
+
+**未移植（凭据）**：上游不带任何 MFi 凭据，本移植也不打包任何凭据——
+仓库内无 `.p7b` / `.pk8` 文件、无打包签名器，上游 `loadBundledMFiSigner`
+的 Bundle 路径已删除而非搬入。退役后用户也不再需要自备 MFi-v3 凭据。
+
+**品牌**：面向用户的文案已由 Reloc 改为 LilaShift；`Reloc JSON` 备份
+格式随退役一并删除，不再保留。
+
+## LilaShift 5.1.0 DVT — 开发者模拟虚拟定位（2026-11-30）
+
+DVT 是唯一虚拟定位路线（Reloc MFi 外设路线已于 5.1.2 第二阶段退役，见
+`GestaltX/DVTPort/DVT-NOTICE.md` 与 `THIRD_PARTY_NOTICES.md` §15）。
+
+| 来源 | 许可证 | 移植范围 |
+|---|---|---|
+| jkcoxson/idevice v0.1.68（commit `c8fff6d7`） | MIT | DVT 引擎基线：Rust 库不进仓，构建时按 pin 克隆并组装 `IDevice.xcframework`；仅 `FFI/IDeviceFFI.h`（手写 reviewed subset）签入；Swift 引擎为 LilaShift 自写 |
+| GeoPortApp/geoport-desktop v5.0.3 | GPL-3.0 | 只借流程顺序（发现 → 开发者模式门禁 → 隧道探测 → DVT set → 保持 → clear）；DVT 调用已过期，未抄代码 |
+| doronz88/pymobiledevice3 | GPL-3.0 | 只借协议逻辑（RSD 握手、DTX 握手、set/clear selector），用 Swift/Rust-FFI 重写，未抄代码 |
+| jkcoxson/LocalDevVPN | StosVPN License | 未打包、未复用代码：只通过 `localdevvpn://enable?scheme=gestaltx` 打开外部 App 连接回环隧道，返回后由本 App 双层探测（utun `10.7.x.x` + TCP `10.7.0.1:49152`）作门禁 |
+
+**未移植 / 未打包**：无共享 MFi 凭据；DVT 不需要 MFi 凭据，只需
+开发者模式 + 配对 + LocalDevVPN（外部 App）。配对身份只存本机
+Keychain（device-only），不落盘、不分享。模拟位置是开发者模拟
+（`isSimulatedBySoftware = true`），自带位置校验的 App（如
+Pokémon GO、钉钉增强检测）会拒绝，属预期行为、无解；DVT 页文案
+明示，不承诺“所有 App 都跟随”。
+
 ## 已调研、未集成（仅作记录，防止未来误认）
 
 | 项目 | 许可证 | 状态 |
 |---|---|---|
 | WorkPlot（gievano/WorkPlot） | GPL-3.0 | 设计参考：Preset Lab、Session Log、字段编辑器的十六进制查看。**写实现仅在 iOS 27 beta 1–4 验证，正式版未验证，不得移植** |
-| idevice（jkcoxson/idevice） | MIT | 上游 GestaltX v1.1.1 的设备配对/通知捕获依赖；LilaShift 当前仅移植 App Audio Library，仍未引入设备通信栈 |
+| idevice（jkcoxson/idevice） | MIT | **已集成（5.1.0 DVT 引擎基线）**：见上文 DVT 章节；此前仅为上游 GestaltX v1.1.1 的设备配对/通知捕获依赖 |
 | libimobiledevice | LGPL-2.1-or-later | Tier 2 研究：桌面端设备通信（动态链接）；不编进iOS App |
-| pymobiledevice3（doronz88/pymobiledevice3） | GPL-3.0 | 测试辅助工具（桌面端脚本）；不进 App |
+| pymobiledevice3（doronz88/pymobiledevice3） | GPL-3.0 | **已借协议逻辑（5.1.0 DVT）**：见上文 DVT 章节；代码本身不进 App |
 | SideStore / AltStore / LiveContainer | AGPL-3.0 | 仅参考设计，**不得移植代码** |
 | Feather / zsign | GPL-3.0 / MIT | 签名/安装研究（属 LilaShift 2.0 另一项目线）；不在本 App 树内 |
 | Leaflet / gcoord | — | 不在本树内（属 WLOC 网页工具）；不在此列出 |
@@ -342,3 +456,6 @@
 2. **依赖图固定记录**：ZIPFoundation 0.9.21、SnapshotTesting 1.19.7 及 CI 已使用的 swift-custom-dump 1.7.3、swift-issue-reporting 2.1.2、swift-syntax 604.0.0 均写入 `Package.resolved`。所有 tag 的提交 SHA 已用上游 Git refs 核实；Xcode 首次解析可刷新 `originHash` 元数据，但不得漂移固定版本或提交。
 3. **worse_query 与 Ketamine 的引入提交尚未核实**（见 §2、§3）：低优先级，不影响许可证结论（文件自带完整声明）。
 4. **fa 语言的 32 个新增本地化键未经母语审校**（3.0 集成遗留）；本次新增的 21 个关于页键的 8 语种翻译同样未经母语审校，测试只校验格式与脚本，不校验翻译质量。
+5. **Wave 1（5.0.0）新增的 281 个本地化键的 8 语种翻译未经母语审校**（见 `records/localization-wave1.md`）；`tests/LocalizationTests.py` 只校验格式、占位符与脚本，不校验翻译质量。简体中文（主界面语言）由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。
+6. **Reloc 移植（5.0.0）新增的 371 个本地化键的 8 语种翻译未经母语审校**（见 `records/reloc-port-2026-11-29.md`）；5.1.2 第二阶段退役时已删 363 个 `reloc.*` 键，仅剩 GPX 错误与收藏 starter 共 8 个键；`tests/LocalizationTests.py` 只校验格式、占位符（以英文值为基准）与脚本，不校验翻译质量。简体中文与英文由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。
+7. **DVT 开发者模拟（5.1.0）未验证**：iOS 27.0.1 / iPhone Air 上是否生效无上游证据；GeoPort 桌面版有 iOS 27“显示成功、地图不动”的公开报告（issue #195）；`dtservicehub` 在 27.0.1 上无 DDI 是否存在无直接证据。验收标准是地图蓝点实际移动，不是 DVT 返回成功。另：Rust `mdns-sd` 组播在 iOS 沙盒内是否可用未验证（U-A，后备 NetService 未实现）；27.0.1 重置窗口未证实，保活取最保守 5 秒（U-B）；每次重配对生成全新身份，须重走设置全流程（G-1）；握手 UUID 只记进 Keychain 备用，无 FFI 绑定（G-2）。新增的 `dvt.*` 本地化键待入库（`scripts/generate_localization.py` 两次运行幂等核实），8 语种翻译未经母语审校。

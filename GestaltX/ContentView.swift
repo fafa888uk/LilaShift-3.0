@@ -182,7 +182,17 @@ struct ContentView: View {
             Text(L("Share this device's plist to LilaShift to edit its keys and values or restore a verified backup. Export a copy from LilaShift first to keep a device-bound proof."))
         }
         .onOpenURL { url in
-            if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "share" {
+            if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(),
+               url.host == nil || url.host?.isEmpty == true {
+                // DVT port (5.1.0): the LocalDevVPN return
+                // callback is a bare `gestaltx://` with no host,
+                // path or parameter. It proves nothing about the
+                // tunnel — it only says the user came back, so
+                // the view model re-probes on the foreground
+                // transition. (The `gestaltx://share` import URL
+                // has a host, so it falls through below.)
+                DVTLocationViewModel.shared.noteReturnedToForeground()
+            } else if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "share" {
                 Task { await checkSharedImport() }
             } else if url.isFileURL {
                 do {
@@ -212,6 +222,11 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active && !isPreviewSession {
                 launchCatalog.refreshIfLoaded()
+                // DVT port (5.1.0): a foreground return may be
+                // the user coming back from LocalDevVPN; the
+                // view model re-probes only when it is waiting
+                // for a VPN return, so this is a no-op otherwise.
+                DVTLocationViewModel.shared.noteReturnedToForeground()
                 Task { await checkSharedImport() }
             }
         }
@@ -461,6 +476,27 @@ struct ContentView: View {
                     SystemHealthScoreCard()
                     DependencyAnalyzerCard()
                     DiagnosticsExpansionCard()
+                    // Merge (LilaShift 5.0.0): the four Wave 1 cards
+                    // belong on this page too. Before the merge the
+                    // catalog pages for device diagnostics, structured
+                    // log, IPA audit and network probe all pointed
+                    // here, but this page only held the five cards
+                    // above — the catalog entries were dead ends
+                    // (the real Wave 1 entry was the Tools home
+                    // diagnostics rows). The detail views are the
+                    // same instances HomeDiagnosticsSection mounts,
+                    // so no card is duplicated, only hosted twice.
+                    DeviceDiagnosticsCard()
+                    StructuredLogView()
+                    IPAAuditView()
+                    NetworkProbeCard()
+                    // Wave 2 W7 AppleLens iOS subset: one card for
+                    // the transparent report decoder, the fault
+                    // translator and the egress / QUIC / TLS probe.
+                    // Appended at the end, below the fold of the
+                    // 390x844 diagnostics snapshot, like the Wave 1
+                    // cards above it.
+                    W7AppleLensCard()
                 }
                 .padding()
             }
@@ -504,6 +540,18 @@ struct ContentView: View {
             .navigationTitle(section.title)
         case .advanced:
             tools
+        case .officialTools:
+            // Merge (LilaShift 5.0.0): the merged official-API
+            // tools live on their own page, reached from the new
+            // home section and the seven new catalog pages.
+            OfficialToolsPage()
+        case .dvtLocation:
+            // DVT port (5.1.0): the developer-simulation page
+            // over the LocalDevVPN loopback, reached from the new
+            // home section and the new catalog page. DVT is the
+            // only virtual-location route (the Reloc MFi route
+            // retired in 5.1.2 stage 2).
+            DVTLocationPage()
         }
     }
 
@@ -684,11 +732,20 @@ struct ContentView: View {
 
     /// Loads the persisted personalization settings for the Tools
     /// page grid. A missing history id means the defaults stay.
+    /// Stage 6, TASKBOOK §7.1: `store.load()` reads and verifies a
+    /// JSON file, and it used to run synchronously inside
+    /// `.onAppear` — the file I/O now runs in a detached task and
+    /// only the cheap state assignment stays on the main actor.
     private func loadPersonalizationSettings() {
         guard let deviceID = RestoreIntelligence.installationDeviceID else { return }
-        let store = PersonalizationSettingsStore(
-            directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
-        personalizationSettings = store.load().settings
+        let directory = RestoreIntelligence.historyDirectory
+        Task {
+            let settings = await Task.detached(priority: .userInitiated) {
+                PersonalizationSettingsStore(directory: directory, deviceID: deviceID).load().settings
+            }.value
+            guard !Task.isCancelled else { return }
+            await MainActor.run { personalizationSettings = settings }
+        }
     }
 
     private var readStatusText: String {
@@ -1775,6 +1832,27 @@ struct ToolGroupView: View {
                                 }
                             }
                             .buttonStyle(.plain)
+                            Divider()
+                            // Wave 1 wiring (LilaShift 5.0.0, W6): the file
+                            // browser lives in this Diagnostics list, next
+                            // to AppGroup Browser — the same list already
+                            // hosts the other file tools, so no new
+                            // section was added. `osBuild` comes from
+                            // `SystemDeviceIdentitySource`, the same
+                            // call-site pattern used elsewhere in this
+                            // file; the home view forwards it to the
+                            // cross-app pages, which need it for the
+                            // version sentinel.
+                            NavigationLink { W6FileBrowserHomeView(osBuild: SystemDeviceIdentitySource().osBuild) } label: {
+                                HStack {
+                                    Label(L("File Browser"), systemImage: "folder")
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.right")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -2179,8 +2257,20 @@ struct WAPIPresetRow: View {
 struct BrandMark: View {
     var size: CGFloat = 44
     var body: some View {
+        // The AppMark asset is a transparent double-L mark (the
+        // white background was removed in 5.1.2 stage 5): it sits
+        // on an adaptive tile (`lilaOpaqueSurface` — white in
+        // light mode, #1C1C21 in dark mode) instead of glowing as
+        // a white square on a dark page. The AppIcon asset is a
+        // different file and stays opaque, as Apple requires for
+        // app icons.
         Image("AppMark").resizable().frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)).accessibilityHidden(true)
+            .background(Color.lilaOpaqueSurface,
+                        in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                .stroke(.primary.opacity(0.12), lineWidth: 0.5))
+            .accessibilityHidden(true)
     }
 }
 struct ShareSheet: UIViewControllerRepresentable {

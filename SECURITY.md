@@ -2,11 +2,14 @@
 
 ## Version and report scope
 
-**Status checked 2026-11-27:** the current source is 4.2.1, build `42000002`, prepared as a maintenance update. [v4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0) is the most recent published release verified when this record was prepared. See the [4.2.1 verification record](docs/RELEASE_4_2_1.md) for the integrated source and build evidence. Preparing source or passing CI does not publish a release or establish real-device safety.
+**Status checked 2026-11-30:** the current source is 5.1.1, build `51000001`, prepared as a patch update (DVT pairing fix, compile fixes, snapshot re-record). [v5.1.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) is the most recent published release verified when this record was prepared. See the [5.1.1 verification record](docs/RELEASE_5_1_1.md) for the integrated source and build evidence. Preparing source or passing CI does not publish a release or establish real-device safety.
 
 | Version | Reporting context |
 | --- | --- |
-| 4.2.1 source / build `42000002` | Include the exact source commit and workflow/build-manifest evidence; integration and real-device verification must be distinguished. |
+| 5.1.1 source / build `51000001` | Include the exact source commit and workflow/build-manifest evidence; integration and real-device verification must be distinguished. |
+| Published 5.1.0 / build `51000000` | Source commit `94e6245f7e6c4115ad2c6befc1e9b38d4e5ef96c`; include this version when reporting against the published IPA. |
+| 5.0.0 source / build `50000003` | Previous source version (major update, not separately published); include the exact source commit when reporting against it. |
+| 4.2.1 source / build `42000002` | Previous source version (maintenance update, not separately published); include the exact source commit when reporting against it. |
 | Published 4.2.0 / build `42000001` | Source commit `3152fc7c49ccb00f80f97da90666a65fb66a6d89`; include this version when reporting against the published IPA. |
 | 3.x and older | Historical versions; identify the exact version and commit. The old support declarations do not establish an ongoing maintenance commitment for these versions. |
 

@@ -1,0 +1,708 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// DVT destination-page view model (implementer two).
+//
+// Owns the UI state for the DVT route: the LocalDevVPN gate
+// (M12), the iOS 27+ pairing flow (M7/M8), the DVT session
+// (M6/M9–M13) and the per-mechanism four-state list (M16).
+// The engine files (`GestaltX/DVTPort/Core/`) own the protocol;
+// this file only drives them and renders their states — it
+// never invents a state the engine did not report.
+//
+// DVT IS THE ONLY VIRTUAL-LOCATION ROUTE
+// ---------------------------------------
+// The Reloc MFi route retired in 5.1.2 stage 2, so there is no
+// second session to coexist with and no coexistence check: this
+// view model no longer reads any Reloc state, and the page no
+// longer warns about a Reloc session running. The shared
+// favorites list, GPX codec and place search it reuses live in
+// `GestaltX/LocationShared/` (ported from Reloc, AGPL-3.0-only).
+//
+// HONESTY GAPS CARRIED FROM THE ENGINE
+// ------------------------------------
+// - G-1: every `accept` generates a FRESH host identity; a
+//   re-pairing repeats the whole Settings flow. The pairing
+//   sheet says so; nothing here implies "one-tap reconnect".
+// - G-2: the RSD handshake UUID is only recorded to the
+//   Keychain for future use; no FFI setter exists, so the
+//   value on the wire today is the library's own default.
+// - U-A (closed by fix14, 5.1.1): the pairing broadcast no
+//   longer uses the Rust `mdns-sd` crate — the split accept
+//   publishes with `NetService` (mDNSResponder), and the
+//   listening port is Swift-owned, so the broadcast and the
+//   port are both observable and logged (D1/D2).
+// - U-B: the iOS 27.0.1 reset window is unverified; keep-alive
+//   is the most conservative public precedent (5 s). The page
+//   never presents 5 s as a measured value.
+import Combine
+import CoreLocation
+import Foundation
+import MapKit
+import SwiftUI
+
+/// The DVT page's view model: one app-wide instance (see
+/// `GestaltXApp`, which injects `.shared`).
+@MainActor
+final class DVTLocationViewModel: ObservableObject {
+    static let shared = DVTLocationViewModel()
+
+    // MARK: - VPN gate (M12)
+
+    /// The tunnel state, as the double probe reports it.
+    enum VPNState: Equatable {
+        case unknown
+        case checking
+        case connected
+        /// The probe ran and the tunnel is not up. The payload
+        /// is the probe's own verdict, so the copy can say
+        /// "interface up but RSD silent" instead of "VPN off".
+        case notConnected(DVTVPNProbe.Result)
+        /// `localdevvpn://` could not be opened at all. Weak
+        /// signal (audit U-12): the copy must also tell the
+        /// user to open LocalDevVPN by hand if it is installed.
+        case notInstalled
+    }
+
+    @Published private(set) var vpnState: VPNState = .unknown
+    @Published private(set) var vpnChecking = false
+    /// True between "user tapped Go to LocalDevVPN" and the
+    /// next foreground return: only then does the foreground
+    /// hook run a probe.
+    @Published private(set) var awaitingVPNReturn = false
+    /// The launch-prompt card on the DVT page. The switch below
+    /// only controls whether this prompt appears; it never
+    /// fires the URL scheme or an App Intent by itself.
+    @Published var showVPNPrompt = false
+    @AppStorage("LilaShift.dvt.promptVPNOnLaunch") var promptVPNOnLaunch = false
+    private var hasPromptedThisLaunch = false
+
+    // MARK: - Pairing (M6/M7/M8)
+
+    enum PairingState: Equatable {
+        case unknown
+        case none
+        case paired
+    }
+
+    @Published private(set) var pairingState: PairingState = .unknown
+    /// "Name · Model" of the paired peer, if known.
+    @Published private(set) var pairedDeviceDescription: String?
+    @Published private(set) var pairingCode: String?
+    @Published private(set) var pairingSecondsRemaining: TimeInterval = 0
+    @Published private(set) var pairingActive = false
+    /// The pairing phase (fix14, F): waiting / connected /
+    /// unresponsive / timed-out-with-stage. The sheet renders
+    /// each with its own copy.
+    @Published private(set) var pairingPhase: DVTPairingPhase = .idle
+    /// True when notification banners were refused for this
+    /// attempt (fix14, C): the sheet must say the banner is
+    /// unavailable and point at the in-app code / clipboard.
+    @Published private(set) var pairingNotificationUnavailable = false
+    /// True while a retry is refused because the previous
+    /// attempt's FFI accept has not returned yet (fix14, E).
+    @Published private(set) var pairingRetryBlocked = false
+    /// Snapshot of the pairing diagnostics for the sheet
+    /// (fix14, D). Refreshed on every pairing event.
+    @Published private(set) var pairingDiagnostics: [DVTPairingDiagnosticEvent] = []
+    /// The exported diagnostics file, for the ShareLink in the
+    /// pairing sheet (fix14, D).
+    @Published var diagnosticsExportURL: URL?
+    @Published var pairingSheetShown = false
+
+    // MARK: - Session (M9–M13)
+
+    /// The UI-visible session phase. Errors live in
+    /// `lastError` so the phase enum stays `Equatable` and the
+    /// mechanism list stays the single source for the reason.
+    enum SessionPhase: Equatable {
+        case idle
+        case verifying
+        case connecting
+        case handshaking
+        case openingChannel
+        case simulating
+        case clearing
+        case disconnected
+        case failed
+        /// The session is rebuilding after a disconnect: the
+        /// automatic once-only rebuild (M13) or a manual rebuild.
+        /// A fresh start never shows this phase (see
+        /// `startSimulation`, which clears
+        /// `recoveringAfterDisconnect` first).
+        case recovering
+
+        var isLive: Bool { self == .simulating }
+        var isBusy: Bool {
+            switch self {
+            case .verifying, .connecting, .handshaking, .openingChannel, .clearing, .recovering:
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    @Published private(set) var sessionPhase: SessionPhase = .idle
+    @Published private(set) var lastError: DVTError?
+    @Published private(set) var confirmation: DVTSession.ConfirmationState?
+    /// True after the session reported `.disconnected` (or a
+    /// manual rebuild started) until the next terminal phase.
+    /// While true, a busy engine state is a rebuild in flight,
+    /// shown as `.recovering` instead of a fresh "verifying" /
+    /// "connecting" pass (stage 7, §8.4: the §3.2 "定位恢复中"
+    /// state). Cleared by a fresh start, a stop, and every
+    /// terminal state, so a later fresh start never reads as a
+    /// recovery.
+    private var recoveringAfterDisconnect = false
+    /// One entry per mechanism that has reported (M16). Kept
+    /// in M1–M16 order for a stable list.
+    @Published private(set) var mechanisms: [DVTMechanismStatus] = []
+
+    // MARK: - Coordinate, search, favorites
+
+    @Published var selectedCoordinate: CLLocationCoordinate2D?
+    @Published var selectedPlaceName: String = ""
+    @Published private(set) var favorites: [FavoriteLocation] = []
+    /// The exported GPX file, for the ShareLink in the map view.
+    @Published var gpxExportURL: URL?
+    /// A short GPX import/export notice (route rejected, parse
+    /// error). `nil` means no notice.
+    @Published var gpxMessage: String?
+
+    // MARK: - Engine handles
+
+    private let pairingStore = DVTPairingStore()
+    private lazy var pairableHost = DVTPairableHost(pairingStore: pairingStore)
+    private var session: DVTSession?
+    private var statePollTask: Task<Void, Never>?
+    private var confirmationTask: Task<Void, Never>?
+    private var pairingDisplayCountdown: DVTCountdown?
+
+    init() {}
+
+    // MARK: - Refresh (called from the page's onAppear)
+
+    func refreshAll() {
+        refreshPairingState()
+        refreshFavorites()
+    }
+
+    func refreshPairingState() {
+        do {
+            guard try pairingStore.hasPairingFile() else {
+                pairingState = .none
+                pairedDeviceDescription = nil
+                return
+            }
+            pairingState = .paired
+            if let peer = try pairingStore.loadPeerDevice(), !peer.name.isEmpty {
+                pairedDeviceDescription = peer.model.isEmpty
+                    ? peer.name
+                    : "\(peer.name) · \(peer.model)"
+            } else {
+                pairedDeviceDescription = nil
+            }
+        } catch {
+            // A Keychain failure is infrastructure, not a
+            // pairing state: report "unknown", never "invalid".
+            pairingState = .unknown
+            pairedDeviceDescription = nil
+        }
+    }
+
+    func refreshFavorites() {
+        favorites = FavoriteLocationStore().loadFavorites()
+    }
+
+    // MARK: - VPN gate
+
+    /// Runs the double probe (Layer A + B, 6 s budget) and,
+    /// when it passes, the M12 pair-verify gate. Skipped while
+    /// a session is live: probing must not disturb it.
+    func checkVPN() async {
+        guard !vpnChecking, !sessionPhase.isLive else { return }
+        vpnChecking = true
+        vpnState = .checking
+        defer { vpnChecking = false }
+        switch await DVTVPNProbe.probeCombined() {
+        case .connected:
+            vpnState = .connected
+            setMechanism(DVTMechanismStatus(
+                mechanism: .m12VPNReturnRecheck, outcome: .success,
+                messageKey: "dvt.mechanism.vpn_ok",
+                recoveryKey: "dvt.mechanism.vpn_ok", underlying: nil))
+            await verifyPairingGate()
+        case let failure:
+            vpnState = .notConnected(failure)
+            setMechanism(DVTMechanismStatus(
+                mechanism: .m12VPNReturnRecheck, outcome: .failed,
+                messageKey: DVTStrings.Error.vpnUnreachable,
+                recoveryKey: DVTStrings.Recovery.vpnUnreachable, underlying: nil))
+        }
+    }
+
+    /// M6 re-check without building a tunnel. Probe-OK +
+    /// verify-OK means "developer services are reachable". A
+    /// `.pairVerifyFailed` here means "re-pair"; a
+    /// `.vpnUnreachable` here means the tunnel dropped between
+    /// the probe and the verify — the two are never confused.
+    private func verifyPairingGate() async {
+        let session = ensureSession()
+        do {
+            _ = try await session.verifyPairing()
+            setMechanism(DVTMechanismStatus(
+                mechanism: .m6PairVerify, outcome: .success,
+                messageKey: "dvt.mechanism.pair_verify_ok",
+                recoveryKey: "dvt.mechanism.pair_verify_ok", underlying: nil))
+            refreshPairingState()
+        } catch let error as DVTError {
+            lastError = error
+            setMechanism(error.status())
+            if error == .noPairingRecord { refreshPairingState() }
+        } catch {
+            lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
+        }
+    }
+
+    /// Called from `ContentView`'s existing `scenePhase →
+    /// .active` hook and from the page's own foreground hook:
+    /// when the user comes back from LocalDevVPN, re-probe.
+    /// The bare `gestaltx://` callback carries no parameters,
+    /// so this is driven by the foreground transition, never
+    /// by the callback itself. `nonisolated` so the hook can
+    /// call it from any context; the work hops to the main
+    /// actor inside.
+    nonisolated func noteReturnedToForeground() {
+        Task { @MainActor in
+            guard !sessionPhase.isLive else { return }
+            guard awaitingVPNReturn || vpnState == .unknown else { return }
+            awaitingVPNReturn = false
+            await checkVPN()
+        }
+    }
+
+    /// Opens `localdevvpn://enable?scheme=gestaltx`. Opening
+    /// the URL is not connecting: the probe on return decides.
+    func openLocalDevVPN() {
+        if DVTVPNProbe.openEnableURL() {
+            awaitingVPNReturn = true
+        } else {
+            vpnState = .notInstalled
+        }
+    }
+
+    func openLocalDevVPNAppStorePage() {
+        DVTVPNProbe.openAppStorePage()
+    }
+
+    /// The launch prompt: shown once per app launch, only when
+    /// the switch is on and the tunnel is not already up. The
+    /// prompt only asks — the user still taps to connect.
+    func maybeShowLaunchPrompt() {
+        guard promptVPNOnLaunch,
+              vpnState != .connected,
+              !hasPromptedThisLaunch
+        else { return }
+        hasPromptedThisLaunch = true
+        showVPNPrompt = true
+    }
+
+    // MARK: - Pairing (M7/M8)
+
+    /// Starts one iOS 27+ device-initiated pairing attempt.
+    /// The engine's 120 s countdown cancels the FFI accept at
+    /// zero; the countdown here is display-only and mirrors it
+    /// (the engine's own countdown is authoritative). The code
+    /// is shown once, never logged, never persisted. Since
+    /// fix14 (5.1.1) the code is a preset generated at the
+    /// start, so it is shown before the user leaves the app;
+    /// the phase, the notification-authorization outcome, and
+    /// the diagnostics arrive through the engine's event
+    /// callback.
+    func startPairing() {
+        guard !pairingActive else { return }
+        // E: refuse a retry while the previous accept is still
+        // in flight — without starting anything, and say so.
+        if pairableHost.isAcceptOutstanding {
+            pairingRetryBlocked = true
+            lastError = .pairingRetryBlocked
+            setMechanism(DVTError.pairingRetryBlocked.status())
+            refreshDiagnostics()
+            return
+        }
+        pairingRetryBlocked = false
+        pairingActive = true
+        pairingCode = nil
+        pairingPhase = .waitingForDevice
+        pairingNotificationUnavailable = false
+        pairingSecondsRemaining = DVTTimeouts.pairingCountdown
+        lastError = nil
+        let display = DVTCountdown(duration: DVTTimeouts.pairingCountdown)
+        pairingDisplayCountdown = display
+        display.start(
+            onTick: { [weak self] left in self?.pairingSecondsRemaining = left },
+            onExpire: {})
+        Task {
+            var timedOut = false
+            defer {
+                pairingDisplayCountdown?.cancel()
+                pairingDisplayCountdown = nil
+                pairingActive = false
+                pairingCode = nil
+                // A timeout phase must survive the attempt so
+                // the sheet can say where it stopped; any other
+                // ending resets to idle (success shows the
+                // paired card).
+                if !timedOut { pairingPhase = .idle }
+                refreshDiagnostics()
+            }
+            do {
+                let device = try await pairableHost.startPairing { [weak self] event in
+                    guard let self else { return }
+                    switch event {
+                    case let .pin(code):
+                        self.pairingCode = code.displayString
+                    case let .phase(phase):
+                        self.pairingPhase = phase
+                        self.refreshDiagnostics()
+                    case let .notificationAuthorization(granted):
+                        self.pairingNotificationUnavailable = !granted
+                    }
+                }
+                setMechanism(DVTMechanismStatus(
+                    mechanism: .m7PairSetup, outcome: .success,
+                    messageKey: "dvt.pairing.success",
+                    recoveryKey: "dvt.pairing.success", underlying: nil))
+                refreshPairingState()
+                _ = device
+            } catch let error as DVTError {
+                lastError = error
+                setMechanism(error.status())
+                if case .timedOut = error { timedOut = true }
+                if error == .pairingRetryBlocked { pairingRetryBlocked = true }
+            } catch {
+                lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
+            }
+        }
+    }
+
+    /// Re-reads the retry gate (fix14, E): true while a
+    /// previous attempt's FFI accept has not returned yet.
+    /// Called when the pairing sheet opens and from the
+    /// retry-blocked card's re-check button — the flag only
+    /// clears when the old call actually returns.
+    func refreshPairingGate() {
+        pairingRetryBlocked = pairableHost.isAcceptOutstanding
+        refreshDiagnostics()
+    }
+
+    /// Re-reads the diagnostics snapshot for the sheet
+    /// (fix14, D).
+    func refreshDiagnostics() {
+        pairingDiagnostics = DVTPairingDiagnostics.shared.entries
+    }
+
+    /// Exports the diagnostics as a shareable text file
+    /// (fix14, D). The text contains no secret material by
+    /// construction (see `DVTPairingDiagnostics`).
+    func exportDiagnostics() {
+        let text = DVTPairingDiagnostics.shared.exportText()
+        do {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("lilashift-dvt-diagnostics.txt")
+            try text.write(to: url, atomically: true, encoding: .utf8)
+            diagnosticsExportURL = url
+        } catch {
+            lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
+        }
+    }
+
+    /// The localisation key for a pairing timeout's stage
+    /// (fix14, F state 4). Nil unless the phase is a timeout.
+    func pairingTimeoutMessageKey() -> String? {
+        guard case let .timedOut(stage) = pairingPhase else { return nil }
+        switch stage {
+        case .noConnection: return DVTStrings.Pairing.timeoutNoConnection
+        case .connectedNoHandshake: return DVTStrings.Pairing.timeoutConnected
+        case .codeDeliveredIncomplete: return DVTStrings.Pairing.timeoutCodeDelivered
+        }
+    }
+
+    /// Cancels the running pairing attempt (user pressed
+    /// Cancel, or the sheet was dismissed). The engine reports
+    /// it as `.userCancelled`, never as a timeout.
+    func cancelPairing() {
+        pairableHost.cancel()
+    }
+
+    /// Retries after a stalled handshake (fix14, F state 3):
+    /// cancels the current attempt, waits for its Task to
+    /// finish (prompt: the engine's cancel resumes the
+    /// waiter at once), then starts a fresh attempt — unless
+    /// the old FFI accept is still in flight, in which case
+    /// the retry-blocked card explains instead of silently
+    /// queueing behind it (fix14, E).
+    func retryPairing() {
+        cancelPairing()
+        Task {
+            let deadline = Date().addingTimeInterval(5)
+            while pairingActive && Date() < deadline {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            refreshPairingGate()
+            if !pairingRetryBlocked {
+                startPairing()
+            }
+        }
+    }
+
+    /// Deletes the stored pairing identity (Keychain only).
+    /// This does NOT unpair the device side: the device keeps
+    /// its own record until the user removes it there.
+    func forgetPairing() {
+        do {
+            try pairingStore.deleteAll()
+        } catch {
+            lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
+        }
+        refreshPairingState()
+    }
+
+    // MARK: - Session
+
+    /// Starts simulating at the selected coordinate. The
+    /// guards are checked here and on the Start button, so a
+    /// tap can never start a session the page said was blocked.
+    func startSimulation() async {
+        guard let coordinate = selectedCoordinate else { return }
+        if vpnState != .connected {
+            await checkVPN()
+            guard vpnState == .connected else { return }
+        }
+        guard !sessionPhase.isBusy, !sessionPhase.isLive else { return }
+        // A fresh start is a new attempt, not a recovery: a
+        // later busy state must read as verifying/connecting,
+        // not as "recovering".
+        recoveringAfterDisconnect = false
+        let session = ensureSession()
+        do {
+            let result = try await session.start(
+                latitude: coordinate.latitude, longitude: coordinate.longitude)
+            sessionPhase = .simulating
+            confirmation = result.confirmation
+            startPolling(session: session)
+            confirmationTask?.cancel()
+            confirmationTask = Task {
+                let outcome = await session.waitForConfirmation()
+                confirmation = outcome
+            }
+        } catch let error as DVTError {
+            lastError = error
+            setMechanism(error.status())
+            await syncSessionPhase(session: session)
+        } catch {
+            lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
+            sessionPhase = .failed
+        }
+    }
+
+    /// Stops the session and restores the real location
+    /// (best-effort clear; dropping the connection resets the
+    /// location anyway). Never throws. After it returns, no
+    /// coordinate is active — the page must not keep showing
+    /// the last simulated coordinate as "current location".
+    func stopSimulation() async {
+        statePollTask?.cancel()
+        statePollTask = nil
+        confirmationTask?.cancel()
+        confirmationTask = nil
+        recoveringAfterDisconnect = false
+        if let session {
+            await session.stop()
+        }
+        sessionPhase = .idle
+        confirmation = nil
+    }
+
+    /// Manual retry after `.disconnected` / `.failed`: a full
+    /// rebuild from M6 (never a silent resume). Returns true
+    /// when the session is simulating again.
+    func rebuildSimulation() async -> Bool {
+        guard let session else { return false }
+        // A manual rebuild is a recovery, not a fresh start:
+        // busy states during it read as `.recovering`.
+        recoveringAfterDisconnect = true
+        do {
+            guard let result = try await session.rebuild() else {
+                // Nothing to rebuild (the session was not
+                // disconnected/failed): back to idle, not
+                // "recovering".
+                recoveringAfterDisconnect = false
+                sessionPhase = .idle
+                return false
+            }
+            sessionPhase = .simulating
+            confirmation = result.confirmation
+            startPolling(session: session)
+            return true
+        } catch let error as DVTError {
+            lastError = error
+            setMechanism(error.status())
+            await syncSessionPhase(session: session)
+            return false
+        } catch {
+            lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
+            sessionPhase = .failed
+            return false
+        }
+    }
+
+    private func ensureSession() -> DVTSession {
+        if let session { return session }
+        let created = DVTSession(
+            transport: DVTFFITransport(pairingStore: pairingStore),
+            pairingStore: pairingStore)
+        session = created
+        return created
+    }
+
+    /// Polls the actor state every 2 s while a session is
+    /// live, so a keep-alive disconnect (M13, auto-rebuild
+    /// once inside the session) and its outcome reach the UI.
+    private func startPolling(session: DVTSession) {
+        statePollTask?.cancel()
+        statePollTask = Task {
+            while !Task.isCancelled {
+                await syncSessionPhase(session: session)
+                if sessionPhase == .idle || sessionPhase == .failed { break }
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+            }
+        }
+    }
+
+    private func syncSessionPhase(session: DVTSession) async {
+        let state = await session.state
+        switch state {
+        case .idle:
+            recoveringAfterDisconnect = false
+            sessionPhase = .idle
+            confirmation = nil
+        case .pairing, .verifying:
+            sessionPhase = recoveringAfterDisconnect ? .recovering : .verifying
+        case .connecting:
+            sessionPhase = recoveringAfterDisconnect ? .recovering : .connecting
+        case .handshaking:
+            sessionPhase = recoveringAfterDisconnect ? .recovering : .handshaking
+        case .openingChannel:
+            sessionPhase = recoveringAfterDisconnect ? .recovering : .openingChannel
+        case let .simulating(location):
+            recoveringAfterDisconnect = false
+            sessionPhase = .simulating
+            confirmation = location.confirmation
+        case .clearing:
+            sessionPhase = .clearing
+        case let .disconnected(error):
+            recoveringAfterDisconnect = true
+            sessionPhase = .disconnected
+            lastError = error
+            setMechanism(error.status())
+        case let .failed(error):
+            recoveringAfterDisconnect = false
+            sessionPhase = .failed
+            lastError = error
+            setMechanism(error.status())
+        }
+    }
+
+    // MARK: - Coordinate, favorites, GPX
+
+    func setPin(latitude: Double, longitude: Double, name: String) {
+        selectedCoordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        selectedPlaceName = name
+    }
+
+    func addFavorite(name: String) {
+        guard let coordinate = selectedCoordinate else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        var all = favorites
+        all.append(FavoriteLocation(
+            name: trimmed, latitude: coordinate.latitude, longitude: coordinate.longitude))
+        FavoriteLocationStore().saveFavorites(all)
+        favorites = all
+    }
+
+    func removeFavorite(_ favorite: FavoriteLocation) {
+        let all = favorites.filter { $0.id != favorite.id }
+        FavoriteLocationStore().saveFavorites(all)
+        favorites = all
+    }
+
+    /// Imports one GPX file. A single waypoint (or a single
+    /// track point) becomes the pin. A multi-point route is
+    /// refused with an honest message: DVT v1 is fixed-pin
+    /// only, route playback does not exist.
+    func importGPX(data: Data) {
+        do {
+            let parsed = try GPXCodec.parse(data: data)
+            if parsed.points.count == 1 {
+                // A single-point file populates BOTH points and
+                // waypoints with the same coordinate (GPXCodec
+                // single-point branch); the waypoint carries the
+                // name, so prefer it over the file-level name.
+                let point = parsed.points[0]
+                let name = parsed.waypoints.first?.name
+                    ?? parsed.name
+                    ?? L("dvt.map.gpx_point")
+                setPin(latitude: point.latitude, longitude: point.longitude, name: name)
+                gpxMessage = nil
+            } else {
+                gpxMessage = L("dvt.map.gpx_route_unsupported")
+            }
+        } catch {
+            gpxMessage = error.localizedDescription
+        }
+    }
+
+    /// Exports the current pin as a GPX waypoint file for the
+    /// ShareLink. Returns nil when no pin is selected.
+    func exportGPX() -> URL? {
+        guard let coordinate = selectedCoordinate else { return nil }
+        let name = selectedPlaceName.isEmpty ? "LilaShift DVT" : selectedPlaceName
+        let data = GPXCodec.exportWaypoint(
+            name: name,
+            location: TargetLocation(latitude: coordinate.latitude, longitude: coordinate.longitude))
+        do {
+            let url = try GPXCodec.writeTemporaryFile(name: "dvt-pin", data: data)
+            gpxExportURL = url
+            return url
+        } catch {
+            gpxMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    // MARK: - Mechanism list (M16)
+
+    /// Records one mechanism's status, replacing any earlier
+    /// entry for the same mechanism, kept in M1–M16 order.
+    func setMechanism(_ status: DVTMechanismStatus) {
+        var list = mechanisms.filter { $0.mechanism != status.mechanism }
+        list.append(status)
+        let order = DVTMechanism.allCases
+        list.sort { order.firstIndex(of: $0.mechanism) ?? 99 < order.firstIndex(of: $1.mechanism) ?? 99 }
+        mechanisms = list
+    }
+
+    /// The localisation key for a session-confirmation failure
+    /// (U-14). The page shows the reason, never "the map has
+    /// moved" until `.confirmed`.
+    func confirmationFailureKey(_ failure: DVTConfirmationFailure) -> String {
+        switch failure {
+        case .timedOut: return "dvt.confirmation.failure.timed_out"
+        case .locationUnavailable: return "dvt.confirmation.failure.location_unavailable"
+        case .notSimulated: return "dvt.confirmation.failure.not_simulated"
+        case .coordinateMismatch: return "dvt.confirmation.failure.coordinate_mismatch"
+        case .authorizationDenied: return "dvt.confirmation.failure.authorization_denied"
+        }
+    }
+}

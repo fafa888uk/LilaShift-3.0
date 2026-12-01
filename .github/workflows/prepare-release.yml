@@ -41,7 +41,7 @@ permissions:
 jobs:
   prepare:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
@@ -52,6 +52,29 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
+
+      - name: Restore cached IDevice xcframework
+        # The DVT engine does `import IDevice`; the xcframework is a
+        # build artifact, not committed (see
+        # GestaltX/DVTPort/FFI/README.md). Without it the build fails
+        # with "Unable to resolve module dependency: 'IDevice'"
+        # (Tests #543). Cache key includes the idevice pin, so a pin
+        # move invalidates the cache.
+        # Key generation v2: v1 cached a broken xcframework (fix6, Tests #552).
+        # Key generation v3: v2 cached the old header-form module map (fix7, Tests #554).
+        # Key generation v4: v3 cached a pre-fix14 xcframework without the split pairable-host declarations and the local set_setup_code symbol (fix16, Tests #573).
+        uses: actions/cache@v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+
+      - name: Build IDevice xcframework (if not cached)
+        # First run after a cache miss pays the full build (Rust
+        # toolchain + cbindgen 0.29.0 + three release targets of
+        # idevice-ffi, 15-25 minutes); the 60-minute job timeout
+        # covers it. The script is idempotent and exits at once when
+        # the cached xcframework verifies.
+        run: bash .github/scripts/build-idevice-xcframework.sh
 
       - name: Read version and fail if the tag already exists
         id: version

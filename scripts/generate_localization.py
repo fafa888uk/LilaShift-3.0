@@ -50,6 +50,7 @@ WAPI	WAPI
 Disable WAPI	关闭 WAPI
 Disabling may show Wi-Fi and change some network options. Restart to apply.	关闭后可显示为 Wi-Fi，部分联网选项可能随之变化。重启后生效。
 Restore Original	恢复原值
+Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.	锁屏文字的还原在这里完成，恢复为 紫序 修改前记录的原值。备份页不包含锁屏文字。
 Supported	支持
 Unsupported	不支持
 Welcome	欢迎
@@ -200,6 +201,9 @@ Before	更改前
 After	更改后
 Not present	不存在
 Create Backup	创建备份
+Backup Coverage	备份范围
+Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again.	备份保存你正在编辑的 MobileGestalt 文件——设备上的设备缓存，或你打开的文件。还原时会写回并重新读取验证。
+Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).	这些备份不包含：锁屏文字（请在“系统设置”还原）；启动图与拨号键盘皮肤（各自有还原入口）；DVT 配对（保存在钥匙串中——请在 DVT 页忘记配对后重新配对）；已导入的壁纸包（仅为本地副本）。
 Device backups stay linked to this installation. Imported files are kept separate.	本机备份与本次安装关联，导入文件的备份会单独保存。
 Your Safety Net	多一份保障
 Backups appear here before each write. You can also make one anytime.	每次写入前会自动备份，你也可以随时手动备份。
@@ -1655,13 +1659,807 @@ The archive source could not be resolved.	无法确定归档来源。
 Staging picked file…	正在暂存所选文件…
 Creating archive…	正在创建归档…
 Restoring archive…	正在恢复归档…
+%d entries	%d 条记录
+%d entries · %d errors · %d warnings · %d info	%d 条记录 · %d 个错误 · %d 个警告 · %d 条信息
+%d selected (%d files, %@)	已选 %d 项（%d 个文件，%@）
+(fat)	（通用二进制）
+). The iOS sandbox may block unprivileged ICMP on this version.	）。iOS 沙盒可能会在此版本中阻止无特权的 ICMP。
+A Mach-O load command is truncated.	Mach-O 加载命令被截断。
+A Mach-O section header is truncated.	Mach-O 节头被截断。
+A Mach-O section lies outside the file.	Mach-O 节超出了文件范围。
+A Mach-O segment command is truncated.	Mach-O 段命令被截断。
+A Mach-O segment declares too many sections.	Mach-O 段声明的节数量过多。
+A code signature blob lies outside the file.	代码签名数据块超出了文件范围。
+A dylib load command is truncated.	dylib 加载命令被截断。
+A fat binary slice lies outside the file.	通用二进制的一个架构切片超出了文件范围。
+A folder cannot be imported into itself.	文件夹不能导入到自身。
+A found path is still pending verification until a maintainer confirms the app version on a real device.	已找到的路径仍待验证，须由维护者在真机上确认 App 版本后才算完成。
+About this table	关于此表
+Ad-hoc signature.	临时签名。
+All kinds	全部类型
+All sources	全部来源
+An entry in the IPA exceeds the size limit.	IPA 中的一个条目超出了大小上限。
+An entry in the IPA failed its checksum.	IPA 中的一个条目校验和失败。
+An entry in the IPA looks like a decompression bomb.	IPA 中的一个条目疑似解压炸弹。
+Announced Prefix	已公布前缀
+Announced in BGP	已在 BGP 中公布
+App	应用
+App Groups:	应用组：
+Aspect ratio	宽高比
+Audit an IPA file on this device: Mach-O and signature parsing, threat verdicts and CVE radar. Read-only — never installed or executed.	审计本设备上的 IPA 文件：解析 Mach-O 与签名，给出威胁判定与 CVE 监测。只读——绝不安装或运行。
+Available (important)	可用（重要）
+Available (opportunistic)	可用（弹性）
+Available disk space	可用磁盘空间
+Avg	平均
+Batch delete is not in this workflow.	此流程不包含批量删除。
+Binaries	二进制文件
+Biometric hardware is not available on this device.	此设备没有生物识别硬件。
+Biometrics	生物识别
+Biometrics are locked out. Unlock with the device passcode first.	生物识别已被锁定。请先使用设备密码解锁。
+Brightness	亮度
+Browse, multi-select and import folders.	浏览、多选并导入文件夹。
+Bundle ID	Bundle ID
+CVE Radar	CVE 雷达
+Cache usage by app	各 App 缓存用量
+Caches %@ (%d files) · Temporary %@ (%d files).	缓存 %@（%d 个文件）· 临时文件 %@（%d 个文件）。
+Cannot open this container	无法打开此容器
+Check against a real container	对照真实容器检查
+Check against app	对照 App 检查
+Check paths in this app's container	检查此 App 容器中的路径
+Checking…	正在检查…
+Choose IPA…	选择 IPA…
+Choose an app	选择一个 App
+Container could not be opened — not measured.	容器无法打开，未进行测量。
+Container not located	未找到容器
+Copied %d files (%@).	已复制 %d 个文件（%@）。
+Could not pack the selection	无法打包所选内容
+Could not resolve	无法解析
+Count	次数
+Cross-App Cache Usage	跨 App 缓存用量
+Cross-App File Browser	跨 App 文件浏览器
+Cross-app access is unavailable on this iOS version.	在此 iOS 版本上无法使用跨 App 访问。
+Cross-app access works through iOS 27.3 beta 1. It is blocked from iOS 27.3 beta 2 on.	跨 App 访问在 iOS 27.3 beta 1 及更早版本上可用，自 iOS 27.3 beta 2 起被阻止。
+Deselect All	取消全选
+Destination	目标
+Destination unreachable at hop	目标在第
+Device Diagnostics	设备诊断
+Direct syscalls (svc #0x80):	直接系统调用 (svc #0x80)：
+Disk Space	磁盘空间
+Display Zoom	显示缩放
+Display Zoom is derived from the native scale exceeding the scale; verify it by toggling Display Zoom on the device.	显示缩放是根据原生缩放大于缩放比例推断得出的；请在设备上切换“显示缩放”加以验证。
+Documents	文稿
+Egress ASN / BGP	出口 ASN / BGP
+Entries that could not be verified carry no score.	未能核实的条目不计分。
+Export Report	导出报告
+Export as JSON	导出为 JSON
+Export as Text	导出为文本
+Exported at: %@	导出时间：%@
+Exposed	已暴露
+Failed: %d items.	失败：%d 项。
+FairPlay-encrypted binaries were skipped, so the verdict does not cover them.	已跳过 FairPlay 加密的二进制文件，因此判定结果不涵盖它们。
+FairPlay-encrypted — static analysis skipped.	已受 FairPlay 加密——已跳过静态分析。
+File Browser	文件浏览器
+Filter by date	按日期筛选
+Fixed:	已修复：
+Found	已找到
+Generic ad SDK	通用广告 SDK
+Generic ad SDK hints in this container:	此容器中的通用广告 SDK 迹象：
+High Risk	高风险
+Holder unknown	持有者未知
+Host or IP address	主机名或 IP 地址
+ICMP socket unavailable (errno	ICMP 套接字不可用（错误码
+IPA Security Audit	IPA 安全审计
+Import Files…	导入文件…
+Import Folder…	导入文件夹…
+Import finished	导入完成
+Info	信息
+Invalid target:	无效目标：
+Invert	反选
+JSON	JSON
+Jitter	抖动
+Keep both	全部保留
+Known Tool	已知工具
+Known splash-ad paths for 7 apps, pending verification.	7 个 App 的已知开屏广告路径，待验证。
+LilaShift operation log	LilaShift 操作日志
+Loading…	正在加载…
+Local network access denied. Allow local network access and try again.	本地网络访问被拒绝。请允许本地网络访问，然后重试。
+Locating the app bundle…	正在定位 App 包…
+Location	位置
+Look Up Egress Info	查询出口信息
+Loss	丢包
+Low Power Mode	低电量模式
+Max	最大
+Maximum hops reached without arriving at the destination.	已达最大跳数，仍未到达目标。
+Measure now	立即测量
+Measured	测量于
+Measured at %@.	测量于 %@。
+Measured total: %@.	测量总计：%@。
+Min	最小
+Model not in the screen table	该机型不在屏幕参数表中
+Needs Attention	需要注意
+Network Probe	网络探针
+Network unreachable. Check the connection or airplane mode.	网络不可达。请检查网络连接或飞行模式。
+No CMS signature blob. The chain is not verified by this scanner.	没有 CMS 签名数据块。本扫描器未验证该证书链。
+No Face ID or Touch ID hardware was detected.	未检测到面容 ID 或触控 ID 硬件。
+No Mach-O binary was found in the app bundle.	在 App 包中未找到 Mach-O 二进制文件。
+No Payload/*.app bundle was found in the IPA.	在 IPA 中未找到 Payload/*.app 包。
+No address found for	未找到地址：
+No apps found	未找到 App
+No biometric is enrolled on this device.	此设备未录入任何生物识别信息。
+No browsable folders	没有可浏览的文件夹
+No device passcode is set.	未设置设备密码。
+No egress information yet.	暂无出口信息。
+No findings.	未发现问题。
+No installed apps could be listed on this device.	无法列出此设备上已安装的 App。
+No log entries match the current filters.	没有日志记录符合当前筛选条件。
+No origin ASN reported for this IP.	未报告此 IP 的源 ASN。
+No replies received: no latency can be reported.	未收到任何回复：无法报告延迟。
+No table paths were found in this container. The app may have moved them in a newer version.	此容器中未找到任何表路径。该 App 可能已在新版本中移动了这些路径。
+None	无
+None of the 7 table apps are installed, or their containers could not be listed on this device.	7 个表 App 均未安装，或无法列出它们在此设备上的容器。
+Not announced in BGP	未在 BGP 中公布
+Not found	未找到
+Not part of this audit: listing installed apps, lockdownd pairing, container forensics, and proxy shields. Those need a paired Mac, an exported snapshot, or a proxy client, and are not iOS-app capabilities.	本次审计不包括：列出已安装 App、lockdownd 配对、容器取证和代理防护。这些需要配对的 Mac、导出的快照或代理客户端，不是 iOS App 能够实现的功能。
+Nothing selected.	未选择任何内容。
+Nothing to pack: the selection has no files.	没有可打包的内容：所选内容中没有文件。
+Nothing was found here, or the folder could not be read.	此处未找到任何内容，或无法读取该文件夹。
+Nothing was found here.	此处未找到任何内容。
+Offline	离线
+Offline: only local ping and traceroute results are shown.	离线：仅显示本地 ping 与 traceroute 结果。
+Online	在线
+Opening the IPA…	正在打开 IPA…
+Operation event	操作事件
+PPI and screen size come from the model table, which does not cover this model.	PPI 和屏幕尺寸来自机型参数表，该表未收录此机型。
+Pack as ZIP	打包为 ZIP
+Partially verified	部分已验证
+Patched	已修复
+Paths change with app versions. Every path below is pending verification until it is confirmed on a real device. This page only recognises paths; it never locks or clears anything.	路径会随 App 版本变化。以下每条路径都待验证，须在真机上确认后才算完成。本页仅识别路径，绝不会锁定或清理任何内容。
+Pending verification	待验证
+Pick an IPA file to audit it on this device. The audit is read-only: the IPA is never installed, never executed, and the extracted files are deleted when the scan finishes.	选择一个 IPA 文件，在本设备上进行审计。审计为只读：IPA 不会被安装、不会被执行，解压出的文件会在扫描结束后删除。
+Ping	Ping
+Ping, traceroute and egress ASN — real measurements only.	Ping、traceroute 与出口 ASN——仅为真实测量结果。
+Pinging a LAN address may ask for local-network permission. A full BGP AS-path map is not part of this card.	Ping 局域网地址时可能会请求本地网络权限。完整的 BGP AS 路径图不在本卡片的功能范围内。
+Points	点
+Public IP	公网 IP
+RIPEstat is offline:	RIPEstat 离线：
+RIPEstat returned HTTP	RIPEstat 返回了 HTTP
+RIPEstat returned an unexpected response.	RIPEstat 返回了意外响应。
+RTT chart	RTT 图表
+Reached the destination in	到达目的地共经过
+Read-only browsing of other apps' containers.	以只读方式浏览其他 App 的容器。
+Read-only cache statistics per app. No cleanup here.	各 App 的只读缓存统计。此处不做清理。
+Received	已接收
+Replace	替换
+Resolution	分辨率
+SHA-256	SHA-256
+Safe & Compliant	安全合规
+Scale	缩放比例
+Scan Failed	扫描失败
+Scanning	正在扫描
+Scanning binaries…	正在扫描二进制文件…
+Scanning…	正在扫描…
+Scores are the NVD-verified CVSS 3.1 values as of	分数是截至以下日期经 NVD 核实的 CVSS 3.1 值
+Screen	屏幕
+Screen Brightness	屏幕亮度
+Screen size	屏幕尺寸
+Screen, biometrics, Low Power Mode, brightness and disk space — read-only, from public iOS APIs.	屏幕、生物识别、低电量模式、亮度和磁盘空间——只读，来自公开 iOS API。
+Search logs	搜索日志
+Select All	全选
+Select…	选择…
+Send failed (errno	发送失败（错误码
+Sensor	传感器
+Session log	会话日志
+Share as JSON	以 JSON 格式分享
+Share as Markdown	以 Markdown 格式分享
+Share as Plain Text	以纯文本格式分享
+Skip	跳过
+Skipped %d items.	已跳过 %d 项。
+Splash Ad Cache Paths	开屏广告缓存路径
+Splash-ad paths found: %d of %d (%@).	已找到开屏广告路径：%d / %d（%@）。
+Standard	标准
+Start	开始
+Static analysis only reports what was found in this binary. It cannot prove an app is safe.	静态分析仅报告在此二进制文件中发现的内容，无法证明某个 App 是安全的。
+Statistics only. This page never deletes anything.	仅显示统计信息。本页绝不会删除任何内容。
+Stop	停止
+Structured Log	结构化日志
+Supported through %@.	支持至 %@。
+Symbolic links are not imported.	符号链接不会被导入。
+Text	文本
+That item is protected and cannot be imported.	该项目受保护，无法导入。
+The DER entitlements are truncated.	DER 权限数据被截断。
+The DER entitlements exceed the recursion limit.	DER 权限数据超出了递归层数上限。
+The DER entitlements have a malformed BOOLEAN.	DER 权限数据中有一个格式错误的 BOOLEAN。
+The DER entitlements have a malformed INTEGER.	DER 权限数据中有一个格式错误的 INTEGER。
+The DER entitlements have a malformed OID.	DER 权限数据中有一个格式错误的 OID。
+The DER entitlements have a malformed length.	DER 权限数据的长度字段格式错误。
+The DER entitlements have a malformed tag.	DER 权限数据的标签格式错误。
+The DER entitlements use forbidden indefinite length.	DER 权限数据使用了禁用的不定长编码。
+The IPA contains an unsafe entry path.	IPA 包含不安全的条目路径。
+The IPA contains duplicate entries.	IPA 包含重复条目。
+The IPA contains no entries.	IPA 不包含任何条目。
+The IPA contains too many entries.	IPA 包含的条目过多。
+The IPA could not be extracted.	无法解压 IPA。
+The IPA is invalid or exceeds the size limit.	IPA 无效或超出了大小上限。
+The IPA would extract to more than the size limit.	IPA 解压后的体积会超出大小上限。
+The Mach-O header is truncated.	Mach-O 文件头被截断。
+The Mach-O load commands lie outside the file.	Mach-O 加载命令超出了文件范围。
+The XML entitlements are not a dictionary.	XML 权限数据不是一个字典。
+The XML entitlements plist is malformed.	XML 权限 plist 格式错误。
+The app container could not be located on this device.	在此设备上找不到该 App 容器。
+The app container could not be opened on this device.	在此设备上无法打开 App 容器。
+The app container could not be opened.	无法打开 App 容器。
+The code signature command is truncated.	代码签名命令被截断。
+The code signature declares a length outside the file.	代码签名声明的长度超出了文件范围。
+The code signature header is truncated.	代码签名头被截断。
+The code signature index is truncated.	代码签名索引被截断。
+The code signature is not a SuperBlob.	代码签名不是 SuperBlob。
+The code signature lies outside the file.	代码签名超出了文件范围。
+The destination file could not be created.	无法创建目标文件。
+The destination folder is not available.	目标文件夹不可用。
+The device model could not be identified.	无法识别设备型号。
+The encryption info command is truncated.	加密信息命令被截断。
+The export folder is not available.	导出文件夹不可用。
+The exported file contains only this audit's findings. No data leaves the device except through the share destination you choose.	导出的文件仅包含本次审计的发现。除你选择的分享目标外，不会有任何数据离开本设备。
+The fat binary declares an impossible slice count.	通用二进制声明的切片数量不可能存在。
+The fat binary header is truncated.	通用二进制文件头被截断。
+The fat binary slice table is truncated.	通用二进制切片表被截断。
+The file is not a Mach-O binary.	该文件不是 Mach-O 二进制文件。
+The file is not a valid ZIP/IPA archive.	该文件不是有效的 ZIP/IPA 压缩包。
+The file is too small to be a Mach-O binary.	该文件太小，不可能是 Mach-O 二进制文件。
+The folder could not be read.	无法读取该文件夹。
+The import stopped at the item limit.	导入已达到项目数量上限而停止。
+The item could not be read.	无法读取该项目。
+The log could not be exported.	无法导出日志。
+The report could not be generated.	无法生成报告。
+The requested path is not inside the app container.	请求的路径不在 App 容器内。
+The scan was cancelled.	扫描已取消。
+The selection is too large to pack into one archive.	所选内容太大，无法打包为单个压缩包。
+The source is not a folder.	来源不是文件夹。
+The symbol table command is truncated.	符号表命令被截断。
+The symbol table lies outside the file.	符号表超出了文件范围。
+This app's own operation events and session log, with level and keyword filters; sharing exports the entries shown.	本 App 自身的操作事件与会话日志，支持按级别和关键词筛选；分享时会导出当前显示的条目。
+This folder is empty.	此文件夹为空。
+This is a LilaShift build. Rule needles are stored as plain strings in this app, so scanning LilaShift's own IPA can match string rules from the catalog itself; dylib and symbol rules cannot match that way.	这是 LilaShift 自身的构建。规则特征以纯文本形式存储在本 App 中，因此扫描 LilaShift 自身的 IPA 时，可能会命中规则库中的字符串规则；dylib 与符号规则不会以这种方式命中。
+This log contains only this app's own operation events and session log lines. It contains no network request records.	本日志仅包含本 App 自身的操作事件与会话日志行，不含任何网络请求记录。
+This log contains only this app's own operation events and session log lines. It contains no network request records: LilaShift makes almost no network requests of its own.	本日志仅包含本 App 自身的操作事件与会话日志行，不含任何网络请求记录：LilaShift 自身几乎不发出网络请求。
+Timeout	超时
+Total capacity	总容量
+Traceroute	路由追踪
+Unknown resolution error	未知的解析错误
+Unprivileged ICMP needs no entitlement, but whether the iOS sandbox allows it on this iOS version must be verified on a real device. Timeouts and failures are shown as-is.	非特权 ICMP 不需要 entitlement，但 iOS 沙盒是否允许在本 iOS 版本上使用，须在真机上验证。超时与失败将按原样显示。
+Unreachable	无法到达
+Up One Level	返回上一级
+Updated	已更新
+Verdict	结论
+Verified on device	已在设备上验证
+Waiting for hops…	正在等待跃点…
+Waiting for replies…	正在等待回复…
+Your public IP and the network (ASN) that announces it, from RIPEstat. Online only.	你的公网 IP 及发布该 IP 的网络（ASN），数据来自 RIPEstat。仅在线可用。
+Zoomed	放大
+bytes	字节
+hops.	跳。
+timeout	超时
+unknown time	未知时间
+Brightness, reports, resource monitoring, wallpaper studio and local plist workspace — official APIs only.	屏幕亮度、智能报告、资源监控、壁纸工坊与本地 plist 工作区——仅用官方 API。
+Official API Tools	官方接口工具
+Critical	严重
+Memory in MiB	内存（MiB）
+Monitor session	监控会话
+Normal	正常
+Not measured	未测得
+Resident memory	常驻内存
+Sent	已发送
+Session seconds	会话秒数
+sec	秒
+app.title	紫序	LilaShift
+common.cancel	取消	Cancel
+screen.heading	屏幕亮度	Display brightness
+screen.actual	UIKit 当前读数	Current UIKit reading
+screen.unavailable	当前未找到可用的内置屏幕。	No active built-in display is available.
+screen.physicalOnly	模拟器和 Mac 不支持本功能的亮度写入。	Brightness writes are unavailable on simulators and Mac.
+screen.target	目标亮度	Target brightness
+screen.apply	应用到屏幕	Apply to screen
+screen.restore	恢复原亮度	Restore original brightness
+screen.discard	清除恢复记录（不改亮度）	Clear recovery record without changing brightness
+screen.footer	这会改变内置屏幕实际亮度，不会永久更改系统设置。原值在本次会话中保留，进入后台时尝试恢复。锁屏或强退可能中断会话。若无法确认恢复，请使用控制中心调整。	Applies to the built-in display, not a permanent Settings value. The app saves the original in memory and attempts recovery when backgrounded. A lock or app termination can end the session. Use Control Center if recovery cannot be verified.
+screen.confirmTitle	更改屏幕亮度？	Change display brightness?
+screen.confirmWrite	写入并读回	Write and verify
+screen.confirmBody	应用将先读取并保存原值，再写入目标值并从 UIKit 读回。	The app will read the current value, save it for recovery, write the requested value, then read it back from UIKit.
+device.heading	设备信息（只读）	Device information (read-only)
+device.system	系统版本	Operating system
+device.family	设备类别	Device family
+device.memory	物理内存	Physical memory
+device.cpu	逻辑处理器	Logical processors
+appearance.heading	应用外观	App appearance
+appearance.mode	模式（仅本应用）	Mode (this app only)
+appearance.system	跟随系统	Follow system
+appearance.light	浅色	Light
+appearance.dark	深色	Dark
+limits.heading	不支持的写入	Unsupported writes
+limits.body	本应用无法修改受保护的 MobileGestalt、eSIM 准入、Apple 智能资格、系统外观、钱包卡面或锁屏资源，也不提供这些操作的预览。	This app cannot change protected MobileGestalt values, eSIM availability, Apple Intelligence eligibility, system appearance, Wallet card art, or lock-screen assets. It does not offer previews of these actions.
+limits.test	预发布 · 尚未完成真机验证。	Prerelease · Real-device validation pending.
+status.applied	UIKit 读回值与目标一致。	UIKit readback matched the target.
+status.restored	UIKit 读回值与保存的原值一致。	UIKit readback matched the saved original.
+status.unchanged	当前读数与目标一致，没有写入。	The read value already matched the target; nothing was written.
+status.busy	请先恢复上一次修改。	Restore the previous change first.
+status.unavailable	无法获取读数，未记录成功。	Readback is unavailable; no success was recorded.
+status.rejected	未确认目标值；读回值仍是原值。	Target was not confirmed; the original value was read back.
+status.unverified	未能确认预期值，仍保留恢复记录。	The expected value could not be verified; the recovery record is still available.
+status.conflict	读回值不一致；应用没有覆盖意外值。	Readback diverged; the app did not overwrite the unexpected value.
+tools.heading	诊断与工具	Diagnostics and tools
+network.title	网络出口检查	Internet egress check
+network.check	使用 RIPEstat 检查	Check using RIPEstat
+network.result	服务观测到的公网地址	Observed public address
+network.scope	只有点检查才联网。RIPEstat 会看到此次请求的公网 IP；地址仅在本次会话显示。应用不会上传诊断报告或图片。	Only sends a request when you tap Check. RIPEstat sees your connection's public IP. The app displays it for this session; it does not upload your diagnostics or photos.
+network.failed	RIPEstat 未返回格式有效的公网地址，没有记录结果。	RIPEstat did not return a verified-format public address. No result was recorded.
+Transparent report decoder	透明报告解码
+Import a report or log file to decode it on this device. Nothing is uploaded.	导入报告或日志文件，在本机上解码，不上传任何内容。
+Choose a file	选择文件
+No file chosen yet.	尚未选择文件。
+Could not read this file.	无法读取此文件。
+Fault translator	故障翻译器
+Paste system log text to translate it.	粘贴系统日志文本进行翻译。
+Translate pasted text	翻译粘贴的文本
+Load the sample log	载入示例日志
+This is a built-in sample, not a real log.	这是内置示例，不是真实日志。
+No known fault pattern was found in this text.	文本中未发现已知故障模式。
+Egress, QUIC and TLS probe	出口与 QUIC / TLS 探针
+Run the probe	运行探针
+Model download progress	模型下载进度
+Photos Clean Up (high-quality infill)	照片消除（高质量填充）
+The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses.	探针只测量本应用能到达的内容，不读取系统代理设置，也无法判断 Fake-IP 地址。
+Report sections	报告分区
+Possible proxy intercept	可能存在代理拦截
+PCC blind-token leak (Code 32033)	PCC 盲签名令牌泄漏（代码 32033）
+The blind-token domain failed, so the request leaked to a direct connection. Route issuer.apple.com through a US node that supports UDP, then restart the device.	盲签名令牌域名请求失败，请求泄漏到了直连。请把 issuer.apple.com 经支持 UDP 的美国节点分流，然后重启设备。
+PCC QUIC blocked (UDP 443)	PCC QUIC 被阻断（UDP 443）
+The UDP 443 path to the PCC relay timed out, so the QUIC handshake never completed. Switch to a node that allows UDP 443 and try again.	到 PCC 中继的 UDP 443 路径超时，QUIC 握手未完成。请换到允许 UDP 443 的节点再试。
+PCC cooling down (Code 1009)	PCC 冷却中（代码 1009）
+The device cached a cooldown timer, so new requests wait. Fix the routing rules first, then power the device off and on once to clear the cache.	设备已缓存冷却倒计时，新请求需要等待。请先修好分流规则，再关机重启一次以清除缓存。
+PCC server quota (Code 1009)	PCC 服务端配额（代码 1009）
+Apple's server is rate-limiting tokens for this route, usually because the node is shared. Stop retrying and wait a few hours.	Apple 服务端正在对此路由限流令牌，通常是因为节点被共享。请停止重试，等待几小时。
+iOS 27.3 region policy lock	iOS 27.3 地区策略锁定
+The system reads the region policy from hardware on this version, so the cached region cannot change it. Do not inject a slot -1 key; check compatibility instead.	该版本系统直接从硬件读取地区策略，缓存的地区改不了。请勿注入 slot -1 键，改查兼容性。
+Siri gateway misrouted by proxy	Siri 网关被代理误路由
+The Siri gateway went through a proxy or a Fake-IP address instead of a direct connection. Add a skip-proxy and always-real-ip rule for guzzoni.apple.com, then use a direct route.	Siri 网关走了代理或 Fake-IP 地址，而非直连。请为 guzzoni.apple.com 添加 skip-proxy 与 always-real-ip 规则，再走直连。
+Personal Translator slot aborted (#266)	个人翻译槽位已中止（#266）
+The #266 slot baseline is abnormal, so the model catalogue aborts. Re-run the one-tap unlock to repair the slot, then re-read the device.	#266 槽位基线异常，模型目录中止。请重新运行一键解锁修复槽位，再重新读取设备。
+Model download in progress (UAF)	模型下载中（UAF）
+The on-device model is still downloading. Wait for the download to finish and check the readiness of ASR, NLRouter and IntelligenceFlow again.	端侧模型仍在下载中。请等待下载完成，再检查 ASR、NLRouter 与 IntelligenceFlow 的就绪状态。
+Live Monitoring Charts	实时监控图表
+App memory curve	本 App 内存曲线
+Memory pressure trend	内存压力趋势
+Cumulative traffic	累计流量
+App runtime	本 App 运行时长
+Current memory	当前内存
+Lowest memory	最低内存
+Highest memory	最高内存
+Average memory	平均内存
+No samples yet	暂无采样
+No pressure events observed yet	尚未观测到压力事件
+Started at	启动于
+Pressure level	压力等级
+Cumulative MiB	累计 MiB
+Scope: this app's own resident memory (task_info resident_size), not whole-device RAM. Samples every 2 seconds while this page is open, keeping the latest 120 points (about 4 minutes).	口径：本 App 自身常驻内存（task_info resident_size），非全系统内存；打开本页后每 2 秒采样一次，最多保留最近 120 个点（约 4 分钟）。
+Scope: system memory-pressure events (DispatchSource memory-pressure source). 0 is normal, 1 is warning, 2 is critical. Only changes observed while this page is open are recorded; no event does not mean normal. Pressure cannot be attributed to one app.	口径：系统内存压力事件（DispatchSource 内存压力源），0 为正常、1 为警告、2 为严重；只记录打开本页后观测到的变化，无事件不代表正常；压力不能归因到某个 App。
+Scope: RIPEstat HTTPS diagnostic traffic through URLSession since app launch (request and response header plus body bytes). Excludes cache hits, ping, traceroute, and other apps.	口径：自 App 启动以来、经 URLSession 的 RIPEstat HTTPS 诊断流量（请求与响应头加包体字节）；不含缓存命中、Ping、Traceroute 与其他 App。
+Scope: time since this app launch (the monitor is created with the app). This is not system uptime; the error is within app launch time.	口径：自本次 App 启动以来的时长（监控器随 App 启动创建）；不是系统开机时间，误差在 App 启动耗时内。
+Pressure events	压力事件
+Samples	采样点数
+上滑变身工坊	上滑变身工坊	Slide-to-Morph Studio
+裸眼3D视差	裸眼3D视差	Naked-Eye 3D Parallax
+AI 抠图破框	AI 抠图破框	AI Cutout
+粒子流光	粒子流光	Particle Light
+视频海报帧导出	视频海报帧导出	Video Poster Frame Export
+昼夜双生	昼夜双生	Day & Night Pair
+试穿预览	试穿预览	Try-On Preview
+已导入壁纸管理	已导入壁纸管理	Imported Wallpaper Management
+X-Ray 透视/导出	X-Ray 透视/导出	X-Ray & Export
+2–3张图合成变身方案，导出静态PNG；不直写锁屏。	2–3张图合成变身方案，导出静态PNG；不直写锁屏。	2–3 photos become a morph plan; exports a static PNG, never writes the Lock Screen.
+陀螺仪视差，立体深度25%–100%可调；导出静态PNG。	陀螺仪视差，立体深度25%–100%可调；导出静态PNG。	Gyroscope parallax with 25%–100% depth; exports a static PNG.
+端侧Vision抠出主体，透明PNG可作视差前景。	端侧Vision抠出主体，透明PNG可作视差前景。	On-device Vision lifts the subject; the transparent PNG works as a parallax foreground.
+8款粒子流光，熄屏自动休眠；渲染为静态PNG。	8款粒子流光，熄屏自动休眠；渲染为静态PNG。	8 particle light styles that rest in Sleep; rendered as a static PNG.
+按12/18/24FPS与150帧预算规划，导出海报帧PNG。	按12/18/24FPS与150帧预算规划，导出海报帧PNG。	Planned at 12/18/24 FPS within a 150-frame budget; exports a poster-frame PNG.
+一对昼夜壁纸与双生清单，分别导出PNG。	一对昼夜壁纸与双生清单，分别导出PNG。	A day/night wallpaper pair with a manifest; exports two PNGs.
+手指拖动试穿变身与视差；仅为预览，不宣称帧率。	手指拖动试穿变身与视差；仅为预览，不宣称帧率。	Scrub the morph and parallax by hand; preview only, no frame rate claimed.
+管理本App已导入的壁纸包，可批量删除本地副本。	管理本App已导入的壁纸包，可批量删除本地副本。	Manage packs imported into this app, with batch delete of local copies.
+透视.tendies包结构与清单，检查路径安全，导出原包。	透视.tendies包结构与清单，检查路径安全，导出原包。	Inspect a .tendies pack's structure and manifest, check path safety, export the original.
+Camlo Studio	Camlo 创作工坊
+Inspired by Kianuni/Camlo 1.3.4 (GPL-3.0). Everything here exports files only; nothing writes the Lock Screen directly.	创意源自 Kianuni/Camlo 1.3.4（GPL-3.0）。这里只导出文件，不直接写锁屏。
+Choose Sleep Image	选择熄屏画面
+Choose Locked Image	选择锁屏画面
+Choose Unlock Image	选择解锁画面
+Choose AOD Image	选择 AOD 画面
+AOD Frame	AOD 专属画面
+Morph Preset	变身预设
+Duration	时长
+Spring Tension	弹簧张力
+Scrub the morph	拖动查看变身过程
+Export Morph Frame	导出变身帧
+Pick two or three images to build the morph.	选两到三张图来制作变身。
+Exports one scrubbed frame as a static PNG. The AOD frame, when set, stands in for Sleep at the start of the scrub.	导出当前帧为静态 PNG。设置了 AOD 画面时，它在变身开头代替熄屏画面。
+Choose Background	选择背景图
+Choose Foreground	选择前景图
+Remove Foreground	移除前景
+Center Layers	居中图层
+Depth	立体深度
+Drag to preview the parallax.	拖动预览视差。
+Export Parallax PNG	导出视差 PNG
+Exports a static 1080 × 1920 PNG at the current depth and shift. It does not set your wallpaper.	按当前深度与位移导出一张 1080 × 1920 静态 PNG，不会设置壁纸。
+Use a JPG, PNG, or HEIC background and an optional PNG with transparency. Images stay on this device.	用 JPG、PNG 或 HEIC 背景，加一张可选的透明 PNG 前景。图片只留在本机。
+Use a JPG, PNG, or HEIC background. Images stay on this device.	用 JPG、PNG 或 HEIC 背景。图片只留在本机。
+Cut Out Subject	抠出主体
+No foreground subject was found in this image.	这张图里没有找到前景主体。
+Vision could not run on this image.	无法在这张图上运行 Vision。
+Export Cutout PNG	导出抠图 PNG
+The cutout runs on this device with the Apple Neural Engine. Nothing is uploaded.	抠图在设备上用 Apple Neural Engine 完成，不上传。
+The transparent PNG can be picked as the foreground in the parallax studio.	这张透明 PNG 可以在视差工坊里选为前景。
+Particle Style	粒子款式
+Seed	种子
+Export Particle PNG	导出粒子 PNG
+In Sleep, the emitter rests: birth rate is zero, so the Always-On Display costs no extra standby power.	熄屏时粒子休眠（生成率为零），不增加待机耗电。
+Exports a static 1080 × 1920 PNG of the particle still. It does not set your wallpaper.	导出粒子静帧的 1080 × 1920 静态 PNG，不会设置壁纸。
+Choose Video	选择视频
+Video Length	视频时长
+Frame Rate	帧率
+Frame Budget	帧预算
+Loop	循环方式
+Loop Frames	循环帧数
+Over budget: shorten the clip or lower the frame rate.	超出预算：缩短视频或降低帧率。
+Poster Frame	海报帧
+Export Poster Frame	导出海报帧
+This plans the frame budget and exports one poster frame. It does not build a live video Lock Screen.	这里只规划帧预算并导出一张海报帧，不生成动态锁屏。
+This video could not be used. Choose another video.	无法使用这个视频，请选择其他视频。
+Export Day PNG	导出昼间 PNG
+Export Night PNG	导出夜间 PNG
+Export Pair Manifest	导出双生清单
+Day Variant	昼间版
+Night Variant	夜间版
+Manifest saved.	清单已保存。
+Could not save the manifest.	无法保存清单。
+The night variant is a moonlit grade of the day image.	夜间版是昼间图的月色调色。
+Exports the day PNG, the night PNG, and an appearanceAware manifest JSON. Nothing is written to the Lock Screen.	导出昼间 PNG、夜间 PNG 与 appearanceAware 清单 JSON，不写锁屏。
+Drag sideways to scrub the morph and parallax.	左右拖动试穿变身与视差。
+Preview only: this animation is driven by the preview renderer. No frame rate is measured or claimed.	仅为预览效果：动画由预览渲染驱动，未测量也不宣称任何帧率。
+Choose a background to start the try-on.	选一张背景图开始试穿。
+PNG saved.	PNG 已保存。
+Could not save PNG.	无法保存 PNG。
+Could not render PNG.	无法渲染 PNG。
+Choose Package	选择壁纸包
+Read-only: the package is inspected, never extracted or installed.	只读：只透视检查，不解压、不安装。
+File	文件
+Entries	条目
+Animation Files	动画文件
+Images	图片
+Property Lists	属性列表
+Appearance Aware	支持昼夜双生
+Manifest Keys	清单键
+X-Ray Report	透视报告
+Unsafe paths found in this package.	这个包里发现了不安全的路径。
+No unsafe paths.	没有不安全的路径。
+Export Original Package	导出原始包
+No imported wallpapers yet.	还没有导入的壁纸。
+Only packs imported into LilaShift are listed here. The system Lock Screen cannot be listed from the sandbox, and deleting here only removes the local copy.	这里只列出已导入 紫序 的壁纸包。沙盒内无法列出系统锁屏；删除只删本地副本。
+Delete the selected wallpapers?	删除所选壁纸？
+Deleted.	已删除。
+Some wallpapers could not be deleted.	部分壁纸未能删除。
+The wallpaper library could not be read.	无法读取壁纸库。
+This package could not be opened.	无法打开这个包。
+This package exceeds the 50 MiB limit.	这个包超过了 50 MiB 上限。
+Wallet Card Skin	钱包卡面
+Passcode Theme	锁屏密码键盘主题
+Pairing File	配对文件
+Choose artwork, add a nickname and a network, preview the card face, then export. Preview only — it never writes to Wallet.	选择图片、填写昵称与发卡网络，预览卡面后导出。仅供预览——不会写入 Wallet。
+Slice one image across the ten lock-screen keys or cut a circle per key, then import or export a .passthm theme. Preview only — it never writes the lock screen.	将一张图横跨十个锁屏按键，或为每个按键裁切圆形，再导入或导出 .passthm 主题。仅供预览——不会写入锁屏。
+Import a pairing file, check its structure, and export the original back. Structure only — it never proves the file works.	导入配对文件、检查其结构，并可导出原文件。仅检查结构——不能证明该文件可用。
+Card Nickname	卡片昵称
+Applet AID (optional)	应用 AID（可选）
+Paste the card applet AID to detect its network. Leave it empty to skip detection.	粘贴卡片应用的 AID 以识别发卡网络，留空则跳过识别。
+Network	发卡网络
+Preview	预览
+Export Wallet Skin (.zip)	导出钱包卡面（.zip）
+Wallet skin exported.	钱包卡面已导出。
+Could not export the wallet skin.	无法导出钱包卡面。
+Could not open this image.	无法打开这张图片。
+Choose a Wallet image first.	请先选择一张钱包图片。
+Nicknames are at most 40 characters.	昵称最多 40 个字符。
+Preview only. The exported ZIP holds the card faces, a transit PDF, your original image, and a summary. It never writes to Wallet.	仅供预览。导出的 ZIP 包含卡面、交通卡 PDF、原始图片与摘要，绝不会写入 Wallet。
+Poster Layout	海报布局
+Circle Layout	圆形布局
+Number Labels	数字下标
+English	英语
+Ukrainian	乌克兰语
+Russian	俄语
+Zoom	缩放
+Import .passthm Theme	导入 .passthm 主题
+Export .passthm Theme	导出 .passthm 主题
+Theme imported.	主题已导入。
+Could not read this theme file.	无法读取该主题文件。
+Theme exported.	主题已导出。
+Could not export the theme.	无法导出主题。
+Choose a theme image first.	请先选择一张主题图片。
+Keys Found	已找到按键
+Preview only. The theme exports the keys you chose, for the selected language and TelephonyUI-10. It never writes the lock screen.	仅供预览。主题将按所选语言与 TelephonyUI-10 导出所选按键，绝不会写入锁屏。
+One image spans all ten keys, or each key gets its own circular cutout.	一张图横跨十个按键，或每个按键各取一个圆形裁切。
+Reset Zoom	重置缩放
+Imported Theme	已导入的主题
+Import Pairing File	导入配对文件
+No pairing file imported.	尚未导入配对文件。
+Host ID	主机 ID
+System BUID	系统 BUID
+Missing Keys	缺失的键
+Escrow Bag	托管包
+Structure	结构
+Structure Valid	结构有效
+Structure Invalid	结构无效
+Pairing file imported.	配对文件已导入。
+Could not read this pairing file.	无法读取该配对文件。
+Pairing file removed.	配对文件已移除。
+File exported.	文件已导出。
+Could not export the file.	无法导出文件。
+Export Original File	导出原始文件
+Remove Pairing File	移除配对文件
+How to Get a Pairing File	如何获取配对文件
+SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mobiledevicepairing. On a Mac, copy /var/db/lockdown/<UDID>.plist; on Windows, copy the matching file from the Apple Lockdown folder, then send it to this device. On iOS 27 and later, on-device pairing runs from Settings › Privacy & Security › Developer Mode; LilaShift does not perform that handshake.	SideStore 已生成了一份：iPhone 的“我的 iPhone”› SideStore › ALTPairingFile.mobiledevicepairing。Mac 上复制 /var/db/lockdown/<UDID>.plist；Windows 上从 Apple Lockdown 文件夹复制对应文件，再发送到本设备。iOS 27 及以上可从“设置”›“隐私与安全”›“开发者模式”进行设备自配对；紫序不执行该配对操作。
+This check only reads the file structure. It never proves the file works, and this app never pairs with a device.	本检查只读取文件结构，不能证明该文件可用；本应用也不会与设备配对。
+Slice Mode	裁切方式
+屏幕亮度写入	屏幕亮度写入	Screen Brightness Write
+本地plist工作区	本地plist工作区	Local Plist Workspace
+会话日志	会话日志	Session Log
+导入plist副本	导入plist副本	Import Plist Copy
+只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。	只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。	Edits only an independent copy inside the app. It never changes the source file, system settings, or MobileGestalt.
+检查差异	检查差异	Check Differences
+变更字段	变更字段	Changed Fields
+这里只列出前25项。	这里只列出前25项。	Only the first 25 items are listed here.
+写入副本并校验	写入副本并校验	Write Copy and Verify
+导出当前副本	导出当前副本	Export Current Copy
+导出原始备份	导出原始备份	Export Original Backup
+导出上次写入前的备份	导出上次写入前的备份	Export Backup Before Last Write
+恢复上次写入前的备份	恢复上次写入前的备份	Restore Backup Before Last Write
+恢复原始备份	恢复原始备份	Restore Original Backup
+恢复并校验	恢复并校验	Restore and Verify
+副本编辑	副本编辑	Copy Editing
+写入前核对	写入前核对	Review Before Writing
+备份与恢复	备份与恢复	Backup & Restore
+用核对过的备份恢复当前副本？	用核对过的备份恢复当前副本？	Restore the current copy from the verified backup?
+日志级别	日志级别	Log Level
+全部	全部	All
+导出当前筛选结果	导出当前筛选结果	Export Current Filtered Results
+仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。	仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。	Only real actions from this app session, up to 500. File contents, paths, and network addresses are never recorded.
+本次会话还没有可记录的操作。	本次会话还没有可记录的操作。	No actions have been recorded in this session yet.
+没有匹配的日志。	没有匹配的日志。	No matching log entries.
+未能导出日志	未能导出日志	Log Export Failed
+应用外观	应用外观	App Appearance
+深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。	深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。	Dark, light, or follow system. Changes only this app, never the iOS appearance setting.
+Device Pairing Guide	设备配对指引
+Notification Sound Capture Guide	通知声音捕获指引
+Steps	步骤
+Needs another app	需要其他 App
+Device Pairing & Sound Capture	设备配对与声音捕获
+Guides only: LilaShift does not pair devices or capture sounds.	仅作指引：紫序不会替你配对设备或捕获声音。
+Pairing connects this iPhone to the upstream app so it can obtain the paths it needs. LilaShift only explains the steps: pairing itself runs in upstream GestaltX v1.1.1, not in LilaShift.	配对把这台 iPhone 与上游 App 连接起来，让它能拿到所需的路径。紫序只讲步骤：配对本身在上游 GestaltX v1.1.1 里完成，不在紫序里完成。
+Start pairing in GestaltX	在 GestaltX 里开始配对
+In GestaltX v1.1.1, open Tools → Device Pairing and tap Start Pairing. The app broadcasts as GestaltX and waits for this iPhone to connect.	在 GestaltX v1.1.1 里，打开“工具 → 设备配对”，点“开始配对”。App 会以 GestaltX 的名义广播，等待这台 iPhone 连接。
+On this iPhone, go to Settings, then Privacy & Security → Developer Mode.	在这台 iPhone 上，打开“设置”，再进“隐私与安全性 → 开发者模式”。
+Tap Pair with GestaltX	点“与 GestaltX 配对”
+In Developer Mode, tap Pair with GestaltX.	在开发者模式里，点“与 GestaltX 配对”。
+Enter the 6-digit code	输入 6 位配对码
+Enter the 6-digit code shown in the app, in the Dynamic Island, or in the notification.	输入 App 里、灵动岛上或通知里显示的 6 位配对码。
+Check the pairing record	核对配对记录
+When pairing finishes, the app shows this device's name and model and saves the pairing record. If the saved pairing file is missing, pair this iPhone again.	配对完成后，App 会显示这台设备的名称和型号，并保存配对记录。如果保存的配对文件不见了，请重新配对这台 iPhone。
+Pair once: the saved record is reused whenever the app needs the device console, including notification-sound capture. To remove it, use Forget Pairing in the upstream app.	只需配对一次：之后每次用到设备控制台（包括采集通知声音）都会复用这条记录。要删除它，请在上游 App 里使用“忘记配对”。
+Capture listens to the device system log while a notification sound plays, and records which app played which sound file. LilaShift only explains the steps: capture itself runs in upstream GestaltX v1.1.1, not in LilaShift.	采集会在通知声音播放时读取设备系统日志，记录是哪个 App 播放了哪个声音文件。紫序只讲步骤：采集本身在上游 GestaltX v1.1.1 里完成，不在紫序里完成。
+Pair this iPhone first. Capture reads the saved pairing record, and it cannot start without it.	先配对这台 iPhone。采集要读取保存的配对记录，没有它就无法开始。
+Open LocalDevVPN and wait until the loopback VPN tunnel connects. Capture checks the tunnel's RSD port (49152); an ordinary proxy VPN is not enough, and capture stops if the tunnel does not connect.	打开 LocalDevVPN，等回路 VPN 隧道接通。采集会检查隧道的 RSD 端口（49152）；普通的代理 VPN 不够用，隧道不通采集就会停止。
+In the upstream app, open Capture Notification Sounds from the App Audio Library, then tap Start Capture.	在上游 App 里，从“应用音频库”打开“采集通知音”，再点“开始采集”。
+Trigger the notification	触发那条通知
+While capture is running, let the app send you a notification so its sound plays. Only sounds that play while capturing are recorded.	采集进行时，让那个 App 给你发一条通知，让它的提示音响起来。只有在采集时实际响起的声音才会被记录。
+Tap Stop Capture and review the list. Each entry shows the app and the sound file name with its location, such as Library/Sounds. A system default tone has no file to replace.	点“停止采集”，查看列表。每条记录会显示 App、声音文件名和它的位置，例如 Library/Sounds。系统默认提示音没有可替换的文件。
+Apps that are not shown in the audio library can use this capture to obtain their notification-sound paths.	音频库里没有列出的 App，也可以用这次采集拿到它的通知声音路径。
+Privacy & Security → Developer Mode	隐私与安全性 → 开发者模式
+Pair this iPhone once	这台 iPhone 只需配对一次
+Open LocalDevVPN	打开 LocalDevVPN
+Start Capture	开始采集
+Stop Capture	停止采集
+reloc.favorite.taipei_101.name	台北 101	Taipei 101
+reloc.favorite.taipei_101.subtitle	台北市信义区	Xinyi District, Taipei
+reloc.favorite.tokyo_station.name	东京站	Tokyo Station
+reloc.favorite.tokyo_station.subtitle	日本东京都千代田区	Chiyoda City, Tokyo, Japan
+reloc.gpx.error.invalid_xml	GPX 文件格式无效：%@	Invalid GPX XML format: %@
+reloc.gpx.error.no_coordinates	该 GPX 文件中未找到有效坐标点。	No valid coordinates found in this GPX file.
+reloc.gpx.error.too_large	GPX 文件体积超过 20 MB 限制。	GPX file exceeds the 20 MB size limit.
+reloc.gpx.error.unreadable	无法读取所选 GPX 文件。	Unable to read the selected GPX file.
+dvt.error.pair_verify_failed	配对验证失败	Pairing verification failed
+dvt.error.srp_auth_failed	配对码不正确	Wrong pairing code
+dvt.error.pairing_rejected	设备拒绝了配对	The device declined pairing
+dvt.error.malformed_pairing_data	配对数据已损坏	Pairing data is corrupted
+dvt.error.host_identity_mismatch	主机身份与配对记录不符	Host identity does not match the pairing record
+dvt.error.dvt_service_not_found	未找到开发者定位服务	Developer location service not found
+dvt.error.developer_disk_image_missing	缺少开发者磁盘镜像	Developer disk image is missing
+dvt.error.developer_mode_not_enabled	未开启开发者模式	Developer Mode is not on
+dvt.error.version_handshake_failed	版本握手失败	Version handshake failed
+dvt.error.tunnel_failed	隧道建立失败	Failed to build the tunnel
+dvt.error.vpn_unreachable	VPN 未连接	VPN is not connected
+dvt.error.session_lost	定位会话已断开	Location session was lost
+dvt.error.dvt_channel_failed	定位通道打开失败	Failed to open the location channel
+dvt.error.user_cancelled	已取消	Cancelled
+dvt.error.no_pairing_record	没有配对记录	No pairing record
+dvt.error.timed_out	操作超时	Timed out
+dvt.error.invalid_argument	参数无效	Invalid argument
+dvt.error.underlying	出现未知错误	An unknown error occurred
+dvt.error.pairing_retry_blocked	上一配对还在退出	Previous pairing still winding down
+dvt.error.pairing_publish_failed	未能广播本机配对服务	Could not advertise the pairing service
+dvt.error.pairing_network_denied	没有可用的本地网络权限	Local Network access is unavailable
+dvt.recovery.pair_verify_failed	请重新配对	Please pair again
+dvt.recovery.srp_auth_failed	请检查 6 位配对码后重试	Check the 6-digit code and try again
+dvt.recovery.pairing_rejected	请在设备上允许配对后重试	Allow pairing on the device and try again
+dvt.recovery.malformed_pairing_data	请删除配对记录后重新配对	Delete the pairing record and pair again
+dvt.recovery.host_identity_mismatch	请重新配对以更新主机身份	Pair again to update the host identity
+dvt.recovery.dvt_service_not_found	请确认设备已连接开发者服务后重试	Make sure the developer service is reachable and try again
+dvt.recovery.developer_disk_image_missing	请先挂载开发者磁盘镜像	Mount the developer disk image first
+dvt.recovery.developer_mode_not_enabled	请在“设置 > 隐私与安全性 > 开发者模式”中开启	Turn it on in Settings > Privacy & Security > Developer Mode
+dvt.recovery.version_handshake_failed	可能需要更新 LilaShift 或 iOS 版本	You may need to update LilaShift or iOS
+dvt.recovery.tunnel_failed	请检查 VPN 连接后重试	Check the VPN connection and try again
+dvt.recovery.vpn_unreachable	请先去 LocalDevVPN 连接	Connect in LocalDevVPN first
+dvt.recovery.session_lost	请重新开始定位会话	Start the location session again
+dvt.recovery.dvt_channel_failed	请重新开始定位会话	Start the location session again
+dvt.recovery.user_cancelled	可随时重新开始配对	You can start pairing again any time
+dvt.recovery.no_pairing_record	请先完成配对	Pair the device first
+dvt.recovery.timed_out	设备无响应，请重试	The device did not respond. Try again.
+dvt.recovery.invalid_argument	请检查输入后重试	Check the input and try again
+dvt.recovery.underlying	请重试，若反复出现请反馈	Try again, and report it if it keeps happening
+dvt.recovery.pairing_retry_blocked	请稍等，待上一配对退出后再重试。	Wait for the previous pairing to finish winding down, then retry.
+dvt.recovery.pairing_local_network	请在“设置 > 隐私与安全性 > 本地网络”中允许 LilaShift，然后回到 App 重试。若仍失败，请导出配对诊断。	Allow LilaShift in Settings > Privacy & Security > Local Network, then return to the app and try again. Export pairing diagnostics if it still fails.
+dvt.recovery.pairing_bonjour_configuration	当前安装包未声明配对服务，请更新 LilaShift。	This build lacks the required Bonjour service declaration. Update LilaShift.
+dvt.status.idle	就绪	Ready
+dvt.status.pairing	正在配对…	Pairing…
+dvt.status.verifying	正在验证配对…	Verifying pairing…
+dvt.status.connecting	正在连接…	Connecting…
+dvt.status.handshaking	正在握手…	Handshaking…
+dvt.status.opening_channel	正在打开定位通道…	Opening the location channel…
+dvt.status.simulating	正在模拟定位	Simulating location
+dvt.status.clearing	正在恢复真实定位…	Restoring real location…
+dvt.status.disconnected	已断开	Disconnected
+dvt.status.recovering	正在恢复定位…	Recovering location simulation…
+dvt.status.confirmation_pending	正在确认定位是否生效…	Confirming the simulated location…
+dvt.status.confirmation_unconfirmed	未确认定位已生效	Location not confirmed
+dvt.status.confirmation_confirmed	定位已确认生效	Location confirmed
+dvt.pairing.code_title	配对码	Pairing Code
+dvt.pairing.code_hint	在“设置”中输入此 6 位码完成配对	Enter this 6-digit code in Settings to finish pairing
+dvt.pairing.countdown	剩余 %d 秒	%d seconds left
+dvt.pairing.cancel	取消配对	Cancel Pairing
+dvt.pairing.start_title	与本机配对	Pair with This Device
+dvt.pairing.start_hint	LilaShift 将作为配对宿主广播，iPhone 须在“设置”里完成配对。配对码只显示一次，完成后即失效。	LilaShift broadcasts as the pairing host; finish pairing in Settings on the iPhone. The code is shown once and expires when pairing finishes.
+dvt.honesty.simulated_by_software	开发者模拟定位（isSimulatedBySoftware）	Developer-simulated location (isSimulatedBySoftware)
+dvt.honesty.apps_may_refuse	自带定位校验的应用（如 Pokémon GO、钉钉增强校验）会拒绝开发者模拟位置，这是预期行为，无法绕过。	Apps with their own location checks (such as Pokémon GO or DingTalk's enhanced check) refuse developer-simulated locations. This is expected and cannot be bypassed.
+dvt.honesty.map_not_proof	会话显示“已模拟”不等于地图蓝点已移动，请以地图 App 为准。	A session showing “simulating” does not mean the map's blue dot has moved — check in a map app.
+dvt.honesty.developer_mode_note	须先在“设置”中开启开发者模式。	Developer Mode must be turned on in Settings first.
+dvt.honesty.unverified_note	DVT 在 iOS 27.0.1 上尚未真机验证，定位是否生效以实际地图为准。	DVT has not been verified on a real iOS 27.0.1 device; whether the location takes effect must be checked on a real map.
+dvt.coexistence.dvt_running	DVT 定位正在运行	DVT location is running
+dvt.coexistence.exclusive	模拟期间只生效这一个模拟位置；停止后恢复真实定位。	While simulating, only this simulated location is active; stopping restores the real location.
+dvt.map.add_favorite	加入收藏	Save to Places
+dvt.map.dropped_pin	落点	Dropped Pin
+dvt.map.favorite_name_placeholder	输入收藏名称	Enter a name
+dvt.map.favorites	收藏	Places
+dvt.map.gpx_export	导出 GPX	Export GPX
+dvt.map.gpx_import	导入 GPX	Import GPX
+dvt.map.gpx_point	GPX 定位点	GPX Point
+dvt.map.gpx_route_unsupported	DVT 只支持单点定位，不支持轨迹播放。	DVT supports a single fixed point only, not route playback.
+dvt.map.no_favorites	暂无收藏地点	No saved places yet
+dvt.map.search	搜索地点	Search Places
+dvt.map.search_placeholder	搜索地点或输入“纬度, 经度”	Search places or enter “latitude, longitude”
+dvt.map.search_privacy	搜索使用 Nominatim 服务，查询会发送到该服务。	Search uses the Nominatim service; your query is sent to it.
+dvt.map.style_hybrid	混合	Hybrid
+dvt.map.style_satellite	卫星	Satellite
+dvt.map.style_standard	标准	Standard
+dvt.map.tap_hint	点按地图落点	Tap the map to drop a pin
+dvt.mechanisms.empty	暂无机制记录	No mechanisms yet
+dvt.mechanisms.title	匹配机制	Matching Mechanisms
+dvt.mechanism.vpn_ok	VPN 已连接	VPN connected
+dvt.mechanism.pair_verify_ok	配对验证通过	Pairing verified
+dvt.page.title	DVT 虚拟定位	DVT Virtual Location
+dvt.page.subtitle	开发者模拟定位（需配对与 LocalDevVPN）	Developer-simulated location (needs pairing and LocalDevVPN)
+dvt.catalog.title	DVT 虚拟定位	DVT Virtual Location
+dvt.catalog.subtitle	开发者模拟定位	Developer-simulated location
+dvt.pairing.discovery_note	配对开始后，请去“设置 > 隐私与安全性 > 开发者模式 > 与 App 配对”完成配对。	After pairing starts, finish it in Settings > Privacy & Security > Developer Mode > Pair with App.
+dvt.pairing.forget	忘记配对	Forget Pairing
+dvt.pairing.forget_confirm	确定要删除本机保存的配对记录吗？删除后须重新配对。	Delete the pairing record saved on this device? You will need to pair again.
+dvt.pairing.fresh_identity_note	每次重新配对都会生成新的配对身份，须重走“设置”里的配对流程。	Each re-pairing creates a new pairing identity and requires the Settings pairing flow again.
+dvt.pairing.no_code_yet	暂无配对码	No code yet
+dvt.pairing.start_button	开始配对	Start Pairing
+dvt.pairing.success	配对成功	Paired
+dvt.pairing.unknown	配对状态未知	Pairing status unknown
+dvt.pairing.unknown_hint	无法读取钥匙串中的配对记录，请稍后重试。	The pairing record in the keychain could not be read. Try again later.
+dvt.pairing.step_code	输入 App 显示的 6 位配对码	Enter the 6-digit code shown by the app
+dvt.pairing.step_developer_mode	在“设置”中开启开发者模式	Turn on Developer Mode in Settings
+dvt.pairing.step_pair	在“开发者模式”里点“与 App 配对”，选择 LilaShift	In Developer Mode, tap “Pair with App” and choose LilaShift
+dvt.pairing.phase_waiting	正在等待设备连接…	Waiting for the device to connect…
+dvt.pairing.phase_connected	设备已连上，正在握手…	Device connected — handshaking…
+dvt.pairing.phase_unresponsive	设备已连上，但握手没有回应	Device connected, but the handshake is not responding
+dvt.pairing.phase_unresponsive_hint	请确认设备仍在配对页，或点重试重新开始。	Check the device is still on the pairing screen, or retry.
+dvt.pairing.timeout_no_connection	超时：设备一直没有连接（广播已发出，未收到连接）。	Timed out: the device never connected (advertised, no connection arrived).
+dvt.pairing.timeout_connected	超时：设备已连上，但握手没有回应。	Timed out: the device connected but the handshake never answered.
+dvt.pairing.timeout_code_delivered	超时：配对码已发出，但配对没有完成。	Timed out: the code was delivered but pairing did not finish.
+dvt.pairing.notification_denied	通知横幅不可用（未授权）：请记下上方配对码，或从剪贴板粘贴。	Notification banners are unavailable (not authorized): note the code above or paste it from the clipboard.
+dvt.pairing.retry_blocked	上一配对还在退出，请稍等再重试。	The previous pairing is still winding down — please wait before retrying.
+dvt.pairing.retry_blocked_recheck	重新检查	Check Again
+dvt.pairing.retry_button	重试	Retry
+dvt.pairing.diagnostics_title	配对诊断日志	Pairing Diagnostics
+dvt.pairing.diagnostics_empty	暂无诊断记录。	No diagnostic entries yet.
+dvt.pairing.diagnostics_export	导出诊断日志	Export Diagnostics
+dvt.pairing.keepalive_title	紫序配对	LilaShift Pairing
+dvt.pairing.keepalive_subtitle	正在等待设备连接	Waiting for the device to connect
+dvt.session.no_coordinate	请先在地图上选一个坐标	Pick a coordinate on the map first
+dvt.session.rebuild	重建会话	Rebuild Session
+dvt.session.start	开始定位	Start Location
+dvt.session.stop	停止并恢复真实定位	Stop & Restore Real Location
+dvt.session.vpn_required	须先连接 VPN	VPN connection required first
+dvt.vpn.appstore_button	去 App Store 下载	Get it on the App Store
+dvt.vpn.checking	正在检查 VPN 连接…	Checking the VPN connection…
+dvt.vpn.connected	VPN 已连接	VPN connected
+dvt.vpn.interface_only	已检测到 VPN 接口，但开发者服务无响应	VPN interface found, but the developer service is not responding
+dvt.vpn.launch_prompt_hint	开启后，每次打开 App 时会提示你去连接 VPN；连接动作仍须你手动点按。	When on, opening the app prompts you to connect to the VPN; connecting still needs your tap.
+dvt.vpn.launch_prompt_toggle	启动时提示连接 VPN	Prompt to connect VPN on launch
+dvt.vpn.manual_hint	若已安装 LocalDevVPN 但打不开，请手动打开它并连接。	If LocalDevVPN is installed but will not open, open it manually and connect.
+dvt.vpn.not_checked	尚未检查 VPN 连接	VPN connection not checked yet
+dvt.vpn.not_connected	VPN 未连接	VPN not connected
+dvt.vpn.not_installed	未安装 LocalDevVPN	LocalDevVPN is not installed
+dvt.vpn.open_button	去 LocalDevVPN 连接	Open LocalDevVPN to Connect
+dvt.vpn.prompt_body	DVT 定位须经 LocalDevVPN 回环连接本机开发者服务，请先去连接 VPN。	DVT location needs LocalDevVPN's loopback to reach the on-device developer service. Connect the VPN first.
+dvt.vpn.prompt_later	稍后再说	Later
+dvt.vpn.prompt_title	需要连接 VPN	VPN Connection Needed
+dvt.vpn.recheck	重新检查	Check Again
+dvt.vpn.title	VPN 连接	VPN Connection
+dvt.confirmation.failure.timed_out	确认超时：未能在时限内读到定位。	Confirmation timed out: no location reading arrived in time.
+dvt.confirmation.failure.location_unavailable	读不到本机定位。	No location reading available.
+dvt.confirmation.failure.not_simulated	读到的定位不是模拟定位。	The reading is not a simulated location.
+dvt.confirmation.failure.coordinate_mismatch	读到的坐标与目标不一致。	The reading does not match the target coordinate.
+dvt.confirmation.failure.authorization_denied	定位权限被拒绝。	Location permission was denied.
+My Device	我的设备
+Device Status	设备状态
+Smart Enhancements	智能增强
+Recent Activity	最近操作
+Pending Items	待处理事项
+All Features	全部功能
+Location & Device	定位与设备
+System Management	系统管理
+Diagnostics & Monitoring	诊断与监控
+Data & Security	数据与安全
+About & Help	关于与帮助
+Tutorial	使用教程
+FAQ	常见问题
+Feedback	反馈入口
+Needs a device condition	需要设备条件
+Preview only	仅预览
+Not implemented	尚未实现
+Preview and export only — nothing is changed.	仅预览与导出，不修改系统。
+Read-only — nothing is changed.	只读，不修改系统。
+No recovery needed	无需恢复
+Stop the simulation on the DVT page.	在 DVT 页停止模拟。
+Restore from the Backups page.	在备份页恢复。
+What it does	用途
+What it changes	实际修改内容
+Device requirements	设备要求
+System requirements	系统要求
+Modifies the system	是否修改系统
+Verification status	验证状态
+How to recover	如何恢复
+Sort by Frequency	按使用频率排序
+No recent activity yet.	暂无最近操作。
+No pending items.	暂无待处理事项。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
     if not line.strip():
         continue
-    key, value = line.split('\t', 1)
-    entries[key] = {'localizations': {lang: {'stringUnit': {'state': 'translated', 'value': text}} for lang, text in [('en', key), ('zh-Hans', value)]}}
+    parts = line.split('\t')
+    if len(parts) not in (2, 3):
+        raise ValueError(f'bad TRANSLATIONS line: {line!r}')
+    key, value = parts[0], parts[1]
+    # Dotted keys (e.g. screen.heading) are not English text, so they carry
+    # an explicit en value as a third field; sentence keys default en to the key.
+    en_text = parts[2] if len(parts) == 3 else key
+    entries[key] = {'localizations': {lang: {'stringUnit': {'state': 'translated', 'value': text}} for lang, text in [('en', en_text), ('zh-Hans', value)]}}
 for translation_file in sorted((ROOT / 'localization').glob('*.json')):
     locale = translation_file.stem
     translations = json.loads(translation_file.read_text())
