@@ -86,3 +86,62 @@ jobs:
           name: LilaShift-Network-Hub-basic-${{ github.sha }}
           path: ${{ runner.temp }}/release/
           if-no-files-found: error
+
+  publish:
+    if: github.repository == 'fafa888uk/LilaShift-3.0' && github.ref == 'refs/heads/codex/network-hub-5.2.0'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: LilaShift-Network-Hub-basic-${{ github.sha }}
+          path: release
+      - name: Verify release inputs
+        working-directory: release
+        run: |
+          sha256sum --strict -c LilaShift_5.2.0.ipa.sha256
+          digest="$(sha256sum LilaShift_5.2.0.ipa | cut -d ' ' -f 1)"
+          size="$(stat -c %s LilaShift_5.2.0.ipa)"
+          jq -e --arg ref "$GITHUB_SHA" --arg digest "$digest" --argjson size "$size" \
+            '.source_commit == $ref and .ipa.sha256 == $digest and .ipa.size_bytes == $size and .signature == "ad-hoc"' \
+            BUILD-INFO.json > /dev/null
+          jq -e '.passedTests > 0 and .failedTests == 0' test-results.json > /dev/null
+          for file in CHANGELOG.md THIRD-PARTY-LICENSES.txt COMPATIBILITY.md TEST-REPORT.md SBOM.json; do
+            test -s "$file"
+          done
+      - name: Publish an immutable prerelease
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BETA_TAG: v5.2.0-beta.1
+        run: |
+          head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/codex/network-hub-5.2.0" --jq .object.sha)"
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "The development branch advanced. The newer build owns the prerelease."
+            exit 0
+          fi
+          if gh release view "$BETA_TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease,isDraft > "$RUNNER_TEMP/release-state.json" 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/previous-ipa"
+            gh release download "$BETA_TAG" --repo "$GITHUB_REPOSITORY" \
+              --pattern LilaShift_5.2.0.ipa --dir "$RUNNER_TEMP/previous-ipa"
+            cmp LilaShift_5.2.0.ipa "$RUNNER_TEMP/previous-ipa/LilaShift_5.2.0.ipa"
+            existing="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$BETA_TAG" --jq .object.sha)"
+            test "$existing" = "$GITHUB_SHA"
+            jq -e '.isPrerelease and (.isDraft | not)' "$RUNNER_TEMP/release-state.json" > /dev/null
+            exit 0
+          fi
+          cat > "$RUNNER_TEMP/network-hub-beta-notes.md" <<'NOTES'
+          ### 紫序 5.2.0 Network Hub 基础兼容测试版
+
+          新增节点与订阅管理、服务器 TCP 测速、公开服务与出口 IP 检测、DoH 查询及加密备份。请使用有效描述文件重新签名安装。完整 VPN 模式和真机验收待完成，稳定版仍提供 v5.1.2。
+
+          This prerelease adds the Network Hub in basic compatibility mode. It includes an ad-hoc signed IPA, checksum and simulator evidence. Full system VPN and physical-device acceptance are pending. See the compatibility and test report attachments.
+          NOTES
+          gh release create "$BETA_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title 'LilaShift 5.2.0 Network Hub Beta 1' \
+            --notes-file "$RUNNER_TEMP/network-hub-beta-notes.md" \
+            LilaShift_5.2.0.ipa LilaShift_5.2.0.ipa.sha256 CHANGELOG.md BUILD-INFO.json \
+            SBOM.json THIRD-PARTY-LICENSES.txt TEST-REPORT.md COMPATIBILITY.md test-results.json
