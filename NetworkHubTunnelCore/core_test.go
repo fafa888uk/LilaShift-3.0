@@ -101,16 +101,11 @@ func TestPacketFlowForwardsRealTCPAndUDP(t *testing.T) {
 			} else {
 				testTCP(t, peer, destination, realDestination)
 			}
-			var stats routeTrafficSnapshot
-			if err := json.Unmarshal([]byte(core.TrafficSnapshot()), &stats); err != nil {
-				t.Fatal(err)
+			want := routeTrafficSnapshot{DirectUpload: int64(len(echoBody)), DirectDownload: int64(len(echoBody))}
+			if destination.Is6() {
+				want.RouteMatches = 1
 			}
-			if stats.DirectUpload == 0 || stats.DirectDownload == 0 || stats.ProxyUpload != 0 || stats.ProxyDownload != 0 {
-				t.Fatalf("unexpected direct traffic counters: %+v", stats)
-			}
-			if destination.Is6() && stats.RouteMatches == 0 {
-				t.Fatal("the IPv6 override rule did not register a match")
-			}
+			assertRoutedTraffic(t, core, want)
 		})
 	}
 }
@@ -249,20 +244,41 @@ func testUDP(t *testing.T, peer *stack.Stack, addr netip.Addr, host string) {
 	assertEcho(t, conn)
 }
 
+const echoBody = "lilashift packet-flow integration"
+
+func assertRoutedTraffic(t *testing.T, core *Core, want routeTrafficSnapshot) {
+	t.Helper()
+	deadline := time.Now().Add(time.Second)
+	for {
+		var got routeTrafficSnapshot
+		if err := json.Unmarshal([]byte(core.TrafficSnapshot()), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got == want {
+			return
+		}
+		// The peer can receive a packet just before the forwarding worker
+		// commits its byte counter. Wait for the completed I/O accounting.
+		if time.Now().After(deadline) {
+			t.Fatalf("unexpected routed traffic counters: got %+v, want %+v", got, want)
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
 func assertEcho(t *testing.T, conn net.Conn) {
 	t.Helper()
-	const value = "lilashift packet-flow integration"
 	if err := conn.SetDeadline(time.Now().Add(4 * time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := conn.Write([]byte(value)); err != nil {
+	if _, err := conn.Write([]byte(echoBody)); err != nil {
 		t.Fatal(err)
 	}
-	raw := make([]byte, len(value))
+	raw := make([]byte, len(echoBody))
 	if _, err := io.ReadFull(conn, raw); err != nil {
 		t.Fatal(err)
 	}
-	if string(raw) != value {
+	if string(raw) != echoBody {
 		t.Fatalf("echo mismatch: %q", raw)
 	}
 }
