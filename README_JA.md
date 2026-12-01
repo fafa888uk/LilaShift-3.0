@@ -8,8 +8,7 @@
 
 | チャネル | バージョン | ダウンロード |
 | --- | --- | --- |
-| 最新プレビュー | **5.1.2** · `51000003` | [IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
-| GitHub の最新非プレリリース | **5.1.0** | [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) · 実機検証に制限あり |
+| 最新正式リリース | **5.1.2** · `51000003` | [IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
 
 **7 グループ · 45 ページ · 91 カタログ項目。** 対象リリースの CI 4 件成功、テスト 1,183 件成功、失敗・スキップ 0 件。2026-12-01、ユーザーが実機インストール、eSIM 有効化、Apple Intelligence の動作、テスト対象設定の復元、DVT ペアリングの成功を確認しました。スクロールの引っかかりの報告があり、位置の実移動・再接続・幅広い機種の互換性は未検証です。
 
@@ -81,7 +80,7 @@ MobileGestalt のフラグを変更することと、その機能が実際に動
 - DVT 開発者向け位置テスト。Reloc/MFi は廃止。実機ペアリング成功はユーザー報告であり、位置移動は未検証です。
 - IPA 静的解析、ネットワーク・QUIC/TLS 診断、設定バックアップ、壁紙作成。
 - Wallet カード画像とパスコードテーマはプレビュー・書き出しのみ。壁紙工房は主に静止画像を出力します。
-- 既知の問題：実機スクロールの引っかかり。プレリリースを維持します。
+- 既知の問題：実機スクロールの引っかかり。今後も改善します。
 
 ## 5.1.1 の更新内容
 

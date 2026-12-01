@@ -8,8 +8,7 @@
 
 | 渠道 | 版本 | 下载 |
 | --- | --- | --- |
-| 最新预发布 | **5.1.2** · `51000003` | [直接下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [发布详情](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
-| GitHub 最新非预发布 | **5.1.0** | [历史发布说明](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) · 真机能力仍有限制 |
+| 最新正式版 | **5.1.2** · `51000003` | [直接下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [发布详情](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
 
 **7 大分类 · 45 个页面 · 91 项功能目录。** 发布提交四项 CI 全绿，1,183 项测试通过，0 失败、0 跳过。2026-12-01 用户确认真机安装、eSIM 激活、Apple Intelligence 实际可用、所测试配置恢复及 DVT 配对成功。此前反馈滑动卡顿，地图实际移动、重连及跨机型兼容性仍待验证。
 
@@ -79,7 +78,7 @@
 - DVT 开发者定位测试，Reloc/MFi 路线已退役；配对已有用户成功反馈，地图实际移动仍待验证。
 - IPA 静态审计、网络出口/QUIC/TLS 检测、设备诊断、配置备份与创意壁纸工具。
 - 钱包卡面及密码键盘主题仅预览/导出；壁纸创作工坊主要导出静态图片，资源监控按页面标明的本应用口径统计。
-- 已知问题：真机滑动卡顿，继续保留预发布状态。
+- 已知问题：真机滑动卡顿，后续继续优化。
 
 ## 5.1.1 更新内容
 

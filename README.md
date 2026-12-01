@@ -8,8 +8,7 @@
 
 | Channel | Version | Download |
 | --- | --- | --- |
-| Latest preview | **5.1.2** · `51000003` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
-| Latest non-prerelease on GitHub | **5.1.0** | [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) · not fully device-validated |
+| Latest release | **5.1.2** · `51000003` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
 
 **7 groups · 45 pages · 91 catalog entries.** All four release CI workflows passed; 1,183 tests passed, zero failures or skips. On 2026-12-01, the user confirmed real-device installation, eSIM activation, Apple Intelligence availability, restoration of tested configuration and DVT pairing. Scrolling stutter was previously reported; broader device compatibility, actual map movement and reconnection remain unverified.
 
@@ -79,7 +78,7 @@ This is the **full-source project** for LilaShift 5.x (紫序), the China Unlock
 - DVT developer location testing; Reloc/MFi route retired. Pairing success is user-reported, not proof of location changes.
 - IPA static inspection, network and QUIC/TLS probes, local diagnostics, backups and creative wallpaper utilities.
 - Wallet card artwork and passcode themes are preview/export only. Wallpaper workshops export static images. Resource monitoring is app-process scoped where indicated.
-- Known issue: scrolling stutter on hardware; preview status retained.
+- Known issue: scrolling stutter on hardware; further optimization is planned.
 
 ## What's new in 5.1.1
 

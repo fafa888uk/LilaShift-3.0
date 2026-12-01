@@ -1,6 +1,6 @@
 # 紫序 LilaShift 5.1.2 · 完整功能与使用指南
 
-> 开源 iOS 综合工具箱 · Build 51000003 · 预发布  
+> 开源 iOS 综合工具箱 · Build 51000003 · 正式版  
 > 7 大分类、45 个页面、91 项目录（目录项不等于 91 个已在真机验证的独立能力）。
 
 [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [发布记录](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) · [Telegram 更新频道](https://t.me/LilaShiftUpdates) · [反馈问题](https://github.com/fafa888uk/LilaShift-3.0/issues)
@@ -107,7 +107,7 @@ SHA-256：`d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 - 发布提交 `f4a9638f4cb728c62f2be3c017ffd8f3c0435af4` 的四项 CI 全部通过：[测试 #616](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165683)、[构建 #600](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165658)、[许可证](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165654)、[SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165408)。Release 记录 1,183 项通过、0 失败、0 跳过。
 - 2026-12-01 用户确认：真机安装、eSIM 实际激活、Apple Intelligence 实际可用、所测试配置恢复、DVT 真机配对均成功。此前反馈滑动卡顿。这些结果限于用户测试设备和配置，不代表独立复现或全机型兼容认证。
 - 仍需验证：地图实际移动、定位恢复、重新连接、跨机型安装、不同运营商及 Apple 服务环境、其他配置的恢复一致性、三种主题实测及性能数据。
-- 版本保持预发布，不声称 91 项全部可用或已经解决滑动卡顿。
+- GitHub 已将本版本标为 Latest 正式版；不声称 91 项全部通过真机验收或已经解决滑动卡顿。
 
 ## 4. 源码与反馈
 
