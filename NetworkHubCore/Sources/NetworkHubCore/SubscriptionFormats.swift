@@ -11,6 +11,7 @@ extension HubSubscriptionParser {
         if scheme == "vmess", !payload.contains("@"),
            let decoded = base64(payload) {
             try validateJSONDepth(decoded)
+            try validateJSONKeys(decoded)
             guard let info = try JSONSerialization.jsonObject(with: decoded) as? [String: Any],
                   let uuid = info["id"] as? String, UUID(uuidString: uuid) != nil else { throw HubError.invalidNode }
             return try makeNode(info["ps"] as? String, scheme, info["add"] as? String,
@@ -88,6 +89,7 @@ extension HubSubscriptionParser {
         let data = Data(text.utf8)
         try validateJSONDepth(data)
         guard let root = try? JSONSerialization.jsonObject(with: data) else { throw HubError.invalidFormat }
+        try validateJSONKeys(data)
         let records: [[String: Any]]
         if let object = root as? [String: Any], let outbounds = object["outbounds"] as? [[String: Any]] {
             records = outbounds
@@ -117,6 +119,11 @@ extension HubSubscriptionParser {
             return try makeNode(record["tag"] as? String, scheme, record["server"] as? String,
                                 port(record["server_port"]), .singBox, String(decoding: raw, as: UTF8.self))
         }
+    }
+
+    private static func validateJSONKeys(_ data: Data) throws {
+        do { try validateYAML(data) }
+        catch HubError.unsafeYAML { throw HubError.invalidFormat }
     }
 
     static func parseYAML(_ text: String) throws -> HubParsedSubscription {

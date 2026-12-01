@@ -41,9 +41,7 @@ final class NetworkHubPlatformTests: XCTestCase {
     }
 
     func testServerTCPProbeRunsAgainstRealLoopbackListener() async throws {
-        let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
-        let listener = try NWListener(using: parameters)
+        let listener = try NWListener(using: .tcp, on: .any)
         let started = expectation(description: "Listener is ready")
         listener.newConnectionHandler = { connection in connection.cancel() }
         listener.stateUpdateHandler = { state in

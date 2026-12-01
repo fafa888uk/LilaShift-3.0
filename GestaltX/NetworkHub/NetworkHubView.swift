@@ -55,13 +55,17 @@ struct NetworkHubView: View {
             case .nodes: NetworkHubNodesView(model: model)
             case .services: NetworkHubServicesView(model: model)
             case .ip: NetworkHubIPView(model: model)
+            case .dns: NetworkHubDNSView()
             case .events: NetworkHubEventView(model: model)
             case .backup: NetworkHubBackupView(model: model)
             }
         }
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
         .task { model.open() }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { model.runDueRefresh() } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { model.runDueRefresh() }
+            if phase == .background { model.cancel() }
+        }
         .refreshable { model.updateAll() }
         .modifier(HubFeedback(model: model))
     }
@@ -76,9 +80,9 @@ struct NetworkHubView: View {
 }
 
 private enum NetworkHubPage: String, Identifiable, Hashable {
-    case subscriptions, nodes, services, ip, events, backup
+    case subscriptions, nodes, services, ip, dns, events, backup
 
-    static let diagnosticPages: [Self] = [.services, .ip, .events, .backup]
+    static let diagnosticPages: [Self] = [.services, .ip, .dns, .events, .backup]
     var id: Self { self }
 
     var title: String {
@@ -87,6 +91,7 @@ private enum NetworkHubPage: String, Identifiable, Hashable {
         case .nodes: hubText("节点", "Nodes")
         case .services: hubText("AI 与服务检测", "AI and service checks")
         case .ip: hubText("公网 IP 与网络", "Public IP and network")
+        case .dns: hubText("DNS 解析检测", "DNS resolver checks")
         case .events: hubText("网络日志", "Network activity")
         case .backup: hubText("备份与隐私", "Backup and privacy")
         }
@@ -98,6 +103,7 @@ private enum NetworkHubPage: String, Identifiable, Hashable {
         case .nodes: "point.3.connected.trianglepath.dotted"
         case .services: "waveform.path.ecg"
         case .ip: "globe"
+        case .dns: "server.rack"
         case .events: "list.bullet.rectangle"
         case .backup: "lock.shield"
         }

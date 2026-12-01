@@ -122,6 +122,25 @@ enum NetworkHubRequests {
                            asn: json["asn"] as? String, network: json["org"] as? String)
     }
 
+    static func dnsOverHTTPS(
+        _ endpoint: URL, question: HubDNSQuestion
+    ) async throws -> (reply: HubDNSReply, milliseconds: Double) {
+        let endpoint = try HubSubscriptionParser.subscriptionURL(endpoint.absoluteString)
+        let session = session(delegate: HubRequestDelegate())
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.setValue("application/dns-message", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/dns-message", forHTTPHeaderField: "Accept")
+        request.httpBody = question.wire
+        let start = ContinuousClock.now
+        let (bytes, response) = try await session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+              http.mimeType?.lowercased() == "application/dns-message" else { throw HubError.httpFailure }
+        let data = try await collect(bytes, response: response, limit: 65_535)
+        return (try question.response(data), milliseconds(since: start))
+    }
+
     private static func session(delegate: HubRequestDelegate) -> URLSession {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil

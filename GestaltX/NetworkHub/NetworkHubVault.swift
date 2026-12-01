@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import CryptoKit
+import Darwin
 import Foundation
 import NetworkHubCore
 import Security
@@ -127,8 +128,20 @@ actor NetworkHubVault {
     }
 
     nonisolated static func read(_ url: URL, limit: Int = HubLibrary.maxStoredBytes + 28) throws -> Data {
-        let handle = try FileHandle(forReadingFrom: url)
+        let descriptor = url.withUnsafeFileSystemRepresentation { path in
+            path.map { Darwin.open($0, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC) } ?? -1
+        }
+        guard descriptor >= 0 else {
+            if errno == ENOENT { throw CocoaError(.fileReadNoSuchFile) }
+            throw HubError.storageFailure
+        }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         defer { try? handle.close() }
+        var metadata = stat()
+        guard fstat(descriptor, &metadata) == 0, (metadata.st_mode & S_IFMT) == S_IFREG else {
+            throw HubError.invalidFormat
+        }
+        guard metadata.st_size <= limit else { throw HubError.tooLarge }
         var data = Data()
         while let chunk = try handle.read(upToCount: 65_536), !chunk.isEmpty {
             guard data.count <= limit - chunk.count else { throw HubError.tooLarge }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import ImageIO
 import NetworkHubCore
 import PhotosUI
 import SwiftUI
@@ -99,9 +100,15 @@ struct NetworkHubImportView: View {
                 throw HubError.tooLarge
             }
             let matches = try await Task.detached(priority: .userInitiated) {
+                guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+                      let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                          kCGImageSourceCreateThumbnailFromImageAlways: true,
+                          kCGImageSourceCreateThumbnailWithTransform: true,
+                          kCGImageSourceThumbnailMaxPixelSize: 3072
+                      ] as CFDictionary) else { throw HubError.invalidFormat }
                 let request = VNDetectBarcodesRequest()
                 request.symbologies = [.qr]
-                try VNImageRequestHandler(data: data).perform([request])
+                try VNImageRequestHandler(cgImage: image).perform([request])
                 return Set((request.results ?? []).compactMap(\.payloadStringValue))
             }.value
             try Task.checkCancellation()

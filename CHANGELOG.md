@@ -4,7 +4,7 @@ English | [简体中文](CHANGELOG_ZH-CN.md)
 
 ## [5.2.0] - Unreleased
 
-Introduced the Network Hub basic compatibility beta with local subscription and node management, server TCP measurements, public endpoint checks, and encrypted backups.
+Introduced the Network Hub basic compatibility beta with local subscription and node management, server TCP measurements, public endpoint checks, DNS-over-HTTPS diagnostics, and encrypted backups.
 
 ## [5.1.2] - Unreleased
 

@@ -60,7 +60,7 @@ jobs:
             -resultBundlePath "$RUNNER_TEMP/GestaltXTests.xcresult" \
             -parallel-testing-enabled NO \
             -only-testing:GestaltXTests 2>&1 | tee "$RUNNER_TEMP/tests.log"
-          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/GestaltXTests.xcresult" --format json > "$RUNNER_TEMP/test-results.json"
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/GestaltXTests.xcresult" > "$RUNNER_TEMP/test-results.json"
       - name: Upload simulator test evidence
         if: always() && steps.simulator.outcome != 'skipped'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

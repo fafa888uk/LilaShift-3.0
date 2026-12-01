@@ -48,7 +48,7 @@ final class NetworkHubModel {
     var nodes: [HubNode] { library.subscriptions.filter(\.enabled).flatMap(\.nodes) }
     var busy: Bool { activity != nil }
 
-    init() {
+    private func startMonitor() {
         monitor.pathUpdateHandler = { [weak self] path in
             let label: String
             if path.status != .satisfied { label = hubText("离线", "Offline") }
@@ -71,6 +71,8 @@ final class NetworkHubModel {
         guard !loaded else { return }
         perform(hubText("读取本地资料", "Loading local data")) {
             self.library = try await self.vault.snapshot()
+            self.cleanTemporaryExports()
+            self.startMonitor()
             self.loaded = true
             await self.refreshSubscriptions(dueOnly: true)
         }
@@ -249,32 +251,50 @@ final class NetworkHubModel {
     func probe(_ nodes: [HubNode]) {
         guard !nodes.isEmpty else { return }
         perform(hubText("测试服务器 TCP", "Measuring server TCP")) {
-            // Save each completed flight. Cancellation preserves prior results.
-            for start in stride(from: 0, to: nodes.count, by: 8) {
-                try Task.checkCancellation()
-                let end = min(start + 8, nodes.count)
-                self.progress = "\(start) / \(nodes.count)"
-                let batch = try await withThrowingTaskGroup(of: (UUID, HubProbeSample).self) { group in
-                    for node in nodes[start..<end] {
-                        group.addTask { (node.id, try await HubTCPProbe.run(host: node.host, port: node.port)) }
+            var completed: [UUID: HubProbeSample] = [:]
+            do {
+                for start in stride(from: 0, to: nodes.count, by: 8) {
+                    try Task.checkCancellation()
+                    let end = min(start + 8, nodes.count)
+                    self.progress = "\(start) / \(nodes.count)"
+                    let batch = try await Self.probeBatch(nodes[start..<end])
+                    completed.merge(batch) { _, new in new }
+                    if completed.count >= 128 || end == nodes.count {
+                        try await self.saveProbes(completed, total: end == nodes.count ? nodes.count : nil)
+                        completed.removeAll(keepingCapacity: true)
                     }
-                    var measurements: [UUID: HubProbeSample] = [:]
-                    for try await (id, sample) in group { measurements[id] = sample }
-                    return measurements
                 }
-                self.library = try await self.vault.update { library in
-                    for index in library.subscriptions.indices {
-                        for row in library.subscriptions[index].nodes.indices {
-                            let id = library.subscriptions[index].nodes[row].id
-                            guard let sample = batch[id] else { continue }
-                            var samples = library.subscriptions[index].nodes[row].samples
-                            samples.append(sample)
-                            library.subscriptions[index].nodes[row].samples = Array(samples.suffix(24))
-                        }
-                    }
-                    if end == nodes.count { library.record(.probeFinished, count: nodes.count) }
+            } catch is CancellationError {
+                try await self.saveProbes(completed, total: nil)
+                throw CancellationError()
+            }
+        }
+    }
+
+    private nonisolated static func probeBatch(_ nodes: ArraySlice<HubNode>) async throws -> [UUID: HubProbeSample] {
+        try await withThrowingTaskGroup(of: (UUID, HubProbeSample).self) { group in
+            for node in nodes {
+                group.addTask { (node.id, try await HubTCPProbe.run(host: node.host, port: node.port)) }
+            }
+            var measurements: [UUID: HubProbeSample] = [:]
+            for try await (id, sample) in group { measurements[id] = sample }
+            return measurements
+        }
+    }
+
+    private func saveProbes(_ batch: [UUID: HubProbeSample], total: Int?) async throws {
+        guard !batch.isEmpty else { return }
+        library = try await vault.update { library in
+            for index in library.subscriptions.indices {
+                for row in library.subscriptions[index].nodes.indices {
+                    let id = library.subscriptions[index].nodes[row].id
+                    guard let sample = batch[id] else { continue }
+                    var samples = library.subscriptions[index].nodes[row].samples
+                    samples.append(sample)
+                    library.subscriptions[index].nodes[row].samples = Array(samples.suffix(24))
                 }
             }
+            if let total { library.record(.probeFinished, count: total) }
         }
     }
 
@@ -330,7 +350,7 @@ final class NetworkHubModel {
             self.ipCheckedAt = nil
             self.pathChanges = []
             self.backupKey = nil
-            self.cleanExport()
+            self.cleanTemporaryExports()
             self.loaded = true
         }
     }
@@ -374,10 +394,19 @@ final class NetworkHubModel {
         protectedExport = nil
     }
 
+    private var exportRoot: URL {
+        URL.temporaryDirectory.appending(path: "LilaShiftNetworkHubExports", directoryHint: .isDirectory)
+    }
+
+    private func cleanTemporaryExports() {
+        cleanExport()
+        try? FileManager.default.removeItem(at: exportRoot)
+    }
+
     private func writeExport(_ data: Data, filename: String) throws {
         cleanExport()
-        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        let folder = exportRoot.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: filename)
         do { try data.write(to: file, options: [.atomic, .completeFileProtection]) }
         catch {

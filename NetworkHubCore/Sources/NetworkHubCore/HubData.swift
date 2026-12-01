@@ -141,12 +141,3 @@ public struct HubStability: Sendable {
         jitter = deltas.isEmpty ? nil : deltas.reduce(0, +) / Double(deltas.count)
     }
 }
-
-public enum HubConnectionCapability: Sendable {
-    case basic
-    case eligible
-
-    public init(embeddedProvider: Bool, appEntitled: Bool, sharedContainer: Bool) {
-        self = embeddedProvider && appEntitled && sharedContainer ? .eligible : .basic
-    }
-}

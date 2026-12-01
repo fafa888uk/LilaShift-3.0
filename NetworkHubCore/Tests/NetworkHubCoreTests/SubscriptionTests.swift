@@ -66,6 +66,11 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(try parse(node.export).nodes.first?.configuration, node.configuration)
     }
 
+    func testJSONRejectsDuplicateSecurityKeys() {
+        let input = #"{"type":"trojan","server":"example.test","server_port":443,"tls":{"enabled":true,"enabled":false}}"#
+        XCTAssertThrowsError(try parse(input)) { XCTAssertEqual($0 as? HubError, .invalidFormat) }
+    }
+
     func testYAMLBlocksAliasesTagsAndDuplicates() {
         for yaml in [
             "proxies: [&anchor {name: X}, *anchor]",
