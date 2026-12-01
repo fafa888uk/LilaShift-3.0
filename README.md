@@ -4,13 +4,13 @@
 
 [English](README.md) · [简体中文](README_ZH-CN.md) · [日本語](README_JA.md)
 
-**An open-source iPhone and iPad toolkit for device exploration, customization, diagnostics, IPA review and configuration backups.**
+**LilaShift is an open-source, all-in-one toolkit for iPhone and iPad, bringing together device capability exploration, system personalization, developer tools, network diagnostics, IPA security auditing, creative wallpapers, and configuration backup & restore. Free and open source, with a modern Liquid Glass interface and local, privacy-first diagnostics.**
 
 | Channel | Version | Download |
 | --- | --- | --- |
 | Latest release | **5.1.2** · `51000003` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
 
-**7 groups · 45 pages · 91 catalog entries.** All four release CI workflows passed; 1,183 tests passed, zero failures or skips. On 2026-12-01, the user confirmed real-device installation, eSIM activation, Apple Intelligence availability, restoration of tested configuration and DVT pairing. Scrolling stutter was previously reported; broader device compatibility, actual map movement and reconnection remain unverified.
+**7 groups · 45 tool pages · 46 feature presets · 91 catalog entries in total.** All four release CI workflows passed; 1,183 tests passed, zero failures or skips. On 2026-12-01, the user confirmed real-device installation, eSIM activation, Apple Intelligence availability, restoration of tested configuration and DVT pairing. Scrolling stutter was previously reported; broader device compatibility, actual map movement and reconnection remain unverified.
 
 [Full feature and usage guide (Chinese)](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram updates](https://t.me/LilaShiftUpdates)
 
@@ -18,7 +18,7 @@
 
 Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not the app version.
 
-[![Version](https://img.shields.io/badge/version-5.1.2-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
+[![Version](https://img.shields.io/badge/version-5.1.2-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
 
 ---
 
@@ -34,16 +34,43 @@ Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not th
 | Data & security | 6 | IPA static audit, backups, file and plist workspace |
 | About & help | 7 separate help entries | Compatibility, licensing, support links; in-app tutorial and FAQ are not implemented |
 
-## Quick start
+## Screenshots
+
+<p align="center"><img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift app icon" width="96"></p>
+
+There are currently **no publicly releasable, privacy-reviewed runtime screenshots** in this repository: no unreviewed real-device captures are published, and no mock-ups are presented as real app screens. The full audit of image assets that actually exist in the repository (paths, origin, privacy review, homepage suitability) is in the [screenshot asset audit (Chinese)](docs/SCREENSHOTS_ZH-CN.md). Any screenshots added later will state their source (real device / simulator / test snapshot) and pass a privacy check (no serial numbers, UDID, IMEI, Apple ID, pairing files or network keys).
+
+## Core features and dedicated guides
+
+- **Smart enhancements** — Apple Intelligence, Siri AI, eSIM capability and the device capability fingerprint. A capability flag is not the same as a working feature; see the [91-entry manual (Chinese)](docs/FEATURES_ZH-CN.md).
+- **DVT developer tools** — device pairing, connection status and the map test surface. Pairing is user-confirmed on a real device; actual map movement and reconnection have no separate verification record — [DVT guide (Chinese)](docs/DVT_ZH-CN.md).
+- **IPA security audit** — static analysis of IPA structure, signing, entitlements and dynamic libraries; audited apps are never installed or executed — [IPA audit guide (Chinese)](docs/IPA_AUDIT_ZH-CN.md).
+- **Network diagnostics** — public IP, ping, traceroute, QUIC/TLS checks and report export — [network guide (Chinese)](docs/NETWORK_ZH-CN.md).
+- **Creative wallpaper studio** — parallax, cutout, particles and day/night wallpapers, mainly exporting static PNGs plus in-app animated previews; Wallet card and passcode-keypad designs are preview/export only — [wallpaper guide (Chinese)](docs/WALLPAPER_ZH-CN.md).
+- **Diagnostics & monitoring** — device overview, health score and live resource charts (this app's own process only, not whole-system monitoring) — [diagnostics guide (Chinese)](docs/DIAGNOSTICS_ZH-CN.md).
+- **Backup & restore** — dual-vault backups, SHA-256 verification, modification timeline and precise restore; a configuration backup is not a substitute for an iCloud or computer full-device backup — [backup and restore](docs/BACKUP_RESTORE_ZH-CN.md).
+
+## Installation and quick start
 
 1. [Download the IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) and check its [SHA-256](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa.sha256).
 2. Minimum installation target iOS/iPadOS 26.0, arm64. The IPA is ad-hoc signed, not App Store distributed; use valid provisioning and signing or a compatible container. On-device MobileGestalt access depends on the specific iOS 27.x build.
 3. Open the app, inspect compatibility and device status. Back up your device before configuration changes. Use read-only tools independently; do not apply unsupported settings.
 4. Read the [91-entry manual (Chinese)](docs/FEATURES_ZH-CN.md), [installation guide](docs/INSTALL_ZH-CN.md), [FAQ](docs/FAQ_ZH-CN.md), and [troubleshooting](docs/TROUBLESHOOTING_ZH-CN.md).
 
+## Real-device testing and compatibility
+
+Minimum iOS/iPadOS 26.0, arm64. On 2026-12-01 the user confirmed, on the tested device and configuration only (not an all-model compatibility certification): real-device installation, eSIM activation, Apple Intelligence actually working, DVT pairing, and restoration of the tested configuration. See [Compatibility](docs/COMPATIBILITY_ZH-CN.md) and the verification table below.
+
+## FAQ (summary)
+
+- **A flag is on but the feature does not appear?** A capability flag is not a working feature; hardware, OS version and Apple service eligibility also decide — see the [FAQ](docs/FAQ_ZH-CN.md).
+- **Installation fails or the certificate expired?** Verify the SHA-256 and your signing/provisioning first — see the [installation guide](docs/INSTALL_ZH-CN.md) and [troubleshooting](docs/TROUBLESHOOTING_ZH-CN.md).
+- **How do I restore the original configuration?** Use the in-app backup restore and each feature's own restore entry — see [Backup and restore](docs/BACKUP_RESTORE_ZH-CN.md).
+- **Where do updates appear?** [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) and the [official Telegram channel](https://t.me/LilaShiftUpdates).
+
 ## Release 5.1.2
 
-GitHub Latest · Build 51000003 · 10,365,119 bytes · [Release](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2). Four CI jobs passed for the original release source; user-confirmed hardware results are limited to tested devices. Scrolling stutter remains a known issue. DVT map movement and reconnect have not been separately confirmed. Wallet and passcode designs are preview/export only; creative wallpapers export static images; resource charts monitor this app, not the entire system.
+GitHub Latest · Build 51000003 · 10,365,119 bytes · [Release](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2). Four CI jobs passed for the original release source; user-confirmed hardware results are limited to tested devices. Scrolling stutter remains a known issue. **Known issue: the IPA security audit page renders blank on a real device in 5.1.2** (root cause located — it is the only List-rooted diagnostics page embedded in a ScrollView host; a later hotfix will address it). It is not fixed until a later version verifies it. DVT map movement and reconnect have not been separately confirmed. Wallet and passcode designs are preview/export only; creative wallpapers export static images; resource charts monitor this app, not the entire system.
 
 SHA-256: `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 
@@ -60,6 +87,7 @@ SHA-256: `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 | Real-device app use | ✅ **Passed (user-reported)** — tested device/configuration only. |
 | DVT pairing | User-reported success; actual map movement and reconnection pending. |
 | Scrolling | User-reported stutter; performance optimization pending. |
+| IPA security audit page (5.1.2, real device) | ❌ **Known issue** — renders blank on a real device; root cause located, hotfix pending. Not claimed as fixed. |
 | eSIM activation after unlocking | ✅ **Passed (user-reported)** — tested device/configuration only. |
 | Apple Intelligence actually appearing / working | ✅ **Passed (user-reported)** — tested device/configuration only. |
 | Restore returning a device to its exact prior state | ✅ **Passed (user-reported)** — tested device/configuration only. |
@@ -126,6 +154,10 @@ This project is distributed under the **GNU General Public License v3.0** — se
 - [Realm — SwiftLint](https://github.com/realm/SwiftLint) (build tool, not shipped in the app)
 
 Full per-project record (license, evidence, relationship, files, IPA inclusion): [docs/OPEN_SOURCE_REFERENCES.md](docs/OPEN_SOURCE_REFERENCES.md). Per-feature origin map: [docs/FEATURE_ORIGIN_MATRIX.md](docs/FEATURE_ORIGIN_MATRIX.md).
+
+## Reporting issues
+
+Report bugs, documentation errors or compatibility problems via [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose), including the version (5.1.2 / build 51000003), device model and OS version. Never post serial numbers, UDIDs, Apple IDs or pairing files in a public issue. Release updates: [official Telegram channel](https://t.me/LilaShiftUpdates).
 
 ## Disclaimer
 

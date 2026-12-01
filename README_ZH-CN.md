@@ -4,13 +4,13 @@
 
 [English](README.md) · [简体中文](README_ZH-CN.md) · [日本語](README_JA.md)
 
-**紫序：面向 iPhone / iPad 的开源综合工具箱，集设备探索、系统个性化、网络诊断、IPA 安全审计与配置备份于一体。**
+**紫序 LilaShift 是面向 iPhone 和 iPad 的开源综合工具箱，集设备能力探索、系统个性化、开发者工具、网络诊断、IPA 安全审计、创意壁纸及配置备份恢复于一体。开源免费，采用现代化 Liquid Glass 界面，诊断以本地处理为主，注重隐私保护。**
 
 | 渠道 | 版本 | 下载 |
 | --- | --- | --- |
 | 最新正式版 | **5.1.2** · `51000003` | [直接下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [发布详情](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
 
-**7 大分类 · 45 个页面 · 91 项功能目录。** 发布提交四项 CI 全绿，1,183 项测试通过，0 失败、0 跳过。2026-12-01 用户确认真机安装、eSIM 激活、Apple Intelligence 实际可用、所测试配置恢复及 DVT 配对成功。此前反馈滑动卡顿，地图实际移动、重连及跨机型兼容性仍待验证。
+**7 大分类 · 45 个工具页面 · 46 项功能预设 · 共 91 项功能目录。** 发布提交四项 CI 全绿，1,183 项测试通过，0 失败、0 跳过。2026-12-01 用户确认真机安装、eSIM 激活、Apple Intelligence 实际可用、所测试配置恢复及 DVT 配对成功。此前反馈滑动卡顿，地图实际移动、重连及跨机型兼容性仍待验证。
 
 [完整功能与使用指南](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram 官方更新频道](https://t.me/LilaShiftUpdates)
 
@@ -18,7 +18,7 @@
 
 项目基于 GestaltX。仓库名沿用 `LilaShift-3.0`，不代表应用版本。
 
-[![Version](https://img.shields.io/badge/version-5.1.2-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml)
+[![Version](https://img.shields.io/badge/version-5.1.2-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
 
 ---
 
@@ -36,16 +36,43 @@
 
 **[查看全部 91 项功能：每一项的用途、操作步骤、限制和注意事项](docs/FEATURES_ZH-CN.md)**
 
-## 新手安装与使用
+## 软件截图
+
+<p align="center"><img src="GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png" alt="LilaShift App 图标" width="96"></p>
+
+目前仓库内**暂无可公开的已审核运行截图**：现行版本暂不放未经隐私检查的真机截图，也不使用伪造或设计效果图冒充真实运行画面。仓库内图片素材的完整审计（真实存在的图片路径、来源、隐私检查结论与可用性）见 [截图素材审计](docs/SCREENSHOTS_ZH-CN.md)。后续补入的截图将注明来源（真机 / 模拟器 / 测试快照）并经过隐私检查（不含序列号、UDID、IMEI、Apple ID、配对文件与网络密钥）。
+
+## 核心功能与独立教程
+
+- **智能增强**：Apple Intelligence、Siri AI、eSIM 能力与设备能力指纹——系统能力标记不等于功能实际可用，详见 [91 项功能手册](docs/FEATURES_ZH-CN.md)。
+- **DVT 开发者工具**：设备配对、连接状态与地图测试界面，配对已获用户真机确认；地图实际移动与重新连接尚无单独验证记录——[DVT 教程](docs/DVT_ZH-CN.md)。
+- **IPA 安全审计**：静态分析 IPA 结构、签名、权限与动态库，不安装、不执行被检测软件——[IPA 安全审计教程](docs/IPA_AUDIT_ZH-CN.md)。
+- **网络诊断**：公网 IP、Ping、路由追踪、QUIC/TLS 检测与报告导出——[网络诊断教程](docs/NETWORK_ZH-CN.md)。
+- **创意壁纸工坊**：视差、抠图、粒子、昼夜双生等工具，主要导出静态 PNG 与应用内动态预览；Wallet 卡面与密码键盘主题仅预览和导出——[壁纸工坊教程](docs/WALLPAPER_ZH-CN.md)。
+- **设备诊断与监控**：设备概况、健康评分、实时资源曲线（仅统计紫序本应用进程，不是全系统监控）——[诊断与监控教程](docs/DIAGNOSTICS_ZH-CN.md)。
+- **备份与恢复**：双金库备份、SHA256 校验、修改时间线与精准恢复；配置备份不能替代 iCloud 或电脑整机备份——[备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md)。
+
+## 安装教程
 
 1. [下载正式版 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa)，核对 [SHA-256 文件](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa.sha256)。
 2. 最低 iOS/iPadOS 26.0，arm64；原包为 ad-hoc 签名，并非 App Store 应用。使用有效签名和描述文件，主应用与分享扩展应具备共同获授权的 App Group，或使用兼容容器。设备级 MobileGestalt 访问依具体 iOS 27.x 构建而定。
 3. 首次打开查看设备概况和兼容性；网络、壁纸、IPA 审计等工具可独立使用。涉及配置前先整机备份，不支持或读取失败时不要强行应用。
-4. [详细安装教程](docs/INSTALL_ZH-CN.md) · [日常操作指南](docs/USER_GUIDE_ZH-CN.md) · [备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md) · [常见问题](docs/FAQ_ZH-CN.md) · [故障排查](docs/TROUBLESHOOTING_ZH-CN.md)。
+4. [详细安装教程](docs/INSTALL_ZH-CN.md) · [使用教程 / 日常操作指南](docs/USER_GUIDE_ZH-CN.md) · [备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md) · [常见问题](docs/FAQ_ZH-CN.md) · [故障排查](docs/TROUBLESHOOTING_ZH-CN.md)。
+
+## 真机测试与兼容性
+
+最低 iOS/iPadOS 26.0、arm64。用户已于 2026-12-01 在测试设备上确认（限测试设备及配置，不代表全机型兼容性认证）：真机安装成功、eSIM 激活成功、Apple Intelligence 实际可用、DVT 真机配对成功、所测试配置恢复成功。完整兼容范围见 [兼容性说明](docs/COMPATIBILITY_ZH-CN.md) 与下方验证状态表。
+
+## 常见问题（摘要）
+
+- **标志位开启了，功能却没出现？** 能力标记不等于实际可用，还取决于硬件、系统版本与 Apple 服务资格，详见 [常见问题](docs/FAQ_ZH-CN.md)。
+- **安装失败或证书过期？** 先核对 SHA256、签名与描述文件有效性，见 [安装教程](docs/INSTALL_ZH-CN.md) 与 [故障排查](docs/TROUBLESHOOTING_ZH-CN.md)。
+- **如何恢复原始配置？** 使用应用内备份恢复与各功能的独立恢复入口，见 [备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md)。
+- **后续更新从哪里获取？** [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) 与 [Telegram 官方更新频道](https://t.me/LilaShiftUpdates)。
 
 ## 5.1.2 正式版
 
-Build 51000003 · 10,365,119 字节 · [正式发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2)。Reloc/MFi 路线已退役；DVT 配对获用户真机确认。七大分类、统一卡片、窄屏与大字号布局、Liquid Glass 外观已进入本版本。钱包卡面和密码键盘仅预览/导出，创作工坊主要输出静态图片，资源曲线仅统计紫序本应用。滚动卡顿仍待优化；地图实际移动及重连尚无独立验收记录。
+Build 51000003 · 10,365,119 字节 · [正式发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2)。Reloc/MFi 路线已退役；DVT 配对获用户真机确认。七大分类、统一卡片、窄屏与大字号布局、Liquid Glass 外观已进入本版本。钱包卡面和密码键盘仅预览/导出，创作工坊主要输出静态图片，资源曲线仅统计紫序本应用。滚动卡顿仍待优化；地图实际移动及重连尚无独立验收记录。**已知问题：IPA 安全审计页在 5.1.2 真机上打开为空白**（已定位根因：该页为 List 根视图却被嵌入 ScrollView 宿主，后续热修版本处理），在热修发布前请勿据此判断审计功能本身；该问题未经进一步版本验证，不得视为已解决。
 
 SHA-256：`d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 
@@ -62,6 +89,7 @@ SHA-256：`d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 | 真机安装及使用 | ✅ **已通过（用户真机确认）** — 仅限本次测试设备及配置。 |
 | DVT 配对 | 用户反馈成功；地图移动及重连待验证。 |
 | 滚动流畅度 | 用户报告卡顿，待优化。 |
+| IPA 安全审计页（5.1.2 真机） | ❌ **已知问题** — 真机打开为空白，根因已定位，后续热修处理；未修复前不宣传已解决。 |
 | 解锁后的 eSIM 激活 | ✅ **已通过（用户真机确认）** — 仅限本次测试设备及配置。 |
 | Apple Intelligence 实际出现 / 可用 | ✅ **已通过（用户真机确认）** — 仅限本次测试设备及配置。 |
 | 恢复后设备是否回到原始状态 | ✅ **已通过（用户真机确认）** — 仅限本次测试设备及配置。 |
@@ -128,6 +156,10 @@ GestaltX 跟随你的 iOS 语言设置，默认语言与回退语言为英语。
 - [Realm — SwiftLint](https://github.com/realm/SwiftLint)（构建工具，未打包进 App）
 
 完整的逐项目记录（许可证、证据、关系、涉及文件、是否打包进 IPA）：[docs/OPEN_SOURCE_REFERENCES.md](docs/OPEN_SOURCE_REFERENCES.md)。逐功能来源对照表：[docs/FEATURE_ORIGIN_MATRIX.md](docs/FEATURE_ORIGIN_MATRIX.md)。
+
+## 问题反馈
+
+功能异常、文档错误或兼容性问题请通过 [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) 反馈，并附版本（5.1.2 / Build 51000003）、设备型号与系统版本；请勿在公开 Issue 中贴出序列号、UDID、Apple ID、配对文件等个人信息。版本更新通知见 [Telegram 官方更新频道](https://t.me/LilaShiftUpdates)。
 
 ## 免责声明
 
