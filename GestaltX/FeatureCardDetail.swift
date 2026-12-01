@@ -1,0 +1,349 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Unified feature card (LilaShift 5.1.2 stage 4, task book §5) —
+// the eleven facts every feature card shows, and the seven
+// availability states, derived from real code capability.
+//
+// Honesty rules (task book §5, §12.6): a feature that only
+// previews or exports is `.previewOnly`, a feature whose real
+// behaviour has not been verified on this device is
+// `.unverified`, and a feature with no implementation is
+// `.notImplemented`. No card claims a capability its code does
+// not have. For presets the live status comes from the
+// compatibility resolver when the device has been read; before a
+// read every preset is `.unverified` — a row never claims a
+// status for an unread device (the catalog browser's rule).
+//
+// For system-write features the card states the real flow: the
+// Confirm Changes page shows the diff, backs up before writing,
+// asks for confirmation, verifies after writing, and the Backups
+// page is the real restore entry. The card links to both; it
+// never shows a success animation without a write result.
+import Foundation
+import SwiftUI
+
+/// The seven unified availability states (task book §5). Titles
+/// reuse existing localized strings wherever one already says the
+/// same thing.
+enum FeatureAvailabilityStatus: String, CaseIterable, Sendable {
+    case available
+    case needsDeviceCondition
+    case previewOnly
+    case experimental
+    case unverified
+    case unavailable
+    case notImplemented
+
+    var title: String {
+        switch self {
+        case .available: return L("Available")
+        case .needsDeviceCondition: return L("Needs a device condition")
+        case .previewOnly: return L("Preview only")
+        case .experimental: return L("Experimental")
+        case .unverified: return L("Unverified")
+        case .unavailable: return L("Unsupported")
+        case .notImplemented: return L("Not implemented")
+        }
+    }
+
+    /// The badge tint. Availability is green, conditions and
+    /// experiments are orange, preview-only is the lavender-blue
+    /// category tint, unknown states are the system grays, and
+    /// unavailable / not implemented are red / tertiary. The
+    /// tints are the same tokens the glass status badges use, so
+    /// a card badge matches the rest of the app in both modes.
+    var tint: Color {
+        switch self {
+        case .available: return GlassTokens.successColor
+        case .needsDeviceCondition, .experimental: return GlassTokens.warningColor
+        case .previewOnly: return .lavenderBlue
+        case .unverified: return .secondary
+        case .unavailable: return GlassTokens.dangerColor
+        case .notImplemented: return .tertiary
+        }
+    }
+}
+
+/// The eleven facts the unified card shows for one feature (task
+/// book §5). Built by `FeatureCardDetailBuilder` from the catalog
+/// item, its preset entry and — for presets — the live
+/// compatibility status when the device has been read. Every field
+/// is either data from those sources or an explicit "unknown":
+/// nothing is guessed.
+struct FeatureCardDetail: Equatable, Sendable {
+    /// The catalog id (preset feature id or page id).
+    let itemID: String
+    /// 1. Feature name.
+    let name: String
+    /// 2. One-line purpose (the catalog description).
+    let purpose: String
+    /// 3. What it can actually do: the concrete key, slot or file
+    ///    a preset changes, or the concrete effect of a page.
+    let changes: String
+    /// 4. Device requirements (the preset scope note, or the page's
+    ///    requirement).
+    let deviceRequirements: String
+    /// 5. System requirements (the preset minimum system, or the
+    ///    app requirement for pages).
+    let systemRequirements: String
+    /// 6. Whether it truly supports modification.
+    let modifiesSystem: Bool
+    /// 7. Whether it is only a preview (and export).
+    let previewOnly: Bool
+    /// 8. Whether it needs a restart. `nil` means unknown from
+    ///    static data: the live staged state says so when it
+    ///    applies, and the card says "Unknown" instead of guessing.
+    let needsRestart: Bool?
+    /// 9. Risk level. `nil` for pages: pages carry no preset risk
+    ///    ranking, and the card says the risk is unrated instead of
+    ///    inventing one.
+    let riskLevel: CapabilityRiskLevel?
+    /// The specific risk mechanism behind `riskLevel`, for presets
+    /// (the entry's risk reason — the mechanism, not a generic
+    /// warning). `nil` for pages.
+    let riskReason: String?
+    /// 10. How to recover (the preset restore method, or the page's
+    ///     restore path).
+    let recovery: String
+    /// 11. Current verification status, plus the note behind it.
+    let status: FeatureAvailabilityStatus
+    let statusNote: String?
+}
+
+/// Builds unified card details. Pure functions over the catalog,
+/// the preset entries and the compatibility resolver's output, so
+/// every rule here is unit-testable without a device.
+enum FeatureCardDetailBuilder {
+    /// Pages that only preview or export: they never write to the
+    /// system, Wallet, the Lock Screen or another app's container.
+    /// The list is grounded in each page's own subtitle, which
+    /// already states the limit — a page joins this set only when
+    /// its subtitle says so.
+    static let previewOnlyPageIDs: Set<String> = [
+        "page.wallpaperStudio",
+        "page.camloMorph", "page.camloParallax", "page.camloCutout",
+        "page.camloParticles", "page.camloVideo", "page.camloDayNight",
+        "page.camloPreview", "page.camloInstalled", "page.camloXray",
+        "page.walletCardSkin", "page.passcodeTheme", "page.pairingFile",
+        "page.devicePairingGuide", "page.notificationSoundCaptureGuide",
+    ]
+
+    /// Pages that truly modify something: brightness writes the
+    /// screen brightness (verified by a read-back), launch artwork
+    /// applies a launch image (backed up first), DVT sets a
+    /// developer-simulated location. Every other page is read-only
+    /// or preview/export-only. The local plist workspace is
+    /// deliberately absent: it edits copies inside the app and
+    /// never changes the source file.
+    static let systemWritingPageIDs: Set<String> = [
+        "page.brightnessWrite", "page.launchArtwork", "page.dvtLocation",
+    ]
+
+    /// Pages that need a device condition before they can do
+    /// anything: DVT needs a paired device and the LocalDevVPN
+    /// loopback. Nothing else in the catalog has a device
+    /// precondition of its own (per-device preset eligibility is
+    /// the live status, not a page precondition).
+    static let needsDeviceConditionPageIDs: Set<String> = [
+        "page.dvtLocation",
+    ]
+
+    /// The detail for one catalog item. `entry` is the preset
+    /// entry for preset items, `nil` for pages. `status` is the
+    /// live compatibility detail when the device has been read,
+    /// `nil` otherwise; `deviceRead` says whether the device has
+    /// been read at all (a preset with no status on a read device
+    /// is a group or the model-number entry, both usable — not
+    /// unverified).
+    static func detail(
+        for item: FeatureCatalogItem,
+        entry: PresetEntry?,
+        status: CompatibilityStatusDetail?,
+        deviceRead: Bool
+    ) -> FeatureCardDetail {
+        if item.kind == .preset, let entry {
+            return presetDetail(for: item, entry: entry, status: status, deviceRead: deviceRead)
+        }
+        return pageDetail(for: item)
+    }
+
+    // MARK: - Presets
+
+    private static func presetDetail(
+        for item: FeatureCatalogItem,
+        entry: PresetEntry,
+        status: CompatibilityStatusDetail?,
+        deviceRead: Bool
+    ) -> FeatureCardDetail {
+        let availability = presetStatus(
+            for: item, status: status, deviceRead: deviceRead)
+        return FeatureCardDetail(
+            itemID: item.id,
+            name: item.chineseName,
+            purpose: item.chineseDescription,
+            changes: entry.underlyingKeyOrSlot,
+            deviceRequirements: entry.scopeNote,
+            systemRequirements: entry.minSystem.label,
+            modifiesSystem: true,
+            previewOnly: false,
+            needsRestart: nil,
+            riskLevel: entry.riskLevel,
+            riskReason: entry.riskReason,
+            recovery: entry.restoreMethod,
+            status: availability.status,
+            statusNote: availability.note)
+    }
+
+    /// The preset's availability. The live compatibility status
+    /// wins when there is one; without one, a read device means
+    /// the feature is usable (groups and the model-number entry
+    /// have no single status), and an unread device means
+    /// unverified. A caution capability that is otherwise usable
+    /// is experimental — the same rule the preset rows already
+    /// show with the caution triangle.
+    private static func presetStatus(
+        for item: FeatureCatalogItem,
+        status: CompatibilityStatusDetail?,
+        deviceRead: Bool
+    ) -> (status: FeatureAvailabilityStatus, note: String?) {
+        guard let status else {
+            if deviceRead {
+                return (.available, nil)
+            }
+            return (.unverified, L("Device not read yet"))
+        }
+        switch status.status {
+        case .nativeSupported:
+            return (.available, L("Already supported on this device — no change needed."))
+        case .modifiable, .enabled, .staged:
+            return experimentalIfCaution(item, note: status.reason)
+        case .needsRestart:
+            return experimentalIfCaution(item, note: L("Needs restart"))
+        case .unverified, .readFailed:
+            return (.unverified, status.reason)
+        case .unsupported:
+            return (.unavailable, status.reason)
+        }
+    }
+
+    private static func experimentalIfCaution(
+        _ item: FeatureCatalogItem, note: String?
+    ) -> (status: FeatureAvailabilityStatus, note: String?) {
+        let caution = Capability.all.first { $0.id == item.id }?.caution ?? false
+        return (caution ? .experimental : .available, note)
+    }
+
+    // MARK: - Pages
+
+    private static func pageDetail(for item: FeatureCatalogItem) -> FeatureCardDetail {
+        let previewOnly = previewOnlyPageIDs.contains(item.id)
+        let modifiesSystem = systemWritingPageIDs.contains(item.id)
+        let status: FeatureAvailabilityStatus
+        if needsDeviceConditionPageIDs.contains(item.id) {
+            status = .needsDeviceCondition
+        } else if previewOnly {
+            status = .previewOnly
+        } else {
+            status = .available
+        }
+        return FeatureCardDetail(
+            itemID: item.id,
+            name: item.chineseName,
+            purpose: item.chineseDescription,
+            changes: pageChanges(for: item, previewOnly: previewOnly, modifiesSystem: modifiesSystem),
+            deviceRequirements: pageDeviceRequirements(for: item),
+            systemRequirements: "iOS 26",
+            modifiesSystem: modifiesSystem,
+            previewOnly: previewOnly,
+            needsRestart: pageNeedsRestart(for: item),
+            riskLevel: nil,
+            riskReason: nil,
+            recovery: pageRecovery(for: item, previewOnly: previewOnly, modifiesSystem: modifiesSystem),
+            status: status,
+            statusNote: pageStatusNote(for: item, status: status))
+    }
+
+    /// What a page actually changes: its own write target for the
+    /// writing pages, "preview and export only" for preview pages,
+    /// "read-only" for the rest. No page claims a write it does
+    /// not have.
+    private static func pageChanges(
+        for item: FeatureCatalogItem, previewOnly: Bool, modifiesSystem: Bool
+    ) -> String {
+        if previewOnly {
+            return L("Preview and export only — nothing is changed.")
+        }
+        if modifiesSystem {
+            switch item.id {
+            case "page.brightnessWrite":
+                return L("屏幕亮度写入")
+            case "page.launchArtwork":
+                return L("App Launch Images")
+            case "page.dvtLocation":
+                return L("dvt.page.title")
+            default:
+                return L("Preview and export only — nothing is changed.")
+            }
+        }
+        return L("Read-only — nothing is changed.")
+    }
+
+    /// Device requirements for a page: DVT needs a paired device
+    /// and the VPN loopback (its subtitle already says so); every
+    /// other page has no device requirement beyond running the app.
+    private static func pageDeviceRequirements(for item: FeatureCatalogItem) -> String {
+        if item.id == "page.dvtLocation" {
+            return L("dvt.catalog.subtitle")
+        }
+        return L("None")
+    }
+
+    /// Whether a page needs a restart. Only the writing pages
+    /// have a known answer (brightness and DVT apply immediately;
+    /// launch artwork needs the target app restarted, which is a
+    /// different restart — the page itself says so). Everything
+    /// else is unknown statically, and the card says so.
+    private static func pageNeedsRestart(for item: FeatureCatalogItem) -> Bool? {
+        switch item.id {
+        case "page.brightnessWrite", "page.dvtLocation":
+            return false
+        default:
+            return nil
+        }
+    }
+
+    /// How to recover a page's effect: nothing to recover for
+    /// preview/read-only pages; the Backups page for real writes;
+    /// stopping the simulation for DVT; the original for the local
+    /// plist workspace (its subtitle already promises that).
+    private static func pageRecovery(
+        for item: FeatureCatalogItem, previewOnly: Bool, modifiesSystem: Bool
+    ) -> String {
+        if previewOnly {
+            return L("No recovery needed")
+        }
+        switch item.id {
+        case "page.dvtLocation":
+            return L("Stop the simulation on the DVT page.")
+        case "page.plistWorkspace":
+            return L("Restore Original")
+        default:
+            if modifiesSystem {
+                return L("Restore from the Backups page.")
+            }
+            return L("No recovery needed")
+        }
+    }
+
+    private static func pageStatusNote(
+        for item: FeatureCatalogItem, status: FeatureAvailabilityStatus
+    ) -> String? {
+        switch status {
+        case .needsDeviceCondition:
+            return L("dvt.catalog.subtitle")
+        case .previewOnly:
+            return item.chineseDescription
+        default:
+            return nil
+        }
+    }
+}

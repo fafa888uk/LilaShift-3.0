@@ -91,33 +91,128 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
-/// The home, restructured (Phase D) into eleven sections that show
-/// summaries only — the full cards live on the destination pages:
+/// The eight display sections of the redesigned home (LilaShift
+/// 5.1.2 stage 3, task book §4.1), in display order. The sections
+/// are a presentation layer: the destination-backed blocks inside
+/// them still follow the user's destination order
+/// (`HomeSectionID.resolvedSections`), so a stored order from an
+/// older build keeps working and the Sort sheet keeps reordering
+/// them. `destinations` is the static reachability model — the
+/// destinations a section opens — used by the navigation tests to
+/// prove every destination is still reachable from the home after
+/// the redesign (the group tiles in Common Features cover the
+/// unlock family; see DashboardV3NavigationTests).
+enum DashboardHomeSection: String, CaseIterable, Identifiable, Sendable {
+    case myDevice
+    case deviceStatus
+    case commonFeatures
+    case smartEnhancement
+    case diagnosticsSummary
+    case recentActivity
+    case pendingItems
+    case allFeatures
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .myDevice: return L("My Device")
+        case .deviceStatus: return L("Device Status")
+        case .commonFeatures: return L("Common Features")
+        case .smartEnhancement: return L("Smart Enhancements")
+        case .diagnosticsSummary: return L("Diagnostics Summary")
+        case .recentActivity: return L("Recent Activity")
+        case .pendingItems: return L("Pending Items")
+        case .allFeatures: return L("All Features")
+        }
+    }
+
+    var subtitle: String? {
+        switch self {
+        case .myDevice, .deviceStatus, .recentActivity, .pendingItems:
+            return nil
+        case .commonFeatures:
+            return L("Most-used presets at a glance.")
+        case .smartEnhancement:
+            return L("Set up eSIM, region code and Apple Intelligence in one tap.")
+        case .diagnosticsSummary:
+            return L("Health, simulation and recorded changes at a glance. Details are on the pages below.")
+        case .allFeatures:
+            return L("All tools")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .myDevice: return "iphone"
+        case .deviceStatus: return "checkmark.circle"
+        case .commonFeatures: return "star.fill"
+        case .smartEnhancement: return "sparkles"
+        case .diagnosticsSummary: return "stethoscope"
+        case .recentActivity: return "clock.arrow.circlepath"
+        case .pendingItems: return "exclamationmark.circle"
+        case .allFeatures: return "square.grid.2x2"
+        }
+    }
+
+    /// The destinations this section opens directly. Sections
+    /// without a destination open none: My Device and Device
+    /// Status are summaries, Recent Activity tiles open whatever
+    /// the user used last (dynamic, not static), and Pending
+    /// Items rows open destinations already covered by the other
+    /// sections.
+    var destinations: [DashboardV3Destination] {
+        switch self {
+        case .myDevice, .deviceStatus, .commonFeatures,
+             .recentActivity, .pendingItems:
+            return []
+        case .smartEnhancement:
+            return [.unlock, .aiOnly]
+        case .diagnosticsSummary:
+            return [.diagnostics]
+        case .allFeatures:
+            return [.restore, .presets, .advanced, .officialTools, .dvtLocation]
+        }
+    }
+}
+
+/// The home, restructured (Phase D) into summary sections that show
+/// summaries only — the full cards live on the destination pages —
+/// and redesigned (LilaShift 5.1.2 stage 3, task book §4.1) into
+/// eight display sections, most important first:
 ///
-/// 1. Device overview — the read / re-read card (inline, unchanged).
-/// 2. Common features — the user's favorites from the unified
+/// 1. My Device — the read / re-read card (inline, unchanged).
+/// 2. Device Status — region, eSIM, Apple Intelligence and health
+///    score at a glance; "Unknown" when the device has not been
+///    read, never a fabricated state.
+/// 3. Common Features — the user's favorites from the unified
 ///    catalog (at most three), or the four preset groups when there
 ///    are no favorites yet. Each tile opens its destination page.
-/// 3. China one-tap unlock — eSIM / region / AI summary, opens the
-///    unlock page.
-/// 4. Apple Intelligence & eSIM — AI readiness summary, opens the
-///    AI-only page (Stage 14: that page holds the AI-only card and
-///    the readiness checkup, not the unlock page any more).
-/// 5. Security diagnosis — health score and simulation summary,
-///    opens the diagnostics page.
-/// 6. Backup & restore — backup count, opens the restore page.
-/// 7. Preset management — favorites count, opens the presets page.
-/// 8. More tools — opens the tools page.
+/// 4. Smart Enhancements — the one-tap unlock and AI summary
+///    tiles, in the user's destination order.
+/// 5. Diagnostics Summary — the security-diagnosis summary only
+///    (health score and simulation); the full diagnostic cards are
+///    never rendered on the home.
+/// 6. Recent Activity — the last used catalog items (at most four),
+///    most recent first; an honest empty state when there is none.
+/// 7. Pending Items — staged changes, pending restarts, modified
+///    values, a missing backup, a health score that needs
+///    attention; an honest empty state when there is none.
+/// 8. All Features — entry tiles for backups, the catalog, tools,
+///    official tools and DVT, in the user's destination order, so
+///    every destination stays reachable from the home.
 ///
-/// The section order follows the user's destination order
-/// (`HomeSectionID.resolvedSections`): reordering destinations in
-/// the Sort sheet reorders sections 3–8 with them. Summaries show
-/// "Unknown" / "Not read yet" when the device has not been read —
-/// never a fabricated state. Layout uses `GlassTokens` throughout
-/// (one source of truth for radii, spacing, padding, icon sizes and
-/// text styles); the app follows the system appearance, and Dynamic
-/// Type collapses the grids to one column at accessibility sizes so
-/// text wraps instead of overlapping or clipping.
+/// The section order is fixed (§4.1); the destination-backed
+/// blocks inside sections 4, 5 and 8 follow the user's
+/// destination order (`HomeSectionID.resolvedSections`): reordering
+/// destinations in the Sort sheet reorders those blocks and tiles.
+/// Summaries show "Unknown" / "Not read yet" when the device has
+/// not been read — never a fabricated state. Layout uses
+/// `GlassTokens` throughout (one source of truth for radii,
+/// spacing, padding, icon sizes and text styles); the app follows
+/// the system appearance, and Dynamic Type collapses the grids to
+/// one column at accessibility sizes so text wraps instead of
+/// overlapping or clipping.
 struct DashboardV3Home<DestinationView: View>: View {
     @EnvironmentObject private var model: GestaltManager
     @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
@@ -185,10 +280,13 @@ struct DashboardV3Home<DestinationView: View>: View {
         ScrollView {
             LazyVStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.sectionSpacing) {
                 deviceOverviewSection
+                deviceStatusSection
                 commonFeaturesSection
-                ForEach(destinationSections) { section in
-                    homeSectionBlock(section)
-                }
+                smartEnhancementSection
+                diagnosticsSummarySection
+                recentActivitySection
+                pendingItemsSection
+                allFeaturesSection
                 Text(L("Device-specific results are available after reading the device."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -282,7 +380,61 @@ struct DashboardV3Home<DestinationView: View>: View {
         }
     }
 
-    // MARK: - Section 2: common features
+    // MARK: - Section 2: device status
+
+    /// Device status at a glance: region, eSIM, Apple Intelligence
+    /// and health score. "Unknown" / "Not read yet" when the device
+    /// has not been read — never a fabricated state. The read
+    /// button lives in section 1; this section only summarizes.
+    private var deviceStatusSection: some View {
+        VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
+            displaySectionHeader(.deviceStatus)
+            GlassCard(cornerRadius: GlassTokens.cardRadius) {
+                VStack(alignment: GlassTokens.cardAlignment, spacing: 10) {
+                    if model.hasDocument {
+                        statusRow(label: L("Region Code"),
+                                  value: model.previewRegionCode ?? L("Not read yet"))
+                        statusRow(label: L("eSIM"), value: esimStatusText)
+                        statusRow(label: L("Apple Intelligence"), value: aiStatusText)
+                        statusRow(label: L("Health Score"), value: healthScoreText)
+                    } else {
+                        Text(L("Device not read yet"))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(GlassTokens.cardPadding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var aiStatusText: String {
+        model.isNativeAppleIntelligence
+            ? L("Native")
+            : "\(model.chinaUnlockAIEnabledCount)/\(ChinaUnlock.aiCapabilities.count)"
+    }
+
+    private var healthScoreText: String {
+        guard let health = diagnostics?.healthScore else { return L("Unknown") }
+        guard let score = health.overallScore else { return health.overallLevel.title }
+        return "\(score) · \(health.overallLevel.title)"
+    }
+
+    private func statusRow(label: String, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Text(value)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    // MARK: - Section 3: common features
 
     private var commonFeaturesSection: some View {
         VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
@@ -313,7 +465,218 @@ struct DashboardV3Home<DestinationView: View>: View {
         }
     }
 
-    // MARK: - Sections 3–8: destination summaries
+    // MARK: - Section 4: smart enhancements
+
+    /// The one-tap unlock and AI summary blocks, in the user's
+    /// destination order. Each block keeps its own header and
+    /// summary tile (the existing `homeSectionBlock`); the section
+    /// header groups them under Smart Enhancements.
+    private var smartEnhancementSection: some View {
+        VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
+            displaySectionHeader(.smartEnhancement)
+            ForEach(destinationSections.filter { $0 == .chinaUnlock || $0 == .appleIntelligenceEsim }) { section in
+                homeSectionBlock(section)
+            }
+        }
+    }
+
+    // MARK: - Section 5: diagnostics summary
+
+    /// The security-diagnosis summary tile only: health score and
+    /// simulation. The full diagnostic cards are never rendered on
+    /// the home — they live on the diagnostics page.
+    private var diagnosticsSummarySection: some View {
+        VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
+            displaySectionHeader(.diagnosticsSummary)
+            homeSectionTile(.securityDiagnosis)
+        }
+    }
+
+    // MARK: - Section 6: recent activity
+
+    /// The last used catalog items (at most four), most recent
+    /// first, as tiles that open their destination page. Tapping
+    /// one records the use again, so the list stays fresh. An
+    /// honest empty state when nothing has been used yet.
+    private var recentActivitySection: some View {
+        VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
+            displaySectionHeader(.recentActivity)
+            if recentItems.isEmpty {
+                Text(L("No recent activity yet."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else {
+                LazyVGrid(columns: columns, spacing: GlassTokens.gridSpacing) {
+                    ForEach(recentItems) { item in
+                        NavigationLink {
+                            destination(item.destination)
+                        } label: {
+                            GlassCard(cornerRadius: GlassTokens.tileRadius) {
+                                GlassCategoryTile(
+                                    title: item.chineseName,
+                                    detail: item.englishTitle,
+                                    symbol: item.symbol,
+                                    tint: .gestaltAccent
+                                )
+                                .frame(maxWidth: .infinity, minHeight: GlassTokens.tileMinHeight, alignment: .leading)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .simultaneousGesture(TapGesture().onEnded { recordUse(item.id) })
+                    }
+                }
+            }
+        }
+    }
+
+    /// The recent-use catalog items, most recent first, at most
+    /// four. Unknown ids (a removed feature) are skipped, so a
+    /// stored list never resurrects one.
+    private var recentItems: [FeatureCatalogItem] {
+        Array(catalogSettings.recentIDs.compactMap { id in
+            FeatureCatalog.allItems.first { $0.id == id }
+        }.prefix(4))
+    }
+
+    private func recordUse(_ id: String) {
+        let updated = FeatureCatalog.recordingUse(id, in: catalogSettings)
+        guard updated != catalogSettings else { return }
+        catalogSettings = updated
+        guard let deviceID = RestoreIntelligence.installationDeviceID else { return }
+        let store = FeatureCatalogSettingsStore(
+            directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
+        // A failed save leaves the in-memory order (the next reload
+        // restores the stored one); the failure is silent here
+        // because recording a use must never block navigation.
+        try? store.save(updated)
+    }
+
+    // MARK: - Section 7: pending items
+
+    /// Things that need the user's attention: staged changes
+    /// waiting to be applied, features waiting for a restart,
+    /// modified values to review, a missing backup, a health
+    /// score that needs attention. Each row opens the page where
+    /// it can be handled. An honest empty state when there is
+    /// nothing pending — never an invented task.
+    private var pendingItemsSection: some View {
+        VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
+            displaySectionHeader(.pendingItems)
+            if pendingItems.isEmpty {
+                Text(L("No pending items."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(pendingItems) { item in
+                    NavigationLink {
+                        destination(item.destination)
+                    } label: {
+                        GlassCard(cornerRadius: GlassTokens.tileRadius) {
+                            HStack(spacing: GlassTokens.gridSpacing) {
+                                GlassIconPedestal(systemImage: "exclamationmark.circle",
+                                                  tint: .gestaltAccent, size: GlassTokens.iconSizeSmall)
+                                Text(item.title)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                Spacer(minLength: 4)
+                                if let count = item.count {
+                                    Text("\(count)")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                }
+                                Image(systemName: "chevron.right")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                            .padding(GlassTokens.tilePadding)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    /// One pending row: what needs attention, how many, and the
+    /// page where it can be handled.
+    private struct PendingHomeItem: Identifiable {
+        let id: String
+        let title: String
+        let count: Int?
+        let destination: DashboardV3Destination
+    }
+
+    private var pendingItems: [PendingHomeItem] {
+        var items: [PendingHomeItem] = []
+        let staged = diagnostics?.stagedFeatureIDs ?? []
+        if !staged.isEmpty {
+            items.append(PendingHomeItem(
+                id: "pending.staged",
+                title: L("Check which settings this will update."),
+                count: staged.count, destination: .unlock))
+        }
+        let pendingRestart = diagnostics?.pendingRestartFeatureIDs ?? []
+        if !pendingRestart.isEmpty {
+            items.append(PendingHomeItem(
+                id: "pending.restart",
+                title: L("Needs restart"),
+                count: pendingRestart.count, destination: .unlock))
+        }
+        if model.changeCount > 0 {
+            items.append(PendingHomeItem(
+                id: "pending.modified",
+                title: L("Modified Values"),
+                count: model.changeCount, destination: .unlock))
+        }
+        if model.hasDocument && model.backups.isEmpty {
+            items.append(PendingHomeItem(
+                id: "pending.backup",
+                title: L("No backups stored yet."),
+                count: nil, destination: .restore))
+        }
+        if diagnostics?.healthScore?.overallLevel == .poor {
+            items.append(PendingHomeItem(
+                id: "pending.health",
+                title: L("Needs attention"),
+                count: nil, destination: .diagnostics))
+        }
+        return items
+    }
+
+    // MARK: - Section 8: all features
+
+    /// Entry tiles for the remaining destinations — backups,
+    /// the catalog, tools, official tools and DVT — in the user's
+    /// destination order (§4.3: safety and backup first,
+    /// personalization next, advanced tools last). Together with
+    /// sections 3 and 4 this keeps every destination reachable
+    /// from the home (see the navigation tests).
+    private var allFeaturesSection: some View {
+        VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
+            displaySectionHeader(.allFeatures)
+            ForEach(destinationSections.filter {
+                $0 == .backupRestore || $0 == .presetManagement || $0 == .moreTools
+                    || $0 == .officialTools || $0 == .dvtLocation
+            }) { section in
+                homeSectionTile(section)
+            }
+        }
+    }
+
+    // MARK: - Destination summaries
+
+    private func displaySectionHeader(_ section: DashboardHomeSection) -> some View {
+        VStack(alignment: GlassTokens.cardAlignment, spacing: 2) {
+            Label(section.title, systemImage: section.symbol)
+                .font(GlassTokens.cardTitleFont)
+            if let subtitle = section.subtitle {
+                Text(subtitle)
+                    .font(GlassTokens.cardSubtitleFont)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
 
     private func homeSectionHeader(_ section: HomeSectionID) -> some View {
         VStack(alignment: GlassTokens.cardAlignment, spacing: 2) {
@@ -335,6 +698,15 @@ struct DashboardV3Home<DestinationView: View>: View {
     private func homeSectionBlock(_ section: HomeSectionID) -> some View {
         VStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
             homeSectionHeader(section)
+            homeSectionTile(section)
+        }
+    }
+
+    /// The summary tile alone, without the section header: for
+    /// display sections that already carry their own header
+    /// (Diagnostics Summary, All Features).
+    private func homeSectionTile(_ section: HomeSectionID) -> some View {
+        Group {
             if let page = section.destination {
                 NavigationLink {
                     destination(page)

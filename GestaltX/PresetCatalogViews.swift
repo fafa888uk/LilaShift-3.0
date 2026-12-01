@@ -27,6 +27,11 @@ struct PresetCatalogCard: View {
     @State private var settings = PersonalizationSettings.defaults
     @State private var lastSavedSettings = PersonalizationSettings.defaults
     @State private var settingsError: String?
+    /// The catalog settings (custom order, hidden, recent use, use
+    /// counts). Only the use counts are read here: they back the
+    /// `.byFrequency` sort, so the card orders by real recorded
+    /// use instead of a fresh empty count on every appearance.
+    @State private var catalogSettings = FeatureCatalogSettings.defaults
     @State private var expandedEntryID: String?
     @State private var records: [RecordedChange] = []
     @State private var historyError: String?
@@ -107,7 +112,8 @@ struct PresetCatalogCard: View {
             eligibility: selectedEligibility, evaluations: evaluations)
         return PersonalizationCenter.sortedEntries(
             filtered, by: settings.catalogSort,
-            favoriteIDs: Set(favoriteIDs), favoritesFirst: settings.favoritesFirst)
+            favoriteIDs: Set(favoriteIDs), favoritesFirst: settings.favoritesFirst,
+            useCounts: catalogSettings.useCounts)
     }
 
     /// The dependency + simulation check for each saved combination,
@@ -256,9 +262,12 @@ struct PresetCatalogCard: View {
                 }
             }
         }
-        .onAppear { reloadHistory(); reloadFavorites(); reloadCombinations(); reloadSettings() }
+        .onAppear { reloadHistory(); reloadFavorites(); reloadCombinations(); reloadSettings(); reloadCatalogSettings() }
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
             reloadSettings()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .featureCatalogSettingsDidChange)) { _ in
+            reloadCatalogSettings()
         }
         .onChange(of: model.working != nil) { _, _ in
             reloadHistory(); reloadFavorites(); reloadCombinations()
@@ -390,6 +399,20 @@ struct PresetCatalogCard: View {
         settings = loaded.settings
         lastSavedSettings = loaded.settings
         settingsError = loaded.error
+    }
+
+    /// Reloads the catalog settings (use counts for the frequency
+    /// sort). A missing installation id or an unreadable file
+    /// leaves the defaults: frequency then ranks by name, exactly
+    /// like a fresh install.
+    private func reloadCatalogSettings() {
+        guard let deviceID = RestoreIntelligence.installationDeviceID else {
+            catalogSettings = .defaults
+            return
+        }
+        let store = FeatureCatalogSettingsStore(
+            directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
+        catalogSettings = store.load().settings
     }
 
     /// Applies a settings change from this card (sort or

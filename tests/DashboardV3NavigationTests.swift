@@ -10,10 +10,10 @@
 //     by a home section, or — Stage 14 — by one of the four
 //     preset-group tiles in the common-features section. The
 //     Siri AI Mode and eSIM & region pages have no home section
-//     of their own (the home keeps its eleven sections); they are
+//     of their own (the home keeps its ten sections); they are
 //     reached from their group tiles and from the catalog, so
 //     they are not orphans — the test asserts exactly that.
-//   - Every one of the 92 catalog items is reachable: it has a
+//   - Every one of the 91 catalog items is reachable: it has a
 //     non-empty id, names and symbol, and a destination that is
 //     a real dashboard destination.
 //   - Every dashboard destination is reached by at least one
@@ -26,7 +26,7 @@
 //     on the destinations: the sections reach nine destinations,
 //     the group tiles add the remaining two (Siri AI Mode,
 //     eSIM & region), and together with the catalog they reach
-//     exactly the eleven dashboard destinations, so no
+//     exactly the ten dashboard destinations, so no
 //     destination is reachable from one surface but missing
 //     from the other.
 import XCTest
@@ -60,7 +60,7 @@ final class DashboardV3NavigationTests: XCTestCase {
     }
 
     func testEveryCatalogItemIsReachable() {
-        XCTAssertEqual(FeatureCatalog.allItems.count, 92)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 91)
         for item in FeatureCatalog.allItems {
             XCTAssertFalse(item.id.isEmpty, "Catalog item has an empty id")
             XCTAssertFalse(item.chineseName.isEmpty, "Missing name for \(item.id)")

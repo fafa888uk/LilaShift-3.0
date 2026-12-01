@@ -605,6 +605,8 @@ enum FeatureCatalog {
     /// single ordering rule (`HomeSorting.sortCatalogItems`). The
     /// home common-features section, the catalog browser and the
     /// preset pages all call this — no per-page ad-hoc ordering.
+    /// The use counts travel with the settings, so the
+    /// `.byFrequency` sort reads real recorded use.
     static func apply(
         _ items: [FeatureCatalogItem],
         query: String,
@@ -621,18 +623,21 @@ enum FeatureCatalog {
         return HomeSorting.sortCatalogItems(
             filteredItems, by: catalogSort, favoritesFirst: favoritesFirst,
             favoriteIDs: favoriteIDs, customOrder: settings.customOrder,
-            recentIDs: settings.recentIDs)
+            recentIDs: settings.recentIDs, useCounts: settings.useCounts)
     }
 
-    /// Records one use for recency: most recent first, duplicates
-    /// removed, capped at ten. Unknown ids are ignored — a stored
-    /// recent list never resurrects a removed feature.
+    /// Records one use for recency and frequency: most recent
+    /// first, duplicates removed, capped at ten — and the item's
+    /// use count incremented by one, so the `.byFrequency` sort
+    /// ranks by real recorded use. Unknown ids are ignored — a
+    /// stored recent list never resurrects a removed feature.
     static func recordingUse(_ id: String, in settings: FeatureCatalogSettings) -> FeatureCatalogSettings {
         guard knownIDs.contains(id) else { return settings }
         var recent = settings.recentIDs.filter { $0 != id }
         recent.insert(id, at: 0)
         var updated = settings
         updated.recentIDs = Array(recent.prefix(FeatureCatalogSettings.maxRecentCount))
+        updated.useCounts[id, default: 0] += 1
         return updated
     }
 }
@@ -645,9 +650,12 @@ enum FeatureCatalog {
 /// stay in `PersonalizationSettings` (`catalogSort`,
 /// `favoritesFirst`), the single source for those two settings.
 /// Favorites themselves stay in `PresetFavoritesStore`.
-/// All three fields are optional-tolerant on decode: a settings
-/// file written before a field existed decodes with that field at
-/// its default, so upgrades preserve existing user config.
+/// Use counts back the `.byFrequency` sort (task book §4.3):
+/// every recorded use increments the item's count, so the most
+/// used features sort first.
+/// All fields are optional-tolerant on decode: a settings file
+/// written before a field existed decodes with that field at its
+/// default, so upgrades preserve existing user config.
 struct FeatureCatalogSettings: Codable, Equatable, Sendable {
     /// Item ids in the user's preferred order; an empty array
     /// means the default order. Unknown ids are ignored by the
@@ -660,17 +668,22 @@ struct FeatureCatalogSettings: Codable, Equatable, Sendable {
     /// Recently used item ids, most recent first, capped at
     /// `maxRecentCount`. Unknown ids are ignored.
     var recentIDs: [String]
+    /// Recorded use counts per item id, for the `.byFrequency`
+    /// sort. Unknown ids are ignored by the sorter; counts are
+    /// never reset by a sort change.
+    var useCounts: [String: Int]
 
     static let maxRecentCount = 10
 
     static let defaults = FeatureCatalogSettings(
-        customOrder: [], hiddenIDs: [], recentIDs: [])
+        customOrder: [], hiddenIDs: [], recentIDs: [], useCounts: [:])
 
     init(customOrder: [String] = [], hiddenIDs: Set<String> = [],
-         recentIDs: [String] = []) {
+         recentIDs: [String] = [], useCounts: [String: Int] = [:]) {
         self.customOrder = customOrder
         self.hiddenIDs = hiddenIDs
         self.recentIDs = recentIDs
+        self.useCounts = useCounts
     }
 }
 

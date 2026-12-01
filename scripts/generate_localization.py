@@ -2409,6 +2409,38 @@ dvt.confirmation.failure.location_unavailable	读不到本机定位。	No locati
 dvt.confirmation.failure.not_simulated	读到的定位不是模拟定位。	The reading is not a simulated location.
 dvt.confirmation.failure.coordinate_mismatch	读到的坐标与目标不一致。	The reading does not match the target coordinate.
 dvt.confirmation.failure.authorization_denied	定位权限被拒绝。	Location permission was denied.
+My Device	我的设备
+Device Status	设备状态
+Smart Enhancements	智能增强
+Recent Activity	最近操作
+Pending Items	待处理事项
+All Features	全部功能
+Location & Device	定位与设备
+System Management	系统管理
+Diagnostics & Monitoring	诊断与监控
+Data & Security	数据与安全
+About & Help	关于与帮助
+Tutorial	使用教程
+FAQ	常见问题
+Feedback	反馈入口
+Needs a device condition	需要设备条件
+Preview only	仅预览
+Not implemented	尚未实现
+Preview and export only — nothing is changed.	仅预览与导出，不修改系统。
+Read-only — nothing is changed.	只读，不修改系统。
+No recovery needed	无需恢复
+Stop the simulation on the DVT page.	在 DVT 页停止模拟。
+Restore from the Backups page.	在备份页恢复。
+What it does	用途
+What it changes	实际修改内容
+Device requirements	设备要求
+System requirements	系统要求
+Modifies the system	是否修改系统
+Verification status	验证状态
+How to recover	如何恢复
+Sort by Frequency	按使用频率排序
+No recent activity yet.	暂无最近操作。
+No pending items.	暂无待处理事项。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -2248,8 +2248,20 @@ struct WAPIPresetRow: View {
 struct BrandMark: View {
     var size: CGFloat = 44
     var body: some View {
+        // The AppMark asset is a transparent double-L mark (the
+        // white background was removed in 5.1.2 stage 5): it sits
+        // on an adaptive tile (`lilaOpaqueSurface` — white in
+        // light mode, #1C1C21 in dark mode) instead of glowing as
+        // a white square on a dark page. The AppIcon asset is a
+        // different file and stays opaque, as Apple requires for
+        // app icons.
         Image("AppMark").resizable().frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)).accessibilityHidden(true)
+            .background(Color.lilaOpaqueSurface,
+                        in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                .stroke(.primary.opacity(0.12), lineWidth: 0.5))
+            .accessibilityHidden(true)
     }
 }
 struct ShareSheet: UIViewControllerRepresentable {
