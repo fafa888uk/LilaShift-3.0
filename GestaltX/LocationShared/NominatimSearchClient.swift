@@ -139,3 +139,53 @@ public enum NominatimSearchClient {
         return results
     }
 }
+
+// MARK: - System Language Helpers (fix23: restored verbatim)
+
+// Resolves Nominatim / BigDataCloud request languages from the system locale.
+// LilaShift has no in-app language switch, so this ports only the `.system`
+// branch of Reloc's `L10n` (see upstream `Localization.swift`, not ported).
+//
+// fix23: this enum used to live at the bottom of RelocViewModel.swift
+// (RelocPort/Core, 45afcec). Stage 2 deleted the whole RelocPort
+// directory, but NominatimSearchClient — a shared component moved to
+// LocationShared — still calls `RLSystemLanguage.nominatimAcceptLanguage`,
+// so Build #588 failed with "cannot find 'RLSystemLanguage' in scope".
+// It is restored here, next to its only remaining caller, byte for byte
+// except for this note. The name keeps its historical "RL" (Reloc)
+// prefix so the call site does not change.
+enum RLSystemLanguage {
+    static var resolvedLanguageCode: String {
+        let preferred = Bundle.main.preferredLocalizations.first ?? Locale.preferredLanguages.first ?? "en"
+        let lower = preferred.lowercased()
+        if lower.hasPrefix("zh") {
+            if lower.contains("hant") || lower.contains("tw") || lower.contains("hk") || lower.contains("mo") {
+                return "zh-Hant"
+            }
+            return "zh-Hans"
+        }
+        if lower.hasPrefix("ja") { return "ja" }
+        if lower.hasPrefix("ko") { return "ko" }
+        return "en"
+    }
+
+    static var nominatimAcceptLanguage: String {
+        switch resolvedLanguageCode {
+        case "zh-Hans": return "zh-CN,en"
+        case "zh-Hant": return "zh-TW,zh-HK,en"
+        case "ja": return "ja,en"
+        case "ko": return "ko,en"
+        default: return "en,zh-CN"
+        }
+    }
+
+    static var bigDataCloudLanguage: String {
+        switch resolvedLanguageCode {
+        case "zh-Hans": return "zh"
+        case "zh-Hant": return "zh-Hant"
+        case "ja": return "ja"
+        case "ko": return "ko"
+        default: return "en"
+        }
+    }
+}

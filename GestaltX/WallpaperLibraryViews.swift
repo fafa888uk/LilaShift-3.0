@@ -75,8 +75,20 @@ final class WallpaperLibraryModel: ObservableObject {
                         UIImage(data: data)
                     }.value
                     guard !Task.isCancelled else { return }
-                    if let image { previewCache.store(image, for: entry.id) }
-                    previews[entry.id] = data
+                    // fix23: the child task is nonisolated, but the
+                    // cache is @MainActor and `previews` is a
+                    // MainActor-isolated property — storing the image
+                    // and publishing the bytes must hop back to the
+                    // main actor, or the build fails with "main
+                    // actor-isolated property 'previews' can not be
+                    // mutated from a nonisolated context" and
+                    // "expression is 'async' but is not marked with
+                    // 'await'" (Build #588). The I/O and the decode
+                    // above stay off the main thread.
+                    await MainActor.run {
+                        if let image { previewCache.store(image, for: entry.id) }
+                        previews[entry.id] = data
+                    }
                 }
             }
         }
