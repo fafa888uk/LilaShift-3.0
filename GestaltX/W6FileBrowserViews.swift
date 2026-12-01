@@ -233,10 +233,19 @@ struct W6FileBrowserView: View {
     }
 
     private func loadRoots() {
-        let loaded = W6FileBrowser.roots()
-        roots = loaded
-        selectedRootID = loaded.first?.id
-        refresh()
+        // Stage 6, TASKBOOK §7.1: `roots()` scans the shared app
+        // groups, and `list()` stats every entry in the folder —
+        // both used to run synchronously on the main thread. They
+        // now run in detached tasks; only the state assignment
+        // stays on the main actor.
+        Task.detached(priority: .userInitiated) {
+            let loaded = W6FileBrowser.roots()
+            await MainActor.run {
+                roots = loaded
+                selectedRootID = loaded.first?.id
+                refresh()
+            }
+        }
     }
 
     private func refresh() {
@@ -244,8 +253,22 @@ struct W6FileBrowserView: View {
             entries = []
             return
         }
-        entries = W6FileBrowser.list(root: root.url, relativePath: relativePath)
-        selection.prune(to: entries)
+        // Stage 6, TASKBOOK §7.1: the listing stats every entry
+        // (one attributesOfItem per file) — it used to run
+        // synchronously on the main thread. It now runs in a
+        // detached task; a listing that arrives after the user has
+        // navigated elsewhere is dropped, so a stale folder never
+        // overwrites the current one.
+        let rootURL = root.url
+        let path = relativePath
+        Task.detached(priority: .userInitiated) {
+            let listed = W6FileBrowser.list(root: rootURL, relativePath: path)
+            await MainActor.run {
+                guard selectedRoot?.url == rootURL, relativePath == path else { return }
+                entries = listed
+                selection.prune(to: listed)
+            }
+        }
     }
 
     private func packSelection() {
@@ -465,7 +488,14 @@ struct W6CrossAppBrowserView: View {
         .navigationTitle(L("Cross-App File Browser"))
         .task {
             if !loaded {
-                apps = W6CrossAppBrowser.installedApps()
+                // Stage 6, TASKBOOK §7.1: installedApps() reads the
+                // LaunchServices database — it used to run on the
+                // main thread inside .task.
+                let listed = await Task.detached(priority: .userInitiated) {
+                    W6CrossAppBrowser.installedApps()
+                }.value
+                guard !Task.isCancelled else { return }
+                apps = listed
                 loaded = true
             }
         }
@@ -541,7 +571,21 @@ private struct W6CrossAppFolderView: View {
     }
 
     private func refresh() {
-        listing = W6CrossAppBrowser.list(app: app, relativePath: relativePath, osBuild: osBuild)
+        // Stage 6, TASKBOOK §7.1: the listing stats every entry in
+        // the container folder — it used to run synchronously on
+        // the main thread. It now runs in a detached task; a
+        // listing that arrives after the user has navigated
+        // elsewhere is dropped.
+        let target = app
+        let path = relativePath
+        let build = osBuild
+        Task.detached(priority: .userInitiated) {
+            let result = W6CrossAppBrowser.list(app: target, relativePath: path, osBuild: build)
+            await MainActor.run {
+                guard relativePath == path else { return }
+                listing = result
+            }
+        }
     }
 }
 
@@ -586,17 +630,18 @@ struct W6SplashAdPathsView: View {
     @State private var matches: [W6SplashAdMatch] = []
     @State private var genericMatches: [W6SplashAdMatch] = []
     @State private var checkedContainerReachable = false
+    @State private var isChecking = false
+    /// The installed table apps, loaded once on appear (stage 6,
+    /// TASKBOOK §7.1): the old computed property ran
+    /// `installedApps()` — a LaunchServices database read — on
+    /// every body evaluation. All bundle IDs in the table, not
+    /// just `apps`: an app with two bundle IDs (携程旅行:
+    /// ctrip.com / ctrip.wireless) must still be recognised when
+    /// only the second one is installed.
+    @State private var installedTableApps: [W6CrossAppTarget] = []
 
     private var tableApps: [(bundleID: String, appName: String)] {
         W6SplashAdPathTable.apps
-    }
-
-    private var installedTableApps: [W6CrossAppTarget] {
-        // All bundle IDs in the table, not just `apps`: an app with
-        // two bundle IDs (携程旅行: ctrip.com / ctrip.wireless) must
-        // still be recognised when only the second one is installed.
-        let wanted = Set(W6SplashAdPathTable.entries.map(\.bundleID))
-        return W6CrossAppBrowser.installedApps().filter { wanted.contains($0.bundleID) }
     }
 
     var body: some View {
@@ -641,7 +686,10 @@ struct W6SplashAdPathsView: View {
                     Button(L("Check paths in this app's container")) {
                         checkSelectedApp()
                     }
-                    .disabled(checkedAppID == nil)
+                    .disabled(checkedAppID == nil || isChecking)
+                    if isChecking {
+                        ProgressView()
+                    }
                     if checkedAppID != nil {
                         if !checkedContainerReachable {
                             Text(L("The app container could not be opened on this device."))
@@ -669,6 +717,17 @@ struct W6SplashAdPathsView: View {
             }
         }
         .navigationTitle(L("Splash Ad Cache Paths"))
+        .task {
+            // Stage 6, TASKBOOK §7.1: see `installedTableApps` —
+            // the LaunchServices read runs once, off the main
+            // thread, instead of on every body evaluation.
+            let wanted = Set(W6SplashAdPathTable.entries.map(\.bundleID))
+            let listed = await Task.detached(priority: .userInitiated) {
+                W6CrossAppBrowser.installedApps().filter { wanted.contains($0.bundleID) }
+            }.value
+            guard !Task.isCancelled else { return }
+            installedTableApps = listed
+        }
     }
 
     private func checkSelectedApp() {
@@ -687,10 +746,22 @@ struct W6SplashAdPathsView: View {
             checkedContainerReachable = false
             return
         }
-        let check = W6SplashAdPathTable.check(in: container, bundleID: bundleID)
-        matches = check.matches
-        genericMatches = check.genericMatches
-        checkedContainerReachable = check.containerReachable
+        // Stage 6, TASKBOOK §7.1: the container walk (grant +
+        // per-path checks) used to run synchronously on the main
+        // thread on tap. It now runs in a detached task; the button
+        // shows a spinner meanwhile, and a check that arrives after
+        // the selection changed is dropped.
+        isChecking = true
+        Task.detached(priority: .userInitiated) {
+            let check = W6SplashAdPathTable.check(in: container, bundleID: bundleID)
+            await MainActor.run {
+                isChecking = false
+                guard checkedAppID == bundleID else { return }
+                matches = check.matches
+                genericMatches = check.genericMatches
+                checkedContainerReachable = check.containerReachable
+            }
+        }
     }
 }
 

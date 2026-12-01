@@ -225,6 +225,25 @@ struct DashboardV3Home<DestinationView: View>: View {
     @State private var showingReorder = false
     @State private var favoriteIDs: [String] = []
     @State private var catalogSettings = FeatureCatalogSettings.defaults
+    /// The cached recent-use tiles (at most four, most recent
+    /// first). The pipeline behind them (a linear scan of the
+    /// 58-item catalog per recent id) used to run on every body
+    /// evaluation; it now runs only when the catalog settings are
+    /// reloaded or a use is recorded (stage 6, TASKBOOK §7.3).
+    /// Unknown ids (a removed feature) are skipped, so a stored
+    /// list never resurrects one.
+    @State private var recentItems: [FeatureCatalogItem] = []
+
+    /// Recomputes the cached recent-use tiles from the current
+    /// catalog settings. Called only when those settings are
+    /// reloaded or a use is recorded — not on every body
+    /// evaluation.
+    private func reloadRecentItems() {
+        recentItems = Array(catalogSettings.recentIDs.compactMap { id in
+            FeatureCatalog.allItems.first { $0.id == id }
+        }.prefix(4))
+    }
+
     /// The cached common-features tiles: the user's favorites,
     /// ordered by the single catalog rule (favorites first, then
     /// custom order, then recent use, then category order), at most
@@ -529,26 +548,22 @@ struct DashboardV3Home<DestinationView: View>: View {
         }
     }
 
-    /// The recent-use catalog items, most recent first, at most
-    /// four. Unknown ids (a removed feature) are skipped, so a
-    /// stored list never resurrects one.
-    private var recentItems: [FeatureCatalogItem] {
-        Array(catalogSettings.recentIDs.compactMap { id in
-            FeatureCatalog.allItems.first { $0.id == id }
-        }.prefix(4))
-    }
-
     private func recordUse(_ id: String) {
         let updated = FeatureCatalog.recordingUse(id, in: catalogSettings)
         guard updated != catalogSettings else { return }
         catalogSettings = updated
+        reloadRecentItems()
         guard let deviceID = RestoreIntelligence.installationDeviceID else { return }
         let store = FeatureCatalogSettingsStore(
             directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
-        // A failed save leaves the in-memory order (the next reload
-        // restores the stored one); the failure is silent here
-        // because recording a use must never block navigation.
-        try? store.save(updated)
+        // Stage 6, TASKBOOK §7.1: the settings write (file I/O +
+        // digest) runs off the main thread — recording a use must
+        // never block navigation. A failed save leaves the
+        // in-memory order (the next reload restores the stored
+        // one); the failure is silent here, as before.
+        Task.detached(priority: .utility) {
+            try? store.save(updated)
+        }
     }
 
     // MARK: - Section 7: pending items
@@ -782,27 +797,60 @@ struct DashboardV3Home<DestinationView: View>: View {
         return L(flags == .enabled ? "Configured" : "Not Configured")
     }
 
+    /// Loads the persisted favorites off the main thread (stage 6,
+    /// TASKBOOK §7.1): `store.load()` reads and verifies a JSON
+    /// file, and it used to run synchronously inside `.onAppear`.
     private func reloadFavorites() {
+        // Cheap reads (URL construction / UserDefaults); the file
+        // I/O happens inside the detached task.
         guard let deviceID = RestoreIntelligence.installationDeviceID else {
             favoriteIDs = []
             reloadCommonItems()
             return
         }
-        let store = PresetFavoritesStore(
-            directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
-        favoriteIDs = store.load().ids
-        reloadCommonItems()
+        let directory = RestoreIntelligence.historyDirectory
+        Task {
+            let ids = await Task.detached(priority: .userInitiated) {
+                PresetFavoritesStore(directory: directory, deviceID: deviceID).load().ids
+            }.value
+            guard !Task.isCancelled else { return }
+            // Explicit hop: this loader can also run from a
+            // notification posted off the main thread, so the
+            // apply must not rely on the Task inheriting the
+            // main actor.
+            await MainActor.run {
+                favoriteIDs = ids
+                reloadCommonItems()
+            }
+        }
     }
 
+    /// Loads the persisted catalog settings off the main thread
+    /// (stage 6, TASKBOOK §7.1): same file-I/O reason as
+    /// `reloadFavorites`. The recent-use tiles are recomputed here,
+    /// once per reload, instead of on every body evaluation.
     private func reloadCatalogSettings() {
         guard let deviceID = RestoreIntelligence.installationDeviceID else {
             catalogSettings = .defaults
             reloadCommonItems()
+            reloadRecentItems()
             return
         }
-        let store = FeatureCatalogSettingsStore(
-            directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
-        catalogSettings = store.load().settings
-        reloadCommonItems()
+        let directory = RestoreIntelligence.historyDirectory
+        Task {
+            let settings = await Task.detached(priority: .userInitiated) {
+                FeatureCatalogSettingsStore(directory: directory, deviceID: deviceID).load().settings
+            }.value
+            guard !Task.isCancelled else { return }
+            // Explicit hop: see `reloadFavorites` — this loader
+            // can run from a notification posted off the main
+            // thread, so the apply must not rely on the Task
+            // inheriting the main actor.
+            await MainActor.run {
+                catalogSettings = settings
+                reloadCommonItems()
+                reloadRecentItems()
+            }
+        }
     }
 }

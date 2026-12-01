@@ -732,11 +732,20 @@ struct ContentView: View {
 
     /// Loads the persisted personalization settings for the Tools
     /// page grid. A missing history id means the defaults stay.
+    /// Stage 6, TASKBOOK §7.1: `store.load()` reads and verifies a
+    /// JSON file, and it used to run synchronously inside
+    /// `.onAppear` — the file I/O now runs in a detached task and
+    /// only the cheap state assignment stays on the main actor.
     private func loadPersonalizationSettings() {
         guard let deviceID = RestoreIntelligence.installationDeviceID else { return }
-        let store = PersonalizationSettingsStore(
-            directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
-        personalizationSettings = store.load().settings
+        let directory = RestoreIntelligence.historyDirectory
+        Task {
+            let settings = await Task.detached(priority: .userInitiated) {
+                PersonalizationSettingsStore(directory: directory, deviceID: deviceID).load().settings
+            }.value
+            guard !Task.isCancelled else { return }
+            await MainActor.run { personalizationSettings = settings }
+        }
     }
 
     private var readStatusText: String {

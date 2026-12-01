@@ -29,6 +29,13 @@ import UniformTypeIdentifiers
 final class WallpaperLibraryModel: ObservableObject {
     @Published private(set) var entries: [WallpaperLibraryEntry] = []
     @Published private(set) var previews: [UUID: Data] = [:]
+    /// Decoded thumbnails, one per entry (LilaShift 5.1.2 stage 6,
+    /// TASKBOOK §7.2): the views read from here and never call
+    /// `UIImage(data:)` in their body — the decode runs once per
+    /// entry in `loadPreviews`, off the main thread, and the cache
+    /// is bounded (see `PreviewImageCache`). Same pattern as
+    /// `CustomizationModel.previewCache`.
+    private(set) var previewCache = PreviewImageCache()
     @Published private(set) var busy = false
     @Published var message: String?
     @Published private(set) var homeBackgroundID: UUID?
@@ -50,9 +57,48 @@ final class WallpaperLibraryModel: ObservableObject {
     }
 
     private func loadPreviews() async {
-        for entry in entries where previews[entry.id] == nil {
-            previews[entry.id] = try? await store.thumbnailData(entry.id)
+        // Thumbnails load concurrently, not one by one: each child
+        // reads its 512 px thumbnail through the store actor (file
+        // I/O off the main thread) and decodes it in a detached
+        // task, so a large library no longer serializes N disk
+        // reads + N decodes. The decoded image is stored in the
+        // cache before the bytes are published, so the render that
+        // follows the publish always finds the image — the views
+        // never decode in their body.
+        let missing = entries.filter { previews[$0.id] == nil }
+        guard !missing.isEmpty else { return }
+        await withTaskGroup(of: Void.self) { group in
+            for entry in missing {
+                group.addTask { [store, self] in
+                    guard let data = try? await store.thumbnailData(entry.id) else { return }
+                    let image = await Task.detached(priority: .userInitiated) {
+                        UIImage(data: data)
+                    }.value
+                    guard !Task.isCancelled else { return }
+                    if let image { previewCache.store(image, for: entry.id) }
+                    previews[entry.id] = data
+                }
+            }
         }
+    }
+
+    /// The decoded thumbnail for an entry, or `nil` when it has
+    /// not been decoded yet (or was evicted). The views read this
+    /// instead of calling `UIImage(data:)` in their body.
+    func decodedPreview(for id: UUID) -> UIImage? {
+        previewCache.image(for: id)
+    }
+
+    /// Decodes one thumbnail off the main thread and stores it in
+    /// the cache, publishing the bytes after the image is stored.
+    /// Used by the single-entry paths (import / convert / crop),
+    /// which load one thumbnail instead of the whole library.
+    private func storePreviewData(_ data: Data?, for id: UUID) async {
+        guard let data else { return }
+        if let image = await Task.detached(priority: .userInitiated) { UIImage(data: data) }.value {
+            previewCache.store(image, for: id)
+        }
+        previews[id] = data
     }
 
     func load() async {
@@ -70,7 +116,7 @@ final class WallpaperLibraryModel: ObservableObject {
             }
             let entry = try await store.importImage(data, name: L("Wallpaper"), category: category)
             entries = try await store.list()
-            previews[entry.id] = try? await store.thumbnailData(entry.id)
+            await storePreviewData(try? await store.thumbnailData(entry.id), for: entry.id)
         }
     }
 
@@ -79,7 +125,7 @@ final class WallpaperLibraryModel: ObservableObject {
         await run {
             let entry = try await store.importImageFile(url, name: nil, category: category)
             entries = try await store.list()
-            previews[entry.id] = try? await store.thumbnailData(entry.id)
+            await storePreviewData(try? await store.thumbnailData(entry.id), for: entry.id)
         }
     }
 
@@ -116,6 +162,7 @@ final class WallpaperLibraryModel: ObservableObject {
             try await store.delete(entry.id)
             entries.removeAll { $0.id == entry.id }
             previews.removeValue(forKey: entry.id)
+            previewCache.remove(for: entry.id)
         }
     }
 
@@ -152,7 +199,7 @@ final class WallpaperLibraryModel: ObservableObject {
             let copy = try await store.importImage(
                 converted, name: "\(entry.name) (\(format.displayName))", category: entry.category)
             entries = try await store.list()
-            previews[copy.id] = try? await store.thumbnailData(copy.id)
+            await storePreviewData(try? await store.thumbnailData(copy.id), for: copy.id)
         }
     }
 
@@ -173,7 +220,7 @@ final class WallpaperLibraryModel: ObservableObject {
             let copy = try await store.importImage(
                 rendered, name: "\(entry.name) · \(suggestion.label)", category: entry.category)
             entries = try await store.list()
-            previews[copy.id] = try? await store.thumbnailData(copy.id)
+            await storePreviewData(try? await store.thumbnailData(copy.id), for: copy.id)
         }
     }
 
@@ -212,9 +259,27 @@ final class HomeBackgroundModel: ObservableObject {
     @Published private(set) var image: UIImage?
 
     private let store: WallpaperLibraryStore
+    private var memoryWarningObserver: NSObjectProtocol?
 
     init(store: WallpaperLibraryStore = WallpaperLibraryStore(storage: AppDirectories.wallpaperLibraryStorage)) {
         self.store = store
+        // Stage 6, TASKBOOK §7.2: a memory warning drops the one
+        // large decoded background image. It is re-decodable from
+        // the stored bytes, and the home reloads it on the next
+        // appear / personalization change (see DashboardV3Home),
+        // so dropping it loses no data.
+        memoryWarningObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { await MainActor.run { [weak self] in self?.image = nil } }
+        }
+    }
+
+    deinit {
+        if let memoryWarningObserver {
+            NotificationCenter.default.removeObserver(memoryWarningObserver)
+        }
     }
 
     func reload() async {
@@ -222,10 +287,16 @@ final class HomeBackgroundModel: ObservableObject {
             image = nil
             return
         }
+        // Stage 6, TASKBOOK §7.2: the crop and the decode now both
+        // run in a detached task — the old code ran both on the
+        // main actor, after the store read had already hopped off
+        // it.
         guard let data = try? await store.imageData(id),
-              let png = AppAppearanceValidatedImage.croppedThumbnailPNG(
-                from: data, crop: AppAppearanceCrop(), maxPixelSize: 2736),
-              let rendered = UIImage(data: png) else {
+              let rendered = await Task.detached(priority: .userInitiated) {
+                  AppAppearanceValidatedImage.croppedThumbnailPNG(
+                      from: data, crop: AppAppearanceCrop(), maxPixelSize: 2736)
+                      .flatMap { UIImage(data: $0) }
+              }.value else {
             image = nil
             return
         }
@@ -478,7 +549,10 @@ struct WallpaperLibraryView: View {
     }
 
     @ViewBuilder private func thumbnail(_ entry: WallpaperLibraryEntry) -> some View {
-        if let data = model.previews[entry.id], let image = UIImage(data: data) {
+        // Reads the decoded thumbnail from the model's cache: no
+        // `UIImage(data:)` in the body, so re-renders never
+        // re-decode (stage 6, TASKBOOK §7.2).
+        if let image = model.decodedPreview(for: entry.id) {
             Image(uiImage: image).resizable().scaledToFill().clipped()
         } else {
             RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
@@ -654,7 +728,10 @@ struct WallpaperEntryDetailView: View {
     }
 
     @ViewBuilder private func preview(_ entry: WallpaperLibraryEntry) -> some View {
-        if let data = model.previews[entry.id], let image = UIImage(data: data) {
+        // Reads the decoded thumbnail from the model's cache: no
+        // `UIImage(data:)` in the body, so re-renders never
+        // re-decode (stage 6, TASKBOOK §7.2).
+        if let image = model.decodedPreview(for: entry.id) {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
