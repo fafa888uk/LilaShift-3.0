@@ -105,8 +105,8 @@ SHA-256：`d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 ## 3. 真实验证状态
 
 - 发布提交 `f4a9638f4cb728c62f2be3c017ffd8f3c0435af4` 的四项 CI 全部通过：[测试 #616](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165683)、[构建 #600](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165658)、[许可证](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165654)、[SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165408)。Release 记录 1,183 项通过、0 失败、0 跳过。
-- 用户反馈：DVT 真机配对成功，滑动存在卡顿。该反馈不是独立复现或全机型兼容认证。
-- 仍需验证：地图实际移动、定位恢复、重新连接、跨机型安装、Apple 智能与 eSIM 实际服务能力、恢复一致性、三种主题实测及性能数据。
+- 2026-12-01 用户确认：真机安装、eSIM 实际激活、Apple Intelligence 实际可用、所测试配置恢复、DVT 真机配对均成功。此前反馈滑动卡顿。这些结果限于用户测试设备和配置，不代表独立复现或全机型兼容认证。
+- 仍需验证：地图实际移动、定位恢复、重新连接、跨机型安装、不同运营商及 Apple 服务环境、其他配置的恢复一致性、三种主题实测及性能数据。
 - 版本保持预发布，不声称 91 项全部可用或已经解决滑动卡顿。
 
 ## 4. 源码与反馈

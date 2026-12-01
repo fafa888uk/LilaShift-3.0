@@ -11,7 +11,7 @@
 | 最新预发布 | **5.1.2** · `51000003` | [直接下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [发布详情](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
 | GitHub 最新非预发布 | **5.1.0** | [历史发布说明](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) · 真机能力仍有限制 |
 
-**7 大分类 · 45 个页面 · 91 项功能目录。** 发布提交四项 CI 全绿，1,183 项测试通过，0 失败、0 跳过。用户反馈 DVT 真机配对成功，同时报告滑动卡顿；地图实际移动、重连、跨机型兼容性及恢复仍待验证。
+**7 大分类 · 45 个页面 · 91 项功能目录。** 发布提交四项 CI 全绿，1,183 项测试通过，0 失败、0 跳过。2026-12-01 用户确认真机安装、eSIM 激活、Apple Intelligence 实际可用、所测试配置恢复及 DVT 配对成功。此前反馈滑动卡顿，地图实际移动、重连及跨机型兼容性仍待验证。
 
 [完整功能与使用指南](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram 官方更新频道](https://t.me/LilaShiftUpdates)
 
@@ -52,16 +52,16 @@
 
 | 项目 | 验证状态 |
 |---|---|
-| CI 源码构建（`Build LilaShift IPA`） | 请查看确切发布版本的 CI 记录；分支徽章不能证明单一发布产物通过验证。 |
-| Swift 单元测试（`Run Swift Tests`） | 请查看确切发布版本的 CI 记录；分支徽章不能证明单一发布产物通过验证。 |
-| 许可证 / 署名检查（`Check Licenses`） | 请查看确切发布版本的 CI 记录；分支徽章不能证明单一发布产物通过验证。 |
-| 代码规范（`SwiftLint`） | 核对同一源码提交的完成结果；被取消或尚未执行的任务不能记为通过。 |
-| 真机安装及使用 | 用户反馈已使用；具体安装方式及跨设备矩阵待补充。 |
+| CI 源码构建（`Build LilaShift IPA`） | ✅ **通过** — [Build #600](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165658) |
+| Swift 单元测试（`Run Swift Tests`） | ✅ **通过** — [Tests #616](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165683) · 1,183 / 0 / 0 |
+| 许可证 / 署名检查（`Check Licenses`） | ✅ **通过** — [Licenses #397](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165654) |
+| 代码规范（`SwiftLint`） | ✅ **通过** — [SwiftLint #335](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165408) · 4 条非严重警告 |
+| 真机安装及使用 | ✅ **已通过（用户真机确认）** — 仅限本次测试设备及配置。 |
 | DVT 配对 | 用户反馈成功；地图移动及重连待验证。 |
 | 滚动流畅度 | 用户报告卡顿，待优化。 |
-| 解锁后的 eSIM 激活 | ⚠️ **本版本未验证**——仓库中没有针对此 HEAD 的真机证据 |
-| Apple Intelligence 实际出现 / 可用 | ⚠️ **本版本未验证**——仓库中没有针对此 HEAD 的真机证据 |
-| 恢复后设备是否回到原始状态 | ⚠️ **本版本未验证**——仓库中没有针对此 HEAD 的真机证据 |
+| 解锁后的 eSIM 激活 | ✅ **已通过（用户真机确认）** — 仅限本次测试设备及配置。 |
+| Apple Intelligence 实际出现 / 可用 | ✅ **已通过（用户真机确认）** — 仅限本次测试设备及配置。 |
+| 恢复后设备是否回到原始状态 | ✅ **已通过（用户真机确认）** — 仅限本次测试设备及配置。 |
 
 修改 MobileGestalt 标志位**不等于**功能真正可用：标志位可能显示为"已开启"，但硬件、系统版本或 Apple 服务端仍可能拒绝。本文档不保证任何设备都能解锁全部功能。
 

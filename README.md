@@ -11,7 +11,7 @@
 | Latest preview | **5.1.2** · `51000003` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
 | Latest non-prerelease on GitHub | **5.1.0** | [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) · not fully device-validated |
 
-**7 groups · 45 pages · 91 catalog entries.** 1,183 tests passed, with zero failures or skips; all four CI workflows passed for the release commit. A user reports successful DVT pairing on hardware and scrolling stutter. Actual map movement, reconnect, broad compatibility and restore remain unverified.
+**7 groups · 45 pages · 91 catalog entries.** All four release CI workflows passed; 1,183 tests passed, zero failures or skips. On 2026-12-01, the user confirmed real-device installation, eSIM activation, Apple Intelligence availability, restoration of tested configuration and DVT pairing. Scrolling stutter was previously reported; broader device compatibility, actual map movement and reconnection remain unverified.
 
 [Full feature and usage guide (Chinese)](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram updates](https://t.me/LilaShiftUpdates)
 
@@ -52,16 +52,16 @@ Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not th
 
 | Area | Verification status |
 |---|---|
-| Source builds in CI (`Build LilaShift IPA`) | Refer to the exact release's recorded CI runs; branch badges are not proof for an individual artifact. |
-| Swift unit tests (`Run Swift Tests`) | Refer to the exact release's recorded CI runs; branch badges are not proof for an individual artifact. |
-| License / attribution check (`Check Licenses`) | Refer to the exact release's recorded CI runs; branch badges are not proof for an individual artifact. |
-| Code style (`SwiftLint`) | Match the completed run to the same source commit; cancelled or unstarted jobs are not passes. |
-| Real-device app use | User-reported installation/use; installation-method matrix pending. |
+| Source builds in CI (`Build LilaShift IPA`) | ✅ **Passed** — [Build #600](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165658) |
+| Swift unit tests (`Run Swift Tests`) | ✅ **Passed** — [Tests #616](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165683) · 1,183 / 0 / 0 |
+| License / attribution check (`Check Licenses`) | ✅ **Passed** — [Licenses #397](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165654) |
+| Code style (`SwiftLint`) | ✅ **Passed** — [SwiftLint #335](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/46650165408) · 4 non-blocking warnings |
+| Real-device app use | ✅ **Passed (user-reported)** — tested device/configuration only. |
 | DVT pairing | User-reported success; actual map movement and reconnection pending. |
 | Scrolling | User-reported stutter; performance optimization pending. |
-| eSIM activation after unlocking | ⚠️ **Not verified for this build** — no real-device evidence for this HEAD in this repository |
-| Apple Intelligence actually appearing / working | ⚠️ **Not verified for this build** — no real-device evidence for this HEAD in this repository |
-| Restore returning a device to its exact prior state | ⚠️ **Not verified for this build** — no real-device evidence for this HEAD in this repository |
+| eSIM activation after unlocking | ✅ **Passed (user-reported)** — tested device/configuration only. |
+| Apple Intelligence actually appearing / working | ✅ **Passed (user-reported)** — tested device/configuration only. |
+| Restore returning a device to its exact prior state | ✅ **Passed (user-reported)** — tested device/configuration only. |
 
 Changing a MobileGestalt flag is **not** the same as the feature working: a flag can read as "on" while the hardware, OS version, or Apple services still say no. Nothing in this README claims every device can unlock everything.
 
