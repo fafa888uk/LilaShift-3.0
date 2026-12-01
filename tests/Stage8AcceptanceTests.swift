@@ -333,16 +333,26 @@ final class Stage8AcceptanceTests: XCTestCase {
     private func render(_ view: some View) {
         let controller = UIHostingController(rootView: view)
         controller.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        // fix26: the hosting view builds its SwiftUI subtree only
-        // once it is in a window. Without one, loadViewIfNeeded +
-        // layoutIfNeeded leaves `subviews` empty and the check
-        // below fails even though the view renders fine (Tests
-        // #603, both render tests). The window is kept alive for
-        // the duration of this call.
-        let window = UIWindow(frame: controller.view.frame)
+        // fix27: fix26 attached the controller to a plain
+        // `UIWindow(frame:)`, but on iOS 13+ a window with no
+        // windowScene is never displayed, so makeKeyAndVisible
+        // was a no-op and the subtree stayed empty (Tests #605,
+        // both render tests still failed at :347). The window
+        // must be backed by the app's windowScene, and SwiftUI
+        // commits its render asynchronously, so the runloop must
+        // turn once before the subviews exist. The window is kept
+        // alive for the duration of this call.
+        let window: UIWindow
+        if let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene }).first {
+            window = UIWindow(windowScene: scene)
+        } else {
+            window = UIWindow(frame: controller.view.frame)
+        }
         window.rootViewController = controller
         window.makeKeyAndVisible()
         controller.loadViewIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
         controller.view.layoutIfNeeded()
         XCTAssertFalse(controller.view.subviews.isEmpty)
         XCTAssertGreaterThan(controller.view.bounds.width, 0)
