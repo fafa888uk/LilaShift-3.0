@@ -120,9 +120,13 @@ final class ToolGroupMappingTests: XCTestCase {
         let all = Set(Capability.all.map(\.id))
         XCTAssertTrue(grouped.isSubset(of: all), "ToolGroup sections must only list real capabilities")
         XCTAssertEqual(grouped.count, 33)
+        let siriMode = PresetCatalog.entry(for: "siriAIMode")
+        XCTAssertNotNil(siriMode, "The standalone Siri AI mode must remain in the catalog")
+        XCTAssertEqual(siriMode.map { FeatureCatalog.destination(for: $0) }, .siriAIMode)
+        XCTAssertFalse(grouped.contains("siriAIMode"), "Siri AI mode must not duplicate its dedicated route")
         XCTAssertEqual(
-            all.subtracting(grouped),
+            all.subtracting(grouped).subtracting(["siriAIMode"]),
             ["spatialAudioRecording", "responsiveShutter", "hypertensionNotifications"],
-            "Only these three device capabilities have no ToolGroup section — they stage from the catalog / MG Control")
+            "Outside Siri AI mode's dedicated route, only these device capabilities stage from catalog / MG Control")
     }
 }

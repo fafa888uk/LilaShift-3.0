@@ -5,10 +5,10 @@
 // The catalog does not duplicate the preset database: every preset
 // item is a view of a `PresetEntry` from `PresetCatalog` (46 entries),
 // mapped onto one of the eleven feature categories below. Page items
-// are the thirteen non-preset destinations (diagnostics pages,
+// are the forty-five non-preset destinations (diagnostics pages,
 // backups, modified values, personalization, launch artwork) that
 // have no `PresetEntry` of their own. Together they are the whole
-// browsable surface of the app: 55 items, each with a Simplified
+// browsable surface of the app: 91 items, each with a Simplified
 // Chinese name and description.
 //
 // The eleven categories are the task's list, in the task's order
@@ -111,7 +111,10 @@ enum FeatureCatalogCategory: String, CaseIterable, Identifiable, Sendable {
     /// rank is their entry's `PresetCategory` index, which keeps
     /// preset-only `.byCategory` order identical to
     /// `PersonalizationCenter.sortedEntries`. Categories with no
-    /// page items return 0 (unused).
+    /// page items return 0 (unused). The one exception is
+    /// `.advancedTools`: its presets already sit at rank 6, so its
+    /// page sits just after them at 6.1 (before group, 7) instead
+    /// of at 0, which would sort it before every preset.
     var pageSortRank: Double {
         switch self {
         case .personalization: return 5.5
@@ -119,8 +122,9 @@ enum FeatureCatalogCategory: String, CaseIterable, Identifiable, Sendable {
         case .deviceDiagnostics: return 5.7
         case .modifiedRecords: return 5.8
         case .backupRestore: return 5.9
+        case .advancedTools: return 6.1
         case .smartUnlock, .appleIntelligence, .esimRegion,
-             .screenLock, .systemSettings, .advancedTools:
+             .screenLock, .systemSettings:
             return 0
         }
     }
@@ -161,7 +165,7 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
 
 // MARK: - Catalog
 
-/// The unified catalog: 46 preset items + 13 page items = 59.
+/// The unified catalog: 46 preset items + 45 page items = 91.
 /// Built from `PresetCatalog.all` plus the explicit page table, so
 /// a preset added to the catalog appears here with no extra edit,
 /// and a preset dropped there disappears here (the count test fails
@@ -279,7 +283,7 @@ enum FeatureCatalog {
             categorySortRank: rank)
     }
 
-    /// The thirteen page items. Each reuses the localized title and
+    /// The forty-five page items. Each reuses the localized title and
     /// subtitle of the card or page it points at — no new strings,
     /// no invented descriptions.
     static let pageItems: [FeatureCatalogItem] = [
@@ -315,6 +319,45 @@ enum FeatureCatalog {
              title: "Diagnostics Expansion",
              subtitle: "Battery, app cache, connection status and the operation log — read-only.",
              destination: .diagnostics, symbol: "waveform.path.ecg"),
+        // Wave 1 wiring (LilaShift 5.0.0): one page per Wave 1 view.
+        // Titles and subtitles come from the Wave 1 registration
+        // files (W1/W2/W3/W5/W6): each subtitle states only what
+        // the page really contains. W4 adds no page: it extends
+        // the MG field editor search, so it has no destination.
+        page(id: "page.deviceDiagnostics", category: .deviceDiagnostics,
+             title: "设备诊断",
+             subtitle: "屏幕物理指标、生物识别硬件、低电量模式、屏幕亮度与可用磁盘容量——只读，来自公开 iOS API。",
+             destination: .diagnostics, symbol: "iphone"),
+        page(id: "page.structuredLog", category: .deviceDiagnostics,
+             title: "结构化日志",
+             subtitle: "本 App 本次会话的操作事件与会话日志，可按级别、关键字筛选；分享导出当前显示的条目。",
+             destination: .diagnostics, symbol: "text.alignleft"),
+        page(id: "page.ipaAudit", category: .deviceDiagnostics,
+             title: "IPA 安全审计",
+             subtitle: "导入 IPA 后做 Mach-O 与签名解析、安全拆包审查、威胁裁决与 CVE 雷达，导出审计报告；只读，不安装、不执行。",
+             destination: .diagnostics, symbol: "shield"),
+        page(id: "page.networkProbe", category: .deviceDiagnostics,
+             title: "网络探针",
+             subtitle: "Ping 测速、路由追踪与出口 ASN / BGP，均为实测值；ASN 在线时来自 RIPEstat，离线只显示本地测量。",
+             destination: .diagnostics, symbol: "network"),
+        // Wave 2 W7 AppleLens iOS subset (LilaShift 5.0.0): three
+        // pages for one card (`W7AppleLensCard`). The merged
+        // `page.intelligenceReport` is a different feature (the
+        // offline Apple Intelligence report counter) and is not
+        // duplicated here. All three point at `.diagnostics`, where
+        // the card is hosted at the end of the page.
+        page(id: "page.reportLens", category: .deviceDiagnostics,
+             title: "透明报告解码",
+             subtitle: "导入 Apple Intelligence 报告 JSON 或 .ips 诊断报告，只读解码为可读摘要；只数条目、不留存原文、不上传。",
+             destination: .diagnostics, symbol: "doc.text.magnifyingglass"),
+        page(id: "page.faultTranslator", category: .deviceDiagnostics,
+             title: "故障翻译器",
+             subtitle: "粘贴系统日志文本，按 8 类已知故障模式给出结构化说明与下一步建议；含 UAF 模型下载进度解析。",
+             destination: .diagnostics, symbol: "text.badge.checkmark"),
+        page(id: "page.egressProbe", category: .deviceDiagnostics,
+             title: "出口与 QUIC / TLS 探针",
+             subtitle: "实测网络出口、UDP 443 QUIC 握手与 9 个端点的 TLS 证书链；只读实测，不读系统代理配置、不判定 Fake-IP。",
+             destination: .diagnostics, symbol: "network.badge.shield.half.filled"),
         page(id: "page.restoreIntelligence", category: .backupRestore,
              title: "Restore Intelligence",
              subtitle: "Modification timeline and precise restore, from trusted records only.",
@@ -335,6 +378,141 @@ enum FeatureCatalog {
              title: "App Launch Images",
              subtitle: "Wallpapers, Lock Screen text and app launch images.",
              destination: .advanced, symbol: "photo"),
+        page(id: "page.fileBrowser", category: .advancedTools,
+             title: "文件浏览器",
+             subtitle: "浏览、多选与导入文件夹；跨应用浏览与缓存统计为只读，不清理。",
+             destination: .advanced, symbol: "folder"),
+        // Merge wiring (LilaShift 5.0.0): one page per merged
+        // official-API feature. Titles follow the Wave 1 pattern
+        // (Chinese title, L() falls back to itself). All seven
+        // point at the new .officialTools destination, so every
+        // destination is reached by at least one catalog item and
+        // no catalog page is a dead end.
+        page(id: "page.brightnessWrite", category: .screenLock,
+             title: "屏幕亮度写入",
+             subtitle: "用公开 API 写屏幕亮度，写后读回核对，可恢复原始亮度；切后台自动恢复。",
+             destination: .officialTools, symbol: "sun.max"),
+        page(id: "page.intelligenceReport", category: .deviceDiagnostics,
+             title: "智能报告",
+             subtitle: "读取自选的 Apple Intelligence Report JSON，只数两类请求条数，不留存原文。",
+             destination: .officialTools, symbol: "doc.text.magnifyingglass"),
+        page(id: "page.resourceMonitor", category: .deviceDiagnostics,
+             title: "资源监控",
+             subtitle: "本进程常驻内存曲线、内存压力事件与累计流量统计；只计本应用，不含其他应用。",
+             destination: .officialTools, symbol: "waveform.path"),
+        // Wave 2 W8 (LilaShift 5.0.0): the real-time charts page
+        // on top of the merged resource monitor. One page for the
+        // four chart blocks (memory curve, pressure trend,
+        // cumulative traffic, app runtime); each block states its
+        // scope in its footer. Same destination as resourceMonitor.
+        page(id: "page.liveCharts", category: .deviceDiagnostics,
+             title: "实时监控图表",
+             subtitle: "自身内存实时曲线、内存压力趋势、累计流量与运行时长；只计本应用，全部标注口径。",
+             destination: .officialTools, symbol: "chart.xyaxis"),
+        page(id: "page.networkCheck", category: .deviceDiagnostics,
+             title: "网络出口检查",
+             subtitle: "查 RIPEstat 观测到的公网出口 IP；不含 Ping 与路由追踪（见网络探针）。",
+             destination: .officialTools, symbol: "network"),
+        page(id: "page.wallpaperStudio", category: .launchArtwork,
+             title: "壁纸工坊",
+             subtitle: "背景加透明前景双层合成，视差位移，导出静态 PNG；不设系统壁纸。",
+             destination: .officialTools, symbol: "photo.stack"),
+        // Wave 2 Camlo creation subset (LilaShift 5.0.0, W9 Camlo):
+        // nine creation pages from Kianuni/Camlo 1.3.4. All nine
+        // live on the official-tools page and only export files;
+        // none writes PosterBoard or the system Lock Screen.
+        page(id: "page.camloMorph", category: .launchArtwork,
+             title: "上滑变身工坊",
+             subtitle: "2–3张图合成变身方案，导出静态PNG；不直写锁屏。",
+             destination: .officialTools, symbol: "square.stack.3d.up"),
+        page(id: "page.camloParallax", category: .launchArtwork,
+             title: "裸眼3D视差",
+             subtitle: "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。",
+             destination: .officialTools, symbol: "move.3d"),
+        page(id: "page.camloCutout", category: .launchArtwork,
+             title: "AI 抠图破框",
+             subtitle: "端侧Vision抠出主体，透明PNG可作视差前景。",
+             destination: .officialTools, symbol: "person.crop.circle"),
+        page(id: "page.camloParticles", category: .launchArtwork,
+             title: "粒子流光",
+             subtitle: "8款粒子流光，熄屏自动休眠；渲染为静态PNG。",
+             destination: .officialTools, symbol: "sparkles"),
+        page(id: "page.camloVideo", category: .launchArtwork,
+             title: "视频海报帧导出",
+             subtitle: "按12/18/24FPS与150帧预算规划，导出海报帧PNG。",
+             destination: .officialTools, symbol: "film"),
+        page(id: "page.camloDayNight", category: .launchArtwork,
+             title: "昼夜双生",
+             subtitle: "一对昼夜壁纸与双生清单，分别导出PNG。",
+             destination: .officialTools, symbol: "moon.stars"),
+        page(id: "page.camloPreview", category: .launchArtwork,
+             title: "试穿预览",
+             subtitle: "手指拖动试穿变身与视差；仅为预览，不宣称帧率。",
+             destination: .officialTools, symbol: "eye"),
+        page(id: "page.camloInstalled", category: .launchArtwork,
+             title: "已导入壁纸管理",
+             subtitle: "管理本App已导入的壁纸包，可批量删除本地副本。",
+             destination: .officialTools, symbol: "square.stack"),
+        page(id: "page.camloXray", category: .launchArtwork,
+             title: "X-Ray 透视/导出",
+             subtitle: "透视.tendies包结构与清单，检查路径安全，导出原包。",
+             destination: .officialTools, symbol: "doc.text.magnifyingglass"),
+        page(id: "page.plistWorkspace", category: .advancedTools,
+             title: "本地plist工作区",
+             subtitle: "在应用内副本上编辑自选 plist，逐键差异、写后读回核对、可恢复原始或上次备份；绝不改来源文件。",
+             destination: .officialTools, symbol: "doc.badge.gearshape"),
+        page(id: "page.sessionLog", category: .advancedTools,
+             title: "会话日志",
+             subtitle: "本次会话的操作日志，可按级别筛选、搜索、导出 JSON；只记本应用的操作。",
+             destination: .officialTools, symbol: "list.bullet.rectangle"),
+        // Wave 2 W10 (LilaShift 5.0.0): wallet card preview,
+        // passcode theme preview, and pairing-file check, from
+        // AirCard-iOS 1.3.2 (MIT). Preview and export only: no
+        // write path exists yet, so all three point at the
+        // official-tools destination, where nothing writes to
+        // Wallet, the lock screen, or another app's container.
+        page(id: "page.walletCardSkin", category: .personalization,
+             title: "Wallet Card Skin",
+             subtitle: "Choose artwork, add a nickname and a network, preview the card face, then export. Preview only — it never writes to Wallet.",
+             destination: .officialTools, symbol: "creditcard.fill"),
+        page(id: "page.passcodeTheme", category: .screenLock,
+             title: "Passcode Theme",
+             subtitle: "Slice one image across the ten lock-screen keys or cut a circle per key, then import or export a .passthm theme. Preview only — it never writes the lock screen.",
+             destination: .officialTools, symbol: "lock.circle"),
+        page(id: "page.pairingFile", category: .advancedTools,
+             title: "Pairing File",
+             subtitle: "Import a pairing file, check its structure, and export the original back. Structure only — it never proves the file works.",
+             destination: .officialTools, symbol: "link"),
+        // W11 (LilaShift 5.0.0 Wave 2): the appearance mode itself
+        // is a catalog page, so it is searchable and reachable from
+        // the catalog like every other merged feature. It points at
+        // .officialTools, where the mode row lives.
+        page(id: "page.appearance", category: .screenLock,
+             title: "应用外观",
+             subtitle: "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。",
+             destination: .officialTools, symbol: "circle.lefthalf.filled"),
+        // W12 upstream pairing guides (LilaShift 5.0.0): guidance
+        // only, mirroring upstream GestaltX v1.1.1 (DeviceConnectionView
+        // and NotificationCaptureView). Both point at .officialTools,
+        // where OfficialToolsPage links the guide views. Neither
+        // guide performs pairing or capture in this app.
+        page(id: "page.devicePairingGuide", category: .deviceDiagnostics,
+             title: "设备配对指引",
+             subtitle: "按上游 GestaltX v1.1.1 的配对流程操作：先在上游 App 里开始配对，再到开发者模式输入 6 位配对码；本页只给指引，不替你配对。",
+             destination: .officialTools, symbol: "link"),
+        page(id: "page.notificationSoundCaptureGuide", category: .deviceDiagnostics,
+             title: "通知声音捕获指引",
+             subtitle: "按上游 GestaltX v1.1.1 的采集流程操作：先配对、再接通 LocalDevVPN 回路，最后开始采集；本页只给指引，不替你采集。",
+             destination: .officialTools, symbol: "dot.radiowaves.left.and.right"),
+        // DVT port (5.1.0): one page for developer simulation
+        // over the LocalDevVPN loopback. Fixed pin only in v1.
+        // DVT is the only virtual-location route: the former
+        // Reloc page (MFi accessory GPS) retired in 5.1.2
+        // stage 2.
+        page(id: "page.dvtLocation", category: .advancedTools,
+             title: "dvt.catalog.title",
+             subtitle: "dvt.catalog.subtitle",
+             destination: .dvtLocation, symbol: "mappin.circle"),
     ]
 
     private static func page(
@@ -368,6 +546,43 @@ enum FeatureCatalog {
         }
     }
 
+    /// Category-scoped search (W11): the same substring match as
+    /// `search`, restricted to one category. An empty or blank
+    /// query returns every item in the category. The catalog
+    /// browser combines this with the category picker; the grouped
+    /// view below is the same result shown under its headers.
+    static func search(
+        _ query: String,
+        category: FeatureCatalogCategory,
+        in items: [FeatureCatalogItem] = allItems
+    ) -> [FeatureCatalogItem] {
+        filtered(search(query, in: items), category: category)
+    }
+
+    /// One category's share of a grouped search result: the
+    /// category and its matching items, in display order. A
+    /// struct (not a tuple) so views and tests can key-path into
+    /// it (`\.category`).
+    struct SearchGroup: Equatable, Sendable {
+        let category: FeatureCatalogCategory
+        let items: [FeatureCatalogItem]
+    }
+
+    /// Groups items by category in display order (`allCases`
+    /// order), omitting empty categories. Used by the catalog
+    /// browser to show search results under one header per
+    /// category, so a match also shows which part of the catalog
+    /// it lives in. Every input item appears exactly once.
+    static func groupByCategory(
+        _ items: [FeatureCatalogItem]
+    ) -> [SearchGroup] {
+        FeatureCatalogCategory.allCases.compactMap { category in
+            let matches = items.filter { $0.category == category }
+            guard !matches.isEmpty else { return nil }
+            return SearchGroup(category: category, items: matches)
+        }
+    }
+
     /// Filters by category and risk level. Page items carry no risk
     /// level, so a risk filter excludes them — a page is not a
     /// preset and has nothing risky to rank.
@@ -390,6 +605,8 @@ enum FeatureCatalog {
     /// single ordering rule (`HomeSorting.sortCatalogItems`). The
     /// home common-features section, the catalog browser and the
     /// preset pages all call this — no per-page ad-hoc ordering.
+    /// The use counts travel with the settings, so the
+    /// `.byFrequency` sort reads real recorded use.
     static func apply(
         _ items: [FeatureCatalogItem],
         query: String,
@@ -406,18 +623,21 @@ enum FeatureCatalog {
         return HomeSorting.sortCatalogItems(
             filteredItems, by: catalogSort, favoritesFirst: favoritesFirst,
             favoriteIDs: favoriteIDs, customOrder: settings.customOrder,
-            recentIDs: settings.recentIDs)
+            recentIDs: settings.recentIDs, useCounts: settings.useCounts)
     }
 
-    /// Records one use for recency: most recent first, duplicates
-    /// removed, capped at ten. Unknown ids are ignored — a stored
-    /// recent list never resurrects a removed feature.
+    /// Records one use for recency and frequency: most recent
+    /// first, duplicates removed, capped at ten — and the item's
+    /// use count incremented by one, so the `.byFrequency` sort
+    /// ranks by real recorded use. Unknown ids are ignored — a
+    /// stored recent list never resurrects a removed feature.
     static func recordingUse(_ id: String, in settings: FeatureCatalogSettings) -> FeatureCatalogSettings {
         guard knownIDs.contains(id) else { return settings }
         var recent = settings.recentIDs.filter { $0 != id }
         recent.insert(id, at: 0)
         var updated = settings
         updated.recentIDs = Array(recent.prefix(FeatureCatalogSettings.maxRecentCount))
+        updated.useCounts[id, default: 0] += 1
         return updated
     }
 }
@@ -430,9 +650,12 @@ enum FeatureCatalog {
 /// stay in `PersonalizationSettings` (`catalogSort`,
 /// `favoritesFirst`), the single source for those two settings.
 /// Favorites themselves stay in `PresetFavoritesStore`.
-/// All three fields are optional-tolerant on decode: a settings
-/// file written before a field existed decodes with that field at
-/// its default, so upgrades preserve existing user config.
+/// Use counts back the `.byFrequency` sort (task book §4.3):
+/// every recorded use increments the item's count, so the most
+/// used features sort first.
+/// All fields are optional-tolerant on decode: a settings file
+/// written before a field existed decodes with that field at its
+/// default, so upgrades preserve existing user config.
 struct FeatureCatalogSettings: Codable, Equatable, Sendable {
     /// Item ids in the user's preferred order; an empty array
     /// means the default order. Unknown ids are ignored by the
@@ -445,17 +668,22 @@ struct FeatureCatalogSettings: Codable, Equatable, Sendable {
     /// Recently used item ids, most recent first, capped at
     /// `maxRecentCount`. Unknown ids are ignored.
     var recentIDs: [String]
+    /// Recorded use counts per item id, for the `.byFrequency`
+    /// sort. Unknown ids are ignored by the sorter; counts are
+    /// never reset by a sort change.
+    var useCounts: [String: Int]
 
     static let maxRecentCount = 10
 
     static let defaults = FeatureCatalogSettings(
-        customOrder: [], hiddenIDs: [], recentIDs: [])
+        customOrder: [], hiddenIDs: [], recentIDs: [], useCounts: [:])
 
     init(customOrder: [String] = [], hiddenIDs: Set<String> = [],
-         recentIDs: [String] = []) {
+         recentIDs: [String] = [], useCounts: [String: Int] = [:]) {
         self.customOrder = customOrder
         self.hiddenIDs = hiddenIDs
         self.recentIDs = recentIDs
+        self.useCounts = useCounts
     }
 }
 
@@ -557,6 +785,15 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
     case backupRestore
     case presetManagement
     case moreTools
+    // Merge (LilaShift 5.0.0): the merged official-API tools get
+    // their own home section. New cases go at the end so stored
+    // section orders never shift.
+    case officialTools
+    // DVT port (5.1.0): developer simulation gets its own home
+    // section. New cases go at the end so stored section orders
+    // never shift. (The former .virtualLocation section — Reloc
+    // MFi route — retired in 5.1.2 stage 2.)
+    case dvtLocation
 
     var id: String { rawValue }
 
@@ -570,6 +807,8 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .backupRestore: return L("Backup & Restore")
         case .presetManagement: return L("Preset Management")
         case .moreTools: return L("More Tools")
+        case .officialTools: return L("Official API Tools")
+        case .dvtLocation: return L("dvt.page.title")
         }
     }
 
@@ -586,6 +825,8 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .backupRestore: return L("Backups appear here before each write. You can also make one anytime.")
         case .presetManagement: return L("Search, filter and save presets — from the catalog only.")
         case .moreTools: return L("All tools")
+        case .officialTools: return L("Brightness, reports, resource monitoring, wallpaper studio and local plist workspace — official APIs only.")
+        case .dvtLocation: return L("dvt.page.subtitle")
         }
     }
 
@@ -599,6 +840,8 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .backupRestore: return "clock.arrow.circlepath"
         case .presetManagement: return "books.vertical"
         case .moreTools: return "slider.horizontal.3"
+        case .officialTools: return "hammer"
+        case .dvtLocation: return "mappin.circle"
         }
     }
 
@@ -618,6 +861,8 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .backupRestore: return .restore
         case .presetManagement: return .presets
         case .moreTools: return .advanced
+        case .officialTools: return .officialTools
+        case .dvtLocation: return .dvtLocation
         }
     }
 
@@ -642,6 +887,10 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
                 sections.append(.presetManagement)
             case .advanced:
                 sections.append(.moreTools)
+            case .officialTools:
+                sections.append(.officialTools)
+            case .dvtLocation:
+                sections.append(.dvtLocation)
             }
         }
         return sections

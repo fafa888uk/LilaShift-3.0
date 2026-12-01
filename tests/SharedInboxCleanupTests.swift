@@ -4,8 +4,6 @@ import XCTest
 @testable import GestaltX
 
 final class SharedInboxCleanupTests: XCTestCase {
-    struct Failure: Error { let message: String }
-
     func testSharedInboxCleanup() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("GestaltX-inbox-cleanup-" + UUID().uuidString)
@@ -46,36 +44,73 @@ final class SharedInboxCleanupTests: XCTestCase {
         XCTAssert(fifo.withUnsafeFileSystemRepresentation { mkfifo($0!, 0o600) } == 0, "Create a malformed lease fixture")
         try fm.setAttributes([.modificationDate: old], ofItemAtPath: badLease.path)
 
-        // The following checks do not depend on the child process holding the
-        // writer lease, so they still run as real assertions. They are placed
-        // before the skip below; in the original program they ran after the
-        // lease-dependent cleanup, but neither depends on cleanup having run.
+        let writer = InboxTestLease(at: lease.path)
+        try writer.acquire()
+        let release = DispatchWorkItem { writer.release() }
+        // Break a blocking regression rather than leaving the test hung.
+        DispatchQueue.global().asyncAfter(deadline: .now() + 5, execute: release)
+        defer { release.cancel(); writer.release() }
+
+        // An independently opened descriptor must really be denied the lease.
+        // Verify this before attributing the cleanup outcome to the lock.
+        let contender = open(lease.path, O_RDWR | O_NOFOLLOW | O_CLOEXEC)
+        guard contender >= 0 else { return XCTFail("Open independent writer descriptor") }
+        defer { close(contender) }
+        let contended = flock(contender, LOCK_EX | LOCK_NB)
+        let lockError = errno
+        if contended == 0 { _ = flock(contender, LOCK_UN) }
+        XCTAssertEqual(contended, -1)
+        XCTAssertEqual(lockError, EWOULDBLOCK)
+
+        let start = ContinuousClock.now
+        XCTAssertEqual(inbox.cleanupStaleEntries(now: now), 2)
+        XCTAssertLessThan(start.duration(to: .now), .seconds(2), "Housekeeping must not wait on the writer lease")
+        XCTAssertFalse(fm.fileExists(atPath: abandoned.path))
+        XCTAssertFalse(fm.fileExists(atPath: rejected.path))
+        for url in [recent, unknown, active, recentRejection, badLease, link] {
+            XCTAssertTrue(fm.fileExists(atPath: url.path), "Preserve \(url.lastPathComponent)")
+        }
+        XCTAssertEqual(try Data(contentsOf: outside.appendingPathComponent("keep.plist")), bytes)
+        XCTAssertEqual(try inbox.read(published), bytes)
+
+        writer.release()
+        XCTAssertEqual(inbox.cleanupStaleEntries(now: now), 1)
+        XCTAssertFalse(fm.fileExists(atPath: active.path))
+        XCTAssertEqual(try inbox.entries().map(\.id), [published.id])
+
         let inaccessible = try SharedPlistInbox(container: root.appendingPathComponent("not-a-directory"), namespace: "test")
         try Data([0]).write(to: root.appendingPathComponent("not-a-directory"))
-        XCTAssert(inaccessible.cleanupStaleEntries(now: now) == 0, "Failed housekeeping is best effort")
+        XCTAssertEqual(inaccessible.cleanupStaleEntries(now: now), 0)
         let another = try inbox.enqueue(bytes, name: "after-cleanup.plist")
-        XCTAssert(try inbox.read(another) == bytes, "Normal handoff still succeeds after malformed cleanup fixtures")
+        XCTAssertEqual(try inbox.read(another), bytes)
+    }
+}
 
-        // SKIPPED: the remainder of the original test depends on spawning the
-        // test executable as a child process holding the writer lease
-        // (executableURL = CommandLine.arguments[0], arguments
-        // ["--hold-lock", lease.path], with a "--hold-lock" child mode that
-        // flock()s the lease and signals readiness on stdout). Under the
-        // XCTest runner CommandLine.arguments[0] is the test runner binary,
-        // not this test executable, so the self-reinvocation mechanism cannot
-        // work and no other process holds the lease. The skipped assertions
-        // are: cleanup completes in under 2 seconds without waiting on the
-        // writer lock; exactly 2 stale entries are removed; abandoned and
-        // rejected payloads are removed while recent, unknown, active,
-        // recent-rejection, bad-lease and linked directories are preserved;
-        // the cleanup symlink is never followed; published entries are
-        // retained; the cooperating writer exits cleanly; after it exits its
-        // expired staging folder is removed; and housekeeping never consumes
-        // the automatic import queue. The fixtures above (abandoned,
-        // rejected, recent, unknown, active, lease, outside, link, badLease)
-        // are still created so the skipped section can be restored if a
-        // lease-holding mechanism compatible with the XCTest runner is added.
-        _ = (abandoned, rejected, recent, unknown, active, lease, outside, link, badLease, recentRejection, published)
-        throw XCTSkip("SharedInboxCleanupTests relies on child-process self-reinvocation to hold a writer lease (CommandLine.arguments[0] + --hold-lock), which is incompatible with the XCTest runner")
+private final class InboxTestLease: @unchecked Sendable {
+    private let path: String
+    private let state = NSLock()
+    private var descriptor: Int32 = -1
+
+    init(at path: String) { self.path = path }
+
+    func acquire() throws {
+        try state.withLock {
+            let fd = open(path, O_RDWR | O_NOFOLLOW | O_CLOEXEC)
+            guard fd >= 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
+            guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+                let error = NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+                close(fd)
+                throw error
+            }
+            descriptor = fd
+        }
+    }
+
+    func release() {
+        state.withLock {
+            guard descriptor >= 0 else { return }
+            close(descriptor)
+            descriptor = -1
+        }
     }
 }

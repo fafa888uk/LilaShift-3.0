@@ -62,8 +62,8 @@ final class FeatureCatalogTests: XCTestCase {
     func testCatalogCounts() {
         XCTAssertEqual(PresetCatalog.all.count, 46)
         XCTAssertEqual(FeatureCatalog.presetItems.count, 46)
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 13)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 59)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 45)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 91)
     }
 
     func testCatalogHasNoDuplicateIDsAndCoversEveryPreset() {
@@ -79,14 +79,14 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(counts[.smartUnlock], 1)
         XCTAssertEqual(counts[.appleIntelligence], 10)
         XCTAssertEqual(counts[.esimRegion], 4)
-        XCTAssertEqual(counts[.screenLock], 12)
+        XCTAssertEqual(counts[.screenLock], 15)
         XCTAssertEqual(counts[.systemSettings], 14)
-        XCTAssertEqual(counts[.personalization], 1)
-        XCTAssertEqual(counts[.launchArtwork], 1)
-        XCTAssertEqual(counts[.deviceDiagnostics], 8)
+        XCTAssertEqual(counts[.personalization], 2)
+        XCTAssertEqual(counts[.launchArtwork], 11)
+        XCTAssertEqual(counts[.deviceDiagnostics], 21)
         XCTAssertEqual(counts[.modifiedRecords], 1)
         XCTAssertEqual(counts[.backupRestore], 2)
-        XCTAssertEqual(counts[.advancedTools], 5)
+        XCTAssertEqual(counts[.advancedTools], 10)
         XCTAssertEqual(FeatureCatalogCategory.allCases.count, 11)
     }
 
@@ -143,9 +143,9 @@ final class FeatureCatalogTests: XCTestCase {
 
     func testFilterByCategoryAndRisk() {
         XCTAssertEqual(
-            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .screenLock).count, 12)
+            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .screenLock).count, 15)
         XCTAssertEqual(
-            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 8)
+            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 21)
         // A risk filter excludes page items: they carry no risk.
         let high = FeatureCatalog.filtered(FeatureCatalog.allItems, riskLevel: .high)
         XCTAssertFalse(high.isEmpty)
@@ -321,12 +321,13 @@ final class FeatureCatalogTests: XCTestCase {
 
     // MARK: - Home sections
 
-    func testHomeSectionsDefaultOrderIsTheEightSections() {
+    func testHomeSectionsDefaultOrderIsTheTenSections() {
         XCTAssertEqual(
             HomeSectionID.resolvedSections(""),
             [.deviceOverview, .commonFeatures, .chinaUnlock,
              .appleIntelligenceEsim, .securityDiagnosis, .backupRestore,
-             .presetManagement, .moreTools])
+             .presetManagement, .moreTools, .officialTools,
+             .dvtLocation])
     }
 
     func testHomeSectionsFollowDestinationOrder() {
@@ -334,12 +335,13 @@ final class FeatureCatalogTests: XCTestCase {
             HomeSectionID.resolvedSections("restore,unlock"),
             [.deviceOverview, .commonFeatures, .backupRestore,
              .chinaUnlock, .appleIntelligenceEsim,
-             .securityDiagnosis, .presetManagement, .moreTools])
+             .securityDiagnosis, .presetManagement, .moreTools,
+             .officialTools, .dvtLocation])
     }
 
     func testHomeSectionsIgnoreUnknownAndDuplicateDestinations() {
         let sections = HomeSectionID.resolvedSections("unlock,invalid,unlock")
-        XCTAssertEqual(sections.count, 8)
+        XCTAssertEqual(sections.count, 10)
         XCTAssertEqual(Set(sections.map(\.rawValue)).count, sections.count)
     }
 
@@ -358,9 +360,11 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(HomeSectionID.backupRestore.destination, .restore)
         XCTAssertEqual(HomeSectionID.presetManagement.destination, .presets)
         XCTAssertEqual(HomeSectionID.moreTools.destination, .advanced)
+        XCTAssertEqual(HomeSectionID.officialTools.destination, .officialTools)
+        XCTAssertEqual(HomeSectionID.dvtLocation.destination, .dvtLocation)
     }
 
     func testHomeSectionCountMatchesTask() {
-        XCTAssertEqual(HomeSectionID.allCases.count, 8)
+        XCTAssertEqual(HomeSectionID.allCases.count, 10)
     }
 }

@@ -174,15 +174,15 @@ final class AppAppearancePreviewModel: ObservableObject {
         }
         let crop = effectiveCrop
         displayTask = Task {
-            let png = await Task.detached(priority: .userInitiated) {
+            // Stage 6, TASKBOOK §7.2: the decode runs in the same
+            // detached task as the crop — the old code decoded the
+            // cropped PNG back on the main actor.
+            let image = await Task.detached(priority: .userInitiated) {
                 AppAppearanceValidatedImage.croppedThumbnailPNG(from: data, crop: crop)
+                    .flatMap { UIImage(data: $0) }
             }.value
             guard !Task.isCancelled else { return }
-            if let png, let image = UIImage(data: png) {
-                displayImage = image
-            } else {
-                displayImage = nil
-            }
+            displayImage = image
         }
     }
 }

@@ -85,7 +85,13 @@ class LocalizationTests(unittest.TestCase):
                     value = unit["value"]
                     self.assertTrue(value.strip())
                     self.assertEqual(value, value.strip())
-                    self.assertCountEqual(placeholders.findall(key), placeholders.findall(value))
+                    # Placeholders are checked against the English value, not
+                    # the key: dotted keys (e.g. reloc.backup.import.success)
+                    # are identifiers, not English text, so they carry no
+                    # placeholders themselves. For sentence keys the English
+                    # value is the key, so this is unchanged for them.
+                    en_value = localizations["en"]["stringUnit"]["value"]
+                    self.assertCountEqual(placeholders.findall(en_value), placeholders.findall(value))
                     scripts = {
                         unicodedata.name(character).split()[0]
                         for character in value if character.isalpha()
@@ -119,6 +125,51 @@ class LocalizationTests(unittest.TestCase):
                     }
                     self.assertIn(script, scripts)
                     self.assertLessEqual(scripts, {"LATIN", script})
+
+    def test_w12_guide_keys_exist(self):
+        # W12 guides store their strings as titleKey/bodyKey/
+        # introKey/footerKey data, not as L("...") literals, so
+        # the L()-literal scan above cannot see them. Pin every
+        # W12 key against the catalog.
+        source = (ROOT / "GestaltX/W12PairingGuide.swift").read_text()
+        keys = re.findall(
+            r'(?:titleKey|bodyKey|introKey|footerKey):\s*"([^"\\]*(?:\\.[^"\\]*)*)"',
+            source)
+        self.assertTrue(keys, "No W12 guide keys found")
+        self.assertEqual(len(keys), len(set(keys)), "Duplicate W12 guide key")
+        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        for key in keys:
+            with self.subTest(key=key):
+                self.assertTrue(key in catalog, f"Missing localization key: {key!r}")
+
+    def test_stage7_copy_keys_exist_and_retired_camlo_keys_are_gone(self):
+        # Stage 7 (§8.4, §8.8, §8.9): the recovering status key is
+        # only reachable through the DVTStrings.Status constant, so
+        # the L()-literal scan above cannot see it; pin it (and the
+        # two coexistence keys and the backup/lock-screen copy)
+        # explicitly. The retired Camlo titles must be gone from
+        # the catalog entirely, not just unused.
+        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        for key in (
+            "dvt.status.recovering",
+            "dvt.coexistence.exclusive",
+            "dvt.coexistence.dvt_running",
+            "Backup Coverage",
+            "Backups save the MobileGestalt document you are editing \u2014 the device cache "
+            "on a device, or the file you opened. Restoring writes it back and verifies it "
+            "by reading it again.",
+            "Not covered by these backups: lock screen text (restore it in System Settings); "
+            "launch images and dialer keypad skins (each has its own Restore); DVT pairing "
+            "(kept in the Keychain \u2014 forget it on the DVT page and pair again); imported "
+            "wallpaper packs (local copies only).",
+            "Restore the original lock screen text here, from the value recorded before "
+            "LilaShift changed it. The Backups page does not cover lock screen text.",
+        ):
+            with self.subTest(key=key):
+                self.assertTrue(key in catalog, f"Missing localization key: {key!r}")
+        for key in ("视频/Live 动态锁屏", "120Hz 试穿预览", "已装锁屏管理"):
+            with self.subTest(key=key):
+                self.assertTrue(key not in catalog, f"Retired Camlo title still present: {key!r}")
 
     def test_catalog_matches_translation_sources(self):
         catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]

@@ -52,6 +52,11 @@ struct FeatureCatalogView: View {
     @State private var searchText = ""
     @State private var selectedCategory: FeatureCatalogCategory?
     @State private var selectedRisk: CapabilityRiskLevel?
+    /// The selected first-level group (task book §4.2, stages 3–5).
+    /// `nil` means all groups: the existing flat list. A–F filter
+    /// the catalog to that group's items; G shows the help entries
+    /// (`HelpEntry.all`) instead of catalog items.
+    @State private var selectedGroup: FeatureCategoryGroup?
     @State private var settings = PersonalizationSettings.defaults
     @State private var lastSavedSettings = PersonalizationSettings.defaults
     @State private var settingsError: String?
@@ -70,13 +75,31 @@ struct FeatureCatalogView: View {
     /// The visible items: the one pipeline (`FeatureCatalog.apply`)
     /// — hidden out, search, category and risk filters, then the
     /// single ordering rule. The search runs on the debounced text.
+    /// A selected group (A–F) filters the result to that group's
+    /// items; group G has no catalog items and is rendered from
+    /// the help entries instead (see `isHelpGroupSelected`).
     private var visibleItems: [FeatureCatalogItem] {
-        FeatureCatalog.apply(
+        let items = FeatureCatalog.apply(
             FeatureCatalog.allItems, query: searchDebouncer.debounced,
             category: selectedCategory, riskLevel: selectedRisk,
             settings: catalogSettings, catalogSort: settings.catalogSort,
             favoritesFirst: settings.favoritesFirst,
             favoriteIDs: Set(favoriteIDs))
+        guard let group = selectedGroup, group != .aboutHelp else { return items }
+        return items.filter { FeatureCategoryGroup.group(for: $0) == group }
+    }
+
+    /// Whether the help group (G) is selected: the list area then
+    /// shows the help entries instead of catalog items.
+    private var isHelpGroupSelected: Bool { selectedGroup == .aboutHelp }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Whether a search is active (debounced text non-blank).
+    /// While searching, results render grouped by category (W11);
+    /// with no query the flat list below is unchanged.
+    private var isSearching: Bool {
+        !searchDebouncer.debounced.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
@@ -104,6 +127,24 @@ struct FeatureCatalogView: View {
                 TextField(L("Search features…"), text: $searchText)
                     .textFieldStyle(.roundedBorder)
                     .onChange(of: searchText) { _, newValue in searchDebouncer.submit(newValue) }
+
+                // Browse by group (task book §4.2): seven chips, one
+                // per first-level group, each with its item count
+                // (G counts its seven help entries). Tapping a chip
+                // filters the list to that group; tapping it again
+                // (or All) clears the filter. The chips scroll
+                // horizontally and wrap their labels at large
+                // Dynamic Type sizes.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        groupChip(group: nil)
+                        ForEach(FeatureCategoryGroup.allCases) { group in
+                            groupChip(group: group)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .accessibilityLabel(L("Feature Categories"))
 
                 HStack(spacing: 8) {
                     Picker(L("Category"), selection: $selectedCategory) {
@@ -138,10 +179,37 @@ struct FeatureCatalogView: View {
                 ))
                 .font(.subheadline)
 
-                if items.isEmpty {
+                if isHelpGroupSelected {
+                    // Group G has no catalog items: the seven help
+                    // entries, each with its honest status. Entries
+                    // with a destination navigate; entries without
+                    // one show "Not implemented" and do not navigate.
+                    ForEach(HelpEntry.all) { entry in
+                        helpRow(entry)
+                    }
+                } else if items.isEmpty {
                     Text(L("No features match this search."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                } else if isSearching && selectedGroup == nil {
+                    // W11: while searching, results are grouped
+                    // under one header per category, so a match
+                    // also shows which part of the catalog it lives
+                    // in. The groups are the same visible items,
+                    // in category display order, each item once.
+                    // A selected group already scopes the list, so
+                    // the extra grouping is skipped then.
+                    ForEach(FeatureCatalog.groupByCategory(items), id: \.category) { group in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(group.category.title)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            ForEach(group.items) { item in
+                                catalogRow(item)
+                            }
+                        }
+                    }
+                    .transition(LilaTransition.slide)
                 } else {
                     ForEach(items) { item in
                         catalogRow(item)
@@ -159,6 +227,7 @@ struct FeatureCatalogView: View {
                 }
             }
             .padding(GlassTokens.cardPadding)
+            .animation(reduceMotion ? nil : LilaMotion.standard, value: isSearching)
         }
         .onAppear { reloadSettings(); reloadCatalogSettings(); reloadFavorites() }
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
@@ -193,11 +262,122 @@ struct FeatureCatalogView: View {
             // No destination closure is passed in (see the file
             // header — a closure back into `dashboardDestination`
             // made its opaque return type self-referential).
-            NavigationLink(value: item.destination) {
-                catalogRowContent(item)
+            // The info button sits OUTSIDE the link: it expands
+            // the unified card inline without navigating.
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Button {
+                        recordUse(item.id)
+                        withAnimation(reduceMotion ? nil : LilaMotion.standard) {
+                            expandedID = expandedID == item.id ? nil : item.id
+                        }
+                    } label: {
+                        Image(systemName: "info.circle")
+                            .foregroundStyle(Color.gestaltAccent)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("Show"))
+                    NavigationLink(value: item.destination) {
+                        catalogRowContent(item)
+                    }
+                    .buttonStyle(.plain)
+                    .simultaneousGesture(TapGesture().onEnded { recordUse(item.id) })
+                }
+                if expandedID == item.id {
+                    FeatureCardView(detail: cardDetail(for: item))
+                }
             }
-            .buttonStyle(.plain)
-            .simultaneousGesture(TapGesture().onEnded { recordUse(item.id) })
+        }
+    }
+
+    /// The unified card detail for one catalog item: the live
+    /// compatibility status when the device has been read, the
+    /// preset entry for preset items.
+    private func cardDetail(for item: FeatureCatalogItem) -> FeatureCardDetail {
+        FeatureCardDetailBuilder.detail(
+            for: item,
+            entry: item.kind == .preset ? PresetCatalog.entry(for: item.id) : nil,
+            status: statusDetail(for: item),
+            deviceRead: diagnostics?.deviceReport != nil)
+    }
+
+    /// One group chip: the letter, the title and the item count
+    /// (seven help entries for G; the whole catalog for All). The
+    /// selected chip is filled with the accent; the rest are
+    /// outline chips. The animation follows Reduce Motion.
+    private func groupChip(group: FeatureCategoryGroup?) -> some View {
+        let selected = selectedGroup == group
+        let title: String
+        let count: Int
+        if let group {
+            title = "\(group.letter) · \(group.title)"
+            count = group == .aboutHelp ? HelpEntry.all.count : group.items().count
+        } else {
+            title = L("All")
+            count = FeatureCatalog.allItems.count
+        }
+        return Button {
+            withAnimation(reduceMotion ? nil : LilaMotion.quick) {
+                selectedGroup = selected ? nil : group
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(title)
+                Text("(\(count))")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(selected ? .white : Color.gestaltAccent)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(selected ? Color.gestaltAccent : Color.gestaltAccent.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+
+    /// One group-G help row: an icon, the title and the status
+    /// badge. Entries with a destination navigate (compatibility
+    /// and license pages push on this stack; the channel entries
+    /// open the Telegram link); entries without one show the
+    /// "Not implemented" status and do not navigate.
+    @ViewBuilder
+    private func helpRow(_ entry: HelpEntry) -> some View {
+        let content = HStack(spacing: 10) {
+            GlassIconPedestal(systemImage: entry.symbol, tint: .gestaltAccent, size: GlassTokens.iconSizeSmall)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(entry.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                if entry.destination == .updatesChannel {
+                    Text(L("Telegram Updates Channel"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 4)
+            GlassStatusBadge(text: entry.status.title, tint: entry.status.tint)
+                .accessibilityLabel(entry.status.title)
+            if entry.destination != nil {
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        switch entry.destination {
+        case .compatibility:
+            NavigationLink { CompatibilityView() } label: { content }
+                .buttonStyle(.plain)
+        case .about:
+            NavigationLink { AboutView() } label: { content }
+                .buttonStyle(.plain)
+        case .license:
+            NavigationLink { LicenseTextView(name: "GestaltX-GPL-3.0", title: "GNU GPL v3") } label: { content }
+                .buttonStyle(.plain)
+        case .updatesChannel:
+            Link(destination: URL(string: "https://t.me/LilaShiftUpdates")!) { content }
+                .buttonStyle(.plain)
+        case nil:
+            content
         }
     }
 
@@ -220,38 +400,14 @@ struct FeatureCatalogView: View {
                 .buttonStyle(.plain)
             }
             if expandedID == item.id {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.chineseDescription)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    // The compatibility status, only when the device
-                    // has been read. Before a read nothing is shown:
-                    // a row never claims a status for an unread
-                    // device. Group entries and the model-number
-                    // virtual entry have no single status.
-                    if let status = statusDetail(for: item) {
-                        Text(L("Compatibility Status") + ": " + status.status.title
-                             + " — " + status.reason)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        if status.status == .nativeSupported {
-                            Text(L("Already supported on this device — no change needed."))
-                                .font(.caption)
-                                .foregroundStyle(.green)
-                        }
-                        if status.status == .unsupported {
-                            Text(L("Not offered on this device"))
-                                .font(.caption)
-                                .foregroundStyle(.orange)
-                        }
-                    }
-                    if let entry = PresetCatalog.entry(for: item.id) {
-                        Text(L("Risk level") + ": " + riskTitle(entry.riskLevel)
-                             + " — " + entry.riskReason)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                // The unified card (stage 4): the eleven facts —
+                // purpose, what it changes, requirements, whether
+                // it modifies the system, preview-only, restart,
+                // risk, recovery and the live verification status.
+                // It replaces the old description + status + risk
+                // lines, which showed the same facts in three
+                // different shapes.
+                FeatureCardView(detail: cardDetail(for: item))
             }
         }
     }
@@ -455,8 +611,7 @@ private struct FeatureCatalogManageView: View {
                             settings = updated
                             save(updated)
                         }
-                        .font(.subheadline)
-                        .frame(minHeight: GlassTokens.buttonMinHeight)
+                        .buttonStyle(LilaTextButtonStyle())
                     }
                     .opacity(settings.hiddenIDs.contains(item.id) ? 0.5 : 1)
                 }

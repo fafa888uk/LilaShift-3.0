@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Shared favorites store for the DVT virtual-location page.
+// Extracted from `GestaltX/RelocPort/Core/CredentialStore.swift`
+// (Reukix/Reloc v1.0.6 port) when the Reloc MFi route retired
+// (LilaShift 5.1.2 stage 2). Only the favorites list survives:
+// the Reloc settings (interval, GCJ-02, joystick, routes,
+// refresh countdown), the anti-snapback rules and the Reloc
+// JSON backup codec are deleted with the Reloc route. The
+// UserDefaults key stays `reloc.favorites` on purpose so
+// favorites saved by 5.0.0 / 5.1.x keep working; it is a
+// storage key, not user-visible copy.
+import Foundation
+
+public struct FavoriteLocation: Identifiable, Codable, Equatable, Sendable {
+    public var id: UUID
+    public var name: String
+    public var subtitle: String?
+    public var group: String?
+    public var note: String?
+    public var latitude: Double
+    public var longitude: Double
+    public var altitude: Double
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, subtitle, group, note, latitude, longitude, altitude
+    }
+
+    public init(
+        id: UUID = UUID(),
+        name: String,
+        subtitle: String? = nil,
+        group: String? = nil,
+        note: String? = nil,
+        latitude: Double,
+        longitude: Double,
+        altitude: Double = 10.0
+    ) {
+        self.id = id
+        self.name = name
+        self.subtitle = subtitle
+        let cleanGroup = group?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.group = (cleanGroup?.isEmpty == false) ? cleanGroup : nil
+        let cleanNote = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.note = (cleanNote?.isEmpty == false) ? cleanNote : nil
+        self.latitude = latitude
+        self.longitude = longitude
+        self.altitude = altitude
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try c.decode(UUID.self, forKey: .id)
+        self.name = try c.decode(String.self, forKey: .name)
+        self.subtitle = try c.decodeIfPresent(String.self, forKey: .subtitle)
+        let rawGroup = try c.decodeIfPresent(String.self, forKey: .group)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.group = (rawGroup?.isEmpty == false) ? rawGroup : nil
+        let rawNote = try c.decodeIfPresent(String.self, forKey: .note)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.note = (rawNote?.isEmpty == false) ? rawNote : nil
+        self.latitude = try c.decode(Double.self, forKey: .latitude)
+        self.longitude = try c.decode(Double.self, forKey: .longitude)
+        self.altitude = try c.decodeIfPresent(Double.self, forKey: .altitude) ?? 10.0
+    }
+}
+
+/// Persists the DVT page's saved places.
+public final class FavoriteLocationStore {
+    private let defaults = UserDefaults.standard
+
+    private enum Keys {
+        static let favorites = "reloc.favorites"
+    }
+
+    private static let starterAppleParkID = UUID(uuidString: "10000000-0000-4000-8000-000000000001")!
+    private static let starterTokyoStationID = UUID(uuidString: "10000000-0000-4000-8000-000000000002")!
+    private static let starterTaipei101ID = UUID(uuidString: "10000000-0000-4000-8000-000000000003")!
+
+    public func loadFavorites() -> [FavoriteLocation] {
+        guard let data = defaults.data(forKey: Keys.favorites),
+              let decoded = try? JSONDecoder().decode([FavoriteLocation].self, from: data) else {
+            return [
+                FavoriteLocation(
+                    id: Self.starterAppleParkID,
+                    name: "Apple Park",
+                    subtitle: "Cupertino, CA",
+                    latitude: 37.334606,
+                    longitude: -122.009102,
+                    altitude: 20.0
+                ),
+                FavoriteLocation(
+                    id: Self.starterTokyoStationID,
+                    name: L("reloc.favorite.tokyo_station.name"),
+                    subtitle: L("reloc.favorite.tokyo_station.subtitle"),
+                    latitude: 35.681236,
+                    longitude: 139.767125,
+                    altitude: 10.0
+                ),
+                FavoriteLocation(
+                    id: Self.starterTaipei101ID,
+                    name: L("reloc.favorite.taipei_101.name"),
+                    subtitle: L("reloc.favorite.taipei_101.subtitle"),
+                    latitude: 25.033964,
+                    longitude: 121.564468,
+                    altitude: 12.0
+                ),
+            ]
+        }
+        return decoded
+    }
+
+    public func saveFavorites(_ favorites: [FavoriteLocation]) {
+        if let encoded = try? JSONEncoder().encode(favorites) {
+            defaults.set(encoded, forKey: Keys.favorites)
+        }
+    }
+}

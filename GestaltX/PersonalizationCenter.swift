@@ -52,12 +52,18 @@ enum CatalogSort: String, Codable, CaseIterable, Equatable, Hashable, Sendable {
     case byName
     case byRisk
     case byCategory
+    /// Most-used first, by the recorded use counts in
+    /// `FeatureCatalogSettings.useCounts` (task book §4.3). Items
+    /// with equal counts sort by Chinese name, then id, so the
+    /// order stays deterministic.
+    case byFrequency
 
     var title: String {
         switch self {
         case .byName: return L("Sort by Name")
         case .byRisk: return L("Sort by Risk")
         case .byCategory: return L("Sort by Category")
+        case .byFrequency: return L("Sort by Frequency")
         }
     }
 }
@@ -431,12 +437,28 @@ enum PersonalizationCenter {
     /// Orders catalog entries under the user's settings: first by
     /// the default sort, then favorites first when the toggle is on.
     /// The sorts are stable: entries that compare equal keep their
-    /// catalog order.
+    /// catalog order. `.byFrequency` sorts by the recorded use
+    /// counts (most used first); without counts every entry counts
+    /// as zero and the name order applies.
     static func sortedEntries(
         _ entries: [PresetEntry], by sort: CatalogSort,
-        favoriteIDs: Set<String>, favoritesFirst: Bool
+        favoriteIDs: Set<String>, favoritesFirst: Bool,
+        useCounts: [String: Int] = [:]
     ) -> [PresetEntry] {
-        let sorted = stableSorted(entries, by: sort)
+        let sorted: [PresetEntry]
+        if sort == .byFrequency {
+            sorted = entries.enumerated().sorted { left, right in
+                let comparison = HomeSorting.compareByFrequency(
+                    (left.element.chineseName, left.element.featureID,
+                     useCounts[left.element.featureID, default: 0]),
+                    (right.element.chineseName, right.element.featureID,
+                     useCounts[right.element.featureID, default: 0]))
+                if comparison != .orderedSame { return comparison == .orderedAscending }
+                return left.offset < right.offset
+            }.map(\.element)
+        } else {
+            sorted = stableSorted(entries, by: sort)
+        }
         if favoritesFirst {
             return PresetCatalog.favoritesFirst(sorted, favoriteIDs: favoriteIDs)
         }

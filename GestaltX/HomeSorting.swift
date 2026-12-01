@@ -143,6 +143,24 @@ enum HomeSorting {
         }
     }
 
+    /// Frequency order for one pair of entries: most used first,
+    /// then Chinese name, then id. Shared by `sortedEntries` and
+    /// `sortCatalogItems` so the two orderings agree for every
+    /// sort (see the equivalence test in FeatureCatalogTests).
+    /// Counts come from `FeatureCatalogSettings.useCounts`; an
+    /// entry with no recorded count counts as zero.
+    static func compareByFrequency(
+        _ left: (name: String, id: String, count: Int),
+        _ right: (name: String, id: String, count: Int)
+    ) -> ComparisonResult {
+        if left.count != right.count {
+            return left.count > right.count ? .orderedAscending : .orderedDescending
+        }
+        let nameComparison = left.name.localizedStandardCompare(right.name)
+        if nameComparison != .orderedSame { return nameComparison }
+        return left.id.localizedStandardCompare(right.id)
+    }
+
     /// The ONE preset comparison used by every list that shows
     /// catalog entries: `PersonalizationCenter.sortedEntries` (the
     /// catalog card) and `sortCatalogItems` (the unified feature
@@ -155,6 +173,13 @@ enum HomeSorting {
     ///   (the caller keeps catalog order with a stable sort).
     /// - `.byCategory`: `PresetCategory` order; equal category
     ///   compares equal (stable sort keeps catalog order).
+    /// - `.byFrequency`: never reaches this comparison —
+    ///   `sortedEntries` and `sortCatalogItems` both handle
+    ///   frequency with the recorded counts before calling here
+    ///   (a two-entry comparison has no counts to rank by), so
+    ///   this case falls back to the category order. A direct
+    ///   caller that needs frequency must use
+    ///   `compareByFrequency` with counts instead.
     /// This is deliberately NOT `sortPresets` above: that helper
     /// breaks ties by feature id and compares names with `<`,
     /// which would change the catalog card's order and fail the
@@ -179,6 +204,8 @@ enum HomeSorting {
                 return leftIndex < rightIndex ? .orderedAscending : .orderedDescending
             }
             return .orderedSame
+        case .byFrequency:
+            return compare(left, right, by: .byCategory)
         }
     }
 
@@ -193,19 +220,22 @@ enum HomeSorting {
     ///    rest);
     /// 4. the user's sort: by name (`localizedStandardCompare`,
     ///    then id), by risk (highest first; pages have no risk and
-    ///    sort as low), by category (`categorySortRank`);
+    ///    sort as low), by category (`categorySortRank`), by
+    ///    frequency (recorded use counts, most used first — see
+    ///    `compareByFrequency`, shared with the catalog card);
     /// 5. input order (stable: equal items keep catalog order).
     /// With no favorites, no custom order and no recent use, the
     /// result for preset-only input is exactly
     /// `PersonalizationCenter.sortedEntries` — the equivalence test
-    /// in FeatureCatalogTests asserts that for all three sorts.
+    /// in FeatureCatalogTests asserts that for all four sorts.
     static func sortCatalogItems(
         _ items: [FeatureCatalogItem],
         by sort: CatalogSort,
         favoritesFirst: Bool,
         favoriteIDs: Set<String>,
         customOrder: [String],
-        recentIDs: [String]
+        recentIDs: [String],
+        useCounts: [String: Int] = [:]
     ) -> [FeatureCatalogItem] {
         var customRank: [String: Int] = [:]
         for (index, id) in customOrder.enumerated() where customRank[id] == nil {
@@ -261,6 +291,11 @@ enum HomeSorting {
                 if first.categorySortRank != second.categorySortRank {
                     return first.categorySortRank < second.categorySortRank
                 }
+            case .byFrequency:
+                let comparison = compareByFrequency(
+                    (first.chineseName, first.id, useCounts[first.id, default: 0]),
+                    (second.chineseName, second.id, useCounts[second.id, default: 0]))
+                if comparison != .orderedSame { return comparison == .orderedAscending }
             }
             return left.offset < right.offset
         }.map(\.element)

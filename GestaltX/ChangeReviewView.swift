@@ -75,8 +75,8 @@ struct ChangeReviewView: View {
         .safeAreaInset(edge: .bottom) { reviewBottomBar }
         .onChange(of: model.isBusy) { _, busy in if applying && !busy { applying = false } }
         .alert(L("Apply these changes?"), isPresented: $asksApply) {
-            Button(L("Cancel"), role: .cancel) {}
-            Button(L("Apply")) { applying = true; Task { await model.apply(); applying = false; if model.changeCount == 0 { dismiss() } } }
+            LilaAlert.cancelButton()
+            LilaAlert.defaultButton(L("Apply")) { applying = true; Task { await model.apply(); applying = false; if model.changeCount == 0 { dismiss() } } }
         } message: { Text(L(model.sourceIsDevice ? "Incorrect system values can affect device behavior. A verified backup will be kept. No restart is triggered automatically." : "The current local document will be backed up before saving your edits.")) }
     }
 
