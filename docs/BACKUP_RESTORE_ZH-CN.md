@@ -1,6 +1,6 @@
-# LilaShift 3.0 备份与还原
+# 紫序 LilaShift 5.1.2 备份与还原
 
-> 版本：LilaShift 3.0.0-rc.1（**预发布，非稳定版**）
+> 版本：5.1.2 正式版（Build 51000003）
 > 维护者：@steam8871
 >
 > **先读这句：** 还原只能写回 App 自己在改动前记录的原值。
@@ -10,8 +10,7 @@
 > 而不是出厂状态。这一点没有任何办法绕过——请在第一次改动前就确认备份是干净的。
 >
 > **验证状态：** 本页描述的备份机制来自本仓库源码与既有文档（双金库备份、
-> SHA-256 校验、写回校验、恢复前布局核对）。**本版的备份 / 还原流程未在
-> 真机上验证**，恢复演练结果待真机确认后更新。
+> SHA-256 校验、写回校验、恢复前布局核对）。**用户已确认所测试配置恢复成功**；其他设备、配置及恢复路径仍需独立验证。
 
 ## 目录
 
@@ -167,3 +166,6 @@
 相关文档：[安装教程](INSTALL_ZH-CN.md) · [使用指南](USER_GUIDE_ZH-CN.md) ·
 [兼容性](COMPATIBILITY_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md) ·
 [常见问题](FAQ_ZH-CN.md)
+
+
+[首页](../README_ZH-CN.md) · [下载](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [更新频道](https://t.me/LilaShiftUpdates)
