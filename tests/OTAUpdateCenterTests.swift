@@ -1,0 +1,421 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// OTAUpdateCenter tests.
+//
+// Coverage: semantic version parsing/comparison, update evaluation
+// (up-to-date / revoked / ignored), rollout bucketing stability,
+// release-manifest validation (host allowlist, HTTPS, SHA256,
+// rollout range), strict decoding, sequence replay protection in
+// OTAStore, SHA256 known vectors, Ed25519 manifest signing and
+// tamper detection, resource atomic replace and rollback,
+// announcement visibility/read state, and feature-flag evaluation.
+// Network is never touched: OTAClient is only constructed.
+import CryptoKit
+import Foundation
+import XCTest
+@testable import GestaltX
+
+final class OTAUpdateCenterTests: XCTestCase {
+    private var defaultsSuiteName: String!
+    private var defaults: UserDefaults!
+    private var tempDirectory: URL!
+
+    override func setUp() {
+        super.setUp()
+        defaultsSuiteName = "OTAUpdateCenterTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: defaultsSuiteName)
+        tempDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OTAUpdateCenterTests-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        defaults?.removePersistentDomain(forName: defaultsSuiteName)
+        if let tempDirectory { try? FileManager.default.removeItem(at: tempDirectory) }
+        defaults = nil
+        tempDirectory = nil
+        super.tearDown()
+    }
+
+    // MARK: - Helpers
+
+    private func makeStore() -> OTAStore {
+        OTAStore(defaults: defaults, baseDirectory: tempDirectory)
+    }
+
+    private func validSHA256() -> String {
+        OTASHA256.hexDigest(Data("abc".utf8))
+    }
+
+    private func makeManifest(
+        version: String = "5.3.0",
+        buildNumber: Int = 53000001,
+        downloadURL: String = "https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0",
+        sha256: String? = nil,
+        rolloutPercentage: Int = 100,
+        revoked: Bool = false
+    ) -> OTAReleaseManifest {
+        OTAReleaseManifest(
+            schemaVersion: 1,
+            sequence: 1,
+            version: version,
+            buildNumber: buildNumber,
+            channel: .stable,
+            releaseDate: "2026-12-02T00:00:00Z",
+            minimumIOS: "26.0",
+            minimumSupportedVersion: "5.1.2",
+            downloadURL: downloadURL,
+            fileSize: 1024,
+            sha256: sha256 ?? validSHA256(),
+            signature: "",
+            keyID: "ota-2026-01",
+            changelog: OTAChangelog(zh: ["测试更新"], en: ["Test update"]),
+            rolloutPercentage: rolloutPercentage,
+            revoked: revoked,
+            resourceManifestURL: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json"
+        )
+    }
+
+    private func makeAnnouncement(
+        id: String, severity: OTAAnnouncementSeverity = .info,
+        dismissible: Bool = true, enabled: Bool = true
+    ) -> OTAAnnouncement {
+        OTAAnnouncement(
+            id: id, type: .release, severity: severity,
+            title: OTALocalizedText(zh: "标题", en: "Title"), body: OTALocalizedText(zh: "正文", en: "Body"),
+            publishedAt: "2025-12-01T00:00:00Z", expiresAt: nil,
+            relatedVersion: "5.3.0", dismissible: dismissible, enabled: enabled
+        )
+    }
+
+    // MARK: - Semantic version
+
+    func testSemanticVersionGreaterThan() {
+        let newer = OTASemanticVersion("5.3.0")
+        let older = OTASemanticVersion("5.1.2")
+        XCTAssertNotNil(newer); XCTAssertNotNil(older)
+        XCTAssertGreaterThan(newer!, older!)
+    }
+
+    func testSemanticVersionEquality() {
+        XCTAssertEqual(OTASemanticVersion("5.1.2"), OTASemanticVersion("5.1.2"))
+    }
+
+    func testSemanticVersionParsesTwoComponentVersion() {
+        let version = OTASemanticVersion("26.0")
+        XCTAssertNotNil(version)
+        XCTAssertEqual(version, OTASemanticVersion("26.0.0"))
+    }
+
+    func testSemanticVersionRejectsInvalidStrings() {
+        XCTAssertNil(OTASemanticVersion(""))
+        XCTAssertNil(OTASemanticVersion("abc"))
+        XCTAssertNil(OTASemanticVersion("5.x.0"))
+        XCTAssertNil(OTASemanticVersion("5..1"))
+    }
+
+    // MARK: - Compatibility (minimum iOS)
+
+    func testMinimumIOSSatisfiedByEqualDeviceVersion() {
+        let manifest = makeManifest()
+        let minimum = OTASemanticVersion(manifest.minimumIOS)
+        let device = OTASemanticVersion("26.0")
+        XCTAssertNotNil(minimum); XCTAssertNotNil(device)
+        XCTAssertGreaterThanOrEqual(device!, minimum!)
+    }
+
+    func testMinimumIOSNotSatisfiedByOlderDeviceVersion() {
+        let manifest = makeManifest()
+        let minimum = OTASemanticVersion(manifest.minimumIOS)
+        let device = OTASemanticVersion("25.0")
+        XCTAssertNotNil(minimum); XCTAssertNotNil(device)
+        XCTAssertLessThan(device!, minimum!)
+    }
+
+    // MARK: - Rollout
+
+    func testRolloutBucketIsStableForSameInstallID() {
+        let first = OTARollout.bucket(installID: "install-001")
+        for _ in 0..<10 { XCTAssertEqual(OTARollout.bucket(installID: "install-001"), first) }
+    }
+
+    func testRolloutZeroPercentNeverIncludes() {
+        for index in 0..<50 {
+            XCTAssertFalse(OTARollout.isIncluded(installID: "install-\(index)", percentage: 0))
+        }
+    }
+
+    func testRolloutHundredPercentAlwaysIncludes() {
+        for index in 0..<50 {
+            XCTAssertTrue(OTARollout.isIncluded(installID: "install-\(index)", percentage: 100))
+        }
+    }
+
+    func testRolloutBucketsStayInRangeAndSpread() {
+        var buckets = Set<Int>()
+        for index in 0..<100 {
+            let bucket = OTARollout.bucket(installID: "install-\(index)")
+            XCTAssertTrue((0..<100).contains(bucket))
+            buckets.insert(bucket)
+        }
+        XCTAssertGreaterThan(buckets.count, 50, "Different install IDs should spread across buckets")
+    }
+
+    // MARK: - Manifest validation
+
+    func testValidManifestPassesValidation() throws {
+        XCTAssertNoThrow(try makeManifest().validate())
+    }
+
+    func testManifestWithMaliciousHostThrows() {
+        let manifest = makeManifest(downloadURL: "https://evil.example.com/x.ipa")
+        XCTAssertThrowsError(try manifest.validate()) { XCTAssertTrue($0 is OTAError) }
+    }
+
+    func testManifestWithHTTPDownloadURLThrows() {
+        let manifest = makeManifest(downloadURL: "http://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0")
+        XCTAssertThrowsError(try manifest.validate()) { XCTAssertTrue($0 is OTAError) }
+    }
+
+    func testManifestWithInvalidSHA256Throws() {
+        let manifest = makeManifest(sha256: "not-a-sha256")
+        XCTAssertThrowsError(try manifest.validate()) { XCTAssertTrue($0 is OTAError) }
+    }
+
+    func testManifestWithRolloutOutOfRangeThrows() {
+        XCTAssertThrowsError(try makeManifest(rolloutPercentage: 101).validate())
+        XCTAssertThrowsError(try makeManifest(rolloutPercentage: -1).validate())
+    }
+
+    func testManifestDecodingMissingFieldThrows() {
+        let json = #"{"schemaVersion":1,"sequence":1,"version":"5.3.0"}"#
+        XCTAssertThrowsError(try JSONDecoder().decode(OTAReleaseManifest.self, from: Data(json.utf8)))
+    }
+
+    // MARK: - Replay and downgrade protection
+
+    func testStoreRecordSequenceRejectsReplay() {
+        let store = makeStore()
+        XCTAssertTrue(store.recordSequence(5))
+        XCTAssertFalse(store.recordSequence(3), "更旧的序号属于重放，必须拒绝")
+        XCTAssertTrue(store.recordSequence(5), "相同序号是同一清单的重复获取，幂等接受")
+        XCTAssertEqual(store.highestSeenSequence, 5)
+    }
+
+    func testEvaluateOlderManifestIsUpToDate() {
+        let status = OTAUpdateEvaluator.evaluate(
+            currentVersion: OTASemanticVersion("5.3.0")!, currentBuild: 53000001,
+            manifest: makeManifest(version: "5.1.2", buildNumber: 51000003),
+            installID: "install-001", ignoredVersions: [])
+        XCTAssertEqual(status, .upToDate)
+    }
+
+    func testEvaluateRevokedManifestWarns() {
+        let status = OTAUpdateEvaluator.evaluate(
+            currentVersion: OTASemanticVersion("5.1.2")!, currentBuild: 51000003,
+            manifest: makeManifest(revoked: true),
+            installID: "install-001", ignoredVersions: [])
+        XCTAssertEqual(status, .revokedWarning)
+    }
+
+    func testEvaluateIgnoredVersionIsIgnored() {
+        let status = OTAUpdateEvaluator.evaluate(
+            currentVersion: OTASemanticVersion("5.1.2")!, currentBuild: 51000003,
+            manifest: makeManifest(),
+            installID: "install-001", ignoredVersions: ["5.3.0"])
+        XCTAssertEqual(status, .ignored)
+    }
+
+    func testEvaluateNewerManifestIsUpdateAvailable() {
+        let status = OTAUpdateEvaluator.evaluate(
+            currentVersion: OTASemanticVersion("5.1.2")!, currentBuild: 51000003,
+            manifest: makeManifest(),
+            installID: "install-001", ignoredVersions: [])
+        XCTAssertEqual(status, .updateAvailable(forced: false))
+    }
+
+    func testStoreIgnoreVersionRoundTrip() {
+        let store = makeStore()
+        XCTAssertTrue(store.ignoredVersions.isEmpty)
+        store.ignore(version: "5.3.0")
+        XCTAssertTrue(store.ignoredVersions.contains("5.3.0"))
+    }
+
+    // MARK: - SHA256
+
+    func testSHA256KnownVectorABC() {
+        XCTAssertEqual(
+            OTASHA256.hexDigest(Data("abc".utf8)),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    }
+
+    func testSHA256FileDigestMatchesDataDigest() throws {
+        let data = Data("LilaShift OTA".utf8)
+        let url = tempDirectory.appendingPathComponent("digest.bin")
+        try data.write(to: url)
+        XCTAssertEqual(try OTASHA256.fileDigest(url), OTASHA256.hexDigest(data))
+    }
+
+    // MARK: - Ed25519 signing
+
+    func testSignatureVerifyManifestSucceedsAndDetectsTampering() throws {
+        let privateKey = Curve25519.Signing.PrivateKey()
+        let publicKey = OTAPublicKey(
+            keyID: "ota-2026-01",
+            base64: privateKey.publicKey.rawRepresentation.base64EncodedString(),
+            revoked: false)
+        var manifest = makeManifest()
+        manifest.signature = ""
+        let canonical = OTAReleaseManifest.canonicalData(for: manifest)
+        let signature = try privateKey.signature(for: canonical)
+        manifest.signature = signature.base64EncodedString()
+        XCTAssertTrue(OTASignatureVerifier.verifyManifest(manifest, keys: [publicKey]))
+
+        var tampered = manifest
+        tampered.version = "9.9.9"
+        XCTAssertFalse(OTASignatureVerifier.verifyManifest(tampered, keys: [publicKey]))
+    }
+
+    func testSignatureVerifyRawData() throws {
+        let privateKey = Curve25519.Signing.PrivateKey()
+        let publicKey = OTAPublicKey(
+            keyID: "ota-2026-01",
+            base64: privateKey.publicKey.rawRepresentation.base64EncodedString(),
+            revoked: false)
+        let data = Data("payload".utf8)
+        let signature = try privateKey.signature(for: data)
+        XCTAssertTrue(OTASignatureVerifier.verify(
+            signatureBase64: signature.base64EncodedString(), data: data, key: publicKey))
+        XCTAssertFalse(OTASignatureVerifier.verify(
+            signatureBase64: signature.base64EncodedString(), data: Data("other".utf8), key: publicKey))
+    }
+
+    // MARK: - Resource engine: atomic replace and rollback
+
+    func testResourceApplyReplaceAndRollback() async throws {
+        let store = makeStore()
+        let client = OTAClient(store: store)
+        let engine = OTAResourceEngine(store: store, client: client)
+
+        let dataA = Data("resource-v1".utf8)
+        let entryV1 = OTAResourceEntry(
+            id: "network-rules", category: .networkRules, version: 1,
+            updatedAt: "2026-12-02T00:00:00Z", fileSize: Int64(dataA.count),
+            sha256: OTASHA256.hexDigest(dataA),
+            url: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/network-rules.json",
+            minimumClientVersion: "5.1.2")
+        try await engine.apply(entry: entryV1, data: dataA)
+        let urlV1 = try XCTUnwrap(await engine.localFileURL(for: "network-rules"))
+        XCTAssertEqual(try Data(contentsOf: urlV1), dataA)
+
+        let dataB = Data("resource-v2".utf8)
+        let entryV2 = OTAResourceEntry(
+            id: "network-rules", category: .networkRules, version: 2,
+            updatedAt: "2026-12-02T00:00:00Z", fileSize: Int64(dataB.count),
+            sha256: OTASHA256.hexDigest(dataB),
+            url: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/network-rules.json",
+            minimumClientVersion: "5.1.2")
+        try await engine.apply(entry: entryV2, data: dataB)
+        let urlV2 = try XCTUnwrap(await engine.localFileURL(for: "network-rules"))
+        XCTAssertEqual(try Data(contentsOf: urlV2), dataB)
+        let record = await engine.record(for: "network-rules")
+        XCTAssertEqual(record?.version, 2)
+
+        try await engine.rollback(id: "network-rules")
+        let urlRolledBack = try XCTUnwrap(await engine.localFileURL(for: "network-rules"))
+        XCTAssertEqual(try Data(contentsOf: urlRolledBack), dataA)
+    }
+
+    func testResourceApplyRejectsHashMismatch() async throws {
+        let store = makeStore()
+        let engine = OTAResourceEngine(store: store, client: OTAClient(store: store))
+        let data = Data("resource-v1".utf8)
+        let entry = OTAResourceEntry(
+            id: "network-rules", category: .networkRules, version: 1,
+            updatedAt: "2026-12-02T00:00:00Z", fileSize: Int64(data.count),
+            sha256: OTASHA256.hexDigest(Data("different".utf8)),
+            url: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/network-rules.json",
+            minimumClientVersion: "5.1.2")
+        do {
+            try await engine.apply(entry: entry, data: data)
+            XCTFail("apply must reject a SHA256 mismatch")
+        } catch {
+            XCTAssertTrue(error is OTAError)
+        }
+    }
+
+    func testResourceNeedsUpdate() async {
+        let store = makeStore()
+        let engine = OTAResourceEngine(store: store, client: OTAClient(store: store))
+        let entry = OTAResourceEntry(
+            id: "network-rules", category: .networkRules, version: 1,
+            updatedAt: "2026-12-02T00:00:00Z", fileSize: 1,
+            sha256: validSHA256(),
+            url: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/network-rules.json",
+            minimumClientVersion: "5.1.2")
+        let needs = await engine.needsUpdate(entry, clientVersion: OTASemanticVersion("5.3.0")!)
+        XCTAssertTrue(needs, "No local record means an update is needed")
+    }
+
+    func testClientConstructionDoesNotTouchNetwork() async {
+        let store = makeStore()
+        _ = OTAClient(store: store)
+        XCTAssertEqual(store.highestSeenSequence, 0)
+    }
+
+    // MARK: - Announcements
+
+    func testAnnouncementFilterHidesDisabled() {
+        let store = makeStore()
+        let visible = OTAAnnouncementFilter.visible(
+            [makeAnnouncement(id: "a1"), makeAnnouncement(id: "a2", enabled: false)],
+            store: store, now: Date(timeIntervalSince1970: 1764547200))
+        XCTAssertEqual(visible.map(\.id), ["a1"])
+    }
+
+    func testAnnouncementFilterHidesDismissedNormalButKeepsCritical() {
+        let store = makeStore()
+        store.markAnnouncementDismissed(id: "normal")
+        store.markAnnouncementDismissed(id: "critical")
+        let visible = OTAAnnouncementFilter.visible(
+            [makeAnnouncement(id: "normal"), makeAnnouncement(id: "critical", severity: .critical)],
+            store: store, now: Date(timeIntervalSince1970: 1764547200))
+        XCTAssertEqual(visible.map(\.id), ["critical"])
+    }
+
+    func testAnnouncementReadState() {
+        let store = makeStore()
+        let announcement = makeAnnouncement(id: "a1")
+        XCTAssertTrue(OTAAnnouncementFilter.isUnread(announcement, store: store))
+        store.markAnnouncementRead(id: "a1")
+        XCTAssertTrue(store.readAnnouncementIDs.contains("a1"))
+        XCTAssertFalse(OTAAnnouncementFilter.isUnread(announcement, store: store))
+    }
+
+    func testAnnouncementSilenceIsRecorded() {
+        let store = makeStore()
+        store.markAnnouncementSilenced(id: "a1")
+        XCTAssertTrue(store.silencedAnnouncementIDs.contains("a1"))
+    }
+
+    // MARK: - Feature flags
+
+    func testFeatureFlagDisabledIsOff() {
+        let flag = OTAFeatureFlag(key: "network-hub", enabled: false, minimumIOS: nil, minimumClientVersion: nil, rolloutPercentage: 0)
+        XCTAssertFalse(OTAFeatureFlagEvaluator.isEnabled(flag, deviceIOS: OTASemanticVersion("26.0")!, clientVersion: OTASemanticVersion("5.3.0")!, installID: "install-001"))
+    }
+
+    func testFeatureFlagMinimumIOSAboveDeviceIsOff() {
+        let flag = OTAFeatureFlag(key: "x", enabled: true, minimumIOS: "27.0", minimumClientVersion: nil, rolloutPercentage: 100)
+        XCTAssertFalse(OTAFeatureFlagEvaluator.isEnabled(flag, deviceIOS: OTASemanticVersion("26.0")!, clientVersion: OTASemanticVersion("5.3.0")!, installID: "install-001"))
+    }
+
+    func testFeatureFlagRolloutZeroIsOff() {
+        let flag = OTAFeatureFlag(key: "x", enabled: true, minimumIOS: nil, minimumClientVersion: nil, rolloutPercentage: 0)
+        XCTAssertFalse(OTAFeatureFlagEvaluator.isEnabled(flag, deviceIOS: OTASemanticVersion("26.0")!, clientVersion: OTASemanticVersion("5.3.0")!, installID: "install-001"))
+    }
+
+    func testFeatureFlagAllConditionsMetIsOn() {
+        let flag = OTAFeatureFlag(key: "ota.update-center", enabled: true, minimumIOS: "26.0", minimumClientVersion: "5.1.2", rolloutPercentage: 100)
+        XCTAssertTrue(OTAFeatureFlagEvaluator.isEnabled(flag, deviceIOS: OTASemanticVersion("26.0")!, clientVersion: OTASemanticVersion("5.3.0")!, installID: "install-001"))
+    }
+}
