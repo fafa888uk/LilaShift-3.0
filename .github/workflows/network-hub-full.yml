@@ -1,0 +1,63 @@
+name: Network Hub packet flow validation
+
+on:
+  push:
+    branches: [codex/network-hub-full-5.2.0]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packet-flow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.0'
+          cache-dependency-path: NetworkHubTunnelCore/go.sum
+      - name: Verify and test packet forwarding
+        working-directory: NetworkHubTunnelCore
+        run: |
+          go mod download
+          go mod verify
+          go test -mod=readonly -v -tags 'with_gvisor,with_quic,with_utls,with_low_memory,badlinkname,tfogo_checklinkname0' ./...
+      - name: Verify and test Swift configuration
+        run: swift test --package-path NetworkHubCore --force-resolved-versions
+
+  ios:
+    needs: core
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.0'
+          cache-dependency-path: NetworkHubTunnelCore/go.sum
+      - name: Select Xcode 26.6
+        run: sudo xcode-select --switch /Applications/Xcode_26.6.app/Contents/Developer
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+      - name: Build pinned native dependencies
+        run: |
+          bash .github/scripts/build-idevice-xcframework.sh
+          bash .github/scripts/build-network-hub-tunnel.sh
+      - name: Build embedded Packet Tunnel for iOS
+        run: |
+          bash .github/scripts/resolve-packages.sh
+          xcodebuild build -project GestaltX.xcodeproj -scheme GestaltX \
+            -configuration Release -destination 'generic/platform=iOS' -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=NO

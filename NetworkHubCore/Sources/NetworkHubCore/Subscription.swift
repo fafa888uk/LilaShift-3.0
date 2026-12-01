@@ -74,7 +74,7 @@ public struct HubParsedSubscription: Sendable {
 
 public enum HubSubscriptionParser {
     public static let byteLimit = 4 * 1024 * 1024
-    public static let nodeLimit = 5000
+    public static let nodeLimit = 10_000
     static let depthLimit = 32
     static let uriLimit = 16 * 1024
     static let schemes: Set<String> = [

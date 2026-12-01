@@ -31,3 +31,4 @@ __pycache__/
 
 NetworkHubCore/.build/
 NetworkHubCore/.swiftpm/
+/NetworkHubPacketTunnel/HubPacketFlow.xcframework/

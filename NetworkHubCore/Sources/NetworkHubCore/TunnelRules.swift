@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
+
+public enum HubTunnelDNS: String, CaseIterable, Identifiable, Sendable {
+    case https, tls
+    public var id: Self { self }
+    public var label: String { self == .https ? "DoH" : "DoT" }
+}
+
+struct HubTunnelCustomRule {
+    let kind: String
+    let value: String
+    let policy: String
+
+    static func parse(_ text: String) throws -> [Self] {
+        guard text.utf8.count <= 64 * 1024 else { throw HubError.tooLarge }
+        let lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+        guard lines.count <= 256 else { throw HubError.tooLarge }
+        return try lines.enumerated().map { index, line in
+            let parts = line.split(separator: ",", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            guard parts.count == 3 else { throw HubTunnelConfigurationError.invalidRule(index + 1) }
+            let type = parts[0].uppercased()
+            let value = parts[1].lowercased()
+            let policy = parts[2].lowercased()
+            guard ["direct", "proxy", "reject"].contains(policy) else {
+                throw HubTunnelConfigurationError.invalidRule(index + 1)
+            }
+            let kind: String
+            switch type {
+            case "DOMAIN", "DOMAIN-SUFFIX":
+                guard let query = try? HubDNSQuestion(domain: value, type: .a), query.domain == value else {
+                    throw HubTunnelConfigurationError.invalidRule(index + 1)
+                }
+                kind = type == "DOMAIN" ? "domain" : "domain_suffix"
+            case "IP-CIDR", "IP-CIDR6":
+                guard validCIDR(value, ipv6: type == "IP-CIDR6") else {
+                    throw HubTunnelConfigurationError.invalidRule(index + 1)
+                }
+                kind = "ip_cidr"
+            default:
+                throw HubTunnelConfigurationError.invalidRule(index + 1)
+            }
+            return Self(kind: kind, value: value, policy: policy)
+        }
+    }
+
+    var route: [String: Any] {
+        policy == "reject"
+            ? [kind: [value], "action": "reject"]
+            : [kind: [value], "outbound": policy]
+    }
+
+    private static func validCIDR(_ value: String, ipv6: Bool) -> Bool {
+        let parts = value.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, let prefix = Int(parts[1]), (0...(ipv6 ? 128 : 32)).contains(prefix) else { return false }
+        if ipv6 {
+            var address = in6_addr()
+            return String(parts[0]).withCString { inet_pton(AF_INET6, $0, &address) == 1 }
+        }
+        var address = in_addr()
+        return String(parts[0]).withCString { inet_pton(AF_INET, $0, &address) == 1 }
+    }
+}

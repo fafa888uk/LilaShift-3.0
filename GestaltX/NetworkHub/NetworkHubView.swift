@@ -12,9 +12,9 @@ struct NetworkHubView: View {
             Section {
                 GlassCard(tint: GlassTokens.heroTint) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Label(hubText("基础兼容模式", "Basic compatibility mode"), systemImage: "network")
+                        Label(modeTitle, systemImage: "network")
                             .font(.title3.bold())
-                        Text(hubText("系统 VPN 在此构建中不可用。可管理订阅、检测网络并导出节点。", "System VPN is unavailable in this build. Manage subscriptions, test the network, and export nodes."))
+                        Text(modeDescription)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                         LabeledContent(hubText("当前网络", "Network path"), value: model.path)
@@ -26,6 +26,15 @@ struct NetworkHubView: View {
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+            }
+            if NetworkHubTunnelView.providerIsEmbedded {
+                Section {
+                    NavigationLink {
+                        NetworkHubTunnelView(model: model)
+                    } label: {
+                        Label(hubText("代理连接", "Proxy connection"), systemImage: "lock.shield")
+                    }
+                }
             }
             Section(hubText("资料库", "Library")) {
                 NavigationLink(value: NetworkHubPage.subscriptions) {
@@ -68,6 +77,18 @@ struct NetworkHubView: View {
         }
         .refreshable { model.updateAll() }
         .modifier(HubFeedback(model: model))
+    }
+
+    private var modeTitle: String {
+        NetworkHubTunnelView.providerIsEmbedded
+            ? hubText("网络中心", "Network Hub")
+            : hubText("基础兼容模式", "Basic compatibility mode")
+    }
+
+    private var modeDescription: String {
+        NetworkHubTunnelView.providerIsEmbedded
+            ? hubText("代理连接取决于 iOS 授权。你也可以独立管理订阅和检测网络。", "iOS provisioning controls proxy access. Subscription management and network checks work independently.")
+            : hubText("可管理订阅、检测网络并导出节点。", "Manage subscriptions, test the network, and export nodes.")
     }
 
     private func label(_ title: String, icon: String, count: Int) -> some View {

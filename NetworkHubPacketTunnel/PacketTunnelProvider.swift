@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Darwin
+import Foundation
+import HubPacketFlow
+import Network
+import NetworkExtension
+
+final class PacketTunnelProvider: NEPacketTunnelProvider {
+    private let lifecycle = DispatchQueue(label: "LilaShift.PacketFlow.lifecycle")
+    private var session: PacketSession?
+    private var startID: UUID?
+
+    override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
+        guard let data = options?["LilaShift.configuration"] as? Data,
+              (1...262_144).contains(data.count), let config = String(data: data, encoding: .utf8) else {
+            completionHandler(TunnelError.invalidConfiguration)
+            return
+        }
+        lifecycle.async {
+            guard self.session == nil, self.startID == nil else {
+                completionHandler(TunnelError.busy)
+                return
+            }
+            let id = UUID()
+            self.startID = id
+            self.setTunnelNetworkSettings(Self.settings()) { error in
+                self.lifecycle.async {
+                    guard self.startID == id else { completionHandler(CancellationError()); return }
+                    self.startID = nil
+                    if error != nil { completionHandler(TunnelError.networkSettings); return }
+                    guard let core = HubcoreNewCore() else { completionHandler(TunnelError.coreStartup); return }
+                    do { try core.start(config) }
+                    catch { completionHandler(TunnelError.coreStartup); return }
+                    let session = PacketSession(core: core, flow: self.packetFlow)
+                    self.session = session
+                    session.start()
+                    completionHandler(nil)
+                }
+            }
+        }
+    }
+
+    override func stopTunnel(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
+        lifecycle.async {
+            self.startID = nil
+            self.session?.stop()
+            self.session = nil
+            completionHandler()
+        }
+    }
+
+    override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)?) {
+        lifecycle.async {
+            guard messageData == Data([1]), let session = self.session else {
+                completionHandler?(nil)
+                return
+            }
+            completionHandler?(session.traffic())
+        }
+    }
+
+    private static func settings() -> NEPacketTunnelNetworkSettings {
+        let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "172.19.0.2")
+        let ipv4 = NEIPv4Settings(addresses: ["172.19.0.1"], subnetMasks: ["255.255.255.252"])
+        ipv4.includedRoutes = [.default()]
+        settings.ipv4Settings = ipv4
+        let ipv6 = NEIPv6Settings(addresses: ["fdfe:dcba:9876::1"], networkPrefixLengths: [126])
+        ipv6.includedRoutes = [.default()]
+        settings.ipv6Settings = ipv6
+        let dns = NEDNSSettings(servers: ["172.19.0.2", "fdfe:dcba:9876::2"])
+        dns.matchDomains = [""]
+        settings.dnsSettings = dns
+        settings.mtu = 1500
+        return settings
+    }
+
+    private enum TunnelError: String, LocalizedError {
+        case invalidConfiguration, busy, networkSettings, coreStartup
+        var errorDescription: String? {
+            switch self {
+            case .invalidConfiguration: "Start the tunnel with a current configuration in LilaShift."
+            case .busy: "The packet tunnel is already starting or running."
+            case .networkSettings: "iOS did not accept the packet tunnel network settings."
+            case .coreStartup: "The proxy core could not start with this configuration."
+            }
+        }
+    }
+}
+
+private final class PacketSession: @unchecked Sendable {
+    private let core: HubcoreCore
+    private let flow: NEPacketTunnelFlow
+    private let lock = NSLock()
+    private let writer = DispatchQueue(label: "LilaShift.PacketFlow.write", qos: .utility)
+    private let reader = DispatchQueue(label: "LilaShift.PacketFlow.read", qos: .userInitiated)
+    private let monitor = NWPathMonitor()
+    private var active = true
+    private var upload: UInt64 = 0
+    private var download: UInt64 = 0
+    private var lastPath: NWPath?
+
+    init(core: HubcoreCore, flow: NEPacketTunnelFlow) {
+        self.core = core
+        self.flow = flow
+    }
+
+    private var isActive: Bool { lock.withLock { active } }
+
+    func start() {
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard let self, self.isActive else { return }
+            if let previous = self.lastPath, previous != path, path.status == .satisfied {
+                self.core.networkChanged()
+            }
+            self.lastPath = path
+        }
+        monitor.start(queue: DispatchQueue(label: "LilaShift.PacketFlow.path"))
+        readOutbound()
+        writer.async { [weak self] in self?.writeInbound() }
+    }
+
+    func stop() {
+        lock.withLock { active = false }
+        monitor.cancel()
+        core.stop()
+    }
+
+    func traffic() -> Data? {
+        let data = lock.withLock { [upload, download] }
+        return try? JSONEncoder().encode(data)
+    }
+
+    private func readOutbound() {
+        guard isActive else { return }
+        flow.readPackets { [weak self] packets, _ in
+            guard let self else { return }
+            self.reader.async {
+                guard self.isActive else { return }
+                var bytes: UInt64 = 0
+                for packet in packets where self.core.injectPacket(packet) {
+                    bytes += UInt64(packet.count)
+                }
+                self.lock.withLock { self.upload += bytes }
+                self.readOutbound()
+            }
+        }
+    }
+
+    private func writeInbound() {
+        while isActive {
+            guard let first = core.readPacket(100), !first.isEmpty else { continue }
+            var packets = [first]
+            while packets.count < 32, let next = core.readPacket(1), !next.isEmpty { packets.append(next) }
+            let valid = packets.compactMap { packet -> (Data, NSNumber)? in
+                guard let version = packet.first.map({ $0 >> 4 }) else { return nil }
+                if version == 4 { return (packet, NSNumber(value: AF_INET)) }
+                if version == 6 { return (packet, NSNumber(value: AF_INET6)) }
+                return nil
+            }
+            guard !valid.isEmpty, isActive else { continue }
+            if flow.writePackets(valid.map(\.0), withProtocols: valid.map(\.1)) {
+                lock.withLock { download += valid.reduce(0) { $0 + UInt64($1.0.count) } }
+            }
+        }
+    }
+}

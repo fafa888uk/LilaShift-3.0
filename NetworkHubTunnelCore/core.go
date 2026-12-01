@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Package hubcore connects sing-box's userspace IP stack to a raw packet API.
+package hubcore
+
+import (
+	"errors"
+	"sync"
+	"time"
+
+	box "github.com/sagernet/sing-box"
+	"github.com/sagernet/sing-box/adapter"
+	"github.com/sagernet/sing-box/option"
+	"github.com/sagernet/sing/common/json"
+	"github.com/sagernet/sing/service"
+)
+
+const (
+	maxConfigBytes = 256 * 1024
+	mtu            = 1500
+	queueDepth     = 64
+)
+
+type Core struct {
+	mu  sync.RWMutex
+	run *runningCore
+}
+
+type runningCore struct {
+	box     *box.Box
+	packets *packetTunnel
+}
+
+func NewCore() *Core { return &Core{} }
+
+// Start installs exactly one userspace TUN inbound. The native caller applies
+// device routes before handing over any packets. Config comes from the app's
+// config builder; it is never loaded from a subscription by the extension.
+func (c *Core) Start(config string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.run != nil {
+		return errors.New("packet core already running")
+	}
+	if len(config) == 0 || len(config) > maxConfigBytes {
+		return errors.New("packet core configuration size invalid")
+	}
+
+	packets := newPacketTunnel()
+	ctx := packetCoreContext(service.ContextWithDefaultRegistry(packets.ctx))
+	ctx = service.ContextWith[adapter.PlatformInterface](ctx, &packetPlatform{packets: packets})
+	options, err := json.UnmarshalExtendedContext[option.Options](ctx, []byte(config))
+	if err != nil {
+		_ = packets.Close()
+		return errors.New("packet core configuration rejected")
+	}
+	if len(options.Inbounds) != 1 || options.Inbounds[0].Type != "tun" ||
+		len(options.Services) != 0 || len(options.Endpoints) != 0 || options.Experimental != nil {
+		_ = packets.Close()
+		return errors.New("packet core configuration shape rejected")
+	}
+	options.Log = &option.LogOptions{Disabled: true}
+	instance, err := box.New(box.Options{Options: options, Context: ctx})
+	if err != nil {
+		_ = packets.Close()
+		return errors.New("packet core initialization failed")
+	}
+	if err := instance.Start(); err != nil {
+		_ = instance.Close()
+		_ = packets.Close()
+		return errors.New("packet core startup failed")
+	}
+	c.run = &runningCore{box: instance, packets: packets}
+	return nil
+}
+
+func (c *Core) Stop() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.run == nil {
+		return
+	}
+	_ = c.run.box.Close()
+	_ = c.run.packets.Close()
+	c.run = nil
+}
+
+func (c *Core) NetworkChanged() {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	if c.run != nil {
+		c.run.box.Network().ResetNetwork(c.run.packets.ctx)
+	}
+}
+
+func (c *Core) InjectPacket(packet []byte) bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.run != nil && c.run.packets.inject(packet)
+}
+
+// ReadPacket returns a single raw IP packet. The timeout is capped so that a
+// blocked Swift worker can always recheck cancellation.
+func (c *Core) ReadPacket(timeoutMillis int32) []byte {
+	c.mu.RLock()
+	run := c.run
+	c.mu.RUnlock()
+	if run == nil {
+		return nil
+	}
+	return run.packets.read(time.Duration(max(1, min(timeoutMillis, 250))) * time.Millisecond)
+}

@@ -113,7 +113,7 @@ final class SubscriptionTests: XCTestCase {
     }
 
     func testLargeSubscriptions() throws {
-        for size in [100, 500, 1000, 5000] {
+        for size in [100, 500, 1000, 5000, 10_000] {
             let fixture = (0..<size).map { "trojan://fixture@node-\($0).example.test:443#Test\($0)" }.joined(separator: "\n")
             let start = ContinuousClock.now
             XCTAssertEqual(try parse(fixture).nodes.count, size)
