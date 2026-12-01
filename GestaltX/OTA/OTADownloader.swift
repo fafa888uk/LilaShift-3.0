@@ -1,0 +1,334 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// OTA 安装包下载器：基于后台 URLSession 的断点续传下载，
+// 带进度/速度/剩余时间估算、空间预检与 SHA-256 完整性校验；
+// 另含基于 NWPathMonitor 的当前网络类型探针。
+
+import Foundation
+import Network
+
+// MARK: - 下载进度
+
+/// 下载进度快照。
+struct OTADownloadProgress: Equatable, Sendable {
+    var bytesWritten: Int64
+    var totalBytes: Int64
+    var fraction: Double
+    var speedBytesPerSecond: Double
+    var estimatedRemainingSeconds: Double?
+}
+
+// MARK: - 网络探针
+
+/// 当前网络路径探针：每次查询临时启动 NWPathMonitor，
+/// 取到第一个路径后立即取消，不长期占用系统资源。
+final class OTANetworkMonitor {
+    /// 保证 continuation 只恢复一次的小型状态盒。
+    private final class ResumeBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var claimed = false
+        /// 首次调用返回 true，后续调用返回 false。
+        func claim() -> Bool {
+            lock.lock(); defer { lock.unlock() }
+            if claimed { return false }
+            claimed = true
+            return true
+        }
+    }
+
+    /// 获取当前网络路径。
+    private func currentPath() async -> NWPath {
+        await withCheckedContinuation { (continuation: CheckedContinuation<NWPath, Never>) in
+            let monitor = NWPathMonitor()
+            let box = ResumeBox()
+            monitor.pathUpdateHandler = { path in
+                if box.claim() {
+                    monitor.cancel()
+                    continuation.resume(returning: path)
+                }
+            }
+            monitor.start(queue: DispatchQueue(label: "com.huami.gestultx.ota.path-monitor"))
+        }
+    }
+
+    /// 当前是否经 Wi-Fi 接口联网。
+    func isWiFiAvailable() async -> Bool {
+        let path = await currentPath()
+        return path.status == .satisfied && path.usesInterfaceType(.wifi)
+    }
+
+    /// 当前是否仅经蜂窝网络联网（已联网、无 Wi-Fi、走蜂窝接口）。
+    func isCellularOnly() async -> Bool {
+        let path = await currentPath()
+        return path.status == .satisfied
+            && !path.usesInterfaceType(.wifi)
+            && path.usesInterfaceType(.cellular)
+    }
+}
+
+// MARK: - 下载器
+
+/// 安装包下载器。
+///
+/// 暂停语义说明：`pause()` 保存系统给出的续传数据（resumeData）并取消任务，
+/// 正在等待的 `download()` 调用会以 `OTAError.cancelled` 结束；
+/// 真正的继续下载走 `resume()`，它用保存的续传数据新建任务并重新校验。
+/// 这样设计避免了 continuation 在暂停期间被无限期挂起。
+final class OTADownloader: NSObject, URLSessionDownloadDelegate {
+    /// 进度回调（在会话委托队列上触发，订阅方需自行切回主线程更新界面）。
+    var onProgress: ((OTADownloadProgress) -> Void)?
+
+    private let store: OTAStore
+    private var session: URLSession!
+
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<URL, Error>?
+    private var currentTask: URLSessionDownloadTask?
+    private var finishedFileURL: URL?
+    private var finishError: Error?
+    private var startDate: Date?
+    private var resumeData: Data?
+    private var pauseRequested = false
+    private var cancelRequested = false
+
+    /// 期望大小与摘要：resume() 时继续沿用，校验标准不变。
+    private var expectedSize: Int64 = 0
+    private var expectedSHA256: String = ""
+
+    init(store: OTAStore) {
+        self.store = store
+        super.init()
+        session = makeSession()
+    }
+
+    private func makeSession() -> URLSession {
+        let configuration = URLSessionConfiguration.background(withIdentifier: "com.huami.gestultx.ota.download")
+        configuration.timeoutIntervalForRequest = OTAConfig.requestTimeout
+        configuration.isDiscretionary = false
+        configuration.sessionSendsLaunchEvents = true
+        return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+    }
+
+    /// 续传数据文件地址。
+    private var resumeFileURL: URL {
+        store.downloadsDirectory.appendingPathComponent("resume.dat")
+    }
+
+    // MARK: - 空间预检
+
+    /// 当前卷可用于重要用途的可用容量，未知时返回 nil。
+    static func availableCapacityBytes() -> Int64? {
+        let home = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory())
+        guard let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
+              let capacity = values.volumeAvailableCapacityForImportantUsage else {
+            return nil
+        }
+        return capacity
+    }
+
+    /// 判断空间是否足够：可用容量需大于目标大小再加 100 MB 余量；
+    /// 容量未知时不拦截，交由系统在写入时报错。
+    static func hasSpace(for bytes: Int64) -> Bool {
+        guard let available = availableCapacityBytes() else { return true }
+        return available > bytes + 100 * 1024 * 1024
+    }
+
+    // MARK: - 下载控制
+
+    /// 下载指定 URL 的安装包并校验大小与 SHA-256，
+    /// 校验不通过会删除文件并抛出对应错误；成功返回本地文件地址。
+    func download(url: URL, expectedSize: Int64, expectedSHA256: String) async throws -> URL {
+        guard Self.hasSpace(for: expectedSize) else {
+            throw OTAError.insufficientStorage
+        }
+        self.expectedSize = expectedSize
+        self.expectedSHA256 = expectedSHA256
+        let fileURL: URL = try await withCheckedThrowingContinuation { continuation in
+            beginContinuation(continuation)
+            let task = session.downloadTask(with: url)
+            lock.lock(); currentTask = task; lock.unlock()
+            task.resume()
+        }
+        return try validateDownloadedFile(fileURL)
+    }
+
+    /// 暂停当前下载：保存续传数据并取消任务；
+    /// 等待中的 download() 将以 OTAError.cancelled 结束，继续下载请调用 resume()。
+    func pause() {
+        lock.lock()
+        pauseRequested = true
+        let task = currentTask
+        lock.unlock()
+        task?.cancel(byProducingResumeData: { [weak self] data in
+            guard let self, let data else { return }
+            self.lock.lock(); self.resumeData = data; self.lock.unlock()
+            try? data.write(to: self.resumeFileURL, options: [.atomic])
+        })
+    }
+
+    /// 用此前保存的续传数据继续下载，校验标准沿用 download() 时设定的期望值。
+    func resume() async throws -> URL {
+        lock.lock()
+        let inMemory = resumeData
+        lock.unlock()
+        let data = inMemory ?? (try? Data(contentsOf: resumeFileURL))
+        guard let data else {
+            throw OTAError.io("没有可继续的下载数据")
+        }
+        if expectedSize > 0, !Self.hasSpace(for: expectedSize) {
+            throw OTAError.insufficientStorage
+        }
+        let fileURL: URL = try await withCheckedThrowingContinuation { continuation in
+            beginContinuation(continuation)
+            let task = session.downloadTask(withResumeData: data)
+            lock.lock(); currentTask = task; lock.unlock()
+            task.resume()
+        }
+        return try validateDownloadedFile(fileURL)
+    }
+
+    /// 取消下载并使会话失效，同时删除续传数据；
+    /// 等待中的调用以 OTAError.cancelled 结束。
+    func cancel() {
+        lock.lock()
+        cancelRequested = true
+        let task = currentTask
+        lock.unlock()
+        task?.cancel()
+        session.invalidateAndCancel()
+        session = makeSession()
+        try? FileManager.default.removeItem(at: resumeFileURL)
+        lock.lock(); resumeData = nil; lock.unlock()
+        completeContinuation(throwing: OTAError.cancelled)
+    }
+
+    // MARK: - continuation 管理
+
+    /// 登记一次新的下载等待，并重置本次下载的临时状态。
+    private func beginContinuation(_ continuation: CheckedContinuation<URL, Error>) {
+        lock.lock()
+        self.continuation = continuation
+        finishedFileURL = nil
+        finishError = nil
+        pauseRequested = false
+        cancelRequested = false
+        startDate = Date()
+        lock.unlock()
+    }
+
+    /// 以成功结果恢复等待中的 continuation（只恢复一次）。
+    private func completeContinuation(returning url: URL) {
+        lock.lock()
+        let pending = continuation
+        continuation = nil
+        currentTask = nil
+        lock.unlock()
+        pending?.resume(returning: url)
+    }
+
+    /// 以错误恢复等待中的 continuation（只恢复一次）。
+    private func completeContinuation(throwing error: Error) {
+        lock.lock()
+        let pending = continuation
+        continuation = nil
+        currentTask = nil
+        lock.unlock()
+        pending?.resume(throwing: error)
+    }
+
+    /// 校验下载文件的大小与 SHA-256；不符时删除文件并抛错。
+    private func validateDownloadedFile(_ fileURL: URL) throws -> URL {
+        if expectedSize > 0,
+           let size = try? fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize {
+            if Int64(size) > expectedSize {
+                try? FileManager.default.removeItem(at: fileURL)
+                throw OTAError.fileTooLarge
+            }
+            if Int64(size) != expectedSize {
+                try? FileManager.default.removeItem(at: fileURL)
+                throw OTAError.checksumMismatch
+            }
+        }
+        if !expectedSHA256.isEmpty {
+            let digest = try OTASHA256.fileDigest(fileURL)
+            if digest != expectedSHA256.lowercased() {
+                try? FileManager.default.removeItem(at: fileURL)
+                throw OTAError.checksumMismatch
+            }
+        }
+        // 下载完整且校验通过，续传数据不再需要。
+        try? FileManager.default.removeItem(at: resumeFileURL)
+        lock.lock(); resumeData = nil; lock.unlock()
+        return fileURL
+    }
+
+    // MARK: - URLSessionDownloadDelegate
+
+    /// 写入进度回调：计算速度与预计剩余时间后转发给订阅方。
+    func urlSession(_ session: URLSession,
+                    downloadTask: URLSessionDownloadTask,
+                    didWriteData bytesWritten: Int64,
+                    totalBytesWritten: Int64,
+                    totalBytesExpectedToWrite: Int64) {
+        let total = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : expectedSize
+        let fraction = total > 0 ? min(1.0, Double(totalBytesWritten) / Double(total)) : 0
+        var speed: Double = 0
+        var remaining: Double? = nil
+        lock.lock(); let start = startDate; lock.unlock()
+        if let start {
+            let elapsed = Date().timeIntervalSince(start)
+            if elapsed > 0.1 {
+                speed = Double(totalBytesWritten) / elapsed
+                if speed > 0, total > totalBytesWritten {
+                    remaining = Double(total - totalBytesWritten) / speed
+                }
+            }
+        }
+        onProgress?(OTADownloadProgress(bytesWritten: totalBytesWritten,
+                                        totalBytes: total,
+                                        fraction: fraction,
+                                        speedBytesPerSecond: speed,
+                                        estimatedRemainingSeconds: remaining))
+    }
+
+    /// 下载完成回调：系统会在本方法返回后删除临时文件，
+    /// 因此必须在此同步把文件移入下载目录并记录路径，
+    /// 真正的 continuation 恢复在 didCompleteWithError 中统一进行。
+    func urlSession(_ session: URLSession,
+                    downloadTask: URLSessionDownloadTask,
+                    didFinishDownloadingTo location: URL) {
+        let destination = store.downloadsDirectory
+            .appendingPathComponent("pending-\(UUID().uuidString).ipa")
+        do {
+            try FileManager.default.moveItem(at: location, to: destination)
+            lock.lock(); finishedFileURL = destination; lock.unlock()
+        } catch {
+            lock.lock(); finishError = OTAError.io("保存下载文件失败：\(error.localizedDescription)"); lock.unlock()
+        }
+    }
+
+    /// 任务结束回调：统一在此恢复 continuation，保证只恢复一次。
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        lock.lock()
+        let file = finishedFileURL
+        let moveError = finishError
+        let wasPaused = pauseRequested
+        let wasCancelled = cancelRequested
+        lock.unlock()
+        if let error {
+            if wasPaused || wasCancelled {
+                completeContinuation(throwing: OTAError.cancelled)
+            } else {
+                completeContinuation(throwing: OTAError.network(error.localizedDescription))
+            }
+            return
+        }
+        if let moveError {
+            completeContinuation(throwing: moveError)
+        } else if let file {
+            completeContinuation(returning: file)
+        } else {
+            completeContinuation(throwing: OTAError.network("下载结束但未找到本地文件"))
+        }
+    }
+}
