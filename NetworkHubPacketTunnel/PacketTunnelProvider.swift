@@ -51,11 +51,15 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
     override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)?) {
         lifecycle.async {
-            guard messageData == Data([1]), let session = self.session else {
+            guard let session = self.session else {
                 completionHandler?(nil)
                 return
             }
-            completionHandler?(session.traffic())
+            switch messageData {
+            case Data([1]): completionHandler?(session.traffic())
+            case Data([2]): session.measureProxy(completionHandler)
+            default: completionHandler?(nil)
+            }
         }
     }
 
@@ -94,10 +98,12 @@ private final class PacketSession: @unchecked Sendable {
     private let writer = DispatchQueue(label: "LilaShift.PacketFlow.write", qos: .utility)
     private let reader = DispatchQueue(label: "LilaShift.PacketFlow.read", qos: .userInitiated)
     private let monitor = NWPathMonitor()
+    private let measurementQueue = DispatchQueue(label: "LilaShift.PacketFlow.measurement", qos: .utility)
+    private var lastMeasurement: ContinuousClock.Instant?
     private var active = true
     private var upload: UInt64 = 0
     private var download: UInt64 = 0
-    private var lastPath: NWPath?
+    private var lastPath: Network.NWPath?
 
     init(core: HubcoreCore, flow: NEPacketTunnelFlow) {
         self.core = core
@@ -128,6 +134,20 @@ private final class PacketSession: @unchecked Sendable {
     func traffic() -> Data? {
         let data = lock.withLock { [upload, download] }
         return try? JSONEncoder().encode(data)
+    }
+
+    func measureProxy(_ complete: ((Data?) -> Void)?) {
+        measurementQueue.async {
+            let now = ContinuousClock.now
+            guard self.isActive,
+                  self.lastMeasurement.map({ $0.duration(to: now) >= .seconds(15) }) ?? true else {
+                complete?(nil)
+                return
+            }
+            self.lastMeasurement = now
+            let result = self.core.measureProxy()
+            complete?(result.isEmpty ? nil : Data(result.utf8))
+        }
     }
 
     private func readOutbound() {

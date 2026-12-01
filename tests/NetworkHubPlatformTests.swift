@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import CryptoKit
 import Network
 import NetworkHubCore
 import SwiftUI
@@ -38,6 +39,17 @@ final class NetworkHubPlatformTests: XCTestCase {
             throw error
         }
         try? FileManager.default.removeItem(at: root)
+    }
+
+    func testSharedNetworkConfigurationIsEncryptedAndAuthenticated() throws {
+        let recipient = Curve25519.KeyAgreement.PrivateKey()
+        let plaintext = Data("trojan://fixture-password@node.example.test:443".utf8)
+        var ciphertext = try SharedNetworkInbox.seal(plaintext, to: recipient.publicKey)
+        XCTAssertNil(ciphertext.range(of: plaintext))
+        XCTAssertEqual(try SharedNetworkInbox.open(ciphertext, with: recipient), plaintext)
+        XCTAssertThrowsError(try SharedNetworkInbox.open(ciphertext, with: Curve25519.KeyAgreement.PrivateKey()))
+        ciphertext[ciphertext.index(before: ciphertext.endIndex)] ^= 1
+        XCTAssertThrowsError(try SharedNetworkInbox.open(ciphertext, with: recipient))
     }
 
     func testServerTCPProbeRunsAgainstRealLoopbackListener() async throws {

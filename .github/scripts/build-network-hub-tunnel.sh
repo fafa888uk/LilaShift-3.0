@@ -4,7 +4,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root/NetworkHubTunnelCore"
 export GOTOOLCHAIN=local
-[[ "$(go env GOVERSION)" == "go1.26.0" ]]
+[[ "$(go env GOVERSION)" == "go1.26.11" ]]
 go mod download
 go mod verify
 expected_commit="36c518d82febfc36a2ce65ab5557ab14948e9afa"

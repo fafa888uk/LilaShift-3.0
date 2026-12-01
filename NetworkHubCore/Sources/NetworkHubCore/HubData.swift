@@ -17,6 +17,25 @@ public struct HubProbeSample: Codable, Identifiable, Sendable {
     }
 }
 
+public struct HubHTTPValidators: Codable, Equatable, Sendable {
+    public let etag: String?
+    public let lastModified: String?
+
+    public init?(etag: String?, lastModified: String?) {
+        self.etag = Self.safeHeader(etag)
+        self.lastModified = Self.safeHeader(lastModified)
+        guard self.etag != nil || self.lastModified != nil else { return nil }
+    }
+
+    private static func safeHeader(_ value: String?) -> String? {
+        guard let value, (1...512).contains(value.utf8.count),
+              value.utf8.allSatisfy({ (32...126).contains($0) }) else { return nil }
+        return value
+    }
+
+    public var validated: Self? { Self(etag: etag, lastModified: lastModified) }
+}
+
 public struct HubSubscription: Codable, Identifiable, Sendable {
     public var id = UUID()
     public var name: String
@@ -26,6 +45,7 @@ public struct HubSubscription: Codable, Identifiable, Sendable {
     public var autoRefreshHours: Int?
     public var updated: Date?
     public var lastAttempt: Date?
+    public var validators: HubHTTPValidators?
     public var quota = HubQuota(header: nil)
     public var nodes: [HubNode]
 
@@ -46,7 +66,10 @@ public struct HubSubscription: Codable, Identifiable, Sendable {
 
     public func isDue(at now: Date) -> Bool {
         guard source != nil, enabled, let hours = autoRefreshHours, (1...168).contains(hours) else { return false }
-        if let lastAttempt, now.timeIntervalSince(lastAttempt) < 15 * 60 { return false }
+        if let lastAttempt {
+            if now.timeIntervalSince(lastAttempt) < 15 * 60 { return false }
+            if updated.map({ $0 < lastAttempt }) == true { return true }
+        }
         guard let updated else { return true }
         return now.timeIntervalSince(updated) >= Double(hours) * 3600
     }
@@ -94,7 +117,8 @@ public struct HubLibrary: Codable, Sendable {
         for subscription in subscriptions {
             guard subscription.name.count <= 100,
                   subscription.autoRefreshHours.map({ (1...168).contains($0) }) ?? true,
-                  subscription.userAgent.map(Self.validUserAgent) ?? true else { throw HubError.invalidBackup }
+                  subscription.userAgent.map(Self.validUserAgent) ?? true,
+                  subscription.validators.map({ $0.validated == $0 }) ?? true else { throw HubError.invalidBackup }
             if let url = subscription.source {
                 guard try HubSubscriptionParser.subscriptionURL(url.absoluteString) == url,
                       sources.insert(url).inserted else { throw HubError.invalidBackup }

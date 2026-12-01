@@ -75,7 +75,7 @@ struct ContentView: View {
                 .tabItem { Label(L("MG Control"), systemImage: "slider.horizontal.3") }.tag(1)
             NavigationStack { BackupsView(share: presentShare) }
                 .tabItem { Label(L("Backups"), systemImage: "clock.arrow.circlepath") }.tag(2)
-            NavigationStack { NetworkHubView() }
+            NetworkHubProtectedRoot()
                 .tabItem { Label(hubText("网络", "Network"), systemImage: "network") }.tag(4)
             NavigationStack { AboutView() }
                 .tabItem { Label(L("About"), systemImage: "info.circle") }.tag(3)
@@ -194,6 +194,9 @@ struct ContentView: View {
                 // transition. (The `gestaltx://share` import URL
                 // has a host, so it falls through below.)
                 DVTLocationViewModel.shared.noteReturnedToForeground()
+            } else if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "network-share" {
+                selectedTab = 4
+                NotificationCenter.default.post(name: SharedNetworkInbox.notification, object: nil)
             } else if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "share" {
                 Task { await checkSharedImport() }
             } else if url.isFileURL {

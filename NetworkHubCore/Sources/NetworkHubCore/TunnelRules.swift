@@ -68,3 +68,41 @@ struct HubTunnelCustomRule {
         return String(parts[0]).withCString { inet_pton(AF_INET, $0, &address) == 1 }
     }
 }
+
+public struct HubDNSFilter: Sendable {
+    public let enabled: Bool
+    public let allowedDomains: String
+    public let blockedDomains: String
+
+    public init(enabled: Bool = false, allowedDomains: String = "", blockedDomains: String = "") {
+        self.enabled = enabled
+        self.allowedDomains = allowedDomains
+        self.blockedDomains = blockedDomains
+    }
+
+    func rules(resolver: String, protected: [String]) throws -> [[String: Any]] {
+        guard enabled else { return [] }
+        let allow = try Self.domains(allowedDomains)
+        let deny = try Self.domains(blockedDomains).filter { !allow.contains($0) }
+        guard !deny.isEmpty else { return [] }
+        return [
+            ["domain_suffix": Array(Set(allow + protected)).sorted(), "action": "route", "server": resolver],
+            ["domain_suffix": deny.sorted(), "action": "reject"]
+        ]
+    }
+
+    private static func domains(_ text: String) throws -> [String] {
+        guard text.utf8.count <= 64 * 1024 else { throw HubError.tooLarge }
+        var entries = Set<String>()
+        for (index, line) in text.split(whereSeparator: \.isNewline).enumerated() {
+            let name = line.trimmingCharacters(in: .whitespaces).lowercased()
+            if name.isEmpty || name.hasPrefix("#") { continue }
+            guard let question = try? HubDNSQuestion(domain: name, type: .a) else {
+                throw HubTunnelConfigurationError.invalidDomain(index + 1)
+            }
+            entries.insert(question.domain)
+            guard entries.count <= 1024 else { throw HubError.tooLarge }
+        }
+        return Array(entries)
+    }
+}

@@ -27,6 +27,7 @@ final class NetworkHubModel {
     private let vault = NetworkHubVault()
     private let monitor = NWPathMonitor()
     private var task: Task<Void, Never>?
+    var sharedConfiguration: SharedNetworkInbox.Entry?
     var library = HubLibrary()
     var loaded = false
     var activity: String?
@@ -74,7 +75,39 @@ final class NetworkHubModel {
             self.cleanTemporaryExports()
             self.startMonitor()
             self.loaded = true
+            try? await self.vault.prepareShare()
+            self.findSharedConfiguration()
             await self.refreshSubscriptions(dueOnly: true)
+        }
+    }
+
+    func findSharedConfiguration() {
+        if sharedConfiguration == nil { sharedConfiguration = SharedNetworkInbox.oldest() }
+    }
+
+    func discardSharedConfiguration() {
+        if let entry = sharedConfiguration {
+            do { try entry.remove() }
+            catch { self.error = HubError.storageFailure.localizedDescription; return }
+        }
+        sharedConfiguration = SharedNetworkInbox.oldest()
+    }
+
+    func acceptSharedConfiguration() {
+        guard let entry = sharedConfiguration else { return }
+        perform(hubText("导入共享配置", "Importing shared configuration")) {
+            if !self.library.subscriptions.contains(where: { $0.id == entry.id }) {
+                let data = try await self.vault.readSharedConfiguration(entry)
+                let parsed = try await Task.detached(priority: .userInitiated) {
+                    try HubSubscriptionParser.parse(data)
+                }.value
+                try Task.checkCancellation()
+                var subscription = HubSubscription(name: hubText("共享节点", "Shared nodes"), source: nil, nodes: parsed.nodes)
+                subscription.id = entry.id
+                try await self.add(subscription, parsed: parsed)
+            }
+            try entry.remove()
+            self.sharedConfiguration = SharedNetworkInbox.oldest()
         }
     }
 
@@ -90,10 +123,12 @@ final class NetworkHubModel {
             if remote {
                 let url = try HubSubscriptionParser.subscriptionURL(text)
                 guard !self.library.subscriptions.contains(where: { $0.source == url }) else { throw HubError.duplicateSource }
-                let (parsed, quota) = try await NetworkHubRequests.subscription(url, userAgent: nil)
+                let response = try await NetworkHubRequests.subscription(url, userAgent: nil)
+                guard let parsed = response.parsed else { throw HubError.httpFailure }
                 try Task.checkCancellation()
                 var subscription = HubSubscription(name: displayName, source: url, nodes: [])
-                subscription.apply(parsed, quota: quota, at: Date())
+                subscription.apply(parsed, quota: response.quota ?? HubQuota(header: nil), at: Date())
+                subscription.validators = response.validators
                 try await self.add(subscription, parsed: parsed)
             } else {
                 let parsed = try await Task.detached(priority: .userInitiated) {
@@ -157,14 +192,22 @@ final class NetworkHubModel {
         }
         let now = Date()
         do {
-            let (parsed, quota) = try await NetworkHubRequests.subscription(url, userAgent: source.userAgent)
+            let response = try await NetworkHubRequests.subscription(url, userAgent: source.userAgent, validators: source.validators)
             try Task.checkCancellation()
             library = try await vault.update { library in
                 guard let index = library.subscriptions.firstIndex(where: { $0.id == id }) else { throw HubError.missingSource }
-                library.subscriptions[index].apply(parsed, quota: quota, at: now)
-                Self.recordImport(in: &library, parsed: parsed, kind: .refreshed)
+                library.subscriptions[index].validators = response.validators
+                if let parsed = response.parsed {
+                    library.subscriptions[index].apply(parsed, quota: response.quota ?? HubQuota(header: nil), at: now)
+                    Self.recordImport(in: &library, parsed: parsed, kind: .refreshed)
+                } else {
+                    library.subscriptions[index].updated = now
+                    library.subscriptions[index].lastAttempt = now
+                    if let quota = response.quota { library.subscriptions[index].quota = quota }
+                    library.record(.refreshed)
+                }
             }
-            announce(parsed)
+            if let parsed = response.parsed { announce(parsed) }
         } catch {
             try Task.checkCancellation()
             library = try await vault.update { library in
@@ -183,9 +226,10 @@ final class NetworkHubModel {
             let agent = userAgent.isEmpty ? nil : userAgent
             guard agent.map(HubLibrary.validUserAgent) ?? true else { throw HubError.invalidFormat }
             let label = Self.name(name, fallback: hubText("订阅", "Subscription"))
-            let old = self.library.subscriptions.first(where: { $0.id == id })?.source
-            let fetched: (HubParsedSubscription, HubQuota)?
-            if let url, old != url {
+            guard let previous = self.library.subscriptions.first(where: { $0.id == id }) else { throw HubError.missingSource }
+            let old = previous.source
+            let fetched: NetworkHubRequests.SubscriptionResponse?
+            if let url, old != url || previous.userAgent != agent {
                 guard !self.library.subscriptions.contains(where: { $0.source == url && $0.id != id }) else {
                     throw HubError.duplicateSource
                 }
@@ -199,14 +243,16 @@ final class NetworkHubModel {
                 library.subscriptions[index].userAgent = agent
                 library.subscriptions[index].enabled = enabled
                 library.subscriptions[index].autoRefreshHours = url == nil ? nil : interval
-                if let (parsed, quota) = fetched {
-                    library.subscriptions[index].apply(parsed, quota: quota, at: Date())
+                if let fetched, let parsed = fetched.parsed {
+                    library.subscriptions[index].apply(parsed, quota: fetched.quota ?? HubQuota(header: nil), at: Date())
+                    library.subscriptions[index].validators = fetched.validators
                     Self.recordImport(in: &library, parsed: parsed, kind: .refreshed)
                 } else if url == nil, old != nil {
                     library.subscriptions[index].quota = HubQuota(header: nil)
+                    library.subscriptions[index].validators = nil
                 }
             }
-            if let (parsed, _) = fetched { self.announce(parsed) }
+            if let parsed = fetched?.parsed { self.announce(parsed) }
         }
     }
 
@@ -344,6 +390,8 @@ final class NetworkHubModel {
     func clearLibrary() {
         perform(hubText("清除网络资料", "Erasing Network Hub data")) {
             self.library = try await self.vault.clear()
+            self.sharedConfiguration = nil
+            try? await self.vault.prepareShare()
             self.serviceResults = [:]
             self.publicIPv4 = nil
             self.publicIPv6 = nil

@@ -14,4 +14,6 @@ The existing code is GPL-3.0-only. The basic compatibility build adds Yams 6.2.2
 | [Swift Crypto](https://github.com/apple/swift-crypto/tree/5.2.0) | 5.2.0 | Apache-2.0 with runtime exception | Apple CryptoKit is available on the iOS deployment target. |
 | [Yams](https://github.com/jpsim/Yams/tree/6.2.2) | 6.2.2 | MIT | Swift package with LibYAML source. Integrated for compatibility with real YAML syntax. |
 
+[DeviceKit 5.10.0](https://github.com/devicekit/DeviceKit/releases/tag/5.10.0) uses MIT licensing. It is not linked because the existing device module supplies the identifiers and capabilities needed by Network Hub.
+
 The beta contains no proxy core or third-party DNS filter. Proxy runtime memory, full-build size and real-device CPU measurements require a working signed device build. Host measurements are recorded separately from iOS acceptance.

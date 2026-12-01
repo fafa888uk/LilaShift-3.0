@@ -14,6 +14,7 @@ import (
 	"github.com/sagernet/sing-box/dns/transport"
 	"github.com/sagernet/sing-box/dns/transport/local"
 	"github.com/sagernet/sing-box/protocol/direct"
+	"github.com/sagernet/sing-box/protocol/group"
 	"github.com/sagernet/sing-box/protocol/http"
 	"github.com/sagernet/sing-box/protocol/hysteria2"
 	"github.com/sagernet/sing-box/protocol/shadowsocks"
@@ -31,6 +32,7 @@ func packetCoreContext(ctx context.Context) context.Context {
 
 	output := outbound.NewRegistry()
 	direct.RegisterOutbound(output)
+	group.RegisterURLTest(output)
 	http.RegisterOutbound(output)
 	hysteria2.RegisterOutbound(output)
 	shadowsocks.RegisterOutbound(output)

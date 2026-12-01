@@ -7,7 +7,7 @@ public enum HubTunnelMode: String, CaseIterable, Identifiable, Sendable {
 }
 
 public enum HubTunnelConfigurationError: Error, LocalizedError {
-    case unsupportedNode, unrecognizedParameter, unsafeTLS, missingNode, invalidRule(Int)
+    case unsupportedNode, unrecognizedParameter, unsafeTLS, missingNode, invalidRule(Int), invalidDomain(Int), invalidCandidates
 
     public var errorDescription: String? {
         switch self {
@@ -16,6 +16,8 @@ public enum HubTunnelConfigurationError: Error, LocalizedError {
         case .unsafeTLS: "The node attempts to disable verification or override the tunnel’s trust and routing settings."
         case .missingNode: "Select a node for this proxy mode."
         case .invalidRule(let index): "Invalid custom rule at entry \(index)."
+        case .invalidDomain(let index): "Invalid DNS filtering domain at entry \(index)."
+        case .invalidCandidates: "Select two to eight distinct nodes for automatic routing."
         }
     }
 }
@@ -27,17 +29,42 @@ public enum HubTunnelConfiguration {
     public static let dns6Address = "fdfe:dcba:9876::2"
     public static let mtu = 1500
 
+    private static let criticalDomains = [
+        "apple.com", "icloud.com", "icloud-content.com", "mzstatic.com", "wechat.com", "weixin.qq.com",
+        "alipay.com", "tenpay.com", "unionpay.com", "icbc.com.cn", "boc.cn", "ccb.com", "abchina.com", "cmbchina.com"
+    ]
+
     public static func make(
-        mode: HubTunnelMode, node: HubNode?, dns: HubTunnelDNS = .https, customRules: String = ""
+        mode: HubTunnelMode, node: HubNode?, dns: HubTunnelDNS = .https, customRules: String = "",
+        filter: HubDNSFilter = HubDNSFilter(), automaticNodes: [HubNode] = []
     ) throws -> Data {
         var outbounds: [[String: Any]] = [["type": "direct", "tag": "direct"]]
         if mode != .direct {
-            guard let node else { throw HubTunnelConfigurationError.missingNode }
-            outbounds.append(try outbound(node))
+            if automaticNodes.isEmpty {
+                guard let node else { throw HubTunnelConfigurationError.missingNode }
+                outbounds.append(try outbound(node))
+            } else {
+                let candidates = Set(automaticNodes.map(\.id))
+                guard (2...8).contains(automaticNodes.count), candidates.count == automaticNodes.count else {
+                    throw HubTunnelConfigurationError.invalidCandidates
+                }
+                let tags = automaticNodes.map { "node-" + $0.id.uuidString.lowercased() }
+                for (candidate, tag) in zip(automaticNodes, tags) {
+                    var configured = try outbound(candidate)
+                    configured["tag"] = tag
+                    outbounds.append(configured)
+                }
+                outbounds.append([
+                    "type": "urltest", "tag": "proxy", "outbounds": tags,
+                    "url": "https://www.gstatic.com/generate_204", "interval": "5m",
+                    "idle_timeout": "30m", "tolerance": 100, "interrupt_exist_connections": false
+                ])
+            }
         }
         let throughProxy = mode != .direct
         let bootstrap = resolver("bootstrap", protocol: .https, detour: nil)
-        let destination = resolver(throughProxy ? "proxy-dns" : "direct-dns", protocol: dns, detour: throughProxy ? "proxy" : nil)
+        let resolverName = throughProxy ? "proxy-dns" : "direct-dns"
+        let destination = resolver(resolverName, protocol: dns, detour: throughProxy ? "proxy" : nil)
         let servers = [bootstrap, destination]
         var rules: [[String: Any]] = [
             ["action": "sniff"],
@@ -49,15 +76,12 @@ public enum HubTunnelConfiguration {
             rules += [
                 ["ip_is_private": true, "outbound": "direct"],
                 [
-                    "domain_suffix": [
-                        "apple.com", "icloud.com", "icloud-content.com", "mzstatic.com", "wechat.com", "weixin.qq.com",
-                        "alipay.com", "tenpay.com", "unionpay.com", "icbc.com.cn", "boc.cn", "ccb.com", "abchina.com",
-                        "cmbchina.com", "taobao.com", "tmall.com", "jd.com", "pinduoduo.com"
-                    ],
+                    "domain_suffix": criticalDomains + ["taobao.com", "tmall.com", "jd.com", "pinduoduo.com"],
                     "outbound": "direct"
                 ]
             ]
         }
+        let dnsRules = try filter.rules(resolver: resolverName, protected: criticalDomains)
         let root: [String: Any] = [
             "inbounds": [[
                 "type": "tun", "tag": "packet-flow", "mtu": mtu, "stack": "gvisor",
@@ -66,8 +90,7 @@ public enum HubTunnelConfiguration {
                 "dns_address": [dns4Address, dns6Address]
             ]],
             "outbounds": outbounds,
-            "dns": ["servers": servers, "final": throughProxy ? "proxy-dns" : "direct-dns",
-                    "cache_capacity": 1024],
+            "dns": ["servers": servers, "final": resolverName, "rules": dnsRules, "cache_capacity": 1024],
             "route": ["rules": rules, "final": throughProxy ? "proxy" : "direct",
                       "default_domain_resolver": "bootstrap"]
         ]
@@ -195,8 +218,12 @@ public enum HubTunnelConfiguration {
             value["utls"] = ["enabled": true, "fingerprint": fingerprint]
         }
         if let alpn = options.removeValue(forKey: "alpn") { value["alpn"] = alpn.split(separator: ",").map(String.init) }
-        if security == "reality", let publicKey = options.removeValue(forKey: "pbk"), value["utls"] != nil {
-            value["reality"] = ["enabled": true, "public_key": publicKey, "short_id": options.removeValue(forKey: "sid") ?? ""]
+        if security == "reality", let publicKey = options.removeValue(forKey: "pbk"),
+           let keyBytes = HubSubscriptionParser.base64(publicKey), keyBytes.count == 32, value["utls"] != nil {
+            let key = keyBytes.base64EncodedString()
+                .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+                .trimmingCharacters(in: CharacterSet(charactersIn: "="))
+            value["reality"] = ["enabled": true, "public_key": key, "short_id": options.removeValue(forKey: "sid") ?? ""]
         } else if security == "reality" { throw HubTunnelConfigurationError.unsafeTLS }
         return value
     }

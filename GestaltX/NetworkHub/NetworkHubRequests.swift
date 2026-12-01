@@ -26,7 +26,10 @@ private final class HubRequestDelegate: NSObject, URLSessionTaskDelegate, @unche
             completionHandler(nil)
             return
         }
-        completionHandler(request)
+        var redirected = request
+        redirected.setValue(nil, forHTTPHeaderField: "If-None-Match")
+        redirected.setValue(nil, forHTTPHeaderField: "If-Modified-Since")
+        completionHandler(redirected)
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
@@ -66,18 +69,36 @@ struct HubPublicIP: Sendable {
 }
 
 enum NetworkHubRequests {
-    static func subscription(_ url: URL, userAgent: String?) async throws -> (HubParsedSubscription, HubQuota) {
+    struct SubscriptionResponse: Sendable {
+        let parsed: HubParsedSubscription?
+        let quota: HubQuota?
+        let validators: HubHTTPValidators?
+    }
+
+    static func subscription(
+        _ url: URL, userAgent: String?, validators: HubHTTPValidators? = nil
+    ) async throws -> SubscriptionResponse {
         let url = try HubSubscriptionParser.subscriptionURL(url.absoluteString)
         let session = session(delegate: HubRequestDelegate())
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url)
         request.setValue(userAgent ?? "LilaShift-NetworkHub/5.2", forHTTPHeaderField: "User-Agent")
+        let validated = validators?.validated
+        request.setValue(validated?.etag, forHTTPHeaderField: "If-None-Match")
+        request.setValue(validated?.lastModified, forHTTPHeaderField: "If-Modified-Since")
         let (bytes, response) = try await session.bytes(for: request)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            throw HubError.httpFailure
+        guard let http = response as? HTTPURLResponse else { throw HubError.httpFailure }
+        let quota = http.value(forHTTPHeaderField: "Subscription-Userinfo").map { HubQuota(header: $0) }
+        let received = response.url == url ? HubHTTPValidators(
+            etag: http.value(forHTTPHeaderField: "ETag"),
+            lastModified: http.value(forHTTPHeaderField: "Last-Modified")
+        ) : nil
+        if http.statusCode == 304, response.url == url, let validated {
+            return SubscriptionResponse(parsed: nil, quota: quota, validators: received ?? validated)
         }
+        guard (200...299).contains(http.statusCode) else { throw HubError.httpFailure }
         let data = try await collect(bytes, response: response, limit: HubSubscriptionParser.byteLimit)
-        return (try HubSubscriptionParser.parse(data), HubQuota(header: http.value(forHTTPHeaderField: "Subscription-Userinfo")))
+        return SubscriptionResponse(parsed: try HubSubscriptionParser.parse(data), quota: quota, validators: received)
     }
 
     static func check(_ url: URL) async throws -> HubHTTPResult {
@@ -118,8 +139,13 @@ enum NetworkHubRequests {
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let ip = json["ip"] as? String,
               (version == 4 ? IPv4Address(ip) != nil : IPv6Address(ip) != nil) else { throw HubError.invalidFormat }
-        return HubPublicIP(address: ip, region: json["country_code"] as? String,
-                           asn: json["asn"] as? String, network: json["org"] as? String)
+        let organization = json["org"] as? String
+        let inferredASN = organization?.split(separator: " ", maxSplits: 1).first.map(String.init)
+        let asn = (json["asn"] as? String) ?? inferredASN.flatMap { value in
+            value.hasPrefix("AS") && UInt32(value.dropFirst(2)) != nil ? value : nil
+        }
+        return HubPublicIP(address: ip, region: (json["country_code"] ?? json["country"]) as? String,
+                           asn: asn, network: organization)
     }
 
     static func dnsOverHTTPS(

@@ -127,6 +127,16 @@ final class SubscriptionTests: XCTestCase {
         print("Network Hub YAML fixture 5000 nodes: \(start.duration(to: .now))")
     }
 
+    func testConditionalHeadersRejectControlCharactersAndDecodeOldLibraries() throws {
+        XCTAssertNil(HubHTTPValidators(etag: "opaque\r\nBad: 1", lastModified: nil))
+        let validators = try XCTUnwrap(HubHTTPValidators(etag: #""strong""#, lastModified: "Wed, 21 Oct 2015 07:28:00 GMT"))
+        XCTAssertEqual(validators.validated, validators)
+        let old = HubSubscription(name: "Old", source: nil, nodes: [])
+        let oldBytes = try JSONEncoder().encode(old)
+        let read = try JSONDecoder().decode(HubSubscription.self, from: oldBytes)
+        XCTAssertNil(read.validators)
+    }
+
     func testQuotaAbsentExpiredAndOverflow() {
         XCTAssertNil(HubQuota(header: nil).remaining)
         XCTAssertNil(HubQuota(header: "total=50; download=2").remaining)

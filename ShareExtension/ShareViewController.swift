@@ -5,18 +5,39 @@ import UniformTypeIdentifiers
 
 @objc(GXShareViewController)
 final class ShareViewController: UIViewController {
-    private struct Receipt: Sendable {
-        let inbox: SharedPlistInbox
-        let entry: SharedPlistEntry
-        var wallpaper: Bool { inbox.kind == .wallpaper }
-        func cancel() { try? inbox.acknowledge(entry) }
+    private enum Receipt: Sendable {
+        case file(SharedPlistInbox, SharedPlistEntry)
+        case network(SharedNetworkInbox.Entry)
+
+        var route: String {
+            switch self {
+            case .file: "share"
+            case .network: "network-share"
+            }
+        }
+        var confirmation: String {
+            switch self {
+            case .file(let inbox, _):
+                inbox.kind == .wallpaper
+                    ? "Open LilaShift to confirm importing the wallpaper pack."
+                    : "Open LilaShift to confirm importing the plist."
+            case .network:
+                "Open Network Hub in LilaShift to confirm importing the network configuration."
+            }
+        }
+        func cancel() {
+            switch self {
+            case .file(let inbox, let entry): try? inbox.acknowledge(entry)
+            case .network(let entry): try? entry.remove()
+            }
+        }
     }
     private let status = UILabel()
     private let spinner = UIActivityIndicatorView(style: .medium)
     private let closeButton = UIButton(type: .system)
     private var started = false
     private var work: Task<Void, Never>?
-    private var receivedWallpaper = false
+    private var receivedMessage: String?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -60,11 +81,11 @@ final class ShareViewController: UIViewController {
             }
             let receipt = try await read(providers[0])
             if Task.isCancelled { receipt.cancel(); throw CancellationError() }
-            receivedWallpaper = receipt.wallpaper
+            receivedMessage = receipt.confirmation
             // The inbox is the durable handoff; URL opening is just a notification.
             var components = URLComponents()
             components.scheme = SharedAppGroups.hostURLScheme
-            components.host = "share"
+            components.host = receipt.route
             components.queryItems = [URLQueryItem(name: "from", value: SharedAppGroups.hostBundleIdentifier)]
             guard let url = components.url else { throw SharedPlistError(key: "The shared plist could not be read. Share it again.") }
             if let context = extensionContext {
@@ -133,6 +154,13 @@ final class ShareViewController: UIViewController {
     }
 
     nonisolated private static func save(_ url: URL, suggestedName: String?, archiveHint: Bool, checkCancellation: () throws -> Void) throws -> Receipt {
+        if !archiveHint && (SharedNetworkInbox.isNetworkFile(suggestedName ?? "") || SharedNetworkInbox.isNetworkFile(url.lastPathComponent)) {
+            let data = try SharedPlistInbox.readAttachment(at: url, limit: SharedNetworkInbox.maxBytes)
+            try checkCancellation()
+            let receipt = Receipt.network(try SharedNetworkInbox.stage(data))
+            do { try checkCancellation() } catch { receipt.cancel(); throw error }
+            return receipt
+        }
         let wallpaper = archiveHint || SharedPlistInbox.isWallpaperName(suggestedName ?? "") || SharedPlistInbox.isWallpaperName(url.lastPathComponent)
         let inbox = wallpaper ? SharedAppGroups.wallpaperInboxes.first : SharedAppGroups.inboxes.first
         guard let inbox else { throw SharedPlistError(key: "Sign LilaShift and its share extension with the same App Group, then try again.") }
@@ -145,7 +173,7 @@ final class ShareViewController: UIViewController {
             try checkCancellation()
             entry = try inbox.enqueue(data, name: name)
         }
-        let receipt = Receipt(inbox: inbox, entry: entry)
+        let receipt = Receipt.file(inbox, entry)
         do { try checkCancellation() } catch { receipt.cancel(); throw error }
         return receipt
     }
@@ -168,7 +196,7 @@ final class ShareViewController: UIViewController {
 
     private func showSaved() {
         spinner.stopAnimating()
-        status.text = text(receivedWallpaper ? "Open LilaShift to confirm importing the wallpaper pack." : "Open LilaShift to confirm importing the plist.")
+        status.text = text(receivedMessage ?? "Open LilaShift to finish importing.")
         closeButton.setTitle(text("OK"), for: .normal)
     }
     private func finish() { extensionContext?.completeRequest(returningItems: nil) }

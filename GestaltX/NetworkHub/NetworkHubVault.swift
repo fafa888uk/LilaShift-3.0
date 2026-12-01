@@ -55,10 +55,26 @@ actor NetworkHubVault {
         return try save(library)
     }
 
+    func prepareShare() throws {
+        try SharedNetworkInbox.publish(shareKey().publicKey)
+    }
+
+    func readSharedConfiguration(_ entry: SharedNetworkInbox.Entry) throws -> Data {
+        try SharedNetworkInbox.open(entry, with: shareKey())
+    }
+
+    private func shareKey() throws -> Curve25519.KeyAgreement.PrivateKey {
+        guard let key = try key(create: true) else { throw HubError.storageFailure }
+        let derived = HKDF<SHA256>.deriveKey(inputKeyMaterial: key,
+            info: Data("LilaShift Network Hub share recipient v1".utf8), outputByteCount: 32)
+        return try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: derived.withUnsafeBytes { Data($0) })
+    }
+
     func clear() throws -> HubLibrary {
         do { try FileManager.default.removeItem(at: file) }
         catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {}
         let status = SecItemDelete(query as CFDictionary)
+        SharedNetworkInbox.discardAll()
         loaded = HubLibrary()
         guard status == errSecSuccess || status == errSecItemNotFound else { throw HubError.storageFailure }
         return HubLibrary()

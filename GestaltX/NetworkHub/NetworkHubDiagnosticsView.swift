@@ -136,6 +136,9 @@ struct NetworkHubBackupView: View {
 
     var body: some View {
         Form {
+            Section(hubText("访问控制", "Access control")) {
+                NetworkHubProtectionToggle()
+            }
             Section(hubText("配置备份", "Configuration backup")) {
                 Button(hubText("创建加密备份", "Create encrypted backup"), systemImage: "lock.doc") { model.exportBackup() }
                     .disabled(model.busy || !model.loaded)

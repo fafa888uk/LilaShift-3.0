@@ -26,6 +26,11 @@ struct NetworkHubImportView: View {
                     Text("HTTPS / sub://").tag(true)
                     Text(hubText("节点与配置文本", "Nodes and configuration")).tag(false)
                 }
+                NavigationLink {
+                    NetworkHubManualNodeView(model: model)
+                } label: {
+                    Label(hubText("手动填写节点", "Enter node details"), systemImage: "slider.horizontal.3")
+                }.disabled(model.busy)
                 if remote {
                     SecureField("https://", text: $text)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()

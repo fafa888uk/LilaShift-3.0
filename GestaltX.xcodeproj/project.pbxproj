@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B52000000000000000000101 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
+		B52000000000000000000102 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
 		B52000000000000000000001 = {isa = PBXBuildFile; fileRef = B52000000000000000000005; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B52000000000000000000002 = {isa = PBXBuildFile; fileRef = B52000000000000000000006; };
 		B52000000000000000000003 = {isa = PBXBuildFile; fileRef = B52000000000000000000007; };
@@ -205,6 +207,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B52000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNetworkInbox.swift; sourceTree = "<group>"; };
 		B52000000000000000000005 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LilaShiftPacketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B52000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
 		B52000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = HubPacketFlow.xcframework; sourceTree = "<group>"; };
@@ -424,6 +427,7 @@
 			isa = PBXGroup;
 			children = (
 				B86A3FA0033C5ECD3A1B95B1 /* SharedPlistInbox.swift */,
+				B52000000000000000000103,
 				D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */,
 				D4B26403D3B2CF0AF602120A /* GXEntitlementsReader.m */,
 				D8F975A2C87AA5E090A58F7F /* GXEntitlementsReader.h */,
@@ -787,6 +791,7 @@
 			isa = PBXSourcesBuildPhase;
 			files = (
 				67975CDCBA5A29222352F292 /* SharedPlistInbox.swift in Sources */,
+				B52000000000000000000102,
 				A0D119FCB3963A4F9C1EAF17 /* SharedAppGroups.swift in Sources */,
 			);
 		};
@@ -796,6 +801,7 @@
 			files = (
 				4590AC67EAB2441BAD0E6ED1 /* ItemProviderLoad.swift in Sources */,
 				62ED10EDA2F9C8B69DEC64B2 /* SharedPlistInbox.swift in Sources */,
+				B52000000000000000000101,
 				C0E60E90A46F41C928987332 /* SharedAppGroups.swift in Sources */,
 				4DD89F9BEC1BCAEA76190943 /* GXEntitlementsReader.m in Sources */,
 				7D7396741BEF3E946DADCBBA /* ShareViewController.swift in Sources */,

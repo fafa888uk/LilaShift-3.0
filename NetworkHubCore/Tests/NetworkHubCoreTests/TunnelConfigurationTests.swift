@@ -15,7 +15,7 @@ final class TunnelConfigurationTests: XCTestCase {
         let tls = try XCTUnwrap(out["tls"] as? [String: Any])
         XCTAssertEqual(tls["server_name"] as? String, "example.org")
         XCTAssertEqual((tls["utls"] as? [String: Any])?["fingerprint"] as? String, "chrome")
-        XCTAssertEqual((tls["reality"] as? [String: Any])?["public_key"] as? String, key)
+        XCTAssertEqual((tls["reality"] as? [String: Any])?["public_key"] as? String, key.trimmingCharacters(in: CharacterSet(charactersIn: "=")))
     }
 
     func testGlobalDirectDoesNotCreateProxyOrDetouredResolver() throws {
@@ -63,6 +63,39 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertEqual(rules[3]["outbound"] as? String, "proxy")
         XCTAssertEqual(rules[4]["action"] as? String, "reject")
         XCTAssertThrowsError(try HubTunnelConfiguration.make(mode: .rules, node: node, customRules: "IP-CIDR, 1.2.3.4/64, DIRECT"))
+    }
+
+    func testFilteringDoesNotBlockCriticalOrAllowListedDomains() throws {
+        let filter = HubDNSFilter(enabled: true, allowedDomains: "one.example.test",
+                                   blockedDomains: "example.test\none.example.test\napple.com")
+        let data = try HubTunnelConfiguration.make(mode: .direct, node: nil, filter: filter)
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let dns = try XCTUnwrap(root["dns"] as? [String: Any])
+        let rules = try XCTUnwrap(dns["rules"] as? [[String: Any]])
+        XCTAssertEqual(rules[0]["action"] as? String, "route")
+        XCTAssertTrue((rules[0]["domain_suffix"] as? [String])?.contains("apple.com") == true)
+        XCTAssertTrue((rules[0]["domain_suffix"] as? [String])?.contains("one.example.test") == true)
+        XCTAssertEqual(rules[1]["action"] as? String, "reject")
+        XCTAssertFalse((rules[1]["domain_suffix"] as? [String])?.contains("one.example.test") == true)
+    }
+
+    func testManualVMessAndShadowsocksValidation() throws {
+        var draft = HubManualNode()
+        draft.kind = .vmess
+        draft.server = "example.test"
+        draft.uuid = "a4f0665f-8f72-4f9b-b278-f61a2e85e567"
+        draft.transport = "grpc"
+        draft.transportPath = "test-service"
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(draft.encoded()).nodes.first)
+        XCTAssertEqual(node.format, .singBox)
+        XCTAssertEqual(node.scheme, "vmess")
+        XCTAssertTrue(node.configuration.contains("test-service"))
+        draft.kind = .shadowsocks
+        draft.cipher = "2022-blake3-aes-128-gcm"
+        draft.password = "wrong-length"
+        XCTAssertThrowsError(try draft.encoded())
+        draft.password = Data(repeating: 17, count: 16).base64EncodedString()
+        XCTAssertEqual(try HubSubscriptionParser.parse(draft.encoded()).nodes.first?.scheme, "shadowsocks")
     }
 
     private func configuration(_ raw: String, mode: HubTunnelMode) throws -> [String: Any] {

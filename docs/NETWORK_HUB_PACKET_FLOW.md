@@ -21,7 +21,13 @@ The route builder provides global direct, global proxy and a built-in domain lis
 
 ### Evidence and remaining work
 
-Linux integration tests exercise real TCP and UDP echo traffic through each side of the packet bridge using IPv4 and IPv6 and verify restart. These are host tests. Device-level IPv4 and IPv6 routing, VPN permissions, DoH leak testing, interoperability with real remote servers and application-specific checks remain separate acceptance items. Remote rule subscriptions, DNS filtering lists, automatic node ranking and failover are pending.
+Linux integration tests exercise real TCP and UDP echo traffic through each side of the packet bridge using IPv4 and IPv6 and verify restart. Local protocol fixtures verify SOCKS5, HTTP, HTTPS, VLESS, Reality + Vision, VMess, Trojan, Shadowsocks, Shadowsocks 2022, Hysteria2 and TUIC. A TLS DNS fixture checks that blocked names stay local, allow-listed names reach the resolver and cached answers avoid a new upload. An authenticated SOCKS fixture verifies the explicit HTTPS probe fails when proxy credentials are wrong. These are host tests. Device-level IPv4 and IPv6 routing, VPN permissions, DoH leak testing, interoperability with real remote servers and application-specific checks remain separate acceptance items. The DNS filter accepts local domain allow and block lists. Allow-listed and protected domains take precedence. It handles queries arriving on the tunnel’s DNS path. Other encrypted DNS paths and in-app content require separate testing. From the active proxy view, an explicit check dials the selected proxy outbound to contact ipify.org and measures the HTTPS request. The service sees the proxy IP.
+
+The basic tools also accept manually entered nodes and supported configuration files shared through the original Share extension. The app must open Network Hub once to publish its share recipient key. Shared payloads are encrypted before writing to the App Group and kept for at most 24 hours. Device authentication can lock Network Hub on backgrounding. HTTPS refreshes use ETag or Last-Modified when the provider supplies them.
+
+Optional automatic selection accepts two to eight user-selected nodes. The core uses HTTPS reachability and measured latency with a 100 ms tolerance. It checks candidates at startup, after connection failures, and every five minutes while active. These are HTTPS samples, so they do not establish UDP service quality or a composite throughput score.
+
+Remote rule subscriptions and source audits, region and throughput ranking, system DNS leak checks, scheduled subscription updates and On-Demand credentials are pending.
 
 ### Dependencies and redistribution
 
@@ -29,7 +35,7 @@ Linux integration tests exercise real TCP and UDP echo traffic through each side
 | --- | --- | --- |
 | sing-box | v1.14.7, commit `36c518d82febfc36a2ce65ab5557ab14948e9afa` | GPL-3.0-or-later with the upstream name and association condition |
 | Go mobile binding tools | SagerNet gomobile v0.1.13 | BSD-3-Clause |
-| Go runtime | Go 1.26.0 | BSD-3-Clause |
+| Go runtime | Go 1.26.11 | BSD-3-Clause |
 | sing-tun and gVisor | Exact releases in `NetworkHubTunnelCore/go.mod` and authenticated content in `go.sum` | GPL-3.0-or-later for sing-tun and Apache-2.0 for gVisor |
 
 `build-network-hub-tunnel.sh` verifies dependency checksums before generating the device and simulator slices. A distribution of the full mode requires the corresponding source and build instructions, upstream notices, and a complete license audit for the actual linked dependency set. This branch does not publish a full-mode binary. [Upstream notices](https://github.com/SagerNet/sing-box/blob/v1.14.7/LICENSE)

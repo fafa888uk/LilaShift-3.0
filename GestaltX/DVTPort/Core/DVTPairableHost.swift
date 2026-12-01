@@ -246,8 +246,8 @@ final class DVTPairableHost: @unchecked Sendable {
         // FFI call itself returns (see `waitForAccept`).
         defer {
             let advertiserToStop = lock.withLock {
-                countdown?.cancel()
-                countdown = nil
+                self.countdown?.cancel()
+                self.countdown = nil
                 running = false
                 attemptLive = false
                 currentCode?.invalidate()

@@ -37,6 +37,16 @@ struct NetworkHubView: View {
                 }
             }
             Section(hubText("资料库", "Library")) {
+                if model.sharedConfiguration != nil {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label(hubText("共享配置待导入", "Shared configuration waiting"), systemImage: "square.and.arrow.down")
+                        HStack {
+                            Button(hubText("导入配置", "Import configuration")) { model.acceptSharedConfiguration() }
+                            Spacer()
+                            Button(hubText("丢弃", "Discard"), role: .destructive) { model.discardSharedConfiguration() }
+                        }.buttonStyle(.borderless)
+                    }.disabled(model.busy || !model.loaded)
+                }
                 NavigationLink(value: NetworkHubPage.subscriptions) {
                     label(hubText("我的订阅", "Subscriptions"), icon: "tray.full", count: model.library.subscriptions.count)
                 }
@@ -72,8 +82,14 @@ struct NetworkHubView: View {
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
         .task { model.open() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.runDueRefresh() }
+            if phase == .active {
+                model.findSharedConfiguration()
+                model.runDueRefresh()
+            }
             if phase == .background { model.cancel() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: SharedNetworkInbox.notification)) { _ in
+            model.findSharedConfiguration()
         }
         .refreshable { model.updateAll() }
         .modifier(HubFeedback(model: model))
