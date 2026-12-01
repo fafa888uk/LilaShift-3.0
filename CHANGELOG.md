@@ -2,6 +2,30 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [Unreleased] — 5.3.0 (pending release)
+
+Target version `5.3.0`, build `53000001`. Not yet released: this entry does not imply an IPA, a Release, or real-device validation. The OTA data is still in `draft-unpublished` state; the version bump and formal release happen only after all checks pass.
+
+### Added — OTA Update Center
+
+- Software Update in Settings: automatic and manual update checks, current/latest version and build display, Stable/Beta/Nightly channels, semantic version comparison, iOS compatibility checks, bilingual changelogs, release date and package size.
+- Downloads with progress, speed and remaining time, pause/resume/cancel, resumable transfers with automatic retry, Wi-Fi-preferred downloads, free-space checks, and SHA-256 integrity verification.
+- Release-manifest Ed25519 signature verification with replay and downgrade protection, release history browsing, per-version ignore, revoked-version warnings, share-sheet handoff to signing tools, download cache management, and configuration backup before updating.
+- Remote Resource Center: versioned remote data (network rules, DNS templates, ad-rule structure, device database, MG key database, compatibility matrix, wallpapers index, tutorials, FAQ, preset themes, diagnostics rules, recommendations) with SHA-256 checks, atomic replacement, rollback to the previous version, restore-to-defaults, and offline cache.
+- Message Center: announcements (release, maintenance, feature, security, compatibility, emergency, general) with read/dismiss state; high-severity security announcements stay visible.
+- Feature flags with minimum iOS / minimum client version / rollout percentage controls, distributed remotely as data only — no remote code execution.
+- Admin Center: a static management page under `docs/admin/`; all management actions run through protected GitHub Actions workflows (`workflow_dispatch`) with GitHub identity, and audit trails come from Actions run records and commit history. No tokens or private keys are stored in the app, the page, or the repository.
+- OTA documentation: `docs/OTA.md`, `docs/OTA-ADMIN.md`, `docs/OTA-RESOURCES.md`, `docs/OTA-RELEASE.md`, `docs/OTA-INSTALL.md`, `docs/OTA-FAQ.md`.
+
+### Included — 5.1.3 performance fixes (from PR #28)
+
+- The 5.1.3 hotfix code from PR #28 is merged into this release line instead of shipping separately: PerformanceMonitor sample caps, the blank IPA-audit-page fix (the List-rooted page embedded in a ScrollView host), and removal of interactive glass from static content cards to reduce scrolling jank. PR #28 itself remains open for the user to close; its code changes are carried here.
+
+### Notes
+
+- Non-jailbroken iOS cannot silently replace the app: OTA downloads and verifies the IPA, installation is completed by the user through a legitimate signing tool (see `docs/OTA-INSTALL.md`).
+- OTA end-to-end flow still requires real-device acceptance; it is not marked device-verified.
+
 ## [5.1.2] - Unreleased
 
 Candidate build `51000003`. This entry does not imply an IPA, a Release, or real-device validation.

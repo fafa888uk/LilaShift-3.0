@@ -49,6 +49,7 @@ There are currently **no publicly releasable, privacy-reviewed runtime screensho
 - **Creative wallpaper studio** — parallax, cutout, particles and day/night wallpapers, mainly exporting static PNGs plus in-app animated previews; Wallet card and passcode-keypad designs are preview/export only — [wallpaper guide (Chinese)](docs/WALLPAPER_ZH-CN.md).
 - **Diagnostics & monitoring** — device overview, health score and live resource charts (this app's own process only, not whole-system monitoring) — [diagnostics guide (Chinese)](docs/DIAGNOSTICS_ZH-CN.md).
 - **Backup & restore** — dual-vault backups, SHA-256 verification, modification timeline and precise restore; a configuration backup is not a substitute for an iCloud or computer full-device backup — [backup and restore](docs/BACKUP_RESTORE_ZH-CN.md).
+- **OTA Update Center** (5.3.0, pending release) — in-app software update checks with Stable/Beta/Nightly channels, Ed25519-signed manifests, resumable downloads with SHA-256 verification, a remote resource center (rules, databases, tutorials and presets updated without a new IPA), announcements and feature flags — [OTA guide](docs/OTA.md) · [admin guide](docs/OTA-ADMIN.md) · [release guide](docs/OTA-RELEASE.md) · [OTA FAQ](docs/OTA-FAQ.md).
 
 ## Installation and quick start
 
