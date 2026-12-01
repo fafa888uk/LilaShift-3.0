@@ -4,14 +4,16 @@
 
 [English](README.md) · [简体中文](README_ZH-CN.md) · [日本語](README_JA.md)
 
-**An open-source iOS utility for device diagnostics, configuration review, and backups.**
+**An open-source iPhone and iPad toolkit for device exploration, customization, diagnostics, IPA review and configuration backups.**
 
-| Channel | Version | Status |
+| Channel | Version | Download |
 | --- | --- | --- |
-| Current source | **5.1.2** · build `51000003` | [Changes and verification](docs/RELEASE_5_1_2.md) · not a public release |
-| Current public download | **4.2.0** · build `42000001` | Published version |
+| Latest preview | **5.1.2** · `51000003` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
+| Latest non-prerelease on GitHub | **5.1.0** | [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) · not fully device-validated |
 
-CI passing does not imply real-device validation. Installation, device-specific features, and restore are not yet verified on devices for 5.1.2.
+**7 groups · 45 pages · 91 catalog entries.** 1,183 tests passed, with zero failures or skips; all four CI workflows passed for the release commit. A user reports successful DVT pairing on hardware and scrolling stutter. Actual map movement, reconnect, broad compatibility and restore remain unverified.
+
+[Full feature and usage guide (Chinese)](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram updates](https://t.me/LilaShiftUpdates)
 
 [Compatibility](docs/COMPATIBILITY_ZH-CN.md) · [User guide](docs/USER_GUIDE_ZH-CN.md) · [Backup and restore](docs/BACKUP_RESTORE_ZH-CN.md) · [Report an issue](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
 
@@ -25,6 +27,7 @@ Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not th
 
 - [What is verified, and what is not](#what-is-verified-and-what-is-not)
 - [What this repository is](#what-this-repository-is)
+- [What's new in 5.1.2](#whats-new-in-512)
 - [What's new in 5.1.1](#whats-new-in-511)
 - [What's new in 5.1.0](#whats-new-in-510)
 - [What's new in 5.0.0](#whats-new-in-500)
@@ -53,7 +56,9 @@ Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not th
 | Swift unit tests (`Run Swift Tests`) | Refer to the exact release's recorded CI runs; branch badges are not proof for an individual artifact. |
 | License / attribution check (`Check Licenses`) | Refer to the exact release's recorded CI runs; branch badges are not proof for an individual artifact. |
 | Code style (`SwiftLint`) | Match the completed run to the same source commit; cancelled or unstarted jobs are not passes. |
-| Real-device install of this exact IPA | ⚠️ **Not verified for this build** — no real-device evidence for this HEAD in this repository (see `CHANGELOG.md`, Known gaps) |
+| Real-device app use | User-reported installation/use; installation-method matrix pending. |
+| DVT pairing | User-reported success; actual map movement and reconnection pending. |
+| Scrolling | User-reported stutter; performance optimization pending. |
 | eSIM activation after unlocking | ⚠️ **Not verified for this build** — no real-device evidence for this HEAD in this repository |
 | Apple Intelligence actually appearing / working | ⚠️ **Not verified for this build** — no real-device evidence for this HEAD in this repository |
 | Restore returning a device to its exact prior state | ⚠️ **Not verified for this build** — no real-device evidence for this HEAD in this repository |
@@ -67,6 +72,14 @@ This is the **full-source project** for LilaShift 5.x (紫序), the China Unlock
 - Based on upstream [huamidev/GestaltX](https://github.com/huami1314/GestaltX) `v1.0.7` (commit `dfd4a7e`, build `11130112`), plus the upstream wallpaper-delete fix in PR #126 (commit `c60519c`).
 - The previous patch-based build repository ([fafa888uk/LilaShift](https://github.com/fafa888uk/LilaShift)) is kept as-is and not actively developed.
 - LilaShift enhancements maintained by **`@steam8871`**. Upstream GestaltX work remains the work of huamidev.
+
+## What's new in 5.1.2
+
+- Seven groups, unified cards and adaptive Liquid Glass layouts.
+- DVT developer location testing; Reloc/MFi route retired. Pairing success is user-reported, not proof of location changes.
+- IPA static inspection, network and QUIC/TLS probes, local diagnostics, backups and creative wallpaper utilities.
+- Wallet card artwork and passcode themes are preview/export only. Wallpaper workshops export static images. Resource monitoring is app-process scoped where indicated.
+- Known issue: scrolling stutter on hardware; preview status retained.
 
 ## What's new in 5.1.1
 
@@ -155,15 +168,13 @@ Full compatibility table: [docs/COMPATIBILITY_ZH-CN.md](docs/COMPATIBILITY_ZH-CN
 
 ## Download
 
-For 5.1.1, open a successful [Build LilaShift IPA run](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) for the update's exact commit, then download its `LilaShift-5.1.1-<run_id>-<run_attempt>` artifact. GitHub may require sign-in for workflow-artifact downloads. Unzip the artifact to obtain:
+[Download LilaShift_5.1.2.ipa](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [Release details](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) · [Checksum](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa.sha256)
 
-- `LilaShift_5.1.1.ipa`
-- `LilaShift_5.1.1.ipa.sha256`
-- `build-manifest.json` (source commit, version, build, toolchain and IPA hash)
+Build `51000003` · arm64 · minimum iOS 26.0 · 10,365,119 bytes.
 
-Check the checksum and confirm that the manifest records version `5.1.1`, build `51000001`, and the intended source commit. Workflow artifacts are retained for 14 days. A downloadable workflow artifact is separate from a published release; published versions remain listed in [Releases](https://github.com/fafa888uk/LilaShift-3.0/releases).
+SHA-256: `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 
-The previous published artifact is [LilaShift 4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0). The historical `LilaShift_3.0.0.ipa` is not a 4.x package. If a download is incomplete or its checksum differs, download it again before installing.
+The ad-hoc signed IPA is not an App Store installation; use suitable signing/provisioning or a compatible container. [All releases](https://github.com/fafa888uk/LilaShift-3.0/releases).
 
 ## Install
 

@@ -4,14 +4,16 @@
 
 [English](README.md) · [简体中文](README_ZH-CN.md) · [日本語](README_JA.md)
 
-**iOS 向けのオープンソースのデバイス診断・設定確認・バックアップツール。**
+**iPhone / iPad 向けのオープンソース総合ツール：デバイス診断、カスタマイズ、ネットワーク検査、IPA 静的解析、設定バックアップ。**
 
-| チャネル | バージョン | 状態 |
+| チャネル | バージョン | ダウンロード |
 | --- | --- | --- |
-| 現在のソース | **5.1.2** · ビルド `51000003` | [変更と検証の記録](docs/RELEASE_5_1_2.md) · 未公開 |
-| 現在の公開ダウンロード版 | **4.2.0** · ビルド `42000001` | 公開済み |
+| 最新プレビュー | **5.1.2** · `51000003` | [IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
+| GitHub の最新非プレリリース | **5.1.0** | [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) · 実機検証に制限あり |
 
-CI の成功は実機検証を意味しません。5.1.2 の実機へのインストール、デバイス固有の機能、復元は未検証です。
+**7 グループ · 45 ページ · 91 カタログ項目。** 自動テスト 1,183 件成功、失敗・スキップ 0 件。対象コミットの CI 4 件成功。ユーザーから DVT 実機ペアリング成功とスクロールの引っかかりが報告されています。位置の実移動、再接続、広範な機種互換性と復元は未検証です。
+
+[機能・利用ガイド（中国語）](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram 更新通知](https://t.me/LilaShiftUpdates)
 
 [互換性](docs/COMPATIBILITY_ZH-CN.md) · [ユーザーガイド](docs/USER_GUIDE_ZH-CN.md) · [バックアップと復元](docs/BACKUP_RESTORE_ZH-CN.md) · [問題を報告](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
 
@@ -25,6 +27,7 @@ GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` は
 
 - [検証済みの内容と未検証の内容](#検証済みの内容と未検証の内容)
 - [このリポジトリについて](#このリポジトリについて)
+- [5.1.2 の更新内容](#512-の更新内容)
 - [5.1.1 の更新内容](#511-の更新内容)
 - [5.1.0 の更新内容](#510-の更新内容)
 - [5.0.0 の更新内容](#500-の更新内容)
@@ -55,7 +58,9 @@ GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` は
 | Swift ユニットテスト（`Run Swift Tests`） | 対象リリースの CI 記録を確認してください。ブランチのバッジは個別の成果物の検証証拠ではありません。 |
 | ライセンス / 帰属チェック（`Check Licenses`） | 対象リリースの CI 記録を確認してください。ブランチのバッジは個別の成果物の検証証拠ではありません。 |
 | コード規約（`SwiftLint`） | 同じソースコミットの完了結果を確認してください。キャンセルされた、または未実行のジョブは成功扱いにしません。 |
-| この IPA の実機インストール | ⚠️ **このビルドでは未検証** — この HEAD に対する実機の証拠はこのリポジトリにありません（`CHANGELOG.md` の「既知の不足」を参照） |
+| 実機利用 | ユーザー報告あり。インストール方法別の検証は未完了。 |
+| DVT ペアリング | ユーザー報告では成功。位置移動・再接続は未検証。 |
+| スクロール | 引っかかりの報告あり。改善予定。 |
 | アンロック後の eSIM 有効化 | ⚠️ **このビルドでは未検証** — この HEAD に対する実機の証拠はこのリポジトリにありません |
 | Apple Intelligence が実際に表示 / 動作すること | ⚠️ **このビルドでは未検証** — この HEAD に対する実機の証拠はこのリポジトリにありません |
 | 復元でデバイスが完全に以前の状態に戻ること | ⚠️ **このビルドでは未検証** — この HEAD に対する実機の証拠はこのリポジトリにありません |
@@ -69,6 +74,14 @@ MobileGestalt のフラグを変更することと、その機能が実際に動
 - 上流 [huamidev/GestaltX](https://github.com/huami1314/GestaltX) `v1.0.7`（コミット `dfd4a7e`、ビルド `11130112`）を基にし、上流の壁紙削除修正 PR #126（コミット `c60519c`）を含みます。
 - 以前のパッチベースのビルドリポジトリ（[fafa888uk/LilaShift](https://github.com/fafa888uk/LilaShift)）はそのまま残されており、積極的な開発は行われていません。
 - LilaShift の機能強化は **`@steam8871`** がメンテナンスしています。上流 GestaltX の作業は引き続き huamidev のものです。
+
+## 5.1.2 の更新内容
+
+- 7 グループ、統一カード、Liquid Glass とコンパクト画面のレイアウト改善。
+- DVT 開発者向け位置テスト。Reloc/MFi は廃止。実機ペアリング成功はユーザー報告であり、位置移動は未検証です。
+- IPA 静的解析、ネットワーク・QUIC/TLS 診断、設定バックアップ、壁紙作成。
+- Wallet カード画像とパスコードテーマはプレビュー・書き出しのみ。壁紙工房は主に静止画像を出力します。
+- 既知の問題：実機スクロールの引っかかり。プレリリースを維持します。
 
 ## 5.1.1 の更新内容
 
@@ -174,15 +187,13 @@ iOS 27.0.1 での DVT は**未検証**です。シミュレーション位置が
 
 ## ダウンロード
 
-5.1.1 を取得するには、対象のソースコミットに対して成功した [Build LilaShift IPA の実行](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml)から、`LilaShift-5.1.1-<run_id>-<run_attempt>` 成果物をダウンロードしてください。GitHub のワークフロー成果物のダウンロードにはサインインが必要な場合があります。展開後は次のファイルを確認します。
+[LilaShift_5.1.2.ipa をダウンロード](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [リリース詳細](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) · [チェックサム](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa.sha256)
 
-- `LilaShift_5.1.1.ipa`
-- `LilaShift_5.1.1.ipa.sha256`
-- `build-manifest.json`（ソースコミット、バージョン、ビルド番号、ツールチェーン、IPA ハッシュ）
+ビルド `51000003` · arm64 · 最低 iOS 26.0 · 10,365,119 bytes。
 
-SHA-256 を照合し、manifest のバージョンが `5.1.1`、ビルド番号が `51000001`、ソースコミットが対象の更新と一致することを確認してください。ワークフロー成果物の保存期間は 14 日です。ビルド成果物と公開リリースは別に管理され、公開済みバージョンは [Releases](https://github.com/fafa888uk/LilaShift-3.0/releases) に表示されます。
+SHA-256: `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 
-以前の公開版は [LilaShift 4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0) です。過去の `LilaShift_3.0.0.ipa` は 4.x のパッケージではありません。ダウンロードが不完全、またはハッシュが一致しない場合は、インストール前に再取得してください。
+ad-hoc 署名済み IPA は App Store 配布ではありません。適切な署名・プロビジョニングまたは対応コンテナが必要です。[全リリース](https://github.com/fafa888uk/LilaShift-3.0/releases)。
 
 ## インストール
 

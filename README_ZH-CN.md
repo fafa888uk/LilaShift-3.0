@@ -4,14 +4,16 @@
 
 [English](README.md) · [简体中文](README_ZH-CN.md) · [日本語](README_JA.md)
 
-**面向 iPhone / iPad 的开源设备诊断、配置审阅和备份工具。**
+**紫序：面向 iPhone / iPad 的开源综合工具箱，集设备探索、系统个性化、网络诊断、IPA 安全审计与配置备份于一体。**
 
-| 渠道 | 版本 | 状态 |
+| 渠道 | 版本 | 下载 |
 | --- | --- | --- |
-| 当前源码 | **5.1.2** · 构建 `51000003` | [变更与验证记录](docs/RELEASE_5_1_2.md) · 尚未公开发布 |
-| 当前公开下载版 | **4.2.0** · 构建 `42000001` | 已发布 |
+| 最新预发布 | **5.1.2** · `51000003` | [直接下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [发布详情](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
+| GitHub 最新非预发布 | **5.1.0** | [历史发布说明](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.0) · 真机能力仍有限制 |
 
-CI 通过不等于真机验收。5.1.2 的真机安装、设备相关功能与恢复仍待验证。
+**7 大分类 · 45 个页面 · 91 项功能目录。** 发布提交四项 CI 全绿，1,183 项测试通过，0 失败、0 跳过。用户反馈 DVT 真机配对成功，同时报告滑动卡顿；地图实际移动、重连、跨机型兼容性及恢复仍待验证。
+
+[完整功能与使用指南](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram 官方更新频道](https://t.me/LilaShiftUpdates)
 
 [兼容性](docs/COMPATIBILITY_ZH-CN.md) · [使用指南](docs/USER_GUIDE_ZH-CN.md) · [备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md) · [问题反馈](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
 
@@ -25,6 +27,7 @@ CI 通过不等于真机验收。5.1.2 的真机安装、设备相关功能与�
 
 - [已验证内容与未验证内容](#已验证内容与未验证内容)
 - [本仓库是什么](#本仓库是什么)
+- [5.1.2 更新内容](#512-更新内容)
 - [5.1.1 更新内容](#511-更新内容)
 - [5.1.0 更新内容](#510-更新内容)
 - [5.0.0 更新内容](#500-更新内容)
@@ -53,7 +56,9 @@ CI 通过不等于真机验收。5.1.2 的真机安装、设备相关功能与�
 | Swift 单元测试（`Run Swift Tests`） | 请查看确切发布版本的 CI 记录；分支徽章不能证明单一发布产物通过验证。 |
 | 许可证 / 署名检查（`Check Licenses`） | 请查看确切发布版本的 CI 记录；分支徽章不能证明单一发布产物通过验证。 |
 | 代码规范（`SwiftLint`） | 核对同一源码提交的完成结果；被取消或尚未执行的任务不能记为通过。 |
-| 本版本 IPA 的真机安装 | ⚠️ **本版本未验证**——仓库中没有针对此 HEAD 的真机证据（见 `CHANGELOG_ZH-CN.md`，本 HEAD 已知缺口） |
+| 真机安装及使用 | 用户反馈已使用；具体安装方式及跨设备矩阵待补充。 |
+| DVT 配对 | 用户反馈成功；地图移动及重连待验证。 |
+| 滚动流畅度 | 用户报告卡顿，待优化。 |
 | 解锁后的 eSIM 激活 | ⚠️ **本版本未验证**——仓库中没有针对此 HEAD 的真机证据 |
 | Apple Intelligence 实际出现 / 可用 | ⚠️ **本版本未验证**——仓库中没有针对此 HEAD 的真机证据 |
 | 恢复后设备是否回到原始状态 | ⚠️ **本版本未验证**——仓库中没有针对此 HEAD 的真机证据 |
@@ -67,6 +72,14 @@ CI 通过不等于真机验收。5.1.2 的真机安装、设备相关功能与�
 - 基于上游 [huamidev/GestaltX](https://github.com/huami1314/GestaltX) `v1.0.7`（提交 `dfd4a7e`，构建号 `11130112`），并合并了上游壁纸删除修复 PR #126（提交 `c60519c`）。
 - 旧的基于补丁的构建仓库（[fafa888uk/LilaShift](https://github.com/fafa888uk/LilaShift)）保持原样，不再积极维护。
 - 紫序增强功能维护者：**`@steam8871`**。上游 GestaltX 工作归功于 huamidev。
+
+## 5.1.2 更新内容
+
+- 七大分类、统一卡片、自适应窄屏布局及 Liquid Glass 视觉。
+- DVT 开发者定位测试，Reloc/MFi 路线已退役；配对已有用户成功反馈，地图实际移动仍待验证。
+- IPA 静态审计、网络出口/QUIC/TLS 检测、设备诊断、配置备份与创意壁纸工具。
+- 钱包卡面及密码键盘主题仅预览/导出；壁纸创作工坊主要导出静态图片，资源监控按页面标明的本应用口径统计。
+- 已知问题：真机滑动卡顿，继续保留预发布状态。
 
 ## 5.1.1 更新内容
 
@@ -155,15 +168,13 @@ DVT 在 iOS 27.0.1 上**未验证**：尚无真机证据表明模拟定位生效
 
 ## 下载
 
-获取 5.1.1 时，打开对应源码提交的成功 [Build LilaShift IPA 运行记录](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml)，下载其中的 `LilaShift-5.1.1-<run_id>-<run_attempt>` 产物。GitHub 工作流产物下载可能需要登录。解压后应包含：
+[直接下载 LilaShift_5.1.2.ipa](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [发布详情](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) · [校验文件](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa.sha256)
 
-- `LilaShift_5.1.1.ipa`
-- `LilaShift_5.1.1.ipa.sha256`
-- `build-manifest.json`（源码提交、版本、构建号、工具链与 IPA 摘要）
+构建 `51000003` · arm64 · 最低 iOS 26.0 · 10,365,119 字节。
 
-校验 SHA-256，并确认 manifest 中版本为 `5.1.1`、构建号为 `51000001`、源码提交与本次更新一致。工作流产物保留 14 天。构建产物与正式 Release 分开管理，已发布版本以 [Releases 页面](https://github.com/fafa888uk/LilaShift-3.0/releases)为准。
+SHA-256：`d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 
-此前已发布的版本为 [LilaShift 4.2.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v4.2.0)。历史文件 `LilaShift_3.0.0.ipa` 不是 4.x 安装包。如果下载不完整或摘要不一致，请重新下载后再安装。
+原包为 ad-hoc 签名，并非 App Store 安装包。需使用适当的签名、描述文件或兼容容器。[全部历史版本](https://github.com/fafa888uk/LilaShift-3.0/releases)。
 
 ## 安装
 

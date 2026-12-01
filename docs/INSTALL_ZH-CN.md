@@ -1,5 +1,7 @@
 # LilaShift 3.0 安装教程
 
+> **版本提示：此页为历史 3.0 文档，不代表 5.1.2 当前功能或安装状态。** 最新版请查看 [5.1.2 完整功能与安装使用指南](GUIDE_5_1_2_ZH-CN.md) 和 [发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2)。
+
 > 版本：LilaShift 3.0.0-rc.1（**预发布，非稳定版**）
 > 适用：iPhone / iPad，iOS / iPadOS 27.x（本机 MobileGestalt 访问）；最低可安装 iOS 26.0。
 > 维护者：@steam8871 · 上游：huamidev/GestaltX v1.0.7
