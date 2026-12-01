@@ -14,6 +14,19 @@ struct BackupsView: View {
     @State private var confirmsRebuild = false
     var body: some View {
         List {
+            // Backup coverage (stage 7, §8.9): a backup covers
+            // only the MobileGestalt document being edited. The
+            // lock screen text, launch images, dialer keypad
+            // skins, DVT pairing and imported wallpaper packs
+            // each live elsewhere and each has its own restore
+            // (or none) — the page must say so, so nobody
+            // assumes a restore here brings them back.
+            Section {
+                Text(L("Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again."))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Text(L("Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only)."))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            } header: { Text(L("Backup Coverage")) }
             Section {
                 Button { Task { await model.backup() } } label: { Label(L("Create Backup"), systemImage: "plus.circle.fill") }
                     .disabled(!model.hasDocument || model.isBusy)

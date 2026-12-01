@@ -111,6 +111,7 @@ final class SystemSettingsModel: ObservableObject {
 struct SystemSettingsView: View {
     @ObservedObject var model: SystemSettingsModel
     @State private var asksApply = false
+    @State private var asksRestore = false
 
     var body: some View {
         List {
@@ -133,12 +134,24 @@ struct SystemSettingsView: View {
                     }
                     .padding(.vertical, 3)
                 }
+            } footer: {
+                // Independent restore (stage 7, §8.8): the lock
+                // screen text has its own restore here, from the
+                // value recorded before LilaShift changed it. The
+                // Backups page never covers it, so the page must
+                // say so instead of letting the user assume a
+                // full restore brings the text back.
+                Text(L("Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text."))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section {
                 Button { asksApply = true } label: {
                     Label(L("Apply Changes"), systemImage: "checkmark")
                 }.disabled(!model.hasChanges)
                 Button(L("Discard Changes"), role: .destructive) { model.discard() }.disabled(!model.hasChanges)
+                Button { asksRestore = true } label: {
+                    Label(L("Restore Original"), systemImage: "arrow.uturn.backward")
+                }.disabled(!model.canRestore(.lockScreenText))
                 Button { Task { await model.load() } } label: {
                     Label(L("Read Again"), systemImage: "arrow.clockwise")
                 }.disabled(model.hasChanges)
@@ -153,6 +166,10 @@ struct SystemSettingsView: View {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Apply")) { Task { await model.applyChanges() } }
         } message: { Text(L("A backup is created before each write.")) }
+        .alert(L("Restore Original"), isPresented: $asksRestore) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Restore"), role: .destructive) { Task { await model.restore(.lockScreenText) } }
+        } message: { Text(L("Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.")) }
         .alert(L("System Settings"), isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button(L("OK"), role: .cancel) { model.message = nil }
         } message: { Text(model.message ?? "") }

@@ -86,6 +86,10 @@ enum DVTStrings {
         static let simulating = "dvt.status.simulating"
         static let clearing = "dvt.status.clearing"
         static let disconnected = "dvt.status.disconnected"
+        /// Shown while the session rebuilds after a disconnect
+        /// (stage 7, §8.4): the automatic once-only rebuild or a
+        /// manual rebuild, not a fresh start.
+        static let recovering = "dvt.status.recovering"
         /// Shown while the session-level confirmation is pending.
         static let confirmationPending = "dvt.status.confirmation_pending"
         /// Shown when the own-location-manager read-back did not

@@ -3073,6 +3073,70 @@
         }
       }
     },
+    "Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁屏文字的还原在这里完成，恢复为 紫序 修改前记录的原值。备份页不包含锁屏文字。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaura aquí el texto original de la pantalla de bloqueo, a partir del valor registrado antes de que LilaShift lo cambiara. La página Copias de seguridad no incluye el texto de la pantalla de bloqueo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متن اصلی صفحه قفل را اینجا بازیابی کنید، از روی مقداری که پیش از تغییر آن توسط LilaShift ثبت شده است. صفحه پشتیبان‌ها متن صفحه قفل را شامل نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック画面のテキストはここで復元します。LilaShift が変更する前に記録された値に戻します。バックアップのページではロック画面のテキストは対象外です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 화면 텍스트는 여기서 원래대로 복원합니다. LilaShift가 변경하기 전에 기록된 값으로 되돌립니다. 백업 페이지에는 잠금 화면 텍스트가 포함되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановите исходный текст экрана блокировки здесь — из значения, записанного до того, как LilaShift его изменил. Страница резервных копий не включает текст экрана блокировки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục văn bản gốc của màn hình khóa tại đây, từ giá trị đã ghi lại trước khi LilaShift thay đổi nó. Trang Sao lưu không bao gồm văn bản màn hình khóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖屏文字的還原在這裡完成，恢復為 紫序 修改前記錄的原值。備份頁不包含鎖屏文字。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鎖屏文字的還原在這裡完成，恢復為 紫序 修改前記錄的原值。備份頁不包含鎖屏文字。"
+          }
+        }
+      }
+    },
     "Supported": {
       "localizations": {
         "en": {
@@ -12669,6 +12733,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "建立備份"
+          }
+        }
+      }
+    },
+    "Backup Coverage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup Coverage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份范围"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup Coverage"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup Coverage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup Coverage"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup Coverage"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup Coverage"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup Coverage"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份範圍"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份範圍"
+          }
+        }
+      }
+    },
+    "Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份保存你正在编辑的 MobileGestalt 文件——设备上的设备缓存，或你打开的文件。还原时会写回并重新读取验证。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las copias de seguridad guardan el documento MobileGestalt que estás editando: la caché del dispositivo en un dispositivo, o el archivo que abriste. Al restaurar, se escribe de nuevo y se verifica volviéndolo a leer."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان‌ها سند MobileGestalt را که در حال ویرایش آن هستید ذخیره می‌کنند — حافظه پنهان دستگاه در یک دستگاه، یا فایلی که باز کرده‌اید. هنگام بازیابی، دوباره نوشته و با خواندن مجدد بررسی می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップは編集中の MobileGestalt 文書を保存します。デバイス上のデバイスキャッシュ、または開いたファイルです。復元時は書き戻し、再度読み取って検証します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "백업은 편집 중인 MobileGestalt 문서를 저장합니다. 기기의 기기 캐시 또는 연 파일입니다. 복원할 때는 다시 쓰고 다시 읽어 검증합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Резервные копии сохраняют редактируемый документ MobileGestalt — кэш устройства на устройстве или открытый вами файл. При восстановлении он записывается обратно и проверяется повторным чтением."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bản sao lưu sẽ lưu tài liệu MobileGestalt mà bạn đang chỉnh sửa — bộ nhớ đệm của thiết bị trên thiết bị, hoặc tệp bạn đã mở. Khi khôi phục, tài liệu sẽ được ghi lại và xác minh bằng cách đọc lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份會儲存你正在編輯的 MobileGestalt 文件——裝置上的裝置快取，或你開啟的檔案。還原時會寫回並重新讀取驗證。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份會儲存你正在編輯的 MobileGestalt 文件——裝置上的裝置快取，或你開啟的檔案。還原時會寫回並重新讀取驗證。"
+          }
+        }
+      }
+    },
+    "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些备份不包含：锁屏文字（请在“系统设置”还原）；启动图与拨号键盘皮肤（各自有还原入口）；DVT 配对（保存在钥匙串中——请在 DVT 页忘记配对后重新配对）；已导入的壁纸包（仅为本地副本）。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estas copias de seguridad no incluyen: el texto de la pantalla de bloqueo (restáuralo en Ajustes del sistema); las imágenes de inicio y las apariencias del teclado de marcación (cada una tiene su propia opción Restaurar); el emparejamiento DVT (se guarda en el llavero: olvídalo en la página DVT y vuelve a emparejar); los paquetes de fondos de pantalla importados (solo copias locales)."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این پشتیبان‌ها شامل موارد زیر نمی‌شوند: متن صفحه قفل (آن را در «تنظیمات سیستم» بازیابی کنید)؛ تصاویر راه‌اندازی و پوسته‌های صفحه‌کلید شماره‌گیر (هرکدام گزینه بازیابی خود را دارند)؛ جفت‌سازی DVT (در Keychain نگه داشته می‌شود — آن را در صفحه DVT فراموش کنید و دوباره جفت کنید)؛ بسته‌های تصویر پس‌زمینه واردشده (فقط نسخه‌های محلی)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これらのバックアップの対象外: ロック画面のテキスト（「システム設定」で復元してください）、起動画像とダイヤルキーパッドのスキン（それぞれに復元があります）、DVT ペアリング（キーチェーンに保存されます。DVT ページで削除してから再度ペアリングしてください）、インポートした壁紙パック（ローカルコピーのみ）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 백업에 포함되지 않는 항목: 잠금 화면 텍스트(시스템 설정에서 복원), 시작 이미지와 다이얼 키패드 스킨(각각 복원 기능이 있음), DVT 페어링(키체인에 보관됨. DVT 페이지에서 지우고 다시 페어링하세요), 가져온 배경화면 팩(로컬 복사본만 해당)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эти резервные копии не включают: текст экрана блокировки (восстановите его в «Системных настройках»); изображения запуска и скины клавиатуры набора номера (у каждого есть своё восстановление); сопряжение DVT (хранится в Связке ключей — забудьте его на странице DVT и выполните сопряжение заново); импортированные пакеты обоев (только локальные копии)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các bản sao lưu này không bao gồm: văn bản màn hình khóa (hãy khôi phục trong Cài đặt hệ thống); ảnh khởi chạy và giao diện bàn phím quay số (mỗi mục đều có nút Khôi phục riêng); ghép nối DVT (được lưu trong Chuỗi khóa — hãy quên ghép nối trên trang DVT rồi ghép nối lại); các gói hình nền đã nhập (chỉ là bản sao cục bộ)."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這些備份不包含：鎖屏文字（請在「系統設定」還原）；啟動圖與撥號鍵盤皮膚（各自有還原入口）；DVT 配對（保存在鑰匙圈中——請在 DVT 頁面忘記配對後重新配對）；已匯入的壁紙包（僅為本機副本）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這些備份不包含：鎖屏文字（請在「系統設定」還原）；啟動圖與撥號鍵盤皮膚（各自有還原入口）；DVT 配對（保存在鑰匙圈中——請在 DVT 頁面忘記配對後重新配對）；已匯入的壁紙包（僅為本機副本）。"
           }
         }
       }
@@ -130817,66 +131073,66 @@
         }
       }
     },
-    "视频/Live 动态锁屏": {
+    "视频海报帧导出": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video & Live Lock Screen"
+            "value": "Video Poster Frame Export"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "视频/Live 动态锁屏"
+            "value": "视频海报帧导出"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pantalla de bloqueo animada de vídeo y Live"
+            "value": "Video Poster Frame Export"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "قفل‌پرده پویا با ویدیو و Live"
+            "value": "Video Poster Frame Export"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ビデオ / Live 動的ロック画面"
+            "value": "Video Poster Frame Export"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "비디오 / Live 동적 잠금 화면"
+            "value": "Video Poster Frame Export"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Видео и Live: динамический экран блокировки"
+            "value": "Video Poster Frame Export"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Màn hình khóa động Video / Live"
+            "value": "Video Poster Frame Export"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "影片 / Live 動態鎖屏"
+            "value": "影片海報幀匯出"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "影片 / Live 動態鎖屏"
+            "value": "影片海報幀匯出"
           }
         }
       }
@@ -130945,130 +131201,130 @@
         }
       }
     },
-    "120Hz 试穿预览": {
+    "试穿预览": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "120Hz Try-On Preview"
+            "value": "Try-On Preview"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "120Hz 试穿预览"
+            "value": "试穿预览"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vista previa de prueba a 120 Hz"
+            "value": "Try-On Preview"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "پیش‌نمایش امتحانی ۱۲۰ هرتز"
+            "value": "Try-On Preview"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "120Hz試着プレビュー"
+            "value": "Try-On Preview"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "120Hz 착용 미리 보기"
+            "value": "Try-On Preview"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Предпросмотр примерки 120 Гц"
+            "value": "Try-On Preview"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xem trước thử 120 Hz"
+            "value": "Try-On Preview"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "120Hz 試穿預覽"
+            "value": "試穿預覽"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "120Hz 試穿預覽"
+            "value": "試穿預覽"
           }
         }
       }
     },
-    "已装锁屏管理": {
+    "已导入壁纸管理": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installed Lock Screens"
+            "value": "Imported Wallpaper Management"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已装锁屏管理"
+            "value": "已导入壁纸管理"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pantallas de bloqueo instaladas"
+            "value": "Imported Wallpaper Management"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "مدیریت قفل‌پرده‌های نصب‌شده"
+            "value": "Imported Wallpaper Management"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "インストール済みロック画面"
+            "value": "Imported Wallpaper Management"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "설치된 잠금 화면 관리"
+            "value": "Imported Wallpaper Management"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Установленные экраны блокировки"
+            "value": "Imported Wallpaper Management"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quản lý màn hình khóa đã cài"
+            "value": "Imported Wallpaper Management"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "已裝鎖屏管理"
+            "value": "已匯入壁紙管理"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "已裝鎖屏管理"
+            "value": "已匯入壁紙管理"
           }
         }
       }
@@ -148097,6 +148353,70 @@
         }
       }
     },
+    "dvt.status.recovering": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovering location simulation…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在恢复定位…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovering location simulation…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovering location simulation…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovering location simulation…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovering location simulation…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovering location simulation…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovering location simulation…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在恢復定位…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在恢復定位…"
+          }
+        }
+      }
+    },
     "dvt.status.confirmation_pending": {
       "localizations": {
         "en": {
@@ -149053,6 +149373,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "DVT 定位正在執行"
+          }
+        }
+      }
+    },
+    "dvt.coexistence.exclusive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While simulating, only this simulated location is active; stopping restores the real location."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模拟期间只生效这一个模拟位置；停止后恢复真实定位。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While simulating, only this simulated location is active; stopping restores the real location."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While simulating, only this simulated location is active; stopping restores the real location."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While simulating, only this simulated location is active; stopping restores the real location."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While simulating, only this simulated location is active; stopping restores the real location."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While simulating, only this simulated location is active; stopping restores the real location."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While simulating, only this simulated location is active; stopping restores the real location."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模擬期間僅此一個模擬位置生效；停止後恢復真實定位。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模擬期間僅此一個模擬位置生效；停止後恢復真實定位。"
           }
         }
       }

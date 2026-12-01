@@ -123,11 +123,17 @@ final class DVTLocationViewModel: ObservableObject {
         case clearing
         case disconnected
         case failed
+        /// The session is rebuilding after a disconnect: the
+        /// automatic once-only rebuild (M13) or a manual rebuild.
+        /// A fresh start never shows this phase (see
+        /// `startSimulation`, which clears
+        /// `recoveringAfterDisconnect` first).
+        case recovering
 
         var isLive: Bool { self == .simulating }
         var isBusy: Bool {
             switch self {
-            case .verifying, .connecting, .handshaking, .openingChannel, .clearing:
+            case .verifying, .connecting, .handshaking, .openingChannel, .clearing, .recovering:
                 return true
             default:
                 return false
@@ -138,6 +144,15 @@ final class DVTLocationViewModel: ObservableObject {
     @Published private(set) var sessionPhase: SessionPhase = .idle
     @Published private(set) var lastError: DVTError?
     @Published private(set) var confirmation: DVTSession.ConfirmationState?
+    /// True after the session reported `.disconnected` (or a
+    /// manual rebuild started) until the next terminal phase.
+    /// While true, a busy engine state is a rebuild in flight,
+    /// shown as `.recovering` instead of a fresh "verifying" /
+    /// "connecting" pass (stage 7, §8.4: the §3.2 "定位恢复中"
+    /// state). Cleared by a fresh start, a stop, and every
+    /// terminal state, so a later fresh start never reads as a
+    /// recovery.
+    private var recoveringAfterDisconnect = false
     /// One entry per mechanism that has reported (M16). Kept
     /// in M1–M16 order for a stable list.
     @Published private(set) var mechanisms: [DVTMechanismStatus] = []
@@ -464,6 +479,10 @@ final class DVTLocationViewModel: ObservableObject {
             guard vpnState == .connected else { return }
         }
         guard !sessionPhase.isBusy, !sessionPhase.isLive else { return }
+        // A fresh start is a new attempt, not a recovery: a
+        // later busy state must read as verifying/connecting,
+        // not as "recovering".
+        recoveringAfterDisconnect = false
         let session = ensureSession()
         do {
             let result = try await session.start(
@@ -496,6 +515,7 @@ final class DVTLocationViewModel: ObservableObject {
         statePollTask = nil
         confirmationTask?.cancel()
         confirmationTask = nil
+        recoveringAfterDisconnect = false
         if let session {
             await session.stop()
         }
@@ -508,8 +528,15 @@ final class DVTLocationViewModel: ObservableObject {
     /// when the session is simulating again.
     func rebuildSimulation() async -> Bool {
         guard let session else { return false }
+        // A manual rebuild is a recovery, not a fresh start:
+        // busy states during it read as `.recovering`.
+        recoveringAfterDisconnect = true
         do {
             guard let result = try await session.rebuild() else {
+                // Nothing to rebuild (the session was not
+                // disconnected/failed): back to idle, not
+                // "recovering".
+                recoveringAfterDisconnect = false
                 sessionPhase = .idle
                 return false
             }
@@ -556,26 +583,30 @@ final class DVTLocationViewModel: ObservableObject {
         let state = await session.state
         switch state {
         case .idle:
+            recoveringAfterDisconnect = false
             sessionPhase = .idle
             confirmation = nil
         case .pairing, .verifying:
-            sessionPhase = .verifying
+            sessionPhase = recoveringAfterDisconnect ? .recovering : .verifying
         case .connecting:
-            sessionPhase = .connecting
+            sessionPhase = recoveringAfterDisconnect ? .recovering : .connecting
         case .handshaking:
-            sessionPhase = .handshaking
+            sessionPhase = recoveringAfterDisconnect ? .recovering : .handshaking
         case .openingChannel:
-            sessionPhase = .openingChannel
+            sessionPhase = recoveringAfterDisconnect ? .recovering : .openingChannel
         case let .simulating(location):
+            recoveringAfterDisconnect = false
             sessionPhase = .simulating
             confirmation = location.confirmation
         case .clearing:
             sessionPhase = .clearing
         case let .disconnected(error):
+            recoveringAfterDisconnect = true
             sessionPhase = .disconnected
             lastError = error
             setMechanism(error.status())
         case let .failed(error):
+            recoveringAfterDisconnect = false
             sessionPhase = .failed
             lastError = error
             setMechanism(error.status())

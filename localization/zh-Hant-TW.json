@@ -2043,10 +2043,7 @@
   "裸眼3D视差": "裸眼 3D 視差",
   "AI 抠图破框": "AI 摳圖破框",
   "粒子流光": "粒子流光",
-  "视频/Live 动态锁屏": "影片 / Live 動態鎖屏",
   "昼夜双生": "晝夜雙生",
-  "120Hz 试穿预览": "120Hz 試穿預覽",
-  "已装锁屏管理": "已裝鎖屏管理",
   "X-Ray 透视/导出": "X-Ray 透視 / 匯出",
   "2–3张图合成变身方案，导出静态PNG；不直写锁屏。": "2–3 張圖合成變身方案，匯出靜態 PNG；不直接寫入鎖屏。",
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。",
@@ -2437,5 +2434,14 @@
   "How to recover": "如何還原",
   "Sort by Frequency": "依使用頻率排序",
   "No recent activity yet.": "尚無最近操作。",
-  "No pending items.": "尚無待處理事項。"
+  "No pending items.": "尚無待處理事項。",
+  "dvt.status.recovering": "正在恢復定位…",
+  "dvt.coexistence.exclusive": "模擬期間僅此一個模擬位置生效；停止後恢復真實定位。",
+  "Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.": "鎖屏文字的還原在這裡完成，恢復為 紫序 修改前記錄的原值。備份頁不包含鎖屏文字。",
+  "Backup Coverage": "備份範圍",
+  "Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again.": "備份會儲存你正在編輯的 MobileGestalt 文件——裝置上的裝置快取，或你開啟的檔案。還原時會寫回並重新讀取驗證。",
+  "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "這些備份不包含：鎖屏文字（請在「系統設定」還原）；啟動圖與撥號鍵盤皮膚（各自有還原入口）；DVT 配對（保存在鑰匙圈中——請在 DVT 頁面忘記配對後重新配對）；已匯入的壁紙包（僅為本機副本）。",
+  "视频海报帧导出": "影片海報幀匯出",
+  "已导入壁纸管理": "已匯入壁紙管理",
+  "试穿预览": "試穿預覽"
 }

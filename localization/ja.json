@@ -2043,10 +2043,7 @@
   "裸眼3D视差": "裸眼3Dパララックス",
   "AI 抠图破框": "AI切り抜き",
   "粒子流光": "パーティクルライト",
-  "视频/Live 动态锁屏": "ビデオ / Live 動的ロック画面",
   "昼夜双生": "昼夜ペア",
-  "120Hz 试穿预览": "120Hz試着プレビュー",
-  "已装锁屏管理": "インストール済みロック画面",
   "X-Ray 透视/导出": "X線透視と書き出し",
   "2–3张图合成变身方案，导出静态PNG；不直写锁屏。": "2～3枚の写真で変身プランを作成し、静止PNGを書き出します。ロック画面には直接書き込みません。",
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "ジャイロ視差、立体深度25%～100%調整可。静止PNGを書き出します。",
@@ -2437,5 +2434,14 @@
   "How to recover": "復元方法",
   "Sort by Frequency": "使用頻度順に並び替え",
   "No recent activity yet.": "最近の操作はまだありません。",
-  "No pending items.": "保留中の項目はありません。"
+  "No pending items.": "保留中の項目はありません。",
+  "dvt.status.recovering": "Recovering location simulation…",
+  "dvt.coexistence.exclusive": "While simulating, only this simulated location is active; stopping restores the real location.",
+  "Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.": "ロック画面のテキストはここで復元します。LilaShift が変更する前に記録された値に戻します。バックアップのページではロック画面のテキストは対象外です。",
+  "Backup Coverage": "Backup Coverage",
+  "Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again.": "バックアップは編集中の MobileGestalt 文書を保存します。デバイス上のデバイスキャッシュ、または開いたファイルです。復元時は書き戻し、再度読み取って検証します。",
+  "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "これらのバックアップの対象外: ロック画面のテキスト（「システム設定」で復元してください）、起動画像とダイヤルキーパッドのスキン（それぞれに復元があります）、DVT ペアリング（キーチェーンに保存されます。DVT ページで削除してから再度ペアリングしてください）、インポートした壁紙パック（ローカルコピーのみ）。",
+  "视频海报帧导出": "Video Poster Frame Export",
+  "已导入壁纸管理": "Imported Wallpaper Management",
+  "试穿预览": "Try-On Preview"
 }

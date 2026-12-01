@@ -380,7 +380,7 @@ struct CamloVideoView: View {
                 if let status { Text(status).foregroundStyle(.secondary) }
             }
         }
-        .navigationTitle(L("视频/Live 动态锁屏"))
+        .navigationTitle(L("视频海报帧导出"))
         .fileImporter(
             isPresented: $isChoosing,
             allowedContentTypes: [.movie]
@@ -691,7 +691,7 @@ struct CamloPreviewView: View {
                 }
             }
         }
-        .navigationTitle(L("120Hz 试穿预览"))
+        .navigationTitle(L("试穿预览"))
         .fileImporter(
             isPresented: $isChoosing,
             allowedContentTypes: choosingForeground ? [.png] : [.jpeg, .png, .heic]

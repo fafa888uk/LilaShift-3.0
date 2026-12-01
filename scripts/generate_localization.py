@@ -50,6 +50,7 @@ WAPI	WAPI
 Disable WAPI	关闭 WAPI
 Disabling may show Wi-Fi and change some network options. Restart to apply.	关闭后可显示为 Wi-Fi，部分联网选项可能随之变化。重启后生效。
 Restore Original	恢复原值
+Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.	锁屏文字的还原在这里完成，恢复为 紫序 修改前记录的原值。备份页不包含锁屏文字。
 Supported	支持
 Unsupported	不支持
 Welcome	欢迎
@@ -200,6 +201,9 @@ Before	更改前
 After	更改后
 Not present	不存在
 Create Backup	创建备份
+Backup Coverage	备份范围
+Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again.	备份保存你正在编辑的 MobileGestalt 文件——设备上的设备缓存，或你打开的文件。还原时会写回并重新读取验证。
+Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).	这些备份不包含：锁屏文字（请在“系统设置”还原）；启动图与拨号键盘皮肤（各自有还原入口）；DVT 配对（保存在钥匙串中——请在 DVT 页忘记配对后重新配对）；已导入的壁纸包（仅为本地副本）。
 Device backups stay linked to this installation. Imported files are kept separate.	本机备份与本次安装关联，导入文件的备份会单独保存。
 Your Safety Net	多一份保障
 Backups appear here before each write. You can also make one anytime.	每次写入前会自动备份，你也可以随时手动备份。
@@ -2046,10 +2050,10 @@ Samples	采样点数
 裸眼3D视差	裸眼3D视差	Naked-Eye 3D Parallax
 AI 抠图破框	AI 抠图破框	AI Cutout
 粒子流光	粒子流光	Particle Light
-视频/Live 动态锁屏	视频/Live 动态锁屏	Video & Live Lock Screen
+视频海报帧导出	视频海报帧导出	Video Poster Frame Export
 昼夜双生	昼夜双生	Day & Night Pair
-120Hz 试穿预览	120Hz 试穿预览	120Hz Try-On Preview
-已装锁屏管理	已装锁屏管理	Installed Lock Screens
+试穿预览	试穿预览	Try-On Preview
+已导入壁纸管理	已导入壁纸管理	Imported Wallpaper Management
 X-Ray 透视/导出	X-Ray 透视/导出	X-Ray & Export
 2–3张图合成变身方案，导出静态PNG；不直写锁屏。	2–3张图合成变身方案，导出静态PNG；不直写锁屏。	2–3 photos become a morph plan; exports a static PNG, never writes the Lock Screen.
 陀螺仪视差，立体深度25%–100%可调；导出静态PNG。	陀螺仪视差，立体深度25%–100%可调；导出静态PNG。	Gyroscope parallax with 25%–100% depth; exports a static PNG.
@@ -2316,6 +2320,7 @@ dvt.status.opening_channel	正在打开定位通道…	Opening the location chan
 dvt.status.simulating	正在模拟定位	Simulating location
 dvt.status.clearing	正在恢复真实定位…	Restoring real location…
 dvt.status.disconnected	已断开	Disconnected
+dvt.status.recovering	正在恢复定位…	Recovering location simulation…
 dvt.status.confirmation_pending	正在确认定位是否生效…	Confirming the simulated location…
 dvt.status.confirmation_unconfirmed	未确认定位已生效	Location not confirmed
 dvt.status.confirmation_confirmed	定位已确认生效	Location confirmed
@@ -2331,6 +2336,7 @@ dvt.honesty.map_not_proof	会话显示“已模拟”不等于地图蓝点已移
 dvt.honesty.developer_mode_note	须先在“设置”中开启开发者模式。	Developer Mode must be turned on in Settings first.
 dvt.honesty.unverified_note	DVT 在 iOS 27.0.1 上尚未真机验证，定位是否生效以实际地图为准。	DVT has not been verified on a real iOS 27.0.1 device; whether the location takes effect must be checked on a real map.
 dvt.coexistence.dvt_running	DVT 定位正在运行	DVT location is running
+dvt.coexistence.exclusive	模拟期间只生效这一个模拟位置；停止后恢复真实定位。	While simulating, only this simulated location is active; stopping restores the real location.
 dvt.map.add_favorite	加入收藏	Save to Places
 dvt.map.dropped_pin	落点	Dropped Pin
 dvt.map.favorite_name_placeholder	输入收藏名称	Enter a name

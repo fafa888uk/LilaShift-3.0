@@ -83,7 +83,7 @@ struct CamloInstalledView: View {
                 if let status { Text(status).foregroundStyle(.secondary) }
             }
         }
-        .navigationTitle(L("已装锁屏管理"))
+        .navigationTitle(L("已导入壁纸管理"))
         .task {
             await reload()
         }

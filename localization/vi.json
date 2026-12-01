@@ -2043,10 +2043,7 @@
   "裸眼3D视差": "Parallax 3D bằng mắt thường",
   "AI 抠图破框": "Tách chủ thể bằng AI",
   "粒子流光": "Ánh sáng hạt",
-  "视频/Live 动态锁屏": "Màn hình khóa động Video / Live",
   "昼夜双生": "Cặp ngày và đêm",
-  "120Hz 试穿预览": "Xem trước thử 120 Hz",
-  "已装锁屏管理": "Quản lý màn hình khóa đã cài",
   "X-Ray 透视/导出": "X-Ray và xuất",
   "2–3张图合成变身方案，导出静态PNG；不直写锁屏。": "2–3 ảnh tạo thành kế hoạch biến hình; chỉ xuất PNG tĩnh, không ghi trực tiếp lên màn hình khóa.",
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax con quay hồi chuyển, độ sâu 25%–100% tùy chỉnh; xuất PNG tĩnh.",
@@ -2437,5 +2434,14 @@
   "How to recover": "Cách khôi phục",
   "Sort by Frequency": "Sắp xếp theo tần suất sử dụng",
   "No recent activity yet.": "Chưa có hoạt động gần đây.",
-  "No pending items.": "Không có mục đang chờ."
+  "No pending items.": "Không có mục đang chờ.",
+  "dvt.status.recovering": "Recovering location simulation…",
+  "dvt.coexistence.exclusive": "While simulating, only this simulated location is active; stopping restores the real location.",
+  "Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.": "Khôi phục văn bản gốc của màn hình khóa tại đây, từ giá trị đã ghi lại trước khi LilaShift thay đổi nó. Trang Sao lưu không bao gồm văn bản màn hình khóa.",
+  "Backup Coverage": "Backup Coverage",
+  "Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again.": "Bản sao lưu sẽ lưu tài liệu MobileGestalt mà bạn đang chỉnh sửa — bộ nhớ đệm của thiết bị trên thiết bị, hoặc tệp bạn đã mở. Khi khôi phục, tài liệu sẽ được ghi lại và xác minh bằng cách đọc lại.",
+  "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "Các bản sao lưu này không bao gồm: văn bản màn hình khóa (hãy khôi phục trong Cài đặt hệ thống); ảnh khởi chạy và giao diện bàn phím quay số (mỗi mục đều có nút Khôi phục riêng); ghép nối DVT (được lưu trong Chuỗi khóa — hãy quên ghép nối trên trang DVT rồi ghép nối lại); các gói hình nền đã nhập (chỉ là bản sao cục bộ).",
+  "视频海报帧导出": "Video Poster Frame Export",
+  "已导入壁纸管理": "Imported Wallpaper Management",
+  "试穿预览": "Try-On Preview"
 }

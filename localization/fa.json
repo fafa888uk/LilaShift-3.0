@@ -2043,10 +2043,7 @@
   "裸眼3D视差": "اختلاف منظر سه‌بعدی با چشم غیرمسلح",
   "AI 抠图破框": "برش سوژه با هوش مصنوعی",
   "粒子流光": "نور ذرات",
-  "视频/Live 动态锁屏": "قفل‌پرده پویا با ویدیو و Live",
   "昼夜双生": "جفت روز و شب",
-  "120Hz 试穿预览": "پیش‌نمایش امتحانی ۱۲۰ هرتز",
-  "已装锁屏管理": "مدیریت قفل‌پرده‌های نصب‌شده",
   "X-Ray 透视/导出": "اشعه ایکس و خروجی",
   "2–3张图合成变身方案，导出静态PNG；不直写锁屏。": "۲–۳ عکس به طرح تبدیل می‌شوند؛ فقط PNG ثابت صادر می‌شود و هرگز روی قفل‌پرده نوشته نمی‌شود.",
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "اختلاف منظر ژیروسکوپی با عمق ۲۵٪ تا ۱۰۰٪؛ خروجی PNG ثابت.",
@@ -2437,5 +2434,14 @@
   "How to recover": "روش بازیابی",
   "Sort by Frequency": "مرتب‌سازی بر اساس دفعات استفاده",
   "No recent activity yet.": "هنوز فعالیت اخیری وجود ندارد.",
-  "No pending items.": "مورد در انتظاری نیست."
+  "No pending items.": "مورد در انتظاری نیست.",
+  "dvt.status.recovering": "Recovering location simulation…",
+  "dvt.coexistence.exclusive": "While simulating, only this simulated location is active; stopping restores the real location.",
+  "Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.": "متن اصلی صفحه قفل را اینجا بازیابی کنید، از روی مقداری که پیش از تغییر آن توسط LilaShift ثبت شده است. صفحه پشتیبان‌ها متن صفحه قفل را شامل نمی‌شود.",
+  "Backup Coverage": "Backup Coverage",
+  "Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again.": "پشتیبان‌ها سند MobileGestalt را که در حال ویرایش آن هستید ذخیره می‌کنند — حافظه پنهان دستگاه در یک دستگاه، یا فایلی که باز کرده‌اید. هنگام بازیابی، دوباره نوشته و با خواندن مجدد بررسی می‌شود.",
+  "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "این پشتیبان‌ها شامل موارد زیر نمی‌شوند: متن صفحه قفل (آن را در «تنظیمات سیستم» بازیابی کنید)؛ تصاویر راه‌اندازی و پوسته‌های صفحه‌کلید شماره‌گیر (هرکدام گزینه بازیابی خود را دارند)؛ جفت‌سازی DVT (در Keychain نگه داشته می‌شود — آن را در صفحه DVT فراموش کنید و دوباره جفت کنید)؛ بسته‌های تصویر پس‌زمینه واردشده (فقط نسخه‌های محلی).",
+  "视频海报帧导出": "Video Poster Frame Export",
+  "已导入壁纸管理": "Imported Wallpaper Management",
+  "试穿预览": "Try-On Preview"
 }

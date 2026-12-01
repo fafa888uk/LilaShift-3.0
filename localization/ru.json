@@ -2043,10 +2043,7 @@
   "裸眼3D视差": "3D-параллакс без очков",
   "AI 抠图破框": "Вырезание объекта с ИИ",
   "粒子流光": "Свет частиц",
-  "视频/Live 动态锁屏": "Видео и Live: динамический экран блокировки",
   "昼夜双生": "Пара «день и ночь»",
-  "120Hz 试穿预览": "Предпросмотр примерки 120 Гц",
-  "已装锁屏管理": "Установленные экраны блокировки",
   "X-Ray 透视/导出": "Рентген и экспорт",
   "2–3张图合成变身方案，导出静态PNG；不直写锁屏。": "2–3 фото складываются в план морфинга; экспортируется статичный PNG, экран блокировки не изменяется.",
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Параллакс по гироскопу, глубина 25–100 %; экспортируется статичный PNG.",
@@ -2437,5 +2434,14 @@
   "How to recover": "Как восстановить",
   "Sort by Frequency": "Сортировать по частоте использования",
   "No recent activity yet.": "Недавних действий пока нет.",
-  "No pending items.": "Ожидающих элементов нет."
+  "No pending items.": "Ожидающих элементов нет.",
+  "dvt.status.recovering": "Recovering location simulation…",
+  "dvt.coexistence.exclusive": "While simulating, only this simulated location is active; stopping restores the real location.",
+  "Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.": "Восстановите исходный текст экрана блокировки здесь — из значения, записанного до того, как LilaShift его изменил. Страница резервных копий не включает текст экрана блокировки.",
+  "Backup Coverage": "Backup Coverage",
+  "Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again.": "Резервные копии сохраняют редактируемый документ MobileGestalt — кэш устройства на устройстве или открытый вами файл. При восстановлении он записывается обратно и проверяется повторным чтением.",
+  "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "Эти резервные копии не включают: текст экрана блокировки (восстановите его в «Системных настройках»); изображения запуска и скины клавиатуры набора номера (у каждого есть своё восстановление); сопряжение DVT (хранится в Связке ключей — забудьте его на странице DVT и выполните сопряжение заново); импортированные пакеты обоев (только локальные копии).",
+  "视频海报帧导出": "Video Poster Frame Export",
+  "已导入壁纸管理": "Imported Wallpaper Management",
+  "试穿预览": "Try-On Preview"
 }

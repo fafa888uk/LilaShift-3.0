@@ -2043,10 +2043,7 @@
   "裸眼3D视差": "육안 3D 패럴랙스",
   "AI 抠图破框": "AI 컷아웃",
   "粒子流光": "파티클 라이트",
-  "视频/Live 动态锁屏": "비디오 / Live 동적 잠금 화면",
   "昼夜双生": "주야간 페어",
-  "120Hz 试穿预览": "120Hz 착용 미리 보기",
-  "已装锁屏管理": "설치된 잠금 화면 관리",
   "X-Ray 透视/导出": "X-Ray 투시 및 내보내기",
   "2–3张图合成变身方案，导出静态PNG；不直写锁屏。": "사진 2~3장으로 변신 계획을 만들고 정적 PNG로 내보냅니다. 잠금 화면에 직접 쓰지 않습니다.",
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "자이로스코프 패럴랙스, 입체 깊이 25%~100% 조절 가능. 정적 PNG로 내보냅니다.",
@@ -2437,5 +2434,14 @@
   "How to recover": "복원 방법",
   "Sort by Frequency": "사용 빈도순 정렬",
   "No recent activity yet.": "최근 활동이 아직 없습니다.",
-  "No pending items.": "보류 중인 항목이 없습니다."
+  "No pending items.": "보류 중인 항목이 없습니다.",
+  "dvt.status.recovering": "Recovering location simulation…",
+  "dvt.coexistence.exclusive": "While simulating, only this simulated location is active; stopping restores the real location.",
+  "Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.": "잠금 화면 텍스트는 여기서 원래대로 복원합니다. LilaShift가 변경하기 전에 기록된 값으로 되돌립니다. 백업 페이지에는 잠금 화면 텍스트가 포함되지 않습니다.",
+  "Backup Coverage": "Backup Coverage",
+  "Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again.": "백업은 편집 중인 MobileGestalt 문서를 저장합니다. 기기의 기기 캐시 또는 연 파일입니다. 복원할 때는 다시 쓰고 다시 읽어 검증합니다.",
+  "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "이 백업에 포함되지 않는 항목: 잠금 화면 텍스트(시스템 설정에서 복원), 시작 이미지와 다이얼 키패드 스킨(각각 복원 기능이 있음), DVT 페어링(키체인에 보관됨. DVT 페이지에서 지우고 다시 페어링하세요), 가져온 배경화면 팩(로컬 복사본만 해당).",
+  "视频海报帧导出": "Video Poster Frame Export",
+  "已导入壁纸管理": "Imported Wallpaper Management",
+  "试穿预览": "Try-On Preview"
 }

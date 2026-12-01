@@ -2043,10 +2043,7 @@
   "裸眼3D视差": "Parallax 3D a simple vista",
   "AI 抠图破框": "Recorte de sujeto con IA",
   "粒子流光": "Luz de partículas",
-  "视频/Live 动态锁屏": "Pantalla de bloqueo animada de vídeo y Live",
   "昼夜双生": "Par día y noche",
-  "120Hz 试穿预览": "Vista previa de prueba a 120 Hz",
-  "已装锁屏管理": "Pantallas de bloqueo instaladas",
   "X-Ray 透视/导出": "Rayos X y exportación",
   "2–3张图合成变身方案，导出静态PNG；不直写锁屏。": "2–3 fotos crean un plan de metamorfosis; exporta un PNG estático y nunca escribe en la pantalla de bloqueo.",
   "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax por giroscopio con profundidad del 25 % al 100 %; exporta un PNG estático.",
@@ -2437,5 +2434,14 @@
   "How to recover": "Cómo recuperar",
   "Sort by Frequency": "Ordenar por frecuencia de uso",
   "No recent activity yet.": "Aún no hay actividad reciente.",
-  "No pending items.": "No hay pendientes."
+  "No pending items.": "No hay pendientes.",
+  "dvt.status.recovering": "Recovering location simulation…",
+  "dvt.coexistence.exclusive": "While simulating, only this simulated location is active; stopping restores the real location.",
+  "Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.": "Restaura aquí el texto original de la pantalla de bloqueo, a partir del valor registrado antes de que LilaShift lo cambiara. La página Copias de seguridad no incluye el texto de la pantalla de bloqueo.",
+  "Backup Coverage": "Backup Coverage",
+  "Backups save the MobileGestalt document you are editing — the device cache on a device, or the file you opened. Restoring writes it back and verifies it by reading it again.": "Las copias de seguridad guardan el documento MobileGestalt que estás editando: la caché del dispositivo en un dispositivo, o el archivo que abriste. Al restaurar, se escribe de nuevo y se verifica volviéndolo a leer.",
+  "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "Estas copias de seguridad no incluyen: el texto de la pantalla de bloqueo (restáuralo en Ajustes del sistema); las imágenes de inicio y las apariencias del teclado de marcación (cada una tiene su propia opción Restaurar); el emparejamiento DVT (se guarda en el llavero: olvídalo en la página DVT y vuelve a emparejar); los paquetes de fondos de pantalla importados (solo copias locales).",
+  "视频海报帧导出": "Video Poster Frame Export",
+  "已导入壁纸管理": "Imported Wallpaper Management",
+  "试穿预览": "Try-On Preview"
 }

@@ -1006,6 +1006,21 @@ final class DVTPortCoreTests: XCTestCase {
                        "recovery keys must be unique per error case")
     }
 
+    /// Stage 7 (§8.4): the "recovering" phase is a busy phase
+    /// with its own `dvt.status.*` key — a rebuild after a
+    /// disconnect must never read as a fresh start, and a fresh
+    /// start must never be stuck showing "recovering" (the view
+    /// model clears the flag on start/stop/terminal states).
+    @MainActor
+    func testRecoveringPhaseIsBusyAndHasStatusKey() {
+        XCTAssertEqual(DVTStrings.Status.recovering, "dvt.status.recovering")
+        XCTAssertTrue(DVTLocationViewModel.SessionPhase.recovering.isBusy)
+        XCTAssertFalse(DVTLocationViewModel.SessionPhase.recovering.isLive)
+        XCTAssertNotEqual(
+            DVTLocationViewModel.SessionPhase.recovering,
+            DVTLocationViewModel.SessionPhase.verifying)
+    }
+
     // MARK: - Pairing host (fix14, 5.1.1)
 
     /// A pairing host wired to scriptable fakes, with short

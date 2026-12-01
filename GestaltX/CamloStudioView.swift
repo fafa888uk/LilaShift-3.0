@@ -103,7 +103,7 @@ struct CamloStudioView: View {
                 NavigationLink {
                     CamloVideoView()
                 } label: {
-                    Label(L("视频/Live 动态锁屏"), systemImage: "film")
+                    Label(L("视频海报帧导出"), systemImage: "film")
                 }
                 NavigationLink {
                     CamloDayNightView()
@@ -113,12 +113,12 @@ struct CamloStudioView: View {
                 NavigationLink {
                     CamloPreviewView()
                 } label: {
-                    Label(L("120Hz 试穿预览"), systemImage: "eye")
+                    Label(L("试穿预览"), systemImage: "eye")
                 }
                 NavigationLink {
                     CamloInstalledView()
                 } label: {
-                    Label(L("已装锁屏管理"), systemImage: "square.stack")
+                    Label(L("已导入壁纸管理"), systemImage: "square.stack")
                 }
                 NavigationLink {
                     CamloXRayView()

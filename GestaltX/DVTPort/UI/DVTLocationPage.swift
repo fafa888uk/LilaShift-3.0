@@ -84,6 +84,9 @@ struct DVTLocationPage: View {
                 Text(L("dvt.honesty.unverified_note"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                Text(L("dvt.coexistence.exclusive"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             .padding(GlassTokens.cardPadding)
         }
@@ -297,6 +300,7 @@ struct DVTLocationPage: View {
         case .simulating: return L(DVTStrings.Status.simulating)
         case .clearing: return L(DVTStrings.Status.clearing)
         case .disconnected: return L(DVTStrings.Status.disconnected)
+        case .recovering: return L(DVTStrings.Status.recovering)
         case .failed:
             return viewModel.lastError.map { L($0.messageKey) }
                 ?? L(DVTStrings.Status.disconnected)
@@ -327,7 +331,8 @@ struct DVTLocationPage: View {
                         .foregroundStyle(.secondary)
                 }
                 if let error = viewModel.lastError,
-                   viewModel.sessionPhase == .failed || viewModel.sessionPhase == .disconnected {
+                   viewModel.sessionPhase == .failed || viewModel.sessionPhase == .disconnected
+                    || viewModel.sessionPhase == .recovering {
                     Text(L(error.messageKey))
                         .font(.footnote)
                         .foregroundStyle(GlassTokens.dangerColor)
