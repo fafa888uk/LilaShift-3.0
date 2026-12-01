@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "minClientVersion": "5.1.2",
+  "resourceID": "ad-rules",
+  "source": "规则语法结构摘自 GestaltX/ProxyRuleGenerator.swift 生成的 Surge/Stash 规则（DOMAIN / DOMAIN-SUFFIX / DOMAIN-KEYWORD 类型）。仓库现有代码未内置任何广告域名清单，本种子只提供规则结构与占位示例，不包含真实广告域名；管理员添加规则时必须逐条审核（见 docs/OTA-RESOURCES.md）。",
+  "items": [
+    {
+      "type": "DOMAIN",
+      "value": "example.invalid",
+      "policy": "REJECT",
+      "note": "占位示例（RFC 2606 保留域名），不是广告域名：精确域名拦截的写法。"
+    },
+    {
+      "type": "DOMAIN-SUFFIX",
+      "value": "example.invalid",
+      "policy": "REJECT",
+      "note": "占位示例：按域名后缀拦截的写法。"
+    },
+    {
+      "type": "DOMAIN-KEYWORD",
+      "value": "example",
+      "policy": "REJECT",
+      "note": "占位示例：按域名关键词拦截的写法，误伤风险最高，添加时需格外谨慎。"
+    }
+  ]
+}

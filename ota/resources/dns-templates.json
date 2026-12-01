@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "minClientVersion": "5.1.2",
+  "resourceID": "dns-templates",
+  "source": "GestaltX/ProxyRuleGenerator.swift 的 buildStashOverrideContent：Stash 覆盖中的 dns.fake-ip-filter 名单原文摘录。这些域名必须绕过 fake-ip、以真实 IP 解析，与 network-rules 的直连分类配套。",
+  "items": [
+    {
+      "id": "stash-fake-ip-filter",
+      "name": "Stash 覆盖 DNS fake-ip-filter 名单",
+      "type": "fake-ip-filter",
+      "entries": [
+        "guzzoni.apple.com",
+        "+.guzzoni.apple.com",
+        "+.siri.apple.com",
+        "dejavu.apple.com",
+        "sequoia.apple.com",
+        "+.smoot.apple.com",
+        "+.push.apple.com",
+        "gspe1-ssl.ls.apple.com",
+        "mask-api.icloud.com",
+        "mask.icloud.com",
+        "mask-h2.icloud.com",
+        "+.app.apple.com",
+        "+.apple-relay.apple.com",
+        "+.apple-relay.cloudflare.com",
+        "+.apple-relay.fastly-edge.com",
+        "+.apple-relay.akamaized.net"
+      ]
+    }
+  ]
+}
