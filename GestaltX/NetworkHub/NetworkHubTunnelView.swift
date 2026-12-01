@@ -5,20 +5,26 @@ import NetworkHubCore
 import Observation
 import SwiftUI
 
-private struct HubTrafficSample: Identifiable {
+struct HubTrafficSample: Identifiable {
     let id = UUID()
     let date: Date
     let uploadPerSecond: Double
     let downloadPerSecond: Double
 }
 
-private struct HubProxyMeasurement: Decodable {
+struct HubProxyMeasurement: Decodable {
     let address: String
     let milliseconds: Double
 }
 
+private struct HubPacketTraffic: Decodable {
+    let uploaded: UInt64
+    let downloaded: UInt64
+    let residentMemory: UInt64?
+}
+
 @MainActor @Observable
-private final class NetworkHubTunnelController {
+final class NetworkHubTunnelController {
     var status: NEVPNStatus = .invalid
     var error: String?
     var busy = false
@@ -27,6 +33,7 @@ private final class NetworkHubTunnelController {
     var hasMeasurementError = false
     var uploaded: UInt64?
     var downloaded: UInt64?
+    var residentMemory: UInt64?
     var samples: [HubTrafficSample] = []
     var connectedAt: Date?
     private var lastSample: ContinuousClock.Instant?
@@ -50,12 +57,25 @@ private final class NetworkHubTunnelController {
         }
     }
 
+    var statusText: String {
+        switch status {
+        case .invalid: hubText("未配置", "Not configured")
+        case .disconnected: hubText("已断开", "Disconnected")
+        case .connecting: hubText("连接中", "Connecting")
+        case .connected: hubText("已连接", "Connected")
+        case .reasserting: hubText("恢复中", "Reconnecting")
+        case .disconnecting: hubText("断开中", "Disconnecting")
+        @unknown default: hubText("未知", "Unknown")
+        }
+    }
+
     func updateStatus() {
         status = manager?.connection.status ?? .invalid
         connectedAt = manager?.connection.connectedDate
         if status != .connected {
             uploaded = nil
             downloaded = nil
+            residentMemory = nil
             lastSample = nil
             samples = []
             measurement = nil
@@ -63,13 +83,21 @@ private final class NetworkHubTunnelController {
         }
     }
 
-    func start(mode: HubTunnelMode, node: HubNode?, dns: HubTunnelDNS, rules: String, filter: HubDNSFilter, automaticNodes: [HubNode]) async {
+    func start(
+        mode: HubTunnelMode, node: HubNode?, dns: HubTunnelDNS, rules: String,
+        filter: HubDNSFilter, automaticNodes: [HubNode], directDNS: HubTunnelDNSProvider, proxyDNS: HubTunnelDNSProvider
+    ) async {
         guard !busy, let identifier = Self.providerIdentifier else { return }
         busy = true
         error = nil
         defer { busy = false }
         let configuration: Data
-        do { configuration = try HubTunnelConfiguration.make(mode: mode, node: node, dns: dns, customRules: rules, filter: filter, automaticNodes: automaticNodes) }
+        do {
+            configuration = try HubTunnelConfiguration.make(
+                mode: mode, node: node, dns: dns, customRules: rules, filter: filter,
+                automaticNodes: automaticNodes, directResolver: directDNS, proxyResolver: proxyDNS
+            )
+        }
         catch { self.error = error.localizedDescription; return }
 
         do {
@@ -104,24 +132,25 @@ private final class NetworkHubTunnelController {
     func readTraffic() async {
         guard status == .connected else { return }
         let data = await message(1)
-        guard status == .connected, let data, let counts = try? JSONDecoder().decode([UInt64].self, from: data),
-              counts.count == 2 else { return }
+        guard status == .connected, let data,
+              let snapshot = try? JSONDecoder().decode(HubPacketTraffic.self, from: data) else { return }
         let now = ContinuousClock.now
         if let last = lastSample, let uploaded, let downloaded {
-            if counts[0] < uploaded || counts[1] < downloaded {
+            if snapshot.uploaded < uploaded || snapshot.downloaded < downloaded {
                 samples = []
             } else {
                 let delta = last.duration(to: now).components
                 let seconds = Double(delta.seconds) + Double(delta.attoseconds) / 1e18
                 if seconds > 0 {
-                    samples.append(HubTrafficSample(date: Date(), uploadPerSecond: Double(counts[0] - uploaded) / seconds,
-                                                    downloadPerSecond: Double(counts[1] - downloaded) / seconds))
+                    samples.append(HubTrafficSample(date: Date(), uploadPerSecond: Double(snapshot.uploaded - uploaded) / seconds,
+                                                    downloadPerSecond: Double(snapshot.downloaded - downloaded) / seconds))
                     if samples.count > 60 { samples.removeFirst() }
                 }
             }
         }
-        uploaded = counts[0]
-        downloaded = counts[1]
+        uploaded = snapshot.uploaded
+        downloaded = snapshot.downloaded
+        residentMemory = snapshot.residentMemory
         lastSample = now
     }
     func runProxyMeasurement() async {
@@ -150,10 +179,12 @@ private final class NetworkHubTunnelController {
 struct NetworkHubTunnelView: View {
     let model: NetworkHubModel
     @Environment(\.scenePhase) private var scenePhase
-    @State private var tunnel = NetworkHubTunnelController()
+    let tunnel: NetworkHubTunnelController
     @State private var mode = HubTunnelMode.rules
     @State private var nodeID: UUID?
     @State private var dns = HubTunnelDNS.https
+    @State private var directDNS = HubTunnelDNSProvider.cloudflare
+    @State private var proxyDNS = HubTunnelDNSProvider.cloudflare
     @State private var automatic = false
     @State private var candidateIDs: Set<UUID> = []
     @State private var choosingNodes = false
@@ -169,8 +200,8 @@ struct NetworkHubTunnelView: View {
             filterSection
             trafficSection
             measurementSection
-            Text(hubText("完整模式需要获授权的网络扩展描述文件。域名解析可能联系 Cloudflare，智能分流使用可识别的域名和地址。",
-                         "Full mode requires authorized Network Extension provisioning. DNS resolution can contact Cloudflare. Rules use observable domains and addresses."))
+            Text(hubText("完整模式需要获授权的网络扩展描述文件。加密解析器可看到查询域名。用于建立连接的 DNS 查询可能联系 Cloudflare，智能分流使用可识别的域名和地址。",
+                         "Full mode requires authorized Network Extension provisioning. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses."))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -178,9 +209,6 @@ struct NetworkHubTunnelView: View {
         .sheet(isPresented: $choosingNodes) {
             HubTunnelNodePicker(nodes: model.nodes, multiple: automatic, selected: $nodeID, candidates: $candidateIDs)
         }
-        .task { await tunnel.load() }
-        .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { _ in tunnel.updateStatus() }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { tunnel.updateStatus() } }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             while !Task.isCancelled {
@@ -193,7 +221,7 @@ struct NetworkHubTunnelView: View {
 
     @ViewBuilder private var connectionSection: some View {
         Section(hubText("系统 VPN", "System VPN")) {
-            LabeledContent(hubText("状态", "Status"), value: status)
+            LabeledContent(hubText("状态", "Status"), value: tunnel.statusText)
             if canConnect {
                 Picker(hubText("模式", "Mode"), selection: $mode) {
                     Text(hubText("智能分流", "Rules")).tag(HubTunnelMode.rules)
@@ -203,7 +231,11 @@ struct NetworkHubTunnelView: View {
                 Picker(hubText("加密 DNS", "Encrypted DNS"), selection: $dns) {
                     ForEach(HubTunnelDNS.allCases) { transport in Text(transport.label).tag(transport) }
                 }
+                if mode != .proxy {
+                    dnsPicker(hubText("直连 DNS", "Direct DNS"), selection: $directDNS)
+                }
                 if mode != .direct {
+                    dnsPicker(hubText("代理 DNS", "Proxy DNS"), selection: $proxyDNS)
                     Toggle(hubText("自动优选与故障切换", "Automatic selection and failover"), isOn: $automatic)
                     Button(automatic ? hubText("选择候选节点", "Choose candidate nodes") : hubText("选择节点", "Choose a node")) {
                         choosingNodes = true
@@ -222,7 +254,7 @@ struct NetworkHubTunnelView: View {
                         let filter = HubDNSFilter(enabled: filterEnabled, allowedDomains: allow, blockedDomains: deny)
                         let candidates = automatic ? model.nodes.filter { candidateIDs.contains($0.id) } : []
                         await tunnel.start(mode: mode, node: model.nodes.first { $0.id == nodeID }, dns: dns, rules: rules,
-                                           filter: filter, automaticNodes: candidates)
+                                           filter: filter, automaticNodes: candidates, directDNS: directDNS, proxyDNS: proxyDNS)
                     }
                 }.disabled(tunnel.busy || (mode != .direct && (automatic ? candidateIDs.count < 2 : nodeID == nil)))
             } else {
@@ -242,8 +274,8 @@ struct NetworkHubTunnelView: View {
                     .accessibilityLabel(hubText("自定义规则", "Custom rules"))
                 Text("DOMAIN-SUFFIX, example.net, DIRECT\nIP-CIDR6, fd00::/8, DIRECT")
                     .font(.caption).foregroundStyle(.secondary)
-                Text(hubText("按行依次匹配，支持 DOMAIN、DOMAIN-SUFFIX、IP-CIDR 和 IP-CIDR6。动作可选 DIRECT、PROXY 或 REJECT。",
-                             "Matches in order. Use DOMAIN, DOMAIN-SUFFIX, IP-CIDR or IP-CIDR6 with DIRECT, PROXY or REJECT."))
+                Text(hubText("按行依次匹配，支持域名、关键词和 CIDR。动作可选 DIRECT、PROXY 或 REJECT。FINAL 必须位于末尾。",
+                             "Matches in order. Use domain, keyword and CIDR rules with DIRECT, PROXY or REJECT. FINAL goes last."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -269,6 +301,9 @@ struct NetworkHubTunnelView: View {
             Section(hubText("本次连接的隧道流量", "Tunnel traffic this session")) {
                 if let bytes = tunnel.uploaded { LabeledContent(hubText("上传", "Upload"), value: formatted(bytes)) }
                 if let bytes = tunnel.downloaded { LabeledContent(hubText("下载", "Download"), value: formatted(bytes)) }
+                if let bytes = tunnel.residentMemory {
+                    LabeledContent(hubText("扩展驻留内存", "Extension resident memory"), value: formatted(bytes))
+                }
                 if let since = tunnel.connectedAt {
                     LabeledContent(hubText("已连接", "Connected for")) {
                         Text(since, style: .timer).monospacedDigit()
@@ -313,6 +348,12 @@ struct NetworkHubTunnelView: View {
         }
     }
 
+    private func dnsPicker(_ label: String, selection: Binding<HubTunnelDNSProvider>) -> some View {
+        Picker(label, selection: selection) {
+            ForEach(HubTunnelDNSProvider.allCases) { provider in Text(provider.rawValue).tag(provider) }
+        }
+    }
+
     private func domainEditor(_ label: String, value: Binding<String>) -> some View {
         VStack(alignment: .leading) {
             Text(label).font(.subheadline)
@@ -325,18 +366,6 @@ struct NetworkHubTunnelView: View {
     static var providerIsEmbedded: Bool { NetworkHubTunnelController.providerIdentifier != nil }
 
     private var canConnect: Bool { tunnel.status == .invalid || tunnel.status == .disconnected }
-
-    private var status: String {
-        switch tunnel.status {
-        case .invalid: hubText("未配置", "Not configured")
-        case .disconnected: hubText("已断开", "Disconnected")
-        case .connecting: hubText("连接中", "Connecting")
-        case .connected: hubText("已连接", "Connected")
-        case .reasserting: hubText("恢复中", "Reconnecting")
-        case .disconnecting: hubText("断开中", "Disconnecting")
-        @unknown default: hubText("未知", "Unknown")
-        }
-    }
 
     private func rate(_ value: Double) -> String {
         let bounded = min(max(0, value), Double(Int64.max).nextDown)

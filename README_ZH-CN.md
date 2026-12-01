@@ -25,6 +25,8 @@
 
 打开底部的「网络」，即可导入订阅、管理节点、测量服务器 TCP 延迟、检测公开服务及出口 IP，并生成加密备份。测试版以基础兼容模式运行。详见[网络中心教程与兼容性](docs/NETWORK_HUB.md#中文)。
 
+完整代理候选分支另含需要 Apple 合法签名的 Packet Tunnel 扩展。已支持的输入格式、路由、第三方请求及真机验收条件见 [Packet Flow 指南](docs/NETWORK_HUB_PACKET_FLOW.md)。
+
 完整代理模式候选构建的签名条件、功能范围及实测记录见[公开 Packet Flow 技术说明](docs/NETWORK_HUB_PACKET_FLOW.md)。
 
 ---

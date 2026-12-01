@@ -36,7 +36,8 @@ public enum HubTunnelConfiguration {
 
     public static func make(
         mode: HubTunnelMode, node: HubNode?, dns: HubTunnelDNS = .https, customRules: String = "",
-        filter: HubDNSFilter = HubDNSFilter(), automaticNodes: [HubNode] = []
+        filter: HubDNSFilter = HubDNSFilter(), automaticNodes: [HubNode] = [],
+        directResolver: HubTunnelDNSProvider = .cloudflare, proxyResolver: HubTunnelDNSProvider = .cloudflare
     ) throws -> Data {
         var outbounds: [[String: Any]] = [["type": "direct", "tag": "direct"]]
         if mode != .direct {
@@ -62,10 +63,13 @@ public enum HubTunnelConfiguration {
             }
         }
         let throughProxy = mode != .direct
-        let bootstrap = resolver("bootstrap", protocol: .https, detour: nil)
+        let bootstrap = resolver("bootstrap", protocol: .https, provider: .cloudflare, detour: nil)
+        let directDNS = resolver("direct-dns", protocol: dns, provider: directResolver, detour: nil)
         let resolverName = throughProxy ? "proxy-dns" : "direct-dns"
-        let destination = resolver(resolverName, protocol: dns, detour: throughProxy ? "proxy" : nil)
-        let servers = [bootstrap, destination]
+        var servers = [bootstrap, directDNS]
+        if throughProxy {
+            servers.append(resolver("proxy-dns", protocol: dns, provider: proxyResolver, detour: "proxy"))
+        }
         var rules: [[String: Any]] = [
             ["action": "sniff"],
             ["protocol": "dns", "action": "hijack-dns"],
@@ -81,7 +85,11 @@ public enum HubTunnelConfiguration {
                 ]
             ]
         }
-        let dnsRules = try filter.rules(resolver: resolverName, protected: criticalDomains)
+        var dnsRules = try filter.rules(resolver: resolverName, protected: criticalDomains)
+        if mode == .rules {
+            let directRule: [String: Any] = ["domain_suffix": criticalDomains, "action": "route", "server": "direct-dns"]
+            dnsRules.insert(directRule, at: 0)
+        }
         let root: [String: Any] = [
             "inbounds": [[
                 "type": "tun", "tag": "packet-flow", "mtu": mtu, "stack": "gvisor",
@@ -97,12 +105,17 @@ public enum HubTunnelConfiguration {
         return try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
     }
 
-    private static func resolver(_ tag: String, protocol proto: HubTunnelDNS, detour: String?) -> [String: Any] {
+    private static func resolver(
+        _ tag: String, protocol proto: HubTunnelDNS, provider: HubTunnelDNSProvider, detour: String?
+    ) -> [String: Any] {
+        let host = provider.hostname(for: proto)
+        let directAddress = tag == "bootstrap" || (provider == .cloudflare && detour == nil) ? "1.1.1.1" : nil
         var result: [String: Any] = [
-            "type": proto.rawValue, "tag": tag, "server": "1.1.1.1", "server_port": proto == .https ? 443 : 853,
-            "tls": ["server_name": "cloudflare-dns.com"]
+            "type": proto.rawValue, "tag": tag, "server": directAddress ?? host,
+            "server_port": proto == .https ? 443 : 853, "tls": ["server_name": host]
         ]
         if proto == .https { result["path"] = "/dns-query" }
+        if directAddress == nil { result["domain_resolver"] = "bootstrap" }
         result["detour"] = detour
         return result
     }
@@ -122,7 +135,7 @@ public enum HubTunnelConfiguration {
         case .uri:
             result = try uriOutbound(node)
         case .clash:
-            throw HubTunnelConfigurationError.unsupportedNode
+            result = try clashOutbound(node)
         }
         let blocked = ["detour", "domain_resolver", "bind_interface", "inet4_bind_address", "inet6_bind_address",
                        "routing_mark", "network_namespace", "netns"]
@@ -140,6 +153,10 @@ public enum HubTunnelConfiguration {
 
     private static func uriOutbound(_ node: HubNode) throws -> [String: Any] {
         _ = try HubSubscriptionParser.parseURI(node.configuration)
+        if node.scheme == "vmess", let payload = node.configuration.components(separatedBy: "://").last,
+           !payload.contains("@"), let data = HubSubscriptionParser.base64(payload) {
+            return try vmessJSONOutbound(node, data: data)
+        }
         guard let url = URLComponents(string: node.configuration) else { throw HubTunnelConfigurationError.unsupportedNode }
         var options: [String: String] = [:]
         for option in url.queryItems ?? [] { options[option.name.lowercased()] = option.value ?? "" }
@@ -208,7 +225,7 @@ public enum HubTunnelConfiguration {
         return result
     }
 
-    private static func tls(_ options: inout [String: String], defaultEnabled: Bool) throws -> [String: Any]? {
+    static func tls(_ options: inout [String: String], defaultEnabled: Bool) throws -> [String: Any]? {
         let security = options.removeValue(forKey: "security")?.lowercased() ?? (defaultEnabled ? "tls" : "none")
         if security == "none", !defaultEnabled { return nil }
         guard ["tls", "reality"].contains(security) else { throw HubTunnelConfigurationError.unsafeTLS }
@@ -228,7 +245,7 @@ public enum HubTunnelConfiguration {
         return value
     }
 
-    private static func transport(_ options: inout [String: String]) throws -> [String: Any]? {
+    static func transport(_ options: inout [String: String]) throws -> [String: Any]? {
         let kind = options.removeValue(forKey: "type")?.lowercased() ?? "tcp"
         switch kind {
         case "tcp", "raw":

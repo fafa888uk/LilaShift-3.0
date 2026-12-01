@@ -3,31 +3,6 @@ import NetworkHubCore
 import SwiftUI
 
 struct NetworkHubDNSView: View {
-    private enum Resolver: String, CaseIterable, Identifiable {
-        case cloudflare = "Cloudflare"
-        case google = "Google"
-        case quad9 = "Quad9"
-        case adGuard = "AdGuard"
-        case ali = "AliDNS"
-        case dnsPod = "DNSPod"
-        case custom = "Custom"
-
-        var id: Self { self }
-        var address: String? {
-            switch self {
-            case .cloudflare: "https://cloudflare-dns.com/dns-query"
-            case .google: "https://dns.google/dns-query"
-            case .quad9: "https://dns.quad9.net/dns-query"
-            case .adGuard: "https://dns.adguard-dns.com/dns-query"
-            case .ali: "https://dns.alidns.com/dns-query"
-            case .dnsPod: "https://doh.pub/dns-query"
-            case .custom: nil
-            }
-        }
-
-        var name: String { self == .custom ? hubText("自定义", "Custom") : rawValue }
-    }
-
     private struct Measurement {
         let resolver: String
         let question: HubDNSQuestion
@@ -36,7 +11,7 @@ struct NetworkHubDNSView: View {
         let date: Date
     }
 
-    @State private var resolver = Resolver.cloudflare
+    @State private var resolver: HubTunnelDNSProvider? = .cloudflare
     @State private var custom = ""
     @State private var domain = ""
     @State private var type = HubDNSRecordType.a
@@ -49,9 +24,12 @@ struct NetworkHubDNSView: View {
         Form {
             Section(hubText("DNS over HTTPS", "DNS over HTTPS")) {
                 Picker(hubText("服务器", "Resolver"), selection: $resolver) {
-                    ForEach(Resolver.allCases) { option in Text(option.name).tag(option) }
+                    ForEach(HubTunnelDNSProvider.allCases) { option in
+                        Text(option.rawValue).tag(Optional(option))
+                    }
+                    Text(hubText("自定义", "Custom")).tag(Optional<HubTunnelDNSProvider>.none)
                 }
-                if resolver == .custom {
+                if resolver == nil {
                     TextField("https://", text: $custom)
                         .textContentType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                         .keyboardType(.URL).privacySensitive()
@@ -100,13 +78,13 @@ struct NetworkHubDNSView: View {
         let endpoint: URL
         let question: HubDNSQuestion
         do {
-            endpoint = try HubSubscriptionParser.subscriptionURL(resolver.address ?? custom)
+            endpoint = try HubSubscriptionParser.subscriptionURL(resolver?.httpsURL ?? custom)
             question = try HubDNSQuestion(domain: domain, type: type)
         } catch {
             self.error = hubText("请输入有效的 HTTPS 地址和域名。", "Enter a valid HTTPS resolver URL and domain.")
             return
         }
-        let name = resolver.name
+        let name = resolver?.rawValue ?? hubText("自定义", "Custom")
         lastStart = .now
         result = nil
         error = nil

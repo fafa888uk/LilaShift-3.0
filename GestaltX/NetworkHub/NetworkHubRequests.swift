@@ -10,16 +10,23 @@ private final class HubRequestDelegate: NSObject, URLSessionTaskDelegate, @unche
         var dns: Double?
         var tcp: Double?
         var tls: Double?
+        var requestBody: Double?
+        var responseBody: Double?
+        var uploadedBytes: Int64 = 0
     }
 
     private let lock = NSLock()
+    private let allowsRedirect: Bool
     private var timing = Timing()
+    private let metricStream = AsyncStream<Timing>.makeStream(bufferingPolicy: .bufferingNewest(1))
+
+    init(allowsRedirect: Bool = true) { self.allowsRedirect = allowsRedirect }
 
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
-        guard let original = task.originalRequest?.url, let next = request.url,
+        guard allowsRedirect, let original = task.originalRequest?.url, let next = request.url,
               let checked = try? HubSubscriptionParser.subscriptionURL(next.absoluteString),
               original.host?.lowercased() == checked.host?.lowercased(),
               (original.port ?? 443) == (checked.port ?? 443) else {
@@ -37,9 +44,30 @@ private final class HubRequestDelegate: NSObject, URLSessionTaskDelegate, @unche
         let measured = Timing(
             dns: Self.elapsed(metric.domainLookupStartDate, metric.domainLookupEndDate),
             tcp: metric.networkProtocolName?.hasPrefix("h3") == true ? nil : Self.elapsed(metric.connectStartDate, metric.secureConnectionStartDate ?? metric.connectEndDate),
-            tls: Self.elapsed(metric.secureConnectionStartDate, metric.secureConnectionEndDate)
+            tls: Self.elapsed(metric.secureConnectionStartDate, metric.secureConnectionEndDate),
+            requestBody: Self.elapsed(metric.requestStartDate, metric.requestEndDate),
+            responseBody: Self.elapsed(metric.responseStartDate, metric.responseEndDate),
+            uploadedBytes: metric.countOfRequestBodyBytesSent
         )
         lock.withLock { timing = measured }
+        metricStream.continuation.yield(measured)
+        metricStream.continuation.finish()
+    }
+
+    func completedTiming() async -> Timing {
+        await withTaskGroup(of: Timing.self) { group in
+            group.addTask {
+                for await value in self.metricStream.stream { return value }
+                return self.snapshot()
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(1))
+                return self.snapshot()
+            }
+            let result = await group.next() ?? snapshot()
+            group.cancelAll()
+            return result
+        }
     }
 
     func snapshot() -> Timing { lock.withLock { timing } }
@@ -146,6 +174,43 @@ enum NetworkHubRequests {
         }
         return HubPublicIP(address: ip, region: (json["country_code"] ?? json["country"]) as? String,
                            asn: asn, network: organization)
+    }
+
+    struct Bandwidth: Sendable {
+        let bytes: Int
+        let milliseconds: Double
+
+        var megabitsPerSecond: Double { Double(bytes) * 8 / milliseconds / 1000 }
+    }
+
+    static let bandwidthBytes = 1_000_000
+
+    static func bandwidth(upload: Bool) async throws -> Bandwidth {
+        let endpoint = upload ? "__up" : "__down?bytes=" + String(bandwidthBytes)
+        guard let url = URL(string: "https://speed.cloudflare.com/" + endpoint) else { throw HubError.unavailable }
+        let delegate = HubRequestDelegate(allowsRedirect: false)
+        let session = session(delegate: delegate)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: url)
+        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        if upload {
+            request.httpMethod = "POST"
+            request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+            request.httpBody = Data(repeating: 0, count: bandwidthBytes)
+        }
+        let (bytes, response) = try await session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse, http.url == url, (200...299).contains(http.statusCode) else {
+            throw HubError.httpFailure
+        }
+        let received = try await collect(bytes, response: response, limit: upload ? 16_384 : bandwidthBytes)
+        let timing = await delegate.completedTiming()
+        try Task.checkCancellation()
+        let elapsed = upload ? timing.requestBody : timing.responseBody
+        let count = upload ? timing.uploadedBytes : Int64(received.count)
+        guard count == Int64(bandwidthBytes), let elapsed, elapsed > 0, elapsed.isFinite else {
+            throw HubError.unavailable
+        }
+        return Bandwidth(bytes: bandwidthBytes, milliseconds: elapsed)
     }
 
     static func dnsOverHTTPS(

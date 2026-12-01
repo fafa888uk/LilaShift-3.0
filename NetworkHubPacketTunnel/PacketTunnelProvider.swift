@@ -132,8 +132,27 @@ private final class PacketSession: @unchecked Sendable {
     }
 
     func traffic() -> Data? {
-        let data = lock.withLock { [upload, download] }
-        return try? JSONEncoder().encode(data)
+        let counters = lock.withLock { (upload, download) }
+        let snapshot = PacketTraffic(uploaded: counters.0, downloaded: counters.1, residentMemory: Self.residentMemory())
+        return try? JSONEncoder().encode(snapshot)
+    }
+
+    private static func residentMemory() -> UInt64? {
+        var info = mach_task_basic_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info_data_t>.stride / MemoryLayout<integer_t>.stride)
+        let capacity = Int(count)
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: capacity) { destination in
+                task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), destination, &count)
+            }
+        }
+        return result == KERN_SUCCESS ? UInt64(info.resident_size) : nil
+    }
+
+    private struct PacketTraffic: Encodable {
+        let uploaded: UInt64
+        let downloaded: UInt64
+        let residentMemory: UInt64?
     }
 
     func measureProxy(_ complete: ((Data?) -> Void)?) {

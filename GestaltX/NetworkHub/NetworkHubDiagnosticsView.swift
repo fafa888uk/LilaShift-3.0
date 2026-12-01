@@ -42,6 +42,65 @@ struct NetworkHubServicesView: View {
     }
 }
 
+struct NetworkHubBandwidthView: View {
+    @State private var upload: NetworkHubRequests.Bandwidth?
+    @State private var download: NetworkHubRequests.Bandwidth?
+    @State private var task: Task<Void, Never>?
+    @State private var failed = false
+
+    var body: some View {
+        List {
+            Section {
+                Text(hubText("每次测试与 speed.cloudflare.com 传输 1 MB 应用数据，另有协议开销。对方可看到本次测试的出口 IP。结果反映当前系统路径的短时 HTTPS 吞吐量。",
+                             "Each test transfers 1 MB of application data with speed.cloudflare.com, plus protocol overhead. Cloudflare sees the egress IP. The result samples HTTPS throughput on the current system path."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button(hubText("测试下载 · 1 MB", "Test download · 1 MB"), systemImage: "arrow.down") {
+                    run(uploading: false)
+                }.disabled(task != nil)
+                Button(hubText("测试上传 · 1 MB", "Test upload · 1 MB"), systemImage: "arrow.up") {
+                    run(uploading: true)
+                }.disabled(task != nil)
+                if task != nil {
+                    ProgressView()
+                    Button(hubText("取消", "Cancel")) { task?.cancel() }
+                }
+            }
+            if upload != nil || download != nil || failed {
+                Section(hubText("本次测量", "Current measurements")) {
+                    if let download { result(hubText("下载", "Download"), download) }
+                    if let upload { result(hubText("上传", "Upload"), upload) }
+                    if failed {
+                        Text(hubText("请求失败或服务未返回完整传输计时。", "The request failed or complete transfer timing was unavailable."))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .navigationTitle(hubText("HTTPS 带宽测试", "HTTPS bandwidth"))
+        .onDisappear { task?.cancel() }
+    }
+
+    private func run(uploading: Bool) {
+        failed = false
+        if uploading { upload = nil } else { download = nil }
+        task = Task {
+            defer { task = nil }
+            do {
+                let value = try await NetworkHubRequests.bandwidth(upload: uploading)
+                try Task.checkCancellation()
+                if uploading { upload = value } else { download = value }
+            } catch {
+                if !Task.isCancelled { failed = true }
+            }
+        }
+    }
+
+    private func result(_ label: String, _ value: NetworkHubRequests.Bandwidth) -> some View {
+        let formatted = value.megabitsPerSecond.formatted(.number.precision(.fractionLength(0...2))) + " Mbps"
+        return LabeledContent(label, value: formatted)
+    }
+}
+
 struct NetworkHubIPView: View {
     let model: NetworkHubModel
 

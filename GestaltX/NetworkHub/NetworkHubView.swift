@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import NetworkExtension
 import NetworkHubCore
 import SwiftUI
 
 struct NetworkHubView: View {
     @State private var model = NetworkHubModel()
+    @State private var tunnel = NetworkHubTunnelController()
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsImport = false
 
@@ -17,6 +19,9 @@ struct NetworkHubView: View {
                         Text(modeDescription)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                        if NetworkHubTunnelView.providerIsEmbedded {
+                            LabeledContent(hubText("系统 VPN", "System VPN"), value: tunnel.statusText)
+                        }
                         LabeledContent(hubText("当前网络", "Network path"), value: model.path)
                         if let ip = model.publicIPv4 ?? model.publicIPv6 {
                             LabeledContent(hubText("已测出口 IP", "Measured egress IP"), value: ip.address)
@@ -30,9 +35,14 @@ struct NetworkHubView: View {
             if NetworkHubTunnelView.providerIsEmbedded {
                 Section {
                     NavigationLink {
-                        NetworkHubTunnelView(model: model)
+                        NetworkHubTunnelView(model: model, tunnel: tunnel)
                     } label: {
                         Label(hubText("代理连接", "Proxy connection"), systemImage: "lock.shield")
+                    }
+                    if tunnel.status == .connected || tunnel.status == .connecting || tunnel.status == .reasserting {
+                        Button(hubText("断开 VPN", "Disconnect VPN"), systemImage: "stop.circle", role: .destructive) {
+                            tunnel.stop()
+                        }
                     }
                 }
             }
@@ -59,6 +69,11 @@ struct NetworkHubView: View {
                 .disabled(model.busy || !model.loaded)
             }
             Section(hubText("检测与数据", "Diagnostics and data")) {
+                NavigationLink {
+                    NetworkHubBandwidthView()
+                } label: {
+                    Label(hubText("HTTPS 带宽测试", "HTTPS bandwidth"), systemImage: "gauge.with.dots.needle.50percent")
+                }
                 ForEach(NetworkHubPage.diagnosticPages) { page in
                     NavigationLink(value: page) { Label(page.title, systemImage: page.symbol) }
                 }
@@ -80,11 +95,18 @@ struct NetworkHubView: View {
             }
         }
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
-        .task { model.open() }
+        .task {
+            model.open()
+            await tunnel.load()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { _ in
+            tunnel.updateStatus()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 model.findSharedConfiguration()
                 model.runDueRefresh()
+                tunnel.updateStatus()
             }
             if phase == .background { model.cancel() }
         }

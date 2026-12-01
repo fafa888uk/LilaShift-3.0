@@ -465,9 +465,11 @@ private struct RestoreEntryDetailView: View {
                 }
             } message: {
                 if let checklist {
-                    Text(checklist.deviceDisplayName + " · " + checklist.backupSource
-                         + "\n" + (checklist.beforeValue?.displayText ?? L("Unknown"))
-                         + " → " + (checklist.afterValue?.displayText ?? L("Unknown")))
+                    let device = checklist.deviceDisplayName
+                    let source = checklist.backupSource
+                    let before = checklist.beforeValue?.displayText ?? L("Unknown")
+                    let after = checklist.afterValue?.displayText ?? L("Unknown")
+                    Text(verbatim: "\(device) · \(source)\n\(before) → \(after)")
                 }
             }
         }

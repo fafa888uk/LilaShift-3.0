@@ -12,6 +12,30 @@ public enum HubTunnelDNS: String, CaseIterable, Identifiable, Sendable {
     public var label: String { self == .https ? "DoH" : "DoT" }
 }
 
+public enum HubTunnelDNSProvider: String, CaseIterable, Identifiable, Sendable {
+    case cloudflare = "Cloudflare"
+    case google = "Google"
+    case quad9 = "Quad9"
+    case adGuard = "AdGuard"
+    case ali = "AliDNS"
+    case dnsPod = "DNSPod"
+
+    public var id: Self { self }
+
+    public var httpsURL: String { "https://" + hostname(for: .https) + "/dns-query" }
+
+    func hostname(for proto: HubTunnelDNS) -> String {
+        switch self {
+        case .cloudflare: "cloudflare-dns.com"
+        case .google: "dns.google"
+        case .quad9: "dns.quad9.net"
+        case .adGuard: "dns.adguard-dns.com"
+        case .ali: "dns.alidns.com"
+        case .dnsPod: proto == .https ? "doh.pub" : "dot.pub"
+        }
+    }
+}
+
 struct HubTunnelCustomRule {
     let kind: String
     let value: String
@@ -25,8 +49,15 @@ struct HubTunnelCustomRule {
         return try lines.enumerated().map { index, line in
             let parts = line.split(separator: ",", omittingEmptySubsequences: false)
                 .map { $0.trimmingCharacters(in: .whitespaces) }
-            guard parts.count == 3 else { throw HubTunnelConfigurationError.invalidRule(index + 1) }
             let type = parts[0].uppercased()
+            if parts.count == 2, ["FINAL", "MATCH"].contains(type), index == lines.count - 1 {
+                let policy = parts[1].lowercased()
+                guard ["direct", "proxy", "reject"].contains(policy) else {
+                    throw HubTunnelConfigurationError.invalidRule(index + 1)
+                }
+                return Self(kind: "", value: "", policy: policy)
+            }
+            guard parts.count == 3 else { throw HubTunnelConfigurationError.invalidRule(index + 1) }
             let value = parts[1].lowercased()
             let policy = parts[2].lowercased()
             guard ["direct", "proxy", "reject"].contains(policy) else {
@@ -39,6 +70,12 @@ struct HubTunnelCustomRule {
                     throw HubTunnelConfigurationError.invalidRule(index + 1)
                 }
                 kind = type == "DOMAIN" ? "domain" : "domain_suffix"
+            case "DOMAIN-KEYWORD":
+                guard !value.isEmpty, value.utf8.count <= 64,
+                      value.utf8.allSatisfy({ (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 46 }) else {
+                    throw HubTunnelConfigurationError.invalidRule(index + 1)
+                }
+                kind = "domain_keyword"
             case "IP-CIDR", "IP-CIDR6":
                 guard validCIDR(value, ipv6: type == "IP-CIDR6") else {
                     throw HubTunnelConfigurationError.invalidRule(index + 1)
@@ -52,9 +89,9 @@ struct HubTunnelCustomRule {
     }
 
     var route: [String: Any] {
-        policy == "reject"
-            ? [kind: [value], "action": "reject"]
-            : [kind: [value], "outbound": policy]
+        var route: [String: Any] = policy == "reject" ? ["action": "reject"] : ["outbound": policy]
+        if !kind.isEmpty { route[kind] = [value] }
+        return route
     }
 
     private static func validCIDR(_ value: String, ipv6: Bool) -> Bool {

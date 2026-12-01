@@ -1002,6 +1002,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 5.2.0;
+				OTHER_LDFLAGS = "$(inherited) -framework UIKit";
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.PacketTunnel;
 				PRODUCT_NAME = LilaShiftPacketTunnel;
 				SDKROOT = iphoneos;
@@ -1023,6 +1024,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 5.2.0;
+				OTHER_LDFLAGS = "$(inherited) -framework UIKit";
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.PacketTunnel;
 				PRODUCT_NAME = LilaShiftPacketTunnel;
 				SDKROOT = iphoneos;

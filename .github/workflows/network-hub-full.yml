@@ -29,9 +29,21 @@ jobs:
         run: |
           go mod download
           go mod verify
-          go test -mod=readonly -v -tags 'with_gvisor,with_quic,with_utls,with_low_memory,badlinkname,tfogo_checklinkname0' ./...
+          go test -race -mod=readonly -v -tags 'with_gvisor,with_quic,with_utls,with_low_memory,badlinkname,tfogo_checklinkname0' ./...
       - name: Verify and test Swift configuration
         run: swift test --package-path NetworkHubCore --force-resolved-versions
+      - name: Run existing repository and signing verifier tests
+        run: |
+          python3 scripts/check-licenses.py
+          python3 -X utf8 -m unittest discover -s tests -p '*Tests.py'
+      - name: Collect actual iOS core dependency notices
+        run: python3 .github/scripts/network-hub-go-notices.py "$RUNNER_TEMP/network-hub-supply-chain"
+      - name: Upload dependency inventory
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: network-hub-packet-flow-licenses
+          path: ${{ runner.temp }}/network-hub-supply-chain/
+          if-no-files-found: error
 
   ios:
     needs: core
@@ -58,7 +70,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
-          key: packet-flow-xcode26.6-go1.26.11-${{ hashFiles('NetworkHubTunnelCore/*.go', 'NetworkHubTunnelCore/go.*', '.github/scripts/build-network-hub-tunnel.sh') }}
+          key: packet-flow-xcode26.6-go1.26.11-${{ hashFiles('NetworkHubTunnelCore/*.go', 'NetworkHubTunnelCore/go.*', 'NetworkHubTunnelCore/third_party/sing-vmess/**', '.github/scripts/build-network-hub-tunnel.sh') }}
       - name: Build the native Packet Flow core
         if: steps.packet-cache.outputs.cache-hit != 'true'
         run: bash .github/scripts/build-network-hub-tunnel.sh
@@ -73,7 +85,22 @@ jobs:
           bash .github/scripts/resolve-packages.sh
           xcodebuild build -project GestaltX.xcodeproj -scheme GestaltX \
             -configuration Release -destination 'generic/platform=iOS' -disableAutomaticPackageResolution \
-            CODE_SIGNING_ALLOWED=NO
+            -derivedDataPath "$RUNNER_TEMP/FullNetworkHubDevice" CODE_SIGNING_ALLOWED=NO
+          product="$RUNNER_TEMP/FullNetworkHubDevice/Build/Products/Release-iphoneos"
+          extension="$product/GestaltX.app/PlugIns/LilaShiftPacketTunnel.appex"
+          test -d "$extension"
+          test -x "$extension/LilaShiftPacketTunnel"
+          size="$(stat -f %z "$extension/LilaShiftPacketTunnel")"
+          total="$(du -sk "$extension" | awk '{print $1}')"
+          jq -n --arg commit "$GITHUB_SHA" --argjson binary "$size" --argjson bundle "$total" \
+            '{source_commit:$commit, architecture:"arm64", extension_executable_bytes:$binary, extension_bundle_kib_on_runner:$bundle, signed:false}' \
+            > "$RUNNER_TEMP/FullNetworkHubDevice.json"
+      - name: Upload native build size
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: network-hub-packet-flow-build-size
+          path: ${{ runner.temp }}/FullNetworkHubDevice.json
+          if-no-files-found: error
       - name: Run iOS simulator tests for Network Hub
         id: simulator
         run: |

@@ -65,6 +65,26 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertThrowsError(try HubTunnelConfiguration.make(mode: .rules, node: node, customRules: "IP-CIDR, 1.2.3.4/64, DIRECT"))
     }
 
+    func testCriticalDNSUsesConfiguredDirectResolverAndOtherDNSUsesProxy() throws {
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(Data("trojan://fixture@example.test:443".utf8)).nodes.first)
+        let data = try HubTunnelConfiguration.make(
+            mode: .rules, node: node, dns: .tls, directResolver: .google, proxyResolver: .quad9
+        )
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let dns = try XCTUnwrap(root["dns"] as? [String: Any])
+        let servers = try XCTUnwrap(dns["servers"] as? [[String: Any]])
+        XCTAssertEqual(servers[0]["server"] as? String, "1.1.1.1")
+        XCTAssertEqual(servers[1]["server"] as? String, "dns.google")
+        XCTAssertEqual(servers[1]["server_port"] as? Int, 853)
+        XCTAssertNil(servers[1]["detour"])
+        XCTAssertEqual(servers[2]["server"] as? String, "dns.quad9.net")
+        XCTAssertEqual(servers[2]["detour"] as? String, "proxy")
+        XCTAssertEqual(dns["final"] as? String, "proxy-dns")
+        let rules = try XCTUnwrap(dns["rules"] as? [[String: Any]])
+        XCTAssertEqual(rules.first?["server"] as? String, "direct-dns")
+        XCTAssertTrue((rules.first?["domain_suffix"] as? [String])?.contains("apple.com") == true)
+    }
+
     func testFilteringDoesNotBlockCriticalOrAllowListedDomains() throws {
         let filter = HubDNSFilter(enabled: true, allowedDomains: "one.example.test",
                                    blockedDomains: "example.test\none.example.test\napple.com")
@@ -96,6 +116,74 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertThrowsError(try draft.encoded())
         draft.password = Data(repeating: 17, count: 16).base64EncodedString()
         XCTAssertEqual(try HubSubscriptionParser.parse(draft.encoded()).nodes.first?.scheme, "shadowsocks")
+    }
+
+    func testFinalAndKeywordRulesRequireValidOrder() throws {
+        let rules = try HubTunnelCustomRule.parse("DOMAIN-KEYWORD, telemetry, REJECT\nFINAL, PROXY")
+        XCTAssertEqual(rules[0].route["domain_keyword"] as? [String], ["telemetry"])
+        XCTAssertEqual(rules[0].route["action"] as? String, "reject")
+        XCTAssertEqual(rules[1].route["outbound"] as? String, "proxy")
+        XCTAssertThrowsError(try HubTunnelCustomRule.parse("FINAL, PROXY\nDOMAIN, example.net, DIRECT"))
+    }
+
+    func testVMessBase64PreservesTLSAndWebSocketFields() throws {
+        let json = """
+        {
+          "v": "2", "ps": "VMess fixture", "add": "example.test", "port": "443",
+          "id": "a4f0665f-8f72-4f9b-b278-f61a2e85e567", "aid": 0,
+          "net": "ws", "type": "none", "host": "edge.example.test", "path": "/feed",
+          "tls": "tls", "sni": "tls.example.test", "alpn": "http/1.1", "scy": "auto"
+        }
+        """
+        let uri = "vmess://" + Data(json.utf8).base64EncodedString()
+        let out = try proxy(in: configuration(uri, mode: .proxy))
+        XCTAssertEqual(out["type"] as? String, "vmess")
+        XCTAssertEqual(out["alter_id"] as? Int, 0)
+        let transport = try XCTUnwrap(out["transport"] as? [String: Any])
+        XCTAssertEqual(transport["path"] as? String, "/feed")
+        XCTAssertEqual((transport["headers"] as? [String: String])?["Host"], "edge.example.test")
+        XCTAssertEqual((out["tls"] as? [String: Any])?["server_name"] as? String, "tls.example.test")
+        let invalid = json.replacingOccurrences(of: #""v": "2""#, with: #""allowInsecure": true, "v": "2""#)
+        XCTAssertThrowsError(try configuration("vmess://" + Data(invalid.utf8).base64EncodedString(), mode: .proxy))
+    }
+
+    func testMihomoRealityVisionPreservesConnectionFields() throws {
+        let publicKey = Data(repeating: 17, count: 32).base64EncodedString()
+        let yaml = """
+        proxies:
+          - name: Reality YAML
+            type: vless
+            server: example.test
+            port: 443
+            uuid: a4f0665f-8f72-4f9b-b278-f61a2e85e567
+            network: tcp
+            flow: xtls-rprx-vision
+            udp: true
+            tls: true
+            servername: tls.example.test
+            client-fingerprint: chrome
+            reality-opts: {public-key: \(publicKey), short-id: aa}
+        """
+        let out = try proxy(in: configuration(yaml, mode: .proxy))
+        XCTAssertEqual(out["flow"] as? String, "xtls-rprx-vision")
+        let tls = try XCTUnwrap(out["tls"] as? [String: Any])
+        XCTAssertEqual(tls["server_name"] as? String, "tls.example.test")
+        XCTAssertEqual((tls["reality"] as? [String: Any])?["short_id"] as? String, "aa")
+        XCTAssertEqual((tls["utls"] as? [String: Any])?["fingerprint"] as? String, "chrome")
+        XCTAssertThrowsError(try configuration(yaml.replacingOccurrences(of: "udp: true", with: "udp: false"), mode: .proxy))
+        XCTAssertThrowsError(try configuration(yaml.replacingOccurrences(of: "udp: true", with: "unsupported: true"), mode: .proxy))
+    }
+
+    func testClashShadowsocksPreservesCipherAndRejectsPlugins() throws {
+        let yaml = """
+        - {name: SS fixture, type: ss, server: example.test, port: 8388, cipher: aes-128-gcm, password: fixture}
+        """
+        let out = try proxy(in: configuration(yaml, mode: .proxy))
+        XCTAssertEqual(out["type"] as? String, "shadowsocks")
+        XCTAssertEqual(out["method"] as? String, "aes-128-gcm")
+        XCTAssertEqual(out["password"] as? String, "fixture")
+        let unsupported = yaml.replacingOccurrences(of: "password: fixture", with: "password: fixture, plugin: v2ray-plugin")
+        XCTAssertThrowsError(try configuration(unsupported, mode: .proxy))
     }
 
     private func configuration(_ raw: String, mode: HubTunnelMode) throws -> [String: Any] {

@@ -2,7 +2,7 @@
 
 ## Basic compatibility
 
-The Network tab works with local app storage and valid iOS/iPadOS 26+ installation. Use the [existing self-signing procedure](INSTALL_ZH-CN.md) and preserve the app and Share extension’s common App Group to keep their existing document handoff. The beta IPA embeds an ad-hoc signature for re-signing. Full proxy operation is pending implementation and physical-device verification. No packet-tunnel extension or Network Extension entitlement is included in the beta build.
+The Network tab works with local app storage and valid iOS/iPadOS 26+ installation. Use the [existing self-signing procedure](INSTALL_ZH-CN.md) and preserve the app and Share extension’s common App Group to keep their existing document handoff. The beta IPA embeds an ad-hoc signature for re-signing. A separate [Packet Flow candidate](NETWORK_HUB_PACKET_FLOW.md) has its own iOS build and physical-device acceptance requirements. No packet-tunnel extension or Network Extension entitlement is included in the beta build.
 
 1. Open **Network → Import nodes or subscription**. Use **HTTPS / sub://** for a remote URL. Importing contacts the server. Use **Nodes and configuration** for a node URI, newline-separated URI list, Base64 list, Clash/Mihomo YAML `proxies` or sing-box JSON `outbounds`. Choose Files or Photos, or scan a QR code on a supported iPhone and tap it to review. Pasting requires a button press. Plain HTTP subscription downloads, cross-origin redirects, YAML aliases and explicit YAML tags are rejected.
 2. In **Subscriptions**, select a row to change its name, HTTPS source, User-Agent, enabled state or refresh interval. On a failed refresh the previous node list and quota remain available. Automatic refresh is opportunistic when entering the hub or returning to the foreground. Remaining data and expiry are shown when the server supplies `Subscription-Userinfo`. Refresh can restore remote nodes edited or deleted locally.
@@ -17,7 +17,7 @@ Verify a downloaded IPA alongside its checksum with `shasum -a 256 -c LilaShift_
 
 ## 中文
 
-**基础兼容模式**适用于已有效自签安装的 iOS/iPadOS 26 及更新版本。请参照[原有自签教程](INSTALL_ZH-CN.md)，保留主程序及原有分享扩展共同获授权的 App Group。测试版带 ad-hoc 签名，供重新签名。完整代理模式待实现及真机验证。测试版没有打包 Packet Tunnel 扩展，界面显示基础兼容模式。
+**基础兼容模式**适用于已有效自签安装的 iOS/iPadOS 26 及更新版本。请参照[原有自签教程](INSTALL_ZH-CN.md)，保留主程序及原有分享扩展共同获授权的 App Group。测试版带 ad-hoc 签名，供重新签名。完整代理候选版使用单独的构建流程，签名与真机验收详见 [Packet Flow 指南](NETWORK_HUB_PACKET_FLOW.md)。测试版没有打包 Packet Tunnel 扩展，界面显示基础兼容模式。
 
 1. 打开「网络 → 导入节点或订阅」。远程订阅选择 HTTPS / sub://，本地节点、Base64 列表、Clash/Mihomo YAML 或 sing-box JSON 选择节点与配置文本。可使用文件选择器、相册二维码、支持设备的相机二维码和主动粘贴。相机识别后点按二维码，确认内容后再导入。
 2. 在「我的订阅」点开条目可修改名称、HTTPS 来源、User-Agent、启用状态和前台自动更新间隔。更新失败保留上次数据。剩余流量和有效期使用服务端响应头，缺失显示未知。远程更新可能恢复先前本地编辑或删除的节点。
@@ -36,4 +36,4 @@ The [dependency review](NETWORK_HUB_DEPENDENCIES.md) records candidate versions,
 
 The current app and share IDs are `com.huami.gestultx` and `com.huami.gestultx.ShareExtension`. Personal Team provisioning must be evaluated against the actual signed entitlements. A provider build would need a distinct extension ID, matching app and extension provisioning, the packet-tunnel capability, a usable common App Group, and an on-device traffic bridge using the public Network Extension API. The reviewed upstream bridge asks for a private packet-flow socket descriptor and falls back to discovering a tunnel descriptor. This beta uses neither mechanism. Device acceptance still needs real signed builds, a controlled proxy server and network transitions. [Apple capability guidance](https://developer.apple.com/support/compare-memberships/) · [NEPacketTunnelProvider](https://developer.apple.com/documentation/networkextension/nepackettunnelprovider) · [Reviewed upstream bridge](https://github.com/SagerNet/sing-box-for-apple/blob/cbfaa0c62e765d9102a9c2baf76ecf9e1ef4c03a/Library/Network/ExtensionPlatformInterface.swift)
 
-Pending work includes the full tunnel, proxy-path probing and traffic counters, routing, DNS configuration and leak verification, advertisement filtering, system shortcuts and widgets, quality scoring with actual proxy-path samples, bandwidth tests, and real-device and endurance testing.
+See the [Packet Flow candidate](NETWORK_HUB_PACKET_FLOW.md) for the public packet bridge, supported protocols and remaining acceptance items.

@@ -25,6 +25,8 @@ Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not th
 
 Use the **Network** tab to import subscriptions, manage nodes, measure server TCP latency, check public services and egress IP, and create encrypted backups. The beta runs in basic compatibility mode. See the [Network Hub guide and compatibility](docs/NETWORK_HUB.md).
 
+The development branch also contains the Packet Flow candidate. It builds a separate iOS extension for qualified developer signing. Review the supported input formats, routing, privacy disclosures and device acceptance criteria in the [Packet Flow guide](docs/NETWORK_HUB_PACKET_FLOW.md).
+
 The full-mode development candidate uses Apple’s public Packet Flow API. See the [Packet Flow guide](docs/NETWORK_HUB_PACKET_FLOW.md) for implementation status, test boundaries, and signing requirements.
 
 ---
