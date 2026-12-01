@@ -16,11 +16,11 @@ on:
   pull_request:
     branches: [main, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
   workflow_dispatch:
-      inputs:
+    inputs:
       record_snapshots:
-      description: 'Record missing snapshot references and commit them to the branch'
-      type: boolean
-      default: false
+        description: 'Record missing snapshot references and commit them to the branch'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,8 +31,8 @@ concurrency:
 
 jobs:
   test:
-  permissions:
-  contents: write
+    permissions:
+      contents: write
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -100,28 +100,29 @@ jobs:
           path: /tmp/snapshot-failures/
           if-no-files-found: ignore
           retention-days: 7
+
       - name: Commit recorded snapshot references
-      # Only when dispatched with record_snapshots=true: after a
-      # re-record run (stale references deleted first), the newly
-      # recorded PNGs in tests/__Snapshots__/ are committed back to
-      # the branch so no artifact download is needed. Runs even when
-      # the tests fail, because recording a missing reference fails
-      # its assertion by design (record: .missing). The checkout
-      # step uses persist-credentials: false, so the push below
-      # re-attaches the token to the remote URL itself.
-      if: always() && inputs.record_snapshots == true
-      run: |
-      git config user.name "github-actions[bot]"
-      git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      git remote set-url origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-      git fetch --unshallow || true
-      git add tests/__Snapshots__/
-      if git diff --cached --quiet; then
-        echo "No snapshot changes to commit."
-        exit 0
-    fi
-    git commit -m "LilaShift 5.1.2: re-record DashboardV3 snapshot references (record:.missing)"
-    git push origin "HEAD:${{ github.ref_name }}"
+        # Only when dispatched with record_snapshots=true: after a
+        # re-record run (stale references deleted first), the newly
+        # recorded PNGs in tests/__Snapshots__/ are committed back to
+        # the branch so no artifact download is needed. Runs even when
+        # the tests fail, because recording a missing reference fails
+        # its assertion by design (record: .missing). The checkout
+        # step uses persist-credentials: false, so the push below
+        # re-attaches the token to the remote URL itself.
+        if: always() && inputs.record_snapshots == true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git fetch --unshallow || true
+          git add tests/__Snapshots__/
+          if git diff --cached --quiet; then
+            echo "No snapshot changes to commit."
+            exit 0
+          fi
+          git commit -m "LilaShift 5.1.2: re-record DashboardV3 snapshot references (record:.missing)"
+          git push origin "HEAD:${{ github.ref_name }}"
 
       - name: Publish job summary
         # Writes a short summary (SHA, version, test counts) to the run
