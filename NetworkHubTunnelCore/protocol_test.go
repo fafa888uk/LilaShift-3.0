@@ -94,6 +94,13 @@ func TestActualProxyProtocols(t *testing.T) {
 			defer shutdown()
 			address := hostIPv4(t)
 			testTCP(t, peer, address, address.String())
+			var stats routeTrafficSnapshot
+			if err := json.Unmarshal([]byte(core.TrafficSnapshot()), &stats); err != nil {
+				t.Fatal(err)
+			}
+			if stats.ProxyUpload == 0 || stats.ProxyDownload == 0 || stats.DirectUpload != 0 || stats.DirectDownload != 0 {
+				t.Fatalf("unexpected proxy traffic counters: %+v", stats)
+			}
 		})
 	}
 }

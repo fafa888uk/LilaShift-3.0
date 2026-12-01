@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: packet-flow-${{ github.ref }}
-  cancel-in-progress: true
+  # Finish collecting native validation evidence for the running revision.
+  cancel-in-progress: false
 
 jobs:
   core:

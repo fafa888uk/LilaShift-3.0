@@ -28,16 +28,20 @@ class NetworkHubSigningTests(unittest.TestCase):
             "com.apple.developer.team-identifier": "FIXTURE",
             SIGNING.CAPABILITY: [SIGNING.PACKET_PROVIDER],
             SIGNING.GROUPS: ["group.com.example.fixture"],
+            SIGNING.KEYCHAIN: ["FIXTURE.com.example.fixture"],
         }
         self.profile = {
             "Entitlements": dict(self.signed),
             "TeamIdentifier": ["FIXTURE"],
+            "DeveloperCertificates": [b"fixture-certificate"],
             "ExpirationDate": datetime.now(timezone.utc) + timedelta(days=1),
         }
 
     def run_fixture(self):
-        with patch.object(SIGNING.subprocess, "run"), patch.object(
-            SIGNING, "command_plist", side_effect=[self.signed, self.profile]
+        with (
+            patch.object(SIGNING.subprocess, "run"),
+            patch.object(SIGNING, "command_plist", side_effect=[self.signed, self.profile]),
+            patch.object(SIGNING, "signed_certificate", return_value=b"fixture-certificate"),
         ):
             return SIGNING.verify_bundle(self.bundle, require_tunnel=True)
 
@@ -57,6 +61,17 @@ class NetworkHubSigningTests(unittest.TestCase):
     def test_unlisted_app_group_is_rejected(self):
         self.profile["Entitlements"][SIGNING.GROUPS] = ["group.com.example.other"]
         with self.assertRaisesRegex(ValueError, "App Group"):
+            self.run_fixture()
+
+
+    def test_keychain_group_must_match_profile(self):
+        self.profile["Entitlements"][SIGNING.KEYCHAIN] = ["OTHER.*"]
+        with self.assertRaisesRegex(ValueError, "Keychain Access Group"):
+            self.run_fixture()
+
+    def test_certificate_must_match_profile(self):
+        self.profile["DeveloperCertificates"] = [b"other-certificate"]
+        with self.assertRaisesRegex(ValueError, "uses a certificate"):
             self.run_fixture()
 
 

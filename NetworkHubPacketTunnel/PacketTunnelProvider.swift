@@ -133,7 +133,10 @@ private final class PacketSession: @unchecked Sendable {
 
     func traffic() -> Data? {
         let counters = lock.withLock { (upload, download) }
-        let snapshot = PacketTraffic(uploaded: counters.0, downloaded: counters.1, residentMemory: Self.residentMemory())
+        let routeMetrics = try? JSONDecoder().decode(RouteTraffic.self, from: Data(core.trafficSnapshot().utf8))
+        let snapshot = PacketTraffic(
+            uploaded: counters.0, downloaded: counters.1, residentMemory: Self.residentMemory(), routes: routeMetrics
+        )
         return try? JSONEncoder().encode(snapshot)
     }
 
@@ -153,6 +156,15 @@ private final class PacketSession: @unchecked Sendable {
         let uploaded: UInt64
         let downloaded: UInt64
         let residentMemory: UInt64?
+        let routes: RouteTraffic?
+    }
+
+    private struct RouteTraffic: Codable {
+        let directUpload: UInt64
+        let directDownload: UInt64
+        let proxyUpload: UInt64
+        let proxyDownload: UInt64
+        let routeMatches: UInt64
     }
 
     func measureProxy(_ complete: ((Data?) -> Void)?) {

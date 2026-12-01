@@ -103,6 +103,9 @@ struct NetworkHubBandwidthView: View {
 
 struct NetworkHubIPView: View {
     let model: NetworkHubModel
+    @State private var torTask: Task<Void, Never>?
+    @State private var torResult: (address: String, listed: Bool, date: Date)?
+    @State private var torFailed = false
 
     var body: some View {
         List {
@@ -120,12 +123,44 @@ struct NetworkHubIPView: View {
                     LabeledContent(hubText("检测时间", "Checked"), value: time.formatted(date: .abbreviated, time: .standard))
                 }
             }
+            Section(hubText("Tor 出口名录", "Tor exit list")) {
+                Text(hubText("此操作从 Tor Project 下载公开名录，并在设备上比较已测得的 IPv4 地址。该站点可看到此次 HTTPS 请求的出口。",
+                             "This downloads the public Tor Project list and compares it locally with the measured IPv4 address. Tor Project can see the egress IP of the download."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button(hubText("核对公开名录", "Check the public list")) {
+                    if let address = model.publicIPv4?.address { checkTor(address) }
+                }
+                .disabled(model.publicIPv4 == nil || model.busy || torTask != nil)
+                if torTask != nil { ProgressView() }
+                if let result = torResult, result.address == model.publicIPv4?.address {
+                    LabeledContent(hubText("Tor Project IPv4", "Tor Project IPv4"),
+                                   value: result.listed ? hubText("名录中列出", "Listed") : hubText("本次名录未列出", "Absent from this snapshot"))
+                    Text(result.date.formatted(date: .abbreviated, time: .standard)).font(.caption)
+                }
+                if torFailed { Text(hubText("未能读取 Tor 名录", "Unable to read the Tor list")).foregroundStyle(.secondary) }
+            }
             Section(hubText("本次会话的网络变化", "Network changes this session")) {
                 ForEach(Array(model.pathChanges.enumerated()), id: \.offset) { _, change in Text(change) }
             }
         }
         .navigationTitle(hubText("公网 IP 与网络", "Public IP and network"))
         .modifier(HubFeedback(model: model))
+        .onDisappear { torTask?.cancel() }
+    }
+
+    private func checkTor(_ address: String) {
+        torResult = nil
+        torFailed = false
+        torTask = Task {
+            defer { torTask = nil }
+            do {
+                let listed = try await NetworkHubRequests.torExitStatus(address)
+                try Task.checkCancellation()
+                torResult = (address, listed, Date())
+            } catch {
+                if !Task.isCancelled { torFailed = true }
+            }
+        }
     }
 
     private var unknown: String { hubText("未知", "Unknown") }
@@ -188,6 +223,7 @@ struct NetworkHubEventView: View {
 
 struct NetworkHubBackupView: View {
     let model: NetworkHubModel
+    let stopTunnel: () -> Void
     @State private var picker = false
     @State private var confirmsClear = false
     @State private var confirmsRestore = false
@@ -223,7 +259,10 @@ struct NetworkHubBackupView: View {
             Button(hubText("选择备份文件", "Choose backup file")) { picker = true }
         }
         .confirmationDialog(hubText("永久清除网络中心数据？", "Permanently erase Network Hub data?"), isPresented: $confirmsClear) {
-            Button(hubText("永久清除", "Erase permanently"), role: .destructive) { model.clearLibrary() }
+            Button(hubText("永久清除", "Erase permanently"), role: .destructive) {
+                stopTunnel()
+                model.clearLibrary()
+            }
         }
         .modifier(HubExportSheet(model: model))
         .modifier(HubFeedback(model: model))

@@ -3,6 +3,7 @@ package hubcore
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -99,6 +100,16 @@ func TestPacketFlowForwardsRealTCPAndUDP(t *testing.T) {
 				testUDP(t, peer, destination, realDestination)
 			} else {
 				testTCP(t, peer, destination, realDestination)
+			}
+			var stats routeTrafficSnapshot
+			if err := json.Unmarshal([]byte(core.TrafficSnapshot()), &stats); err != nil {
+				t.Fatal(err)
+			}
+			if stats.DirectUpload == 0 || stats.DirectDownload == 0 || stats.ProxyUpload != 0 || stats.ProxyDownload != 0 {
+				t.Fatalf("unexpected direct traffic counters: %+v", stats)
+			}
+			if destination.Is6() && stats.RouteMatches == 0 {
+				t.Fatal("the IPv6 override rule did not register a match")
 			}
 		})
 	}

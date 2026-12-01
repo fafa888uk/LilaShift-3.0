@@ -75,8 +75,10 @@ public enum HubTunnelConfiguration {
             ["protocol": "dns", "action": "hijack-dns"],
             ["ip_cidr": [dns4Address + "/32", dns6Address + "/128"], "port": 53, "action": "hijack-dns"]
         ]
+        var finalOutbound = throughProxy ? "proxy" : "direct"
         if mode == .rules {
-            rules += try HubTunnelCustomRule.parse(customRules).map(\.route)
+            let custom = try HubTunnelCustomRule.parse(customRules)
+            rules += custom.filter { !$0.isFinal }.map(\.route)
             rules += [
                 ["ip_is_private": true, "outbound": "direct"],
                 [
@@ -84,6 +86,13 @@ public enum HubTunnelConfiguration {
                     "outbound": "direct"
                 ]
             ]
+            if let final = custom.last, final.isFinal {
+                if final.policy == "reject" {
+                    rules.append(["inbound": ["packet-flow"], "action": "reject"])
+                } else {
+                    finalOutbound = final.policy
+                }
+            }
         }
         var dnsRules = try filter.rules(resolver: resolverName, protected: criticalDomains)
         if mode == .rules {
@@ -99,7 +108,7 @@ public enum HubTunnelConfiguration {
             ]],
             "outbounds": outbounds,
             "dns": ["servers": servers, "final": resolverName, "rules": dnsRules, "cache_capacity": 1024],
-            "route": ["rules": rules, "final": throughProxy ? "proxy" : "direct",
+            "route": ["rules": rules, "final": finalOutbound,
                       "default_domain_resolver": "bootstrap"]
         ]
         return try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
@@ -140,10 +149,13 @@ public enum HubTunnelConfiguration {
         let blocked = ["detour", "domain_resolver", "bind_interface", "inet4_bind_address", "inet6_bind_address",
                        "routing_mark", "network_namespace", "netns"]
         if blocked.contains(where: { result[$0] != nil }) { throw HubTunnelConfigurationError.unsafeTLS }
-        if let tls = result["tls"] as? [String: Any] {
+        if let options = result["tls"] {
+            guard let tls = options as? [String: Any] else { throw HubTunnelConfigurationError.unrecognizedParameter }
             let untrusted = ["certificate", "certificate_path", "certificate_provider", "certificate_public_key_sha256",
-                             "client_certificate", "client_certificate_path", "client_key", "client_key_path"]
-            guard tls["insecure"] as? Bool != true, !untrusted.contains(where: { tls[$0] != nil }) else {
+                             "client_certificate", "client_certificate_path", "client_key", "client_key_path",
+                             "spoof", "spoof_method", "kernel_rx", "kernel_tx"]
+            guard tls["insecure"] as? Bool != true, !untrusted.contains(where: { tls[$0] != nil }),
+                  (tls["ech"] as? [String: Any])?["config_path"] == nil else {
                 throw HubTunnelConfigurationError.unsafeTLS
             }
         }

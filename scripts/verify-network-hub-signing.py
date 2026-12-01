@@ -8,10 +8,12 @@ from pathlib import Path
 import plistlib
 import subprocess
 import sys
+import tempfile
 
 
 CAPABILITY = "com.apple.developer.networking.networkextension"
 GROUPS = "com.apple.security.application-groups"
+KEYCHAIN = "keychain-access-groups"
 PACKET_PROVIDER = "packet-tunnel-provider"
 
 
@@ -23,6 +25,16 @@ def command_plist(*args):
 def metadata(bundle):
     with (bundle / "Info.plist").open("rb") as file:
         return plistlib.load(file)
+
+
+def signed_certificate(bundle):
+    with tempfile.TemporaryDirectory() as directory:
+        prefix = Path(directory) / "certificate"
+        subprocess.run(
+            ["codesign", "-d", f"--extract-certificates={prefix}", str(bundle)],
+            check=True, capture_output=True,
+        )
+        return prefix.with_name(prefix.name + "0").read_bytes()
 
 
 def verify_bundle(bundle, require_tunnel):
@@ -46,10 +58,14 @@ def verify_bundle(bundle, require_tunnel):
         raise ValueError(f"{bundle.name} Bundle ID is not covered by its profile")
     if require_tunnel and (PACKET_PROVIDER not in signed.get(CAPABILITY, []) or PACKET_PROVIDER not in permitted.get(CAPABILITY, [])):
         raise ValueError(f"{bundle.name} lacks an authorized Packet Tunnel entitlement")
-    groups = set(signed.get(GROUPS, []))
-    if any(not any(fnmatchcase(group, pattern) for pattern in permitted.get(GROUPS, [])) for group in groups):
-        raise ValueError(f"{bundle.name} has an App Group that its profile does not authorize")
-    return team, groups
+    for entitlement, label in [(GROUPS, "App Group"), (KEYCHAIN, "Keychain Access Group")]:
+        configured = signed.get(entitlement, [])
+        authorized = permitted.get(entitlement, [])
+        if any(not any(fnmatchcase(group, pattern) for pattern in authorized) for group in configured):
+            raise ValueError(f"{bundle.name} has a {label} that its profile does not authorize")
+    if signed_certificate(bundle) not in profile.get("DeveloperCertificates", []):
+        raise ValueError(f"{bundle.name} uses a certificate that its profile does not authorize")
+    return team, set(signed.get(GROUPS, []))
 
 
 def main():

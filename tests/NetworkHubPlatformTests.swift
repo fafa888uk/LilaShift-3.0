@@ -52,6 +52,15 @@ final class NetworkHubPlatformTests: XCTestCase {
         XCTAssertThrowsError(try SharedNetworkInbox.open(ciphertext, with: recipient))
     }
 
+    func testTorListUsesExactAddressesAndRejectsAnInvalidDataset() throws {
+        let match = try XCTUnwrap(IPv4Address("192.0.2.10"))
+        let other = try XCTUnwrap(IPv4Address("192.0.2.1"))
+        let list = Data("# fixture\n192.0.2.10\n2001:db8::1\n".utf8)
+        XCTAssertTrue(try NetworkHubRequests.torExitStatus(match, list: list))
+        XCTAssertFalse(try NetworkHubRequests.torExitStatus(other, list: list))
+        XCTAssertThrowsError(try NetworkHubRequests.torExitStatus(match, list: Data("<html>".utf8)))
+    }
+
     func testServerTCPProbeRunsAgainstRealLoopbackListener() async throws {
         let listener = try NWListener(using: .tcp, on: .any)
         let started = expectation(description: "Listener is ready")

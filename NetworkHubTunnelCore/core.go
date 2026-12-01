@@ -28,6 +28,7 @@ type Core struct {
 type runningCore struct {
 	box     *box.Box
 	packets *packetTunnel
+	traffic *routeTraffic
 }
 
 func NewCore() *Core { return &Core{} }
@@ -64,12 +65,14 @@ func (c *Core) Start(config string) error {
 		_ = packets.Close()
 		return errors.New("packet core initialization failed")
 	}
+	traffic := &routeTraffic{}
+	instance.Router().AppendTracker(traffic)
 	if err := instance.Start(); err != nil {
 		_ = instance.Close()
 		_ = packets.Close()
 		return errors.New("packet core startup failed")
 	}
-	c.run = &runningCore{box: instance, packets: packets}
+	c.run = &runningCore{box: instance, packets: packets, traffic: traffic}
 	return nil
 }
 

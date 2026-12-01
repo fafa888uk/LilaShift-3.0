@@ -21,6 +21,15 @@ private struct HubPacketTraffic: Decodable {
     let uploaded: UInt64
     let downloaded: UInt64
     let residentMemory: UInt64?
+    let routes: HubRouteTraffic?
+}
+
+struct HubRouteTraffic: Decodable {
+    let directUpload: UInt64
+    let directDownload: UInt64
+    let proxyUpload: UInt64
+    let proxyDownload: UInt64
+    let routeMatches: UInt64
 }
 
 @MainActor @Observable
@@ -34,6 +43,7 @@ final class NetworkHubTunnelController {
     var uploaded: UInt64?
     var downloaded: UInt64?
     var residentMemory: UInt64?
+    var routeTraffic: HubRouteTraffic?
     var samples: [HubTrafficSample] = []
     var connectedAt: Date?
     private var lastSample: ContinuousClock.Instant?
@@ -46,7 +56,9 @@ final class NetworkHubTunnelController {
     }
 
     func load() async {
-        guard let identifier = Self.providerIdentifier else { return }
+        guard !busy, let identifier = Self.providerIdentifier else { return }
+        busy = true
+        defer { busy = false }
         do {
             manager = try await NETunnelProviderManager.loadAllFromPreferences().first {
                 ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier
@@ -76,6 +88,7 @@ final class NetworkHubTunnelController {
             uploaded = nil
             downloaded = nil
             residentMemory = nil
+            routeTraffic = nil
             lastSample = nil
             samples = []
             measurement = nil
@@ -130,9 +143,9 @@ final class NetworkHubTunnelController {
     }
 
     func readTraffic() async {
-        guard status == .connected else { return }
+        guard status == .connected, let sessionStart = connectedAt else { return }
         let data = await message(1)
-        guard status == .connected, let data,
+        guard status == .connected, connectedAt == sessionStart, let data,
               let snapshot = try? JSONDecoder().decode(HubPacketTraffic.self, from: data) else { return }
         let now = ContinuousClock.now
         if let last = lastSample, let uploaded, let downloaded {
@@ -151,19 +164,20 @@ final class NetworkHubTunnelController {
         uploaded = snapshot.uploaded
         downloaded = snapshot.downloaded
         residentMemory = snapshot.residentMemory
+        routeTraffic = snapshot.routes
         lastSample = now
     }
     func runProxyMeasurement() async {
-        guard status == .connected, !measuring else { return }
+        guard status == .connected, let sessionStart = connectedAt, !measuring else { return }
         measuring = true
         hasMeasurementError = false
         defer { measuring = false }
         guard let data = await message(2), let result = try? JSONDecoder().decode(HubProxyMeasurement.self, from: data),
               result.milliseconds.isFinite, result.milliseconds >= 0 else {
-            if status == .connected { hasMeasurementError = true }
+            if status == .connected, connectedAt == sessionStart { hasMeasurementError = true }
             return
         }
-        if status == .connected { measurement = result }
+        if status == .connected, connectedAt == sessionStart { measurement = result }
     }
 
     private func message(_ kind: UInt8) async -> Data? {
@@ -174,6 +188,20 @@ final class NetworkHubTunnelController {
         }
     }
 
+}
+
+enum NetworkHubLocalSettings {
+    static let rules = "LilaShift.NetworkHub.CustomRules.v1"
+    static let dnsFilterEnabled = "LilaShift.NetworkHub.DNSFilterEnabled"
+    static let dnsFilterAllow = "LilaShift.NetworkHub.DNSFilterAllow"
+    static let dnsFilterDeny = "LilaShift.NetworkHub.DNSFilterDeny"
+
+    static func eraseRoutingSettings() {
+        let defaults = UserDefaults.standard
+        for key in [rules, dnsFilterEnabled, dnsFilterAllow, dnsFilterDeny] {
+            defaults.removeObject(forKey: key)
+        }
+    }
 }
 
 struct NetworkHubTunnelView: View {
@@ -188,10 +216,10 @@ struct NetworkHubTunnelView: View {
     @State private var automatic = false
     @State private var candidateIDs: Set<UUID> = []
     @State private var choosingNodes = false
-    @AppStorage("LilaShift.NetworkHub.CustomRules.v1") private var rules = ""
-    @AppStorage("LilaShift.NetworkHub.DNSFilterEnabled") private var filterEnabled = false
-    @AppStorage("LilaShift.NetworkHub.DNSFilterAllow") private var allow = ""
-    @AppStorage("LilaShift.NetworkHub.DNSFilterDeny") private var deny = ""
+    @AppStorage(NetworkHubLocalSettings.rules) private var rules = ""
+    @AppStorage(NetworkHubLocalSettings.dnsFilterEnabled) private var filterEnabled = false
+    @AppStorage(NetworkHubLocalSettings.dnsFilterAllow) private var allow = ""
+    @AppStorage(NetworkHubLocalSettings.dnsFilterDeny) private var deny = ""
 
     var body: some View {
         Form {
@@ -303,6 +331,13 @@ struct NetworkHubTunnelView: View {
                 if let bytes = tunnel.downloaded { LabeledContent(hubText("下载", "Download"), value: formatted(bytes)) }
                 if let bytes = tunnel.residentMemory {
                     LabeledContent(hubText("扩展驻留内存", "Extension resident memory"), value: formatted(bytes))
+                }
+                if let routes = tunnel.routeTraffic {
+                    LabeledContent(hubText("直连载荷 ↑ / ↓", "Direct payload ↑ / ↓"),
+                                   value: formatted(routes.directUpload) + " / " + formatted(routes.directDownload))
+                    LabeledContent(hubText("代理载荷 ↑ / ↓", "Proxy payload ↑ / ↓"),
+                                   value: formatted(routes.proxyUpload) + " / " + formatted(routes.proxyDownload))
+                    LabeledContent(hubText("已放行的规则命中", "Accepted rule matches"), value: routes.routeMatches.formatted())
                 }
                 if let since = tunnel.connectedAt {
                     LabeledContent(hubText("已连接", "Connected for")) {

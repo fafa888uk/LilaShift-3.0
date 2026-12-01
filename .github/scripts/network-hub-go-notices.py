@@ -32,6 +32,25 @@ def license_documents(folder):
     return texts
 
 
+def license_id(content):
+    words = " ".join(content.decode("utf-8").lower().split())
+    if "mozilla public license, version 2.0" in words[:150]:
+        return "MPL-2.0"
+    if "apache license" in words and ("version 2.0" in words or "apache.org/licenses/license-2.0" in words):
+        return "Apache-2.0"
+    if "this is free and unencumbered software released into the public domain" in words:
+        return "Unlicense"
+    if "permission is hereby granted, free of charge" in words:
+        return "MIT"
+    if "redistribution and use in source and binary forms" in words:
+        return "BSD-3-Clause" if "endorse or promote" in words else "BSD-2-Clause"
+    if "any later version" in words and "gnu general public license" in words and "version 3" in words:
+        if "no derivative work may use the name" in words:
+            return None
+        return "GPL-3.0-or-later"
+    return None
+
+
 def main(output):
     output.mkdir(parents=True, exist_ok=True)
     discovered = go("list", "-mod=readonly", "-tags", TAGS, "-deps", "-f", FORMAT, ".", ios=True)
@@ -50,6 +69,14 @@ def main(output):
                 for name, content in documents.items()
             ],
         })
+        identified = sorted({
+            kind for name, content in documents.items() if name.upper().startswith(("LICENSE", "COPYING"))
+            if (kind := license_id(content))
+        })
+        if identified:
+            components[-1]["licenses"] = [{"license": {"id": kind}} for kind in identified]
+        elif module == "github.com/sagernet/sing-box":
+            components[-1]["licenses"] = [{"license": {"name": "GPL-3.0-or-later with the upstream naming condition"}}]
         changes = Path(directory) / "UPSTREAM.md"
         if changes.is_file():
             components[-1]["pedigree"] = {"notes": changes.read_text(encoding="utf-8")}

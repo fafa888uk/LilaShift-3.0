@@ -38,6 +38,7 @@ struct ContentView: View {
     @State private var asksImportedRestore = false
     @State private var showsShareNotice = false
     @AppStorage("GestaltX.sharedImportNotice.v1") private var sharedImportNoticeShown = false
+    @AppStorage(OpenLilaShiftNetworkHub.requestKey) private var networkShortcutRequest = ""
     @State private var selectedTab = 0
     @State private var didStart = false
     @State private var didAutoRead = false
@@ -182,6 +183,11 @@ struct ContentView: View {
             Button(L("OK"), role: .cancel) {}
         } message: {
             Text(L("Share this device's plist to LilaShift to edit its keys and values or restore a verified backup. Export a copy from LilaShift first to keep a device-bound proof."))
+        }
+        .onChange(of: networkShortcutRequest, initial: true) { _, value in
+            guard !value.isEmpty else { return }
+            networkShortcutRequest = ""
+            selectedTab = 4
         }
         .onOpenURL { url in
             if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(),

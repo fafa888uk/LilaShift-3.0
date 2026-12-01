@@ -91,7 +91,7 @@ struct NetworkHubView: View {
             case .ip: NetworkHubIPView(model: model)
             case .dns: NetworkHubDNSView()
             case .events: NetworkHubEventView(model: model)
-            case .backup: NetworkHubBackupView(model: model)
+            case .backup: NetworkHubBackupView(model: model, stopTunnel: tunnel.stop)
             }
         }
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }

@@ -176,6 +176,33 @@ enum NetworkHubRequests {
                            asn: asn, network: organization)
     }
 
+    static func torExitStatus(_ address: String) async throws -> Bool {
+        guard let ip = IPv4Address(address),
+              let url = URL(string: "https://check.torproject.org/torbulkexitlist") else { throw HubError.unavailable }
+        let session = session(delegate: HubRequestDelegate(allowsRedirect: false))
+        defer { session.invalidateAndCancel() }
+        let (bytes, response) = try await session.bytes(from: url)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { throw HubError.httpFailure }
+        let data = try await collect(bytes, response: response, limit: 262_144)
+        return try torExitStatus(ip, list: data)
+    }
+
+    static func torExitStatus(_ address: IPv4Address, list: Data) throws -> Bool {
+        guard let text = String(data: list, encoding: .utf8) else { throw HubError.invalidFormat }
+        var valid = false
+        var matches = false
+        for raw in text.split(whereSeparator: \.isNewline) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty || line.hasPrefix("#") { continue }
+            if IPv6Address(line) != nil { continue }
+            guard let entry = IPv4Address(line) else { throw HubError.invalidFormat }
+            valid = true
+            if entry == address { matches = true }
+        }
+        guard valid else { throw HubError.invalidFormat }
+        return matches
+    }
+
     struct Bandwidth: Sendable {
         let bytes: Int
         let milliseconds: Double

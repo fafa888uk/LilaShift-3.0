@@ -88,6 +88,8 @@ struct HubTunnelCustomRule {
         }
     }
 
+    var isFinal: Bool { kind.isEmpty }
+
     var route: [String: Any] {
         var route: [String: Any] = policy == "reject" ? ["action": "reject"] : ["outbound": policy]
         if !kind.isEmpty { route[kind] = [value] }

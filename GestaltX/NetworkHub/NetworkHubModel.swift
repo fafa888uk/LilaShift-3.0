@@ -390,6 +390,7 @@ final class NetworkHubModel {
     func clearLibrary() {
         perform(hubText("清除网络资料", "Erasing Network Hub data")) {
             self.library = try await self.vault.clear()
+            NetworkHubLocalSettings.eraseRoutingSettings()
             self.sharedConfiguration = nil
             try? await self.vault.prepareShare()
             self.serviceResults = [:]

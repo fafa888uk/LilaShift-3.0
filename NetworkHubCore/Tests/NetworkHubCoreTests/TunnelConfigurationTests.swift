@@ -32,7 +32,9 @@ final class TunnelConfigurationTests: XCTestCase {
             "trojan://fixture@example.test:443?type=xhttp",
             "ss://YWVzLTEyOC1nY206Zml4dHVyZQ@example.test:8388?plugin=unsupported",
             #"{"type":"trojan","server":"example.test","server_port":443,"password":"fixture","tls":{"enabled":true,"insecure":true}}"#,
-            #"{"type":"trojan","server":"example.test","server_port":443,"password":"fixture","detour":"direct"}"#
+            #"{"type":"trojan","server":"example.test","server_port":443,"password":"fixture","detour":"direct"}"#,
+            #"{"type":"trojan","server":"example.test","server_port":443,"password":"fixture","tls":{"enabled":true,"ech":{"config_path":"local-file"}}}"#,
+            #"{"type":"trojan","server":"example.test","server_port":443,"password":"fixture","tls":{"enabled":true,"spoof":"example.test"}}"#
         ] {
             XCTAssertThrowsError(try configuration(uri, mode: .proxy))
         }
@@ -124,6 +126,19 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertEqual(rules[0].route["action"] as? String, "reject")
         XCTAssertEqual(rules[1].route["outbound"] as? String, "proxy")
         XCTAssertThrowsError(try HubTunnelCustomRule.parse("FINAL, PROXY\nDOMAIN, example.net, DIRECT"))
+
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(Data("trojan://fixture@example.test:443".utf8)).nodes.first)
+        let direct = try HubTunnelConfiguration.make(mode: .rules, node: node, customRules: "FINAL, DIRECT")
+        let directConfig = try XCTUnwrap(JSONSerialization.jsonObject(with: direct) as? [String: Any])
+        let directRoute = try XCTUnwrap(directConfig["route"] as? [String: Any])
+        XCTAssertEqual(directRoute["final"] as? String, "direct")
+        let reject = try HubTunnelConfiguration.make(mode: .rules, node: node, customRules: "FINAL, REJECT")
+        let rejectConfig = try XCTUnwrap(JSONSerialization.jsonObject(with: reject) as? [String: Any])
+        let rejectRoute = try XCTUnwrap(rejectConfig["route"] as? [String: Any])
+        let rejectRules = try XCTUnwrap(rejectRoute["rules"] as? [[String: Any]])
+        XCTAssertEqual(rejectRules.last?["action"] as? String, "reject")
+        XCTAssertEqual(rejectRules.last?["inbound"] as? [String], ["packet-flow"])
+        XCTAssertTrue(rejectRules.dropLast().contains { ($0["domain_suffix"] as? [String])?.contains("apple.com") == true })
     }
 
     func testVMessBase64PreservesTLSAndWebSocketFields() throws {
