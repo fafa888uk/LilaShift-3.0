@@ -2,6 +2,17 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.1.2] - Unreleased
+
+Candidate build `51000003`. This entry does not imply an IPA, a Release, or real-device validation.
+
+- Removes the retired Reloc MFi route from the UI; DVT remains the location route.
+- Retains the seven feature groups, unified feature cards, Liquid Glass styling and BrandMark updates.
+- Includes the previously omitted feature-card, category, UI and tool-routing tests in the Xcode test target.
+- Uploads snapshot candidates and XCTest evidence for review without automatically writing back to the branch.
+
+DVT pairing, map movement and all appearance modes still require real-device verification. See [the verification record](docs/RELEASE_5_1_2.md).
+
 ## [5.1.1] - Unreleased (prepared 2026-11-30)
 
 Patch update from the 5.1.0 source lineage. In-app version `5.1.1`, build `51000001`; expected IPA file `LilaShift_5.1.1.ipa`. The exact source, CI and artifact evidence is tracked in [the 5.1.1 record](docs/RELEASE_5_1_1.md). This entry does not assert that a release has been published or a real device has been tested. This is a **Stable** (not pre-release) release once published.

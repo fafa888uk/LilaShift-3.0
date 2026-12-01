@@ -29,9 +29,9 @@ final class FeatureCategoryGroupTests: XCTestCase {
     }
 
     func testGroupCountsMatchTaskBook() {
-        XCTAssertEqual(FeatureCategoryGroup.smartEnhancement.items().count, 16)
+        XCTAssertEqual(FeatureCategoryGroup.smartEnhancement.items().count, 14)
         XCTAssertEqual(FeatureCategoryGroup.locationDevice.items().count, 3)
-        XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 20)
+        XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 22)
         XCTAssertEqual(FeatureCategoryGroup.personalization.items().count, 27)
         XCTAssertEqual(FeatureCategoryGroup.diagnosticsMonitoring.items().count, 19)
         XCTAssertEqual(FeatureCategoryGroup.dataSecurity.items().count, 6)
@@ -59,6 +59,14 @@ final class FeatureCategoryGroupTests: XCTestCase {
     }
 
     func testPerIdOverridesLandInTheirTaskBookGroups() {
+        for id in ["regionCode", "wapi", "preset.esimRegion"] {
+            guard let item = FeatureCatalog.allItems.first(where: { $0.id == id }) else {
+                XCTFail("Missing catalog entry: \(id)")
+                continue
+            }
+            let group: FeatureCategoryGroup = id == "preset.esimRegion" ? .smartEnhancement : .systemManagement
+            XCTAssertEqual(FeatureCategoryGroup.group(for: item), group, id)
+        }
         XCTAssertEqual(group(of: "page.deviceFingerprint"), .smartEnhancement)
         XCTAssertEqual(group(of: "page.dvtLocation"), .locationDevice)
         XCTAssertEqual(group(of: "page.devicePairingGuide"), .locationDevice)

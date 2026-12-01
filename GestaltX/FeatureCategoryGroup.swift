@@ -14,14 +14,15 @@
 // Mapping (task book §4.2, per item — the counts are asserted in
 // FeatureCategoryGroupTests, so a catalog change fails loudly
 // instead of silently landing an item in the wrong group):
-//   A smartEnhancement (16): the unlock / AI / eSIM old categories
+//   A smartEnhancement (14): the unlock / AI / eSIM old categories
 //     plus the device-capability fingerprint page.
 //   B locationDevice (3): DVT, the device-pairing guide and the
 //     model-number entry (device identification). No Reloc: the
 //     MFi route retired in stage 2 and must never reappear here.
-//   C systemManagement (20): system-settings and advanced presets,
+//   C systemManagement (22): system-settings and advanced presets,
 //     the modified-values page and the personalization page
-//     (custom presets live here, per §4.2 C).
+//     (custom presets live here, per §4.2 C), plus standalone region
+//     and wireless settings.
 //   D personalization (27): screen-lock and launch-artwork pages
 //     and presets, plus the wallet card skin.
 //   E diagnosticsMonitoring (19): the diagnostics pages except the
@@ -108,8 +109,9 @@ enum FeatureCategoryGroup: String, CaseIterable, Identifiable, Sendable {
         case "page.ipaAudit", "page.fileBrowser", "page.plistWorkspace", "page.pairingFile":
             // §4.2 F: IPA audit, file management, local data tools.
             return .dataSecurity
-        case "page.personalization":
-            // §4.2 C lists custom presets.
+        case "page.personalization", "regionCode", "wapi":
+            // Custom presets and standalone system settings belong in C.
+            // The grouped eSIM & region shortcut remains in A.
             return .systemManagement
         case "page.sessionLog", "page.notificationSoundCaptureGuide":
             // §4.2 E: system log and diagnostic capture.
