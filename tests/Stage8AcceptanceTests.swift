@@ -351,10 +351,20 @@ final class Stage8AcceptanceTests: XCTestCase {
 
     func testCardRendersWithReduceMotionEnabled() throws {
         // The card itself holds no animation; the caller's
-        // expand/collapse follows Reduce Motion. The render
-        // must still build with the environment on.
+        // expand/collapse follows Reduce Motion.
+        // fix25: the render used to force the environment with
+        // `.environment(\.accessibilityReduceMotion, true)`, but
+        // that key path is read-only and `View.environment`
+        // requires a writable key path, so it does not compile
+        // (Tests #601, one error, 0 tests ran). The same
+        // non-compiling modifier was already removed from
+        // DashboardV3SnapshotTests (Tests #215): there is no
+        // supported way to flip Reduce Motion per view in a
+        // test — the value comes from the system setting. The
+        // render check stays: the card builds either way, and
+        // the Reduce Motion readers (press scale, statusText)
+        // hold no animation in this card.
         let detail = try camloVideoDetail()
-        render(FeatureCardView(detail: detail)
-            .environment(\.accessibilityReduceMotion, true))
+        render(FeatureCardView(detail: detail))
     }
 }
