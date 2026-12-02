@@ -1,0 +1,160 @@
+# 注意：因 GitHub App 缺 workflows 权限，本文件需由账号所有者经网页端推送到 .github/workflows/ota-admin.yml 后才能生效。
+# 用途：OTA 管理操作：发布公告、撤回版本、设置灰度比例、暂停通道。
+# 安全要点：凡修改通道清单的操作都会用 OTA_SIGNING_PRIVATE_KEY 重新签名并递增
+# sequence，否则客户端会因签名失效拒绝清单；撤销条目按客户端
+# OTARevokedEntry 结构写入（version/buildNumber/reason/revokedAt）。
+# 签名规范化规则与 ota-release.yml 及客户端 canonicalData 一致。
+name: OTA Admin
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "管理操作"
+        required: true
+        type: choice
+        options:
+          - publish-announcement
+          - revoke-version
+          - set-rollout
+          - pause-channel
+      version:
+        description: "目标版本（revoke-version / set-rollout / pause-channel 使用）"
+        required: false
+        type: string
+      rollout:
+        description: "灰度比例 0-100（set-rollout 使用）"
+        required: false
+        type: string
+      announcement_json:
+        description: "公告 JSON（publish-announcement 使用，单个公告对象）"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  admin:
+    runs-on: ubuntu-latest
+    env:
+      ACTION: ${{ inputs.action }}
+      VERSION: ${{ inputs.version }}
+      ROLLOUT: ${{ inputs.rollout }}
+      ANNOUNCEMENT_JSON: ${{ inputs.announcement_json }}
+      OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 执行管理操作并重新签名
+        run: |
+          python3 -m pip install --quiet cryptography
+          python3 - <<'PY'
+          import base64, json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          from cryptography.hazmat.primitives.serialization import load_pem_private_key
+
+          action = os.environ["ACTION"]
+          version = os.environ.get("VERSION", "").strip()
+          rollout_raw = os.environ.get("ROLLOUT", "").strip()
+          now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          def load(path):
+              return json.loads(Path(path).read_text(encoding="utf-8"))
+
+          def save(path, data):
+              Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          MODEL_KEYS = ["schemaVersion", "sequence", "version", "buildNumber", "channel",
+                        "releaseDate", "minimumIOS", "minimumSupportedVersion", "downloadURL",
+                        "fileSize", "sha256", "signature", "keyID", "changelog",
+                        "rolloutPercentage", "revoked", "resourceManifestURL"]
+
+          def resign(manifest):
+              raw = os.environ["OTA_SIGNING_PRIVATE_KEY"].strip()
+              if not raw:
+                  raise SystemExit("缺少 OTA_SIGNING_PRIVATE_KEY，拒绝在未签名状态下修改通道清单")
+              try:
+                  key = load_pem_private_key(raw.encode(), password=None)
+              except Exception:
+                  key = Ed25519PrivateKey.from_private_bytes(base64.b64decode(raw))
+              manifest["sequence"] = int(manifest.get("sequence", 0)) + 1
+              subset = {k: manifest[k] for k in MODEL_KEYS}
+              subset["signature"] = ""
+              text = json.dumps(subset, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+              canonical = text.replace("/", "\\/").encode("utf-8")
+              manifest["signature"] = base64.b64encode(key.sign(canonical)).decode()
+
+          def each_channel(fn):
+              for channel_file in sorted(Path("ota/channels").glob("*.json")):
+                  manifest = load(channel_file)
+                  if fn(manifest):
+                      resign(manifest)
+                      save(channel_file, manifest)
+
+          if action == "publish-announcement":
+              raw = os.environ.get("ANNOUNCEMENT_JSON", "").strip()
+              if not raw:
+                  raise SystemExit("publish-announcement 需要提供 announcement_json")
+              announcement = json.loads(raw)
+              data = load("ota/announcements/index.json")
+              data["announcements"] = [a for a in data["announcements"] if a.get("id") != announcement.get("id")]
+              data["announcements"].append(announcement)
+              save("ota/announcements/index.json", data)
+          elif action == "revoke-version":
+              if not version:
+                  raise SystemExit("revoke-version 需要提供 version")
+              target_build = [None]
+              def mark(manifest):
+                  if manifest.get("version") == version:
+                      manifest["revoked"] = True
+                      target_build[0] = manifest.get("buildNumber")
+                      return True
+                  return False
+              each_channel(mark)
+              data = load("ota/security/revoked-versions.json")
+              if not any(e.get("version") == version for e in data["revoked"]):
+                  data["revoked"].append({
+                      "version": version,
+                      "buildNumber": int(target_build[0] or 0),
+                      "reason": {"zh": "该版本已被官方撤回，请勿安装。", "en": "This version has been revoked. Do not install it."},
+                      "revokedAt": now,
+                  })
+              data["updatedAt"] = now
+              save("ota/security/revoked-versions.json", data)
+          elif action == "set-rollout":
+              if not version or not rollout_raw:
+                  raise SystemExit("set-rollout 需要提供 version 与 rollout")
+              rollout = int(rollout_raw)
+              if not 0 <= rollout <= 100:
+                  raise SystemExit("rollout 必须在 0 到 100 之间")
+              def apply_rollout(manifest):
+                  if manifest.get("version") == version:
+                      manifest["rolloutPercentage"] = rollout
+                      return True
+                  return False
+              each_channel(apply_rollout)
+          elif action == "pause-channel":
+              def pause(manifest):
+                  if not version or manifest.get("version") == version:
+                      manifest["rolloutPercentage"] = 0
+                      return True
+                  return False
+              each_channel(pause)
+          else:
+              raise SystemExit(f"未知操作：{action}")
+          print(f"管理操作完成：{action}")
+          PY
+
+      - name: 提交变更回 main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ota/
+          git commit -m "chore(ota): 管理操作 ${{ inputs.action }} ${{ inputs.version }}" || echo "没有变化"
+          git push origin HEAD:main
