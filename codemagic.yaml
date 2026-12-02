@@ -32,17 +32,36 @@ workflows:
           set -euo pipefail
           echo "CI config source commit (driver branch HEAD): $(git rev-parse HEAD)"
           echo "Requested TARGET_SHA: ${TARGET_SHA:-<unset>}"
-          git fetch origin
-          if [ -z "${TARGET_SHA:-}" ] || [ "${TARGET_SHA}" = "main" ]; then
+          # Codemagic 拉取的源码是单分支浅克隆：普通 `git fetch origin`
+          # 不会带回 origin/main 引用，驱动 Build 6b1009e87db6af2a2766941f
+          # 实测失败于此（fatal: ambiguous argument 'origin/main':
+          # unknown revision, exit 128）。必须用显式 refspec 把全部远端
+          # 分支引用拉回 refs/remotes/origin/*，origin/<分支> 才能解析。
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+          REQ="${TARGET_SHA:-}"
+          if [ -z "$REQ" ] || [ "$REQ" = "main" ]; then
             TARGET_SHA="$(git rev-parse origin/main)"
             echo "TARGET_SHA defaulted to latest main HEAD: $TARGET_SHA"
+          elif git rev-parse --verify --quiet "origin/${REQ}^{commit}" >/dev/null; then
+            TARGET_SHA="$(git rev-parse "origin/${REQ}")"
+            echo "TARGET_SHA resolved as branch origin/${REQ}: $TARGET_SHA"
           else
-            git fetch origin "$TARGET_SHA" || true
+            # 完整 SHA：先校验本地是否已有该对象，没有则按 SHA 兜底拉取再校验
+            if ! git rev-parse --verify --quiet "${REQ}^{commit}" >/dev/null; then
+              git fetch origin "$REQ" || true
+            fi
+            TARGET_SHA="$(git rev-parse "${REQ}^{commit}")"
+            echo "TARGET_SHA resolved as commit: $TARGET_SHA"
           fi
           git checkout "$TARGET_SHA"
           ACTUAL_SHA="$(git rev-parse HEAD)"
           echo "Checked out target commit: $ACTUAL_SHA"
           test "$ACTUAL_SHA" = "$TARGET_SHA"
+          # 浅克隆只截断历史、不截断工作树：检出提交的完整文件树已在
+          # 工作区。此处断言构建所需关键路径存在，确保目标树完整可用。
+          test -d GestaltX.xcodeproj
+          test -f .github/scripts/build-ipa.sh
+          test -f .github/scripts/resolve-packages.sh
       - name: Record toolchain
         script: |
           set -euo pipefail
@@ -78,12 +97,18 @@ workflows:
         script: |
           set -euo pipefail
           bash .github/scripts/resolve-packages.sh
+          # 与 GitHub run-swift-tests.yml 逐项对齐（Build #5 归因修复，与 #35
+          # 版同步）：不传 CODE_SIGNING_ALLOWED=NO 等禁签覆盖（禁签宿主无
+          # entitlements，Keychain 调用报 -34018）；补 -only-testing 与
+          # -resultBundlePath。注：驱动分支远端仍为 37fc1618，本修改待同步
+          # 推送（见 EXECUTION-LOG 第 16 节）。
           xcodebuild test \
             -project GestaltX.xcodeproj \
             -scheme GestaltX \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -disableAutomaticPackageResolution \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+            -resultBundlePath "$CM_BUILD_DIR/GestaltXTests.xcresult" \
+            -only-testing:GestaltXTests
       - name: Build IPA with the shared packaging script
         script: |
           set -euo pipefail
