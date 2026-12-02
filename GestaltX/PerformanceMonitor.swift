@@ -10,6 +10,13 @@
 import Foundation
 
 actor PerformanceMonitor {
+    /// Maximum samples kept per label (5.1.3, ported to Aurora from
+    /// PR #28 / ca3372a). Long-running sessions must not grow the
+    /// sample arrays without bound: once a label is full, the oldest
+    /// samples are dropped first, so `samples(for:)` always returns
+    /// the most recent measurements in recording order.
+    static let maxSamplesPerLabel = 512
+
     private var recorded: [String: [TimeInterval]] = [:]
 
     /// Runs the work and records how long it took, in seconds.
@@ -28,9 +35,15 @@ actor PerformanceMonitor {
         return result
     }
 
-    /// Records one observed duration, in seconds.
+    /// Records one observed duration, in seconds. Keeps at most
+    /// `maxSamplesPerLabel` samples per label, dropping the oldest.
     func record(label: String, duration: TimeInterval) {
-        recorded[label, default: []].append(duration)
+        var samples = recorded[label, default: []]
+        samples.append(duration)
+        if samples.count > Self.maxSamplesPerLabel {
+            samples.removeFirst(samples.count - Self.maxSamplesPerLabel)
+        }
+        recorded[label] = samples
     }
 
     /// The recorded durations for a label, in recording order.

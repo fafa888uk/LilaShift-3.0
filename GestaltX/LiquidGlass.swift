@@ -213,20 +213,30 @@ struct GlassBackground: View {
                 // opacities; the dark spots get their own, higher
                 // opacities, so the deep page keeps some depth
                 // instead of reading as flat purple-black.
+                // Aurora perf: the three light spots used to be
+                // solid circles blurred at radius 80-90 — a large
+                // offscreen blur recomposited on every page. A
+                // radial gradient reaches the same soft falloff
+                // with no blur pass at all, so the spots are now
+                // gradient circles (same sizes, offsets, hues and
+                // peak opacities).
                 Circle()
-                    .fill(Color.purple.opacity(colorScheme == .dark ? 0.20 : 0.10))
+                    .fill(RadialGradient(
+                        colors: [Color.purple.opacity(colorScheme == .dark ? 0.20 : 0.10), Color.purple.opacity(0)],
+                        center: .center, startRadius: 0, endRadius: 160))
                     .frame(width: 320, height: 320)
-                    .blur(radius: 90)
                     .offset(x: -140, y: -260)
                 Circle()
-                    .fill(Color.gestaltAccent.opacity(colorScheme == .dark ? 0.18 : 0.08))
+                    .fill(RadialGradient(
+                        colors: [Color.gestaltAccent.opacity(colorScheme == .dark ? 0.18 : 0.08), Color.gestaltAccent.opacity(0)],
+                        center: .center, startRadius: 0, endRadius: 140))
                     .frame(width: 280, height: 280)
-                    .blur(radius: 90)
                     .offset(x: 150, y: 180)
                 Circle()
-                    .fill(Color.purple.opacity(colorScheme == .dark ? 0.12 : 0.05))
+                    .fill(RadialGradient(
+                        colors: [Color.purple.opacity(colorScheme == .dark ? 0.12 : 0.05), Color.purple.opacity(0)],
+                        center: .center, startRadius: 0, endRadius: 110))
                     .frame(width: 220, height: 220)
-                    .blur(radius: 80)
                     .offset(x: 120, y: -80)
             }
             .ignoresSafeArea()
@@ -296,10 +306,20 @@ private struct GlassCardModifier: ViewModifier {
 
     @available(iOS 26.0, *)
     private func glassEffect() -> Glass {
+        // 5.1.3 scroll-performance fix (ported to Aurora from
+        // PR #28 / ca3372a): content cards are not interactive
+        // controls, so they must not use `.interactive()` glass —
+        // that variant recomputes refraction and specular
+        // highlights continuously and, with a dozen-plus glass
+        // cards on screen, was the prime suspect for the
+        // real-device scroll frame drops reported on 5.1.2. Static
+        // rendering is unchanged (regular glass, same tint);
+        // genuinely tappable glass controls keep their own
+        // interactive styles.
         if let tint {
-            return .regular.tint(tint).interactive()
+            return .regular.tint(tint)
         }
-        return .regular.interactive()
+        return .regular
     }
 }
 
