@@ -152,6 +152,7 @@
 		FF46ABDC425AEBBFF43FCAD8 /* LocalPlistWorkspaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47078458B9A33988346ED8AB /* LocalPlistWorkspaceTests.swift */; };
 		BBFA4AA230B83C214B572614 /* VerifiedChangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */; };
 		92178F3572E73284E2A6CFF4 /* W11AppearanceModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */; };
+		AURORA000000000000000001 /* AuroraDesignSystemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AURORA000000000000000002 /* AuroraDesignSystemTests.swift */; };
 		71FDFB1125205986B0E535F5 /* W11LiquidGlassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */; };
 		83A0D5EF86B80B3339BCEFCD /* W7IntelligenceReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */; };
 		CF965E91789C3AB911DAA49D /* W7AppleLensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */; };
@@ -344,6 +345,7 @@
 		47078458B9A33988346ED8AB /* LocalPlistWorkspaceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalPlistWorkspaceTests.swift; sourceTree = "<group>"; };
 		C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VerifiedChangeTests.swift; sourceTree = "<group>"; };
 		5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W11AppearanceModeTests.swift; sourceTree = "<group>"; };
+		AURORA000000000000000002 /* AuroraDesignSystemTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuroraDesignSystemTests.swift; sourceTree = "<group>"; };
 		6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W11LiquidGlassTests.swift; sourceTree = "<group>"; };
 		F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W7IntelligenceReportTests.swift; sourceTree = "<group>"; };
 		D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W7AppleLensTests.swift; sourceTree = "<group>"; };
@@ -604,6 +606,7 @@
 				47078458B9A33988346ED8AB /* LocalPlistWorkspaceTests.swift */,
 				C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */,
 				5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */,
+				AURORA000000000000000002 /* AuroraDesignSystemTests.swift */,
 				6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */,
 				F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */,
 				D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */,
@@ -772,6 +775,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AURORA000000000000000001 /* AuroraDesignSystemTests.swift in Sources */,
 				E1C114AE229D823851B72702 /* AIReadinessTests.swift in Sources */,
 				720DB149D09535A8336B643E /* AIBaselineFixTests.swift in Sources */,
 				6CA2ACDC0E04F88A8AFB4E1F /* AppArchiveEngineTests.swift in Sources */,
