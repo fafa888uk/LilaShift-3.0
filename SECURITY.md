@@ -88,3 +88,43 @@ Never post secrets (Apple ID passwords, certificates, API keys, signing
 identities) in issues, pull requests, or chat. If you believe a secret has
 been exposed in this repository, report it privately as above so it can be
 revoked and removed.
+
+## OTA update signing, key rotation and revocation
+
+The OTA Update Center (5.3.0, pending release) distributes release
+manifests, channel manifests and remote resources as signed data only —
+never executable code, dynamic libraries or scripts.
+
+- **Algorithm and keys.** Manifests are signed with Ed25519. The current
+  signing key is identified by `keyID` `ota-2026-01`; its public key is
+  published in `ota/manifest.json` (`signing.publicKey`) and embedded in
+  the client. The private key (`OTA_SIGNING_PRIVATE_KEY`) exists only as
+  a GitHub Actions secret and in the maintainer's offline custody. It is
+  never committed to the repository, embedded in the IPA, or sent through
+  chat or issues.
+- **Client verification.** Before trusting any manifest, the client
+  verifies the Ed25519 signature, then the file size and SHA-256 of every
+  download, and only accepts HTTPS URLs on the allow-listed domains.
+  Monotonic `sequence` numbers reject replayed older manifests, version
+  comparison rejects downgrades, and revoked versions are listed in
+  `ota/security/revoked-versions.json`. A manifest that fails any check
+  is rejected and the previously installed data is kept.
+- **Key rotation.** To rotate: generate a new key pair, publish the new
+  public key and `keyID` in `ota/manifest.json` signed under the old key,
+  ship a client release that trusts both keys, then sign new manifests
+  with the new key and remove the old key from the trust set in a later
+  release. Rotation is planned at least once a year and immediately after
+  any suspected compromise.
+- **Key revocation.** If a private key is suspected compromised: stop all
+  releases, revoke affected versions via the admin workflow
+  (`revoke-version`), publish a revocation notice as a high-severity
+  announcement, and ship a client release that removes the compromised
+  public key from the trust set before resuming releases under a new key.
+  Until that client release is installed, users should download IPAs only
+  from the GitHub Releases page and verify the published SHA-256 manually.
+- **Admin access.** OTA management actions run only through protected
+  `workflow_dispatch` GitHub Actions workflows under a collaborator's own
+  GitHub identity; the static Admin Center page stores no credentials
+  (an optional token check keeps the token in page memory only and never
+  persists it). Every action is auditable in the Actions run records and
+  the commit history of `ota/`.

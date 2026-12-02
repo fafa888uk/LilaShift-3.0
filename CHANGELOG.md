@@ -2,6 +2,29 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.3.0] - 2026-12-02
+
+Version `5.3.0`, build `53000001`, published through the OTA release pipeline; see the GitHub Release `v5.3.0` for the IPA and its SHA256 checksums. OTA end-to-end flows still require real-device acceptance and are not marked device-verified.
+
+### Added — OTA Update Center
+
+- Software Update in Settings: automatic and manual update checks, current/latest version and build display, Stable/Beta/Nightly channels, semantic version comparison, iOS compatibility checks, bilingual changelogs, release date and package size.
+- Downloads with progress, speed and remaining time, pause/resume/cancel, resumable transfers with automatic retry, Wi-Fi-preferred downloads, free-space checks, and SHA-256 integrity verification.
+- Release-manifest Ed25519 signature verification with replay and downgrade protection, release history browsing, per-version ignore, revoked-version warnings, share-sheet handoff to signing tools, download cache management, and configuration backup before updating.
+- Remote Resource Center: versioned remote data (network rules, DNS templates, ad-rule structure, device database, MG key database, compatibility matrix, wallpapers index, tutorials, FAQ, preset themes, diagnostics rules, recommendations) with SHA-256 checks, atomic replacement, rollback to the previous version, restore-to-defaults, and offline cache.
+- Message Center: announcements (release, maintenance, feature, security, compatibility, emergency, general) with read/dismiss state; high-severity security announcements stay visible.
+- Feature flags with minimum iOS / minimum client version / rollout percentage controls, distributed remotely as data only — no remote code execution.
+- Admin Center: a static management page under `docs/admin/`; all management actions run through protected GitHub Actions workflows (`workflow_dispatch`) with GitHub identity, and audit trails come from Actions run records and commit history. No tokens or private keys are stored in the app, the page, or the repository.
+- OTA documentation: `docs/OTA.md`, `docs/OTA-ADMIN.md`, `docs/OTA-RESOURCES.md`, `docs/OTA-RELEASE.md`, `docs/OTA-INSTALL.md`, `docs/OTA-FAQ.md`.
+
+### Included — 5.1.3 performance fixes (from PR #28)
+
+- The 5.1.3 hotfix code from PR #28 is merged into this release line instead of shipping separately: PerformanceMonitor sample caps, the blank IPA-audit-page fix (the List-rooted page embedded in a ScrollView host), and removal of interactive glass from static content cards to reduce scrolling jank. PR #28 itself remains open for the user to close; its code changes are carried here.
+
+### Notes
+
+- Non-jailbroken iOS cannot silently replace the app: OTA downloads and verifies the IPA, installation is completed by the user through a legitimate signing tool (see `docs/OTA-INSTALL.md`).
+- OTA end-to-end flow still requires real-device acceptance; it is not marked device-verified.
 ## [5.1.3] - Unreleased
 
 Candidate build `51000004`. Smoothness hotfix driven by 5.1.2 real-device feedback. This entry does not imply real-device validation: 5.1.3 ships as a Pre-release until scrolling smoothness and DVT pairing are re-verified on a device.
@@ -11,6 +34,10 @@ Candidate build `51000004`. Smoothness hotfix driven by 5.1.2 real-device feedba
 - Fixed: the IPA security audit page rendered blank on a real device in 5.1.2. The page's root is a List (its own scroll container) and it was embedded inside ScrollView hosts, which collapsed it to zero height. Both hosts are fixed: the Home diagnostics detail page hosts it directly, and the dashboard diagnostics page now links to it full-page.
 - PerformanceMonitor: samples per label are capped at 512 (oldest dropped) instead of growing without bound; a regression test covers the cap.
 - The DVT pairing implementation is unchanged and under regression protection.
+
+## [5.2.0] - Unreleased
+
+Introduced the Network Hub basic compatibility beta with local subscription and node management, server TCP measurements, public endpoint checks, DNS-over-HTTPS diagnostics, and encrypted backups.
 
 ## [5.1.2] - Unreleased
 

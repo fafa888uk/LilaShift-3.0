@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "minClientVersion": "5.1.2",
+  "resourceID": "faq",
+  "source": "docs/FAQ_ZH-CN.md 与 docs/TROUBLESHOOTING_ZH-CN.md 的真实条目摘要；完整原文见来源文档，answer 为原文要点摘录、未增删结论。",
+  "items": [
+    {
+      "question": "为什么装不上 / 打开闪退？",
+      "answer": "按安装教程第 13 步逐项核对：文件大小与 SHA-256、系统是否 ≥ iOS 26.0、签名与描述文件是否有效、存储空间、证书是否过期。闪退最常见的原因是签名过期，应按所用工具的官方文档刷新签名，而不是反复卸载重装（会丢备份）。",
+      "source": "docs/FAQ_ZH-CN.md · 安装"
+    },
+    {
+      "question": "所有签名工具都实测过吗？",
+      "answer": "没有。用户只确认过其测试设备上真机安装成功；AltStore、SideStore、Sideloadly、Xcode、LiveContainer 等方式未逐一实测，请按各自官方文档操作。",
+      "source": "docs/FAQ_ZH-CN.md · 安装"
+    },
+    {
+      "question": "证书过期了怎么办？",
+      "answer": "按签名工具官方流程刷新/重签，尽量覆盖刷新保住数据；过期前先导出配置备份是最佳预防。",
+      "source": "docs/FAQ_ZH-CN.md · 安装"
+    },
+    {
+      "question": "为什么安装成功却不能读取设备？",
+      "answer": "安装门槛（iOS 26.0+、arm64）与设备级读取范围是两回事：iOS 26.x 可安装但本机 MobileGestalt 访问不支持，27.x 的具体构建需逐个实测。读取失败时不要写入，先看兼容性文档第 2 节。",
+      "source": "docs/FAQ_ZH-CN.md · 读取与兼容"
+    },
+    {
+      "question": "开了 eSIM 标记就能用 eSIM 吗？",
+      "answer": "不能保证。eSIM 必须有真实 eUICC 硬件、运营商支持与服务资格；没有 eSIM 芯片的机型开任何标记都没用。",
+      "source": "docs/FAQ_ZH-CN.md · eSIM 与 Apple Intelligence"
+    },
+    {
+      "question": "Apple Intelligence 开了标记还是不能用？",
+      "answer": "依次核对：设备硬件是否支持、系统版本、模型是否下载完成、网络、地区与账号的服务资格。标记只是其中一环。",
+      "source": "docs/FAQ_ZH-CN.md · eSIM 与 Apple Intelligence"
+    }
+  ]
+}

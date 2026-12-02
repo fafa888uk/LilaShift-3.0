@@ -184,3 +184,7 @@
 - `tests/CustomizationTests.swift` 使用自包含 ZIP 数据覆盖正常解压、路径穿越、符号链接、大小写冲突和错误 CRC 后清理；移除该测试对缺失外部夹具的依赖。通过与否以此提交实际 CI 为准。
 - Erosion-CN 最新 [v1.0.7](https://github.com/Kianuni/Erosion-CN/releases/tag/v1.0.7) 的开屏广告路径/白名单等能力不属于当前已移植模块，未标记为已集成。对应来源与版本记录见 [开源来源清单](OPEN_SOURCE_REFERENCES.md)。
 - 保留原生 AI、设备身份、备份来源、系统版本和受控写入策略；本次不引入新的系统写入方式，不恢复已移除的 Respring 实现。
+
+## 网络中心
+
+订阅及节点管理、测速、日志和备份为紫序模块。YAML 使用 Yams 及随附的 LibYAML。

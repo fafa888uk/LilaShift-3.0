@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "minClientVersion": "5.1.2",
+  "resourceID": "diagnostics-rules",
+  "source": "GestaltX/DiagnosticsEngine.swift 的诊断分类（category）与修复方式（remediation）枚举原文：分类 device/mgRead/mgWrite/backup/restore/compatibility/conflict/anomaly，严重程度 info/warning/error，修复方式 autoFixable/needsConfirmation/needsRebackup/needsColdRestart/unsupported。",
+  "items": [
+    {
+      "category": "device",
+      "description": "设备本身状态相关诊断（如硬件能力、系统版本）。",
+      "remediations": [
+        "autoFixable",
+        "needsConfirmation",
+        "unsupported"
+      ]
+    },
+    {
+      "category": "mgRead",
+      "description": "MobileGestalt 读取路径相关诊断。",
+      "remediations": [
+        "autoFixable",
+        "needsConfirmation",
+        "unsupported"
+      ]
+    },
+    {
+      "category": "mgWrite",
+      "description": "MobileGestalt 写入路径相关诊断，写入前必须有备份。",
+      "remediations": [
+        "needsConfirmation",
+        "needsRebackup",
+        "unsupported"
+      ]
+    },
+    {
+      "category": "backup",
+      "description": "备份完整性与可用性相关诊断。",
+      "remediations": [
+        "autoFixable",
+        "needsRebackup",
+        "unsupported"
+      ]
+    },
+    {
+      "category": "restore",
+      "description": "恢复流程相关诊断，部分情况需要冷重启后重试。",
+      "remediations": [
+        "needsConfirmation",
+        "needsColdRestart",
+        "unsupported"
+      ]
+    },
+    {
+      "category": "compatibility",
+      "description": "功能与当前设备/系统版本的兼容性诊断。",
+      "remediations": [
+        "unsupported",
+        "needsConfirmation"
+      ]
+    },
+    {
+      "category": "conflict",
+      "description": "功能或键之间的冲突诊断。",
+      "remediations": [
+        "needsConfirmation",
+        "autoFixable"
+      ]
+    },
+    {
+      "category": "anomaly",
+      "description": "检测到的异常值或异常状态。",
+      "remediations": [
+        "needsConfirmation",
+        "needsRebackup",
+        "unsupported"
+      ]
+    }
+  ]
+}

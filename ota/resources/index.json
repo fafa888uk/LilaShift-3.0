@@ -1,0 +1,127 @@
+{
+  "generatedAt": "2026-12-02T00:00:00Z",
+  "resources": [
+    {
+      "category": "network-rules",
+      "fileSize": 1783,
+      "id": "network-rules",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "7045e4b49124bba846b12bd4a39d737a7d9518813f18f122952349a2ac51475e",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/network-rules.json",
+      "version": 1
+    },
+    {
+      "category": "device-database",
+      "fileSize": 1252,
+      "id": "device-database",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "ad78427c08ff4b413555e3baa7017f71804d4bd5263e308913958c91f4869309",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/device-database.json",
+      "version": 1
+    },
+    {
+      "category": "wallpapers",
+      "fileSize": 445,
+      "id": "wallpapers",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "227b86f71e0d5e330d12a605ea45bb674acbce5020ec8affcd2f0170d68246a0",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/wallpapers.json",
+      "version": 1
+    },
+    {
+      "category": "compatibility",
+      "fileSize": 1912,
+      "id": "compatibility",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "03560235de54cc2c06655a06836917870be4b3fc4087c04e5bcf18d9277d585e",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/compatibility.json",
+      "version": 1
+    },
+    {
+      "category": "dns-templates",
+      "fileSize": 1070,
+      "id": "dns-templates",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "7efd473e61e223470e738042aeaf1610988d05868b4fcc7dd468682f4236606a",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/dns-templates.json",
+      "version": 1
+    },
+    {
+      "category": "ad-rules",
+      "fileSize": 1111,
+      "id": "ad-rules",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "c1826807fa0a8e2c968e38b10320fc0fc615808d62a08fd5ca6c21f2b25d3105",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/ad-rules.json",
+      "version": 1
+    },
+    {
+      "category": "mg-keys",
+      "fileSize": 1785,
+      "id": "mg-keys",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "8da7c03c7dd4096b984878ff307844ed320f7b893b29d47d0c3fe3a087b1a995",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/mg-keys.json",
+      "version": 1
+    },
+    {
+      "category": "tutorials",
+      "fileSize": 1525,
+      "id": "tutorials",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "5bfa11527563b7fbd0d767e812bf9274ef51ed4e135b5a753210e279ae4d31e6",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/tutorials.json",
+      "version": 1
+    },
+    {
+      "category": "faq",
+      "fileSize": 2349,
+      "id": "faq",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "ccf80caab53665ad57d5a58a0018ef0ada22aa49484a7fcab4a6824de682a0ef",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/faq.json",
+      "version": 1
+    },
+    {
+      "category": "themes",
+      "fileSize": 1220,
+      "id": "themes",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "4a7687bceb85131d9c788dd46c6f4495526577347ea5c4dd5e0a26a2bf822019",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/themes.json",
+      "version": 1
+    },
+    {
+      "category": "diagnostics-rules",
+      "fileSize": 2252,
+      "id": "diagnostics-rules",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "9f811c25ab40ed5d5ccd435bf3a8600cf3d5a392527b07bb535c2900fe2832b9",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/diagnostics-rules.json",
+      "version": 1
+    },
+    {
+      "category": "recommendations",
+      "fileSize": 1341,
+      "id": "recommendations",
+      "minimumClientVersion": "5.1.2",
+      "sha256": "741f93084055549fced156990f276f68a1a114831b27c32679ae83e9172461ae",
+      "updatedAt": "2026-12-02T00:00:00Z",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/recommendations.json",
+      "version": 1
+    }
+  ],
+  "schemaVersion": 1,
+  "sequence": 2
+}

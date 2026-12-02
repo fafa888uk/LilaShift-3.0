@@ -14,6 +14,10 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 out="$(mkdir -p "${1:-$root/build/ipa}" && cd "${1:-$root/build/ipa}" && pwd)"
 cd "$root"
+if [[ -d NetworkHubPacketTunnel ]]; then
+  echo "Use matching Apple development profiles to sign the Network Hub packet-tunnel build." >&2
+  exit 1
+fi
 
 # Every target must share one marketing version and build number.
 version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"

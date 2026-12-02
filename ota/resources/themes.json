@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "minClientVersion": "5.1.2",
+  "resourceID": "themes",
+  "source": "GestaltX/PresetCatalog.swift 的真实预设条目（featureID / englishTitle / chineseName）：OTA 分发的预定义主题与预设索引，与 App 内预设目录同源。条目是否可用取决于设备与系统版本，详见各预设在 App 内的范围说明。",
+  "items": [
+    {
+      "featureID": "lockScreenText",
+      "englishTitle": "Lock Screen Text",
+      "chineseName": "锁屏文字",
+      "kind": "virtual"
+    },
+    {
+      "featureID": "preset.oneTap",
+      "englishTitle": "China Unlock (One-Tap)",
+      "chineseName": "一键解锁（中国）",
+      "kind": "preset"
+    },
+    {
+      "featureID": "preset.aiOnly",
+      "englishTitle": "AI Only",
+      "chineseName": "仅开启 AI",
+      "kind": "preset"
+    },
+    {
+      "featureID": "preset.siriAIMode",
+      "englishTitle": "Siri AI Mode Only",
+      "chineseName": "仅 Siri AI 模式",
+      "kind": "preset"
+    },
+    {
+      "featureID": "preset.esimRegion",
+      "englishTitle": "eSIM & Region",
+      "chineseName": "eSIM 与地区",
+      "kind": "preset"
+    }
+  ]
+}

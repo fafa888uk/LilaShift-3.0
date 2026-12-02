@@ -259,7 +259,7 @@ final class DVTCountdown: @unchecked Sendable {
         onTick: @escaping @MainActor (TimeInterval) -> Void,
         onExpire: @escaping @MainActor () -> Void
     ) {
-        lock.withLock { task?.cancel() }
+        lock.withLock { self.task?.cancel() }
         let duration = remaining
         let task = Task { @MainActor in
             var left = duration

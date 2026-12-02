@@ -459,3 +459,7 @@ Pokémon GO、钉钉增强检测）会拒绝，属预期行为、无解；DVT �
 5. **Wave 1（5.0.0）新增的 281 个本地化键的 8 语种翻译未经母语审校**（见 `records/localization-wave1.md`）；`tests/LocalizationTests.py` 只校验格式、占位符与脚本，不校验翻译质量。简体中文（主界面语言）由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。
 6. **Reloc 移植（5.0.0）新增的 371 个本地化键的 8 语种翻译未经母语审校**（见 `records/reloc-port-2026-11-29.md`）；5.1.2 第二阶段退役时已删 363 个 `reloc.*` 键，仅剩 GPX 错误与收藏 starter 共 8 个键；`tests/LocalizationTests.py` 只校验格式、占位符（以英文值为基准）与脚本，不校验翻译质量。简体中文与英文由人工逐条审校，其余语种如发现不准确欢迎提 issue 修正。
 7. **DVT 开发者模拟（5.1.0）未验证**：iOS 27.0.1 / iPhone Air 上是否生效无上游证据；GeoPort 桌面版有 iOS 27“显示成功、地图不动”的公开报告（issue #195）；`dtservicehub` 在 27.0.1 上无 DDI 是否存在无直接证据。验收标准是地图蓝点实际移动，不是 DVT 返回成功。另：Rust `mdns-sd` 组播在 iOS 沙盒内是否可用未验证（U-A，后备 NetService 未实现）；27.0.1 重置窗口未证实，保活取最保守 5 秒（U-B）；每次重配对生成全新身份，须重走设置全流程（G-1）；握手 UUID 只记进 Keychain 备用，无 FFI 绑定（G-2）。新增的 `dvt.*` 本地化键待入库（`scripts/generate_localization.py` 两次运行幂等核实），8 语种翻译未经母语审校。
+
+## Network Hub
+
+Yams 6.2.2 and its LibYAML code implement bounded subscription parsing (MIT). The exact revision and full notices are recorded in [Third-party notices](../THIRD_PARTY_NOTICES.md).

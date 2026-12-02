@@ -8,7 +8,8 @@
 
 | 渠道 | 版本 | 下载 |
 | --- | --- | --- |
-| 最新正式版 | **5.1.2** · `51000003` | [直接下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [发布详情](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
+| 最新正式版 | **5.3.0** · `53000001` | [直接下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa) · [发布详情](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0) |
+| 网络中心开发版 | **5.2.0 测试版** · `52000001` | [测试版发布页](https://github.com/fafa888uk/LilaShift-3.0/releases) |
 
 **7 大分类 · 45 个工具页面 · 46 项功能预设 · 共 91 项功能目录。** 发布提交四项 CI 全绿，1,183 项测试通过，0 失败、0 跳过。2026-12-01 用户确认真机安装、eSIM 激活、Apple Intelligence 实际可用、所测试配置恢复及 DVT 配对成功。此前反馈滑动卡顿，地图实际移动、重连及跨机型兼容性仍待验证。
 
@@ -18,7 +19,7 @@
 
 项目基于 GestaltX。仓库名沿用 `LilaShift-3.0`，不代表应用版本。
 
-[![Version](https://img.shields.io/badge/version-5.1.3-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
+[![Version](https://img.shields.io/badge/version-5.3.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
 
 ---
 
@@ -51,10 +52,11 @@
 - **创意壁纸工坊**：视差、抠图、粒子、昼夜双生等工具，主要导出静态 PNG 与应用内动态预览；Wallet 卡面与密码键盘主题仅预览和导出——[壁纸工坊教程](docs/WALLPAPER_ZH-CN.md)。
 - **设备诊断与监控**：设备概况、健康评分、实时资源曲线（仅统计紫序本应用进程，不是全系统监控）——[诊断与监控教程](docs/DIAGNOSTICS_ZH-CN.md)。
 - **备份与恢复**：双金库备份、SHA256 校验、修改时间线与精准恢复；配置备份不能替代 iCloud 或电脑整机备份——[备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md)。
+- **OTA 远程更新中心**（5.3.0）：软件更新检查（Stable/Beta/Nightly 三通道、Ed25519 签名清单、断点续传下载与 SHA256 校验）、远程资源中心（规则、数据库、教程与预设免发版更新）、消息中心与功能开关——[OTA 使用说明](docs/OTA.md) · [管理员教程](docs/OTA-ADMIN.md) · [自动化发布教程](docs/OTA-RELEASE.md) · [OTA 常见问题](docs/OTA-FAQ.md)。
 
 ## 安装教程
 
-1. [下载正式版 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa)，核对 [SHA-256 文件](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa.sha256)。
+1. [下载正式版 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa)，核对 [SHA-256 文件](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa.sha256)。
 2. 最低 iOS/iPadOS 26.0，arm64；原包为 ad-hoc 签名，并非 App Store 应用。使用有效签名和描述文件，主应用与分享扩展应具备共同获授权的 App Group，或使用兼容容器。设备级 MobileGestalt 访问依具体 iOS 27.x 构建而定。
 3. 首次打开查看设备概况和兼容性；网络、壁纸、IPA 审计等工具可独立使用。涉及配置前先整机备份，不支持或读取失败时不要强行应用。
 4. [详细安装教程](docs/INSTALL_ZH-CN.md) · [使用教程 / 日常操作指南](docs/USER_GUIDE_ZH-CN.md) · [备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md) · [常见问题](docs/FAQ_ZH-CN.md) · [故障排查](docs/TROUBLESHOOTING_ZH-CN.md)。
@@ -159,7 +161,7 @@ GestaltX 跟随你的 iOS 语言设置，默认语言与回退语言为英语。
 
 ## 问题反馈
 
-功能异常、文档错误或兼容性问题请通过 [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) 反馈，并附版本（5.1.2 / Build 51000003）、设备型号与系统版本；请勿在公开 Issue 中贴出序列号、UDID、Apple ID、配对文件等个人信息。版本更新通知见 [Telegram 官方更新频道](https://t.me/LilaShiftUpdates)。
+功能异常、文档错误或兼容性问题请通过 [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) 反馈，并附版本（5.3.0 / Build 53000001）、设备型号与系统版本；请勿在公开 Issue 中贴出序列号、UDID、Apple ID、配对文件等个人信息。版本更新通知见 [Telegram 官方更新频道](https://t.me/LilaShiftUpdates)。
 
 ## 免责声明
 

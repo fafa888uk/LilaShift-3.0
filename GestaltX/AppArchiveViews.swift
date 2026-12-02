@@ -149,9 +149,10 @@ struct AppArchiveView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(L("Restore finished."))
                             .font(.subheadline).fontWeight(.medium)
-                        Text(L("Restored") + ": \(restoreReport.restored.count) · "
-                             + L("Skipped") + ": \(restoreReport.skipped.count) · "
-                             + L("Failed") + ": \(restoreReport.failed.count)")
+                        let restored = "\(L("Restored")): \(restoreReport.restored.count)"
+                        let skipped = "\(L("Skipped")): \(restoreReport.skipped.count)"
+                        let failed = "\(L("Failed")): \(restoreReport.failed.count)"
+                        Text([restored, skipped, failed].joined(separator: " · "))
                             .font(.caption).foregroundStyle(.secondary)
                         Text(L("Pre-restore backup:") + " \(restoreReport.preRestoreArchiveID.uuidString)")
                             .font(.caption).foregroundStyle(.secondary)
@@ -170,9 +171,10 @@ struct AppArchiveView: View {
                     Label(L("Measure Cache"), systemImage: "internaldrive")
                 }
                 if let cacheReport {
-                    Text(L("Files") + ": \(cacheReport.totalFiles) · "
-                         + L("Total") + ": " + formatBytes(cacheReport.totalSize) + " · "
-                         + L("Safe to delete") + ": " + formatBytes(cacheReport.deletableBytes))
+                    let files = "\(L("Files")): \(cacheReport.totalFiles)"
+                    let total = "\(L("Total")): \(formatBytes(cacheReport.totalSize))"
+                    let safe = "\(L("Safe to delete")): \(formatBytes(cacheReport.deletableBytes))"
+                    Text([files, total, safe].joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary)
                     ForEach(cacheReport.entries.prefix(25), id: \.self) { entry in
                         cacheRow(entry)

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LilaShift Admin Center · OTA 远程管理后台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">紫序</span>
+    <div>
+      <h1>LilaShift Admin Center</h1>
+      <p class="subtitle">OTA 远程更新管理后台（静态页 · 无自建账号 · 操作经 GitHub 工作流执行）</p>
+    </div>
+  </div>
+  <span id="connBadge" class="badge badge-wait">未连接数据</span>
+</header>
+
+<main>
+  <section id="fileHint" class="card warn hidden">
+    <h2>本地文件打开提示</h2>
+    <p>你正在用 <code>file://</code> 打开本页，浏览器会阻止读取 OTA 数据文件。请通过 GitHub Pages 地址访问本页，或在仓库根目录执行 <code>python3 -m http.server</code> 后打开 <code>http://localhost:8000/docs/admin/</code>。</p>
+  </section>
+
+  <section class="card">
+    <h2>登录方式</h2>
+    <p>本后台<strong>没有自建账号和密码</strong>。管理身份就是你的 <strong>GitHub 账号</strong>：只有仓库协作者（具备 Actions 运行权限）才能在 GitHub 上触发管理与发布工作流。本页只负责展示状态、生成操作入口与填写说明，<strong>不会在本页直接执行任何发布操作，也不会假装执行成功</strong>。</p>
+    <p>推荐流程：点击下方操作卡片的链接 → 跳转到对应的 GitHub Actions 工作流页面 → 用 GitHub 账号登录 → 点 <em>Run workflow</em>，按卡片上的说明填写输入 → 工作流运行并把修改提交回仓库，全过程在 Actions 运行记录与提交历史中可审计。</p>
+  </section>
+
+  <section class="card">
+    <h2>状态总览</h2>
+    <p id="baseInfo" class="muted">正在读取 OTA 数据…</p>
+    <div class="grid">
+      <div class="stat"><h3>总清单</h3><div id="statManifest">—</div></div>
+      <div class="stat"><h3>稳定通道 stable</h3><div id="statStable">—</div></div>
+      <div class="stat"><h3>测试通道 beta</h3><div id="statBeta">—</div></div>
+      <div class="stat"><h3>每夜通道 nightly</h3><div id="statNightly">—</div></div>
+      <div class="stat"><h3>远程资源</h3><div id="statResources">—</div></div>
+      <div class="stat"><h3>公告</h3><div id="statAnnouncements">—</div></div>
+      <div class="stat"><h3>功能开关</h3><div id="statFlags">—</div></div>
+      <div class="stat"><h3>已撤回版本</h3><div id="statRevoked">—</div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>管理操作（经 GitHub Actions 工作流执行）</h2>
+    <p class="muted">前提：<code>ota-admin.yml</code> 与 <code>ota-release.yml</code> 需先由账号所有者推送到仓库的 <code>.github/workflows/</code> 目录（受 GitHub App 权限限制，见 docs/OTA-ADMIN.md）。工作流未推送前，下方链接会显示 404，这不代表本页故障。</p>
+    <div id="ops" class="grid ops"></div>
+  </section>
+
+  <section class="card">
+    <h2>发布历史</h2>
+    <div id="history">—</div>
+    <h3>操作审计</h3>
+    <p>审计记录不来自本页，而来自 GitHub 本身：<a href="https://github.com/fafa888uk/LilaShift-3.0/actions" target="_blank" rel="noopener">Actions 运行记录</a>（谁、何时、运行了哪个工作流、输入是什么）与 <a href="https://github.com/fafa888uk/LilaShift-3.0/commits/main/ota" target="_blank" rel="noopener">ota/ 目录提交历史</a>（每次数据变更的提交者与差异）。两者互相印证，无法在本页篡改。</p>
+  </section>
+
+  <section class="card danger">
+    <h2>临时 Token 模式（不推荐）</h2>
+    <p><strong>默认请使用上面的工作流方式，不要在这里粘贴 Token。</strong>本页代码不保存任何 Token：下方输入框的内容只存在于当前页面内存，可用于向 GitHub API 做一次身份核对（<code>GET /user</code>），页面关闭或点「清除」后立即消失；不会写入 localStorage、Cookie 或任何文件。即便如此，在网页中粘贴长期 Token 仍有泄露风险；如确需使用，请使用有效期短、权限最小（仅本仓库）的细粒度 Token，用完立即在 GitHub 上撤销。</p>
+    <div class="token-row">
+      <input id="tokenInput" type="password" autocomplete="off" placeholder="临时粘贴 Token（仅内存）">
+      <button id="tokenCheck" type="button">核对身份</button>
+      <button id="tokenClear" type="button">清除</button>
+    </div>
+    <p id="tokenResult" class="muted"></p>
+  </section>
+</main>
+
+<footer>
+  <p>LilaShift 紫序 · OTA Admin Center · 数据来源：同站 <code>ota/</code> 目录（GitHub Pages）· 本页为纯静态文件，无构建步骤。</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

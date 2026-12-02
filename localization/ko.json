@@ -2443,5 +2443,9 @@
   "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "이 백업에 포함되지 않는 항목: 잠금 화면 텍스트(시스템 설정에서 복원), 시작 이미지와 다이얼 키패드 스킨(각각 복원 기능이 있음), DVT 페어링(키체인에 보관됨. DVT 페이지에서 지우고 다시 페어링하세요), 가져온 배경화면 팩(로컬 복사본만 해당).",
   "视频海报帧导出": "Video Poster Frame Export",
   "已导入壁纸管理": "Imported Wallpaper Management",
-  "试穿预览": "Try-On Preview"
+  "试穿预览": "Try-On Preview",
+  "软件更新": "소프트웨어 업데이트",
+  "有新版本": "업데이트 사용 가능",
+  "远程资源中心": "원격 리소스 센터",
+  "消息中心": "메시지 센터"
 }

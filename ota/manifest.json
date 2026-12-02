@@ -1,0 +1,35 @@
+{
+  "announcementsURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/announcements/index.json",
+  "channels": [
+    {
+      "buildNumber": 53000001,
+      "channel": "stable",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/channels/stable.json",
+      "version": "5.3.0"
+    },
+    {
+      "buildNumber": 53000001,
+      "channel": "beta",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/channels/beta.json",
+      "version": "5.3.0"
+    },
+    {
+      "buildNumber": 53000001,
+      "channel": "nightly",
+      "url": "https://fafa888uk.github.io/LilaShift-3.0/ota/channels/nightly.json",
+      "version": "5.3.0"
+    }
+  ],
+  "featureFlagsURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/features/flags.json",
+  "generatedAt": "2026-12-02T08:28:09Z",
+  "resourceIndexURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
+  "revokedVersionsURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/security/revoked-versions.json",
+  "schemaVersion": 1,
+  "sequence": 2,
+  "signing": {
+    "algorithm": "Ed25519",
+    "keyID": "ota-2026-01",
+    "publicKey": "r3APiSouABrWWxJoFm/8iaspEdbgn7HQ/+pEEF94fWI="
+  },
+  "status": "published"
+}

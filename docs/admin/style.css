@@ -1,0 +1,87 @@
+/* LilaShift Admin Center — 紫序紫色品牌，简洁现代，深浅色自适应（跟随系统） */
+:root {
+  --bg: #f6f4fb;
+  --card: #ffffff;
+  --text: #1d1a26;
+  --muted: #6b6579;
+  --brand: #7c3aed;
+  --brand-soft: rgba(124, 58, 237, 0.10);
+  --border: rgba(124, 58, 237, 0.18);
+  --ok: #15803d;
+  --err: #b91c1c;
+  --warn-bg: #fff7e6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14101d;
+    --card: #1f1a2e;
+    --text: #ece8f5;
+    --muted: #a79fc0;
+    --brand: #a78bfa;
+    --brand-soft: rgba(167, 139, 250, 0.14);
+    --border: rgba(167, 139, 250, 0.28);
+    --ok: #4ade80;
+    --err: #f87171;
+    --warn-bg: #2b2113;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  line-height: 1.6;
+}
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 20px 28px; gap: 16px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-mark {
+  background: linear-gradient(135deg, #7c3aed, #c026d3);
+  color: #fff; font-weight: 700; font-size: 20px;
+  padding: 10px 14px; border-radius: 14px; letter-spacing: 2px;
+}
+h1 { font-size: 22px; margin: 0; }
+.subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+main { max-width: 1080px; margin: 0 auto; padding: 0 20px 32px; display: grid; gap: 18px; }
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 18px; padding: 20px 22px;
+  box-shadow: 0 6px 24px rgba(80, 40, 160, 0.06);
+}
+.card h2 { margin: 0 0 10px; font-size: 17px; }
+.card h3 { margin: 14px 0 6px; font-size: 15px; }
+.card.warn { background: var(--warn-bg); }
+.card.danger { border-color: rgba(185, 28, 28, 0.35); }
+.hidden { display: none; }
+.muted { color: var(--muted); font-size: 13px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+.stat { background: var(--brand-soft); border-radius: 14px; padding: 14px 16px; font-size: 14px; word-break: break-word; }
+.stat h3 { margin: 0 0 6px; font-size: 14px; color: var(--brand); }
+.op p { font-size: 13px; color: var(--muted); }
+.btn {
+  display: inline-block; margin-top: 8px; padding: 7px 14px; border-radius: 999px;
+  background: var(--brand); color: #fff; text-decoration: none; font-size: 13px; font-weight: 600;
+}
+.btn-disabled { background: transparent; color: var(--brand); border: 1px solid var(--border); }
+.badge { padding: 6px 12px; border-radius: 999px; font-size: 13px; border: 1px solid var(--border); }
+.badge-ok { color: var(--ok); }
+.badge-err { color: var(--err); }
+.badge-wait { color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+.mono { font-family: ui-monospace, Menlo, monospace; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; }
+.token-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.token-row input {
+  flex: 1 1 260px; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+}
+.token-row button {
+  padding: 9px 16px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); cursor: pointer; font-size: 14px;
+}
+a { color: var(--brand); }
+footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 20px 28px; }

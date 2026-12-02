@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "minClientVersion": "5.1.2",
+  "resourceID": "mg-keys",
+  "source": "GestaltX/MGDatabaseSeed.swift（keyID/obfuscatedName/dataType）与 GestaltX/MGKeyChineseNames.swift（人工审校中文名）摘要种子；仅收录两处可交叉核对的条目，chineseName 为 null 表示中文名未经审校、界面应显示「暂无中文名」。",
+  "items": [
+    {
+      "keyID": "DeviceSupportsAlwaysOnDisplay",
+      "obfuscatedName": "2OOJf1VhaM7NxfRok3HbWQ",
+      "chineseName": "常亮显示",
+      "dataType": "bool"
+    },
+    {
+      "keyID": "DeviceSupports80ChargeLimit",
+      "obfuscatedName": "37NVydb//GP/GrhuTN+exg",
+      "chineseName": "充电上限",
+      "dataType": "bool"
+    },
+    {
+      "keyID": "DeviceSupportsGenerativeModelSystems",
+      "obfuscatedName": "A62OafQ85EJAiiqKn4agtg",
+      "chineseName": "Apple 智能",
+      "dataType": "bool"
+    },
+    {
+      "keyID": "HardwarePlatform",
+      "obfuscatedName": "5pYKlGnYYBzGvAlIU8RjEQ",
+      "chineseName": "芯片",
+      "dataType": "string"
+    },
+    {
+      "keyID": "DeviceSupportsSpatialFaceTimeAudioPlayback",
+      "obfuscatedName": "/EVOCjM/Nmb2roP5ebtEFA",
+      "chineseName": null,
+      "dataType": "bool"
+    },
+    {
+      "keyID": "DeviceSupportsP3ColorspaceVideoRecording",
+      "obfuscatedName": "1eBwtCIwbIDdC80wiyzfow",
+      "chineseName": null,
+      "dataType": "bool"
+    },
+    {
+      "keyID": "TouchDelivery120Hz",
+      "obfuscatedName": "2OK50OGmkXM1ospsh766WQ",
+      "chineseName": null,
+      "dataType": "bool"
+    },
+    {
+      "keyID": "SupportedDeviceFamilies",
+      "obfuscatedName": "9MZ5AdH43csAUajl/dU+IQ",
+      "chineseName": null,
+      "dataType": "array"
+    }
+  ]
+}
