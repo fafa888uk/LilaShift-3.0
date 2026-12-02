@@ -488,7 +488,26 @@ struct ContentView: View {
                     // so no card is duplicated, only hosted twice.
                     DeviceDiagnosticsCard()
                     StructuredLogView()
-                    IPAAuditView()
+                    // Aurora fix (extends PR #28): IPAAuditView's
+                    // root is a List — embedding it in this
+                    // ScrollView's LazyVStack collapsed it to zero
+                    // height, the same blank-page root cause #28
+                    // fixed in HomeDiagnosticsDetailPage. It is a
+                    // pushed page now, hosted directly by the
+                    // NavigationStack.
+                    NavigationLink {
+                        IPAAuditView()
+                    } label: {
+                        GlassCard(cornerRadius: GlassTokens.tileRadius) {
+                            GlassCategoryTile(
+                                title: L("IPA Security Audit"),
+                                detail: AL("Static audit of an IPA file. The file is never installed or executed."),
+                                symbol: "shield",
+                                tint: .gestaltAccent)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .buttonStyle(.plain)
                     NetworkProbeCard()
                     // Wave 2 W7 AppleLens iOS subset: one card for
                     // the transparent report decoder, the fault
