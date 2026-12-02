@@ -1,209 +1,165 @@
-# LilaShift 3.0 常见问题（FAQ）
+[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
 
-> 版本：LilaShift 3.0.0-rc.1（**预发布，非稳定版**）
-> 维护者：@steam8871
->
-> 本页回答最常被问到的问题。更详细的步骤见安装教程、使用指南与故障排查；
-> 回答里凡写“待验证”，表示尚未用本版在真机上确认。
+# 紫序 LilaShift 5.1.2 · 常见问题（扩写版）
 
-## 目录
+> 适用版本：5.1.2 正式版，Build 51000003。本页回答概念与判断类问题；具体故障的排查步骤见 [故障排查](TROUBLESHOOTING_ZH-CN.md)。
 
-- [这是什么？能干什么？](#这是什么能干什么)
-- [安装与版本](#安装与版本)
-- [eSIM](#esim)
-- [Apple Intelligence](#apple-intelligence)
-- [备份与还原](#备份与还原)
-- [证书与重签](#证书与重签)
-- [安全与隐私](#安全与隐私)
-- [反馈与更新](#反馈与更新)
+## 基础
 
----
+### 紫序是什么？免费吗？
 
-## 这是什么？能干什么？
+紫序 LilaShift 是面向 iPhone / iPad 的开源综合工具箱（设备探索、系统个性化、开发者工具、网络诊断、IPA 安全审计、创意壁纸、配置备份恢复）。项目遵循 GPLv3，正式版通过 [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases) 免费下载，不是 App Store 上架应用。签名工具或开发者账号可能另有成本，那与紫序本身无关。
 
-### LilaShift 是什么？
+### 在哪里下载最新版？
 
-LilaShift（紫序）是 GestaltX 的国行增强版：一个 iOS 应用，用来查看与修改
-本机 MobileGestalt 能力标记（如 eSIM 开关、地区码、Apple Intelligence
-能力等），带备份与还原。完整源码在
-[fafa888uk/LilaShift-3.0](https://github.com/fafa888uk/LilaShift-3.0)，
-基于上游 huamidev/GestaltX v1.0.7，遵循 GPL v3.0。
+只从官方仓库 Releases 下载当前正式版 v5.1.2：[发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) 或 [直接下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa)（10,365,119 字节，SHA-256：`d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`）。不要再下载 4.2.0 当「最新版」，也不要把 Actions 构建附件当正式版。完整步骤见 [安装教程](INSTALL_ZH-CN.md)。
 
-### 3.0.0-rc.1 是稳定版吗？
+### 91 项功能都能用吗？
 
-**不是。** `rc.1` 是预发布（Pre-release）：功能已就绪、CI 构建与测试已跑通，
-但**没有真机验证**。请先读 README 顶部的验证情况表，再决定要不要装。
-稳定版发布前会去掉 `rc` 标记并另行公告。
+不能这样理解。91 项 = 46 项功能预设 + 45 个工具页面，是**目录数量**。每一项的实际可用性取决于兼容性、权限与硬件：有些是只读诊断，有些只是预览/导出，有些是需要硬件与服务资格的能力标记。逐项状态见 [完整功能手册](FEATURES_ZH-CN.md)。
 
-### 改一个开关，功能就一定能用吗？
+### 仓库名为什么是 LilaShift-3.0，版本却是 5.1.2？
 
-**不一定。** LilaShift 改的是能力标记（capability flag），功能最终能不能跑，
-还要看硬件、系统版本与苹果服务。开关显示“已开”不等于功能已生效。
-App 里每个功能都有 8 状态兼容性标识，会标出“不支持 / 未验证”的项。
+仓库名沿用历史命名，不代表应用版本。应用当前正式版是 5.1.2（Build 51000003），以 App 内显示与 Release 页为准。
 
-### 哪些设备能解锁全部功能？
+## 安装
 
-没有“全部设备都能解锁全部功能”的承诺。eSIM 需要 eUICC 硬件；Apple
-Intelligence 需要硬件 + 系统 + 服务同时满足；灵动岛、AOD 等取决于机型。
-详见 [COMPATIBILITY_ZH-CN.md](COMPATIBILITY_ZH-CN.md)。
+### 为什么装不上 / 打开闪退？
 
-## 安装与版本
+先按 [安装教程](INSTALL_ZH-CN.md) 第 13 步逐项核对：文件大小与 SHA-256、系统是否 ≥ iOS 26.0、签名与描述文件是否有效、存储空间、证书是否过期。闪退最常见的原因是签名过期，按所用工具的官方文档刷新签名，而不是反复卸载重装（会丢备份）。
 
-### 在哪里下载？
+### 所有签名工具都实测过吗？
 
-只从本仓库 Releases 页下载：
-[LilaShift 3.0.0-rc.1 发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v3.0.0-rc.1)，
-文件 `LilaShift_3.0.0.ipa`。不要从不明渠道下载。
+没有。用户只确认过其测试设备上真机安装成功；AltStore、SideStore、Sideloadly、Xcode、LiveContainer 等方式**未逐一实测**，请按各自官方文档操作，容器方式下分享扩展与 DVT 等功能需独立验收。
 
-### 没有电脑能装吗？
+### 从其他 App 分享文件到紫序失败，为什么？
 
-可以，用 LiveContainer 方式（装容器本身可能需要一次侧载）。详见
-[INSTALL_ZH-CN.md](INSTALL_ZH-CN.md) 方式 A。**本版 IPA 用该方式在真机上
-走通待验证。**
+多半是重签时主应用与分享扩展没有共同获授权的 App Group。重新签名并核对两者配置一致，见安装教程第 7 步。
 
-### 需要越狱吗？
+### 证书过期了怎么办？
 
-不需要。LilaShift 通过 `worse_query` 沙盒逃逸读写 MobileGestalt，
-不需要越狱。但它依赖的漏洞可能在未来系统更新中被苹果修掉，升级前请先
-确认兼容性。
+按签名工具官方流程刷新/重签，尽量覆盖刷新保住数据；过期前先导出配置备份是最佳预防。见安装教程第 11、12 步。
 
-### 支持 iOS 26 吗？
+## 读取与兼容
 
-可以安装（最低 iOS 26.0），但 26.x 上**不支持本机 MobileGestalt 访问**，
-只能用本地 plist 编辑。本机访问需要 iOS / iPadOS 27.x。
+### 为什么安装成功却不能读取设备？
 
-### 截图在哪里？
+安装门槛（iOS 26.0+、arm64）与设备级读取范围是两回事：既有说明中，iOS 26.x 可安装但本机 MobileGestalt 访问不支持，27.x 的具体构建需逐个实测。读取失败时**不要写入**，先看 [兼容性](COMPATIBILITY_ZH-CN.md) 第 2 节。
 
-本预发布暂不附截图。真实截图将在真机上跑通 3.0.0-rc.1 后补上；
-此处不放拼造图，也不把旧版模拟器截图当成本版截图。
+### 兼容性页面显示「已启用」，功能却没有出现？
 
-## eSIM
+「已启用」只是能力标记状态，不是功能证明。硬件、系统版本、Apple 服务资格任一不满足，功能都不会真正出现。请到系统原生入口实测，并用「修改后验收」核对标记是否保留——标记在，也仍可能没功能。
 
-### 解锁后就能加 eSIM 吗？
+## eSIM 与 Apple Intelligence
 
-不一定。解锁只改能力开关，能不能加 eSIM最终看硬件（须有 eUICC 芯片）
-与运营商 / 苹果规则。没有 eUICC 芯片的机型加不了 eSIM。
+### 开了 eSIM 标记就能用 eSIM 吗？
 
-### 在中国大陆能加境外 eSIM 吗？
+不能保证。eSIM 必须有真实 eUICC 硬件、运营商支持与服务资格；没有 eSIM 芯片的机型开任何标记都没用。用户已在其测试设备上确认 eSIM 激活成功（2026-12-01），限当次设备与条件，不是对所有设备的承诺。
 
-未解锁时不能（苹果规则），会被拦截。解锁后可以：在中国大陆境内直接
-扫码添加境外 eSIM，无需出境。飞行模式 + 连 Wi-Fi（挂海外代理）是未解
-锁时的变通办法。
+### Apple Intelligence开了标记还是不能用？
 
-### 解锁后「添加 eSIM」消失了怎么办？
+依次核对：设备硬件是否支持、系统版本、模型是否下载完成、网络、地区与账号的服务资格。标记只是其中一环。用户已在其测试设备上确认实际可用；你的设备请逐项核对，不要把个案当普遍结论。
 
-见 [TROUBLESHOOTING_ZH-CN.md](TROUBLESHOOTING_ZH-CN.md) 第 4 节：
-先冷重启；确认 10 项都应用了；双实体卡机型先拔卡托；绝不要改 `ProductType`。
+### Siri AI 模式和 Apple Intelligence 是一回事吗？
 
-### 改机型标识能“变成美版”吗？
+不是。目录中有独立的 Siri AI 预设与单项（`preset.siriAIMode`、`siriAIMode`），与 Apple Intelligence 组合（`preset.aiOnly`、`ai`）是不同条目，作用范围不同，见功能手册 A 分类。原生已支持的设备通常无需改这些标记。
 
-**不要改。** 把国行主板（如 `iPhone19,7`）强改成美版会让基带校验失配，
-eSIM 菜单整个消失。
+## DVT
 
-## Apple Intelligence
+### DVT 配对成功，等于定位已经改了吗？
 
-### 打开开关后 AI 菜单还是不出现？
+不等于。配对只是建立连接；地图实际移动、目标场景表现、结束后的定位恢复都要分别核对。目前只有配对成功有用户真机确认，地图实际移动、定位恢复与重新连接**未单独验证**。详见 [DVT 教程](DVT_ZH-CN.md)。
 
-按顺序查：地区码 `LL`、7 项全开、模型是否下完（Wi-Fi + 充电静置）、
-Siri 域名是否直连、机型本身是否支持。详见故障排查第 5 节。
+### 还能按旧版 Reloc 教程操作吗？
 
-### 代理怎么设？（Siri 域名直连、PCC 走美区节点）
+不能。Reloc 与自备 MFi 证书路线**已经移除**，旧教程不适用于 5.1.2。
 
-Siri 核心域名必须直连真实 IP，不能走代理或 Fake-IP：`guzzoni.apple.com`、`*.siri.apple.com`、`dejavu.apple.com`、`sequoia.apple.com`、`*.smoot.apple.com`（Surge 里再把 `guzzoni.apple.com`、`*.guzzoni.apple.com`、`*.siri.apple.com` 加入 skip-proxy 与 always-real-ip）。AI 准入与私有云计算域名走干净的美区节点（须支持 UDP/QUIC）：`gspe1-ssl.ls.apple.com`、`*.issuer.apple.com`、`ropes.apple.com`、`mask-api.icloud.com`、`mask.icloud.com`、`mask-h2.icloud.com`、`*.app.apple.com`、`apple-relay.*`。不要对 `gspe1-ssl.ls.apple.com` 或 `*.smoot.apple.com` 开 MitM 解密。生成式功能报网络错误（如 Code=32033、Code=1009）时先查这几条。现成规则集：AppleFlow（github.com/Kianuni/AppleFlow）。来源：Erosion-CN FAQ Q3/Q6。
+### 配对文件可以发给别人帮我看吗？
 
-### iOS 27.3 上 Siri AI 还是开不了？
+绝对不可以。配对文件按密钥对待：不外泄、不分享、反馈问题时也不附带。需要帮助时只提供脱敏的错误提示文字。
 
-国行硬件（CH/A）设备上，iOS 27.3 新增了直接读取硬件的资格检查（日志：`Eligibility returned no CN region policy on a CH region code device`）。即使地区码已是 LL、AI 开关全开，Siri AI 与部分生成式功能仍可能被拦截，改 MobileGestalt 绕不过去（Erosion-CN FAQ Q6 情况 C）。解决办法是留在或降回 iOS 27.2.x。
+## 网络诊断
 
-### AI 显示 1/7 是什么意思？
+### 出口检查显示的 IP 和我想的不一样，是被监控了吗？
 
-7 项 AI 能力里只有 1 项是开着的。点进 Apple 智能页看是哪几项。
+先别下结论。公司/校园网关、VPN/代理、运营商统一出口都会让公网 IP 与「家里宽带」不同。按 [网络诊断教程](NETWORK_ZH-CN.md) 的顺序核对出口归属与当时所连网络。
 
-### 照片高质量消除报错，但快速消除正常？
+### ASN 显示是机房，是不是说明我的 IP 是假的住宅 IP？
 
-原生 AI 机型出厂基线要求 `Personal Translator` 槽位 #266 = `true`、
-`Audio Intelligence` 槽位 #178 = `false`。强开实验性 Audio Intelligence
-可能导致报错，关掉、恢复基线再试（待用本版在真机上复核）。
+ASN 只能说明网络归属，**不能证明也不能证伪**某个地址的「住宅属性」，更不能据此判断任何账号的安全性。不要用 IP/ASN/TLS 结果给第三方服务下保证，见网络教程第 0、3 节。
 
-## 备份与还原
+### Ping 不通是不是断网了？
 
-### 还原能回到出厂状态吗？
+不一定。很多目标屏蔽 ICMP。换网页/服务实测，并结合路由追踪与 TLS 检测综合判断；探针失败不等于无网络。
 
-**不能保证。** 还原只会写回 App 自己记录的原值。如果某值在 App 第一次
-备份前就被改过，备份里存的就是改过之后的值。详见
-[BACKUP_RESTORE_ZH-CN.md](BACKUP_RESTORE_ZH-CN.md)。
+### QUIC 检测失败有什么影响？
 
-### 卸载 App 后备份还在吗？
+UDP 443 不通时，支持 QUIC 的服务通常回退到 TCP/TLS，表现为建连慢一些，多数服务仍可使用。它不等于网络被审查，也推不出账号层面的结论。
 
-容器内的普通备份会被删掉（出厂金库除外）。重装、证书过期、换机前务必先
-导出备份。
+## IPA 审计
 
-### 没有备份怎么还原？
+### 打开 IPA 安全稽核页是空白的，怎么回事？
 
-新增的键用「移除新增字段」（只删确定是后来加的）；改了值的键在 MG 控制里
-手动改回去（eSIM 两项走 eSIM 预设）。详见备份文档第 6 节。
+这是 **5.1.2 的已知缺陷**：该页是唯一以 List 为根视图的诊断页，被宿主页面嵌在 ScrollView 中导致高度塌陷为零。原因已定位，**将在后续热修版本处理，5.1.2 尚未修复**。不是你的 IPA 有问题，也不是你装错了。详见 [IPA 审计教程](IPA_AUDIT_ZH-CN.md) 顶部。
 
-## 证书与重签
+### 审计显示无风险，就能放心安装吗？
 
-### 免费 Apple ID 签名能用多久？
+不能。审计是静态分析：不安装、不执行被检软件，也不保证发现全部恶意行为。来源与签名可信度永远优先于「扫描无风险」；发现明确风险特征则不要安装。
 
-按 Apple 免费个人账号的公开规则，证书有效期 7 天，到期前需刷新续签；
-同时有效的自签应用数量有限。**待用本版 IPA 核实。**
+### CVE 雷达没命中，是不是就没有漏洞？
 
-### 证书过期后应用打不开怎么办？
+不是。雷达只能对照能识别出名称与版本的组件与公开漏洞数据；未收录、未公开、自研代码的问题都不在范围内。命中也只说明该组件版本有过公开漏洞条目，不等于必然可被攻击。
 
-重新签名 / 刷新即可（按安装教程里对应方式）。数据一般还在，但为防万一，
-刷新前请先导出备份。
+## 已知问题
 
-### 重签时能去掉分享扩展吗？
+### 为什么滑动列表时卡顿？
 
-**不能。** 主应用与分享扩展必须签入同一个 App Group，扩展必须保留，
-否则分享导入与备份共享会异常。
+5.1.2 真机已有滑动卡顿反馈，这是**已知问题，目前未修复**，具体根因未经性能工具确认，本文不提供「已定位到某行代码」式的伪结论。反馈时请注明页面、操作、设备与系统，并附脱敏日志；不要相信任何声称「改个设置就能彻底解决卡顿」的说法。
 
-### 需要买证书吗？
+### 深色/浅色模式都验证过了吗？
 
-**不需要，也不建议。** 不要向第三方签名服务购买证书，不要使用来路不明的
-“企业证书”。免费个人账号或 LiveContainer 已够用。
+以 [发布记录](RELEASE_5_1_2.md) 与兼容性页的清单为准：三模式全面真机核对尚待补充记录，不要默认全部已验收。
 
-## 安全与隐私
+## 壁纸与个性化
 
-### LilaShift 会上传我的数据吗？
+### 壁纸工坊能直接把图设成系统壁纸吗？
 
-不会。读取、备份、写入都在本机完成；App 不上传设备数据。报 Bug 时请
-**不要**贴序列号、UDID、IMEI、Apple ID、账号密钥或含个人标识的完整日志。
+工坊负责创作与导出静态 PNG；设为系统壁纸由你在系统照片/设置中完成。App 内的视差、粒子、变身动态效果只在 App 内预览，导出后是静态图。
 
-### 安装时要交 Apple ID 密码吗？
+### Wallet 卡面和密码键盘主题能直接生效吗？
 
-**不要交给任何人。** 只在苹果官方登录界面或你自己电脑上的正规工具
-（AltStore / SideStore / Sideloadly / Xcode）里输入。任何人索要你的
-Apple ID 密码都是骗局。
+不能。两者都**仅预览和导出**：不写入 Apple Wallet、不修改系统密码键盘。任何「一键生效」的说法都不属于紫序的功能。
 
-### 改 MobileGestalt 有风险吗？
+### 锁屏文字怎么恢复？
 
-有。可能导致系统不稳定，严重时需要恢复设备。改动前请备份（整机备份 +
-App 自动备份），只改你明白的项，只在自己持有或已获授权的设备上使用。
+锁屏文字有独立恢复入口，全局配置还原不包含它，见 [备份与恢复](BACKUP_RESTORE_ZH-CN.md) 第 13 节。
+
+## 备份与恢复
+
+### 恢复原值等于恢复出厂吗？
+
+不等于。恢复只能写回紫序记录过的原值；记录之前已被改过的值，恢复后仍是改过的值。见备份教程开篇。
+
+### 配置备份能代替 iCloud 备份吗？
+
+不能。配置备份只含紫序改动过的配置值；照片、聊天、其他 App 数据都不在里面。改动设备配置前请另做整机备份。
+
+### 卸载重装后备份还在吗？
+
+普通备份随 App 容器删除；出厂金库在卸载后保留；已导出的备份文件在你保存的位置。所以重装/过期前先导出是硬性习惯。
 
 ## 反馈与更新
 
+### 在哪里看更新？
+
+[Telegram 官方更新频道](https://t.me/LilaShiftUpdates) 发布版本公告；GitHub Releases 是正式版的权威来源。频道是公告渠道，不是客服群。
+
 ### 在哪里反馈问题？
 
-GitHub Issues：
-[https://github.com/fafa888uk/LilaShift-3.0/issues](https://github.com/fafa888uk/LilaShift-3.0/issues)。
-不要在 Telegram 频道反馈——频道只发公告，不受理反馈。
+[GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues)：写明版本与 Build、设备型号、系统版本、复现步骤、期望与实际结果，并附**脱敏**日志。不要上传证书、配对文件、序列号、UDID、IMEI 或含个人信息的原图与日志。
 
-### 在哪里看更新通知？
+## 相关教程
 
-Telegram 更新频道
-[LilaShift 紫序 · 更新公告](https://t.me/LilaShiftUpdates)（频道，只发公告，
-不是讨论群）与本仓库 Releases 页。
+- [安装](INSTALL_ZH-CN.md) · [使用指南](USER_GUIDE_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md)
 
-### 我能参与贡献吗？
-
-可以。见 [CONTRIBUTING.md](../CONTRIBUTING.md)：先读开源合规要求
-（署名与许可证义务），不要提交无许可证来源的代码。
-
----
-
-相关文档：[安装教程](INSTALL_ZH-CN.md) · [使用指南](USER_GUIDE_ZH-CN.md) ·
-[兼容性](COMPATIBILITY_ZH-CN.md) · [备份与还原](BACKUP_RESTORE_ZH-CN.md) ·
-[故障排查](TROUBLESHOOTING_ZH-CN.md) · [功能清单](FEATURES_ZH-CN.md)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
