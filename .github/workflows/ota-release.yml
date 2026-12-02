@@ -119,10 +119,14 @@ jobs:
           suite passed. See SHA256SUMS for the IPA checksum; the OTA channel
           manifest is signed with Ed25519.
           EOF
-          gh release create "v${VERSION}" \
-            --target "$(git rev-parse HEAD)" \
-            --title "LilaShift ${VERSION}" \
-            --notes-file "$RUNNER_TEMP/notes.md"
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "Release v${VERSION} 已存在，复用该 Release 并覆盖附件"
+          else
+            gh release create "v${VERSION}" \
+              --target "$(git rev-parse HEAD)" \
+              --title "LilaShift ${VERSION}" \
+              --notes-file "$RUNNER_TEMP/notes.md"
+          fi
           gh release upload "v${VERSION}" \
             "${{ steps.build.outputs.ipa }}" \
             "${{ steps.build.outputs.checksum }}" \
@@ -134,8 +138,9 @@ jobs:
           OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
           IPA_PATH: ${{ steps.build.outputs.ipa }}
         run: |
-          python3 -m pip install --quiet cryptography
-          python3 - <<'PY'
+          python3 -m venv "$RUNNER_TEMP/otavenv"
+          "$RUNNER_TEMP/otavenv/bin/pip" install --quiet cryptography
+          "$RUNNER_TEMP/otavenv/bin/python" - <<'PY'
           import base64, hashlib, json, os
           from datetime import datetime, timezone
           from pathlib import Path

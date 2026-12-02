@@ -51,8 +51,9 @@ jobs:
 
       - name: 执行管理操作并重新签名
         run: |
-          python3 -m pip install --quiet cryptography
-          python3 - <<'PY'
+          python3 -m venv "$RUNNER_TEMP/otavenv"
+          "$RUNNER_TEMP/otavenv/bin/pip" install --quiet cryptography
+          "$RUNNER_TEMP/otavenv/bin/python" - <<'PY'
           import base64, json, os
           from datetime import datetime, timezone
           from pathlib import Path
