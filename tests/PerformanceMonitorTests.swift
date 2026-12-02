@@ -79,4 +79,19 @@ final class PerformanceMonitorTests: XCTestCase {
         let labelsAfterResetAll = await monitor.labels()
         XCTAssertEqual(labelsAfterResetAll, [], "Resetting everything clears the labels")
     }
+
+    func testSamplesAreCappedPerLabelDroppingOldest() async {
+        let monitor = PerformanceMonitor()
+        let total = PerformanceMonitor.maxSamplesPerLabel + 10
+        for index in 0..<total {
+            await monitor.record(label: "work", duration: TimeInterval(index))
+        }
+        let samples = await monitor.samples(for: "work")
+        XCTAssertEqual(samples.count, PerformanceMonitor.maxSamplesPerLabel,
+                       "A label never keeps more than the cap")
+        XCTAssertEqual(samples.first, 10,
+                       "The oldest samples are dropped first")
+        XCTAssertEqual(samples.last, TimeInterval(total - 1),
+                       "The newest sample is always kept, in recording order")
+    }
 }
