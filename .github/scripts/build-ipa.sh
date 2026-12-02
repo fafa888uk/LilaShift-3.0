@@ -14,10 +14,12 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 out="$(mkdir -p "${1:-$root/build/ipa}" && cd "${1:-$root/build/ipa}" && pwd)"
 cd "$root"
-if [[ -d NetworkHubPacketTunnel ]]; then
-  echo "Use matching Apple development profiles to sign the Network Hub packet-tunnel build." >&2
-  exit 1
-fi
+# The Network Hub packet tunnel is NOT part of the ad-hoc package: an
+# NE provider only activates from a build signed with matching Apple
+# development profiles (see .github/scripts/build-network-hub-tunnel.sh).
+# The staged app copy below has the embedded tunnel extension removed,
+# and the package verification asserts its absence — shipping an
+# ad-hoc-signed tunnel would produce an extension that can never run.
 
 # Every target must share one marketing version and build number.
 version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
@@ -64,6 +66,11 @@ mkdir -p "$stage/Payload" "$out"
 cp -R "$root/build/Release-iphoneos/GestaltX.app" "$stage/Payload/"
 app="$stage/Payload/GestaltX.app"
 appex="$app/PlugIns/GestaltXShare.appex"
+
+if [[ -d "$app/PlugIns/LilaShiftPacketTunnel.appex" ]]; then
+  rm -rf "$app/PlugIns/LilaShiftPacketTunnel.appex"
+  echo "==> Excluded LilaShiftPacketTunnel.appex from the ad-hoc package (requires a profile-signed build)"
+fi
 
 echo "==> Signing with entitlements"
 # Sign nested code from the inside out: frameworks and dylibs, then the
@@ -146,6 +153,9 @@ with zipfile.ZipFile(ipa) as archive:
             "build": str(info["CFBundleVersion"]),
         })
 
+if any("PacketTunnel" in bundle["path"] for bundle in bundles):
+    raise SystemExit("Ad-hoc package must not contain the packet-tunnel extension")
+
 digest = hashlib.sha256()
 with ipa.open("rb") as handle:
     for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -175,6 +185,7 @@ manifest = {
     "ipa": {"file": ipa.name, "sha256": sha256, "size_bytes": ipa.stat().st_size},
     "bundles": bundles,
     "signature": "ad-hoc",
+    "packet_tunnel_included": False,
     "app_groups_verified": True,
 }
 ipa.with_name("build-manifest.json").write_text(
