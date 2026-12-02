@@ -20,7 +20,12 @@ concurrency:
 jobs:
   lint:
     runs-on: xcode-27
-    timeout-minutes: 15
+    # 5.1.3: was 15 — two attempts on PR #28 were cancelled after
+    # exactly ~15 minutes in the macOS runner queue, with zero steps
+    # executed and no runner assigned. Tests and Build both use 60;
+    # SwiftLint gets the same, so queue waits no longer kill the job
+    # before it can start. No rule or lint threshold changes.
+    timeout-minutes: 60
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
