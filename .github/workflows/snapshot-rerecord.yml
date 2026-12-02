@@ -2,6 +2,9 @@ name: Network Hub snapshot re-record (one-off)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/network-hub-full-5.2.0]
+    paths: ['.github/snapshot-rerecord-trigger.txt']
 
 permissions:
   contents: write
