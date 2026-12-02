@@ -296,10 +296,18 @@ private struct GlassCardModifier: ViewModifier {
 
     @available(iOS 26.0, *)
     private func glassEffect() -> Glass {
+        // 5.1.3 scroll-performance fix: content cards are not
+        // interactive controls, so they must not use `.interactive()`
+        // glass — that variant recomputes refraction and specular
+        // highlights continuously and, with a dozen-plus glass cards
+        // on screen, was the prime suspect for the real-device
+        // scroll frame drops reported on 5.1.2. Static rendering is
+        // unchanged (regular glass, same tint); genuinely tappable
+        // glass controls keep their own interactive styles.
         if let tint {
-            return .regular.tint(tint).interactive()
+            return .regular.tint(tint)
         }
-        return .regular.interactive()
+        return .regular
     }
 }
 
