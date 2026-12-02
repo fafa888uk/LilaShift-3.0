@@ -233,7 +233,7 @@ def make_ipa(path: Path, bundle="com.huami.gestultx", version="5.3.0", build="53
 
 CFG = {"project": {"name": "LilaShift", "bundleId": "com.huami.gestultx",
                    "repository": "fafa888uk/LilaShift-3.0"},
-       "toolchain": {"xcodeVersion": "latest-stable"},
+       "toolchain": {"xcodeVersion": "26.0"},
        "packaging": {"buildScript": ".github/scripts/build-ipa.sh", "signing": "adhoc"}}
 
 

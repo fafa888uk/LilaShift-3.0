@@ -11,8 +11,9 @@
 # 本文件 environment.xcode 与之对齐，打包直接复用仓库自带 .github/scripts/build-ipa.sh，
 # 与 GitHub Actions 主通道产出完全一致的 ad-hoc 自签兼容 IPA。
 #
-# 接入状态：待用户本人在 codemagic.io 用 GitHub OAuth 注册并关联本仓库后生效（见
-# docs/multi-platform-build.md 的待办清单）。在此之前本文件只是仓库内配置，不会产生任何构建或费用。
+# 接入状态：Codemagic 个人免费账户已注册并关联本仓库（2026-12-02，App ID 已取得，
+# Billing 未启用）。自动触发已关闭（见下方 triggering），构建统一由调度中心 API
+# 或控制台手动触发，不会因 push 自动产生构建或消耗免费分钟。
 
 workflows:
   lilashift-ios:
@@ -20,18 +21,16 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      # 与 ci/build-config.json toolchain.xcodeVersion=latest-stable 对齐
-      xcode: latest
+      # 与 ci/build-config.json toolchain.xcodeVersion 固定值对齐（禁止 latest）
+      xcode: 26.0
       vars: {}
     triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: "ci/multi-platform-build"
-          include: true
-          source: true
-      # 默认仅手动/API 触发，避免与 GitHub 主通道重复消耗免费分钟；
-      # 上面的 branch_patterns 仅用于接入验证分支，正式使用由调度中心按需 API 触发。
+      # 自动触发已关闭（验收要求）：不定义任何 events。按 Codemagic 官方文档
+      # （Starting builds automatically with codemagic.yaml），triggering 未定义
+      # events 时构建只能手动启动。本通道的构建只能由调度中心
+      # （tools/build-orchestrator，经 Codemagic API 手动触发）启动，或由维护者在
+      # Codemagic 控制台 Start new build 手动触发；push / pull_request / tag 等
+      # 事件一律不会自动启动构建、不会自动消耗免费分钟。
       cancel_previous_builds: true
     scripts:
       - name: Record toolchain and config

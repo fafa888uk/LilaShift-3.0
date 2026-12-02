@@ -37,6 +37,14 @@ jobs:
 
       - script: |
           set -euo pipefail
+          # 固定 Xcode 版本：与 ci/build-config.json toolchain.xcodeVersion=26.0
+          # 及 azureXcodeApp=Xcode_26.0.app 对齐，禁止使用镜像默认版本漂移。
+          sudo xcode-select -s "/Applications/Xcode_26.0.app/Contents/Developer"
+          xcodebuild -version
+        displayName: Select Xcode 26.0 (pinned, aligned with ci/build-config.json)
+
+      - script: |
+          set -euo pipefail
           xcodebuild -version
           swift --version
           python3 -m json.tool ci/build-config.json

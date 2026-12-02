@@ -6,7 +6,7 @@
 
 ## 架构与单一配置源
 
-- 唯一工具链/项目配置源：`ci/build-config.json`（Xcode 版本策略、scheme、Bundle ID、
+- 唯一工具链/项目配置源：`ci/build-config.json`（Xcode 固定版本 26.0、scheme、Bundle ID、
   打包脚本、签名方式、各平台机器档位与免费政策锁）。所有平台 yaml 只引用/对齐它，
   所有平台编译同一个 Commit SHA、跑同一套测试、复用同一个打包脚本
   `.github/scripts/build-ipa.sh`、过同一道门禁 `tools/build-orchestrator/verify_release.py`。
@@ -17,7 +17,11 @@
      AZURE / SELF_HOSTED 五种模式（AUTO/手动指定双模式）。
   2. **Codemagic（免费备用）**：仓库根 `codemagic.yaml`，`mac_mini_m2` 锁定，
      个人免费账户每月 500 分钟 M2；禁止启用 Billing、禁止 Team、禁止 M4 档
-     （yaml 与 build-config.json 双重锁定，配置中无任何付费项）。
+     （yaml 与 build-config.json 双重锁定，配置中无任何付费项）。**自动触发已
+     关闭**：`triggering` 不定义任何 events（按 Codemagic 官方文档，未定义
+     events 时只能手动启动构建），构建只能由调度中心通过 Codemagic API 手动
+     触发，或在控制台 Start new build 手动触发；push / PR / tag 不会自动构建。
+     Xcode 固定 26.0（`environment.xcode: 26.0`），与 GitHub / Azure 对齐。
   3. **Azure Pipelines（第二备用，默认禁用/待授权）**：仓库根 `azure-pipelines.yml`，
      变量开关默认 false。免费额度（私有项目 1 并行 job / 1800 分钟每月）需先把
      Azure DevOps 组织关联 Azure 订阅才授予；用户完成账户授权前保持禁用。
@@ -50,11 +54,11 @@ current 指针）、独立配置 `/etc/lilashift-ci/`、独立数据 `/var/lib/l
 
 ## 用户待办清单（仅账户本人事项，集中一份）
 
-1. **Codemagic**：打开 codemagic.io → 用 GitHub 登录（OAuth）→ 选择个人免费账户
-   （不要建 Team、不要启用 Billing）→ Add application 关联 `fafa888uk/LilaShift-3.0`
-   → 在应用设置中复制 App ID 与 API Token → 把 App ID 填入调度中心配置、
-   API Token 存入 GitHub 仓库 Secret `CODEMAGIC_API_TOKEN`（或 coconut 的
-   `/etc/lilashift-ci/orchestrator.env`）。完成后一步触发：GitHub Actions 页面 →
+1. **Codemagic（账户注册与仓库关联已完成，2026-12-02）**：个人免费账户已注册、
+   仓库已关联、App ID 已取得、Billing 未启用、免费额度 500 分钟/月未使用。
+   剩余仅两项：把 App ID 填入调度中心配置、API Token 存入 GitHub 仓库 Secret
+   `CODEMAGIC_API_TOKEN`（或 coconut 的 `/etc/lilashift-ci/orchestrator.env`）。
+   自动触发已关闭，触发只能经调度中心 API，或 GitHub Actions 页面 →
    `CI Control (Multi-Platform Dispatch)` → Run workflow → platform 选 CODEMAGIC。
 2. **Azure（可选，第二备用）**：注册 Microsoft 账户 → 创建 Azure DevOps 组织 →
    关联 Azure 订阅以申请免费并行额度（1800 分钟/月）→ 关联 GitHub 仓库 →
@@ -71,6 +75,11 @@ current 指针）、独立配置 `/etc/lilashift-ci/`、独立数据 `/var/lib/l
 
 ## 维护说明
 
+- Xcode 版本固定为 26.0，单一来源 `ci/build-config.json` 的
+  `toolchain.xcodeVersion`；各平台已对齐（GitHub `xcode-version: "26.0"`、
+  Codemagic `xcode: 26.0`、Azure `xcode-select` 到 `Xcode_26.0.app`）。
+  升级 Xcode 时只改 build-config.json 并同步各平台 yaml，禁止使用
+  `latest` / `latest-stable`，避免各平台漂移到不同版本。
 - 阈值改 `tools/build-orchestrator/config.json`：`queueThresholdSeconds`（排队阈值）、
   `maxRetries`、`quotaReserveMinutes`（额度保留）、`fallbackOrder`。
 - Codemagic 额度台账：平台无公开剩余额度 API，调度中心默认视额度为未知而不触发；
