@@ -241,3 +241,74 @@ struct AuroraClassicTabHost: View {
         }
     }
 }
+
+extension LilaFeature {
+    /// Dashboard destination this feature can open in place inside Aurora,
+    /// if any. Covers the classic dashboard pages the host can carry.
+    var auroraHostedDestination: DashboardV3Destination? {
+        if let destination = DashboardV3Destination(rawValue: routeID),
+           destination != .advanced {
+            return destination
+        }
+        switch id {
+        case "page.chinaUnlock", "dashboard.chinaUnlock": return .unlock
+        case "page.aiOnly": return .aiOnly
+        case "page.siriAIMode": return .siriAIMode
+        case "page.esimRegion": return .esimRegion
+        case "page.diagnostics": return .diagnostics
+        case "page.restoreCenter": return .restore
+        case "page.presetManager": return .presets
+        case "page.officialTools": return .officialTools
+        case "page.dvtLocation": return .dvtLocation
+        default: return nil
+        }
+    }
+
+    /// Classic tab page this feature can open in place inside Aurora, if any.
+    var auroraHostedTabPage: AuroraClassicTabHost.Page? {
+        switch routeID {
+        case "classic:fields": return .fields
+        case "classic:backups": return .backups
+        case "classic:about": return .about
+        default: break
+        }
+        switch id {
+        case "page.fields": return .fields
+        case "page.backups": return .backups
+        case "page.about": return .about
+        default: return nil
+        }
+    }
+}
+
+/// Direct route for a feature tap: opens the feature page itself, in place,
+/// with no intermediate detail step. Only features without an in-place page
+/// (still in development, or routed to the classic tools page) land on the
+/// detail page, which explains the state and offers the way in.
+struct AuroraFeatureRouteView: View {
+    let feature: LilaFeature
+
+    @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
+
+    var body: some View {
+        content
+            .onAppear {
+                recentRaw = LilaUsageStore.recordingUse(of: feature.id, in: recentRaw)
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if feature.status == .inDevelopment {
+            AuroraFeatureDetailView(feature: feature)
+        } else if feature.id == "page.ipaAudit" {
+            IPAAuditView()
+        } else if let destination = feature.auroraHostedDestination {
+            AuroraClassicPageHost(destination: destination)
+        } else if let page = feature.auroraHostedTabPage {
+            AuroraClassicTabHost(page: page)
+        } else {
+            AuroraFeatureDetailView(feature: feature)
+        }
+    }
+}

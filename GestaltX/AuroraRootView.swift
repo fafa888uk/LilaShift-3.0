@@ -90,9 +90,7 @@ struct AuroraCategoryView: View {
                                    systemImage: "magnifyingglass")
                 } else {
                     ForEach(results) { feature in
-                        NavigationLink {
-                            AuroraFeatureDetailView(feature: feature)
-                        } label: {
+                        AuroraFeatureLink(feature: feature) {
                             VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
                                 LilaFeatureCard(feature: feature)
                                 if professionalMode {
@@ -143,27 +141,9 @@ struct AuroraFeatureDetailView: View {
         LilaUsageStore.decode(favoritesRaw).contains(feature.id)
     }
 
-    /// The classic dashboard destination this feature's page
-    /// lives on, when Aurora can host that page in place. The
-    /// one exclusion is .advanced: its classic content is the
-    /// Tools tab body, coupled to ContentView's tab-level
-    /// state, so its three entries keep the classic handover.
-    private var hostedDestination: DashboardV3Destination? {
-        guard let destination = DashboardV3Destination(rawValue: feature.routeID),
-              destination != .advanced else { return nil }
-        return destination
-    }
+    private var hostedDestination: DashboardV3Destination? { feature.auroraHostedDestination }
 
-    /// The classic tab page this feature maps to, when it has
-    /// one (MG Control / Backups / About).
-    private var hostedTabPage: AuroraClassicTabHost.Page? {
-        switch feature.routeID {
-        case "classic:fields": return .fields
-        case "classic:backups": return .backups
-        case "classic:about": return .about
-        default: return nil
-        }
-    }
+    private var hostedTabPage: AuroraClassicTabHost.Page? { feature.auroraHostedTabPage }
 
     var body: some View {
         ScrollView {
@@ -338,9 +318,7 @@ struct AuroraProfileView: View {
 
             Section {
                 ForEach(LilaFeatureRegistry.features(in: .profile)) { feature in
-                    NavigationLink {
-                        AuroraFeatureDetailView(feature: feature)
-                    } label: {
+                    AuroraFeatureLink(feature: feature) {
                         Label(feature.displayName, systemImage: feature.systemImage)
                     }
                 }
@@ -351,9 +329,7 @@ struct AuroraProfileView: View {
             if !favoriteFeatures.isEmpty {
                 Section {
                     ForEach(favoriteFeatures) { feature in
-                        NavigationLink {
-                            AuroraFeatureDetailView(feature: feature)
-                        } label: {
+                        AuroraFeatureLink(feature: feature) {
                             Label(feature.displayName, systemImage: feature.systemImage)
                         }
                     }

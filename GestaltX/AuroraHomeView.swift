@@ -198,9 +198,7 @@ struct AuroraHomeView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: LilaSpacing.medium)],
                       spacing: LilaSpacing.medium) {
                 ForEach(quickActionFeatures) { feature in
-                    NavigationLink {
-                        AuroraFeatureDetailView(feature: feature)
-                    } label: {
+                    AuroraFeatureLink(feature: feature) {
                         LilaFeatureCard(feature: feature, compact: true)
                     }
                     .buttonStyle(.plain)
@@ -250,9 +248,7 @@ struct AuroraHomeView: View {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: AL("Recent"))
                 ForEach(recentFeatures) { feature in
-                    NavigationLink {
-                        AuroraFeatureDetailView(feature: feature)
-                    } label: {
+                    AuroraFeatureLink(feature: feature) {
                         LilaFeatureCard(feature: feature)
                     }
                     .buttonStyle(.plain)
@@ -271,9 +267,7 @@ struct AuroraHomeView: View {
                                systemImage: "magnifyingglass")
             } else {
                 ForEach(results) { feature in
-                    NavigationLink {
-                        AuroraFeatureDetailView(feature: feature)
-                    } label: {
+                    AuroraFeatureLink(feature: feature) {
                         LilaFeatureCard(feature: feature)
                     }
                     .buttonStyle(.plain)
