@@ -71,4 +71,53 @@ workflows:
       - $CM_BUILD_DIR/ipa/build-manifest.json
       # 失败快照留证：测试失败时把 *-failed.png 一并发布，供人工审核
       # 差异后再决定是否重录，禁止盲目覆盖参考图。
-      - $CM_BUILD_DIR/GestaltX/Tests/GestaltXTests/__Snapshots__/**/*-failed.png
+      - $CM_BUILD_DIR/tests/__Snapshots__/**/*-failed.png
+
+  snapshot-rerecord:
+    name: Snapshot re-record (DashboardV3, one-off)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: "27.2"
+    scripts:
+      - name: Apply the Xcode 27.2 frozen package lock
+        script: |
+          set -euo pipefail
+          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          cp .github/locks/xcode-27.2-Package.resolved "$lock"
+      - name: Build IDevice xcframework
+        script: |
+          set -euo pipefail
+          bash .github/scripts/build-idevice-xcframework.sh
+      - name: Build the native Packet Flow core (HubPacketFlow.xcframework)
+        script: |
+          set -euo pipefail
+          if [ "$(go env GOVERSION 2>/dev/null)" != "go1.26.11" ]; then
+            curl -fsSL https://go.dev/dl/go1.26.11.darwin-arm64.tar.gz -o /tmp/go1.26.11.tar.gz
+            mkdir -p "$HOME/go1.26.11"
+            tar -C "$HOME/go1.26.11" --strip-components=1 -xzf /tmp/go1.26.11.tar.gz
+            export PATH="$HOME/go1.26.11/bin:$PATH"
+          fi
+          bash .github/scripts/build-network-hub-tunnel.sh
+      - name: Delete the five stale references and re-record
+        script: |
+          set -uo pipefail
+          cd tests/__Snapshots__/DashboardV3SnapshotTests
+          rm -f testV3HomePopulatedSnapshot.v3-home-populated.png \
+                testV3HomeUnreadSnapshot.v3-home-unread.png \
+                testV3HomePopulatedNarrowSnapshot.v3-home-populated-narrow-320.png \
+                testV3HomePopulatedAccessibilitySnapshot.v3-home-populated-accessibility.png \
+                testV3RestoreDestinationSnapshot.v3-restore-populated.png
+          cd "$CM_BUILD_DIR"
+          # 记录模式下测试会以 "recorded" 失败，属预期；本步不以其退出码为准。
+          xcodebuild test \
+            -project GestaltX.xcodeproj \
+            -scheme GestaltX \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -disableAutomaticPackageResolution \
+            -only-testing:GestaltXTests/DashboardV3SnapshotTests || true
+          mkdir -p "$CM_BUILD_DIR/rerecorded"
+          cp tests/__Snapshots__/DashboardV3SnapshotTests/*.png "$CM_BUILD_DIR/rerecorded/"
+          ls -la "$CM_BUILD_DIR/rerecorded/"
+    artifacts:
+      - $CM_BUILD_DIR/rerecorded/*.png
