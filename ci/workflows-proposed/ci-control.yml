@@ -1,0 +1,74 @@
+name: CI Control (Multi-Platform Dispatch)
+
+# 统一 CI 控制中心入口：手动触发时可选平台模式。
+# - AUTO：交给调度中心决策（GitHub 优先；排队 >5 分钟且备用额度已知充足才切换）
+# - GITHUB：只用 GitHub Actions 主通道（转调 build.yml）
+# - CODEMAGIC：只用 Codemagic 免费备用通道（需 CODEMAGIC_API_TOKEN secret 与
+#   ci/build-config.json 对应的 appId 配置；额度未知时调度中心会拒绝触发）
+# - AZURE：只用 Azure 备用通道（默认禁用，待用户完成 Microsoft 账户授权后可用）
+# - SELF_HOSTED：预留通道（默认禁用，需要自托管 macOS Runner 上线后启用）
+#
+# 本工作流自身跑在免费 Linux Runner 上，只做 API 调度，不占用 macOS 分钟。
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platform mode"
+        type: choice
+        required: true
+        default: AUTO
+        options: [AUTO, GITHUB, CODEMAGIC, AZURE, SELF_HOSTED]
+      ref:
+        description: "Branch, tag or commit SHA to build (all platforms build the same SHA)"
+        type: string
+        default: main
+      version:
+        description: "Target version (e.g. 5.4.0); empty = read from project.pbxproj"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: ci-control-${{ inputs.ref }}-${{ inputs.platform }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Resolve target SHA and version
+        id: target
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse HEAD)"
+          version="${{ inputs.version }}"
+          if [ -z "$version" ]; then
+            version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Target: $version @ $sha via ${{ inputs.platform }}"
+
+      - name: Dispatch via orchestrator
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CODEMAGIC_API_TOKEN: ${{ secrets.CODEMAGIC_API_TOKEN }}
+          AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 tools/build-orchestrator/orchestrator.py \
+            --project-config ci/build-config.json \
+            dispatch --platform "${{ inputs.platform }}" \
+            --sha "${{ steps.target.outputs.sha }}" \
+            --version "${{ steps.target.outputs.version }}"

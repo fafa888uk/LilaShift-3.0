@@ -1,0 +1,222 @@
+name: Run Swift Tests
+
+## Runs the XCTest unit-test target (GestaltXTests) on the iOS simulator.
+## The P0-era @main test programs were converted to XCTestCase form so CI
+## actually compiles and runs them; a green check here means the Swift
+## tests passed, not just that the app compiles (see the Build IPA
+## workflow for the compile-only gate).
+##
+## The workflow fails when any test fails (xcodebuild test exits non-zero),
+## and it runs on pull requests targeting main (so PR #1 carries it) and
+## on pushes to the P0 branch.
+
+on:
+  push:
+    branches: [main, dev/p0-security-fixes, feature/lilashift-3.0-dashboard, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade, feature/lilashift-5.1-dvt]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+  pull_request:
+    branches: [main, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+  workflow_dispatch:
+    inputs:
+      record_snapshots:
+        description: 'Export the five missing Dashboard V3 candidates for review; never commit them'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-tests-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.record_snapshots && 'record' || 'verify' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          # Pinned to ci/build-config.json toolchain.xcodeVersion (fixed 26.0; no latest-* drift across platforms)
+          xcode-version: "26.0"
+
+      - name: Restore cached IDevice xcframework
+        # The DVT engine does `import IDevice`; the xcframework is a
+        # build artifact, not committed (see
+        # GestaltX/DVTPort/FFI/README.md). Without it the build fails
+        # with "Unable to resolve module dependency: 'IDevice'"
+        # (Tests #543). Cache key includes the idevice pin, so a pin
+        # move invalidates the cache.
+        # Key generation v2: v1 cached a broken xcframework (fix6, Tests #552).
+        # Key generation v3: v2 cached the old header-form module map (fix7, Tests #554).
+        # Key generation v4: v3 cached a pre-fix14 xcframework without the split pairable-host declarations and the local set_setup_code symbol (fix16, Tests #573).
+        id: idevice_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+
+      - name: Build IDevice xcframework (if not cached)
+        # First run after a cache miss pays the full build (Rust
+        # toolchain + cbindgen 0.29.0 + three release targets of
+        # idevice-ffi, 15-25 minutes); the 60-minute job timeout
+        # covers it. The script is idempotent and exits at once when
+        # the cached xcframework verifies.
+        run: bash .github/scripts/build-idevice-xcframework.sh
+
+      - name: Save the verified IDevice xcframework
+        # Recording missing snapshots fails XCTest by design. Save the
+        # verified dependency immediately instead of rebuilding after it.
+        if: steps.idevice_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: ${{ steps.idevice_cache.outputs.cache-primary-key }}
+
+      - name: Resolve and verify committed package pins
+        run: bash .github/scripts/resolve-packages.sh
+
+      - name: Run unit tests
+        id: unit
+        # tee saves the xcodebuild log for the job-summary step below.
+        # The runner shell is /bin/bash -e without pipefail, so pipefail
+        # is set explicitly below: without it a failing xcodebuild is
+        # masked by tee's exit 0 and the step passes while running zero tests (Tests #254/#255).
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project GestaltX.xcodeproj \
+            -scheme GestaltX \
+            -disableAutomaticPackageResolution \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -resultBundlePath "$RUNNER_TEMP/GestaltXTests.xcresult" \
+            -only-testing:GestaltXTests 2>&1 | tee "$RUNNER_TEMP/xcodebuild-test.log"
+
+      - name: Upload snapshot references
+        # The ViewSnapshotTests record their references on the first
+        # run (record: .missing) into tests/__Snapshots__/. Upload
+        # them for review without writing to Git. A run cancelled before
+        # XCTest must not publish existing references as new candidates.
+        if: always() && steps.unit.outcome != 'skipped' && steps.unit.outcome != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: snapshot-references-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tests/__Snapshots__/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Collect snapshot failure renders
+        # On a mismatch, SnapshotTesting writes the actual render to
+        # the simulator's /tmp (record: .missing never overwrites
+        # the reference), so the references artifact alone cannot
+        # show what differed — Tests #196's two mismatches were
+        # undiagnosable from it. Collect any failure renders so the
+        # next mismatch can be located pixel by pixel.
+        if: always() && steps.unit.outcome != 'skipped' && steps.unit.outcome != ''
+        run: |
+          mkdir -p /tmp/snapshot-failures
+          find ~/Library/Developer/CoreSimulator -type f -name '*.png' \
+            \( -path '*/tmp/DashboardV3SnapshotTests/*' -o -path '*/tmp/ViewSnapshotTests/*' \) \
+            -exec cp {} /tmp/snapshot-failures/ \; 2>/dev/null || true
+          ls -la /tmp/snapshot-failures/
+
+      - name: Upload snapshot failure renders
+        if: always() && steps.unit.outcome != 'skipped' && steps.unit.outcome != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: snapshot-failures-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/snapshot-failures/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload XCTest evidence
+        if: always() && steps.unit.outcome != 'skipped' && steps.unit.outcome != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: swift-tests-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/GestaltXTests.xcresult
+            ${{ runner.temp }}/xcodebuild-test.log
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Check Dashboard V3 snapshot candidates
+        # Recording a missing reference is an assertion failure, not a pass.
+        # Run this only after XCTest was attempted. Record mode does not write Git.
+        if: always() && inputs.record_snapshots == true && steps.unit.outcome != 'skipped' && steps.unit.outcome != ''
+        id: candidates
+        run: |
+          dir=tests/__Snapshots__/DashboardV3SnapshotTests
+          for file in \
+            testV3HomePopulatedAccessibilitySnapshot.v3-home-populated-accessibility.png \
+            testV3HomePopulatedNarrowSnapshot.v3-home-populated-narrow-320.png \
+            testV3HomePopulatedSnapshot.v3-home-populated.png \
+            testV3HomeUnreadSnapshot.v3-home-unread.png \
+            testV3PresetsDestinationSnapshot.v3-presets-populated.png; do
+            test -s "$dir/$file"
+            shasum -a 256 "$dir/$file"
+          done
+
+      - name: Upload Dashboard V3 snapshot candidates for review
+        if: always() && steps.candidates.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dashboard-v3-candidates-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedAccessibilitySnapshot.v3-home-populated-accessibility.png
+            tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedNarrowSnapshot.v3-home-populated-narrow-320.png
+            tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomePopulatedSnapshot.v3-home-populated.png
+            tests/__Snapshots__/DashboardV3SnapshotTests/testV3HomeUnreadSnapshot.v3-home-unread.png
+            tests/__Snapshots__/DashboardV3SnapshotTests/testV3PresetsDestinationSnapshot.v3-presets-populated.png
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish job summary
+        # Writes a short summary (SHA, version, test counts) to the run
+        # page. Never fails the job: every parse is guarded and falls
+        # back to "not parsed" / "unknown".
+        if: always()
+        run: |
+          version="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u || true)"
+          build="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u || true)"
+          [ -n "$version" ] || version="unknown"
+          [ -n "$build" ] || build="unknown"
+          log="$RUNNER_TEMP/xcodebuild-test.log"
+          executed="not parsed"
+          skipped="not parsed"
+          failed="not parsed"
+          if [ -f "$log" ]; then
+            line="$(grep -E 'Executed [0-9]+ tests' "$log" | tail -n 1 || true)"
+            if [ -n "$line" ]; then
+              executed="$(printf '%s' "$line" | grep -oE 'Executed [0-9]+' | grep -oE '[0-9]+' || true)"
+              skipped="$(printf '%s' "$line" | grep -oE '[0-9]+ tests? skipped' | grep -oE '[0-9]+' || true)"
+              failed="$(printf '%s' "$line" | grep -oE '[0-9]+ failures' | grep -oE '[0-9]+' || true)"
+              [ -n "$executed" ] || executed="not parsed"
+              [ -n "$skipped" ] || skipped="not parsed"
+              [ -n "$failed" ] || failed="not parsed"
+            fi
+          fi
+          {
+            echo "## Run Swift Tests"
+            echo ""
+            echo "- Commit: ${{ github.sha }}"
+            echo "- Ref: ${{ github.ref }}"
+            echo "- Version: $version ($build)"
+            echo "- Tests executed: $executed"
+            echo "- Tests skipped: $skipped"
+            echo "- Tests failed: $failed"
+            echo "- Conclusion: ${{ job.status }}"
+          } >> "$GITHUB_STEP_SUMMARY" || true

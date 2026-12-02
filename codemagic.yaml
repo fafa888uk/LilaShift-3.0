@@ -1,0 +1,116 @@
+# Codemagic 备用编译通道 — LilaShift（紫序）
+#
+# 免费政策锁定（硬性）：
+# - 仅限个人免费账户使用：每月 500 分钟 macOS M2（Mac mini M2），每月 1 日重置。
+# - instance_type 锁定为 mac_mini_m2（免费档）。禁止改成 mac_mini_m4 / mac_studio 等付费档。
+# - 禁止在 Codemagic 控制台启用 Billing、禁止转为 Team 账户（Team 无免费分钟且会产生费用）。
+# - 未启用 Billing 时，免费分钟耗尽后构建会被平台拒绝，不会产生费用；调度中心在额度
+#   未知或不足时不会触发本通道（见 tools/build-orchestrator）。
+#
+# 工具链对齐：Xcode 与打包标准以 ci/build-config.json 为唯一来源；
+# 本文件 environment.xcode 与之对齐，打包直接复用仓库自带 .github/scripts/build-ipa.sh，
+# 与 GitHub Actions 主通道产出完全一致的 ad-hoc 自签兼容 IPA。
+#
+# 接入状态：Codemagic 个人免费账户已注册并关联本仓库（2026-12-02，App ID 已取得，
+# Billing 未启用）。自动触发已关闭（见下方 triggering），构建统一由调度中心 API
+# 或控制台手动触发，不会因 push 自动产生构建或消耗免费分钟。
+
+workflows:
+  lilashift-ios:
+    name: LilaShift iOS (free M2 fallback)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      # 与 ci/build-config.json toolchain.xcodeVersion 固定值对齐（禁止 latest）
+      xcode: 26.0
+      vars: {}
+    triggering:
+      # 自动触发已关闭（验收要求）：不定义任何 events。按 Codemagic 官方文档
+      # （Starting builds automatically with codemagic.yaml），triggering 未定义
+      # events 时构建只能手动启动。本通道的构建只能由调度中心
+      # （tools/build-orchestrator，经 Codemagic API 手动触发）启动，或由维护者在
+      # Codemagic 控制台 Start new build 手动触发；push / pull_request / tag 等
+      # 事件一律不会自动启动构建、不会自动消耗免费分钟。
+      cancel_previous_builds: true
+    scripts:
+      - name: Record toolchain and config
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+          # 记录本机模拟器 runtime 与设备清单，便于与 GitHub 镜像逐项核对
+          # （快照失败归因需要两侧的 runtime 版本证据；仅诊断输出，不改变行为）
+          xcrun simctl list runtimes | grep -i '^iOS' || true
+          xcrun simctl list devices available | grep -i 'iPhone 17' || true
+          python3 -m json.tool ci/build-config.json
+      - name: Build IDevice xcframework (cached by Codemagic cache)
+        script: |
+          set -euo pipefail
+          bash .github/scripts/build-idevice-xcframework.sh
+      - name: Build HubPacketFlow xcframework (native Packet Flow core)
+        script: |
+          set -euo pipefail
+          # 出处（与 GitHub 流程同源，不得另发明构建逻辑）：
+          # .github/workflows/network-hub-full.yml 的 ios / simulator 两个 job 中，
+          # 步骤 "Build the native Packet Flow core" 在缓存未命中时原样执行
+          # `bash .github/scripts/build-network-hub-tunnel.sh`，此前由
+          # actions/setup-go 提供 Go 1.26.11。HubPacketFlow.xcframework 不入库
+          # （.gitignore 第 34 行 /NetworkHubPacketTunnel/HubPacketFlow.xcframework/），
+          # 由该脚本从 NetworkHubTunnelCore 的 Go 源码 gomobile bind 生成。
+          # Codemagic 无 setup-go，下方为等价的工具链供给：脚本本身以
+          # GOTOOLCHAIN=local 断言 go env GOVERSION == go1.26.11，版本不符
+          # 时先装官方 go1.26.11 再执行同一脚本；框架构建逻辑零改动。
+          if ! go version 2>/dev/null | grep -q 'go1\.26\.11'; then
+            GO_SDK="$HOME/go1.26.11"
+            if [ ! -x "$GO_SDK/bin/go" ]; then
+              curl -fsSL "https://go.dev/dl/go1.26.11.darwin-arm64.tar.gz" -o /tmp/go1.26.11.tar.gz
+              mkdir -p "$GO_SDK"
+              tar -C "$GO_SDK" --strip-components=1 -xzf /tmp/go1.26.11.tar.gz
+            fi
+            export PATH="$GO_SDK/bin:$PATH"
+          fi
+          go version
+          bash .github/scripts/build-network-hub-tunnel.sh
+          test -d NetworkHubPacketTunnel/HubPacketFlow.xcframework
+      - name: Run Swift tests (same gate as GitHub Actions)
+        script: |
+          set -euo pipefail
+          bash .github/scripts/resolve-packages.sh
+          # 与 GitHub run-swift-tests.yml 的测试命令逐项对齐（Build #5 归因修复）：
+          # 1) 不再传 CODE_SIGNING_ALLOWED=NO 等禁签覆盖。GitHub 两侧均不传，
+          #    测试宿主以模拟器 ad-hoc 签名构建并带 entitlements；禁签时宿主无
+          #    entitlements，Keychain SecItem 调用以 errSecMissingEntitlement
+          #    (-34018) 失败（DVTPortCoreTests 10 项、NetworkHubVault
+          #    storageFailure 均属此列）。模拟器测试不需要真实签名身份，
+          #    GitHub 无 Team 配置可绿即为证据。
+          # 2) 补 -only-testing:GestaltXTests 与 -resultBundlePath，与 GitHub
+          #    门禁范围与证据产物一致（失败的快照/DVT/Vault 套件都在
+          #    GestaltXTests 内，不缩小门禁范围）。
+          xcodebuild test \
+            -project GestaltX.xcodeproj \
+            -scheme GestaltX \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -disableAutomaticPackageResolution \
+            -resultBundlePath "$CM_BUILD_DIR/GestaltXTests.xcresult" \
+            -only-testing:GestaltXTests
+      - name: Build IPA with the shared packaging script
+        script: |
+          set -euo pipefail
+          export BUILD_DATE="$(date -u +%F)"
+          .github/scripts/build-ipa.sh "$CM_BUILD_DIR/ipa"
+      - name: Run unified release gate
+        script: |
+          set -euo pipefail
+          python3 tools/build-orchestrator/verify_release.py \
+            --ipa "$CM_BUILD_DIR/ipa"/LilaShift_*.ipa \
+            --config ci/build-config.json \
+            --source-commit "$CM_COMMIT" \
+            --provider codemagic \
+            --out-dir "$CM_BUILD_DIR/ipa"
+    artifacts:
+      - $CM_BUILD_DIR/ipa/*.ipa
+      - $CM_BUILD_DIR/ipa/*.sha256
+      - $CM_BUILD_DIR/ipa/build-manifest.json
+      - $CM_BUILD_DIR/ipa/BUILD_INFO.json
+      - $CM_BUILD_DIR/ipa/SHA256SUMS
+      - $CM_BUILD_DIR/ipa/gate-report.json
