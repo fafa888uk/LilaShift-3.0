@@ -2443,5 +2443,9 @@
   "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "این پشتیبان‌ها شامل موارد زیر نمی‌شوند: متن صفحه قفل (آن را در «تنظیمات سیستم» بازیابی کنید)؛ تصاویر راه‌اندازی و پوسته‌های صفحه‌کلید شماره‌گیر (هرکدام گزینه بازیابی خود را دارند)؛ جفت‌سازی DVT (در Keychain نگه داشته می‌شود — آن را در صفحه DVT فراموش کنید و دوباره جفت کنید)؛ بسته‌های تصویر پس‌زمینه واردشده (فقط نسخه‌های محلی).",
   "视频海报帧导出": "Video Poster Frame Export",
   "已导入壁纸管理": "Imported Wallpaper Management",
-  "试穿预览": "Try-On Preview"
+  "试穿预览": "Try-On Preview",
+  "软件更新": "به‌روزرسانی نرم‌افزار",
+  "有新版本": "به‌روزرسانی موجود است",
+  "远程资源中心": "مرکز منابع از راه دور",
+  "消息中心": "مرکز پیام‌ها"
 }

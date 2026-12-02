@@ -1,0 +1,1 @@
+{"categories":["nature","city","abstract","minimal","gradient","other"],"items":[],"note":"WallpaperLibrary.swift 管理的是用户个人导入的壁纸库（分类：nature、city、abstract、minimal、gradient、other），没有可分发的内置壁纸条目；壁纸二进制不经 OTA 分发，此处仅保留索引结构，items 为空。","resource":"wallpapers","schemaVersion":1,"source":"GestaltX/WallpaperLibrary.swift","version":1}

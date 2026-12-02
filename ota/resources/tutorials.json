@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "minClientVersion": "5.1.2",
+  "resourceID": "tutorials",
+  "source": "docs/ 目录现有教程文档的真实标题与相对路径（标题取自各文档一级/文首标题）。",
+  "items": [
+    {
+      "title": "紫序 LilaShift 5.1.2 · 总览与教程索引",
+      "path": "docs/GUIDE_5_1_2_ZH-CN.md"
+    },
+    {
+      "title": "紫序 LilaShift 5.1.2 · 日常使用指南（扩写版）",
+      "path": "docs/USER_GUIDE_ZH-CN.md"
+    },
+    {
+      "title": "紫序 LilaShift 5.1.2 · 完整安装教程（13 步）",
+      "path": "docs/INSTALL_ZH-CN.md"
+    },
+    {
+      "title": "紫序 LilaShift 5.1.2 · 网络诊断逐项教程",
+      "path": "docs/NETWORK_ZH-CN.md"
+    },
+    {
+      "title": "紫序 LilaShift 5.1.2 · DVT 开发者工具完整教程",
+      "path": "docs/DVT_ZH-CN.md"
+    },
+    {
+      "title": "紫序 LilaShift 5.1.2 · 创意壁纸工坊逐项教程",
+      "path": "docs/WALLPAPER_ZH-CN.md"
+    },
+    {
+      "title": "紫序 LilaShift 5.1.2 · 设备诊断与实时监控教程",
+      "path": "docs/DIAGNOSTICS_ZH-CN.md"
+    },
+    {
+      "title": "紫序 LilaShift 5.1.2 · IPA 安全审计专业教程",
+      "path": "docs/IPA_AUDIT_ZH-CN.md"
+    },
+    {
+      "title": "紫序 LilaShift 5.1.2 · 备份与恢复完整教程",
+      "path": "docs/BACKUP_RESTORE_ZH-CN.md"
+    },
+    {
+      "title": "LilaShift OTA 远程更新中心使用说明",
+      "path": "docs/OTA.md"
+    }
+  ]
+}

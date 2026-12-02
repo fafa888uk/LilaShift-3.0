@@ -2443,5 +2443,9 @@
   "Not covered by these backups: lock screen text (restore it in System Settings); launch images and dialer keypad skins (each has its own Restore); DVT pairing (kept in the Keychain — forget it on the DVT page and pair again); imported wallpaper packs (local copies only).": "Các bản sao lưu này không bao gồm: văn bản màn hình khóa (hãy khôi phục trong Cài đặt hệ thống); ảnh khởi chạy và giao diện bàn phím quay số (mỗi mục đều có nút Khôi phục riêng); ghép nối DVT (được lưu trong Chuỗi khóa — hãy quên ghép nối trên trang DVT rồi ghép nối lại); các gói hình nền đã nhập (chỉ là bản sao cục bộ).",
   "视频海报帧导出": "Video Poster Frame Export",
   "已导入壁纸管理": "Imported Wallpaper Management",
-  "试穿预览": "Try-On Preview"
+  "试穿预览": "Try-On Preview",
+  "软件更新": "Cập nhật phần mềm",
+  "有新版本": "Có bản cập nhật mới",
+  "远程资源中心": "Trung tâm tài nguyên từ xa",
+  "消息中心": "Trung tâm tin nhắn"
 }

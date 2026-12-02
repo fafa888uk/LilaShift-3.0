@@ -115,6 +115,7 @@ struct SystemSettingsView: View {
 
     var body: some View {
         List {
+            OTASettingsSections()
             Section {
                 ForEach(SystemSetting.allCases) { setting in
                     VStack(alignment: .leading, spacing: 8) {

@@ -18,7 +18,7 @@
 
 项目基于 GestaltX。仓库名沿用 `LilaShift-3.0`，不代表应用版本。
 
-[![Version](https://img.shields.io/badge/version-5.1.3-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
+[![Version](https://img.shields.io/badge/version-5.3.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
 
 ---
 
@@ -51,6 +51,7 @@
 - **创意壁纸工坊**：视差、抠图、粒子、昼夜双生等工具，主要导出静态 PNG 与应用内动态预览；Wallet 卡面与密码键盘主题仅预览和导出——[壁纸工坊教程](docs/WALLPAPER_ZH-CN.md)。
 - **设备诊断与监控**：设备概况、健康评分、实时资源曲线（仅统计紫序本应用进程，不是全系统监控）——[诊断与监控教程](docs/DIAGNOSTICS_ZH-CN.md)。
 - **备份与恢复**：双金库备份、SHA256 校验、修改时间线与精准恢复；配置备份不能替代 iCloud 或电脑整机备份——[备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md)。
+- **OTA 远程更新中心**（5.3.0，待发布）：软件更新检查（Stable/Beta/Nightly 三通道、Ed25519 签名清单、断点续传下载与 SHA256 校验）、远程资源中心（规则、数据库、教程与预设免发版更新）、消息中心与功能开关——[OTA 使用说明](docs/OTA.md) · [管理员教程](docs/OTA-ADMIN.md) · [自动化发布教程](docs/OTA-RELEASE.md) · [OTA 常见问题](docs/OTA-FAQ.md)。
 
 ## 安装教程
 

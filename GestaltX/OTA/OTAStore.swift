@@ -1,0 +1,268 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// OTA 本地持久化：用户偏好、检查节流、防重放序号、安装标识、
+// 公告已读状态与 HTTP ETag 缓存。偏好存 UserDefaults，文件缓存存 Caches 目录。
+
+import Foundation
+
+/// OTA 本地存储。内部用锁保护 UserDefaults 的复合读写；
+/// UserDefaults 本身线程安全，简单属性读写可直接进行。
+final class OTAStore: @unchecked Sendable {
+    /// 偏好键名集合，避免字符串散落。
+    private enum Keys {
+        static let channel = "ota.channel"
+        static let autoCheckEnabled = "ota.autoCheckEnabled"
+        static let wifiOnlyDownloads = "ota.wifiOnlyDownloads"
+        static let statisticsOptIn = "ota.statisticsOptIn"
+        static let ignoredVersions = "ota.ignoredVersions"
+        static let lastCheckDate = "ota.lastCheckDate"
+        static let highestSeenSequence = "ota.highestSeenSequence"
+        static let installID = "ota.installID"
+        static let readAnnouncements = "ota.announcements.read"
+        static let dismissedAnnouncements = "ota.announcements.dismissed"
+        static let silencedAnnouncements = "ota.announcements.silenced"
+        static let etagPrefix = "ota.etag."
+    }
+
+    private let defaults: UserDefaults
+    private let lock = NSLock()
+
+    /// 缓存根目录（默认位于 Caches/LilaShiftOTA），初始化时创建。
+    var cacheRoot: URL
+    /// 下载目录：存放安装包与断点续传数据。
+    var downloadsDirectory: URL
+    /// 资源目录：存放热更新资源的各版本文件。
+    var resourcesDirectory: URL
+
+    /// 指定偏好存储与缓存根目录；`baseDirectory` 为 nil 时
+    /// 使用系统 Caches 目录下的 LilaShiftOTA 子目录。
+    init(defaults: UserDefaults = .standard, baseDirectory: URL? = nil) {
+        self.defaults = defaults
+        if let baseDirectory {
+            cacheRoot = baseDirectory
+        } else if let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
+            cacheRoot = caches.appendingPathComponent("LilaShiftOTA", isDirectory: true)
+        } else {
+            cacheRoot = FileManager.default.temporaryDirectory.appendingPathComponent("LilaShiftOTA", isDirectory: true)
+        }
+        downloadsDirectory = cacheRoot.appendingPathComponent("Downloads", isDirectory: true)
+        resourcesDirectory = cacheRoot.appendingPathComponent("Resources", isDirectory: true)
+        // 初始化即建好目录树，后续读写不再重复处理建目录错误。
+        let manager = FileManager.default
+        for directory in [cacheRoot, downloadsDirectory, resourcesDirectory, httpCacheDirectory] {
+            try? manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+    }
+
+    /// HTTP 响应缓存目录（ETag 协商缓存的实体文件）。
+    private var httpCacheDirectory: URL {
+        cacheRoot.appendingPathComponent("HTTP", isDirectory: true)
+    }
+
+    // MARK: - 偏好设置
+
+    /// 当前选择的发布通道，默认稳定版。
+    var channel: OTAChannel {
+        get {
+            guard let raw = defaults.string(forKey: Keys.channel),
+                  let value = OTAChannel(rawValue: raw) else {
+                return .stable
+            }
+            return value
+        }
+        set { defaults.set(newValue.rawValue, forKey: Keys.channel) }
+    }
+
+    /// 是否自动检查更新，默认开启。
+    var autoCheckEnabled: Bool {
+        get { defaults.object(forKey: Keys.autoCheckEnabled) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Keys.autoCheckEnabled) }
+    }
+
+    /// 是否仅在 Wi-Fi 下下载，默认关闭。
+    var wifiOnlyDownloads: Bool {
+        get { defaults.bool(forKey: Keys.wifiOnlyDownloads) }
+        set { defaults.set(newValue, forKey: Keys.wifiOnlyDownloads) }
+    }
+
+    /// 是否参与匿名统计，默认关闭（隐私优先，需用户主动开启）。
+    var statisticsOptIn: Bool {
+        get { defaults.bool(forKey: Keys.statisticsOptIn) }
+        set { defaults.set(newValue, forKey: Keys.statisticsOptIn) }
+    }
+
+    // MARK: - 忽略版本
+
+    /// 用户已忽略的版本号集合。
+    var ignoredVersions: Set<String> {
+        get { Set(defaults.stringArray(forKey: Keys.ignoredVersions) ?? []) }
+        set { defaults.set(Array(newValue), forKey: Keys.ignoredVersions) }
+    }
+
+    /// 忽略指定版本。
+    func ignore(version: String) {
+        lock.lock(); defer { lock.unlock() }
+        var set = ignoredVersions
+        set.insert(version)
+        ignoredVersions = set
+    }
+
+    /// 取消忽略指定版本。
+    func unignore(version: String) {
+        lock.lock(); defer { lock.unlock() }
+        var set = ignoredVersions
+        set.remove(version)
+        ignoredVersions = set
+    }
+
+    // MARK: - 检查节流与防重放
+
+    /// 上次成功检查更新的时间，从未检查时为 nil。
+    var lastCheckDate: Date? {
+        get { defaults.object(forKey: Keys.lastCheckDate) as? Date }
+        set { defaults.set(newValue, forKey: Keys.lastCheckDate) }
+    }
+
+    /// 记录当前时间为最近检查时间。
+    func recordCheckNow() {
+        lastCheckDate = Date()
+    }
+
+    /// 已见过的最大清单序号，用于防重放；单调递增。
+    var highestSeenSequence: Int64 {
+        get { Int64(defaults.integer(forKey: Keys.highestSeenSequence)) }
+        set { defaults.set(Int(newValue), forKey: Keys.highestSeenSequence) }
+    }
+
+    /// 尝试记录新序号：小于已记录值时返回 false 且不更新，
+    /// 等于或大于时更新并返回 true。
+    @discardableResult
+    func recordSequence(_ s: Int64) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        if s < highestSeenSequence { return false }
+        highestSeenSequence = s
+        return true
+    }
+
+    // MARK: - 安装标识
+
+    /// 本机安装标识：首次访问时生成 UUID 并持久化，
+    /// 用于灰度分桶与功能开关分桶，同一安装内保持稳定。
+    var installID: String {
+        lock.lock(); defer { lock.unlock() }
+        if let existing = defaults.string(forKey: Keys.installID), !existing.isEmpty {
+            return existing
+        }
+        let generated = UUID().uuidString
+        defaults.set(generated, forKey: Keys.installID)
+        return generated
+    }
+
+    // MARK: - 公告状态
+
+    /// 已读公告标识集合。
+    var readAnnouncementIDs: Set<String> {
+        get { Set(defaults.stringArray(forKey: Keys.readAnnouncements) ?? []) }
+        set { defaults.set(Array(newValue), forKey: Keys.readAnnouncements) }
+    }
+
+    /// 已关闭公告标识集合。
+    var dismissedAnnouncementIDs: Set<String> {
+        get { Set(defaults.stringArray(forKey: Keys.dismissedAnnouncements) ?? []) }
+        set { defaults.set(Array(newValue), forKey: Keys.dismissedAnnouncements) }
+    }
+
+    /// 已设为不再提醒的公告标识集合。
+    var silencedAnnouncementIDs: Set<String> {
+        get { Set(defaults.stringArray(forKey: Keys.silencedAnnouncements) ?? []) }
+        set { defaults.set(Array(newValue), forKey: Keys.silencedAnnouncements) }
+    }
+
+    /// 标记公告为已读。
+    func markAnnouncementRead(id: String) {
+        lock.lock(); defer { lock.unlock() }
+        var set = readAnnouncementIDs
+        set.insert(id)
+        readAnnouncementIDs = set
+    }
+
+    /// 标记公告为已关闭。
+    func markAnnouncementDismissed(id: String) {
+        lock.lock(); defer { lock.unlock() }
+        var set = dismissedAnnouncementIDs
+        set.insert(id)
+        dismissedAnnouncementIDs = set
+    }
+
+    /// 标记公告为不再提醒。
+    func markAnnouncementSilenced(id: String) {
+        lock.lock(); defer { lock.unlock() }
+        var set = silencedAnnouncementIDs
+        set.insert(id)
+        silencedAnnouncementIDs = set
+    }
+
+    // MARK: - ETag 缓存
+
+    /// 缓存文件地址：以 URL 绝对字符串的 SHA-256 摘要命名，避免非法文件名字符。
+    private func cacheFileURL(for url: URL) -> URL {
+        let name = OTASHA256.hexDigest(Data(url.absoluteString.utf8))
+        return httpCacheDirectory.appendingPathComponent("\(name).bin")
+    }
+
+    /// 读取指定 URL 缓存的 ETag。
+    func etag(for url: URL) -> String? {
+        defaults.string(forKey: Keys.etagPrefix + url.absoluteString)
+    }
+
+    /// 读取指定 URL 的缓存数据，无缓存时返回 nil。
+    func cachedData(for url: URL) -> Data? {
+        try? Data(contentsOf: cacheFileURL(for: url))
+    }
+
+    /// 写入指定 URL 的缓存数据与 ETag。
+    func storeCached(data: Data, etag: String?, for url: URL) {
+        try? FileManager.default.createDirectory(at: httpCacheDirectory, withIntermediateDirectories: true)
+        try? data.write(to: cacheFileURL(for: url), options: [.atomic])
+        if let etag {
+            defaults.set(etag, forKey: Keys.etagPrefix + url.absoluteString)
+        } else {
+            defaults.removeObject(forKey: Keys.etagPrefix + url.absoluteString)
+        }
+    }
+
+    // MARK: - 空间统计与清理
+
+    /// 统计缓存根目录下全部文件的总字节数。
+    func totalCacheSize() -> Int64 {
+        let manager = FileManager.default
+        guard let enumerator = manager.enumerator(at: cacheRoot,
+                                                  includingPropertiesForKeys: [.fileSizeKey],
+                                                  options: [.skipsHiddenFiles]) else {
+            return 0
+        }
+        var total: Int64 = 0
+        for case let fileURL as URL in enumerator {
+            if let size = try? fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize {
+                total += Int64(size)
+            }
+        }
+        return total
+    }
+
+    /// 删除下载目录中超过指定天数的 .ipa 与 .tmp 残留文件。
+    func cleanupDownloads(olderThanDays days: Int) {
+        let manager = FileManager.default
+        guard let items = try? manager.contentsOfDirectory(at: downloadsDirectory,
+                                                           includingPropertiesForKeys: [.contentModificationDateKey]) else {
+            return
+        }
+        let cutoff = Date().addingTimeInterval(-Double(days) * 24 * 3600)
+        for item in items {
+            let ext = item.pathExtension.lowercased()
+            guard ext == "ipa" || ext == "tmp" else { continue }
+            guard let modified = try? item.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                  modified < cutoff else { continue }
+            try? manager.removeItem(at: item)
+        }
+    }
+}
