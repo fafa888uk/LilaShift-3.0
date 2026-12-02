@@ -6,8 +6,16 @@ name: SwiftLint
 on:
   push:
     branches: [main, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
   pull_request:
     branches: [main, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
   workflow_dispatch:
 
 permissions:

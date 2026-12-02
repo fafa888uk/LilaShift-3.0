@@ -13,8 +13,16 @@ name: Run Swift Tests
 on:
   push:
     branches: [main, dev/p0-security-fixes, feature/lilashift-3.0-dashboard, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade, feature/lilashift-5.1-dvt]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
   pull_request:
     branches: [main, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
   workflow_dispatch:
     inputs:
       record_snapshots:
@@ -42,7 +50,8 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          # Pinned to ci/build-config.json toolchain.xcodeVersion (fixed 26.0; no latest-* drift across platforms)
+          xcode-version: "26.0"
 
       - name: Restore cached IDevice xcframework
         # The DVT engine does `import IDevice`; the xcframework is a

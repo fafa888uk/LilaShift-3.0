@@ -15,8 +15,19 @@ on:
     branches: [main, feature/lilashift-3.0-dashboard, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
     tags:
       - "v*"
+    # Documentation-only changes never trigger an IPA build (multi-platform
+    # build system, ci/build-config.json). Release-published and manual
+    # dispatch builds are unaffected by path filters.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
   pull_request:
     branches: [main, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
   workflow_dispatch:
     inputs:
       ref:
@@ -50,7 +61,8 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          # Pinned to ci/build-config.json toolchain.xcodeVersion (fixed 26.0; no latest-* drift across platforms)
+          xcode-version: "26.0"
 
       - name: Restore cached IDevice xcframework
         # The DVT engine does `import IDevice`; the xcframework is a
@@ -66,6 +78,20 @@ jobs:
         with:
           path: GestaltX/DVTPort/FFI/IDevice.xcframework
           key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+
+      - name: Cache SwiftPM dependencies and DerivedData
+        # Multi-platform build system: cache SPM checkouts and DerivedData
+        # keyed by the committed package pins. A pin move changes the key,
+        # so stale dependencies can never leak into a build. This only
+        # speeds up repeat builds; it never skips tests or quality gates.
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Developer/Xcode/DerivedData
+            ~/.cache/org.swift.swiftpm
+          key: spm-deriveddata-${{ runner.os }}-${{ hashFiles('GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'GestaltX.xcodeproj/project.pbxproj') }}
+          restore-keys: |
+            spm-deriveddata-${{ runner.os }}-
 
       - name: Build IDevice xcframework (if not cached)
         # First run after a cache miss pays the full build (Rust
