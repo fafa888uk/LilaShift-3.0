@@ -5,6 +5,7 @@
 // page registered exactly once, quick actions resolvable, honest
 // in-development statuses) and the theme tokens' brand values.
 // They never assert a performance claim — only structural facts.
+import SwiftUI
 import XCTest
 @testable import GestaltX
 
