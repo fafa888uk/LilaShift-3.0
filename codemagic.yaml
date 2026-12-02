@@ -20,6 +20,10 @@ workflows:
         script: |
           set -euo pipefail
           bash .github/scripts/build-idevice-xcframework.sh
+      - name: Build the native Packet Flow core (HubPacketFlow.xcframework)
+        script: |
+          set -euo pipefail
+          bash .github/scripts/build-network-hub-tunnel.sh
       - name: Run Swift tests (same gate as GitHub Actions)
         script: |
           set -euo pipefail
