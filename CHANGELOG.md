@@ -2,6 +2,32 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.4.0] - 2026-12-02
+
+Version `5.4.0`, build `54000001`. Release Candidate: the full CI gate (1242+ tests, SwiftLint, licenses, IPA verification) passes for this build, but real-device acceptance is still outstanding, so this version ships as a pre-release until device verification completes. The OTA stable channel stays on 5.3.0; 5.4.0 is distributed through the beta channel.
+
+### Added — Aurora interface
+
+- The Aurora interface is integrated: five tabs (Home, Tools, Network, Studio, My), seven themes, global search, favorites and recent use, all driven by a single feature registry (62 entries) whose statuses and routes were audited entry by entry for this release.
+- Tapping a feature opens it directly — no intermediate detail page, no second tap. The classic interface remains available through the shared Aurora toggle (classic About → Interface, or the My tab switch), with no restart and nothing deleted.
+
+### Added — Network Hub
+
+- Network Hub integrated: subscription import and node management, smart routing, DNS templates and diagnostics, protected by the existing biometric lock. Network Hub and Node Subscriptions are registered as available in Aurora with direct routes.
+
+### Changed — OTA hardening
+
+- Root-manifest signature verification is now mandatory: the client verifies `manifest.sig` (Ed25519 over the raw manifest bytes) and fails closed when the signature is missing or invalid.
+- Signing-key rotation and revocation: verified root manifests can announce a successor key; revoked key IDs are rejected. The admin workflow gains a `revoke-key` action.
+- Endpoint health checks for the six OTA endpoints (root manifest, root signature, channel manifest, resource index, announcements, revocation list), exposed in the update center.
+- Software Update is pinned at the top of the My tab's Data & Updates section in Aurora.
+
+### Known limitations
+
+- The ad-hoc / OTA-distributed IPA does **not** include the PacketTunnel extension; packet forwarding requires a formally signed build and is pending real-device acceptance.
+- Three advanced entries (launch artwork, file browser, dashboard advanced items) still open in the classic interface from Aurora.
+- Real-device acceptance outstanding: OTA in-app update flow, Network Hub packet forwarding, Aurora pages beyond the first device check, and Instruments performance measurements.
+
 ## [5.3.0] - 2026-12-02
 
 Version `5.3.0`, build `53000001`, published through the OTA release pipeline; see the GitHub Release `v5.3.0` for the IPA and its SHA256 checksums. OTA end-to-end flows still require real-device acceptance and are not marked device-verified.
