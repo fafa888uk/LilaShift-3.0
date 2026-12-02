@@ -8,7 +8,7 @@
 
 | Channel | Version | Download |
 | --- | --- | --- |
-| Latest release | **5.1.2** · `51000003` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
+| Latest release | **5.3.0** · `53000001` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0) |
 
 **7 groups · 45 tool pages · 46 feature presets · 91 catalog entries in total.** All four release CI workflows passed; 1,183 tests passed, zero failures or skips. On 2026-12-01, the user confirmed real-device installation, eSIM activation, Apple Intelligence availability, restoration of tested configuration and DVT pairing. Scrolling stutter was previously reported; broader device compatibility, actual map movement and reconnection remain unverified.
 
@@ -49,11 +49,11 @@ There are currently **no publicly releasable, privacy-reviewed runtime screensho
 - **Creative wallpaper studio** — parallax, cutout, particles and day/night wallpapers, mainly exporting static PNGs plus in-app animated previews; Wallet card and passcode-keypad designs are preview/export only — [wallpaper guide (Chinese)](docs/WALLPAPER_ZH-CN.md).
 - **Diagnostics & monitoring** — device overview, health score and live resource charts (this app's own process only, not whole-system monitoring) — [diagnostics guide (Chinese)](docs/DIAGNOSTICS_ZH-CN.md).
 - **Backup & restore** — dual-vault backups, SHA-256 verification, modification timeline and precise restore; a configuration backup is not a substitute for an iCloud or computer full-device backup — [backup and restore](docs/BACKUP_RESTORE_ZH-CN.md).
-- **OTA Update Center** (5.3.0, pending release) — in-app software update checks with Stable/Beta/Nightly channels, Ed25519-signed manifests, resumable downloads with SHA-256 verification, a remote resource center (rules, databases, tutorials and presets updated without a new IPA), announcements and feature flags — [OTA guide](docs/OTA.md) · [admin guide](docs/OTA-ADMIN.md) · [release guide](docs/OTA-RELEASE.md) · [OTA FAQ](docs/OTA-FAQ.md).
+- **OTA Update Center** (5.3.0) — in-app software update checks with Stable/Beta/Nightly channels, Ed25519-signed manifests, resumable downloads with SHA-256 verification, a remote resource center (rules, databases, tutorials and presets updated without a new IPA), announcements and feature flags — [OTA guide](docs/OTA.md) · [admin guide](docs/OTA-ADMIN.md) · [release guide](docs/OTA-RELEASE.md) · [OTA FAQ](docs/OTA-FAQ.md).
 
 ## Installation and quick start
 
-1. [Download the IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) and check its [SHA-256](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa.sha256).
+1. [Download the IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa) and check its [SHA-256](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa.sha256).
 2. Minimum installation target iOS/iPadOS 26.0, arm64. The IPA is ad-hoc signed, not App Store distributed; use valid provisioning and signing or a compatible container. On-device MobileGestalt access depends on the specific iOS 27.x build.
 3. Open the app, inspect compatibility and device status. Back up your device before configuration changes. Use read-only tools independently; do not apply unsupported settings.
 4. Read the [91-entry manual (Chinese)](docs/FEATURES_ZH-CN.md), [installation guide](docs/INSTALL_ZH-CN.md), [FAQ](docs/FAQ_ZH-CN.md), and [troubleshooting](docs/TROUBLESHOOTING_ZH-CN.md).
@@ -158,7 +158,7 @@ Full per-project record (license, evidence, relationship, files, IPA inclusion):
 
 ## Reporting issues
 
-Report bugs, documentation errors or compatibility problems via [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose), including the version (5.1.2 / build 51000003), device model and OS version. Never post serial numbers, UDIDs, Apple IDs or pairing files in a public issue. Release updates: [official Telegram channel](https://t.me/LilaShiftUpdates).
+Report bugs, documentation errors or compatibility problems via [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose), including the version (5.3.0 / build 53000001), device model and OS version. Never post serial numbers, UDIDs, Apple IDs or pairing files in a public issue. Release updates: [official Telegram channel](https://t.me/LilaShiftUpdates).
 
 ## Disclaimer
 
