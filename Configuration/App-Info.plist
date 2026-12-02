@@ -81,6 +81,10 @@
 			</dict>
 		</dict>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>解锁紫序网络中心。 Unlock the LilaShift Network Hub.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>扫描节点及订阅二维码。 Scan node and subscription QR codes.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_remotepairing-pairable-host._tcp</string>

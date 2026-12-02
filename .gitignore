@@ -28,3 +28,7 @@ GestaltX.xcodeproj/-Xcc/
 
 # Python validation cache
 __pycache__/
+
+NetworkHubCore/.build/
+NetworkHubCore/.swiftpm/
+/NetworkHubPacketTunnel/HubPacketFlow.xcframework/

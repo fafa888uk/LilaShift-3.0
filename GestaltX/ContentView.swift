@@ -38,6 +38,7 @@ struct ContentView: View {
     @State private var asksImportedRestore = false
     @State private var showsShareNotice = false
     @AppStorage("GestaltX.sharedImportNotice.v1") private var sharedImportNoticeShown = false
+    @AppStorage(OpenLilaShiftNetworkHub.requestKey) private var networkShortcutRequest = ""
     @State private var selectedTab = 0
     @State private var didStart = false
     @State private var didAutoRead = false
@@ -75,6 +76,8 @@ struct ContentView: View {
                 .tabItem { Label(L("MG Control"), systemImage: "slider.horizontal.3") }.tag(1)
             NavigationStack { BackupsView(share: presentShare) }
                 .tabItem { Label(L("Backups"), systemImage: "clock.arrow.circlepath") }.tag(2)
+            NetworkHubProtectedRoot()
+                .tabItem { Label(hubText("网络", "Network"), systemImage: "network") }.tag(4)
             NavigationStack { AboutView() }
                 .tabItem { Label(L("About"), systemImage: "info.circle") }.tag(3)
         }
@@ -181,6 +184,11 @@ struct ContentView: View {
         } message: {
             Text(L("Share this device's plist to LilaShift to edit its keys and values or restore a verified backup. Export a copy from LilaShift first to keep a device-bound proof."))
         }
+        .onChange(of: networkShortcutRequest, initial: true) { _, value in
+            guard !value.isEmpty else { return }
+            networkShortcutRequest = ""
+            selectedTab = 4
+        }
         .onOpenURL { url in
             if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(),
                url.host == nil || url.host?.isEmpty == true {
@@ -192,6 +200,9 @@ struct ContentView: View {
                 // transition. (The `gestaltx://share` import URL
                 // has a host, so it falls through below.)
                 DVTLocationViewModel.shared.noteReturnedToForeground()
+            } else if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "network-share" {
+                selectedTab = 4
+                NotificationCenter.default.post(name: SharedNetworkInbox.notification, object: nil)
             } else if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "share" {
                 Task { await checkSharedImport() }
             } else if url.isFileURL {

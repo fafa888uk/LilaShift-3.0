@@ -495,3 +495,11 @@ LilaShift is not affiliated with Apple or any credited project. Upstream
 sandbox-escape OS support is not a guarantee that the MobileGestalt
 system cache is writable, or that capability flags produce working
 hardware features. A verified file write does not prove a feature works.
+
+
+## Network Hub dependencies
+
+- **Yams 6.2.2** (<https://github.com/jpsim/Yams>), commit `a27b21e0c81c5bf42049b897a62aaf387e80f279`. Copyright (c) 2016 JP Simard. MIT license in [Yams-MIT.txt](GestaltX/Licenses/Yams-MIT.txt).
+- **LibYAML** (<https://github.com/yaml/libyaml>), as included in that same commit of Yams. Copyright (c) 2006–2016 Kirill Simonov and 2017–2020 Ingy döt Net. MIT license in [LibYAML-MIT.txt](GestaltX/Licenses/LibYAML-MIT.txt).
+- **sing-box v1.14.7** (<https://github.com/SagerNet/sing-box>), commit `36c518d82febfc36a2ce65ab5557ab14948e9afa`. Copyright (C) 2022 by nekohasekai. License: GPL-3.0-or-later with the upstream naming condition; full text in [sing-box-GPL-3.0-or-later.txt](GestaltX/Licenses/sing-box-GPL-3.0-or-later.txt). Corresponding source: <https://github.com/SagerNet/sing-box/tree/36c518d82febfc36a2ce65ab5557ab14948e9afa>. LilaShift is an independent project: it is not affiliated with, and is not endorsed by, sing-box or SagerNet, and the sing-box name is used only to identify this upstream component.
+- **Corresponding source (Network Hub Packet Flow core)**: the core shipped in the IPA is built from this repository's `NetworkHubTunnelCore/` source plus sing-box v1.14.7 at commit `36c518d82febfc36a2ce65ab5557ab14948e9afa` (<https://github.com/SagerNet/sing-box/tree/36c518d82febfc36a2ce65ab5557ab14948e9afa>); the full source-availability statement, including how to match a distributed version to its Git commit and the build instructions, is in [docs/CORRESPONDING-SOURCE.md](docs/CORRESPONDING-SOURCE.md).

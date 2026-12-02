@@ -111,6 +111,13 @@ struct SharedPlistInbox: Sendable {
         try await SharedPlistReadJob(NSFileCoordinator()).run { _ in try read(entry) }
     }
 
+    static func readAttachment(at url: URL, limit: Int) throws -> Data {
+        guard url.isFileURL else { throw invalidQueue }
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        return try readLimited(url, limit: limit)
+    }
+
     private static func readLimited(_ url: URL, limit: Int) throws -> Data {
         // Open without waiting for a writer and check the opened descriptor, not
         // just the path: a FIFO must not block the app while scanning its inbox.

@@ -1,0 +1,1 @@
+trigger snapshot re-record 2026-12-02 15:57 with always-commit fix

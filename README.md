@@ -9,6 +9,7 @@
 | Channel | Version | Download |
 | --- | --- | --- |
 | Latest release | **5.3.0** · `53000001` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0) |
+| Network Hub development | **5.2.0 beta** · `52000001` | [Prerelease builds](https://github.com/fafa888uk/LilaShift-3.0/releases) |
 
 **7 groups · 45 tool pages · 46 feature presets · 91 catalog entries in total.** All four release CI workflows passed; 1,183 tests passed, zero failures or skips. On 2026-12-01, the user confirmed real-device installation, eSIM activation, Apple Intelligence availability, restoration of tested configuration and DVT pairing. Scrolling stutter was previously reported; broader device compatibility, actual map movement and reconnection remain unverified.
 

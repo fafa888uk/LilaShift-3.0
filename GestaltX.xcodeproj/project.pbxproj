@@ -3,10 +3,18 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 110;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B52000000000000000000101 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
+		B52000000000000000000102 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
+		B52000000000000000000001 = {isa = PBXBuildFile; fileRef = B52000000000000000000005; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		B52000000000000000000002 = {isa = PBXBuildFile; fileRef = B52000000000000000000006; };
+		B52000000000000000000003 = {isa = PBXBuildFile; fileRef = B52000000000000000000007; };
+		A52000000000000000000004 /* NetworkHubPlatformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52000000000000000000005 /* NetworkHubPlatformTests.swift */; };
+		A52000000000000000000006 /* NetworkHubCore in Frameworks */ = {isa = PBXBuildFile; productRef = A52000000000000000000003 /* NetworkHubCore */; };
+		A52000000000000000000001 /* NetworkHubCore in Frameworks */ = {isa = PBXBuildFile; productRef = A52000000000000000000003 /* NetworkHubCore */; };
 		A11800000000000000000001 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = A11800000000000000000003 /* ZIPFoundation */; };
 		FBE9301904214E9C8D40F9EA /* IDevice.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = F18EDE3EC4764E0986CBEBE4 /* IDevice.xcframework */; };
 		B4286C9AFE8A4701A199F9E9 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 010006EC5FA1AD4BBDDB7E58 /* SnapshotTesting */; };
@@ -167,6 +175,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		B52000000000000000000004 = {isa = PBXContainerItemProxy; containerPortal = 3657C2D1303730E800908AE2; proxyType = 1; remoteGlobalIDString = B5200000000000000000000C; remoteInfo = LilaShiftPacketTunnel; };
 		F569702176BDA756E86027C5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 3657C2D1303730E800908AE2 /* Project object */;
@@ -191,6 +200,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				2A78BFEA3F79682B43C6174D /* GestaltXShare.appex in Embed App Extensions */,
+				B52000000000000000000001,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -198,6 +208,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B52000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNetworkInbox.swift; sourceTree = "<group>"; };
+		B52000000000000000000005 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LilaShiftPacketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B52000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
+		B52000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = HubPacketFlow.xcframework; sourceTree = "<group>"; };
+		A52000000000000000000005 /* NetworkHubPlatformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkHubPlatformTests.swift; sourceTree = "<group>"; };
 		1E4C01D754C14C8B9BB28F96 /* ItemProviderLoad.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ItemProviderLoad.swift; sourceTree = "<group>"; };
 		2EF2633193BB80FFC35C8F39 /* App-Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = "App-Info.plist"; sourceTree = "<group>"; };
 		3657C2D9303730E800908AE2 /* GestaltX.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GestaltX.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -370,10 +385,12 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		B5200000000000000000000A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B52000000000000000000003, ); runOnlyForDeploymentPostprocessing = 0; };
 		3657C2D6303730E800908AE2 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				A11800000000000000000001 /* ZIPFoundation in Frameworks */,
+				A52000000000000000000001 /* NetworkHubCore in Frameworks */,
 				FBE9301904214E9C8D40F9EA /* IDevice.xcframework in Frameworks */,
 			);
 		};
@@ -391,12 +408,14 @@
 			files = (
 				100F74C65CA447F76A377DC2 /* XCTest.framework in Frameworks */,
 				B4286C9AFE8A4701A199F9E9 /* SnapshotTesting in Frameworks */,
+				A52000000000000000000006 /* NetworkHubCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B52000000000000000000008 = {isa = PBXGroup; children = (B52000000000000000000006, B52000000000000000000007, ); path = NetworkHubPacketTunnel; sourceTree = "<group>"; };
 		04235207F8C07749339C8AFE /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -410,6 +429,7 @@
 			isa = PBXGroup;
 			children = (
 				B86A3FA0033C5ECD3A1B95B1 /* SharedPlistInbox.swift */,
+				B52000000000000000000103,
 				D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */,
 				D4B26403D3B2CF0AF602120A /* GXEntitlementsReader.m */,
 				D8F975A2C87AA5E090A58F7F /* GXEntitlementsReader.h */,
@@ -427,6 +447,7 @@
 				04235207F8C07749339C8AFE /* Frameworks */,
 				114E4B0927714FB5809477BA /* Shared */,
 				549A67A15B582DE039CCAEE7 /* ShareExtension */,
+				B52000000000000000000008,
 				D0ECEAEAA02D01A984128CA5 /* Configuration */,
 				4A5E8C205E7B5D1A5D883B3A /* Tests */,
 			);
@@ -437,6 +458,7 @@
 			children = (
 				3657C2D9303730E800908AE2 /* GestaltX.app */,
 				9EABFACA1DBDA148BE33107B /* GestaltXShare.appex */,
+				B52000000000000000000005,
 				581186E75866138A97D667B8 /* GestaltXTests.xctest */,
 			);
 			name = Products;
@@ -476,6 +498,7 @@
 		4A5E8C205E7B5D1A5D883B3A /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				A52000000000000000000005 /* NetworkHubPlatformTests.swift */,
 				A692040415136F3F6773FF7B /* AIReadinessTests.swift */,
 				8137FC8C21F01FCDA1076102 /* AIBaselineFixTests.swift */,
 				B831EA60248B4944246EDB78 /* AppArchiveEngineTests.swift */,
@@ -626,6 +649,17 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		B5200000000000000000000C /* LilaShiftPacketTunnel */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B52000000000000000000010;
+			buildPhases = (B52000000000000000000009, B5200000000000000000000A, B5200000000000000000000B, );
+			buildRules = ();
+			dependencies = ();
+			name = LilaShiftPacketTunnel;
+			productName = LilaShiftPacketTunnel;
+			productReference = B52000000000000000000005;
+			productType = "com.apple.product-type.app-extension";
+		};
 		3657C2D8303730E800908AE2 /* GestaltX */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 3657C2E4303730E900908AE2 /* Build configuration list for PBXNativeTarget "GestaltX" */;
@@ -639,11 +673,12 @@
 			);
 			dependencies = (
 				207B17830B74CE408FA240C3 /* PBXTargetDependency */,
+				B5200000000000000000000D,
 			);
 			fileSystemSynchronizedGroups = (
 				3657C2DB303730E800908AE2 /* GestaltX */,
 			);
-			packageProductDependencies = (A11800000000000000000003 /* ZIPFoundation */, );
+			packageProductDependencies = (A11800000000000000000003 /* ZIPFoundation */, A52000000000000000000003 /* NetworkHubCore */, );
 			name = GestaltX;
 			productName = GestaltX;
 			productReference = 3657C2D9303730E800908AE2 /* GestaltX.app */;
@@ -678,7 +713,7 @@
 			dependencies = (
 				407FCEB36D5AE47ECDBC03F1 /* PBXTargetDependency */,
 			);
-			packageProductDependencies = (010006EC5FA1AD4BBDDB7E58 /* SnapshotTesting */, );
+			packageProductDependencies = (010006EC5FA1AD4BBDDB7E58 /* SnapshotTesting */, A52000000000000000000003 /* NetworkHubCore */, );
 			name = GestaltXTests;
 			productName = GestaltXTests;
 			productReference = 581186E75866138A97D667B8 /* GestaltXTests.xctest */;
@@ -722,7 +757,7 @@
 			);
 			mainGroup = 3657C2D0303730E800908AE2;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (A11800000000000000000002 /* ZIPFoundation */, BC827EF4E219251049389456 /* SnapshotTesting */, );
+			packageReferences = (A52000000000000000000002 /* NetworkHubCore */, A11800000000000000000002 /* ZIPFoundation */, BC827EF4E219251049389456 /* SnapshotTesting */, );
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3657C2DA303730E800908AE2 /* Products */;
 			projectDirPath = "";
@@ -730,12 +765,14 @@
 			targets = (
 				3657C2D8303730E800908AE2 /* GestaltX */,
 				E14645B6DD100C2080D40483 /* GestaltXShare */,
+				B5200000000000000000000C,
 				C914A5E979C7D4E0C6FCB22F /* GestaltXTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		B5200000000000000000000B = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		30A1930077B9FC57AC0150AC /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -752,10 +789,12 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		B52000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B52000000000000000000002, ); runOnlyForDeploymentPostprocessing = 0; };
 		3657C2D5303730E800908AE2 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
 				67975CDCBA5A29222352F292 /* SharedPlistInbox.swift in Sources */,
+				B52000000000000000000102,
 				A0D119FCB3963A4F9C1EAF17 /* SharedAppGroups.swift in Sources */,
 			);
 		};
@@ -765,6 +804,7 @@
 			files = (
 				4590AC67EAB2441BAD0E6ED1 /* ItemProviderLoad.swift in Sources */,
 				62ED10EDA2F9C8B69DEC64B2 /* SharedPlistInbox.swift in Sources */,
+				B52000000000000000000101,
 				C0E60E90A46F41C928987332 /* SharedAppGroups.swift in Sources */,
 				4DD89F9BEC1BCAEA76190943 /* GXEntitlementsReader.m in Sources */,
 				7D7396741BEF3E946DADCBBA /* ShareViewController.swift in Sources */,
@@ -775,6 +815,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A52000000000000000000004 /* NetworkHubPlatformTests.swift in Sources */,
 				E1C114AE229D823851B72702 /* AIReadinessTests.swift in Sources */,
 				720DB149D09535A8336B643E /* AIBaselineFixTests.swift in Sources */,
 				6CA2ACDC0E04F88A8AFB4E1F /* AppArchiveEngineTests.swift in Sources */,
@@ -924,6 +965,7 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		B5200000000000000000000D = {isa = PBXTargetDependency; target = B5200000000000000000000C; targetProxy = B52000000000000000000004; };
 		207B17830B74CE408FA240C3 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = GestaltXShare;
@@ -937,16 +979,65 @@
 		};
 /* End PBXTargetDependency section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		A52000000000000000000002 /* NetworkHubCore */ = {isa = XCLocalSwiftPackageReference; relativePath = NetworkHubCore; };
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
         A11800000000000000000002 /* ZIPFoundation */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/weichsel/ZIPFoundation.git"; requirement = {kind = exactVersion; version = 0.9.21; }; };
         BC827EF4E219251049389456 /* SnapshotTesting */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing.git"; requirement = {kind = exactVersion; version = 1.19.7; }; };
 /* End XCRemoteSwiftPackageReference section */
 /* Begin XCSwiftPackageProductDependency section */
+		A52000000000000000000003 /* NetworkHubCore */ = {isa = XCSwiftPackageProductDependency; productName = NetworkHubCore; };
         A11800000000000000000003 /* ZIPFoundation */ = {isa = XCSwiftPackageProductDependency; package = A11800000000000000000002 /* ZIPFoundation */; productName = ZIPFoundation; };
         010006EC5FA1AD4BBDDB7E58 /* SnapshotTesting */ = {isa = XCSwiftPackageProductDependency; package = BC827EF4E219251049389456 /* SnapshotTesting */; productName = SnapshotTesting; };
 /* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
+		B5200000000000000000000E = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = NetworkHubPacketTunnel/PacketTunnel.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 53000001;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NetworkHubPacketTunnel/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 5.3.0;
+				OTHER_LDFLAGS = "$(inherited) -framework UIKit";
+				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.PacketTunnel;
+				PRODUCT_NAME = LilaShiftPacketTunnel;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B5200000000000000000000F = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = NetworkHubPacketTunnel/PacketTunnel.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 53000001;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NetworkHubPacketTunnel/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 5.3.0;
+				OTHER_LDFLAGS = "$(inherited) -framework UIKit";
+				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.PacketTunnel;
+				PRODUCT_NAME = LilaShiftPacketTunnel;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		3657C2E2303730E900908AE2 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1280,6 +1371,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		B52000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (B5200000000000000000000F, B5200000000000000000000E, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		3657C2D4303730E800908AE2 /* Build configuration list for PBXProject "GestaltX" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

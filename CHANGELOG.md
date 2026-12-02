@@ -35,6 +35,10 @@ Candidate build `51000004`. Smoothness hotfix driven by 5.1.2 real-device feedba
 - PerformanceMonitor: samples per label are capped at 512 (oldest dropped) instead of growing without bound; a regression test covers the cap.
 - The DVT pairing implementation is unchanged and under regression protection.
 
+## [5.2.0] - Unreleased
+
+Introduced the Network Hub basic compatibility beta with local subscription and node management, server TCP measurements, public endpoint checks, DNS-over-HTTPS diagnostics, and encrypted backups.
+
 ## [5.1.2] - Unreleased
 
 Candidate build `51000003`. This entry does not imply an IPA, a Release, or real-device validation.
