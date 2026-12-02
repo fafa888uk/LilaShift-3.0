@@ -43,6 +43,31 @@ workflows:
         script: |
           set -euo pipefail
           bash .github/scripts/build-idevice-xcframework.sh
+      - name: Build HubPacketFlow xcframework (native Packet Flow core)
+        script: |
+          set -euo pipefail
+          # 出处（与 GitHub 流程同源，不得另发明构建逻辑）：
+          # .github/workflows/network-hub-full.yml 的 ios / simulator 两个 job 中，
+          # 步骤 "Build the native Packet Flow core" 在缓存未命中时原样执行
+          # `bash .github/scripts/build-network-hub-tunnel.sh`，此前由
+          # actions/setup-go 提供 Go 1.26.11。HubPacketFlow.xcframework 不入库
+          # （.gitignore 第 34 行 /NetworkHubPacketTunnel/HubPacketFlow.xcframework/），
+          # 由该脚本从 NetworkHubTunnelCore 的 Go 源码 gomobile bind 生成。
+          # Codemagic 无 setup-go，下方为等价的工具链供给：脚本本身以
+          # GOTOOLCHAIN=local 断言 go env GOVERSION == go1.26.11，版本不符
+          # 时先装官方 go1.26.11 再执行同一脚本；框架构建逻辑零改动。
+          if ! go version 2>/dev/null | grep -q 'go1\.26\.11'; then
+            GO_SDK="$HOME/go1.26.11"
+            if [ ! -x "$GO_SDK/bin/go" ]; then
+              curl -fsSL "https://go.dev/dl/go1.26.11.darwin-arm64.tar.gz" -o /tmp/go1.26.11.tar.gz
+              mkdir -p "$GO_SDK"
+              tar -C "$GO_SDK" --strip-components=1 -xzf /tmp/go1.26.11.tar.gz
+            fi
+            export PATH="$GO_SDK/bin:$PATH"
+          fi
+          go version
+          bash .github/scripts/build-network-hub-tunnel.sh
+          test -d NetworkHubPacketTunnel/HubPacketFlow.xcframework
       - name: Run Swift tests (same gate as GitHub Actions)
         script: |
           set -euo pipefail
