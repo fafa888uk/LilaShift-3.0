@@ -1,1 +1,33 @@
-{"buildNumber":53000001,"changelog":{"en":["Added the OTA Update Center (draft, unpublished)"],"zh":["新增 OTA 远程更新中心（草案，未发布）"]},"channel":"stable","downloadURL":"https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0","fileSize":0,"keyID":"ota-2026-01","minimumIOS":"26.0","minimumSupportedVersion":"5.1.2","releaseDate":"2026-12-02T00:00:00Z","resourceManifestURL":"https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json","revoked":false,"rolloutPercentage":100,"schemaVersion":1,"sequence":1,"sha256":"","signature":"","status":"draft-unpublished","version":"5.3.0"}
+{
+  "buildNumber": 53000001,
+  "changelog": {
+    "zh": [
+      "新增 OTA 远程更新中心：设置页可检查更新、切换 Stable/Beta/Nightly 通道、查看中英文更新日志",
+      "下载支持进度与速度显示、暂停/继续/断点续传、SHA256 校验与 Ed25519 清单签名验证",
+      "新增远程资源中心：网络规则、设备数据库、MG 键名、教程等资源可在线更新、回滚与恢复默认",
+      "新增消息中心与远程功能开关；并入 5.1.3 性能修复（采样上限、IPA 审计空白页、静态卡片玻璃优化）"
+    ],
+    "en": [
+      "Added the OTA Update Center: update checks in Settings, Stable/Beta/Nightly channels, bilingual changelogs",
+      "Downloads with progress and speed, pause/resume, resumable transfers, SHA-256 checks and Ed25519-signed manifests",
+      "Added the Remote Resource Center: network rules, device database, MG keys and tutorials with rollback and restore-to-defaults",
+      "Added the Message Center and remote feature flags; includes the 5.1.3 performance fixes from PR #28"
+    ]
+  },
+  "channel": "stable",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0",
+  "fileSize": 0,
+  "keyID": "ota-2026-01",
+  "minimumIOS": "26.0",
+  "minimumSupportedVersion": "5.1.2",
+  "releaseDate": "2026-12-02T00:00:00Z",
+  "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
+  "revoked": false,
+  "rolloutPercentage": 100,
+  "schemaVersion": 1,
+  "sequence": 1,
+  "sha256": "",
+  "signature": "",
+  "status": "draft-unpublished",
+  "version": "5.3.0"
+}

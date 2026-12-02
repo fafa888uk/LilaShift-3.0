@@ -2,9 +2,9 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [Unreleased] — 5.3.0 (pending release)
+## [5.3.0] - 2026-12-02
 
-Target version `5.3.0`, build `53000001`. Not yet released: this entry does not imply an IPA, a Release, or real-device validation. The OTA data is still in `draft-unpublished` state; the version bump and formal release happen only after all checks pass.
+Version `5.3.0`, build `53000001`, published through the OTA release pipeline; see the GitHub Release `v5.3.0` for the IPA and its SHA256 checksums. OTA end-to-end flows still require real-device acceptance and are not marked device-verified.
 
 ### Added — OTA Update Center
 

@@ -92,7 +92,7 @@ struct OTAUpdateView: View {
         .task { await center.loadHistory() }
         .sheet(isPresented: $showShareSheet) {
             if let url = center.downloadedFileURL {
-                ShareSheet(items: [url])
+                OTAShareSheet(items: [url])
             }
         }
     }
@@ -468,7 +468,8 @@ struct OTAUpdateView: View {
 }
 
 /// 系统分享面板封装：把已下载的 IPA 文件交给系统分享/存储流程。
-private struct ShareSheet: UIViewControllerRepresentable {
+/// 命名带 OTA 前缀，避免与 ContentView 中已有的 ShareSheet 重名冲突。
+private struct OTAShareSheet: UIViewControllerRepresentable {
     let items: [Any]
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
