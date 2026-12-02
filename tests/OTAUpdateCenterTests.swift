@@ -289,6 +289,27 @@ final class OTAUpdateCenterTests: XCTestCase {
             signatureBase64: signature.base64EncodedString(), data: Data("other".utf8), key: publicKey))
     }
 
+    /// 跨语言签名夹具：签名由仓库外签名工具（OpenSSL + Python）按
+    /// OTAReleaseManifest.canonicalData 的规则离线生成——字段集与结构体
+    /// 一致（多余键不参与）、signature 置空、键排序、紧凑分隔符、
+    /// 正斜杠转义为 \/、非 ASCII 输出原始 UTF-8。若发布流水线的
+    /// 签名实现与客户端规范化规则不一致，本测试必然失败，
+    /// 因此它同时是 ota-release 工作流签名步骤的兼容性门禁。
+    func testSignatureVerifyExternalFixture() {
+        var manifest = makeManifest()
+        manifest.keyID = "ota-test-fixture"
+        manifest.signature = "QMkQGwKW6PqzJCU5k/0zJiUb2PUr8oWMEZyhnckjGftP0ZBOnH3OKOMyFIgSKRhTspulBRVgYfctbjFqp7EmDg=="
+        let fixtureKey = OTAPublicKey(
+            keyID: "ota-test-fixture",
+            base64: "u/kiKNM/WzO/SI8SR1ec2eXlBHgHnEXqqnNA4kO5GbI=",
+            revoked: false)
+        XCTAssertTrue(OTASignatureVerifier.verifyManifest(manifest, keys: [fixtureKey]))
+
+        var tampered = manifest
+        tampered.fileSize = 2048
+        XCTAssertFalse(OTASignatureVerifier.verifyManifest(tampered, keys: [fixtureKey]))
+    }
+
     // MARK: - Resource engine: atomic replace and rollback
 
     func testResourceApplyReplaceAndRollback() async throws {

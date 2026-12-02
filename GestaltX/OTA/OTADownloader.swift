@@ -81,6 +81,15 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     private var session: URLSession!
 
     private let lock = NSLock()
+
+    /// 在锁内执行闭合并返回其结果；异步上下文统一经此访问受锁保护的状态，
+    /// 避免直接在 async 函数中调用 NSLock.lock/unlock（Swift 6 语言模式下会报错）。
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+
     private var continuation: CheckedContinuation<URL, Error>?
     private var currentTask: URLSessionDownloadTask?
     private var finishedFileURL: URL?
@@ -146,7 +155,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         let fileURL: URL = try await withCheckedThrowingContinuation { continuation in
             beginContinuation(continuation)
             let task = session.downloadTask(with: url)
-            lock.lock(); currentTask = task; lock.unlock()
+            locked { currentTask = task }
             task.resume()
         }
         return try validateDownloadedFile(fileURL)
@@ -168,9 +177,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
 
     /// 用此前保存的续传数据继续下载，校验标准沿用 download() 时设定的期望值。
     func resume() async throws -> URL {
-        lock.lock()
-        let inMemory = resumeData
-        lock.unlock()
+        let inMemory = locked { resumeData }
         let data = inMemory ?? (try? Data(contentsOf: resumeFileURL))
         guard let data else {
             throw OTAError.io("没有可继续的下载数据")
@@ -181,7 +188,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         let fileURL: URL = try await withCheckedThrowingContinuation { continuation in
             beginContinuation(continuation)
             let task = session.downloadTask(withResumeData: data)
-            lock.lock(); currentTask = task; lock.unlock()
+            locked { currentTask = task }
             task.resume()
         }
         return try validateDownloadedFile(fileURL)

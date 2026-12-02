@@ -4,6 +4,7 @@
 // 公告、历史、撤销列表、功能开关与资源同步的统一入口，并注册后台刷新。
 
 import Foundation
+import Combine
 import BackgroundTasks
 
 /// OTA 更新中心（单例，全部状态在主线程发布）。
