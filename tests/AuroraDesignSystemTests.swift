@@ -40,10 +40,10 @@ final class AuroraDesignSystemTests: XCTestCase {
         }
     }
 
-    func testInFlightFeaturesAreHonestAboutStatus() {
+    func testIntegratedFeaturesAreHonestAboutStatus() {
         for id in ["extra.networkHub", "extra.nodeSubscription", "extra.otaUpdateCenter"] {
-            XCTAssertEqual(LilaFeatureRegistry.feature(id: id)?.status, .inDevelopment,
-                           "\(id) is an in-flight line and must not claim availability")
+            XCTAssertEqual(LilaFeatureRegistry.feature(id: id)?.status, .available,
+                           "\(id) landed in 5.4.0 and must be registered as available")
         }
     }
 

@@ -301,6 +301,10 @@ struct AuroraFeatureRouteView: View {
     private var content: some View {
         if feature.status == .inDevelopment {
             AuroraFeatureDetailView(feature: feature)
+        } else if feature.id == "extra.otaUpdateCenter" {
+            OTAUpdateView()
+        } else if feature.id == "extra.networkHub" || feature.id == "extra.nodeSubscription" {
+            NetworkHubProtectedRoot()
         } else if feature.id == "page.ipaAudit" {
             IPAAuditView()
         } else if let destination = feature.auroraHostedDestination {

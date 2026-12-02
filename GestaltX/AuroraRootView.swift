@@ -353,7 +353,9 @@ struct AuroraProfileView: View {
             }
 
             Section {
-                ForEach(LilaFeatureRegistry.features(in: .profile)) { feature in
+                ForEach(LilaFeatureRegistry.features(in: .profile).sorted { a, b in
+                    a.id == "extra.otaUpdateCenter" && b.id != "extra.otaUpdateCenter"
+                }) { feature in
                     AuroraFeatureLink(feature: feature) {
                         Label(feature.displayName, systemImage: feature.systemImage)
                     }

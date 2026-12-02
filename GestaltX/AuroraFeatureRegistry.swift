@@ -6,10 +6,12 @@
 // nothing else. Catalog features are generated from the existing
 // `FeatureCatalog` (the app's single catalog since 5.0), so a
 // feature added there appears here automatically and the two lists
-// can never drift apart. Features that exist only on in-flight
-// branches (Network Hub 5.2.0, OTA Update Center 5.3.0) are
-// registered as `.inDevelopment` with an honest status — they are
-// never presented as available, connected or finished.
+// can never drift apart. Features from lines that have landed
+// (Network Hub 5.2.0 and the OTA Update Center 5.3.0, both
+// integrated in 5.4.0) are registered as `.available` with their
+// real routes; anything still in flight stays `.inDevelopment`
+// with an honest status — never presented as available,
+// connected or finished.
 import Foundation
 
 /// The five Aurora top-level categories (task book §4).
@@ -220,30 +222,31 @@ enum LilaFeatureRegistry {
             routeID: "classic:about", status: .available, risk: .low,
             compatibility: nil))
 
-        // In-flight lines. Registered so search and the category
-        // pages can say, honestly, that they are being built — the
+        // Integrated lines (Network Hub, OTA) and any line still
+        // in flight. Registered so search and the category pages
+        // can say, honestly, what is available and what is not — the
         // route points at the closest REAL existing page, and the
         // status is .inDevelopment, never .available.
         features.append(LilaFeature(
             id: "extra.networkHub", nameZH: AL("Network Hub"), nameEN: "Network Hub",
-            summary: AL("Network hub and subscription management are in development (5.2.0). Existing network checks remain available."),
+            summary: AL("Subscriptions, nodes, smart routing, DNS and diagnostics in one place."),
             keywords: ["network", "subscription", "proxy", "nodes"], initials: "wlzx",
             category: .network, systemImage: "network",
-            routeID: "diagnostics", status: .inDevelopment, risk: .low,
+            routeID: "aurora:networkHub", status: .available, risk: .low,
             compatibility: nil))
         features.append(LilaFeature(
             id: "extra.nodeSubscription", nameZH: AL("Node Subscriptions"), nameEN: "Node Subscriptions",
-            summary: AL("Subscription import and node management are in development (5.2.0). No VPN connection is provided by this build."),
+            summary: AL("Import subscription links and manage nodes inside the Network Hub."),
             keywords: ["subscription", "vless", "clash", "nodes"], initials: "jddy",
             category: .network, systemImage: "list.bullet.rectangle",
-            routeID: "diagnostics", status: .inDevelopment, risk: .low,
+            routeID: "aurora:networkHub", status: .available, risk: .low,
             compatibility: nil))
         features.append(LilaFeature(
             id: "extra.otaUpdateCenter", nameZH: AL("Software Update"), nameEN: "Software Update",
-            summary: AL("The OTA update center is in development (5.3.0). Check GitHub Releases for the latest build."),
+            summary: AL("Check for updates, read changelogs and manage OTA resources."),
             keywords: ["ota", "update", "release"], initials: "rjgx",
             category: .profile, systemImage: "arrow.down.circle",
-            routeID: "classic:about", status: .inDevelopment, risk: .low,
+            routeID: "aurora:otaUpdateCenter", status: .available, risk: .low,
             compatibility: nil))
         features.append(LilaFeature(
             id: "extra.studio", nameZH: AL("Wallpaper Studio"), nameEN: "Wallpaper Studio",

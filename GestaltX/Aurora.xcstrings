@@ -1484,6 +1484,57 @@
           }
         }
       }
+    },
+    "Subscriptions, nodes, smart routing, DNS and diagnostics in one place.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅、节点、智能路由、DNS 与诊断，一站式管理。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱、節點、智能路由、DNS 與診斷，一站式管理。"
+          }
+        }
+      }
+    },
+    "Import subscription links and manage nodes inside the Network Hub.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在网络中心内导入订阅链接并管理节点。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在網路中心內導入訂閱連結並管理節點。"
+          }
+        }
+      }
+    },
+    "Check for updates, read changelogs and manage OTA resources.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新、查看更新日志并管理 OTA 资源。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查更新、查看更新日誌並管理 OTA 資源。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
