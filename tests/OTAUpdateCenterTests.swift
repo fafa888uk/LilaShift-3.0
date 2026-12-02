@@ -325,7 +325,9 @@ final class OTAUpdateCenterTests: XCTestCase {
             url: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/network-rules.json",
             minimumClientVersion: "5.1.2")
         try await engine.apply(entry: entryV1, data: dataA)
-        let urlV1 = try XCTUnwrap(await engine.localFileURL(for: "network-rules"))
+        // XCTUnwrap 的参数是 autoclosure，不支持在其中 await，先把值取出来。
+        let localV1 = await engine.localFileURL(for: "network-rules")
+        let urlV1 = try XCTUnwrap(localV1)
         XCTAssertEqual(try Data(contentsOf: urlV1), dataA)
 
         let dataB = Data("resource-v2".utf8)
@@ -336,13 +338,15 @@ final class OTAUpdateCenterTests: XCTestCase {
             url: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/network-rules.json",
             minimumClientVersion: "5.1.2")
         try await engine.apply(entry: entryV2, data: dataB)
-        let urlV2 = try XCTUnwrap(await engine.localFileURL(for: "network-rules"))
+        let localV2 = await engine.localFileURL(for: "network-rules")
+        let urlV2 = try XCTUnwrap(localV2)
         XCTAssertEqual(try Data(contentsOf: urlV2), dataB)
         let record = await engine.record(for: "network-rules")
         XCTAssertEqual(record?.version, 2)
 
         try await engine.rollback(id: "network-rules")
-        let urlRolledBack = try XCTUnwrap(await engine.localFileURL(for: "network-rules"))
+        let localRolledBack = await engine.localFileURL(for: "network-rules")
+        let urlRolledBack = try XCTUnwrap(localRolledBack)
         XCTAssertEqual(try Data(contentsOf: urlRolledBack), dataA)
     }
 
