@@ -188,16 +188,25 @@ struct AuroraFeatureDetailView: View {
                             .foregroundStyle(.secondary)
                     }
                 } else {
-                    Button {
-                        LilaHaptics.selection()
-                        auroraEnabled = false
-                    } label: {
-                        Text(AL("Open in Classic Interface"))
-                            .frame(maxWidth: .infinity)
+                    if feature.id == "page.ipaAudit" {
+                        Button {
+                            LilaHaptics.selection()
+                            auroraEnabled = false
+                        } label: {
+                            Text(AL("Open in Classic Interface"))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(LilaAuroraSecondaryButtonStyle())
+                    } else {
+                        Button {
+                            LilaHaptics.selection()
+                            auroraEnabled = false
+                        } label: {
+                            Text(AL("Open in Classic Interface"))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(LilaAuroraPrimaryButtonStyle())
                     }
-                    .buttonStyle(feature.id == "page.ipaAudit"
-                                 ? LilaAuroraSecondaryButtonStyle()
-                                 : LilaAuroraPrimaryButtonStyle())
                     Text(AL("The full feature page lives in the classic interface in this build. Switching keeps all of your data and settings."))
                         .font(LilaTypography.caption)
                         .foregroundStyle(.secondary)

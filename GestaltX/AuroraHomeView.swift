@@ -8,6 +8,7 @@
 // "Not Checked" — never a fabricated healthy state. Resource data
 // is this app's own where it exists; the overview below shows only
 // device facts iOS exposes to any app.
+import Combine
 import Network
 import SwiftUI
 import UIKit

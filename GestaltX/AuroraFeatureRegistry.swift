@@ -147,7 +147,7 @@ enum LilaFeatureRegistry {
         case .smartUnlock, .appleIntelligence, .esimRegion,
              .systemSettings, .advancedTools, .deviceDiagnostics:
             return .tools
-        case .personalization, .launchArtwork:
+        case .personalization, .launchArtwork, .screenLock:
             return .studio
         case .backupRestore, .modifiedRecords:
             return .profile
