@@ -8,7 +8,9 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      xcode: "26.0"
+      # 与 GitHub 主通道的规范工具链对齐（setup-xcode latest-stable = 27.2，
+      # 快照参考图即在该 runtime 下录制；26.0 的模拟器渲染存在像素级差异）。
+      xcode: "27.2"
       vars: {}
     scripts:
       - name: Record toolchain
@@ -39,12 +41,15 @@ workflows:
         script: |
           set -euo pipefail
           bash .github/scripts/resolve-packages.sh
+          # 与 run-swift-tests.yml 完全一致的调用：不加任何禁签覆盖
+          # （CODE_SIGNING_ALLOWED=NO 会破坏模拟器钥匙串，实测导致
+          # DVT 配对/Vault 测试 -34018 失败），并限定 GestaltXTests。
           xcodebuild test \
             -project GestaltX.xcodeproj \
             -scheme GestaltX \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -disableAutomaticPackageResolution \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+            -only-testing:GestaltXTests
       - name: Build IPA with the shared packaging script
         script: |
           set -euo pipefail
