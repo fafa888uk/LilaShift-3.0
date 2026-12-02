@@ -241,4 +241,3 @@ struct AuroraClassicTabHost: View {
         }
     }
 }
-
