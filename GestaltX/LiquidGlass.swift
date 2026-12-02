@@ -213,30 +213,34 @@ struct GlassBackground: View {
                 // opacities; the dark spots get their own, higher
                 // opacities, so the deep page keeps some depth
                 // instead of reading as flat purple-black.
-                // Aurora perf: the three light spots used to be
-                // solid circles blurred at radius 80-90 — a large
-                // offscreen blur recomposited on every page. A
-                // radial gradient reaches the same soft falloff
-                // with no blur pass at all, so the spots are now
-                // gradient circles (same sizes, offsets, hues and
-                // peak opacities).
+                // 5.1.3: the spots were previously three Circles with
+                // blur radii of 80-90pt. A live blur on a full-screen
+                // background is re-composited while scrolling and was
+                // a prime suspect in the 5.1.2 scroll frame drops.
+                // A radial gradient reaches the same soft falloff with
+                // a static raster: same centers, same peak opacities,
+                // frames widened by the old blur diameter so the
+                // falloff still reaches zero at the edge.
                 Circle()
                     .fill(RadialGradient(
-                        colors: [Color.purple.opacity(colorScheme == .dark ? 0.20 : 0.10), Color.purple.opacity(0)],
-                        center: .center, startRadius: 0, endRadius: 160))
-                    .frame(width: 320, height: 320)
+                        colors: [Color.purple.opacity(colorScheme == .dark ? 0.20 : 0.10),
+                                 Color.purple.opacity(0)],
+                        center: .center, startRadius: 0, endRadius: 250))
+                    .frame(width: 500, height: 500)
                     .offset(x: -140, y: -260)
                 Circle()
                     .fill(RadialGradient(
-                        colors: [Color.gestaltAccent.opacity(colorScheme == .dark ? 0.18 : 0.08), Color.gestaltAccent.opacity(0)],
-                        center: .center, startRadius: 0, endRadius: 140))
-                    .frame(width: 280, height: 280)
+                        colors: [Color.gestaltAccent.opacity(colorScheme == .dark ? 0.18 : 0.08),
+                                 Color.gestaltAccent.opacity(0)],
+                        center: .center, startRadius: 0, endRadius: 230))
+                    .frame(width: 460, height: 460)
                     .offset(x: 150, y: 180)
                 Circle()
                     .fill(RadialGradient(
-                        colors: [Color.purple.opacity(colorScheme == .dark ? 0.12 : 0.05), Color.purple.opacity(0)],
-                        center: .center, startRadius: 0, endRadius: 110))
-                    .frame(width: 220, height: 220)
+                        colors: [Color.purple.opacity(colorScheme == .dark ? 0.12 : 0.05),
+                                 Color.purple.opacity(0)],
+                        center: .center, startRadius: 0, endRadius: 190))
+                    .frame(width: 380, height: 380)
                     .offset(x: 120, y: -80)
             }
             .ignoresSafeArea()

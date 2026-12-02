@@ -488,21 +488,23 @@ struct ContentView: View {
                     // so no card is duplicated, only hosted twice.
                     DeviceDiagnosticsCard()
                     StructuredLogView()
-                    // Aurora fix (extends PR #28): IPAAuditView's
-                    // root is a List — embedding it in this
-                    // ScrollView's LazyVStack collapsed it to zero
-                    // height, the same blank-page root cause #28
-                    // fixed in HomeDiagnosticsDetailPage. It is a
-                    // pushed page now, hosted directly by the
-                    // NavigationStack.
+                    // 5.1.3: IPAAuditView's root is a List (its own
+                    // scroll container). Embedding it directly in this
+                    // ScrollView collapsed it to zero height — the
+                    // 5.1.2 real-device blank audit page. It is now a
+                    // navigation entry, hosted full-page exactly like
+                    // the Home diagnostics row for the same section.
                     NavigationLink {
-                        IPAAuditView()
+                        HomeDiagnosticsSectionID.ipaAudit.detailContent
+                            .background(GlassBackground())
+                            .navigationTitle(HomeDiagnosticsSectionID.ipaAudit.title)
+                            .navigationBarTitleDisplayMode(.inline)
                     } label: {
                         GlassCard(cornerRadius: GlassTokens.tileRadius) {
                             GlassCategoryTile(
-                                title: L("IPA Security Audit"),
-                                detail: AL("Static audit of an IPA file. The file is never installed or executed."),
-                                symbol: "shield",
+                                title: HomeDiagnosticsSectionID.ipaAudit.title,
+                                detail: HomeDiagnosticsSectionID.ipaAudit.subtitle,
+                                symbol: HomeDiagnosticsSectionID.ipaAudit.symbol,
                                 tint: .gestaltAccent)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
