@@ -38,6 +38,10 @@ workflows:
           set -euo pipefail
           xcodebuild -version
           swift --version
+          # 记录本机模拟器 runtime 与设备清单，便于与 GitHub 镜像逐项核对
+          # （快照失败归因需要两侧的 runtime 版本证据；仅诊断输出，不改变行为）
+          xcrun simctl list runtimes | grep -i '^iOS' || true
+          xcrun simctl list devices available | grep -i 'iPhone 17' || true
           python3 -m json.tool ci/build-config.json
       - name: Build IDevice xcframework (cached by Codemagic cache)
         script: |
@@ -72,12 +76,23 @@ workflows:
         script: |
           set -euo pipefail
           bash .github/scripts/resolve-packages.sh
+          # 与 GitHub run-swift-tests.yml 的测试命令逐项对齐（Build #5 归因修复）：
+          # 1) 不再传 CODE_SIGNING_ALLOWED=NO 等禁签覆盖。GitHub 两侧均不传，
+          #    测试宿主以模拟器 ad-hoc 签名构建并带 entitlements；禁签时宿主无
+          #    entitlements，Keychain SecItem 调用以 errSecMissingEntitlement
+          #    (-34018) 失败（DVTPortCoreTests 10 项、NetworkHubVault
+          #    storageFailure 均属此列）。模拟器测试不需要真实签名身份，
+          #    GitHub 无 Team 配置可绿即为证据。
+          # 2) 补 -only-testing:GestaltXTests 与 -resultBundlePath，与 GitHub
+          #    门禁范围与证据产物一致（失败的快照/DVT/Vault 套件都在
+          #    GestaltXTests 内，不缩小门禁范围）。
           xcodebuild test \
             -project GestaltX.xcodeproj \
             -scheme GestaltX \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -disableAutomaticPackageResolution \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+            -resultBundlePath "$CM_BUILD_DIR/GestaltXTests.xcresult" \
+            -only-testing:GestaltXTests
       - name: Build IPA with the shared packaging script
         script: |
           set -euo pipefail
