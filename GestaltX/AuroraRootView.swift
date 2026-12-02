@@ -126,6 +126,42 @@ struct AuroraCategoryView: View {
 
 // MARK: - Feature detail
 
+/// A feature link that opens the feature page directly (no detail step in
+/// between). Long-press offers favorites and the detail page.
+struct AuroraFeatureLink<Label: View>: View {
+    let feature: LilaFeature
+    @ViewBuilder var label: () -> Label
+
+    @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
+
+    private var isFavorite: Bool {
+        LilaUsageStore.decode(favoritesRaw).contains(feature.id)
+    }
+
+    var body: some View {
+        NavigationLink {
+            AuroraFeatureRouteView(feature: feature)
+        } label: {
+            label()
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button {
+                favoritesRaw = LilaUsageStore.togglingFavorite(feature.id, in: favoritesRaw)
+            } label: {
+                Label(isFavorite ? AL("Remove from Favorites") : AL("Add to Favorites"),
+                      systemImage: isFavorite ? "star.slash" : "star")
+            }
+            NavigationLink {
+                AuroraFeatureDetailView(feature: feature)
+            } label: {
+                Label(AL("Details"), systemImage: "info.circle")
+            }
+        }
+    }
+}
+
+
 /// The registry detail page: what the feature is, its honest
 /// status, risk and compatibility, and the way into the real page.
 /// Opening a feature records it in Recent (task book §5).
