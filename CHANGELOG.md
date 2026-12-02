@@ -25,6 +25,15 @@ Version `5.3.0`, build `53000001`, published through the OTA release pipeline; s
 
 - Non-jailbroken iOS cannot silently replace the app: OTA downloads and verifies the IPA, installation is completed by the user through a legitimate signing tool (see `docs/OTA-INSTALL.md`).
 - OTA end-to-end flow still requires real-device acceptance; it is not marked device-verified.
+## [5.1.3] - Unreleased
+
+Candidate build `51000004`. Smoothness hotfix driven by 5.1.2 real-device feedback. This entry does not imply real-device validation: 5.1.3 ships as a Pre-release until scrolling smoothness and DVT pairing are re-verified on a device.
+
+- GlassCard: static content cards now use regular (non-interactive) Liquid Glass. Interactive glass continuously recomputes refraction and highlights and was the top suspect for the scroll frame drops reported on 5.1.2; real controls keep their interactive styling.
+- GlassBackground: the three full-screen light spots no longer use live blur (radii 80-90). Radial gradients produce the same soft falloff as a static raster, so the background is no longer re-composited while scrolling.
+- Fixed: the IPA security audit page rendered blank on a real device in 5.1.2. The page's root is a List (its own scroll container) and it was embedded inside ScrollView hosts, which collapsed it to zero height. Both hosts are fixed: the Home diagnostics detail page hosts it directly, and the dashboard diagnostics page now links to it full-page.
+- PerformanceMonitor: samples per label are capped at 512 (oldest dropped) instead of growing without bound; a regression test covers the cap.
+- The DVT pairing implementation is unchanged and under regression protection.
 
 ## [5.1.2] - Unreleased
 
