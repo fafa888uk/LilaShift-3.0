@@ -161,6 +161,11 @@ final class OTAUpdateCenter: ObservableObject {
     }
 
     /// 单独加载历史发布列表（失败静默）。
+    /// 接口健康检测（供设置与诊断展示）：转发客户端探测结果。
+    func endpointHealth() async -> [OTAEndpointHealth] {
+        await client.checkEndpointHealth(channel: channel)
+    }
+
     func loadHistory() async {
         if let document = try? await client.fetchHistory() {
             history = document.releases
