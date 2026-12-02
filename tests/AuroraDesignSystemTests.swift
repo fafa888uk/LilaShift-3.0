@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Aurora design-system and feature-registry tests (5.4.0 draft).
+//
+// These pin the registry's integrity (unique ids, every catalog
+// page registered exactly once, quick actions resolvable, honest
+// in-development statuses) and the theme tokens' brand values.
+// They never assert a performance claim — only structural facts.
+import XCTest
+@testable import GestaltX
+
+final class AuroraDesignSystemTests: XCTestCase {
+
+    // MARK: Registry integrity
+
+    func testRegistryIDsAreUnique() {
+        let ids = LilaFeatureRegistry.all.map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count, "Registry ids must be unique")
+    }
+
+    func testEveryCatalogPageIsRegistered() {
+        for item in FeatureCatalog.pageItems {
+            XCTAssertNotNil(LilaFeatureRegistry.feature(id: item.id),
+                            "Catalog page \(item.id) must appear in the Aurora registry")
+        }
+    }
+
+    func testEveryDashboardDestinationIsRegistered() {
+        for destination in DashboardV3Destination.allCases {
+            XCTAssertNotNil(LilaFeatureRegistry.feature(id: "dash.\(destination.rawValue)"),
+                            "Dashboard destination \(destination.rawValue) must be registered")
+        }
+    }
+
+    func testDefaultQuickActionsResolve() {
+        XCTAssertEqual(LilaFeatureRegistry.defaultQuickActionIDs.count, 8)
+        for id in LilaFeatureRegistry.defaultQuickActionIDs {
+            XCTAssertNotNil(LilaFeatureRegistry.feature(id: id),
+                            "Quick action \(id) must resolve in the registry")
+        }
+    }
+
+    func testInFlightFeaturesAreHonestAboutStatus() {
+        for id in ["extra.networkHub", "extra.nodeSubscription", "extra.otaUpdateCenter"] {
+            XCTAssertEqual(LilaFeatureRegistry.feature(id: id)?.status, .inDevelopment,
+                           "\(id) is an in-flight line and must not claim availability")
+        }
+    }
+
+    func testCategoriesCoverTheFiveTabs() {
+        for category in LilaCategory.allCases where category != .home {
+            XCTAssertFalse(LilaFeatureRegistry.features(in: category).isEmpty,
+                           "Category \(category.rawValue) must not be empty")
+        }
+    }
+
+    // MARK: Search
+
+    func testSearchMatchesChineseEnglishAndInitials() {
+        XCTAssertTrue(LilaFeatureRegistry.search("IPA").contains { $0.id == "page.ipaAudit" })
+        XCTAssertTrue(LilaFeatureRegistry.search("wlzx").contains { $0.id == "extra.networkHub" })
+        XCTAssertTrue(LilaFeatureRegistry.search("").count == LilaFeatureRegistry.all.count)
+        XCTAssertTrue(LilaFeatureRegistry.search("definitely-not-a-feature-zzz").isEmpty)
+    }
+
+    // MARK: Usage store
+
+    func testRecentUseIsDeduplicatedCappedAndMostRecentFirst() {
+        var raw = ""
+        for index in 0..<10 {
+            raw = LilaUsageStore.recordingUse(of: "f\(index)", in: raw)
+        }
+        let decoded = LilaUsageStore.decode(raw)
+        XCTAssertEqual(decoded.count, LilaUsageStore.maxRecentCount)
+        XCTAssertEqual(decoded.first, "f9")
+        let again = LilaUsageStore.recordingUse(of: "f5", in: raw)
+        XCTAssertEqual(LilaUsageStore.decode(again).first, "f5")
+        XCTAssertEqual(Set(LilaUsageStore.decode(again)).count, LilaUsageStore.decode(again).count)
+    }
+
+    func testFavoriteToggleRoundTrips() {
+        let added = LilaUsageStore.togglingFavorite("page.ipaAudit", in: "")
+        XCTAssertEqual(LilaUsageStore.decode(added), ["page.ipaAudit"])
+        let removed = LilaUsageStore.togglingFavorite("page.ipaAudit", in: added)
+        XCTAssertTrue(LilaUsageStore.decode(removed).isEmpty)
+    }
+
+    // MARK: Theme
+
+    func testThemeModesRoundTripAndUnknownFallsBack() {
+        for mode in LilaThemeMode.allCases {
+            XCTAssertEqual(LilaThemeMode.stored(mode.rawValue), mode)
+        }
+        XCTAssertEqual(LilaThemeMode.stored("unknown-future-value"), .system)
+        XCTAssertEqual(LilaThemeMode.defaultMode, .system)
+    }
+
+    func testThemeSchemes() {
+        XCTAssertNil(LilaThemeMode.system.preferredScheme)
+        XCTAssertEqual(LilaThemeMode.light.preferredScheme, .light)
+        XCTAssertEqual(LilaThemeMode.lavender.preferredScheme, .light)
+        XCTAssertEqual(LilaThemeMode.dark.preferredScheme, .dark)
+        XCTAssertEqual(LilaThemeMode.oled.preferredScheme, .dark)
+        XCTAssertEqual(LilaThemeMode.aurora.preferredScheme, .dark)
+    }
+
+    func testBrandHexParsing() {
+        let brand = LilaColors.parseHex("#A78BFA")
+        XCTAssertNotNil(brand)
+        XCTAssertEqual(brand?.red ?? 0, 0xA7 / 255.0, accuracy: 0.001)
+        XCTAssertEqual(brand?.green ?? 0, 0x8B / 255.0, accuracy: 0.001)
+        XCTAssertEqual(brand?.blue ?? 0, 0xFA / 255.0, accuracy: 0.001)
+        XCTAssertNil(LilaColors.parseHex("A78BFA"))
+        XCTAssertNil(LilaColors.parseHex("#12345"))
+        XCTAssertNil(LilaColors.parseHex("#GGGGGG"))
+        XCTAssertNil(Color(lilaHex: "not-a-color"))
+        XCTAssertNotNil(Color(lilaHex: "#6366F1"))
+    }
+
+    func testCustomAccentOnlyAppliesInCustomMode() {
+        let custom = LilaTheme(mode: .custom, customAccentHex: "#6366F1")
+        XCTAssertEqual(custom.accent, Color(lilaHex: "#6366F1"))
+        let plain = LilaTheme(mode: .dark, customAccentHex: "#6366F1")
+        XCTAssertEqual(plain.accent, LilaColors.brand)
+    }
+
+    func testStatusVocabularyCoversTaskBookStates() {
+        // The nine shared states from the task book §10 plus the
+        // honest not-checked / in-development states.
+        XCTAssertEqual(Set(LilaFeatureStatus.allCases), [
+            .available, .enabled, .notEnabled, .incompatible,
+            .needsVerification, .needsPairing, .failed, .notChecked, .inDevelopment,
+        ])
+    }
+}
