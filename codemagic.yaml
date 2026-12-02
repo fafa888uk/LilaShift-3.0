@@ -23,6 +23,17 @@ workflows:
       - name: Build the native Packet Flow core (HubPacketFlow.xcframework)
         script: |
           set -euo pipefail
+          # build-network-hub-tunnel.sh pins GOTOOLCHAIN=local and asserts
+          # go1.26.11 exactly (the GitHub workflow uses setup-go 1.26.11);
+          # the Codemagic image ships go 1.25.1, so install the pinned
+          # toolchain into $HOME first when the active go differs.
+          if [ "$(go env GOVERSION 2>/dev/null)" != "go1.26.11" ]; then
+            curl -fsSL https://go.dev/dl/go1.26.11.darwin-arm64.tar.gz -o /tmp/go1.26.11.tar.gz
+            mkdir -p "$HOME/go1.26.11"
+            tar -C "$HOME/go1.26.11" --strip-components=1 -xzf /tmp/go1.26.11.tar.gz
+            export PATH="$HOME/go1.26.11/bin:$PATH"
+          fi
+          go version
           bash .github/scripts/build-network-hub-tunnel.sh
       - name: Run Swift tests (same gate as GitHub Actions)
         script: |
