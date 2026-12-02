@@ -22,8 +22,7 @@ workflows:
     environment:
       # 与 ci/build-config.json toolchain.xcodeVersion=latest-stable 对齐
       xcode: latest
-      vars:
-        BUILD_DATE: ""
+      vars: {}
     triggering:
       events:
         - push
