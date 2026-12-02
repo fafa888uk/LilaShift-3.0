@@ -499,7 +499,28 @@ struct ContentView: View {
                     // so no card is duplicated, only hosted twice.
                     DeviceDiagnosticsCard()
                     StructuredLogView()
-                    IPAAuditView()
+                    // 5.1.3: IPAAuditView's root is a List (its own
+                    // scroll container). Embedding it directly in this
+                    // ScrollView collapsed it to zero height — the
+                    // 5.1.2 real-device blank audit page. It is now a
+                    // navigation entry, hosted full-page exactly like
+                    // the Home diagnostics row for the same section.
+                    NavigationLink {
+                        HomeDiagnosticsSectionID.ipaAudit.detailContent
+                            .background(GlassBackground())
+                            .navigationTitle(HomeDiagnosticsSectionID.ipaAudit.title)
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        GlassCard(cornerRadius: GlassTokens.tileRadius) {
+                            GlassCategoryTile(
+                                title: HomeDiagnosticsSectionID.ipaAudit.title,
+                                detail: HomeDiagnosticsSectionID.ipaAudit.subtitle,
+                                symbol: HomeDiagnosticsSectionID.ipaAudit.symbol,
+                                tint: .gestaltAccent)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .buttonStyle(.plain)
                     NetworkProbeCard()
                     // Wave 2 W7 AppleLens iOS subset: one card for
                     // the transparent report decoder, the fault

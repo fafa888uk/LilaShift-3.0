@@ -1,0 +1,65 @@
+# 注意：因 GitHub App 缺 workflows 权限，本文件需由账号所有者经网页端推送到 .github/workflows/ota-pages.yml 后才能生效。
+# 用途：ota/ 数据或管理页变化时，把站点根组装为 _site（ota/ + admin/）后部署到 GitHub Pages。
+# 站点结构与客户端写死的地址一致：
+#   https://fafa888uk.github.io/LilaShift-3.0/ota/manifest.json
+#   https://fafa888uk.github.io/LilaShift-3.0/admin/（Admin Center）
+# 前置条件：仓库 Settings → Pages 的 Source 需设为 GitHub Actions（账号所有者操作）。
+name: OTA Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ota/**"
+      - "docs/admin/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ota-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Pages
+        uses: actions/configure-pages@v5
+
+      - name: 组装站点根目录
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp -R ota _site/ota
+          cp -R docs/admin _site/admin
+          cat > _site/index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="zh-CN">
+          <head><meta charset="utf-8"><title>LilaShift OTA</title></head>
+          <body>
+          <h1>LilaShift OTA 更新服务</h1>
+          <p>更新清单：<a href="ota/manifest.json">ota/manifest.json</a></p>
+          <p>管理后台：<a href="admin/">Admin Center</a></p>
+          </body>
+          </html>
+          HTML
+          find _site -type f | sort
+
+      - name: 上传站点产物
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: 部署到 Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "minClientVersion": "5.1.2",
+  "resourceID": "recommendations",
+  "source": "GestaltX/OfficialToolsPage.swift 收录的官方 API 工具页真实条目（页面头注释列明各工具定位：均为公开 Apple API 实现，不写 MobileGestalt）。",
+  "items": [
+    {
+      "title": "网络检测",
+      "entry": "NetworkCheckView",
+      "description": "网络出口检测（egress check），位于官方工具页。"
+    },
+    {
+      "title": "壁纸工作室",
+      "entry": "W9WallpaperStudioView",
+      "description": "壁纸创作与导出，仅导出、不直接写入锁屏。"
+    },
+    {
+      "title": "Camlo Studio",
+      "entry": "CamloStudioView",
+      "description": "形态、视差、抠图、粒子等创作工具，全部为导出型功能。"
+    },
+    {
+      "title": "资源监控",
+      "entry": "W8ResourceMonitorView",
+      "description": "本 App 的资源指标监控与实时图表。"
+    },
+    {
+      "title": "本地 plist 工作区",
+      "entry": "LocalPlistWorkspaceView",
+      "description": "本地 plist 文件查看与编辑工作区。"
+    },
+    {
+      "title": "屏幕亮度写入",
+      "entry": "BrightnessWriteView",
+      "description": "使用公开 API 写入屏幕亮度。"
+    }
+  ]
+}

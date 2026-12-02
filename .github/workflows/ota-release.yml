@@ -1,0 +1,231 @@
+# 注意：因 GitHub App 缺 workflows 权限，本文件需由账号所有者经网页端推送到 .github/workflows/ota-release.yml 后才能生效。
+# 用途：手工触发正式发布。门禁（一致性测试+许可证）→ 全量 Swift 测试 → 构建 IPA →
+# 创建 Release 并上传 IPA/SHA256SUMS → Ed25519 签名通道清单与根清单 → 清单提交回 main。
+# 签名规范化规则与客户端 OTAReleaseManifest.canonicalData 严格一致，并由
+# tests/OTAUpdateCenterTests.swift 的跨语言签名夹具测试守门：
+# 仅结构体字段参与（多余键剔除）、signature 置空、键排序、紧凑分隔符、
+# 正斜杠转义为 \/、非 ASCII 输出原始 UTF-8。
+name: OTA Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号，例如 5.3.0（必须与工程 MARKETING_VERSION 一致）"
+        required: true
+        type: string
+      build:
+        description: "构建号，例如 53000001（必须与工程 CURRENT_PROJECT_VERSION 一致）"
+        required: true
+        type: string
+      channel:
+        description: "发布通道"
+        required: true
+        type: choice
+        options:
+          - stable
+          - beta
+          - nightly
+
+permissions:
+  contents: write
+
+jobs:
+  gate:
+    name: 发布门禁（一致性与许可证）
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 仓库一致性测试
+        run: python3 -X utf8 -m unittest discover -s tests -p '*Tests.py'
+      - name: 许可证检查
+        run: python3 scripts/check-licenses.py
+
+  release:
+    name: 构建、发布与签名
+    needs: gate
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ inputs.version }}
+      BUILD: ${{ inputs.build }}
+      CHANNEL: ${{ inputs.channel }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: 校验工程版本号
+        run: |
+          v="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          b="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          echo "工程版本：$v ($b)，目标版本：$VERSION ($BUILD)"
+          [ "$v" = "$VERSION" ] && [ "$b" = "$BUILD" ] || { echo "版本号不一致，禁止发布"; exit 1; }
+
+      - name: 选择 Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: 恢复 IDevice xcframework 缓存
+        uses: actions/cache@v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+
+      - name: 构建 IDevice xcframework（缓存未命中时）
+        run: bash .github/scripts/build-idevice-xcframework.sh
+
+      - name: 运行全量 Swift 测试
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project GestaltX.xcodeproj \
+            -scheme GestaltX \
+            -disableAutomaticPackageResolution \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -only-testing:GestaltXTests 2>&1 | tee "$RUNNER_TEMP/xcodebuild-test.log"
+
+      - name: 构建 IPA
+        id: build
+        run: |
+          export BUILD_DATE="$(date -u +%F)"
+          .github/scripts/build-ipa.sh "$RUNNER_TEMP/ipa"
+
+      - name: 生成 SHA256SUMS
+        run: |
+          cd "$RUNNER_TEMP/ipa"
+          shasum -a 256 "LilaShift_${VERSION}.ipa" > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: 创建 Release 并上传附件
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          LilaShift ${VERSION}（Build ${BUILD}，通道：${CHANNEL}）
+
+          本版本由 OTA Release 工作流自动构建并发布：全量测试通过后打包，
+          IPA 的 SHA256 见附件 SHA256SUMS，OTA 通道清单已用 Ed25519 签名。
+
+          LilaShift ${VERSION} (Build ${BUILD}, channel: ${CHANNEL}).
+          Built and published by the OTA Release workflow after the full test
+          suite passed. See SHA256SUMS for the IPA checksum; the OTA channel
+          manifest is signed with Ed25519.
+          EOF
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "Release v${VERSION} 已存在，复用该 Release 并覆盖附件"
+          else
+            gh release create "v${VERSION}" \
+              --target "$(git rev-parse HEAD)" \
+              --title "LilaShift ${VERSION}" \
+              --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          gh release upload "v${VERSION}" \
+            "${{ steps.build.outputs.ipa }}" \
+            "${{ steps.build.outputs.checksum }}" \
+            "${{ steps.build.outputs.manifest }}" \
+            "$RUNNER_TEMP/ipa/SHA256SUMS" --clobber
+
+      - name: 签名 OTA 清单并更新历史
+        env:
+          OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
+          IPA_PATH: ${{ steps.build.outputs.ipa }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/otavenv"
+          "$RUNNER_TEMP/otavenv/bin/pip" install --quiet cryptography
+          "$RUNNER_TEMP/otavenv/bin/python" - <<'PY'
+          import base64, hashlib, json, os
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          from cryptography.hazmat.primitives.serialization import load_pem_private_key
+
+          version = os.environ["VERSION"]
+          build = int(os.environ["BUILD"])
+          channel = os.environ["CHANNEL"]
+          now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          raw = os.environ["OTA_SIGNING_PRIVATE_KEY"].strip()
+          try:
+              key = load_pem_private_key(raw.encode(), password=None)
+          except Exception:
+              key = Ed25519PrivateKey.from_private_bytes(base64.b64decode(raw))
+          if not isinstance(key, Ed25519PrivateKey):
+              raise SystemExit("OTA_SIGNING_PRIVATE_KEY 不是 Ed25519 私钥")
+
+          MODEL_KEYS = ["schemaVersion", "sequence", "version", "buildNumber", "channel",
+                        "releaseDate", "minimumIOS", "minimumSupportedVersion", "downloadURL",
+                        "fileSize", "sha256", "signature", "keyID", "changelog",
+                        "rolloutPercentage", "revoked", "resourceManifestURL"]
+
+          def canonical(manifest):
+              subset = {k: manifest[k] for k in MODEL_KEYS}
+              subset["signature"] = ""
+              text = json.dumps(subset, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+              return text.replace("/", "\\/").encode("utf-8")
+
+          ipa = Path(os.environ["IPA_PATH"])
+          digest = hashlib.sha256(ipa.read_bytes()).hexdigest()
+          size = ipa.stat().st_size
+          download_url = f"https://github.com/fafa888uk/LilaShift-3.0/releases/download/v{version}/LilaShift_{version}.ipa"
+
+          path = Path(f"ota/channels/{channel}.json")
+          manifest = json.loads(path.read_text(encoding="utf-8"))
+          manifest.update({
+              "version": version, "buildNumber": build, "releaseDate": now,
+              "fileSize": size, "sha256": digest, "downloadURL": download_url,
+              "revoked": False, "status": "published",
+          })
+          manifest["sequence"] = int(manifest.get("sequence", 0)) + 1
+          manifest["signature"] = base64.b64encode(key.sign(canonical(manifest))).decode()
+          path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          root_path = Path("ota/manifest.json")
+          root = json.loads(root_path.read_text(encoding="utf-8"))
+          for ref in root.get("channels", []):
+              if ref.get("channel") == channel:
+                  ref["version"] = version
+                  ref["buildNumber"] = build
+          root["generatedAt"] = now
+          root["status"] = "published"
+          root["sequence"] = int(root.get("sequence", 0)) + 1
+          root_path.write_text(json.dumps(root, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          Path("ota/manifest.sig").write_text(
+              base64.b64encode(key.sign(root_path.read_bytes())).decode() + "\n", encoding="utf-8")
+
+          history_path = Path("ota/history/releases.json")
+          history = json.loads(history_path.read_text(encoding="utf-8"))
+          history["releases"] = [r for r in history["releases"]
+                                 if not (r.get("version") == version and r.get("channel") == channel)]
+          history["releases"].insert(0, {
+              "version": version, "buildNumber": build, "channel": channel,
+              "releaseDate": now, "downloadURL": download_url,
+              "fileSize": size, "sha256": digest,
+              "changelog": manifest.get("changelog", {"zh": [], "en": []}),
+          })
+          history_path.write_text(json.dumps(history, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(f"已签名 {channel} 通道清单 {version} ({build})，IPA sha256={digest}")
+          PY
+
+      - name: 提交清单更新回 main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ota/
+          git commit -m "chore(ota): 发布 ${VERSION} 到 ${CHANNEL} 通道并签名清单" || echo "没有清单变化"
+          git push origin HEAD:main
+
+      - name: 触发 Pages 重新部署
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 用 GITHUB_TOKEN 推送的提交不会自动触发其他工作流，
+          # 因此显式 dispatch ota-pages，把刚签名的清单部署到 Pages。
+          gh workflow run ota-pages.yml --ref main

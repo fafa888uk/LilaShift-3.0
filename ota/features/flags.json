@@ -1,0 +1,1 @@
+{"flags":[{"enabled":true,"key":"ota.update-center","minimumClientVersion":null,"minimumIOS":null,"rolloutPercentage":100},{"enabled":true,"key":"ota.resource-center","minimumClientVersion":null,"minimumIOS":null,"rolloutPercentage":100},{"enabled":false,"key":"network-hub","minimumClientVersion":null,"minimumIOS":null,"rolloutPercentage":0}],"schemaVersion":1,"sequence":1}
