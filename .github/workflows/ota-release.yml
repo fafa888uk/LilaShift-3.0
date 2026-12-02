@@ -221,3 +221,11 @@ jobs:
           git add ota/
           git commit -m "chore(ota): 发布 ${VERSION} 到 ${CHANNEL} 通道并签名清单" || echo "没有清单变化"
           git push origin HEAD:main
+
+      - name: 触发 Pages 重新部署
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 用 GITHUB_TOKEN 推送的提交不会自动触发其他工作流，
+          # 因此显式 dispatch ota-pages，把刚签名的清单部署到 Pages。
+          gh workflow run ota-pages.yml --ref main
