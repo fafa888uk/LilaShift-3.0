@@ -40,6 +40,18 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(try parse(reality + "\n" + wrongTransport + "\nftp://example.test").rejected, 1)
     }
 
+    func testWireGuardIsRejectedAsUnsupported() throws {
+        let wireguard = "wireguard://example.test:51820#WireGuard"
+        let wg = "wg://example.test:51820#WireGuard"
+        for unsupported in [wireguard, wg] {
+            XCTAssertThrowsError(try parse(unsupported)) { XCTAssertEqual($0 as? HubError, .unsupportedFormat) }
+        }
+        let mixed = try parse(reality + "\n" + wireguard + "\n" + wg)
+        XCTAssertEqual(mixed.nodes.count, 1)
+        XCTAssertEqual(mixed.nodes.first?.scheme, "vless")
+        XCTAssertEqual(mixed.rejected, 2)
+    }
+
     func testYAMLRetainsTransportAndCanBeReimported() throws {
         let yaml = """
         proxies:
