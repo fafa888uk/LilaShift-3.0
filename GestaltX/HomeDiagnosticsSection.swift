@@ -300,10 +300,9 @@ private struct HomeDiagnosticsDetailPage: View {
     @ViewBuilder
     private var content: some View {
         if section == .ipaAudit {
-            // 5.1.3 real-device fix (ported to Aurora from PR #28 /
-            // ca3372a): IPAAuditView's root is a List, which is
-            // itself a scroll container. Hosting it inside the
-            // ScrollView below collapsed the List to zero height
+            // 5.1.3 real-device fix: IPAAuditView's root is a List,
+            // which is itself a scroll container. Hosting it inside
+            // the ScrollView below collapsed the List to zero height
             // and the page rendered blank on device (5.1.2). A
             // self-scrolling detail view must be hosted directly,
             // never nested inside another ScrollView.
