@@ -1,7 +1,5 @@
 name: Network Hub beta
 on:
-  push:
-    branches: [codex/network-hub-5.2.0]
   workflow_dispatch:
 
 permissions:
