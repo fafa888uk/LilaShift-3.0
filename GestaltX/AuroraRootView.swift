@@ -128,9 +128,9 @@ struct AuroraCategoryView: View {
 
 /// A feature link that opens the feature page directly (no detail step in
 /// between). Long-press offers favorites and the detail page.
-struct AuroraFeatureLink<Label: View>: View {
+struct AuroraFeatureLink<Content: View>: View {
     let feature: LilaFeature
-    @ViewBuilder var label: () -> Label
+    @ViewBuilder var label: () -> Content
 
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
 
