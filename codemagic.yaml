@@ -69,3 +69,6 @@ workflows:
       - $CM_BUILD_DIR/ipa/*.ipa
       - $CM_BUILD_DIR/ipa/*.sha256
       - $CM_BUILD_DIR/ipa/build-manifest.json
+      # 失败快照留证：测试失败时把 *-failed.png 一并发布，供人工审核
+      # 差异后再决定是否重录，禁止盲目覆盖参考图。
+      - $CM_BUILD_DIR/GestaltX/Tests/GestaltXTests/__Snapshots__/**/*-failed.png
