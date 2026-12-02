@@ -63,7 +63,7 @@ protocol DVTPairingCodeDelivery: Sendable {
 
 /// The default delivery: clipboard + local notification.
 struct DVTDefaultCodeDelivery: DVTPairingCodeDelivery {
-    private static let notificationID = "com.huami.gestultx.dvt.pairing-code"
+    private static let notificationID = "com.fafa.lilashift.aurora.dvt.pairing-code"
 
     func requestAuthorization() async -> Bool {
         let center = UNUserNotificationCenter.current()

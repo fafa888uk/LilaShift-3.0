@@ -155,7 +155,7 @@ enum AppArchiveEngine {
     /// Group container) — the caller reports that, it is not faked.
     static func resolveSource(for kind: ArchiveRootKind, pickedFile: URL? = nil) -> ArchiveSource? {
         let fm = FileManager.default
-        let bundleID = Bundle.main.bundleIdentifier ?? "com.huami.gestultx"
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
         switch kind {
         case .ownDocuments:
             let url = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]

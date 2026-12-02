@@ -105,6 +105,8 @@ enum IPAAuditThreatCatalog {
     static let trustedBundleIDs: Set<String> = [
         "com.huami.gestultx",
         "com.huami.gestultx.ShareExtension",
+        "com.fafa.lilashift.aurora",
+        "com.fafa.lilashift.aurora.ShareExtension",
     ]
 
     /// Dylib rules: a linked private library.

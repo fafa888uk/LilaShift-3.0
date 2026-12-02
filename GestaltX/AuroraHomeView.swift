@@ -21,7 +21,7 @@ final class AuroraNetworkProbe: ObservableObject {
     @Published private(set) var interfaceKind: String?
 
     private var monitor: NWPathMonitor?
-    private let queue = DispatchQueue(label: "com.huami.gestultx.aurora.network-probe")
+    private let queue = DispatchQueue(label: "com.fafa.lilashift.aurora.aurora.network-probe")
 
     func start() {
         guard monitor == nil else { return }

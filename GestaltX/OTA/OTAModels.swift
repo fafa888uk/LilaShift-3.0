@@ -312,7 +312,7 @@ enum OTAValidator {
 /// OTA 子系统全局常量配置。
 enum OTAConfig {
     /// OTA 站点根地址。
-    static let baseURL = URL(string: "https://fafa888uk.github.io/LilaShift-3.0/ota/")!
+    static let baseURL = URL(string: "https://fafa888uk.github.io/LilaShift-3.0/ota-aurora/")!
 
     /// 根清单地址。
     static var manifestURL: URL { baseURL.appendingPathComponent("manifest.json") }
@@ -371,7 +371,7 @@ enum OTAConfig {
     static let checkThrottleInterval: TimeInterval = 6 * 3600
 
     /// 后台刷新任务标识。
-    static let backgroundRefreshIdentifier = "com.huami.gestultx.ota.refresh"
+    static let backgroundRefreshIdentifier = "com.fafa.lilashift.aurora.ota.refresh"
 }
 
 // MARK: - 接口健康检测

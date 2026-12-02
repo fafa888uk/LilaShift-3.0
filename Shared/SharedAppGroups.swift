@@ -12,10 +12,10 @@ enum SharedAppGroups {
         }
         return bundle
     }
-    static var hostBundleIdentifier: String { hostBundle.bundleIdentifier ?? "com.huami.gestultx" }
+    static var hostBundleIdentifier: String { hostBundle.bundleIdentifier ?? "com.fafa.lilashift.aurora" }
     static var hostURLScheme: String {
         let types = hostBundle.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]]
-        return (types?.first?["CFBundleURLSchemes"] as? [String])?.first ?? "gestaltx"
+        return (types?.first?["CFBundleURLSchemes"] as? [String])?.first ?? "lilashiftaurora"
     }
 
     static var inboxes: [SharedPlistInbox] {

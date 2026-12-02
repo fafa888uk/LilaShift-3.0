@@ -6,7 +6,7 @@ import Security
 // A device-only Keychain secret is never placed in the shared container or export.
 enum DeviceBoundPlist {
     static let proofKey = "GestaltXDeviceProof"
-    private static let service = "com.huami.gestultx.device-proof"
+    private static let service = "com.fafa.lilashift.aurora.device-proof"
     private static let lock = NSLock()
     private static var invalid: SharedPlistError { SharedPlistError(key: "This plist's device proof could not be verified on this device.") }
 

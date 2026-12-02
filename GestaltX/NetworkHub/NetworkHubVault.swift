@@ -12,7 +12,7 @@ actor NetworkHubVault {
 
     init(
         root: URL = URL.applicationSupportDirectory.appending(path: "NetworkHub", directoryHint: .isDirectory),
-        service: String = (Bundle.main.bundleIdentifier ?? "com.huami.gestultx") + ".network-hub"
+        service: String = (Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora") + ".network-hub"
     ) {
         self.file = root.appending(path: "library.v1")
         self.service = service

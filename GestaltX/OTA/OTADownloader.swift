@@ -46,7 +46,7 @@ final class OTANetworkMonitor {
                     continuation.resume(returning: path)
                 }
             }
-            monitor.start(queue: DispatchQueue(label: "com.huami.gestultx.ota.path-monitor"))
+            monitor.start(queue: DispatchQueue(label: "com.fafa.lilashift.aurora.ota.path-monitor"))
         }
     }
 
@@ -110,7 +110,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     }
 
     private func makeSession() -> URLSession {
-        let configuration = URLSessionConfiguration.background(withIdentifier: "com.huami.gestultx.ota.download")
+        let configuration = URLSessionConfiguration.background(withIdentifier: "com.fafa.lilashift.aurora.ota.download")
         configuration.timeoutIntervalForRequest = OTAConfig.requestTimeout
         configuration.isDiscretionary = false
         configuration.sessionSendsLaunchEvents = true

@@ -24,7 +24,7 @@ enum DeviceConsolePaths {
     /// Bundle id at runtime — background-task identifiers derive from this so a
     /// self-signed rewrite of the bundle id does not break registration.
     static var runtimeBundleID: String {
-        Bundle.main.bundleIdentifier ?? "com.huami.gestultx"
+        Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
     }
 
     static var hostModelName: String {
