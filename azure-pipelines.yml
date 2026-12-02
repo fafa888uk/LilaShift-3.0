@@ -1,0 +1,82 @@
+# Azure Pipelines 第二备用通道 — LilaShift（紫序）
+#
+# 状态：默认禁用（待授权）。
+# 原因：Azure Pipelines 私有项目的免费 Microsoft-hosted 额度（1 个并行 job、
+# 每月 1800 分钟、单次 <=60 分钟）必须先把 Azure DevOps 组织关联 Azure 订阅
+# （billing）后才授予；用户此前明确跳过创建 Microsoft 账户。在用户完成
+# 账户创建 + 组织关联 + 免费额度申请之前，本通道保持禁用，不得标记为已接入。
+#
+# 启用方法（用户完成授权后）：在 Azure DevOps 项目变量组中把
+# lilashiftAzureEnabled 设为 true，或触发时传入参数 enableAzure=true。
+# 本文件不包含任何付费资源定义；pool 使用 Microsoft-hosted 免费档 macOS 镜像。
+
+trigger: none
+pr: none
+
+parameters:
+  - name: enableAzure
+    displayName: Enable Azure fallback channel (requires free grant approved)
+    type: boolean
+    default: false
+
+variables:
+  lilashiftAzureEnabled: false
+
+pool:
+  vmImage: "macOS-26"
+
+jobs:
+  - job: BuildIPA
+    displayName: Build LilaShift IPA (Azure fallback)
+    condition: or(eq('${{ parameters.enableAzure }}', true), eq(variables.lilashiftAzureEnabled, 'true'))
+    timeoutInMinutes: 60
+    steps:
+      - checkout: self
+        fetchDepth: 0
+        persistCredentials: false
+
+      - script: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+          python3 -m json.tool ci/build-config.json
+        displayName: Record toolchain and config (aligned with ci/build-config.json)
+
+      - script: |
+          set -euo pipefail
+          bash .github/scripts/build-idevice-xcframework.sh
+          bash .github/scripts/resolve-packages.sh
+        displayName: Prepare dependencies
+
+      - script: |
+          set -euo pipefail
+          xcodebuild test \
+            -project GestaltX.xcodeproj \
+            -scheme GestaltX \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+        displayName: Run Swift tests (same gate as GitHub Actions)
+
+      - script: |
+          set -euo pipefail
+          export BUILD_DATE="$(date -u +%F)"
+          .github/scripts/build-ipa.sh "$(Build.ArtifactStagingDirectory)/ipa"
+        displayName: Build IPA with the shared packaging script
+
+      - script: |
+          set -euo pipefail
+          python3 tools/build-orchestrator/verify_release.py \
+            --ipa "$(Build.ArtifactStagingDirectory)/ipa"/LilaShift_*.ipa \
+            --config ci/build-config.json \
+            --source-commit "$(Build.SourceVersion)" \
+            --provider azure \
+            --out-dir "$(Build.ArtifactStagingDirectory)/ipa"
+        displayName: Run unified release gate
+
+      - task: PublishBuildArtifacts@1
+        displayName: Publish IPA artifact
+        inputs:
+          PathtoPublish: "$(Build.ArtifactStagingDirectory)/ipa"
+          ArtifactName: "LilaShift-IPA-azure"
+          publishLocation: "Container"

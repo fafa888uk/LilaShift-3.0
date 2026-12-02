@@ -1,0 +1,23 @@
+[Unit]
+Description=LilaShift Multi-Platform Build Orchestrator (independent service)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lilashift-ci
+Group=lilashift-ci
+WorkingDirectory=/opt/lilashift-ci/current
+EnvironmentFile=/etc/lilashift-ci/orchestrator.env
+ExecStart=/usr/bin/python3 /opt/lilashift-ci/current/orchestrator.py --orchestrator-config /etc/lilashift-ci/config.json poll-loop
+Restart=on-failure
+RestartSec=10
+StateDirectory=lilashift-ci
+# 隔离与最小权限：只写自己的状态目录，不触碰 sing-box/WireGuard 配置
+ProtectSystem=strict
+ReadWritePaths=/var/lib/lilashift-ci
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

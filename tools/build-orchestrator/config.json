@@ -1,0 +1,1 @@
+{"azureChannelEnabled":false,"cancelGuard":{"sha":null,"workflows":["Build LilaShift IPA","lilashift-ios","azure-pipelines"]},"codemagicUsedMinutes":null,"fallbackOrder":["codemagic","azure"],"maxRetries":2,"pollIntervalSeconds":60,"queueThresholdSeconds":300,"quotaReserveMinutes":60,"stateDir":"tools/build-orchestrator/state","watchSha":""}

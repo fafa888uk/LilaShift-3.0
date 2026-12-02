@@ -1,0 +1,78 @@
+# Codemagic 备用编译通道 — LilaShift（紫序）
+#
+# 免费政策锁定（硬性）：
+# - 仅限个人免费账户使用：每月 500 分钟 macOS M2（Mac mini M2），每月 1 日重置。
+# - instance_type 锁定为 mac_mini_m2（免费档）。禁止改成 mac_mini_m4 / mac_studio 等付费档。
+# - 禁止在 Codemagic 控制台启用 Billing、禁止转为 Team 账户（Team 无免费分钟且会产生费用）。
+# - 未启用 Billing 时，免费分钟耗尽后构建会被平台拒绝，不会产生费用；调度中心在额度
+#   未知或不足时不会触发本通道（见 tools/build-orchestrator）。
+#
+# 工具链对齐：Xcode 与打包标准以 ci/build-config.json 为唯一来源；
+# 本文件 environment.xcode 与之对齐，打包直接复用仓库自带 .github/scripts/build-ipa.sh，
+# 与 GitHub Actions 主通道产出完全一致的 ad-hoc 自签兼容 IPA。
+#
+# 接入状态：待用户本人在 codemagic.io 用 GitHub OAuth 注册并关联本仓库后生效（见
+# docs/multi-platform-build.md 的待办清单）。在此之前本文件只是仓库内配置，不会产生任何构建或费用。
+
+workflows:
+  lilashift-ios:
+    name: LilaShift iOS (free M2 fallback)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      # 与 ci/build-config.json toolchain.xcodeVersion=latest-stable 对齐
+      xcode: latest
+      vars:
+        BUILD_DATE: ""
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: "ci/multi-platform-build"
+          include: true
+          source: true
+      # 默认仅手动/API 触发，避免与 GitHub 主通道重复消耗免费分钟；
+      # 上面的 branch_patterns 仅用于接入验证分支，正式使用由调度中心按需 API 触发。
+      cancel_previous_builds: true
+    scripts:
+      - name: Record toolchain and config
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+          python3 -m json.tool ci/build-config.json
+      - name: Build IDevice xcframework (cached by Codemagic cache)
+        script: |
+          set -euo pipefail
+          bash .github/scripts/build-idevice-xcframework.sh
+      - name: Run Swift tests (same gate as GitHub Actions)
+        script: |
+          set -euo pipefail
+          bash .github/scripts/resolve-packages.sh
+          xcodebuild test \
+            -project GestaltX.xcodeproj \
+            -scheme GestaltX \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+      - name: Build IPA with the shared packaging script
+        script: |
+          set -euo pipefail
+          export BUILD_DATE="$(date -u +%F)"
+          .github/scripts/build-ipa.sh "$CM_BUILD_DIR/ipa"
+      - name: Run unified release gate
+        script: |
+          set -euo pipefail
+          python3 tools/build-orchestrator/verify_release.py \
+            --ipa "$CM_BUILD_DIR/ipa"/LilaShift_*.ipa \
+            --config ci/build-config.json \
+            --source-commit "$CM_COMMIT" \
+            --provider codemagic \
+            --out-dir "$CM_BUILD_DIR/ipa"
+    artifacts:
+      - $CM_BUILD_DIR/ipa/*.ipa
+      - $CM_BUILD_DIR/ipa/*.sha256
+      - $CM_BUILD_DIR/ipa/build-manifest.json
+      - $CM_BUILD_DIR/ipa/BUILD_INFO.json
+      - $CM_BUILD_DIR/ipa/SHA256SUMS
+      - $CM_BUILD_DIR/ipa/gate-report.json
