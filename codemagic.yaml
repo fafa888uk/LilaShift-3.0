@@ -1,0 +1,41 @@
+# Codemagic 备用编译通道 — LilaShift 5.4.0 整合线临时配置
+# 免费锁定：个人免费账户，instance_type 仅 mac_mini_m2（500 分钟/月），
+# 禁止 Billing / 付费 Team / 付费机型。Xcode 固定 26.0（与工程 iOS 26 SDK 对齐）。
+# 正式版配置以多平台系统（PR #35）的 codemagic.yaml 为准，合并时以其替换本文件。
+workflows:
+  lilashift-ios:
+    name: LilaShift iOS (free M2 fallback)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: "26.0"
+      vars: {}
+    scripts:
+      - name: Record toolchain
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+      - name: Build IDevice xcframework
+        script: |
+          set -euo pipefail
+          bash .github/scripts/build-idevice-xcframework.sh
+      - name: Run Swift tests (same gate as GitHub Actions)
+        script: |
+          set -euo pipefail
+          bash .github/scripts/resolve-packages.sh
+          xcodebuild test \
+            -project GestaltX.xcodeproj \
+            -scheme GestaltX \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+      - name: Build IPA with the shared packaging script
+        script: |
+          set -euo pipefail
+          export BUILD_DATE="$(date -u +%F)"
+          .github/scripts/build-ipa.sh "$CM_BUILD_DIR/ipa"
+    artifacts:
+      - $CM_BUILD_DIR/ipa/*.ipa
+      - $CM_BUILD_DIR/ipa/*.sha256
+      - $CM_BUILD_DIR/ipa/build-manifest.json
