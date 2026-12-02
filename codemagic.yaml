@@ -1,0 +1,114 @@
+# Codemagic CI 驱动配置 — LilaShift（紫序）main 构建入口
+#
+# 用途：main 分支本身没有 codemagic.yaml。本驱动分支（ci/codemagic-driver）
+# 只承载这一份驱动配置，供 Codemagic 应用读取后，按 TARGET_SHA 检出任意
+# 目标提交（默认 main 最新 HEAD）执行与项目相同的全量测试 + IPA 打包。
+# 本文件不属于任何业务线，不合并进 main / Aurora / PR #35 分支。
+#
+# 免费锁定（硬性）：个人免费账户，instance_type 仅 mac_mini_m2
+# （500 分钟/月，全账户共享），禁止 Billing / 付费 Team / 付费机型 / M4。
+# Xcode 固定 "26.0"（与 ci/build-config.json 单一来源及工程 iOS 26 SDK 对齐），
+# 禁止 latest。自动触发关闭：不定义任何 events，构建只能由调度中心 API
+# 或控制台手动触发，push 不会自动烧免费分钟。
+#
+# TARGET_SHA 用法：触发构建时以环境变量传入目标完整 SHA；
+# 值为 "main"（默认占位）或未传入时，构建 main 最新 HEAD。
+# 每次触发前必须实时核实 Codemagic 账户剩余额度，未知不触发。
+
+workflows:
+  lilashift-driver:
+    name: LilaShift Driver (checkout TARGET_SHA, test + IPA)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: "26.0"
+      vars:
+        TARGET_SHA: "main"
+    triggering:
+      cancel_previous_builds: true
+    scripts:
+      - name: Checkout target SHA (traceability)
+        script: |
+          set -euo pipefail
+          echo "CI config source commit (driver branch HEAD): $(git rev-parse HEAD)"
+          echo "Requested TARGET_SHA: ${TARGET_SHA:-<unset>}"
+          git fetch origin
+          if [ -z "${TARGET_SHA:-}" ] || [ "${TARGET_SHA}" = "main" ]; then
+            TARGET_SHA="$(git rev-parse origin/main)"
+            echo "TARGET_SHA defaulted to latest main HEAD: $TARGET_SHA"
+          else
+            git fetch origin "$TARGET_SHA" || true
+          fi
+          git checkout "$TARGET_SHA"
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          echo "Checked out target commit: $ACTUAL_SHA"
+          test "$ACTUAL_SHA" = "$TARGET_SHA"
+      - name: Record toolchain
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+      - name: Build IDevice xcframework
+        script: |
+          set -euo pipefail
+          bash .github/scripts/build-idevice-xcframework.sh
+      - name: Build HubPacketFlow xcframework (native Packet Flow core)
+        script: |
+          set -euo pipefail
+          # 与 PR #35 分支 codemagic.yaml 同步的同源步骤（出处：
+          # .github/workflows/network-hub-full.yml 步骤 "Build the native
+          # Packet Flow core" + actions/setup-go 1.26.11）。目标提交检出后，
+          # HubPacketFlow.xcframework 不入库，必须由仓库脚本从
+          # NetworkHubTunnelCore 的 Go 源码生成，否则 LilaShiftPacketTunnel
+          # target 在测试/打包前即报 "no XCFramework found"（Codemagic
+          # Build #3 实测）。工具链供给与框架构建逻辑与 #35 版完全一致。
+          if ! go version 2>/dev/null | grep -q 'go1\.26\.11'; then
+            GO_SDK="$HOME/go1.26.11"
+            if [ ! -x "$GO_SDK/bin/go" ]; then
+              curl -fsSL "https://go.dev/dl/go1.26.11.darwin-arm64.tar.gz" -o /tmp/go1.26.11.tar.gz
+              mkdir -p "$GO_SDK"
+              tar -C "$GO_SDK" --strip-components=1 -xzf /tmp/go1.26.11.tar.gz
+            fi
+            export PATH="$GO_SDK/bin:$PATH"
+          fi
+          go version
+          bash .github/scripts/build-network-hub-tunnel.sh
+          test -d NetworkHubPacketTunnel/HubPacketFlow.xcframework
+      - name: Run Swift tests (full, same gate as GitHub Actions)
+        script: |
+          set -euo pipefail
+          bash .github/scripts/resolve-packages.sh
+          xcodebuild test \
+            -project GestaltX.xcodeproj \
+            -scheme GestaltX \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -disableAutomaticPackageResolution \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+      - name: Build IPA with the shared packaging script
+        script: |
+          set -euo pipefail
+          export BUILD_DATE="$(date -u +%F)"
+          .github/scripts/build-ipa.sh "$CM_BUILD_DIR/ipa"
+      - name: Write driver build info
+        script: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          import json, os, subprocess
+          info = {
+              "driver": "ci/codemagic-driver",
+              "workflow": "lilashift-driver",
+              "target_sha": os.environ.get("TARGET_SHA", ""),
+              "actual_head": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "codemagic_build_id": os.environ.get("CM_BUILD_ID", ""),
+              "build_dir": os.environ.get("CM_BUILD_DIR", ""),
+          }
+          out = os.path.join(os.environ["CM_BUILD_DIR"], "ipa", "driver-build-info.json")
+          with open(out, "w") as f:
+              json.dump(info, f, indent=2)
+          print(json.dumps(info, indent=2))
+          PYEOF
+    artifacts:
+      - $CM_BUILD_DIR/ipa/*.ipa
+      - $CM_BUILD_DIR/ipa/*.sha256
+      - $CM_BUILD_DIR/ipa/build-manifest.json
+      - $CM_BUILD_DIR/ipa/driver-build-info.json
