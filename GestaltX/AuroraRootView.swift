@@ -4,13 +4,15 @@
 //
 // Integration (see docs/AURORA.md): GestaltXApp renders this root
 // when the Aurora switch is on (default) and the classic
-// ContentView when it is off. The classic interface keeps every
-// legacy page and its own state objects; Aurora pages are built
-// from the registry, and a feature's detail page hands over to the
-// classic interface for the full legacy page. The IPA Security
-// Center is the one legacy page hosted directly here — it is
-// self-contained, and hosting it directly (never inside a
-// ScrollView) is exactly the 5.1.3 blank-page fix.
+// ContentView when it is off. Aurora pages are built from the
+// registry, and a feature's detail page opens the real legacy
+// page in place, hosted by AuroraClassicPageHost in the Aurora
+// navigation stack. The only entries that still hand over to
+// the classic interface are the three that route to the classic
+// Tools tab body (.advanced), which is coupled to ContentView's
+// tab-level state. The IPA Security Center is hosted directly
+// here — it is self-contained, and hosting it directly (never
+// inside a ScrollView) is exactly the 5.1.3 blank-page fix.
 import SwiftUI
 
 /// The Aurora on/off switch shared by GestaltXApp, the Aurora
@@ -141,6 +143,28 @@ struct AuroraFeatureDetailView: View {
         LilaUsageStore.decode(favoritesRaw).contains(feature.id)
     }
 
+    /// The classic dashboard destination this feature's page
+    /// lives on, when Aurora can host that page in place. The
+    /// one exclusion is .advanced: its classic content is the
+    /// Tools tab body, coupled to ContentView's tab-level
+    /// state, so its three entries keep the classic handover.
+    private var hostedDestination: DashboardV3Destination? {
+        guard let destination = DashboardV3Destination(rawValue: feature.routeID),
+              destination != .advanced else { return nil }
+        return destination
+    }
+
+    /// The classic tab page this feature maps to, when it has
+    /// one (MG Control / Backups / About).
+    private var hostedTabPage: AuroraClassicTabHost.Page? {
+        switch feature.routeID {
+        case "classic:fields": return .fields
+        case "classic:backups": return .backups
+        case "classic:about": return .about
+        default: return nil
+        }
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
@@ -170,16 +194,6 @@ struct AuroraFeatureDetailView: View {
                     }
                 }
 
-                if feature.id == "page.ipaAudit" {
-                    NavigationLink {
-                        IPAAuditView()
-                    } label: {
-                        Text(AL("Open IPA Security Center"))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(LilaAuroraPrimaryButtonStyle())
-                }
-
                 if feature.status == .inDevelopment {
                     LilaGlassCard {
                         Label(AL("This feature is in development and is not available in this build yet."),
@@ -187,26 +201,45 @@ struct AuroraFeatureDetailView: View {
                             .font(LilaTypography.body)
                             .foregroundStyle(.secondary)
                     }
-                } else {
-                    if feature.id == "page.ipaAudit" {
-                        Button {
-                            LilaHaptics.selection()
-                            auroraEnabled = false
-                        } label: {
-                            Text(AL("Open in Classic Interface"))
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(LilaAuroraSecondaryButtonStyle())
-                    } else {
-                        Button {
-                            LilaHaptics.selection()
-                            auroraEnabled = false
-                        } label: {
-                            Text(AL("Open in Classic Interface"))
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(LilaAuroraPrimaryButtonStyle())
+                } else if feature.id == "page.ipaAudit" {
+                    NavigationLink {
+                        IPAAuditView()
+                    } label: {
+                        Text(AL("Open IPA Security Center"))
+                            .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(LilaAuroraPrimaryButtonStyle())
+                } else if let destination = hostedDestination {
+                    NavigationLink {
+                        AuroraClassicPageHost(destination: destination)
+                    } label: {
+                        Text(AL("Open Feature"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(LilaAuroraPrimaryButtonStyle())
+                    Text(AL("Opens here, inside the Aurora interface."))
+                        .font(LilaTypography.caption)
+                        .foregroundStyle(.secondary)
+                } else if let tabPage = hostedTabPage {
+                    NavigationLink {
+                        AuroraClassicTabHost(page: tabPage)
+                    } label: {
+                        Text(AL("Open Feature"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(LilaAuroraPrimaryButtonStyle())
+                    Text(AL("Opens here, inside the Aurora interface."))
+                        .font(LilaTypography.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button {
+                        LilaHaptics.selection()
+                        auroraEnabled = false
+                    } label: {
+                        Text(AL("Open in Classic Interface"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(LilaAuroraPrimaryButtonStyle())
                     Text(AL("The full feature page lives in the classic interface in this build. Switching keeps all of your data and settings."))
                         .font(LilaTypography.caption)
                         .foregroundStyle(.secondary)

@@ -851,6 +851,23 @@
         }
       }
     },
+    "Open Feature": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开功能"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開功能"
+          }
+        }
+      }
+    },
     "Open IPA Security Center": {
       "extractionState": "manual",
       "localizations": {
@@ -881,6 +898,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "在经典介面打开"
+          }
+        }
+      }
+    },
+    "Opens here, inside the Aurora interface.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就在 Aurora 界面内打开。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "就在 Aurora 介面內打開。"
           }
         }
       }

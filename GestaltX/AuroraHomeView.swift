@@ -201,7 +201,7 @@ struct AuroraHomeView: View {
                     NavigationLink {
                         AuroraFeatureDetailView(feature: feature)
                     } label: {
-                        LilaFeatureCard(feature: feature)
+                        LilaFeatureCard(feature: feature, compact: true)
                     }
                     .buttonStyle(.plain)
                 }

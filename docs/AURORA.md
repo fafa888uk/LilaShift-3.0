@@ -28,7 +28,7 @@
 ## 2. 集成方式
 
 - `GestaltXApp` 以 `@AppStorage("LilaShift.aurora.enabled.v1")`（默认开启）在 `AuroraRootView` 与经典 `ContentView` 之间二选一；两者的环境对象注入（W8 计数器、操作日志、DVT、实时图表）保持不变，经典界面行为零改动。
-- 为什么不把旧页面逐个直挂进 Aurora 导航栈：ContentView 的枚举路由（dashboardDestination）与其状态对象、导入/分享 sheet 强耦合，且代码注释记载曾因路由闭包自引用导致构建失败。在无本地 Swift 工具链、只能靠 CI 验证的条件下，强行拆分风险过高。因此 Aurora 详情页提供「在经典界面打开」（翻转开关即达旧页面，数据与设置不丢失）；经典界面「关于」页新增同一开关行，可随时切回 Aurora。
+- 旧页面直挂（2026-12-02 真机反馈后补齐）：真机验收发现详情页只有「在经典界面打开」等于每个功能都要整机切到旧界面使用。现改为由 `AuroraClassicPageHost` 在 Aurora 导航栈内直挂经典页面：宿主自备与 ContentView 同款的 `GestaltManager` + `HomeDiagnosticsCache`、变更复核 sheet、消息 alert 与分享 sheet，页面构成与 `ContentView.dashboardDestination` 逐项一致，进入时自动读取设备、返回时刷新。覆盖 9 个仪表盘目的地（承载 43 个目录页 + 10 个仪表盘条目）与 3 个经典标签页（MG 控制 / 备份 / 关于）。仅剩 3 个条目仍走「在经典界面打开」：路由到经典工具标签页正文的 `.advanced`（仪表盘高级条目、启动图、文件浏览器），其正文与 ContentView 的标签级状态（导入/导出/分享流程与四个附加模型）强耦合，直挂拆分留待后续。
 - 唯一直接托管的旧页面是 IPA 安全中心（IPAAuditView 自包含、无环境依赖），且直挂方式本身就是白屏修复的一部分。
 - 后续阶段建议：先把 GestaltManager 等状态对象上提到 GestaltXApp，再把 dashboardDestination 逐个迁入 Aurora 导航栈，最后移除开关。
 

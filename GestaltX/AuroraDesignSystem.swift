@@ -506,33 +506,86 @@ struct LilaToastView: View {
 /// One registry feature as a tappable card row: icon pedestal, name,
 /// one-line summary and the honest status badge. Pure presentation —
 /// navigation is the caller's NavigationLink.
+/// Icon-only status marker for narrow tiles, where the full
+/// badge pill would starve the text column.
+struct LilaStatusDot: View {
+    let status: LilaFeatureStatus
+
+    var body: some View {
+        Image(systemName: status.systemImage)
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(status.color)
+            .frame(width: 24, height: 24)
+            .background(status.color.opacity(0.12), in: Circle())
+            .accessibilityLabel(status.title)
+    }
+}
+
 struct LilaFeatureCard: View {
     let feature: LilaFeature
+    /// Compact tiles (the home quick-action grid) stack the
+    /// icon row above full-width text; the horizontal row used
+    /// in full-width lists left only a few characters of the
+    /// title visible at grid width (real-device screenshot,
+    /// 2026-12-02).
+    var compact = false
 
     var body: some View {
         LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) {
-            HStack(spacing: LilaSpacing.medium) {
-                Image(systemName: feature.systemImage)
-                    .font(.title3)
-                    .foregroundStyle(LilaColors.brand)
-                    .frame(width: 40, height: 40)
-                    .background(LilaColors.brand.opacity(0.12),
-                                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(feature.displayName)
-                        .font(LilaTypography.cardTitle)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Text(feature.summary)
-                        .font(LilaTypography.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-                Spacer(minLength: LilaSpacing.small)
-                LilaStatusBadge(status: feature.status)
+            if compact {
+                compactBody
+            } else {
+                rowBody
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var rowBody: some View {
+        HStack(spacing: LilaSpacing.medium) {
+            Image(systemName: feature.systemImage)
+                .font(.title3)
+                .foregroundStyle(LilaColors.brand)
+                .frame(width: 40, height: 40)
+                .background(LilaColors.brand.opacity(0.12),
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(feature.displayName)
+                    .font(LilaTypography.cardTitle)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text(feature.summary)
+                    .font(LilaTypography.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            Spacer(minLength: LilaSpacing.small)
+            LilaStatusBadge(status: feature.status)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var compactBody: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+            HStack {
+                Image(systemName: feature.systemImage)
+                    .font(.body)
+                    .foregroundStyle(LilaColors.brand)
+                    .frame(width: 34, height: 34)
+                    .background(LilaColors.brand.opacity(0.12),
+                                in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                Spacer()
+                LilaStatusDot(status: feature.status)
+            }
+            Text(feature.displayName)
+                .font(LilaTypography.cardTitle)
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+            Text(feature.summary)
+                .font(LilaTypography.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
