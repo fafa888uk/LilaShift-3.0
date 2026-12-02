@@ -1,0 +1,68 @@
+name: Network Hub snapshot re-record (one-off)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot-rerecord-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rerecord:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: true
+      - name: Select the reference Xcode 27.2
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+      - name: Prepare existing IDevice dependency
+        run: bash .github/scripts/build-idevice-xcframework.sh
+      - name: Verify the frozen Xcode 27.2 package graph
+        run: |
+          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          cp .github/locks/xcode-27.2-Package.resolved "$lock"
+          bash .github/scripts/resolve-packages.sh
+      - name: Remove the four stale home references
+        run: |
+          cd tests/__Snapshots__/DashboardV3SnapshotTests
+          rm -f testV3HomePopulatedSnapshot.v3-home-populated.png
+          rm -f testV3HomePopulatedAccessibilitySnapshot.v3-home-populated-accessibility.png
+          rm -f testV3HomePopulatedNarrowSnapshot.v3-home-populated-narrow-320.png
+          rm -f testV3HomeUnreadSnapshot.v3-home-unread.png
+      - name: Compile the iOS simulator app and test target
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project GestaltX.xcodeproj -scheme GestaltX \
+            -disableAutomaticPackageResolution \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath "$RUNNER_TEMP/RerecordDerivedData" 2>&1 | tee "$RUNNER_TEMP/rerecord-build.log"
+      - name: Re-record the home snapshots
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project GestaltX.xcodeproj -scheme GestaltX \
+            -disableAutomaticPackageResolution \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath "$RUNNER_TEMP/RerecordDerivedData" \
+            -only-testing:GestaltXTests/DashboardV3SnapshotTests 2>&1 | tee "$RUNNER_TEMP/rerecord-tests.log"
+      - name: Commit the re-recorded references
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/__Snapshots__/DashboardV3SnapshotTests
+          if git diff --cached --quiet; then
+            echo "No snapshot changes were produced; failing the job so this is not mistaken for success."
+            exit 1
+          fi
+          git commit -m "Network Hub: re-record home snapshots for the 5.2.0 title"
+          git push origin HEAD:codex/network-hub-full-5.2.0
