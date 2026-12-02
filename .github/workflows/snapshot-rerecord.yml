@@ -43,6 +43,25 @@ jobs:
           rm -f testV3HomePopulatedAccessibilitySnapshot.v3-home-populated-accessibility.png
           rm -f testV3HomePopulatedNarrowSnapshot.v3-home-populated-narrow-320.png
           rm -f testV3HomeUnreadSnapshot.v3-home-unread.png
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.26.11'
+          cache-dependency-path: NetworkHubTunnelCore/go.sum
+      - name: Restore the native Packet Flow core
+        id: packet-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
+          key: packet-flow-xcode26.6-go1.26.11-${{ hashFiles('NetworkHubTunnelCore/*.go', 'NetworkHubTunnelCore/go.*', 'NetworkHubTunnelCore/third_party/sing-vmess/**', '.github/scripts/build-network-hub-tunnel.sh') }}
+      - name: Build the native Packet Flow core
+        if: steps.packet-cache.outputs.cache-hit != 'true'
+        run: bash .github/scripts/build-network-hub-tunnel.sh
+      - name: Cache the native Packet Flow core
+        if: steps.packet-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
+          key: ${{ steps.packet-cache.outputs.cache-primary-key }}
       - name: Compile the iOS simulator app and test target
         run: |
           set -o pipefail
