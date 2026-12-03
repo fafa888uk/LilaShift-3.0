@@ -25,7 +25,7 @@ struct OpenSourceProject: Identifiable {
 
 let openSourceProjects: [OpenSourceProject] = [
     OpenSourceProject(name: "GestaltX", author: "huamidev", relationshipKey: "Original code base", tech: "Application baseline · Selected v1.1.1 ports", license: "GPL-3.0", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/huami1314/GestaltX", shippedInIPA: true),
-    OpenSourceProject(name: "worse_query", author: "Taj C (forcequitOS)", relationshipKey: "Historical source", tech: "Sandbox escape", license: "GPL-3.0-or-later", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/forcequitOS/worse_query", shippedInIPA: false),
+    OpenSourceProject(name: "worse_query", author: "Taj C (forcequitOS)", relationshipKey: "Suspended", tech: "Sandbox escape", license: "GPL-3.0-or-later", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/forcequitOS/worse_query", shippedInIPA: false),
     OpenSourceProject(name: "Ketamine", author: "Nouvborne", relationshipKey: "Suspended", tech: "Respring", license: "GPL-3.0", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/Nouvborne/Ketamine", shippedInIPA: false),
     OpenSourceProject(name: "NeoSpring", author: "rooootdev", relationshipKey: "Suspended", tech: "Respring", license: nil, licenseFile: nil, url: "https://github.com/rooootdev/neospring", shippedInIPA: false),
     OpenSourceProject(name: "LCSign", author: "huamidev", relationshipKey: "Design reference", tech: "Entitlement reading", license: nil, licenseFile: nil, url: "https://sign.lc", shippedInIPA: false),

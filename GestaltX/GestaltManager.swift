@@ -84,7 +84,7 @@ final class GestaltManager: ObservableObject {
             backupDirectory: directory,
             deviceID: deviceID,
             acquire: {
-                throw GestaltFailure("Direct system configuration access is not available in this build. Open a configuration copy instead.")
+                throw GestaltFailure("These system settings are not accessible on this device.")
             },
             release: { _ in },
             expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))

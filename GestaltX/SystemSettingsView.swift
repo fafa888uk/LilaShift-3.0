@@ -24,7 +24,7 @@ final class SystemSettingsModel: ObservableObject {
         let deviceID = UIDevice.current.identifierForVendor?.uuidString
             ?? UserDefaults.standard.string(forKey: "GestaltX.installationID") ?? "local"
         store = SystemSettingsStore(storage: directory, deviceID: deviceID, acquire: { _ in
-            throw GestaltFailure("These system settings are not accessible in this build.")
+            throw GestaltFailure("These system settings are not accessible on this device.")
         }, release: { _ in }, event: { _ in })
     }
     var hasChanges: Bool { !staged.isEmpty }
