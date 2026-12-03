@@ -2,6 +2,38 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.5.0] - 2026-12-03
+
+Version `5.5.0`, build `55000001`. Aurora Pro release candidate: the unified entry registry, shared cross-mode document session, network request pooling and the performance gate suite land in this build. It ships as a pre-release through the OTA beta channel until real-device acceptance completes; the OTA stable channel stays on 5.3.0.
+
+### Added — Integration and routing
+
+- One canonical entry registry: 62 audited entries resolve to 58 canonical routes plus 4 compatibility aliases, shared by the classic interface, Aurora, shortcuts and share links — no duplicate pages for the same feature.
+- Cross-mode document session: the classic and Aurora roots now share one document session, so staged edits, diagnostics and backups survive switching interfaces.
+- Aurora external intake: shortcuts and share links select the Network tab and open the protected Network Hub on the existing navigation stack — no second stack, no unprotected page, no duplicate push.
+
+### Added — Network
+
+- Node lists use a cancellable background projection (filter, sort, grouping) keyed by query and library revision; stale results can no longer overwrite newer ones.
+- Shared egress request pool with bounded scheduling: subscription refreshes run at most 3 in parallel, node probes at most 8 concurrently, and network changes invalidate in-flight results by generation.
+
+### Changed — Performance groundwork
+
+- Dashboard data paths unified: home diagnostics snapshots are computed once and reused instead of being recomputed per page.
+- Wallpaper previews are composed off the main thread with a bounded decode cache; custom wallpaper packs render 512 px display thumbnails while originals and export paths are unchanged.
+- Search uses one shared index with debounced queries; disk capacity on the home page is read asynchronously.
+- A performance gate suite (XCTest measures, deterministic fixtures for an 80-image library and a 1000+ node library, and a baseline comparison tool) is in the repository. No frame-rate, launch-time or memory figure is claimed for this release: those numbers ship only after Instruments measurement on a real device.
+
+### Fixed
+
+- Device information on the Aurora home page showed the raw hardware identifier (for example iPhone18,4) under the Architecture label. It now shows the marketing model name, the compiled CPU architecture, and the hardware identifier on its own row; unknown identifiers are shown verbatim, never guessed.
+- Language audit: all seven string catalogs cover Simplified Chinese at 100% and no Traditional Chinese literals remain in Swift sources. On devices whose system language is Traditional Chinese the app follows the system by design; an in-app language switch is planned separately and is not part of this build.
+
+### Known limitations
+
+- The ad-hoc / OTA-distributed IPA does **not** include the PacketTunnel extension; packet forwarding requires a formally signed build.
+- Real-device acceptance outstanding: DVT location persistence over 1/5/10/30/60 minutes, pairing flows, Network Hub forwarding, and Instruments performance measurements. Until those pass, 5.5.0 remains a pre-release.
+
 ## [5.4.0] - 2026-12-02
 
 Version `5.4.0`, build `54000001`. Release Candidate: the full CI gate (1242+ tests, SwiftLint, licenses, IPA verification) passes for this build, but real-device acceptance is still outstanding, so this version ships as a pre-release until device verification completes. The OTA stable channel stays on 5.3.0; 5.4.0 is distributed through the beta channel.
