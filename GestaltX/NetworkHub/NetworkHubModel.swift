@@ -72,13 +72,16 @@ final class NetworkHubModel {
     }
     var busy: Bool { activity != nil }
 
-    /// Companion UI should key its task on both query and nodeLibraryRevision.
+    /// The node list keys its task on both query and nodeLibraryRevision.
     /// The old result cannot commit if the source library changed meanwhile.
     func projectNodes(_ query: HubNodeQuery) async throws -> HubNodeListProjection {
         let revision = nodeLibraryRevision
         let subscriptions = library.subscriptions
         let worker = Task.detached(priority: .userInitiated) {
-            try HubNodeListProjection.build(subscriptions: subscriptions, query: query)
+            let trace = CorePerformanceTrace.signposter
+            let interval = trace.beginInterval("ProjectHubNodeList", id: trace.makeSignpostID())
+            defer { trace.endInterval("ProjectHubNodeList", interval) }
+            return try HubNodeListProjection.build(subscriptions: subscriptions, query: query)
         }
         let result = try await withTaskCancellationHandler(operation: { try await worker.value },
                                                           onCancel: { worker.cancel() })

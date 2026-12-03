@@ -29,14 +29,19 @@ public struct HubNodeListProjection: Sendable {
     public let groups: [String]
 
     public static func build(subscriptions: [HubSubscription], query: HubNodeQuery) throws -> Self {
+        try Task.checkCancellation()
         var rows: [HubNode] = []
         var groups = Set<String>()
+        var seen = Set<UUID>()
         for source in subscriptions where source.enabled {
             for node in source.nodes {
                 try Task.checkCancellation()
-                if let group = node.group { groups.insert(group) }
+                // Valid libraries already require unique IDs. Preserve the first row (also
+                // the one found by node detail) if an in-memory snapshot contains duplicates.
+                guard seen.insert(node.id).inserted else { continue }
+                if let group = node.group, !group.isEmpty { groups.insert(group) }
                 guard !query.favoritesOnly || node.favorite,
-                      !query.reachableOnly || node.samples.last?.milliseconds != nil,
+                      !query.reachableOnly || node.currentTCPLatency != nil,
                       query.group.isEmpty || query.group == node.group,
                       query.text.isEmpty || node.displayName.localizedCaseInsensitiveContains(query.text)
                         || node.scheme.localizedCaseInsensitiveContains(query.text)
@@ -48,8 +53,8 @@ public struct HubNodeListProjection: Sendable {
             try Task.checkCancellation()
             switch query.sort {
             case .latency:
-                let left = lhs.samples.last?.milliseconds ?? .infinity
-                let right = rhs.samples.last?.milliseconds ?? .infinity
+                let left = lhs.currentTCPLatency ?? .infinity
+                let right = rhs.currentTCPLatency ?? .infinity
                 if left != right { return left < right }
             case .protocolName:
                 if lhs.scheme != rhs.scheme { return lhs.scheme < rhs.scheme }
@@ -60,6 +65,70 @@ public struct HubNodeListProjection: Sendable {
             // Swift's sort is stable; equal names keep library order.
             return order == .orderedAscending
         }
-        return Self(nodes: rows, groups: groups.sorted())
+        let orderedGroups = groups.sorted()
+        try Task.checkCancellation()
+        return Self(nodes: rows, groups: orderedGroups)
+    }
+}
+
+extension HubNode {
+    /// Invalid in-memory samples are treated as unavailable without changing stored history.
+    public var currentTCPLatency: Double? {
+        guard let sample = samples.last, sample.failure == nil,
+              let value = sample.milliseconds, value.isFinite, value >= 0 else { return nil }
+        return value
+    }
+}
+
+/// Publication state for one list presentation. Task identity selects the snapshot;
+/// the ticket distinguishes successive executions even when their identities match.
+public struct HubNodeProjectionSession: Sendable {
+    public struct Identity: Hashable, Sendable {
+        public let query: HubNodeQuery
+        public let revision: UInt64
+
+        public init(query: HubNodeQuery, revision: UInt64) {
+            self.query = query
+            self.revision = revision
+        }
+    }
+
+    public struct Ticket: Equatable, Sendable {
+        fileprivate let identity: Identity
+        fileprivate let nonce: UUID
+    }
+
+    public enum Phase: Sendable {
+        case loading, ready(HubNodeListProjection), failed
+    }
+
+    private var active: Ticket?
+    private var published: (identity: Identity, phase: Phase)?
+
+    public init() {}
+
+    public mutating func begin(_ identity: Identity) -> Ticket {
+        let ticket = Ticket(identity: identity, nonce: UUID())
+        active = ticket
+        published = nil
+        return ticket
+    }
+
+    @discardableResult
+    public mutating func finish(_ result: Phase, ticket: Ticket, current: Identity) -> Bool {
+        guard !Task.isCancelled, active == ticket, ticket.identity == current else { return false }
+        active = nil
+        published = (current, result)
+        return true
+    }
+
+    public func phase(for identity: Identity) -> Phase {
+        guard let published, published.identity == identity else { return .loading }
+        return published.phase
+    }
+
+    public mutating func invalidate() {
+        active = nil
+        published = nil
     }
 }
