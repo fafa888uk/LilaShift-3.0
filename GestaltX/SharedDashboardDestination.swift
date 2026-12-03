@@ -2,17 +2,15 @@
 import SwiftUI
 
 /// A shared dashboard route composition. The owning root supplies its review
-/// action, Advanced tools and presentation mode; no model or store is created here.
+/// action and Advanced tools; no model or store is created here.
 struct SharedDashboardDestination<Advanced: View>: View {
     let destination: DashboardV3Destination
-    let presentation: DashboardRoutePresentation
     let review: () -> Void
     let advanced: () -> Advanced
 
-    init(destination: DashboardV3Destination, presentation: DashboardRoutePresentation,
+    init(destination: DashboardV3Destination,
          review: @escaping () -> Void, @ViewBuilder advanced: @escaping () -> Advanced) {
         self.destination = destination
-        self.presentation = presentation
         self.review = review
         self.advanced = advanced
     }
@@ -54,8 +52,8 @@ struct SharedDashboardDestination<Advanced: View>: View {
             }
         case .presets:
             cards {
+                presetCatalogLink
                 FeatureCatalogView().environment(\.usesAuroraCatalogRoutes, true)
-                PresetCatalogCard()
                 PersonalizationCenterCard()
                 SafePatchCard()
             }
@@ -77,24 +75,36 @@ struct SharedDashboardDestination<Advanced: View>: View {
         .navigationTitle(destination.title)
     }
 
+    /// Keep preset eligibility, saved combinations and simulation reachable
+    /// without mounting a second searchable catalog on the overview.
+    private var presetCatalogLink: some View {
+        let section = HomeDiagnosticsSectionID.presetCatalog
+        return NavigationLink {
+            ScrollView { section.detailContent.padding() }
+                .background(GlassBackground())
+                .navigationTitle(section.title)
+        } label: {
+            GlassCard(cornerRadius: GlassTokens.tileRadius) {
+                GlassCategoryTile(title: section.title, detail: section.subtitle,
+                                  symbol: section.symbol, tint: .gestaltAccent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
     private var auditLink: some View {
         NavigationLink {
-            switch presentation {
-            case .classic:
-                IPAAuditView()
-            case .aurora:
-                HomeDiagnosticsSectionID.ipaAudit.detailContent
-                    .background(GlassBackground())
-                    .navigationTitle(HomeDiagnosticsSectionID.ipaAudit.title)
-                    .navigationBarTitleDisplayMode(.inline)
-            }
+            HomeDiagnosticsSectionID.ipaAudit.detailContent
+                .background(GlassBackground())
+                .navigationTitle(HomeDiagnosticsSectionID.ipaAudit.title)
+                .navigationBarTitleDisplayMode(.inline)
         } label: {
             GlassCard(cornerRadius: GlassTokens.tileRadius) {
                 GlassCategoryTile(
-                    title: presentation == .classic ? L("IPA Security Audit") : HomeDiagnosticsSectionID.ipaAudit.title,
-                    detail: presentation == .classic ? AL("Static audit of an IPA file. The file is never installed or executed.")
-                        : HomeDiagnosticsSectionID.ipaAudit.subtitle,
-                    symbol: presentation == .classic ? "shield" : HomeDiagnosticsSectionID.ipaAudit.symbol,
+                    title: HomeDiagnosticsSectionID.ipaAudit.title,
+                    detail: HomeDiagnosticsSectionID.ipaAudit.subtitle,
+                    symbol: HomeDiagnosticsSectionID.ipaAudit.symbol,
                     tint: .gestaltAccent)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

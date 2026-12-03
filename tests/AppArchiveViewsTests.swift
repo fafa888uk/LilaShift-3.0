@@ -24,10 +24,13 @@ final class AppArchiveViewsTests: XCTestCase {
         return text
     }
 
-    func testContentViewLinksToAppArchiveView() {
+    func testAuroraToolboxLinksToAppArchiveView() {
         let content = readSource("GestaltX/ContentView.swift")
         XCTAssertTrue(content.contains("AppArchiveView(share: share)"),
-                      "ContentView must navigate to AppArchiveView")
+                      "The retained tool group must navigate to AppArchiveView")
+        let aurora = readSource("GestaltX/AuroraClassicPageHost.swift")
+        XCTAssertTrue(aurora.contains("ToolGroupView(group: group"))
+        XCTAssertTrue(aurora.contains("ToolGroup.advancedDiagnostics"))
         XCTAssertTrue(content.contains("App Archive & Cache"),
                       "The navigation label must be 'App Archive & Cache'")
     }

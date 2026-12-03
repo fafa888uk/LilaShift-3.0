@@ -20,8 +20,6 @@
 import SwiftUI
 
 struct OfficialToolsPage: View {
-    @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
-
     var body: some View {
         List {
             Section {
@@ -105,20 +103,13 @@ struct OfficialToolsPage: View {
             }
 
             Section {
-                if usesAuroraRoutes {
-                    NavigationLink(value: AuroraCatalogRoute(featureID: "page.appearance")) {
-                        Label(AL("Settings"), systemImage: "gearshape")
-                    }
-                } else {
-                    W11AppearanceSettingsRow()
+                NavigationLink(value: AuroraCatalogRoute(featureID: "page.appearance")) {
+                    Label(AL("Settings"), systemImage: "gearshape")
                 }
             } header: {
                 Text("appearance.heading")
             }
-            // W11: the scope note ("Changes only LilaShift…") used
-            // to be this section's footer; it is the appearance
-            // row's subtitle now, so it appears once, next to the
-            // control, instead of twice on the page.
+
         }
         .navigationTitle(L("Official API Tools"))
     }

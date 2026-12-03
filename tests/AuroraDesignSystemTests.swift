@@ -5,11 +5,30 @@
 // page registered exactly once, quick actions resolvable, honest
 // in-development statuses) and the theme tokens' brand values.
 // They never assert a performance claim — only structural facts.
+import Combine
+import Foundation
 import SwiftUI
 import XCTest
 @testable import GestaltX
 
 final class AuroraDesignSystemTests: XCTestCase {
+
+    func testSystemEffectPolicyKeepsNativeGlassForNormalConditions() {
+        XCTAssertFalse(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .nominal))
+        XCTAssertFalse(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .fair))
+        XCTAssertFalse(LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: false, lightweight: false))
+        XCTAssertTrue(LilaEffectsPolicy.animateControls(reduceMotion: false, lightweight: false))
+    }
+
+    func testSystemEffectPolicyHonorsThermalsPowerAndAccessibilityIndependently() {
+        XCTAssertTrue(LilaEffectsPolicy.lightweight(lowPower: true, thermalState: .nominal))
+        XCTAssertTrue(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .serious))
+        XCTAssertTrue(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .critical))
+        XCTAssertTrue(LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: true, lightweight: false))
+        XCTAssertTrue(LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: false, lightweight: true))
+        XCTAssertFalse(LilaEffectsPolicy.animateControls(reduceMotion: true, lightweight: false))
+        XCTAssertFalse(LilaEffectsPolicy.animateControls(reduceMotion: false, lightweight: true))
+    }
 
     // MARK: Registry integrity
 
@@ -142,6 +161,36 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(session.document.snapshot?.data, snapshot.data)
         XCTAssertEqual(session.document.choices["pencil"], .enable)
         XCTAssertNil(session.document.lastReadAt)
+    }
+
+    @MainActor
+    func testSharedSessionEnvironmentKeepsTheActualPublishedDocumentAcrossModes() throws {
+        let session = AppDocumentSession()
+        var classic = EnvironmentValues()
+        var aurora = EnvironmentValues()
+        XCTAssertNil(classic.appDocumentSession)
+        classic.appDocumentSession = session
+        aurora.appDocumentSession = session
+        let classicDocument = try XCTUnwrap(classic.appDocumentSession?.document)
+        let auroraDocument = try XCTUnwrap(aurora.appDocumentSession?.document)
+        XCTAssertTrue(classicDocument === auroraDocument)
+        XCTAssertTrue(classic.appDocumentSession?.diagnostics === aurora.appDocumentSession?.diagnostics)
+        classicDocument.loadSnapshotForTests(CoreModuleFixtures.snapshot(document: try CoreModuleFixtures.document()))
+        var publications = 0
+        let observation = auroraDocument.objectWillChange.sink { publications += 1 }
+        classicDocument.choices["pencil"] = .enable
+        withExtendedLifetime(observation) {
+            XCTAssertEqual(publications, 1)
+            XCTAssertEqual(auroraDocument.choices["pencil"], .enable)
+            XCTAssertNil(auroraDocument.lastReadAt)
+        }
+    }
+
+    @MainActor
+    func testDocumentSessionProvidesStableObservableObjectPublisher() {
+        let session = AppDocumentSession()
+        let publisher: ObservableObjectPublisher = session.objectWillChange
+        XCTAssertTrue(publisher === session.objectWillChange)
     }
 
     @MainActor

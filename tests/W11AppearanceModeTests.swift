@@ -1,8 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import Foundation
 import XCTest
 @testable import GestaltX
 
 final class W11AppearanceModeTests: XCTestCase {
+    func testAuroraAdoptsAnOlderExplicitThemeWithoutOverwritingItsOwn() throws {
+        let key = "AuroraAppearanceMigration." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: key))
+        defer { defaults.removePersistentDomain(forName: key) }
+        LilaThemeMode.migratePreviousAppearance(in: defaults)
+        XCTAssertNil(defaults.object(forKey: LilaThemeMode.storageKey))
+        defaults.set("dark", forKey: W11AppearanceMode.storageKey)
+        LilaThemeMode.migratePreviousAppearance(in: defaults)
+        XCTAssertEqual(defaults.string(forKey: LilaThemeMode.storageKey), "dark")
+        defaults.set("oled", forKey: LilaThemeMode.storageKey)
+        LilaThemeMode.migratePreviousAppearance(in: defaults)
+        XCTAssertEqual(defaults.string(forKey: LilaThemeMode.storageKey), "oled")
+        XCTAssertEqual(defaults.string(forKey: W11AppearanceMode.storageKey), "dark")
+    }
+
     func testDefaultKeepsExistingLightAppearance() {
         XCTAssertEqual(W11AppearanceMode.defaultMode, .light)
         XCTAssertEqual(W11AppearanceMode.stored("").preferredScheme, .light)

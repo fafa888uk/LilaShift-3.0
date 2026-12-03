@@ -5,26 +5,20 @@
 // Aurora routes use one typed resolver for direct taps, detail actions and catalog links.
 import SwiftUI
 
-/// The Aurora on/off switch shared by GestaltXApp, the Aurora
-/// profile page and the classic About page.
-enum LilaAuroraSwitch {
-    static let storageKey = "LilaShift.aurora.enabled.v1"
-}
-
+@MainActor
 struct AuroraRootView: View {
+    private let session: AppDocumentSession
     @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
     @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
     @State private var navigation = AuroraProductNavigation()
-    @StateObject private var localDocument = GestaltManager()
-    @StateObject private var localDiagnostics = HomeDiagnosticsCache()
-    @Environment(\.appDocumentSession) private var session
+    @ObservedObject private var document: GestaltManager
+    @ObservedObject private var diagnostics: HomeDiagnosticsCache
 
-    /// The session's instances when the app provides one; otherwise
-    /// this root's own local instances (tests, previews, and any
-    /// host without GestaltXApp). Both roots see the same session
-    /// in production, so staged documents survive interface switches.
-    private var document: GestaltManager { session?.document ?? localDocument }
-    private var diagnostics: HomeDiagnosticsCache { session?.diagnostics ?? localDiagnostics }
+    init(session: AppDocumentSession) {
+        self.session = session
+        _document = ObservedObject(wrappedValue: session.document)
+        _diagnostics = ObservedObject(wrappedValue: session.diagnostics)
+    }
 
     private var theme: LilaTheme {
         LilaTheme(mode: LilaThemeMode.stored(themeModeRaw), customAccentHex: customAccentHex)
@@ -52,7 +46,13 @@ struct AuroraRootView: View {
             .tabItem { Label(LilaCategory.profile.title, systemImage: LilaCategory.profile.systemImage) }
             .tag(LilaCategory.profile)
         }
+        .modifier(AuroraDocumentIntake(model: document, session: session,
+                                        selectHome: { navigation.selectedTab = .home },
+                                        selectNetwork: {
+                                            navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
+                                        }))
         .environmentObject(document)
+        .environment(\.appDocumentSession, session)
         .environment(\.homeDiagnosticsCache, diagnostics)
         .environment(\.usesAuroraCatalogRoutes, true)
         .environment(\.lilaTheme, theme)
@@ -61,6 +61,17 @@ struct AuroraRootView: View {
         .modifier(AuroraExternalNetworkIntake { route in
             navigation.openExternalNetwork(route)
         })
+        .onChange(of: document.snapshot?.data, initial: true) { _, _ in refreshDiagnostics() }
+        .onChange(of: document.backups) { _, _ in refreshDiagnostics() }
+        .onChange(of: document.changeCount) { _, _ in refreshDiagnostics() }
+        .onChange(of: document.working != nil) { _, _ in refreshDiagnostics() }
+    }
+
+    private func refreshDiagnostics() {
+        diagnostics.refresh(
+            snapshot: document.snapshot, working: document.working, backups: document.backups,
+            monitorRows: document.monitorRows, monitorSentinel: document.monitorSentinel,
+            readAt: document.lastReadAt ?? document.monitorReadAt)
     }
 
     private func stack<Content: View>(tab: LilaCategory, @ViewBuilder content: () -> Content) -> some View {
@@ -374,7 +385,6 @@ struct AuroraProfileView: View {
 
 /// The one Aurora settings destination shared by Home, Profile and search.
 struct AuroraSettingsView: View {
-    @AppStorage(LilaAuroraSwitch.storageKey) private var auroraEnabled = true
     @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
     @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
     @AppStorage(LilaUsageStore.professionalModeKey) private var professionalMode = false
@@ -393,12 +403,11 @@ struct AuroraSettingsView: View {
                         .autocorrectionDisabled()
                 }
                 Toggle(AL("Professional Mode"), isOn: $professionalMode)
-                Toggle(AL("Aurora Interface"), isOn: $auroraEnabled)
             } header: {
                 Text(AL("Appearance & Mode"))
-            } footer: {
-                Text(AL("Turning off the Aurora interface returns to the classic interface. Nothing is deleted."))
-                    .font(LilaTypography.caption)
+            }
+            Section {
+                LilaAppLanguageSettingsRow()
             }
         }
         .background(LilaAuroraBackground())

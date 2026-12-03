@@ -171,7 +171,7 @@ final class ModuleBoundaryTests: XCTestCase {
         let center = readSource("GestaltX/PersonalizationCenter.swift")
         XCTAssertTrue(center.contains("homeWallpaperID"),
                       "PersonalizationSettings must carry the home background choice")
-        let dashboard = readSource("GestaltX/DashboardV3.swift")
+        let dashboard = readSource("GestaltX/AuroraHomeView.swift")
         XCTAssertTrue(dashboard.contains("HomeBackgroundView(image: homeBackground.image)"),
                       "The Tools home must render through HomeBackgroundView")
     }
@@ -252,13 +252,21 @@ final class ModuleBoundaryTests: XCTestCase {
         // literal as an assertion, so it is excluded from its own
         // scan.
         var implementers: Set<String> = []
-        for directory in ["GestaltX", "tests"] {
-            for file in swiftFiles(in: directory) where file.lastPathComponent != "ModuleBoundaryTests.swift" {
-                let text = readSource(directory + "/" + file.lastPathComponent)
-                if text.contains("SHA256.hash(") { implementers.insert(file.lastPathComponent) }
+        let algorithm = #"\bSHA256\s*(?:\.\s*(?:hash|init)\s*)?\("#
+        for directory in ["GestaltX", "Shared", "tests"] {
+            let root = Self.repoRoot.appendingPathComponent(directory)
+            guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else {
+                XCTFail("Cannot enumerate \(directory)")
+                return
+            }
+            for case let file as URL in files where file.pathExtension == "swift" {
+                let relativePath = String(file.path.dropFirst(Self.repoRoot.path.count + 1))
+                guard relativePath != "tests/ModuleBoundaryTests.swift" else { continue }
+                let text = codeText(readSource(relativePath))
+                if text.range(of: algorithm, options: .regularExpression) != nil { implementers.insert(relativePath) }
             }
         }
-        XCTAssertEqual(implementers, ["BackupEngine.swift"],
+        XCTAssertEqual(implementers, ["GestaltX/BackupEngine.swift"],
                        "SHA-256 must be implemented in exactly one place (BackupEngine): \(implementers.sorted())")
     }
 

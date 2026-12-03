@@ -28,10 +28,13 @@ final class WallpaperLibraryViewsTests: XCTestCase {
         return text
     }
 
-    func testContentViewLinksToWallpaperLibraryView() {
+    func testAuroraToolboxLinksToWallpaperLibraryView() {
         let content = readSource("GestaltX/ContentView.swift")
         XCTAssertTrue(content.contains("WallpaperLibraryView(model: wallpaperLibrary)"),
-                      "ContentView must navigate to WallpaperLibraryView")
+                      "The retained personalization tool group must navigate to WallpaperLibraryView")
+        let aurora = readSource("GestaltX/AuroraClassicPageHost.swift")
+        XCTAssertTrue(aurora.contains("ToolGroup.categories"))
+        XCTAssertTrue(aurora.contains("ToolGroupView(group: group"))
         XCTAssertTrue(content.contains("Wallpaper Library"),
                       "The navigation label must be 'Wallpaper Library'")
     }
@@ -72,11 +75,11 @@ final class WallpaperLibraryViewsTests: XCTestCase {
     }
 
     func testHomeBackgroundIsWired() {
-        let dashboard = readSource("GestaltX/DashboardV3.swift")
+        let dashboard = readSource("GestaltX/AuroraHomeView.swift")
         XCTAssertTrue(dashboard.contains("HomeBackgroundView(image: homeBackground.image)"),
-                      "The Tools home must render through HomeBackgroundView")
+                      "Aurora home must render through HomeBackgroundView")
         XCTAssertTrue(dashboard.contains("homeBackground.reload()"),
-                      "The Tools home must reload the background when the setting changes")
+                      "Aurora home must reload the background when the setting changes")
         let center = readSource("GestaltX/PersonalizationCenter.swift")
         XCTAssertTrue(center.contains("homeWallpaperID"),
                       "PersonalizationSettings must carry the home background choice")

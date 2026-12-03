@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 
-enum DashboardRoutePresentation: Equatable { case classic, aurora }
-
-// Link identity is separate from the legacy DashboardV3 section used by
-// Classic. A catalog item resolves to its own leaf unless explicitly aliased.
+// Historical catalog identifiers still resolve to the same Aurora leaves.
+// A catalog item resolves to its own leaf unless explicitly aliased.
 enum AuroraDiagnosticPage: String, Equatable {
     case lilaIntelligence
     case healthScore

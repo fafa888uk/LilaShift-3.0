@@ -19,6 +19,7 @@
 // All user-visible strings go through the Aurora string table
 // (`AL(...)`, GestaltX/Aurora.xcstrings) — nothing is hard-coded
 // per page.
+import Foundation
 import SwiftUI
 import UIKit
 
@@ -53,6 +54,15 @@ enum LilaThemeMode: String, CaseIterable, Identifiable, Sendable {
 
     static func stored(_ rawValue: String) -> Self {
         Self(rawValue: rawValue) ?? defaultMode
+    }
+
+    /// Adopt an explicitly set older appearance once, without overwriting
+    /// an existing Aurora theme (including user-defined tint or OLED).
+    static func migratePreviousAppearance(in defaults: UserDefaults) {
+        guard defaults.object(forKey: storageKey) == nil,
+              let previous = defaults.string(forKey: W11AppearanceMode.storageKey),
+              W11AppearanceMode(rawValue: previous) != nil else { return }
+        defaults.set(previous, forKey: storageKey)
     }
 
     var title: String {
@@ -226,6 +236,7 @@ struct LilaGlassCard<Content: View>: View {
     let content: Content
 
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.lilaLightweightEffects) private var lightweight
 
     init(cornerRadius: CGFloat = LilaSpacing.cardRadius, tint: Color? = nil,
          @ViewBuilder content: () -> Content) {
@@ -236,15 +247,11 @@ struct LilaGlassCard<Content: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if reduceTransparency {
-            content
-                .padding(LilaSpacing.large)
-                .background(Color.lilaOpaqueSurface, in: shape)
-        } else {
-            content
-                .padding(LilaSpacing.large)
-                .glassEffect(glass, in: shape)
-        }
+        let opaque = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight)
+        content
+            .padding(LilaSpacing.large)
+            .background(opaque ? Color.lilaOpaqueSurface : .clear, in: shape)
+            .glassEffect(opaque ? .identity : glass, in: shape)
     }
 
     private var glass: Glass {
@@ -260,11 +267,12 @@ struct LilaAuroraBackground: View {
     @Environment(\.lilaTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.lilaLightweightEffects) private var lightweight
 
     var body: some View {
         if reduceTransparency {
             Color.lilaOpaqueSurface.ignoresSafeArea()
-        } else if theme.mode == .aurora {
+        } else if theme.mode == .aurora && !lightweight {
             LinearGradient(
                 colors: [LilaColors.night, LilaColors.indigo.opacity(0.35), LilaColors.night],
                 startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -280,17 +288,22 @@ struct LilaAuroraBackground: View {
 /// Primary Aurora action: brand gradient capsule, one per screen.
 struct LilaAuroraPrimaryButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lilaLightweightEffects) private var lightweight
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let animate = LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion, lightweight: lightweight)
+        let provideFeedback = !lightweight
+        return configuration.label
             .font(LilaTypography.cardTitle)
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
             .background(LilaColors.auroraGradient, in: Capsule())
-            .scaleEffect(configuration.isPressed && !reduceMotion ? LilaMotion.pressScale : 1)
+            .scaleEffect(configuration.isPressed && animate ? LilaMotion.pressScale : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(reduceMotion ? nil : LilaAnimation.quick, value: configuration.isPressed)
-            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in newValue }
+            .animation(animate ? LilaAnimation.quick : nil, value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in
+                newValue && provideFeedback
+            }
     }
 }
 
@@ -298,19 +311,21 @@ struct LilaAuroraPrimaryButtonStyle: ButtonStyle {
 /// of the legacy LilaSecondaryButtonStyle, on Aurora tokens).
 struct LilaAuroraSecondaryButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lilaLightweightEffects) private var lightweight
     @Environment(\.lilaTheme) private var theme
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let animate = LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion, lightweight: lightweight)
+        return configuration.label
             .font(LilaTypography.cardTitle)
             .foregroundStyle(theme.accent)
             .frame(minHeight: LilaSpacing.minTapTarget)
             .padding(.horizontal, LilaSpacing.large)
             .background(theme.accent.opacity(0.12), in: Capsule())
             .overlay(Capsule().stroke(theme.accent.opacity(0.35), lineWidth: 0.5))
-            .scaleEffect(configuration.isPressed && !reduceMotion ? LilaMotion.pressScale : 1)
+            .scaleEffect(configuration.isPressed && animate ? LilaMotion.pressScale : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(reduceMotion ? nil : LilaAnimation.quick, value: configuration.isPressed)
+            .animation(animate ? LilaAnimation.quick : nil, value: configuration.isPressed)
     }
 }
 

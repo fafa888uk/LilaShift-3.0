@@ -22,7 +22,7 @@ struct OTAPublicKey: Equatable, Sendable {
 enum OTASHA256 {
     /// 计算内存数据的十六进制摘要（小写）。
     static func hexDigest(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        BackupEngine.sha256Hex(of: data)
     }
 
     /// 流式计算文件的十六进制摘要，每次读取 1 MB 分块，
@@ -35,19 +35,14 @@ enum OTASHA256 {
             throw OTAError.io("无法打开文件读取摘要：\(error.localizedDescription)")
         }
         defer { try? handle.close() }
-        var hasher = SHA256()
         let chunkSize = 1 << 20 // 1 MB
-        while true {
-            let chunk: Data
+        return try BackupEngine.sha256Hex {
             do {
-                chunk = try handle.read(upToCount: chunkSize) ?? Data()
+                return try handle.read(upToCount: chunkSize) ?? Data()
             } catch {
                 throw OTAError.io("读取文件计算摘要失败：\(error.localizedDescription)")
             }
-            if chunk.isEmpty { break }
-            hasher.update(data: chunk)
         }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 }
 

@@ -195,10 +195,22 @@ final class OTAUpdateCenterTests: XCTestCase {
 
     func testStoreRecordSequenceRejectsReplay() {
         let store = makeStore()
-        XCTAssertTrue(store.recordSequence(5))
-        XCTAssertFalse(store.recordSequence(3), "更旧的序号属于重放，必须拒绝")
-        XCTAssertTrue(store.recordSequence(5), "相同序号是同一清单的重复获取，幂等接受")
-        XCTAssertEqual(store.highestSeenSequence, 5)
+        XCTAssertTrue(store.recordSequence(5, for: .root))
+        XCTAssertFalse(store.recordSequence(3, for: .root), "更旧的序号属于重放，必须拒绝")
+        XCTAssertTrue(store.recordSequence(5, for: .root), "相同序号是同一清单的重复获取，幂等接受")
+        XCTAssertEqual(store.highestSeenSequence(for: .root), 5)
+    }
+
+    func testBetaDoesNotRaiseStableOrRootReplayFloor() {
+        defaults.set(2, forKey: "ota.highestSeenSequence")
+        let store = makeStore()
+        XCTAssertTrue(store.recordSequence(3, for: .channel(.beta)))
+        XCTAssertTrue(store.recordSequence(2, for: .root))
+        XCTAssertTrue(store.recordSequence(2, for: .channel(.stable)))
+        XCTAssertTrue(store.recordSequence(2, for: .channel(.nightly)))
+        XCTAssertFalse(store.recordSequence(1, for: .channel(.stable)))
+        XCTAssertFalse(makeStore().recordSequence(2, for: .channel(.beta)), "测试通道防重放状态必须持久化")
+        XCTAssertEqual(defaults.integer(forKey: "ota.highestSeenSequence"), 2)
     }
 
     func testEvaluateOlderManifestIsUpToDate() {
@@ -249,10 +261,17 @@ final class OTAUpdateCenterTests: XCTestCase {
     }
 
     func testSHA256FileDigestMatchesDataDigest() throws {
-        let data = Data("LilaShift OTA".utf8)
+        // Cross the stream's 1 MiB read boundary and keep the final byte distinct.
+        var data = Data(repeating: 0x61, count: 1 << 20)
+        data.append(0x00)
         let url = tempDirectory.appendingPathComponent("digest.bin")
         try data.write(to: url)
         XCTAssertEqual(try OTASHA256.fileDigest(url), OTASHA256.hexDigest(data))
+        XCTAssertEqual(OTASHA256.hexDigest(data), BackupEngine.sha256Hex(of: data))
+        XCTAssertEqual(Data(BackupEngine.sha256Digest(of: data)).count, 32)
+        try Data().write(to: url)
+        XCTAssertEqual(try OTASHA256.fileDigest(url), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+        XCTAssertThrowsError(try OTASHA256.fileDigest(url.appendingPathExtension("missing")))
     }
 
     // MARK: - Ed25519 signing
@@ -384,7 +403,10 @@ final class OTAUpdateCenterTests: XCTestCase {
     func testClientConstructionDoesNotTouchNetwork() async {
         let store = makeStore()
         _ = OTAClient(store: store)
-        XCTAssertEqual(store.highestSeenSequence, 0)
+        XCTAssertEqual(store.highestSeenSequence(for: .root), 0)
+        for channel in OTAChannel.allCases {
+            XCTAssertEqual(store.highestSeenSequence(for: .channel(channel)), 0)
+        }
     }
 
     // MARK: - Announcements

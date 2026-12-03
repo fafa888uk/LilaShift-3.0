@@ -234,7 +234,7 @@ enum LilaFeatureRegistry {
         // Classic-interface tabs that are not catalog pages.
         features.append(LilaFeature(
             id: "classic.fields", nameZH: AL("MG Control"), nameEN: "MG Control",
-            summary: AL("Browse and edit MobileGestalt keys in the classic interface."),
+            summary: AL("Browse and edit MobileGestalt keys."),
             keywords: ["MobileGestalt", "MG", "keys"], initials: "mgkz",
             category: .tools, systemImage: "slider.horizontal.3",
             routeID: "classic:fields", status: .available, risk: .high,

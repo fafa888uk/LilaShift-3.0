@@ -21,8 +21,22 @@
 // on top. A row never claims a feature is available on this device.
 import SwiftUI
 
+/// An already computed projection lets image tests snapshot the ready view
+/// without racing disk or the background projection task. Runtime leaves it nil.
+private struct FeatureCatalogSnapshotProjectionKey: EnvironmentKey {
+    static let defaultValue: FeatureCatalogProjection? = nil
+}
+
+extension EnvironmentValues {
+    var featureCatalogSnapshotProjection: FeatureCatalogProjection? {
+        get { self[FeatureCatalogSnapshotProjectionKey.self] }
+        set { self[FeatureCatalogSnapshotProjectionKey.self] = newValue }
+    }
+}
+
 struct FeatureCatalogView: View {
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
+    @Environment(\.featureCatalogSnapshotProjection) private var snapshotProjection
 
     /// The shared diagnostics cache (nil when the view renders
     /// without it). Its device report is the ONLY source of
@@ -103,7 +117,8 @@ struct FeatureCatalogView: View {
 
     var body: some View {
         let request = projectionRequest
-        let result = projectedCatalog?.request == request ? projectedCatalog : nil
+        let projected = snapshotProjection ?? projectedCatalog
+        let result = projected?.request == request ? projected : nil
         let items = result?.items ?? []
         return GlassCard(cornerRadius: GlassTokens.cardRadius) {
             LazyVStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
@@ -230,17 +245,27 @@ struct FeatureCatalogView: View {
             .padding(GlassTokens.cardPadding)
             .animation(reduceMotion ? nil : LilaMotion.standard, value: isSearching)
         }
-        .disabled(!catalogReady || !preferencesReady || !favoritesReady)
+        .disabled(snapshotProjection == nil && (!catalogReady || !preferencesReady || !favoritesReady))
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
             preferencesRead = UUID()
         }
         .onReceive(NotificationCenter.default.publisher(for: .featureCatalogSettingsDidChange)) { _ in
             catalogRead = UUID()
         }
-        .task(id: catalogRead) { await reloadCatalogSettings(stamp: catalogRead) }
-        .task(id: preferencesRead) { await reloadSettings(stamp: preferencesRead) }
-        .task(id: favoritesRead) { await reloadFavorites(stamp: favoritesRead) }
+        .task(id: catalogRead) {
+            guard snapshotProjection == nil else { return }
+            await reloadCatalogSettings(stamp: catalogRead)
+        }
+        .task(id: preferencesRead) {
+            guard snapshotProjection == nil else { return }
+            await reloadSettings(stamp: preferencesRead)
+        }
+        .task(id: favoritesRead) {
+            guard snapshotProjection == nil else { return }
+            await reloadFavorites(stamp: favoritesRead)
+        }
         .task(id: request) {
+            guard snapshotProjection == nil else { return }
             let worker = Task.detached(priority: .userInitiated) { try FeatureCatalogProjection.build(request) }
             let result = await withTaskCancellationHandler(operation: { try? await worker.value },
                                                           onCancel: { worker.cancel() })

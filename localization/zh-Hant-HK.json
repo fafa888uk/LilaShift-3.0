@@ -2447,5 +2447,7 @@
   "软件更新": "軟體更新",
   "有新版本": "有新版本",
   "远程资源中心": "遠端資源中心",
-  "消息中心": "訊息中心"
+  "消息中心": "訊息中心",
+  "Open App Language Settings": "開啟 App 語言設定",
+  "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": "紫序會跟隨 iOS 的語言設定。如在 App 設定中看到「偏好的語言」，可在該處選擇簡體中文。"
 }
