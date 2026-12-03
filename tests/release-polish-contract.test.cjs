@@ -22,7 +22,7 @@ test('system language settings are real, have both Chinese localizations, and do
   const title = 'Open App Language Settings';
   const detail = 'LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.';
   const strings = JSON.parse(source('GestaltX/Localizable.xcstrings')).strings;
-  for (const key of [title, detail]) for (const language of ['en','zh-Hans','zh-Hant']) {
+  for (const key of [title, detail]) for (const language of ['en', 'zh-Hans', 'zh-Hant-TW', 'zh-Hant-HK', 'es', 'fa', 'ja', 'ko', 'ru', 'vi']) {
     assert.ok(strings[key].localizations[language].stringUnit.value.trim(), key + ': ' + language);
   }
   const row = source('GestaltX/W11AppearanceMode.swift');
