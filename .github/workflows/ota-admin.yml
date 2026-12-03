@@ -18,6 +18,7 @@ on:
           - revoke-version
           - set-rollout
           - pause-channel
+          - revoke-key
       version:
         description: "目标版本（revoke-version / set-rollout / pause-channel 使用）"
         required: false
@@ -28,6 +29,10 @@ on:
         type: string
       announcement_json:
         description: "公告 JSON（publish-announcement 使用，单个公告对象）"
+        required: false
+        type: string
+      key_id:
+        description: "待撤销的签名密钥标识（revoke-key 使用，如 ota-2026-01）"
         required: false
         type: string
 
@@ -42,6 +47,7 @@ jobs:
       VERSION: ${{ inputs.version }}
       ROLLOUT: ${{ inputs.rollout }}
       ANNOUNCEMENT_JSON: ${{ inputs.announcement_json }}
+      KEY_ID: ${{ inputs.key_id }}
       OTA_SIGNING_PRIVATE_KEY: ${{ secrets.OTA_SIGNING_PRIVATE_KEY }}
     steps:
       - name: 检出代码
@@ -126,6 +132,20 @@ jobs:
                       "reason": {"zh": "该版本已被官方撤回，请勿安装。", "en": "This version has been revoked. Do not install it."},
                       "revokedAt": now,
                   })
+              data["updatedAt"] = now
+              save("ota/security/revoked-versions.json", data)
+          elif action == "revoke-key":
+              # 撤销签名密钥：仅更新撤销文档（客户端抓取后即刻停用该密钥验签）。
+              # 注意：撤销当前签名密钥后，后续发布必须先完成密钥轮换
+              # （新客户端内置新密钥 + 根清单公告），否则新清单将被客户端拒绝。
+              key_id = os.environ.get("KEY_ID", "").strip()
+              if not key_id:
+                  raise SystemExit("revoke-key 需要提供 key_id")
+              data = load("ota/security/revoked-versions.json")
+              key_ids = data.get("revokedKeyIDs") or []
+              if key_id not in key_ids:
+                  key_ids.append(key_id)
+              data["revokedKeyIDs"] = key_ids
               data["updatedAt"] = now
               save("ota/security/revoked-versions.json", data)
           elif action == "set-rollout":

@@ -439,6 +439,81 @@ final class OTAUpdateCenterTests: XCTestCase {
         XCTAssertFalse(OTAFeatureFlagEvaluator.isEnabled(flag, deviceIOS: OTASemanticVersion("26.0")!, clientVersion: OTASemanticVersion("5.3.0")!, installID: "install-001"))
     }
 
+    // MARK: - Root signature & keyring (5.4.0 hardening)
+
+    func testRootSignatureVerifyRawBytes() throws {
+        let privateKey = Curve25519.Signing.PrivateKey()
+        let publicKey = OTAPublicKey(
+            keyID: "ota-2026-01",
+            base64: privateKey.publicKey.rawRepresentation.base64EncodedString(),
+            revoked: false)
+        let rootData = Data("{\"schemaVersion\":1}".utf8)
+        let signature = try privateKey.signature(for: rootData)
+        XCTAssertTrue(OTASignatureVerifier.verifyRaw(
+            signatureBase64: signature.base64EncodedString(), data: rootData, keys: [publicKey]))
+        XCTAssertFalse(OTASignatureVerifier.verifyRaw(
+            signatureBase64: signature.base64EncodedString(),
+            data: Data("{\"schemaVersion\":2}".utf8), keys: [publicKey]))
+    }
+
+    func testKeyringAnnouncedKeyEnablesRotation() throws {
+        // 轮换：根清单（经旧密钥验签）公告新密钥后，
+        // 用新密钥签名的通道清单必须能通过有效密钥环验签。
+        let oldPrivate = Curve25519.Signing.PrivateKey()
+        let newPrivate = Curve25519.Signing.PrivateKey()
+        let builtIn = OTAPublicKey(
+            keyID: "ota-2026-01",
+            base64: oldPrivate.publicKey.rawRepresentation.base64EncodedString(),
+            revoked: false)
+        let announced = OTARootSigning(
+            algorithm: "Ed25519", keyID: "ota-2026-02",
+            publicKey: newPrivate.publicKey.rawRepresentation.base64EncodedString())
+        let ring = OTASigningKeyring.effectiveKeys(builtIn: [builtIn], announced: announced, revokedKeyIDs: [])
+        XCTAssertEqual(Set(ring.map(\.keyID)), ["ota-2026-01", "ota-2026-02"])
+
+        var manifest = makeManifest()
+        manifest.keyID = "ota-2026-02"
+        let canonical = OTAReleaseManifest.canonicalData(for: manifest)
+        manifest.signature = try newPrivate.signature(for: canonical).base64EncodedString()
+        XCTAssertTrue(OTASignatureVerifier.verifyManifest(manifest, keys: ring))
+    }
+
+    func testKeyringRevokedKeyIDIsRejected() throws {
+        let privateKey = Curve25519.Signing.PrivateKey()
+        let builtIn = OTAPublicKey(
+            keyID: "ota-2026-01",
+            base64: privateKey.publicKey.rawRepresentation.base64EncodedString(),
+            revoked: false)
+        let ring = OTASigningKeyring.effectiveKeys(
+            builtIn: [builtIn], announced: nil, revokedKeyIDs: ["ota-2026-01"])
+        XCTAssertTrue(ring.isEmpty)
+
+        var manifest = makeManifest()
+        let canonical = OTAReleaseManifest.canonicalData(for: manifest)
+        manifest.signature = try privateKey.signature(for: canonical).base64EncodedString()
+        XCTAssertFalse(OTASignatureVerifier.verifyManifest(manifest, keys: ring))
+    }
+
+    func testKeyringIgnoresMalformedAnnouncedKey() {
+        let builtIn = OTAPublicKey(keyID: "ota-2026-01", base64: "AAAA", revoked: false)
+        let announced = OTARootSigning(algorithm: "Ed25519", keyID: "ota-2026-02", publicKey: "!!!not-base64!!!")
+        let ring = OTASigningKeyring.effectiveKeys(builtIn: [builtIn], announced: announced, revokedKeyIDs: [])
+        XCTAssertEqual(ring.map(\.keyID), ["ota-2026-01"])
+    }
+
+    func testRevokedListDecodesKeyIDsAndLegacyDocuments() throws {
+        let withKeys = Data(#"{"schemaVersion":1,"updatedAt":"2026-12-02T00:00:00Z","revoked":[],"revokedKeyIDs":["ota-2025-01"]}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(OTARevokedList.self, from: withKeys).revokedKeyIDs, ["ota-2025-01"])
+        let legacy = Data(#"{"schemaVersion":1,"updatedAt":"2026-12-02T00:00:00Z","revoked":[]}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(OTARevokedList.self, from: legacy).revokedKeyIDs)
+    }
+
+    func testRootManifestDecodesSigningBlock() throws {
+        let json = Data(#"{"schemaVersion":1,"sequence":3,"generatedAt":"2026-12-02T00:00:00Z","channels":[],"resourceIndexURL":"https://fafa888uk.github.io/x","announcementsURL":"https://fafa888uk.github.io/x","featureFlagsURL":"https://fafa888uk.github.io/x","revokedVersionsURL":"https://fafa888uk.github.io/x","signing":{"algorithm":"Ed25519","keyID":"ota-2026-02","publicKey":"AAAA"}}"#.utf8)
+        let root = try JSONDecoder().decode(OTARootManifest.self, from: json)
+        XCTAssertEqual(root.signing?.keyID, "ota-2026-02")
+    }
+
     func testFeatureFlagAllConditionsMetIsOn() {
         let flag = OTAFeatureFlag(key: "ota.update-center", enabled: true, minimumIOS: "26.0", minimumClientVersion: "5.1.2", rolloutPercentage: 100)
         XCTAssertTrue(OTAFeatureFlagEvaluator.isEnabled(flag, deviceIOS: OTASemanticVersion("26.0")!, clientVersion: OTASemanticVersion("5.3.0")!, installID: "install-001"))

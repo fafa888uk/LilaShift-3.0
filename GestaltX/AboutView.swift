@@ -47,6 +47,10 @@ let openSourceProjects: [OpenSourceProject] = [
 ]
 
 struct AboutView: View {
+    // Aurora (5.4.0 draft): the same switch GestaltXApp reads, so
+    // the classic interface can hand back to Aurora. Default on.
+    @AppStorage(LilaAuroraSwitch.storageKey) private var auroraEnabled = true
+
     var body: some View {
         List {
             Section {
@@ -145,6 +149,16 @@ struct AboutView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 Text(L("The complete source code is provided under the applicable open-source licenses."))
                     .font(.subheadline).foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle(isOn: $auroraEnabled) {
+                    Label(AL("Aurora Interface"), systemImage: "sparkles")
+                }
+            } header: {
+                Text(AL("Interface"))
+            } footer: {
+                Text(AL("The Aurora five-tab interface. Turning it off returns to the classic interface; nothing is deleted."))
+                    .font(.footnote)
             }
             Section {
             } footer: {

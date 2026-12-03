@@ -161,6 +161,7 @@
 		FF46ABDC425AEBBFF43FCAD8 /* LocalPlistWorkspaceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47078458B9A33988346ED8AB /* LocalPlistWorkspaceTests.swift */; };
 		BBFA4AA230B83C214B572614 /* VerifiedChangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */; };
 		92178F3572E73284E2A6CFF4 /* W11AppearanceModeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */; };
+		AURORA000000000000000001 /* AuroraDesignSystemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AURORA000000000000000002 /* AuroraDesignSystemTests.swift */; };
 		71FDFB1125205986B0E535F5 /* W11LiquidGlassTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */; };
 		83A0D5EF86B80B3339BCEFCD /* W7IntelligenceReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */; };
 		CF965E91789C3AB911DAA49D /* W7AppleLensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */; };
@@ -361,6 +362,7 @@
 		47078458B9A33988346ED8AB /* LocalPlistWorkspaceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalPlistWorkspaceTests.swift; sourceTree = "<group>"; };
 		C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VerifiedChangeTests.swift; sourceTree = "<group>"; };
 		5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W11AppearanceModeTests.swift; sourceTree = "<group>"; };
+		AURORA000000000000000002 /* AuroraDesignSystemTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AuroraDesignSystemTests.swift; sourceTree = "<group>"; };
 		6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W11LiquidGlassTests.swift; sourceTree = "<group>"; };
 		F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W7IntelligenceReportTests.swift; sourceTree = "<group>"; };
 		D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W7AppleLensTests.swift; sourceTree = "<group>"; };
@@ -630,6 +632,7 @@
 				47078458B9A33988346ED8AB /* LocalPlistWorkspaceTests.swift */,
 				C74280B5EA7FD7FAEB4D2ECD /* VerifiedChangeTests.swift */,
 				5684E0A962C8F74B88558BF9 /* W11AppearanceModeTests.swift */,
+				AURORA000000000000000002 /* AuroraDesignSystemTests.swift */,
 				6BE2692605A84002B688B864 /* W11LiquidGlassTests.swift */,
 				F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */,
 				D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */,
@@ -815,6 +818,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AURORA000000000000000001 /* AuroraDesignSystemTests.swift in Sources */,
 				A52000000000000000000004 /* NetworkHubPlatformTests.swift in Sources */,
 				E1C114AE229D823851B72702 /* AIReadinessTests.swift in Sources */,
 				720DB149D09535A8336B643E /* AIBaselineFixTests.swift in Sources */,
@@ -1000,12 +1004,12 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NetworkHubPacketTunnel/PacketTunnel.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53000001;
+				CURRENT_PROJECT_VERSION = 54000001;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NetworkHubPacketTunnel/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 5.3.0;
+				MARKETING_VERSION = 5.4.0;
 				OTHER_LDFLAGS = "$(inherited) -framework UIKit";
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.PacketTunnel;
 				PRODUCT_NAME = LilaShiftPacketTunnel;
@@ -1022,12 +1026,12 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NetworkHubPacketTunnel/PacketTunnel.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53000001;
+				CURRENT_PROJECT_VERSION = 54000001;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NetworkHubPacketTunnel/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 5.3.0;
+				MARKETING_VERSION = 5.4.0;
 				OTHER_LDFLAGS = "$(inherited) -framework UIKit";
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.PacketTunnel;
 				PRODUCT_NAME = LilaShiftPacketTunnel;
@@ -1167,7 +1171,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53000001;
+				CURRENT_PROJECT_VERSION = 54000001;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -1188,7 +1192,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 5.3.0;
+				MARKETING_VERSION = 5.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx;
 				PRODUCT_NAME = GestaltX;
 				REGISTER_APP_GROUPS = YES;
@@ -1215,7 +1219,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53000001;
+				CURRENT_PROJECT_VERSION = 54000001;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -1236,7 +1240,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 5.3.0;
+				MARKETING_VERSION = 5.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx;
 				PRODUCT_NAME = GestaltX;
 				REGISTER_APP_GROUPS = YES;
@@ -1262,7 +1266,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/GestaltXShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53000001;
+				CURRENT_PROJECT_VERSION = 54000001;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -1272,7 +1276,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 5.3.0;
+				MARKETING_VERSION = 5.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.ShareExtension;
 				PRODUCT_NAME = GestaltXShare;
 				SDKROOT = iphoneos;
@@ -1294,7 +1298,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/GestaltXShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53000001;
+				CURRENT_PROJECT_VERSION = 54000001;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -1304,7 +1308,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 5.3.0;
+				MARKETING_VERSION = 5.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.ShareExtension;
 				PRODUCT_NAME = GestaltXShare;
 				SDKROOT = iphoneos;
@@ -1322,7 +1326,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53000001;
+				CURRENT_PROJECT_VERSION = 54000001;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1331,7 +1335,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 5.3.0;
+				MARKETING_VERSION = 5.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.GestaltXTests;
 				PRODUCT_NAME = GestaltXTests;
 				SDKROOT = iphoneos;
@@ -1348,7 +1352,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 53000001;
+				CURRENT_PROJECT_VERSION = 54000001;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1357,7 +1361,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 5.3.0;
+				MARKETING_VERSION = 5.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.GestaltXTests;
 				PRODUCT_NAME = GestaltXTests;
 				SDKROOT = iphoneos;

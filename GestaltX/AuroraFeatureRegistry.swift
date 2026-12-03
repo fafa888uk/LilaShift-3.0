@@ -1,0 +1,306 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// LilaShift Aurora: the single feature registry (task book §12).
+//
+// Every Aurora surface — the five tabs, global search, favorites,
+// recent use and the home quick actions — reads THIS registry and
+// nothing else. Catalog features are generated from the existing
+// `FeatureCatalog` (the app's single catalog since 5.0), so a
+// feature added there appears here automatically and the two lists
+// can never drift apart. Features from lines that have landed
+// (Network Hub 5.2.0 and the OTA Update Center 5.3.0, both
+// integrated in 5.4.0) are registered as `.available` with their
+// real routes; anything still in flight stays `.inDevelopment`
+// with an honest status — never presented as available,
+// connected or finished.
+import Foundation
+
+/// The five Aurora top-level categories (task book §4).
+enum LilaCategory: String, CaseIterable, Identifiable, Sendable {
+    case home
+    case tools
+    case network
+    case studio
+    case profile
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .home: return AL("Home")
+        case .tools: return AL("Tools")
+        case .network: return AL("Network")
+        case .studio: return AL("Studio")
+        case .profile: return AL("Profile")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .home: return "house.fill"
+        case .tools: return "wrench.and.screwdriver.fill"
+        case .network: return "network"
+        case .studio: return "paintpalette.fill"
+        case .profile: return "person.crop.circle.fill"
+        }
+    }
+}
+
+/// One registered feature. `routeID` is the stable routing key:
+/// a `DashboardV3Destination` raw value for catalog pages, a
+/// `classic:`-prefixed tab key for classic-interface pages, or an
+/// `aurora:`-prefixed key for Aurora-native pages. The detail page
+/// resolves it; nothing here pretends a route exists when it does
+/// not (in-development features carry `.inDevelopment` status and
+/// no classic route).
+struct LilaFeature: Identifiable, Equatable, Sendable {
+    let id: String
+    let nameZH: String
+    let nameEN: String
+    let summary: String
+    let keywords: [String]
+    /// Lowercase initials for initials search (English word initials
+    /// for catalog pages, pinyin initials for Aurora-native entries,
+    /// e.g. "wlzx" for 网络中心).
+    let initials: String
+    let category: LilaCategory
+    let systemImage: String
+    let routeID: String
+    let status: LilaFeatureStatus
+    let risk: LilaRiskLevel
+    /// Short compatibility note (already localized), or nil.
+    let compatibility: String?
+
+    var displayName: String { nameZH }
+
+    func matches(_ query: String) -> Bool {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !needle.isEmpty else { return true }
+        if nameZH.lowercased().contains(needle) { return true }
+        if nameEN.lowercased().contains(needle) { return true }
+        if id.lowercased().contains(needle) { return true }
+        if initials.contains(needle) { return true }
+        return keywords.contains { $0.lowercased().contains(needle) }
+    }
+}
+
+enum LilaFeatureRegistry {
+    /// All registered features: catalog-generated first (in catalog
+    /// order), then the Aurora-native and in-development entries.
+    static let all: [LilaFeature] = catalogFeatures + extraFeatures
+
+    static func features(in category: LilaCategory) -> [LilaFeature] {
+        all.filter { $0.category == category }
+    }
+
+    static func feature(id: String) -> LilaFeature? {
+        all.first { $0.id == id }
+    }
+
+    /// Global search over Chinese name, English name, id, keywords
+    /// and initials. Empty query returns everything (the caller
+    /// decides how to present the unfiltered state).
+    static func search(_ query: String) -> [LilaFeature] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return all }
+        return all.filter { $0.matches(needle) }
+    }
+
+    /// The task book §5 default quick actions, in order. Every id
+    /// must resolve in the registry (a unit test pins this).
+    static let defaultQuickActionIDs: [String] = [
+        "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
+        "page.dvtLocation", "page.ipaAudit", "extra.studio",
+        "dash.diagnostics", "extra.otaUpdateCenter",
+    ]
+
+    // MARK: Catalog-generated features
+
+    private static var catalogFeatures: [LilaFeature] {
+        FeatureCatalog.pageItems.map { item in
+            LilaFeature(
+                id: item.id,
+                nameZH: item.chineseName,
+                nameEN: item.englishTitle,
+                summary: item.chineseDescription,
+                keywords: [item.englishTitle, item.id],
+                initials: initials(of: item.englishTitle),
+                category: category(for: item),
+                systemImage: item.symbol,
+                routeID: item.destination.rawValue,
+                status: .available,
+                risk: risk(for: item),
+                compatibility: nil)
+        }
+    }
+
+    /// Catalog category → Aurora category. Page-level overrides come
+    /// first: the network pages belong to Network even though the
+    /// legacy catalog files them under diagnostics.
+    private static func category(for item: FeatureCatalogItem) -> LilaCategory {
+        switch item.id {
+        case "page.networkProbe", "page.networkCheck", "page.egressProbe":
+            return .network
+        case "page.backups":
+            return .profile
+        default:
+            break
+        }
+        switch item.category {
+        case .smartUnlock, .appleIntelligence, .esimRegion,
+             .systemSettings, .advancedTools, .deviceDiagnostics:
+            return .tools
+        case .personalization, .launchArtwork, .screenLock:
+            return .studio
+        case .backupRestore, .modifiedRecords:
+            return .profile
+        }
+    }
+
+    private static func risk(for item: FeatureCatalogItem) -> LilaRiskLevel {
+        if let level = item.riskLevel {
+            // CapabilityRiskLevel's cases are not re-declared here;
+            // only the high level is singled out, everything else
+            // with a stated risk reads as medium.
+            return String(describing: level).lowercased().contains("high") ? .high : .medium
+        }
+        switch item.destination {
+        case .dvtLocation, .unlock: return .medium
+        default: return .low
+        }
+    }
+
+    private static func initials(of englishTitle: String) -> String {
+        englishTitle.split(separator: " ").compactMap { $0.first }.map {
+            String($0).lowercased()
+        }.joined()
+    }
+
+    // MARK: Aurora-native & in-development entries
+
+    private static var extraFeatures: [LilaFeature] {
+        var features: [LilaFeature] = []
+
+        // The ten dashboard destinations as first-class features, so
+        // the home quick actions and search can point at the same
+        // pages the classic home tiles open.
+        for destination in DashboardV3Destination.allCases {
+            features.append(LilaFeature(
+                id: "dash.\(destination.rawValue)",
+                nameZH: destination.title,
+                nameEN: destination.rawValue,
+                summary: destination.subtitle,
+                keywords: [destination.rawValue],
+                initials: initials(of: destination.rawValue),
+                category: category(for: destination),
+                systemImage: destination.symbol,
+                routeID: destination.rawValue,
+                status: .available,
+                risk: destination == .dvtLocation || destination == .unlock ? .medium : .low,
+                compatibility: nil))
+        }
+
+        // Classic-interface tabs that are not catalog pages.
+        features.append(LilaFeature(
+            id: "classic.fields", nameZH: AL("MG Control"), nameEN: "MG Control",
+            summary: AL("Browse and edit MobileGestalt keys in the classic interface."),
+            keywords: ["MobileGestalt", "MG", "keys"], initials: "mgkz",
+            category: .tools, systemImage: "slider.horizontal.3",
+            routeID: "classic:fields", status: .available, risk: .high,
+            compatibility: nil))
+        features.append(LilaFeature(
+            id: "classic.backups", nameZH: AL("Backups"), nameEN: "Backups",
+            summary: AL("Create, verify and restore configuration backups."),
+            keywords: ["backup", "restore"], initials: "bf",
+            category: .profile, systemImage: "clock.arrow.circlepath",
+            routeID: "classic:backups", status: .available, risk: .medium,
+            compatibility: nil))
+        features.append(LilaFeature(
+            id: "classic.about", nameZH: AL("About LilaShift"), nameEN: "About LilaShift",
+            summary: AL("Version, licenses, open-source credits and community links."),
+            keywords: ["about", "license", "github", "telegram"], initials: "gyzx",
+            category: .profile, systemImage: "info.circle",
+            routeID: "classic:about", status: .available, risk: .low,
+            compatibility: nil))
+
+        // Integrated lines (Network Hub, OTA) and any line still
+        // in flight. Registered so search and the category pages
+        // can say, honestly, what is available and what is not — the
+        // route points at the closest REAL existing page, and the
+        // status is .inDevelopment, never .available.
+        features.append(LilaFeature(
+            id: "extra.networkHub", nameZH: AL("Network Hub"), nameEN: "Network Hub",
+            summary: AL("Subscriptions, nodes, smart routing, DNS and diagnostics in one place."),
+            keywords: ["network", "subscription", "proxy", "nodes"], initials: "wlzx",
+            category: .network, systemImage: "network",
+            routeID: "aurora:networkHub", status: .available, risk: .low,
+            compatibility: nil))
+        features.append(LilaFeature(
+            id: "extra.nodeSubscription", nameZH: AL("Node Subscriptions"), nameEN: "Node Subscriptions",
+            summary: AL("Import subscription links and manage nodes inside the Network Hub."),
+            keywords: ["subscription", "vless", "clash", "nodes"], initials: "jddy",
+            category: .network, systemImage: "list.bullet.rectangle",
+            routeID: "aurora:networkHub", status: .available, risk: .low,
+            compatibility: nil))
+        features.append(LilaFeature(
+            id: "extra.otaUpdateCenter", nameZH: AL("Software Update"), nameEN: "Software Update",
+            summary: AL("Check for updates, read changelogs and manage OTA resources."),
+            keywords: ["ota", "update", "release"], initials: "rjgx",
+            category: .profile, systemImage: "arrow.down.circle",
+            routeID: "aurora:otaUpdateCenter", status: .available, risk: .low,
+            compatibility: nil))
+        features.append(LilaFeature(
+            id: "extra.studio", nameZH: AL("Wallpaper Studio"), nameEN: "Wallpaper Studio",
+            summary: AL("Wallpapers, lock-screen previews and creative exports."),
+            keywords: ["wallpaper", "studio", "camlo"], initials: "bzgf",
+            category: .studio, systemImage: "photo.stack",
+            routeID: "officialTools", status: .available, risk: .low,
+            compatibility: nil))
+        return features
+    }
+
+    private static func category(for destination: DashboardV3Destination) -> LilaCategory {
+        switch destination {
+        case .unlock, .aiOnly, .siriAIMode, .esimRegion, .diagnostics, .advanced, .dvtLocation:
+            return .tools
+        case .restore, .presets:
+            return .profile
+        case .officialTools:
+            return .tools
+        }
+    }
+}
+
+/// Storage keys for Aurora usage data (favorites / recent / mode).
+/// Values are comma-joined registry ids in `@AppStorage` strings —
+/// the same lightweight pattern the dashboard order already uses.
+enum LilaUsageStore {
+    static let favoritesKey = "LilaShift.aurora.favorites.v1"
+    static let recentKey = "LilaShift.aurora.recent.v1"
+    static let professionalModeKey = "LilaShift.aurora.professionalMode.v1"
+    static let maxRecentCount = 8
+
+    static func decode(_ raw: String) -> [String] {
+        raw.split(separator: ",").map(String.init).filter { !$0.isEmpty }
+    }
+
+    static func encode(_ ids: [String]) -> String {
+        ids.joined(separator: ",")
+    }
+
+    /// Records a use: most-recent first, de-duplicated, capped.
+    static func recordingUse(of id: String, in raw: String) -> String {
+        var ids = decode(raw).filter { $0 != id }
+        ids.insert(id, at: 0)
+        return encode(Array(ids.prefix(maxRecentCount)))
+    }
+
+    static func togglingFavorite(_ id: String, in raw: String) -> String {
+        var ids = decode(raw)
+        if let index = ids.firstIndex(of: id) {
+            ids.remove(at: index)
+        } else {
+            ids.append(id)
+        }
+        return encode(ids)
+    }
+}

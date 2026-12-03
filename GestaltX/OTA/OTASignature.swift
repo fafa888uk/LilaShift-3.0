@@ -77,3 +77,36 @@ enum OTASignatureVerifier {
         return verify(signatureBase64: manifest.signature, data: data, key: key)
     }
 }
+
+// MARK: - 原始数据验签与密钥环
+
+extension OTASignatureVerifier {
+    /// 用密钥列表中任一未撤销密钥验证原始数据签名（根清单 manifest.sig 使用）。
+    static func verifyRaw(signatureBase64: String, data: Data, keys: [OTAPublicKey]) -> Bool {
+        keys.contains { verify(signatureBase64: signatureBase64, data: data, key: $0) }
+    }
+}
+
+/// 密钥环组合规则（纯函数，便于单测）：
+/// 有效密钥 = 内置密钥 + 根清单公告密钥 − 撤销名单（内置撤销标记与
+/// 服务端 revokedKeyIDs 任一命中即撤销）。公告密钥仅在根清单已通过
+/// 内置密钥验签后才被客户端采纳（见 OTAClient.fetchRootManifest）。
+enum OTASigningKeyring {
+    static func effectiveKeys(builtIn: [OTAPublicKey],
+                              announced: OTARootSigning?,
+                              revokedKeyIDs: Set<String>) -> [OTAPublicKey] {
+        var result: [OTAPublicKey] = []
+        var seen: Set<String> = []
+        for key in builtIn where !key.revoked && !revokedKeyIDs.contains(key.keyID) {
+            if seen.insert(key.keyID).inserted { result.append(key) }
+        }
+        if let announced,
+           announced.algorithm.caseInsensitiveCompare("Ed25519") == .orderedSame,
+           !revokedKeyIDs.contains(announced.keyID),
+           !seen.contains(announced.keyID),
+           let data = Data(base64Encoded: announced.publicKey), data.count == 32 {
+            result.append(OTAPublicKey(keyID: announced.keyID, base64: announced.publicKey, revoked: false))
+        }
+        return result
+    }
+}

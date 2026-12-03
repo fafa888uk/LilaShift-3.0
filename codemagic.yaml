@@ -1,0 +1,74 @@
+# Codemagic 备用编译通道 — LilaShift 5.4.0 整合线临时配置
+# 免费锁定：个人免费账户，instance_type 仅 mac_mini_m2（500 分钟/月），
+# 禁止 Billing / 付费 Team / 付费机型。Xcode 固定 26.0（与工程 iOS 26 SDK 对齐）。
+# 正式版配置以多平台系统（PR #35）的 codemagic.yaml 为准，合并时以其替换本文件。
+workflows:
+  lilashift-ios:
+    name: LilaShift iOS (free M2 fallback)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      # 与 GitHub 主通道的规范工具链对齐（setup-xcode latest-stable = 27.2，
+      # 快照参考图即在该 runtime 下录制；26.0 的模拟器渲染存在像素级差异）。
+      xcode: "27.2"
+      vars: {}
+    scripts:
+      - name: Record toolchain
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          swift --version
+      - name: Apply the Xcode 27.2 frozen package lock
+        script: |
+          set -euo pipefail
+          # Xcode 27.2 的解析器会把 swift-issue-reporting 与
+          # xctest-dynamic-overlay 两个钉版漂移出已提交锁定；项目为该
+          # 工具链保留了经审核的冻结锁（GitHub network-hub 模拟器作业
+          # 用同样的先覆盖再校验顺序）。
+          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          cp .github/locks/xcode-27.2-Package.resolved "$lock"
+
+      - name: Build IDevice xcframework
+        script: |
+          set -euo pipefail
+          bash .github/scripts/build-idevice-xcframework.sh
+      - name: Build the native Packet Flow core (HubPacketFlow.xcframework)
+        script: |
+          set -euo pipefail
+          # build-network-hub-tunnel.sh pins GOTOOLCHAIN=local and asserts
+          # go1.26.11 exactly (the GitHub workflow uses setup-go 1.26.11);
+          # the Codemagic image ships go 1.25.1, so install the pinned
+          # toolchain into $HOME first when the active go differs.
+          if [ "$(go env GOVERSION 2>/dev/null)" != "go1.26.11" ]; then
+            curl -fsSL https://go.dev/dl/go1.26.11.darwin-arm64.tar.gz -o /tmp/go1.26.11.tar.gz
+            mkdir -p "$HOME/go1.26.11"
+            tar -C "$HOME/go1.26.11" --strip-components=1 -xzf /tmp/go1.26.11.tar.gz
+            export PATH="$HOME/go1.26.11/bin:$PATH"
+          fi
+          go version
+          bash .github/scripts/build-network-hub-tunnel.sh
+      - name: Run Swift tests (same gate as GitHub Actions)
+        script: |
+          set -euo pipefail
+          bash .github/scripts/resolve-packages.sh
+          # 与 run-swift-tests.yml 完全一致的调用：不加任何禁签覆盖
+          # （CODE_SIGNING_ALLOWED=NO 会破坏模拟器钥匙串，实测导致
+          # DVT 配对/Vault 测试 -34018 失败），并限定 GestaltXTests。
+          xcodebuild test \
+            -project GestaltX.xcodeproj \
+            -scheme GestaltX \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -disableAutomaticPackageResolution \
+            -only-testing:GestaltXTests
+      - name: Build IPA with the shared packaging script
+        script: |
+          set -euo pipefail
+          export BUILD_DATE="$(date -u +%F)"
+          .github/scripts/build-ipa.sh "$CM_BUILD_DIR/ipa"
+    artifacts:
+      - $CM_BUILD_DIR/ipa/*.ipa
+      - $CM_BUILD_DIR/ipa/*.sha256
+      - $CM_BUILD_DIR/ipa/build-manifest.json
+      # 失败快照留证：测试失败时把 *-failed.png 一并发布，供人工审核
+      # 差异后再决定是否重录，禁止盲目覆盖参考图。
+      - $CM_BUILD_DIR/tests/__Snapshots__/**/*-failed.png

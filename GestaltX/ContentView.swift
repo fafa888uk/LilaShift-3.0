@@ -499,23 +499,21 @@ struct ContentView: View {
                     // so no card is duplicated, only hosted twice.
                     DeviceDiagnosticsCard()
                     StructuredLogView()
-                    // 5.1.3: IPAAuditView's root is a List (its own
-                    // scroll container). Embedding it directly in this
-                    // ScrollView collapsed it to zero height — the
-                    // 5.1.2 real-device blank audit page. It is now a
-                    // navigation entry, hosted full-page exactly like
-                    // the Home diagnostics row for the same section.
+                    // Aurora fix (extends PR #28): IPAAuditView's
+                    // root is a List — embedding it in this
+                    // ScrollView's LazyVStack collapsed it to zero
+                    // height, the same blank-page root cause #28
+                    // fixed in HomeDiagnosticsDetailPage. It is a
+                    // pushed page now, hosted directly by the
+                    // NavigationStack.
                     NavigationLink {
-                        HomeDiagnosticsSectionID.ipaAudit.detailContent
-                            .background(GlassBackground())
-                            .navigationTitle(HomeDiagnosticsSectionID.ipaAudit.title)
-                            .navigationBarTitleDisplayMode(.inline)
+                        IPAAuditView()
                     } label: {
                         GlassCard(cornerRadius: GlassTokens.tileRadius) {
                             GlassCategoryTile(
-                                title: HomeDiagnosticsSectionID.ipaAudit.title,
-                                detail: HomeDiagnosticsSectionID.ipaAudit.subtitle,
-                                symbol: HomeDiagnosticsSectionID.ipaAudit.symbol,
+                                title: L("IPA Security Audit"),
+                                detail: AL("Static audit of an IPA file. The file is never installed or executed."),
+                                symbol: "shield",
                                 tint: .gestaltAccent)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -819,7 +817,7 @@ struct ContentView: View {
 
 }
 
-private struct ChinaUnlockCard: View {
+struct ChinaUnlockCard: View {
     let onReviewChanges: () -> Void
     @EnvironmentObject private var model: GestaltManager
 
@@ -960,7 +958,7 @@ private struct ChinaUnlockCard: View {
 /// Standalone AI-only preset: stages only the seven Apple Intelligence
 /// presets (the AI part of the one-tap unlock), without eSIM or region.
 /// Not blocked by the eSIM cache layout. Mirrors the one-tap card.
-private struct ChinaAIOnlyCard: View {
+struct ChinaAIOnlyCard: View {
     let onReviewChanges: () -> Void
     @EnvironmentObject private var model: GestaltManager
 
@@ -1070,7 +1068,7 @@ private struct ChinaAIOnlyCard: View {
 /// natively supports Apple Intelligence: an explicit single-item
 /// opt-in, with the experimental warning shown on the card.
 /// Not blocked by the eSIM cache layout. Mirrors the AI-only card.
-private struct ChinaSiriAIModeCard: View {
+struct ChinaSiriAIModeCard: View {
     let onReviewChanges: () -> Void
     @EnvironmentObject private var model: GestaltManager
 
@@ -1173,7 +1171,7 @@ private struct ChinaSiriAIModeCard: View {
 /// the region code US (LL) — the eSIM+region part of the one-tap unlock,
 /// without the seven AI presets. Blocked by the eSIM cache layout, exactly
 /// like the one-tap. Mirrors the one-tap card.
-private struct ChinaESIMRegionCard: View {
+struct ChinaESIMRegionCard: View {
     let onReviewChanges: () -> Void
     @EnvironmentObject private var model: GestaltManager
 
@@ -1273,7 +1271,7 @@ private struct ChinaESIMRegionCard: View {
 /// Read-only until Fix is tapped: Fix only stages through the normal
 /// review flow, and slot repairs go through review + backup + readback.
 /// Uses the existing Liquid Glass card and tokens; no new colors.
-private struct AppleIntelligenceCheckupCard: View {
+struct AppleIntelligenceCheckupCard: View {
     let onReviewChanges: () -> Void
     @EnvironmentObject private var model: GestaltManager
 
@@ -1364,7 +1362,7 @@ private struct AppleIntelligenceCheckupCard: View {
 /// because a baseline existed to compare against — but "no recorded
 /// originals" is a different, honestly labeled state, never a claim
 /// that nothing was modified.
-private struct ModifiedValuesCard: View {
+struct ModifiedValuesCard: View {
     @EnvironmentObject private var model: GestaltManager
 
     var body: some View {

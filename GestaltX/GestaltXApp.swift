@@ -32,6 +32,12 @@ struct GestaltXApp: App {
     // picks dark / follow-system in the official-tools page. This
     // only changes this app's scheme, never the iOS setting.
     @AppStorage(W11AppearanceMode.storageKey) private var appearance = W11AppearanceMode.defaultMode.rawValue
+    // Aurora (5.4.0 draft): the five-tab Aurora root is the default
+    // interface; turning the switch off (Aurora profile page, or
+    // the classic About page) renders the classic ContentView with
+    // its behavior unchanged. Both roots receive the same
+    // environment objects below.
+    @AppStorage(LilaAuroraSwitch.storageKey) private var auroraEnabled = true
 
     init() {
         // DVT port (5.1.1, fix14): register the pairing
@@ -49,8 +55,14 @@ struct GestaltXApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .preferredColorScheme(W11AppearanceMode.stored(appearance).preferredScheme)
+            Group {
+                if auroraEnabled {
+                    AuroraRootView()
+                } else {
+                    ContentView()
+                        .preferredColorScheme(W11AppearanceMode.stored(appearance).preferredScheme)
+                }
+            }
                 .environment(\.w8NetworkCounter, w8Counter)
                 .environmentObject(operationLog)
                 .environmentObject(dvtViewModel)

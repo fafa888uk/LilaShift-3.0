@@ -9,6 +9,10 @@ actor OTAClient {
     private let store: OTAStore
     private let session: URLSession
     private let keys: [OTAPublicKey]
+    /// 已通过签名校验的根清单（其公告密钥可用于通道验签）。
+    private var verifiedRoot: OTARootManifest?
+    /// 服务端撤销的签名密钥标识集合（随撤销列表刷新）。
+    private var revokedKeyIDs: Set<String> = []
 
     /// 指定存储与签名公钥；`session` 为 nil 时自建临时会话，
     /// 请求超时采用全局配置 `OTAConfig.requestTimeout`。
@@ -122,11 +126,41 @@ actor OTAClient {
 
     // MARK: - 文档抓取
 
-    /// 抓取根清单并做轻校验与序号防重放。
+    /// 当前有效密钥环：内置密钥 + 已验签根清单公告的轮换密钥 − 撤销密钥。
+    private func effectiveKeys() -> [OTAPublicKey] {
+        OTASigningKeyring.effectiveKeys(builtIn: keys,
+                                        announced: verifiedRoot?.signing,
+                                        revokedKeyIDs: revokedKeyIDs)
+    }
+
+    /// 抓取根清单：字段校验、序号防重放之外，强制校验 manifest.sig
+    /// 对根清单原始字节的 Ed25519 签名（5.4.0 加固，5.3.0 服务端已发布
+    /// 该签名文件，保持兼容）。签名文件缺失按验签失败处理（失败关闭）。
     func fetchRootManifest() async throws -> OTARootManifest {
-        let manifest: OTARootManifest = try await fetchJSON(OTAConfig.manifestURL)
+        let data = try await fetchData(OTAConfig.manifestURL)
+        let manifest: OTARootManifest
+        do {
+            manifest = try JSONDecoder().decode(OTARootManifest.self, from: data)
+        } catch {
+            throw OTAError.network("文档解析失败：\(error.localizedDescription)")
+        }
         try manifest.validate()
         try checkSequence(manifest.sequence)
+        let signatureData: Data
+        do {
+            signatureData = try await fetchData(OTAConfig.manifestSignatureURL)
+        } catch {
+            throw OTAError.signatureInvalid
+        }
+        let signature = String(decoding: signatureData, as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if signature.isEmpty {
+            throw OTAError.unsignedManifest
+        }
+        guard OTASignatureVerifier.verifyRaw(signatureBase64: signature, data: data, keys: keys) else {
+            throw OTAError.signatureInvalid
+        }
+        verifiedRoot = manifest
         return manifest
     }
 
@@ -139,7 +173,9 @@ actor OTAClient {
         if manifest.signature.isEmpty {
             throw OTAError.unsignedManifest
         }
-        if !OTASignatureVerifier.verifyManifest(manifest, keys: keys) {
+        // 尽力刷新撤销密钥名单（失败时沿用最近一次结果与内置撤销标记）。
+        _ = try? await fetchRevoked()
+        if !OTASignatureVerifier.verifyManifest(manifest, keys: effectiveKeys()) {
             throw OTAError.signatureInvalid
         }
         return manifest
@@ -166,8 +202,50 @@ actor OTAClient {
         try await fetchJSON(OTAConfig.resourcesIndexURL)
     }
 
-    /// 抓取撤销版本列表。
+    /// 抓取撤销版本列表，并同步其中的撤销密钥名单。
     func fetchRevoked() async throws -> OTARevokedList {
-        try await fetchJSON(OTAConfig.revokedURL)
+        let list: OTARevokedList = try await fetchJSON(OTAConfig.revokedURL)
+        revokedKeyIDs = Set(list.revokedKeyIDs ?? [])
+        return list
+    }
+
+    // MARK: - 接口健康检测
+
+    /// 逐一探测 OTA 接口可用性（根清单、根签名、当前通道清单、资源
+    /// 索引、公告、撤销列表），返回每项状态与耗时；本方法不抛错，
+    /// 单项失败记录为该项的异常状态，不影响其他项。
+    func checkEndpointHealth(channel: OTAChannel) async -> [OTAEndpointHealth] {
+        let probes: [(String, URL)] = [
+            ("根清单", OTAConfig.manifestURL),
+            ("根清单签名", OTAConfig.manifestSignatureURL),
+            ("通道清单", OTAConfig.channelURL(channel)),
+            ("资源索引", OTAConfig.resourcesIndexURL),
+            ("公告", OTAConfig.announcementsURL),
+            ("撤销列表", OTAConfig.revokedURL),
+        ]
+        var results: [OTAEndpointHealth] = []
+        for (name, url) in probes {
+            let start = Date()
+            do {
+                _ = try await fetchData(url)
+                let ms = Int(Date().timeIntervalSince(start) * 1000)
+                results.append(OTAEndpointHealth(name: name, url: url, status: .ok,
+                                                 detail: "正常", latencyMilliseconds: ms))
+            } catch let error as OTAError {
+                let ms = Int(Date().timeIntervalSince(start) * 1000)
+                if case .httpStatus(let code) = error {
+                    results.append(OTAEndpointHealth(name: name, url: url, status: .httpError,
+                                                     detail: "HTTP \(code)", latencyMilliseconds: ms))
+                } else {
+                    results.append(OTAEndpointHealth(name: name, url: url, status: .unreachable,
+                                                     detail: error.localizedDescription, latencyMilliseconds: ms))
+                }
+            } catch {
+                let ms = Int(Date().timeIntervalSince(start) * 1000)
+                results.append(OTAEndpointHealth(name: name, url: url, status: .unreachable,
+                                                 detail: error.localizedDescription, latencyMilliseconds: ms))
+            }
+        }
+        return results
     }
 }

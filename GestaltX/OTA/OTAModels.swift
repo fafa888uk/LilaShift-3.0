@@ -149,6 +149,15 @@ struct OTAChannelRef: Codable, Equatable {
     var url: String
 }
 
+/// 根清单签名块：由当前可信密钥签名的根清单在此公告签名密钥，
+/// 客户端据此实现密钥轮换——新密钥经旧密钥签名的根清单公告后即可
+/// 用于后续通道清单验签，无需等待新版本客户端发布。
+struct OTARootSigning: Codable, Equatable {
+    var algorithm: String
+    var keyID: String
+    var publicKey: String
+}
+
 /// OTA 站点根清单，汇总各通道与附属文档地址。
 struct OTARootManifest: Codable, Equatable {
     var schemaVersion: Int
@@ -159,6 +168,8 @@ struct OTARootManifest: Codable, Equatable {
     var announcementsURL: String
     var featureFlagsURL: String
     var revokedVersionsURL: String
+    /// 签名密钥公告（可选；缺省时仅使用客户端内置密钥）。
+    var signing: OTARootSigning?
 
     /// 轻量校验：架构版本必须为 1，且全部 URL 均为 https
     /// 且主机在允许的清单主机集合内。
@@ -215,6 +226,9 @@ struct OTARevokedList: Codable {
     var schemaVersion: Int
     var updatedAt: String
     var revoked: [OTARevokedEntry]
+    /// 被撤销的签名密钥标识（可选；旧文档缺省时按空列表处理）。
+    /// 列入其中的密钥即刻停止用于一切清单验签，包括内置密钥。
+    var revokedKeyIDs: [String]?
 }
 
 // MARK: - 错误
@@ -303,6 +317,9 @@ enum OTAConfig {
     /// 根清单地址。
     static var manifestURL: URL { baseURL.appendingPathComponent("manifest.json") }
 
+    /// 根清单签名文件地址（对 manifest.json 原始字节的 Ed25519 签名，Base64）。
+    static var manifestSignatureURL: URL { baseURL.appendingPathComponent("manifest.sig") }
+
     /// 指定通道的发布清单地址。
     static func channelURL(_ channel: OTAChannel) -> URL {
         baseURL.appendingPathComponent("channels/\(channel.rawValue).json")
@@ -355,4 +372,26 @@ enum OTAConfig {
 
     /// 后台刷新任务标识。
     static let backgroundRefreshIdentifier = "com.huami.gestultx.ota.refresh"
+}
+
+// MARK: - 接口健康检测
+
+/// 单个 OTA 接口的健康状态。
+enum OTAEndpointStatus: String, Sendable {
+    case ok
+    case httpError
+    case unreachable
+}
+
+/// 一个 OTA 接口的检测结果（供设置页与诊断页展示）。
+struct OTAEndpointHealth: Identifiable, Sendable {
+    var name: String
+    var url: URL
+    var status: OTAEndpointStatus
+    /// 状态说明（如 HTTP 状态码或错误描述）。
+    var detail: String
+    /// 本次请求耗时（毫秒）。
+    var latencyMilliseconds: Int
+
+    var id: String { url.absoluteString }
 }
