@@ -16,28 +16,35 @@ import UIKit
 /// Live network reachability for the home status area. Starts as
 /// "not checked" and only changes when NWPathMonitor actually
 /// reports — the monitor is cancelled when the owner goes away.
+@MainActor
 final class AuroraNetworkProbe: ObservableObject {
-    @Published private(set) var pathStatus: NWPath.Status?
-    @Published private(set) var interfaceKind: String?
+    struct Snapshot: Equatable {
+        let status: NWPath.Status
+        let interfaceKind: String?
+    }
+
+    @Published private(set) var snapshot: Snapshot?
+    var pathStatus: NWPath.Status? { snapshot?.status }
+    var interfaceKind: String? { snapshot?.interfaceKind }
 
     private var monitor: NWPathMonitor?
+    private var generation = UUID()
     private let queue = DispatchQueue(label: "com.huami.gestultx.aurora.network-probe")
 
     func start() {
         guard monitor == nil else { return }
         let monitor = NWPathMonitor()
+        let ticket = generation
         monitor.pathUpdateHandler = { [weak self] path in
+            let kind: String?
+            if path.usesInterfaceType(.wifi) { kind = AL("Wi-Fi") }
+            else if path.usesInterfaceType(.cellular) { kind = AL("Cellular") }
+            else if path.usesInterfaceType(.wiredEthernet) { kind = AL("Ethernet") }
+            else { kind = nil }
+            let next = Snapshot(status: path.status, interfaceKind: kind)
             DispatchQueue.main.async {
-                self?.pathStatus = path.status
-                if path.usesInterfaceType(.wifi) {
-                    self?.interfaceKind = AL("Wi-Fi")
-                } else if path.usesInterfaceType(.cellular) {
-                    self?.interfaceKind = AL("Cellular")
-                } else if path.usesInterfaceType(.wiredEthernet) {
-                    self?.interfaceKind = AL("Ethernet")
-                } else {
-                    self?.interfaceKind = nil
-                }
+                guard let self, self.generation == ticket, self.snapshot != next else { return }
+                self.snapshot = next
             }
         }
         monitor.start(queue: queue)
@@ -45,6 +52,7 @@ final class AuroraNetworkProbe: ObservableObject {
     }
 
     func stop() {
+        generation = UUID()
         monitor?.cancel()
         monitor = nil
     }
@@ -59,13 +67,21 @@ struct AuroraHomeView: View {
     @StateObject private var networkProbe = AuroraNetworkProbe()
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
+    @Environment(\.scenePhase) private var scenePhase
     @State private var searchText = ""
+    @StateObject private var searchDebouncer = SearchDebouncer()
+    @State private var appliedSearch = ""
+    @State private var searchMatches: [LilaFeature] = []
+    @State private var storageValue: String?
+    @State private var storageReadAt: ContinuousClock.Instant?
+    @State private var batteryPercent: Int?
+    @State private var ownsBatteryMonitoring = false
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.xLarge) {
                 brandHeader
-                if searchText.isEmpty {
+                if LilaFeatureRegistry.searchKey(searchText).isEmpty {
                     deviceOverviewCard
                     quickActionsSection
                     smartStatusSection
@@ -92,11 +108,35 @@ struct AuroraHomeView: View {
                 .padding(.horizontal, LilaSpacing.large)
                 .padding(.vertical, LilaSpacing.small)
         }
+        .onChange(of: searchText) { _, value in
+            searchDebouncer.submit(LilaFeatureRegistry.searchKey(value))
+        }
+        .onReceive(searchDebouncer.$debounced) { query in
+            searchMatches = query.isEmpty ? [] : LilaFeatureRegistry.search(query)
+            appliedSearch = query
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await refreshStorageIfNeeded()
+        }
         .onAppear {
             networkProbe.start()
-            UIDevice.current.isBatteryMonitoringEnabled = true
+            if !UIDevice.current.isBatteryMonitoringEnabled {
+                UIDevice.current.isBatteryMonitoringEnabled = true
+                ownsBatteryMonitoring = true
+            }
+            refreshBattery()
         }
-        .onDisappear { networkProbe.stop() }
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in
+            refreshBattery()
+        }
+        .onDisappear {
+            networkProbe.stop()
+            if ownsBatteryMonitoring {
+                UIDevice.current.isBatteryMonitoringEnabled = false
+                ownsBatteryMonitoring = false
+            }
+        }
     }
 
     // MARK: Brand header
@@ -149,21 +189,41 @@ struct AuroraHomeView: View {
     }
 
     private var batteryText: String {
+        batteryPercent.map { "\($0)%" } ?? AL("Not Checked")
+    }
+
+    private func refreshBattery() {
         let level = UIDevice.current.batteryLevel
-        guard level >= 0 else { return AL("Not Checked") }
-        return "\(Int((level * 100).rounded()))%"
+        let next = level >= 0 ? Int((level * 100).rounded()) : nil
+        if batteryPercent != next { batteryPercent = next }
     }
 
     private var storageText: String {
+        storageValue.map { AL("Free") + " " + $0 } ?? AL("Not Checked")
+    }
+
+    private func refreshStorageIfNeeded() async {
+        if let last = storageReadAt, last.duration(to: .now) < .seconds(60) { return }
+        let reading = Task.detached(priority: .utility) { Self.readStorageValue() }
+        let value = await withTaskCancellationHandler(operation: {
+            await reading.value
+        }, onCancel: {
+            reading.cancel()
+        })
+        guard !Task.isCancelled else { return }
+        storageReadAt = .now
+        if storageValue != value { storageValue = value }
+    }
+
+    private nonisolated static func readStorageValue() -> String? {
+        guard !Task.isCancelled else { return nil }
         let home = URL(fileURLWithPath: NSHomeDirectory())
         guard let values = try? home.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]),
               let total = values.volumeTotalCapacity,
-              let free = values.volumeAvailableCapacityForImportantUsage else {
-            return AL("Not Checked")
-        }
+              let free = values.volumeAvailableCapacityForImportantUsage else { return nil }
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
-        return AL("Free") + " \(formatter.string(fromByteCount: free)) / \(formatter.string(fromByteCount: Int64(total)))"
+        return "\(formatter.string(fromByteCount: free)) / \(formatter.string(fromByteCount: Int64(total)))"
     }
 
     private var networkText: String {
@@ -230,7 +290,7 @@ struct AuroraHomeView: View {
         "iPhone12,8": "iPhone SE (2nd generation)",
     ]
 
-    static var machineIdentifier: String {
+    static let machineIdentifier: String = {
         var systemInfo = utsname()
         uname(&systemInfo)
         let mirror = Mirror(reflecting: systemInfo.machine)
@@ -239,7 +299,7 @@ struct AuroraHomeView: View {
                 result.append(Character(UnicodeScalar(UInt8(bitPattern: value))))
             }
         }
-    }
+    }()
 
     // MARK: Quick actions
 
@@ -314,15 +374,16 @@ struct AuroraHomeView: View {
     }
 
     private var searchResultsSection: some View {
-        let results = LilaFeatureRegistry.search(searchText)
-        return VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+        LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
             LilaSectionHeader(title: AL("Search Results"))
-            if results.isEmpty {
+            if appliedSearch != LilaFeatureRegistry.searchKey(searchText) {
+                ProgressView().accessibilityLabel(AL("Search Features"))
+            } else if searchMatches.isEmpty {
                 LilaEmptyState(title: AL("No Results"),
                                message: AL("No feature matches your search."),
                                systemImage: "magnifyingglass")
             } else {
-                ForEach(results) { feature in
+                ForEach(searchMatches) { feature in
                     AuroraFeatureLink(feature: feature) {
                         LilaFeatureCard(feature: feature)
                     }

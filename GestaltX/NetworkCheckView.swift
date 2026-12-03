@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
-import Network
 import SwiftUI
 
 @MainActor
@@ -46,36 +45,13 @@ struct NetworkCheckView: View {
         }
     }
 
-    private struct Response: Decodable {
-        struct Payload: Decodable { let ip: String }
-        let status: String
-        let data: Payload
-    }
-
     private static func check(counter: W8NetworkCounter?) async throws -> String {
-        guard let url = URL(string: "https://stat.ripe.net/data/whats-my-ip/data.json") else {
-            throw URLError(.badURL)
-        }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 10
         configuration.timeoutIntervalForResource = 15
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         let session = URLSession(configuration: configuration)
         defer { session.finishTasksAndInvalidate() }
-        let (stream, response) = try await session.bytes(from: url, delegate: counter)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.url?.host == url.host else {
-            throw URLError(.badServerResponse)
-        }
-        var buffer = Data()
-        for try await byte in stream {
-            guard buffer.count < 16_384 else { throw URLError(.dataLengthExceedsMaximum) }
-            buffer.append(byte)
-        }
-        let envelope = try JSONDecoder().decode(Response.self, from: buffer)
-        let address = envelope.data.ip
-        guard envelope.status == "ok", IPv4Address(address) != nil || IPv6Address(address) != nil else {
-            throw URLError(.cannotParseResponse)
-        }
-        return address
+        return try await W5RIPEstatClient(session: session).publicIP(delegate: counter)
     }
 }

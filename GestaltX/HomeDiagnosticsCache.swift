@@ -198,19 +198,24 @@ final class HomeDiagnosticsCache: ObservableObject {
                  monitorRows: [MGMonitorRow] = [], monitorSentinel: VersionSentinelState = .unknownBuild(build: ""),
                  readAt: Date? = nil) {
         refreshTask?.cancel()
-        isComputing = true
+        if !isComputing { isComputing = true }
         // These are cheap reads (URL construction / UserDefaults);
         // the heavy file I/O happens inside the detached task.
         let deviceID = RestoreIntelligence.installationDeviceID
         let historyDirectory = RestoreIntelligence.historyDirectory
         refreshTask = Task { [weak self] in
-            let result = await Task.detached(priority: .userInitiated) {
+            let worker = Task.detached(priority: .userInitiated) {
                 Self.compute(
                     snapshot: snapshot, working: working, backups: backups,
                     deviceID: deviceID, historyDirectory: historyDirectory,
                     monitorRows: monitorRows, monitorSentinel: monitorSentinel, readAt: readAt)
-            }.value
-            guard let self, !Task.isCancelled else { return }
+            }
+            let result = await withTaskCancellationHandler(operation: {
+                await worker.value
+            }, onCancel: {
+                worker.cancel()
+            })
+            guard let self, !Task.isCancelled, let result else { return }
             self.apply(result)
             self.isComputing = false
         }
@@ -250,7 +255,8 @@ final class HomeDiagnosticsCache: ObservableObject {
         monitorRows: [MGMonitorRow] = [],
         monitorSentinel: VersionSentinelState = .unknownBuild(build: ""),
         readAt: Date? = nil
-    ) -> HomeDiagnosticsResult {
+    ) -> HomeDiagnosticsResult? {
+        guard !Task.isCancelled else { return nil }
         // 1. History (disk I/O, background). A missing installation
         // id means the history stores are unavailable — never scoped
         // to a guessed id.
@@ -278,6 +284,7 @@ final class HomeDiagnosticsCache: ObservableObject {
             fingerprintError = L("History is unavailable: no installation ID has been recorded yet.")
         }
 
+        guard !Task.isCancelled else { return nil }
         // 2. Device report (pure computation). Mirrors the cards:
         // no snapshot means no report, never a fabricated one.
         let deviceReport: LilaDeviceReport? = {
@@ -290,6 +297,7 @@ final class HomeDiagnosticsCache: ObservableObject {
         // 3. Backup verifications (disk reads + SHA-256, background).
         // This is the same call the health, diagnosis and restore
         // cards used to make separately on every body evaluation.
+        guard !Task.isCancelled else { return nil }
         let verifications = RestoreIntelligence.verifyBackups(backups, against: working)
 
         // 4. SafePatch simulations for the three proposals the home
@@ -306,6 +314,7 @@ final class HomeDiagnosticsCache: ObservableObject {
         ]
         var simulations: [SafePatchProposal: SafePatchSimulation] = [:]
         for proposal in proposals {
+            guard !Task.isCancelled else { return nil }
             simulations[proposal] = SafePatch.simulate(
                 proposal: proposal, snapshot: snapshot,
                 currentDocument: working, backups: backups)
@@ -350,6 +359,7 @@ final class HomeDiagnosticsCache: ObservableObject {
         let pendingRestartFeatureIDs = CompatibilityStatusResolver.pendingRestartFeatureIDs(
             records: records)
 
+        guard !Task.isCancelled else { return nil }
         // 10. Unified diagnostics report (Stage 6, ADR-2-09): the
         // same pure engine the Diagnostics Centre runs on demand.
         // The cache path has no operation events and no restore

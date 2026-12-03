@@ -72,14 +72,8 @@ struct LilaFeature: Identifiable, Equatable, Sendable {
 
     var displayName: String { nameZH }
 
-    func matches(_ query: String) -> Bool {
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !needle.isEmpty else { return true }
-        if nameZH.lowercased().contains(needle) { return true }
-        if nameEN.lowercased().contains(needle) { return true }
-        if id.lowercased().contains(needle) { return true }
-        if initials.contains(needle) { return true }
-        return keywords.contains { $0.lowercased().contains(needle) }
+    fileprivate var searchTerms: [String] {
+        ([nameZH, nameEN, id, initials] + keywords).map { $0.lowercased() }
     }
 }
 
@@ -89,7 +83,7 @@ enum LilaFeatureRegistry {
     static let all: [LilaFeature] = catalogFeatures + extraFeatures
 
     static func features(in category: LilaCategory) -> [LilaFeature] {
-        visible.filter { $0.category == category }
+        byCategory[category] ?? []
     }
 
     // Keep all original registrations for compatibility and inventory.
@@ -103,7 +97,13 @@ enum LilaFeatureRegistry {
 
     static let visible = all.filter { aliases[$0.id] == nil }
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+    private static let byCategory = Dictionary(grouping: visible, by: \.category)
     private static let aliasIDsByTarget = Dictionary(grouping: aliases.keys.sorted(), by: canonicalID)
+    private static let searchIndex = Dictionary(uniqueKeysWithValues: visible.map { feature in
+        let aliases = aliasIDsByTarget[feature.id] ?? []
+        let terms = feature.searchTerms + aliases.compactMap { byID[$0] }.flatMap(\.searchTerms)
+        return (feature.id, terms)
+    })
 
     static func canonicalID(_ id: String) -> String {
         aliases[id] ?? id
@@ -122,19 +122,19 @@ enum LilaFeatureRegistry {
         canonicalIDs(ids).compactMap { feature(id: $0) }
     }
 
-    static func matches(_ feature: LilaFeature, query: String) -> Bool {
-        feature.matches(query) || (aliasIDsByTarget[feature.id] ?? []).contains {
-            byID[$0]?.matches(query) == true
-        }
+    static func searchKey(_ query: String) -> String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
-    /// Global search over Chinese name, English name, id, keywords
-    /// and initials. Empty query returns everything (the caller
-    /// decides how to present the unfiltered state).
-    static func search(_ query: String) -> [LilaFeature] {
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty else { return visible }
-        return visible.filter { matches($0, query: needle) }
+    /// Pre-normalize names, keywords and alias terms once. Category and
+    /// global search share the same index and canonical destinations.
+    static func search(_ query: String, category: LilaCategory? = nil) -> [LilaFeature] {
+        let needle = searchKey(query)
+        let candidates = category.map { features(in: $0) } ?? visible
+        guard !needle.isEmpty else { return candidates }
+        return candidates.filter { feature in
+            searchIndex[feature.id]?.contains { $0.contains(needle) } == true
+        }
     }
 
     /// The task book §5 default quick actions, in order. Every id

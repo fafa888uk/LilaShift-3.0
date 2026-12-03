@@ -413,6 +413,16 @@ final class W5NetworkProbeTests: XCTestCase {
         XCTAssertEqual(ip, "91.107.240.242")
     }
 
+    func testSharedPublicIPDecoderRejectsNonAddressAndAcceptsIPv6() throws {
+        let malformed = fixtureData(#"{"status":"ok","data":{"ip":"not-an-address"}}"#)
+        XCTAssertThrowsError(try W5RIPEstatClient.decodeWhatsMyIP(from: malformed)) { error in
+            XCTAssertEqual(error as? W5NetError, .ripeStatMalformed)
+        }
+
+        let ipv6 = fixtureData(#"{"status":"ok","data":{"ip":"2001:db8::1"}}"#)
+        XCTAssertEqual(try W5RIPEstatClient.decodeWhatsMyIP(from: ipv6), "2001:db8::1")
+    }
+
     func testNetworkInfoRefusesPrivateIPWithoutNetwork() async {
         do {
             let info = try await W5RIPEstatClient().networkInfo(for: "192.168.1.1")

@@ -153,7 +153,7 @@ struct CamloParticlesView: View {
     @State private var style = CamloParticleStyle.starfall
     @State private var seed = 7
     @State private var imageVersion = UUID()
-    @State private var preview: CGImage?
+    @StateObject private var previewSession = WallpaperPreviewSession<CGImage>()
     @State private var isRendering = false
     @State private var document: CamloPNGDocument?
     @State private var isExporting = false
@@ -184,7 +184,7 @@ struct CamloParticlesView: View {
             }
             .disabled(background == nil)
 
-            if let preview {
+            if let preview = previewSession.image {
                 Section {
                     Image(decorative: preview, scale: 1)
                         .resizable()
@@ -237,12 +237,15 @@ struct CamloParticlesView: View {
             }
         }
         .task(id: CamloParticleKey(version: imageVersion, style: style, seed: seed)) {
-            guard let background else { return }
+            guard !Task.isCancelled else { return }
+            guard let background else { previewSession.cancel(clearFrame: true); return }
             let style = style
-            let seed = seed
-            preview = CamloParticleField.render(
-                style: style, seed: UInt64(seed), over: background, width: 270, height: 480)
+            let seed = UInt64(seed)
+            previewSession.submit(source: WallpaperPreviewSource(primary: imageVersion)) {
+                CamloParticleField.render(style: style, seed: seed, over: background, width: 270, height: 480)
+            }
         }
+        .onDisappear { previewSession.cancel() }
         .fileExporter(
             isPresented: $isExporting, document: document, contentType: .png,
             defaultFilename: "LilaShift-Particles"
@@ -634,7 +637,7 @@ struct CamloPreviewView: View {
     @State private var foreground: CGImage?
     @State private var depth = 60.0
     @State private var progress = 0.0
-    @State private var preview: CGImage?
+    @StateObject private var previewSession = WallpaperPreviewSession<CGImage>()
     @State private var dragStart: Double?
     @State private var isWorking = false
     @State private var status: String?
@@ -654,7 +657,7 @@ struct CamloPreviewView: View {
             }
             .disabled(isWorking || request != nil)
 
-            if let preview {
+            if let preview = previewSession.image {
                 Section {
                     Image(decorative: preview, scale: 1)
                         .resizable()
@@ -725,18 +728,17 @@ struct CamloPreviewView: View {
             }
         }
         .task(id: CamloPreviewKey(version: imageVersion, progress: progress, depth: depth)) {
-            guard let background else { return }
+            guard !Task.isCancelled else { return }
+            guard let background else { previewSession.cancel(clearFrame: true); return }
             let foreground = foreground
-            let progress = progress
-            let depth = depth
-            // Scrubbing drives both the morph progress and the
-            // parallax shift: -1 at rest, +1 fully morphed.
-            let shift = CamloParallaxSettings(depthPercent: depth)
-                .shift(forDrag: progress * 2 - 1)
-            preview = try? W9WallpaperStudio.render(
-                background: background, foreground: foreground,
-                shift: shift, exporting: false)
+            // Scrubbing drives both the morph progress and parallax shift.
+            let shift = CamloParallaxSettings(depthPercent: depth).shift(forDrag: progress * 2 - 1)
+            previewSession.submit(source: WallpaperPreviewSource(primary: imageVersion)) {
+                try? W9WallpaperStudio.render(background: background, foreground: foreground,
+                                              shift: shift, exporting: false)
+            }
         }
+        .onDisappear { previewSession.cancel() }
     }
 
     private func chooseForeground(_ value: Bool) {
