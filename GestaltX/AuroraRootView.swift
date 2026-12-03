@@ -15,8 +15,17 @@ struct AuroraRootView: View {
     @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
     @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
     @State private var selectedTab: LilaCategory = .home
-    @StateObject private var document = GestaltManager()
-    @StateObject private var diagnostics = HomeDiagnosticsCache()
+    @ObservedObject private var document: GestaltManager
+    @ObservedObject private var diagnostics: HomeDiagnosticsCache
+    @State private var networkPath = NavigationPath()
+    @State private var lastIntakeRoute: AuroraCatalogRoute?
+    @State private var lastIntakePathCount = 0
+
+    init(document: GestaltManager = GestaltManager(),
+         diagnostics: HomeDiagnosticsCache = HomeDiagnosticsCache()) {
+        _document = ObservedObject(initialValue: document)
+        _diagnostics = ObservedObject(initialValue: diagnostics)
+    }
 
     private var theme: LilaTheme {
         LilaTheme(mode: LilaThemeMode.stored(themeModeRaw), customAccentHex: customAccentHex)
@@ -32,7 +41,7 @@ struct AuroraRootView: View {
             .tabItem { Label(LilaCategory.tools.title, systemImage: LilaCategory.tools.systemImage) }
             .tag(LilaCategory.tools)
 
-            stack { AuroraCategoryView(category: .network) }
+            stack(path: $networkPath) { AuroraCategoryView(category: .network) }
             .tabItem { Label(LilaCategory.network.title, systemImage: LilaCategory.network.systemImage) }
             .tag(LilaCategory.network)
 
@@ -50,15 +59,46 @@ struct AuroraRootView: View {
         .environment(\.lilaTheme, theme)
         .preferredColorScheme(theme.mode.preferredScheme)
         .tint(theme.accent)
+        .modifier(AuroraExternalNetworkIntake { route in
+            openExternalNetworkRoute(route)
+        })
     }
 
-    private func stack<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        NavigationStack {
-            content().navigationDestination(for: AuroraCatalogRoute.self) { route in
-                if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
-                    AuroraFeatureRouteView(feature: feature)
+    /// External intake (shortcut / share URL): select the network
+    /// tab and push the protected hub route onto its existing
+    /// stack. Never a second stack, never an unprotected page,
+    /// and no duplicate push while that route is still on top.
+    private func openExternalNetworkRoute(_ route: AuroraCatalogRoute) {
+        selectedTab = .network
+        if lastIntakeRoute == route, networkPath.count == lastIntakePathCount { return }
+        networkPath.append(route)
+        lastIntakeRoute = route
+        lastIntakePathCount = networkPath.count
+    }
+
+    private func stack<Content: View>(path: Binding<NavigationPath>? = nil,
+                                      @ViewBuilder content: () -> Content) -> some View {
+        Group {
+            if let path {
+                NavigationStack(path: path) {
+                    content().navigationDestination(for: AuroraCatalogRoute.self) { route in
+                        destination(for: route)
+                    }
+                }
+            } else {
+                NavigationStack {
+                    content().navigationDestination(for: AuroraCatalogRoute.self) { route in
+                        destination(for: route)
+                    }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func destination(for route: AuroraCatalogRoute) -> some View {
+        if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
+            AuroraFeatureRouteView(feature: feature)
         }
     }
 }

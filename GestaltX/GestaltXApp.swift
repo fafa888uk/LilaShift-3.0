@@ -20,6 +20,11 @@ struct GestaltXApp: App {
     private let w8Counter = W8NetworkCounter.shared
     @StateObject private var operationLog = UnifiedOperationLog()
     @StateObject private var liveChartsStore = W8LiveChartsStore()
+    // 5.5.0: one document session for both roots (see
+    // AppDocumentSession). Created here so the classic and Aurora
+    // roots share the same GestaltManager and diagnostics cache,
+    // and switching interfaces keeps the staged document alive.
+    @StateObject private var documentSession = AppDocumentSession()
     // DVT port (5.1.0): the developer-simulation session
     // (DVTLocationViewModel.shared, one instance app-wide). The
     // page reads it via @StateObject = .shared, so a missing
@@ -57,9 +62,9 @@ struct GestaltXApp: App {
         WindowGroup {
             Group {
                 if auroraEnabled {
-                    AuroraRootView()
+                    AuroraRootView(document: documentSession.document, diagnostics: documentSession.diagnostics)
                 } else {
-                    ContentView()
+                    ContentView(model: documentSession.document, diagnostics: documentSession.diagnostics)
                         .preferredColorScheme(W11AppearanceMode.stored(appearance).preferredScheme)
                 }
             }

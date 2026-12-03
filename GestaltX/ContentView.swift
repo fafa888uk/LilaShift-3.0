@@ -8,7 +8,7 @@ private enum IncomingShareOffer {
 }
 
 struct ContentView: View {
-    @StateObject private var model = GestaltManager()
+    @ObservedObject private var model: GestaltManager
     @StateObject private var systemSettings = SystemSettingsModel()
     @StateObject private var customizations = CustomizationModel()
     @StateObject private var wallpaperLibrary = WallpaperLibraryModel()
@@ -18,7 +18,13 @@ struct ContentView: View {
     /// simulations, health score, fingerprint and live values once per
     /// input change on a background task, so the home cards read a
     /// cached value instead of recomputing on every body evaluation.
-    @StateObject private var diagnostics = HomeDiagnosticsCache()
+    @ObservedObject private var diagnostics: HomeDiagnosticsCache
+
+    init(model: GestaltManager = GestaltManager(),
+         diagnostics: HomeDiagnosticsCache = HomeDiagnosticsCache()) {
+        _model = ObservedObject(initialValue: model)
+        _diagnostics = ObservedObject(initialValue: diagnostics)
+    }
     @Environment(\.scenePhase) private var scenePhase
     @State private var importOffer: PlistImportOffer?
     @State private var showsImportConfirmation = false
