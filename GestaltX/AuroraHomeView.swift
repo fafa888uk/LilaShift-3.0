@@ -29,7 +29,7 @@ final class AuroraNetworkProbe: ObservableObject {
 
     private var monitor: NWPathMonitor?
     private var generation = UUID()
-    private let queue = DispatchQueue(label: "com.huami.gestultx.aurora.network-probe")
+    private let queue = DispatchQueue(label: "com.fafa.lilashift.aurora.aurora.network-probe")
 
     func start() {
         guard monitor == nil else { return }

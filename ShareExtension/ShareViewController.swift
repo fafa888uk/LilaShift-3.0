@@ -103,9 +103,9 @@ final class ShareViewController: UIViewController {
     }
 
     private func read(_ provider: NSItemProvider) async throws -> Receipt {
-        var types = ["com.huami.gestaltx.wallpaper", UTType.zip.identifier, UTType.propertyList.identifier, UTType.xml.identifier, UTType.data.identifier]
+        var types = ["com.fafa.lilashift.aurora.wallpaper", UTType.zip.identifier, UTType.propertyList.identifier, UTType.xml.identifier, UTType.data.identifier]
         let archiveHint = provider.registeredTypeIdentifiers.contains {
-            $0 == "com.huami.gestaltx.wallpaper" || UTType($0)?.conforms(to: .zip) == true
+            $0 == "com.fafa.lilashift.aurora.wallpaper" || UTType($0)?.conforms(to: .zip) == true
         }
         types += provider.registeredTypeIdentifiers.filter { !types.contains($0) && $0 != UTType.fileURL.identifier }
         var firstError: Error?

@@ -32,7 +32,7 @@ import UIKit
 enum DVTVPNProbe {
     /// The enable URL: LocalDevVPN connects its tunnel, then
     /// calls back to the bare `gestaltx://` scheme after 1.0 s.
-    static let enableURLString = "localdevvpn://enable?scheme=gestaltx"
+    static let enableURLString = "localdevvpn://enable?scheme=lilashiftaurora"
     /// App Store page (verified 2026-11-30: id 6755608044,
     /// seller Coxson Engineering LLC, free).
     static let appStoreURLString = "https://apps.apple.com/us/app/localdevvpn/id6755608044"
@@ -115,7 +115,7 @@ enum DVTVPNProbe {
         return UIApplication.shared.canOpenURL(url)
     }
 
-    /// Opens `localdevvpn://enable?scheme=gestaltx` (connect;
+    /// Opens `localdevvpn://enable?scheme=lilashiftaurora` (connect;
     /// idempotent when already connected). Returns false only
     /// when the URL cannot be opened at all — in that case the
     /// UI must say "LocalDevVPN is not installed" and offer

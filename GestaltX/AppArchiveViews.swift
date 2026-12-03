@@ -348,7 +348,7 @@ struct AppArchiveView: View {
                 defer { CustomizationFiles.discardStagedDirectory(containing: staged) }
                 do {
                     let source = ArchiveSource(rootURL: staged, kind: .userFile,
-                                               sourceApp: Bundle.main.bundleIdentifier ?? "com.huami.gestultx")
+                                               sourceApp: Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora")
                     await MainActor.run { workLabel = L("Creating archive…") }
                     let report = try await AppArchiveEngine.createArchive(from: source) { fraction in
                         Task { @MainActor in workProgress = fraction }

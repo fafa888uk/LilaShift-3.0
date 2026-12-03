@@ -16,7 +16,7 @@ import Foundation
 import os
 
 enum LilaLog {
-    static let subsystem = Bundle.main.bundleIdentifier ?? "com.huami.gestultx"
+    static let subsystem = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
     static let ui = Logger(subsystem: subsystem, category: "ui")
     static let staging = Logger(subsystem: subsystem, category: "staging")
     static let io = Logger(subsystem: subsystem, category: "io")

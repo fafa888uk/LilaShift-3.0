@@ -10,7 +10,7 @@
 // finishes (the FFI has no async interface). FFI calls therefore
 // NEVER run on the Swift cooperative pool or the main actor:
 // they run on one private serial DispatchQueue
-// (`com.huami.gestultx.dvt.ffi`), bridged back to async Swift
+// (`com.fafa.lilashift.aurora.dvt.ffi`), bridged back to async Swift
 // with continuations. A Swift-level timeout (`withDVTTimeout`)
 // unblocks the waiter but cannot stop the in-flight FFI call;
 // the late result is discarded and the handles are freed.
@@ -140,7 +140,7 @@ func dvtThrowIfFFIError(
 /// budget; a timeout abandons the waiter, not the call.
 enum DVTFFIRunner {
     static let queue = DispatchQueue(
-        label: "com.huami.gestultx.dvt.ffi", qos: .userInitiated)
+        label: "com.fafa.lilashift.aurora.dvt.ffi", qos: .userInitiated)
 
     static func run<T: Sendable>(
         _ body: @escaping @Sendable () throws -> T

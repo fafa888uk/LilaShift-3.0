@@ -55,7 +55,7 @@ final class LoggingEngineTests: XCTestCase {
     }
 
     func testSubsystemIsTheAppBundle() {
-        XCTAssertEqual(LilaLog.subsystem, "com.huami.gestultx",
+        XCTAssertEqual(LilaLog.subsystem, "com.fafa.lilashift.aurora",
                        "Logs land under the app's bundle identifier")
     }
 }
