@@ -14,13 +14,10 @@ enum LilaAuroraSwitch {
 struct AuroraRootView: View {
     @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
     @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
-    @State private var selectedTab: LilaCategory = .home
+    @State private var navigation = AuroraProductNavigation()
     @StateObject private var localDocument = GestaltManager()
     @StateObject private var localDiagnostics = HomeDiagnosticsCache()
     @Environment(\.appDocumentSession) private var session
-    @State private var networkPath = NavigationPath()
-    @State private var lastIntakeRoute: AuroraCatalogRoute?
-    @State private var lastIntakePathCount = 0
 
     /// The session's instances when the app provides one; otherwise
     /// this root's own local instances (tests, previews, and any
@@ -34,24 +31,24 @@ struct AuroraRootView: View {
     }
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            stack { AuroraHomeView() }
+        TabView(selection: $navigation.selectedTab) {
+            stack(tab: .home) { AuroraHomeView() }
             .tabItem { Label(LilaCategory.home.title, systemImage: LilaCategory.home.systemImage) }
             .tag(LilaCategory.home)
 
-            stack { AuroraCategoryView(category: .tools) }
+            stack(tab: .tools) { AuroraCategoryView(category: .tools) }
             .tabItem { Label(LilaCategory.tools.title, systemImage: LilaCategory.tools.systemImage) }
             .tag(LilaCategory.tools)
 
-            stack(path: $networkPath) { AuroraCategoryView(category: .network) }
+            stack(tab: .network) { AuroraCategoryView(category: .network) }
             .tabItem { Label(LilaCategory.network.title, systemImage: LilaCategory.network.systemImage) }
             .tag(LilaCategory.network)
 
-            stack { AuroraCategoryView(category: .studio) }
+            stack(tab: .studio) { AuroraCategoryView(category: .studio) }
             .tabItem { Label(LilaCategory.studio.title, systemImage: LilaCategory.studio.systemImage) }
             .tag(LilaCategory.studio)
 
-            stack { AuroraProfileView() }
+            stack(tab: .profile) { AuroraProfileView() }
             .tabItem { Label(LilaCategory.profile.title, systemImage: LilaCategory.profile.systemImage) }
             .tag(LilaCategory.profile)
         }
@@ -62,37 +59,18 @@ struct AuroraRootView: View {
         .preferredColorScheme(theme.mode.preferredScheme)
         .tint(theme.accent)
         .modifier(AuroraExternalNetworkIntake { route in
-            openExternalNetworkRoute(route)
+            navigation.openExternalNetwork(route)
         })
     }
 
-    /// External intake (shortcut / share URL): select the network
-    /// tab and push the protected hub route onto its existing
-    /// stack. Never a second stack, never an unprotected page,
-    /// and no duplicate push while that route is still on top.
-    private func openExternalNetworkRoute(_ route: AuroraCatalogRoute) {
-        selectedTab = .network
-        if lastIntakeRoute == route, networkPath.count == lastIntakePathCount { return }
-        networkPath.append(route)
-        lastIntakeRoute = route
-        lastIntakePathCount = networkPath.count
-    }
-
-    private func stack<Content: View>(path: Binding<NavigationPath>? = nil,
-                                      @ViewBuilder content: () -> Content) -> some View {
-        Group {
-            if let path {
-                NavigationStack(path: path) {
-                    content().navigationDestination(for: AuroraCatalogRoute.self) { route in
-                        destination(for: route)
-                    }
-                }
-            } else {
-                NavigationStack {
-                    content().navigationDestination(for: AuroraCatalogRoute.self) { route in
-                        destination(for: route)
-                    }
-                }
+    private func stack<Content: View>(tab: LilaCategory, @ViewBuilder content: () -> Content) -> some View {
+        let path = Binding(
+            get: { navigation.trail(for: tab) },
+            set: { navigation.replaceTrail($0, for: tab) }
+        )
+        return NavigationStack(path: path) {
+            content().navigationDestination(for: AuroraCatalogRoute.self) { route in
+                destination(for: route)
             }
         }
     }
@@ -101,6 +79,8 @@ struct AuroraRootView: View {
     private func destination(for route: AuroraCatalogRoute) -> some View {
         if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
             AuroraFeatureRouteView(feature: feature)
+        } else {
+            ContentUnavailableView(AL("Not Available"), systemImage: "rectangle.slash")
         }
     }
 }
@@ -190,6 +170,7 @@ struct AuroraFeatureLink<Content: View>: View {
     let feature: LilaFeature
     @ViewBuilder var label: () -> Content
 
+    @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
 
     private var isFavorite: Bool {
@@ -197,10 +178,12 @@ struct AuroraFeatureLink<Content: View>: View {
     }
 
     var body: some View {
-        NavigationLink {
-            AuroraFeatureRouteView(feature: feature)
-        } label: {
-            label()
+        Group {
+            if usesAuroraRoutes {
+                NavigationLink(value: AuroraCatalogRoute(featureID: feature.id)) { label() }
+            } else {
+                NavigationLink { AuroraFeatureRouteView(feature: feature) } label: { label() }
+            }
         }
         .buttonStyle(.plain)
         .contextMenu {

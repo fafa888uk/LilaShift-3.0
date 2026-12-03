@@ -5,6 +5,7 @@ import SwiftUI
 struct BackupsView: View {
     let share: (TemporaryExport) -> Void
     @EnvironmentObject private var model: GestaltManager
+    @Environment(\.appDocumentSession) private var appSession
     @State private var restores: BackupRecord?
     @State private var deletes: BackupRecord?
     @State private var hardwareRestores: BackupRecord?
@@ -106,7 +107,13 @@ struct BackupsView: View {
             }
         }
         .navigationTitle(L("Backups")).disabled(model.isBusy)
-        .task { await model.reloadBackups() }
+        .task {
+            if let appSession, appSession.document === model {
+                await appSession.prepareBackupIndex()
+            } else {
+                await model.reloadBackups()
+            }
+        }
         .refreshable { await model.reloadBackups() }
         .alert(L("Restore this backup?"), isPresented: Binding(get: { restores != nil }, set: { if !$0 { restores = nil } })) {
             Button(L("Cancel"), role: .cancel) { restores = nil }

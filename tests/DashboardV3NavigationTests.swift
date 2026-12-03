@@ -56,6 +56,40 @@ final class DashboardV3NavigationTests: XCTestCase {
         XCTAssertEqual(AuroraDestination.resolve(ExternalNetworkRoute.featureID), .networkHub)
     }
 
+    func testExternalReopenDoesNotConfuseDifferentToolAtTheSameDepth() {
+        let hub = AuroraCatalogRoute(featureID: ExternalNetworkRoute.featureID)
+        let probe = AuroraCatalogRoute(featureID: "page.networkProbe")
+        let tools = AuroraCatalogRoute(featureID: "page.ipaAudit")
+        var navigation = AuroraProductNavigation()
+        navigation.replaceTrail([tools], for: .tools)
+        navigation.openExternalNetwork(hub)
+        XCTAssertEqual(navigation.selectedTab, .network)
+        XCTAssertEqual(navigation.trail(for: .network), [hub])
+        navigation.replaceTrail([], for: .network) // native back
+        navigation.replaceTrail([probe], for: .network) // same depth as the old hub
+        navigation.openExternalNetwork(hub)
+        XCTAssertEqual(navigation.trail(for: .network), [probe, hub])
+        navigation.openExternalNetwork(.init(featureID: "extra.nodeSubscription"))
+        XCTAssertEqual(navigation.trail(for: .network), [probe, hub])
+        XCTAssertEqual(navigation.trail(for: .tools), [tools])
+    }
+
+    func testTabPathsCollapseAliasesAndReturnToAnExistingProtectedHub() {
+        let hub = AuroraCatalogRoute(featureID: ExternalNetworkRoute.featureID)
+        let probe = AuroraCatalogRoute(featureID: "page.networkProbe")
+        var navigation = AuroraProductNavigation()
+        navigation.replaceTrail([.init(featureID: "extra.nodeSubscription"), hub, probe], for: .network)
+        XCTAssertEqual(navigation.trail(for: .network), [hub, probe])
+        navigation.selectedTab = .studio
+        navigation.openExternalNetwork(probe)
+        XCTAssertEqual(navigation.selectedTab, .studio, "External intake only accepts the protected hub")
+        navigation.openExternalNetwork(hub)
+        XCTAssertEqual(navigation.selectedTab, .network)
+        XCTAssertEqual(navigation.trail(for: .network), [hub])
+        navigation.replaceTrail([], for: .network)
+        XCTAssertEqual(navigation.trail(for: .network), [])
+    }
+
 
     /// The destinations the four preset-group tiles open from the
     /// home's common-features section (the no-favorites tiles, or

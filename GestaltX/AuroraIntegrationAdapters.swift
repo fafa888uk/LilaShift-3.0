@@ -13,6 +13,22 @@ import SwiftUI
 final class AppDocumentSession: ObservableObject {
     private(set) lazy var document = GestaltManager()
     private(set) lazy var diagnostics = HomeDiagnosticsCache()
+    private let preparation = AppDocumentSessionPreparation()
+
+    @MainActor
+    func prepareBackupIndex() async {
+        let document = self.document
+        await preparation.prepareBackupIndex { await document.refreshBackupIndex() }
+    }
+
+    /// Silent automatic entry is session-scoped. Explicit "Read" actions
+    /// are still handled by the existing manager and may always be retried.
+    @MainActor
+    func readAutomaticallyIfNeeded() async {
+        guard !document.hasDocument, !document.isBusy else { return }
+        let document = self.document
+        await preparation.runAutomaticRead { await document.connectForAuroraIfNeeded() }
+    }
 }
 
 /// Environment slot for the shared session. Nil default: a root hosted
@@ -50,5 +66,34 @@ struct AuroraExternalNetworkIntake: ViewModifier {
 
     private func routeToHub() {
         open(AuroraCatalogRoute(featureID: ExternalNetworkRoute.featureID))
+    }
+}
+
+/// Coordinates startup work only; never owns a document or touches files.
+/// Deliberately not @MainActor (see the note on AppDocumentSession): all
+/// entry points are the session's @MainActor methods, which serialize the
+/// guards; the single-flight task state below is only mutated there or in
+/// the one task it spawns.
+final class AppDocumentSessionPreparation {
+    private var backupWarm = false
+    private var backupTask: Task<Void, Never>?
+    private var automaticReadStarted = false
+
+    func prepareBackupIndex(_ load: @escaping @MainActor () async -> Bool) async {
+        guard !Task.isCancelled, !backupWarm else { return }
+        if let backupTask { await backupTask.value; return }
+        let task = Task { [weak self] in
+            let loaded = await load()
+            self?.backupWarm = loaded
+            self?.backupTask = nil
+        }
+        backupTask = task
+        await task.value
+    }
+
+    func runAutomaticRead(_ read: @MainActor () async -> Void) async {
+        guard !Task.isCancelled, !automaticReadStarted else { return }
+        automaticReadStarted = true
+        await read()
     }
 }

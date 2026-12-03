@@ -269,7 +269,12 @@ struct ContentView: View {
         .task {
             guard !didStart else { return }
             didStart = true
-            await model.reloadBackups()
+            if let session, session.document === model {
+                await session.prepareBackupIndex()
+            } else {
+                await model.reloadBackups()
+            }
+            guard !Task.isCancelled else { return }
             refreshDiagnostics()
             #if targetEnvironment(simulator)
             let arguments = ProcessInfo.processInfo.arguments
@@ -307,8 +312,12 @@ struct ContentView: View {
     private func autoRead() async {
         guard !didAutoRead else { return }
         didAutoRead = true
-        if await checkSharedImport() || model.hasDocument { return }
-        await model.connect(showErrorAlert: false)
+        if await checkSharedImport() || model.hasDocument || Task.isCancelled { return }
+        if let session, session.document === model {
+            await session.readAutomaticallyIfNeeded()
+        } else {
+            await model.connect(showErrorAlert: false)
+        }
     }
 
     /// Refreshes the shared home-diagnostics cache for the current

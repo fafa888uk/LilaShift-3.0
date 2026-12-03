@@ -58,6 +58,8 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
         XCTAssertEqual(LilaFeatureRegistry.all.count, 62)
+        XCTAssertEqual(LilaFeatureRegistry.visible.count, 58)
+        XCTAssertEqual(LilaFeatureRegistry.aliases.count, 4)
         let visible = LilaFeatureRegistry.visible.compactMap(\.auroraDestination).map(\.identifier)
         XCTAssertEqual(visible.count, LilaFeatureRegistry.visible.count)
         XCTAssertEqual(Set(visible).count, visible.count)
@@ -124,6 +126,36 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(manager.snapshot?.data, snapshot.data)
         XCTAssertEqual(manager.choices["pencil"], .enable)
         XCTAssertNil(manager.lastReadAt)
+    }
+
+    @MainActor
+    func testBothSessionConsumersKeepTheSameStagedDocumentAndDiagnostics() async throws {
+        let session = AppDocumentSession()
+        let classic = session.document
+        let diagnostics = session.diagnostics
+        let snapshot = CoreModuleFixtures.snapshot(document: try CoreModuleFixtures.document())
+        classic.loadSnapshotForTests(snapshot)
+        classic.choices["pencil"] = .enable
+        await session.readAutomaticallyIfNeeded()
+        XCTAssertTrue(classic === session.document)
+        XCTAssertTrue(diagnostics === session.diagnostics)
+        XCTAssertEqual(session.document.snapshot?.data, snapshot.data)
+        XCTAssertEqual(session.document.choices["pencil"], .enable)
+        XCTAssertNil(session.document.lastReadAt)
+    }
+
+    @MainActor
+    func testWarmupRetriesFailedReadOnlyInventoryButOnlyStartsOneAutomaticDocumentRead() async {
+        let preparation = AppDocumentSessionPreparation()
+        var inventoryAttempts = 0
+        await preparation.prepareBackupIndex { inventoryAttempts += 1; return false }
+        await preparation.prepareBackupIndex { inventoryAttempts += 1; return true }
+        await preparation.prepareBackupIndex { inventoryAttempts += 1; return true }
+        XCTAssertEqual(inventoryAttempts, 2)
+        var documentAttempts = 0
+        await preparation.runAutomaticRead { documentAttempts += 1 }
+        await preparation.runAutomaticRead { documentAttempts += 1 }
+        XCTAssertEqual(documentAttempts, 1, "Explicit user retries are outside the automatic gate")
     }
 
     // MARK: Search

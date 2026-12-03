@@ -1542,7 +1542,19 @@ final class GestaltManager: ObservableObject {
         catch { failed(error) }
     }
     func reloadBackups() async {
-        do { backups = try await files.backups() } catch { failed(error) }
+        _ = await refreshBackupIndex()
+    }
+
+    /// Read-only result for one-time session startup; explicit refresh
+    /// callers keep the existing error message and behavior.
+    func refreshBackupIndex() async -> Bool {
+        do {
+            backups = try await files.backups()
+            return true
+        } catch {
+            failed(error)
+            return false
+        }
     }
     func restore(_ record: BackupRecord, allowLegacyNoDigest: Bool = false) async {
         guard !isBusy, let snapshot else { return }

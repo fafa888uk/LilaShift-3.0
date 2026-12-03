@@ -437,13 +437,70 @@ actor WallpaperLibraryStore {
         return data
     }
 
-    /// The stored 512 px thumbnail, or nil when the entry was saved
-    /// without one (older imports). The list shows a placeholder
-    /// instead of failing.
+    /// The stored thumbnail bytes, without repairing or decoding them.
     func thumbnailData(_ id: UUID) throws -> Data? {
         let url = folder(id).appendingPathComponent("Thumbnail.png")
         guard fm.fileExists(atPath: url.path) else { return nil }
         return try CustomizationFiles.read(CustomizationFiles.checked("Thumbnail.png", in: folder(id)))
+    }
+
+    /// File reads and eager ImageIO decode stay on this store actor. A
+    /// missing or unreadable derived PNG does not invalidate the original.
+    func previewImage(_ request: WallpaperLibraryPreviewRequest) throws -> CGImage? {
+        try Task.checkCancellation()
+        let id = request.id
+        guard try loadEntry(id).sha256 == request.digest else { return nil }
+        let side = request.quality.maximumSide
+        if request.quality == .detail {
+            return Self.decodePreview(try imageData(id), side: side)
+        }
+        if let cached = try? thumbnailData(id),
+           let image = Self.decodePreview(cached, side: side, requiresPNG: true) {
+            return image
+        }
+        let original = try imageData(id) // refuses missing, replaced or damaged originals
+        guard let recovered = AppAppearanceValidatedImage.croppedThumbnailPNG(
+            from: original, crop: AppAppearanceCrop(), maxPixelSize: side),
+              let image = Self.decodePreview(recovered, side: side, requiresPNG: true) else { return nil }
+        try Task.checkCancellation()
+        // Read-only storage may still use the verified image in memory.
+        // Do not remove existing data, traverse links, or alter the original.
+        if let target = try? CustomizationFiles.checked("Thumbnail.png", in: folder(id), missing: true) {
+            try? recovered.write(to: target, options: .atomic)
+        }
+        return image
+    }
+
+    private static func decodePreview(_ data: Data, side: Int, requiresPNG: Bool = false) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              CGImageSourceGetStatus(source) == .statusComplete else { return nil }
+        if requiresPNG {
+            guard CGImageSourceGetType(source) as String? == UTType.png.identifier,
+                  let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  let width = properties[kCGImagePropertyPixelWidth] as? Int,
+                  let height = properties[kCGImagePropertyPixelHeight] as? Int, max(width, height) <= side else { return nil }
+        }
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: side,
+            kCGImageSourceShouldCacheImmediately: true,
+        ] as CFDictionary)
+    }
+
+    func convertedImage(_ id: UUID, format: AppAppearanceImageFormat) throws -> Data? {
+        try Task.checkCancellation()
+        return WallpaperImageConversion.convert(try imageData(id), to: format)
+    }
+
+    func homeBackgroundImage(_ id: UUID) throws -> CGImage? {
+        try Task.checkCancellation()
+        return Self.decodePreview(try imageData(id), side: 2_736)
+    }
+
+    func croppedImage(_ id: UUID, crop: CGRect, size: CGSize, format: AppAppearanceImageFormat) throws -> Data? {
+        try Task.checkCancellation()
+        return WallpaperImageConversion.renderCrop(try imageData(id), crop: crop, targetSize: size, format: format)
     }
 
     func setFavorite(_ id: UUID, isFavorite: Bool) throws -> WallpaperLibraryEntry {
