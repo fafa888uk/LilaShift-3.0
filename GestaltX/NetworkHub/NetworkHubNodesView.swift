@@ -10,55 +10,77 @@ struct NetworkHubNodesView: View {
     @State private var favoritesOnly = false
     @State private var reachableOnly = false
     @State private var group = ""
-    @State private var sort = "name"
+    @State private var sort = HubNodeQuery.Sort.name
     @State private var selected: Set<UUID> = []
     @State private var confirmsDeletion = false
+    @State private var projection = HubNodeProjectionSession()
+    @State private var latestCompletedText = ""
 
-    private var visible: [HubNode] {
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return model.nodes.filter { node in
-            (!favoritesOnly || node.favorite)
-                && (!reachableOnly || node.samples.last?.milliseconds != nil)
-                && (group.isEmpty || group == node.group)
-                && (needle.isEmpty || node.displayName.localizedCaseInsensitiveContains(needle)
-                    || node.scheme.localizedCaseInsensitiveContains(needle) || node.host.localizedCaseInsensitiveContains(needle))
-        }.sorted { lhs, rhs in
-            if sort == "latency" {
-                let left = lhs.samples.last?.milliseconds ?? .infinity
-                let right = rhs.samples.last?.milliseconds ?? .infinity
-                if left != right { return left < right }
-            } else if sort == "protocol", lhs.scheme != rhs.scheme { return lhs.scheme < rhs.scheme }
-            return lhs.displayName.localizedStandardCompare(rhs.displayName) == .orderedAscending
+    private var identity: HubNodeProjectionSession.Identity {
+        .init(query: HubNodeQuery(text: query, favoritesOnly: favoritesOnly, reachableOnly: reachableOnly,
+                                  group: group, sort: sort), revision: model.nodeLibraryRevision)
+    }
+
+    @MainActor
+    private func refresh(_ requested: HubNodeProjectionSession.Identity) async {
+        guard !Task.isCancelled, requested == identity else { return }
+        let ticket = projection.begin(requested)
+        do {
+            let text = requested.query.text
+            if !text.isEmpty && text != latestCompletedText {
+                // Cancelled by the next input, filter, revision, or page disappearance.
+                try await Task.sleep(nanoseconds: SearchDebouncer.defaultDelayNanoseconds)
+            }
+            try Task.checkCancellation()
+            guard requested == identity else { return }
+            let result = try await model.projectNodes(requested.query)
+            if projection.finish(.ready(result), ticket: ticket, current: identity) {
+                latestCompletedText = text
+            }
+        } catch is CancellationError {
+            // Never turn cancellation or an obsolete revision into an error row.
+        } catch {
+            projection.finish(.failed, ticket: ticket, current: identity)
         }
     }
 
     var body: some View {
-        let nodes = visible
-        List(selection: $selected) {
-            if nodes.isEmpty {
+        let key = identity
+        let phase = projection.phase(for: key)
+        let nodes: [HubNode]
+        let groups: [String]
+        if case let .ready(result) = phase {
+            nodes = result.nodes
+            groups = result.groups
+        } else {
+            nodes = []
+            groups = []
+        }
+        return List(selection: $selected) {
+            switch phase {
+            case .loading:
+                ProgressView(hubText("正在加载节点", "Loading nodes"))
+            case .failed:
+                ContentUnavailableView(hubText("无法加载节点", "Could not load nodes"), systemImage: "exclamationmark.circle")
+            case .ready where nodes.isEmpty:
                 ContentUnavailableView(hubText("暂无匹配节点", "No matching nodes"), systemImage: "circle.dotted")
+            case .ready:
+                EmptyView()
             }
             ForEach(nodes) { node in
                 NavigationLink {
                     NetworkHubNodeView(model: model, nodeID: node.id)
                 } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            if node.favorite { Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityHidden(true) }
-                            Text(node.displayName).font(.headline).lineLimit(2)
-                        }
-                        Text(node.scheme.uppercased() + " · " + node.host)
-                            .foregroundStyle(.secondary).font(.caption).lineLimit(1)
-                    }
-                    .privacySensitive()
-                    if let sample = node.samples.last {
-                        Spacer()
-                        Text(sample.milliseconds.map(hubMilliseconds) ?? hubFailure(sample.failure))
-                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    }
+                    HubNodeListLabel(node: node).equatable()
                 }
                 .tag(node.id)
             }
+        }
+        .task(id: key) { await refresh(key) }
+        .onDisappear {
+            // SwiftUI cancels .task; invalidate the ticket independently of worker cooperation.
+            projection.invalidate()
+            latestCompletedText = ""
         }
         .searchable(text: $query, prompt: hubText("搜索名称、协议或服务器", "Search name, protocol, or host"))
         .navigationTitle(hubText("节点", "Nodes"))
@@ -69,12 +91,13 @@ struct NetworkHubNodesView: View {
                     Toggle(hubText("最近 TCP 可达", "Recently TCP-reachable"), isOn: $reachableOnly)
                     Picker(hubText("分组", "Group"), selection: $group) {
                         Text(hubText("全部分组", "All groups")).tag("")
-                        ForEach(Array(Set(model.nodes.compactMap(\.group))).sorted(), id: \.self) { Text($0).tag($0) }
+                        if !group.isEmpty && !groups.contains(group) { Text(group).tag(group) }
+                        ForEach(groups, id: \.self) { Text($0).tag($0) }
                     }
                     Picker(hubText("排序", "Sort"), selection: $sort) {
-                        Text(hubText("名称", "Name")).tag("name")
-                        Text(hubText("延迟", "Latency")).tag("latency")
-                        Text(hubText("协议", "Protocol")).tag("protocol")
+                        Text(hubText("名称", "Name")).tag(HubNodeQuery.Sort.name)
+                        Text(hubText("延迟", "Latency")).tag(HubNodeQuery.Sort.latency)
+                        Text(hubText("协议", "Protocol")).tag(HubNodeQuery.Sort.protocolName)
                     }
                 }
                 EditButton()
@@ -84,6 +107,7 @@ struct NetworkHubNodesView: View {
             if !nodes.isEmpty {
                 HStack {
                     Button(hubText("服务器 TCP 测速", "Measure server TCP"), systemImage: "timer") {
+                        guard key == identity, case .ready = projection.phase(for: key) else { return }
                         model.probe(selected.isEmpty ? nodes : nodes.filter { selected.contains($0.id) })
                     }.disabled(model.busy || (!selected.isEmpty && !nodes.contains(where: { selected.contains($0.id) })))
                     Spacer()
@@ -103,6 +127,39 @@ struct NetworkHubNodesView: View {
             }
         }
         .modifier(HubFeedback(model: model))
+    }
+}
+
+private struct HubNodeListLabel: View, Equatable {
+    let name: String
+    let endpoint: String
+    let favorite: Bool
+    let sampleText: String?
+
+    init(node: HubNode) {
+        name = node.displayName
+        endpoint = node.scheme.uppercased() + " · " + node.host
+        favorite = node.favorite
+        sampleText = node.samples.last.map { sample in
+            node.currentTCPLatency.map(hubMilliseconds) ?? hubFailure(sample.failure)
+        }
+    }
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    if favorite { Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityHidden(true) }
+                    Text(name).font(.headline).lineLimit(2)
+                }
+                Text(endpoint).foregroundStyle(.secondary).font(.caption).lineLimit(1)
+            }
+            .privacySensitive()
+            if let sampleText {
+                Spacer()
+                Text(sampleText).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 
