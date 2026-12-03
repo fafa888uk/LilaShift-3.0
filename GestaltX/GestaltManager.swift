@@ -14,6 +14,8 @@ struct PlistImportOffer: Identifiable {
 
 @MainActor
 final class GestaltManager: ObservableObject {
+    typealias WorkspaceBackupPreview = RestoreEngine.SandboxReview
+
     @Published private(set) var snapshot: DocumentSnapshot?
     @Published private(set) var working: GestaltDocument?
     @Published private(set) var isBusy = false

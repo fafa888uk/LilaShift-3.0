@@ -14,7 +14,7 @@ struct BackupsView: View {
     /// export was requested, shown before any full backup export.
     @State private var exportWarningRecord: BackupRecord?
     @State private var confirmsRebuild = false
-    @State private var sandboxReview: RestoreEngine.SandboxReview?
+    @State private var sandboxReview: GestaltManager.WorkspaceBackupPreview?
     @State private var sandboxPreviewTask: Task<Void, Never>?
     @State private var choosesBackupExport = false
     var body: some View {
@@ -181,9 +181,7 @@ struct BackupsView: View {
             }
         } message: {
             if let review = sandboxReview {
-                Text(review.name + "\n" + AL("Configuration fields") + ": " + review.fieldCount.formatted()
-                     + "\n" + review.proof.label
-                     + "\n" + AL("This only writes the app workspace. It does not change system settings or the original backup."))
+                Text(workspacePreviewSummary(review))
             }
         }
         .alert(L("Restore this backup?"), isPresented: Binding(get: { restores != nil }, set: { if !$0 { restores = nil } })) {
@@ -227,5 +225,11 @@ struct BackupsView: View {
         } message: {
             Text(L("Deletes the system cache so iOS rebuilds it from the hardware on restart. A backup is taken first."))
         }
+    }
+    private func workspacePreviewSummary(_ review: GestaltManager.WorkspaceBackupPreview) -> String {
+        let count = review.fieldCount.formatted()
+        let fields = "\(AL("Configuration fields")): \(count)"
+        let scope = AL("This only writes the app workspace. It does not change system settings or the original backup.")
+        return [review.name, fields, review.proof.label, scope].joined(separator: "\n")
     }
 }

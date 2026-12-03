@@ -58,28 +58,11 @@ final class ModuleBoundaryTests: XCTestCase {
     }
 
     func testWorseQueryCallSitesAreKnown() {
-        // The sandbox-escape choke point (ADR-2-05): only these files
-        // may call worse_query / worse_query_release. A doc comment
-        // mentioning worse_query does not count — only the call syntax.
-        // Stage 4 adds no call site (the sentinel only names the
-        // mechanism in comments).
-        let knownCallers: Set<String> = [
-            "ContainerAccess.swift", "GestaltManager.swift", "SystemSettingsView.swift",
-            "CustomizationStore.swift", "LaunchArtworkStore.swift", "AppSoundStore.swift",
-        ]
-        // AppSoundStore belongs here: it follows the LaunchArtworkStore
-        // pattern exactly — acquire through GXCustomizationAccess (the
-        // single choke point) and release the lease handle. It adds no
-        // new escape entry point.
-        var callers: Set<String> = []
-        for file in swiftFiles(in: "GestaltX") {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
-            if text.contains("worse_query(") || text.contains("worse_query_release(") {
-                callers.insert(file.lastPathComponent)
-            }
-        }
-        XCTAssertEqual(callers, knownCallers,
-                       "A new worse_query call site appeared — the escape has exactly one choke point")
+        let callers = swiftFiles(in: "GestaltX").filter { file in
+            let text = codeText(readSource("GestaltX/" + file.lastPathComponent))
+            return text.contains("worse_query(") || text.contains("worse_query_release(")
+        }.map(\.lastPathComponent).sorted()
+        XCTAssertTrue(callers.isEmpty, "The product must not call a historical elevation function: \(callers)")
     }
 
     func testViewsDoNotCallWritersOrContainerAccess() {
