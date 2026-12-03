@@ -17,6 +17,7 @@ struct AuroraFeatureRouteView: View {
     let feature: LilaFeature
     let presentation: DashboardRoutePresentation
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
+    @State private var recordedFeatureID: String?
 
     init(feature: LilaFeature, presentation: DashboardRoutePresentation = .aurora) {
         self.feature = feature
@@ -31,6 +32,8 @@ struct AuroraFeatureRouteView: View {
                 .environment(\.automaticallyReadsAuroraDocument, presentation == .aurora)
                 .accessibilityIdentifier("aurora-destination.\(destination.identifier)")
                 .onAppear {
+                    guard recordedFeatureID != feature.id else { return }
+                    recordedFeatureID = feature.id
                     let updated = LilaUsageStore.recordingUse(of: feature.id, in: recentRaw)
                     if updated != recentRaw { recentRaw = updated }
                 }
@@ -210,6 +213,7 @@ private struct AuroraDocumentActions {
 private struct AuroraDocumentSessionPage<Content: View>: View {
     @EnvironmentObject private var model: GestaltManager
     @Environment(\.homeDiagnosticsCache) private var diagnostics
+    @Environment(\.appDocumentSession) private var appSession
     @Environment(\.automaticallyReadsAuroraDocument) private var automaticallyReads
     @State private var showsChanges = false
     @State private var sharesFile: TemporaryExport?
@@ -273,7 +277,11 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
         .task {
             if automaticallyReads && !attemptedRead {
                 attemptedRead = true
-                await model.connectForAuroraIfNeeded()
+                if let appSession, appSession.document === model {
+                    await appSession.readAutomaticallyIfNeeded()
+                } else {
+                    await model.connectForAuroraIfNeeded()
+                }
             }
             refreshDiagnostics()
         }
