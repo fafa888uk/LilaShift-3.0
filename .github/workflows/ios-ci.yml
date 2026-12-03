@@ -26,7 +26,7 @@ jobs:
         github.event.pull_request.head.repo.full_name == github.repository) ||
        github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002')
     runs-on: macos-26-intel
-    timeout-minutes: 55
+    timeout-minutes: 100
     env:
       SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha || github.sha }}
     steps:
