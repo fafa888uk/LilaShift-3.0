@@ -1,0 +1,77 @@
+name: iOS signed acceptance artifact
+on:
+  workflow_dispatch:
+    inputs:
+      unused_build_number:
+        description: 'Unused build number, verified against release and signing history'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: ios-signed-acceptance
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: >-
+      github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
+      github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002'
+    uses: ./.github/workflows/ios-ci.yml
+    with:
+      source_sha: ${{ github.sha }}
+
+  archive:
+    needs: test
+    if: needs.test.result == 'success'
+    runs-on: xcode-27
+    environment: ios-acceptance
+    timeout-minutes: 55
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      SOURCE_SHA: ${{ github.sha }}
+      CONFIRMED_BUILD: ${{ inputs.unused_build_number }}
+    steps:
+      - name: Checkout the same tested SHA
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up pinned Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Prepare sandboxed app and necessary extensions
+        run: bash .github/scripts/prepare-ios-product.sh
+      - name: Archive, sign, export and verify one acceptance IPA
+        env:
+          IOS_CERTIFICATE_P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MAIN_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_MAIN_PROVISIONING_PROFILE_BASE64 }}
+          IOS_SHARE_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_SHARE_PROVISIONING_PROFILE_BASE64 }}
+          IOS_PACKET_TUNNEL_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PACKET_TUNNEL_PROVISIONING_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_EXPORT_METHOD: ${{ vars.IOS_EXPORT_METHOD }}
+        run: bash .github/scripts/archive-ios-acceptance.sh
+      - name: Upload the single verified IPA and evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lilashift-ios-acceptance-${{ env.SOURCE_SHA }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/ios-acceptance/LilaShift_5.5.0.ipa
+            ${{ runner.temp }}/ios-acceptance/SHA256SUMS
+            ${{ runner.temp }}/ios-acceptance/build-info.json
+            ${{ runner.temp }}/ios-acceptance/archive.log
+            ${{ runner.temp }}/ios-acceptance/export.log
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload build diagnostics only on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ios-acceptance-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios-acceptance/*.log
+          if-no-files-found: ignore
+          retention-days: 7
