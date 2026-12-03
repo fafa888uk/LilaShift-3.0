@@ -59,19 +59,16 @@ struct ContentView: View {
                 DashboardV3Home { section in
                     dashboardDestination(section)
                 }
-            }
-                // fix2: enum-value navigation for the catalog.
-                // FeatureCatalogView's page rows are
-                // NavigationLink(value:) over DashboardV3Destination;
-                // the destination view is resolved HERE, by the
-                // NavigationStack, and never by a closure passed
-                // into the catalog or into dashboardDestination
-                // itself (that closure was the recursive opaque-type
-                // cycle that failed the build on 33c690a).
                 .navigationDestination(for: DashboardV3Destination.self) { section in
                     dashboardDestination(section)
                 }
-                .tabItem { Label(L("Tools"), systemImage: "square.grid.2x2") }.tag(0)
+                .navigationDestination(for: AuroraCatalogRoute.self) { route in
+                    if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
+                        AuroraFeatureRouteView(feature: feature, presentation: .classic)
+                    }
+                }
+            }
+            .tabItem { Label(L("Tools"), systemImage: "square.grid.2x2") }.tag(0)
             NavigationStack { FieldsView() }
                 .tabItem { Label(L("MG Control"), systemImage: "slider.horizontal.3") }.tag(1)
             NavigationStack { BackupsView(share: presentShare) }
@@ -187,7 +184,7 @@ struct ContentView: View {
         .onChange(of: networkShortcutRequest, initial: true) { _, value in
             guard !value.isEmpty else { return }
             networkShortcutRequest = ""
-            selectedTab = 4
+            if ExternalNetworkRoute.recognizesShortcut(value) { selectedTab = 4 }
         }
         .onOpenURL { url in
             if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(),
@@ -200,7 +197,7 @@ struct ContentView: View {
                 // transition. (The `gestaltx://share` import URL
                 // has a host, so it falls through below.)
                 DVTLocationViewModel.shared.noteReturnedToForeground()
-            } else if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "network-share" {
+            } else if ExternalNetworkRoute.recognizesShareURL(url) {
                 selectedTab = 4
                 NotificationCenter.default.post(name: SharedNetworkInbox.notification, object: nil)
             } else if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "share" {
@@ -429,159 +426,9 @@ struct ContentView: View {
     // render each destination through this exact builder, so the
     // snapshots cover the real navigation targets instead of a copy.
     // Presentation only — no behaviour lives here.
-    @ViewBuilder
     func dashboardDestination(_ section: DashboardV3Destination) -> some View {
-        switch section {
-        case .unlock:
-            // Stage 14: the unlock page holds the one-tap card
-            // only, plus the modified-values list as its restore
-            // entry. The AI, Siri AI Mode and eSIM cards each have
-            // their own page now — before Stage 14 all four home
-            // tiles opened this same page.
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaUnlockCard { showsChanges = true }
-                    ModifiedValuesCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .aiOnly:
-            // Stage 14: the AI-only card plus the AI readiness
-            // checkup as its status row.
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaAIOnlyCard { showsChanges = true }
-                    AppleIntelligenceCheckupCard { showsChanges = true }
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .siriAIMode:
-            // Stage 14: the Siri AI Mode card only.
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaSiriAIModeCard { showsChanges = true }
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .esimRegion:
-            // Stage 14: the eSIM & region card only.
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaESIMRegionCard { showsChanges = true }
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .diagnostics:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    LilaIntelligenceCard()
-                    SmartFaultDiagnosisCard()
-                    SystemHealthScoreCard()
-                    DependencyAnalyzerCard()
-                    DiagnosticsExpansionCard()
-                    // Merge (LilaShift 5.0.0): the four Wave 1 cards
-                    // belong on this page too. Before the merge the
-                    // catalog pages for device diagnostics, structured
-                    // log, IPA audit and network probe all pointed
-                    // here, but this page only held the five cards
-                    // above — the catalog entries were dead ends
-                    // (the real Wave 1 entry was the Tools home
-                    // diagnostics rows). The detail views are the
-                    // same instances HomeDiagnosticsSection mounts,
-                    // so no card is duplicated, only hosted twice.
-                    DeviceDiagnosticsCard()
-                    StructuredLogView()
-                    // Aurora fix (extends PR #28): IPAAuditView's
-                    // root is a List — embedding it in this
-                    // ScrollView's LazyVStack collapsed it to zero
-                    // height, the same blank-page root cause #28
-                    // fixed in HomeDiagnosticsDetailPage. It is a
-                    // pushed page now, hosted directly by the
-                    // NavigationStack.
-                    NavigationLink {
-                        IPAAuditView()
-                    } label: {
-                        GlassCard(cornerRadius: GlassTokens.tileRadius) {
-                            GlassCategoryTile(
-                                title: L("IPA Security Audit"),
-                                detail: AL("Static audit of an IPA file. The file is never installed or executed."),
-                                symbol: "shield",
-                                tint: .gestaltAccent)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    NetworkProbeCard()
-                    // Wave 2 W7 AppleLens iOS subset: one card for
-                    // the transparent report decoder, the fault
-                    // translator and the egress / QUIC / TLS probe.
-                    // Appended at the end, below the fold of the
-                    // 390x844 diagnostics snapshot, like the Wave 1
-                    // cards above it.
-                    W7AppleLensCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .restore:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    RestoreIntelligenceCard()
-                    DeviceFingerprintCard()
-                    PostModificationAcceptanceCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .presets:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    // The unified catalog browser (Phase E): search,
-                    // filter, sort, favorites, recent use, hide and
-                    // custom order over the same catalog the home
-                    // sections and the card below are built from.
-                    // fix2: the catalog navigates by enum value
-                    // (NavigationLink(value:) + .navigationDestination
-                    // on the NavigationStack below) — it takes NO
-                    // destination closure. Passing one that called
-                    // dashboardDestination() from inside
-                    // dashboardDestination() made this function's
-                    // `some View` return type refer to itself and
-                    // the build failed (OpaqueTypeInference, :51
-                    // and :384, Tests #147 / IPA #148 on 33c690a).
-                    FeatureCatalogView()
-                    PresetCatalogCard()
-                    PersonalizationCenterCard()
-                    SafePatchCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .advanced:
+        SharedDashboardDestination(destination: section, presentation: .classic, review: { showsChanges = true }) {
             tools
-        case .officialTools:
-            // Merge (LilaShift 5.0.0): the merged official-API
-            // tools live on their own page, reached from the new
-            // home section and the seven new catalog pages.
-            OfficialToolsPage()
-        case .dvtLocation:
-            // DVT port (5.1.0): the developer-simulation page
-            // over the LocalDevVPN loopback, reached from the new
-            // home section and the new catalog page. DVT is the
-            // only virtual-location route (the Reloc MFi route
-            // retired in 5.1.2 stage 2).
-            DVTLocationPage()
         }
     }
 

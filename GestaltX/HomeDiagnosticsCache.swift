@@ -166,9 +166,23 @@ final class HomeDiagnosticsCache: ObservableObject {
     /// cached values stay visible until the new ones arrive.
     @Published private(set) var isComputing = false
 
-    private var refreshTask: Task<Void, Never>?
+    private struct RefreshInputs: Sendable {
+        let snapshot: DocumentSnapshot?
+        let working: GestaltDocument?
+        let backups: [BackupRecord]
+        let monitorRows: [MGMonitorRow]
+        let monitorSentinel: VersionSentinelState
+        let readAt: Date?
+    }
 
-    deinit { refreshTask?.cancel() }
+    private var pending: RefreshInputs?
+    private var worker: Task<HomeDiagnosticsResult?, Never>?
+    private var driver: Task<Void, Never>?
+
+    deinit {
+        driver?.cancel()
+        worker?.cancel()
+    }
 
     /// The one-tap simulation, or `nil` when it has not been
     /// computed yet. Convenience for the health and diagnosis cards,
@@ -203,30 +217,43 @@ final class HomeDiagnosticsCache: ObservableObject {
     func refresh(snapshot: DocumentSnapshot?, working: GestaltDocument?, backups: [BackupRecord],
                  monitorRows: [MGMonitorRow] = [], monitorSentinel: VersionSentinelState = .unknownBuild(build: ""),
                  readAt: Date? = nil) {
-        refreshTask?.cancel()
-        if !isComputing { isComputing = true }
-        // These are cheap reads (URL construction / UserDefaults);
-        // the heavy file I/O happens inside the detached task.
+        pending = RefreshInputs(snapshot: snapshot, working: working, backups: backups,
+                                monitorRows: monitorRows, monitorSentinel: monitorSentinel, readAt: readAt)
+        worker?.cancel()
+        guard driver == nil else { return }
+        driver = Task { [weak self] in
+            // Replacing a request cancels the worker immediately but
+            // does not start another while a synchronous read/hash is
+            // still returning. Retain only the single latest request.
+            while !Task.isCancelled, let worker = self?.startNextRefresh() {
+                let result = await worker.value
+                guard !Task.isCancelled else { return }
+                self?.didFinishRefresh(result)
+            }
+            self?.driver = nil
+            self?.isComputing = false
+        }
+        isComputing = true
+    }
+
+    private func startNextRefresh() -> Task<HomeDiagnosticsResult?, Never>? {
+        guard let inputs = pending else { return nil }
+        pending = nil
         let deviceID = RestoreIntelligence.installationDeviceID
         let historyDirectory = RestoreIntelligence.historyDirectory
-        refreshTask = Task { [weak self] in
-            guard !Task.isCancelled else { return }
-            let worker = Task.detached(priority: .userInitiated) {
-                Self.compute(
-                    snapshot: snapshot, working: working, backups: backups,
-                    deviceID: deviceID, historyDirectory: historyDirectory,
-                    monitorRows: monitorRows, monitorSentinel: monitorSentinel, readAt: readAt)
-            }
-            let result = await withTaskCancellationHandler(operation: {
-                await worker.value
-            }, onCancel: {
-                worker.cancel()
-            })
-            guard let self, !Task.isCancelled, let result else { return }
-            if self.result != result { self.result = result }
-            self.refreshTask = nil
-            self.isComputing = false
+        let work = Task.detached(priority: .userInitiated) {
+            Self.compute(
+                snapshot: inputs.snapshot, working: inputs.working, backups: inputs.backups,
+                deviceID: deviceID, historyDirectory: historyDirectory,
+                monitorRows: inputs.monitorRows, monitorSentinel: inputs.monitorSentinel, readAt: inputs.readAt)
         }
+        worker = work
+        return work
+    }
+
+    private func didFinishRefresh(_ next: HomeDiagnosticsResult?) {
+        worker = nil
+        if pending == nil, let next, result != next { result = next }
     }
 
     /// One background pass over the shared inputs. Pure: reads only

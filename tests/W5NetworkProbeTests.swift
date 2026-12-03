@@ -14,6 +14,64 @@ import XCTest
 @testable import GestaltX
 
 final class W5NetworkProbeTests: XCTestCase {
+    private final class EgressFixtureProtocol: URLProtocol, @unchecked Sendable {
+        static let counts = EgressFixtureCounter()
+
+        override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "stat.ripe.net" }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+        override func startLoading() {
+            guard let url = request.url, let response = HTTPURLResponse(
+                url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])
+            else { return }
+            let endpoint = url.path.split(separator: "/").dropLast().last.map(String.init) ?? ""
+            Self.counts.record(endpoint)
+            let payload: String
+            switch endpoint {
+            case "whats-my-ip": payload = #"{"ip":"8.8.8.8"}"#
+            case "network-info": payload = #"{"prefix":"8.8.8.0/24","asns":["15169"]}"#
+            case "as-overview": payload = #"{"holder":"Fixture ASN","announced":true}"#
+            default: payload = "{}"
+            }
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(("{\"status\":\"ok\",\"data\":" + payload + "}").utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        override func stopLoading() {}
+    }
+
+    private final class EgressFixtureCounter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var values: [String: Int] = [:]
+        func record(_ key: String) { lock.withLock { values[key, default: 0] += 1 } }
+        func snapshot() -> [String: Int] { lock.withLock { values } }
+    }
+
+    func testSharedEgressReusesASNButNotOldPublicIPAcrossQueriesOrPathChanges() async throws {
+        let initial = EgressFixtureProtocol.counts.snapshot()
+        let shared = W5SharedEgress(observesSystemChanges: false) {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [EgressFixtureProtocol.self]
+            return URLSession(configuration: configuration)
+        }
+        let address = try await shared.publicIP()
+        XCTAssertEqual(address, "8.8.8.8")
+        let first = try await shared.egressInfo()
+        let second = try await shared.egressInfo()
+        XCTAssertEqual(first.origins.first?.holder, "Fixture ASN")
+        XCTAssertEqual(second.prefix, "8.8.8.0/24")
+        let beforeChange = EgressFixtureProtocol.counts.snapshot()
+        XCTAssertEqual(beforeChange["whats-my-ip", default: 0] - initial["whats-my-ip", default: 0], 3)
+        XCTAssertEqual(beforeChange["network-info", default: 0] - initial["network-info", default: 0], 1)
+        XCTAssertEqual(beforeChange["as-overview", default: 0] - initial["as-overview", default: 0], 1)
+        shared.invalidate()
+        let afterRouteChange = try await shared.egressInfo()
+        XCTAssertEqual(afterRouteChange.origins.first?.asn, 15169)
+        let final = EgressFixtureProtocol.counts.snapshot()
+        XCTAssertEqual(final["network-info", default: 0] - initial["network-info", default: 0], 2)
+        XCTAssertEqual(final["as-overview", default: 0] - initial["as-overview", default: 0], 2)
+    }
+
     private final class RIPEFixtureProtocol: URLProtocol, @unchecked Sendable {
         override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "stat.ripe.net" }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }

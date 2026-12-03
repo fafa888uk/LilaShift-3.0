@@ -17,7 +17,7 @@ struct GestaltXApp: App {
     // Wave 2 W8: the live-charts store is created here too, so its
     // launch instant is the app-launch instant and the charts
     // page can show the app runtime.
-    @State private var w8Counter = W8NetworkCounter()
+    private let w8Counter = W8NetworkCounter.shared
     @StateObject private var operationLog = UnifiedOperationLog()
     @StateObject private var liveChartsStore = W8LiveChartsStore()
     // DVT port (5.1.0): the developer-simulation session

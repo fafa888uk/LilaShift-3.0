@@ -102,6 +102,9 @@ enum NetworkHubRequests {
     static func subscription(
         _ url: URL, userAgent: String?, validators: HubHTTPValidators? = nil
     ) async throws -> SubscriptionResponse {
+        let trace = CorePerformanceTrace.signposter
+        let interval = trace.beginInterval("LoadSubscription", id: trace.makeSignpostID())
+        defer { trace.endInterval("LoadSubscription", interval) }
         let url = try HubSubscriptionParser.subscriptionURL(url.absoluteString)
         let session = session(delegate: HubRequestDelegate())
         defer { session.invalidateAndCancel() }

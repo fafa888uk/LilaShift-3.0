@@ -180,7 +180,7 @@ enum FeatureCatalog {
 
     /// Every catalog id, for validating stored custom orders,
     /// hidden ids and recent-use lists.
-    static var knownIDs: Set<String> { Set(allItems.map(\.id)) }
+    static let knownIDs: Set<String> = Set(allItems.map(\.id))
 
     /// The category of one preset entry. Feature id wins over the
     /// entry's `PresetCategory`: eSIM, region code and WAPI are
@@ -576,10 +576,9 @@ enum FeatureCatalog {
     static func groupByCategory(
         _ items: [FeatureCatalogItem]
     ) -> [SearchGroup] {
-        FeatureCatalogCategory.allCases.compactMap { category in
-            let matches = items.filter { $0.category == category }
-            guard !matches.isEmpty else { return nil }
-            return SearchGroup(category: category, items: matches)
+        let grouped = Dictionary(grouping: items, by: \.category)
+        return FeatureCatalogCategory.allCases.compactMap { category in
+            grouped[category].map { SearchGroup(category: category, items: $0) }
         }
     }
 

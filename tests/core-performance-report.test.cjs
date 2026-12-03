@@ -21,6 +21,9 @@ test('uses the median without mutating the samples', () => {
   assert.equal(result.candidateMedian, 70);
   assert.equal(Math.round(result.candidateChangePercent), -30);
   assert.equal(result.candidateWorst, 140);
+  assert.equal(result.absoluteChange, -30);
+  assert.equal(result.baselineP95, 1000);
+  assert.equal(result.candidateP95, 140);
   assert.deepEqual(baseline.metrics.launch.samples, [1000, 50, 120, 100, 80]);
 });
 

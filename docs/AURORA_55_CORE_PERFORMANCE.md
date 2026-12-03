@@ -1,56 +1,73 @@
-# 5.5.0 Aurora Pro 核心批次：交接与验收
+# 5.5.0 Aurora Pro 核心架构与性能：Muse 交接
 
-## 基线与集成
+## 集成顺序
 
-功能分支 `f3d3fd7` → [A 批 #36](https://github.com/fafa888uk/LilaShift-3.0/pull/36) `75a2358` → [B 批 #37](https://github.com/fafa888uk/LilaShift-3.0/pull/37) `f34be14` → 本批。先按 A、B 的依赖顺序集成，不把核心分支反向合入 A/B 来替代各自验收；B 尚未合入目标时，本 PR 以其分支为差异基线。由 Muse 在 B 集成后把核心 PR 改投 5.5.0 集成分支，或按提交逐项纳入。不要把本批单独发布。文件归属见 [清单](CORE_55_FILE_OWNERSHIP.md)。
+功能分支 `f3d3fd7` → [A 批 #36](https://github.com/fafa888uk/LilaShift-3.0/pull/36) `75a2358` → [B 批 #37](https://github.com/fafa888uk/LilaShift-3.0/pull/37) `f34be14` → [核心草稿 PR #38](https://github.com/fafa888uk/LilaShift-3.0/pull/38)。本轮从核心提交 `f6bdbd4` 续接；同一分支、同一 PR。按依赖顺序集成，不把后续代码反向合进 A/B。PR 的 HEAD 是集中构建请求的准确提交号。5.4.0 对比基线：`8762b8dcf79f2c385bd480383c29313d063e3107`。
 
-## 导航和重复功能
+交接时 GitHub 状态：A 已合入功能分支，B 仍开放且未合并，因此 #38 继续以 B 为差异基线，避免混进 B 的提交。B 由 Muse 集成后，可将 #38 改投 5.5.0 集成分支。本批不改动其他 PR。
 
-- 对照源码与 [路由映射](AURORA_55_BATCH_A_ROUTES.md)：62 个历史 ID、58 个规范目的地、4 个别名均保留。Muse 继续使用 `LilaFeatureRegistry.canonicalID(_:)`、`feature(id:)`、`features(ids:)`、`search(_:category:)`；打开功能使用 `AuroraFeatureRouteView(feature:)`，不要把旧 `routeID` 当作新的目的地直跳。网络中心必须进入 `NetworkHubProtectedRoot`；不能跳过该根直接露出订阅/节点页。备份和 MG 控制继续使用同一个 Aurora 文档会话。
-- 本批没有把功能入口数当成去重完成。源码复核确认经典与 Aurora 诊断、恢复及预设总览仍各自组装相同卡片；总览、具体工具和具有不同数据源的日志不是可直接删除的同义路由。后续应从共享数据/动作接口收敛，再由一个文件负责人替换相应页面组合。
-- 公网 IP 快查与 ASN 沿用 B 批的 RIPEstat 客户端；网络中心的 IPv4、IPv6、地域/ASN 是不同的测量，不合并为一个请求。跨页面同时请求去重、按网络路径失效以及切后台后旧结果是否应保留，尚未实现或验收。切 VPN 后不能把旧 IP 当实时结果。
+## 路由、会话与去重
 
-## 本批代码与技术边界
+- 保留 62 个历史 ID、58 个规范目的地、4 个兼容别名。注册表及 [A 批映射表](AURORA_55_BATCH_A_ROUTES.md) 未改，目的地解析提到独立 `AuroraDestination` 文件。经典目录的具体页面和 Aurora 共用 `AuroraFeatureRouteView`，不再跳回分类总览；预设仍按原逻辑展开。经典直达不因此新增自动读设备动作。
+- 经典和 Aurora 的四组主功能、诊断、恢复、预设及工具总览共用 `SharedDashboardDestination`；仍分别提供高级工具、审核/分享和 IPA 独立页的宿主。经典外观继续使用原有的经典设置状态。总览与具体工具、不同数据源的日志、通用出口与 IPv4/IPv6 不当作同义功能。
+- `ExternalNetworkRoute` 校验经典网络快捷指令和分享 URL。带路径、参数、凭证或错误 scheme 的分享 URL 不解码为节点页。合法入口仍去 `NetworkHubProtectedRoot`。Aurora 根未改；接入下方适配器后该入口才会在 Aurora 默认模式响应。
+- 同一界面模式内，备份和 MG 控制继续共用原有文档会话；未改暂存、备份/恢复、校验、签名、Keychain 及保护门。不在 Windows 执行真实恢复，不清理用户数据。
 
-| 发现 | 实际整改 | 仍需验收 |
-| --- | --- | --- |
-| 已读文档刷新时，首页报告和 3 个只读模拟分别生成完整资格评估 | `SafePatch.inspectHome` 以同一快照复用一份评估及一次文档比较；保留每个模拟自己的依赖、改动差异、序列化和安全检查；明确的独立模拟仍重新评估，不采信缓存 | 同一夹具对比结果；Time Profiler 核对评估路径。未声明 iOS 启动加速比例 |
-| 多个诊断字段逐项通知；已被替换的任务可能仍启动工作 | 聚合为一个可观察的结果；保留刷新状态和旧结果；启动后台工作前检查替换状态，并在析构时取消。没有关闭真实诊断或变更备份内容 | 对照刷新/滚动期间的更新次数；大备份校验期间的取消仍只能在步骤边界生效 |
-| 每次订阅刷新逐条请求、验证、加密并写入整个库 | 最多 3 条并行；同批结果用一次加密原子持久化，遇到容量限制按条恢复写入、不重发已完成的 HTTP 请求。事务核对来源、UA 和验证器，保留 304、上次成功结果、失败退避和加密格式 | 注入 200/304、慢响应、超时、取消、容量错误。已落盘的完成批次保留；未提交批次不会因取消而写成失败。认证、重锁和 Keychain 未修改 |
-| 节点测速的固定 8 条一组等待最慢连接，重复 ID 可启动重复连接 | 唯一节点 ID；同时最多 8 项，完成一项即补位；每至多 128 条结果落盘，取消时保留已收集样本。多次连接复用一个回调队列；节点列表按当前库版本延迟投影，而不是每次访问重新展开 | 混合快慢受控节点、连续取消和重进；检查同一节点只测一次和历史样本条数 |
-| 公网地址其中一路信息查询串行等待；搜索定时任务会延长离场对象寿命 | 三个既有请求同时发起，仅相同 IPv4 才附加对应 ASN；未增加服务商或持久缓存。搜索防抖不再持有离场对象，原 200 ms 不变 | 用 Network 模板核对三路各一次，后台取消；输入至结果延迟仍须实测 |
-| ASN 请求使用另一套无响应体上限的读取流程 | 与 IP 快查共用 RIPEstat 流式读取；IP 16 KiB，ASN 64 KiB；失败/越界时停止传输，取消后不继续查 ASN。保留快查的会话和流量计数委托 | 用无 Content-Length、慢响应、成功的测试夹具验证；跨页面的在途请求合并未做 |
-| 两个 W8 循环可写同一秒运行时间；重绘时频繁构造内存统计数组 | 同一秒不重复发布；内存采样的统计在写入时计算，未测流量不触发状态刷新；不改变采样频率或用户既有记录 | 在前台 W8 页和退出后的 60 s 对照唤醒次数，并确认 120 点滚动窗口 |
+## 跨页面网络请求
 
-### Muse 页面适配：已确认的源码路径、不是设备结论
+| 路径 | 行为 |
+| --- | --- |
+| 快查、W5/W7 出口 | 共用 `W5SharedEgress` 和临时会话。同一资源在途只发一次；各等候者独立取消，最后一个取消才停止传输。失败或取消不缓存。 |
+| 公网 IP 与 ASN | 公网 IP 只合并在途请求，不回放完成的 IP，避免把未通知的代理切换前地址当作当前地址。用新测的可公开路由 IP 查前缀；按 IP 缓存前缀/起源 ASN 30 秒、按 ASN 缓存运营信息 120 秒；最多 32 项、8 个不同在途资源。IP/ASN 单响应分别限 16/64 KiB。 |
+| 路径、代理、认证相关事件 | NWPath、VPN 状态、前后台、观察到的网络锁偏好改变、查询前/返回前读取到的系统代理变化推进代际，废弃旧结果与旧连接。系统未报告的第三方代理和隧道内部静默切换无法完整探知；不缓存已测的 IP，切换效果由 Muse 真机实测。受保护中心的数据不进入共享池。 |
+| 重试与统计 | 仅 GET 在起始 2 秒内快速断链时重试一次，超时、授权、TLS、取消不重试。W8 从共享会话的实际交易计数，复用或缓存命中不重复计流量。网络中心 IPv4、IPv6、路由信息仍由不同既有服务测量；观察到路径/VPN 变化即撤销旧查询和旧显示。 |
+| 订阅、节点及共享导入 | 继承 3 路订阅、304、失败退避、按批加密校验及原子写入。节点仍最多 8 路，同一主机/端口在一次测速中只测一次，再分配到各自样本历史。按至多 128 个目标分组提交，取消不丢已收集样本。共享配置收件箱扫描移出主线程，原确认和解密不变。 |
 
-- `WallpaperLibraryViews.loadPreviews` 为所有缺失缩略图创建任务，保留原始字节，现有解码缓存还只按数量限制；缓存逐出和内存警告后，已存在的字节条目不一定会触发补图。用 ≥80 个缩略图，连续进入/返回、滚动并施加内存压力，对照峰值和缩略图恢复。后续拆出独立缩略图服务后，再由页面负责人接入按需解码、字节预算和补图；不在本批改视觉文件。
-- `AuroraClassicPageHost` 与 `ContentView.dashboardDestination` 的重复卡片组装、嵌套导航和空缓存诊断的同步回退尚未整改。保留经典附件导入、暂存和分享契约；先用相同快照分别进诊断总览与工具直达，再定位具体成本。
-- Liquid Glass 和动画：未测到可归因的 GPU 热点，不建议盲删材质。先在同一台设备、同一系统设置和交互路径对照 Hitches 的 Commit/Render/GPU 轨道；只把已复现的视图和录制位置交给 Muse。不要锁定 120 Hz。
-- 本批不声称全量修复冷/热启动、长列表、跨页重复加载、CPU/GPU/内存或耗电，也不声称无泄漏。不同模式的诊断缓存仍由各根管理；从同一会话迁移时必须验证暂存、收藏、历史及备份不丢失。
+## 主线程、内存与 CPU
 
-## 可执行检查和 Instruments
+- 首页诊断仍复用一次评估并聚合发布；现在最多一个实际后台计算，忙时只保留最后一次刷新输入，防止同时读取/校验同一批备份。正在执行的同步 I/O 只能到阶段边界响应取消。
+- 功能目录读取本地设置、过滤和排序移到后台；只采用当前任务的结果；目录设置保存失败回到上次已保存的状态。已有 Aurora 共享索引、搜索/收藏/最近入口保留；防抖不重启同一个待执行请求。
+- 结构化日志不在视图 body 反复构建、脱敏和筛选；可复用行保持身份，后台生成导出文件，取消时清理本次临时导出。不宣称全应用日志均已优化。
+- 自定义壁纸包列表只取最长边 512 像素的显示缩略图，原图和导出路径不变。解码缓存每实例按 40 项、估算 48 MiB 双限额；内存告警仍清空。图库缺失缩略图按需再读、逐出后的补图与 UI 层大列表接线待 Muse。
+- 未锁定 120 Hz、未增加后台轮询。冷/热启动、全局流畅度、GPU、耗电和泄漏没有真机结论。
+
+## Muse 接线与剩余任务
+
+1. **Aurora 快捷/分享**：把 `AuroraExternalNetworkIntake` 安装在 Aurora 的选中 Tab 和导航路径拥有者上；回调收到 `AuroraCatalogRoute` 时选 Network Tab，并向现有网络栈追加该路由（已处于同一目的地时不再压栈）。不要创建额外的非保护页面或第二个网络中心模型。验证锁已开/未配、取消认证、子页切后台及分享队列不自动导入。
+2. **跨模式文档**：`AppDocumentSession` 提供惰性的 `document` 和 `diagnostics`。若要切换模式仍保留暂存，由 app 同时让两个根接入同一会话，不能只接一边。当前未改共享根文件；用隔离数据验证暂存、备份、恢复、读回及异常恢复。
+3. **节点大列表**：`HubNodeQuery` 和 `NetworkHubModel.projectNodes(_:)` 已提供可取消的后台筛选、排序和分组，防止旧库结果覆盖。由节点页面负责人用 `(query, nodeLibraryRevision)` 作为任务身份，只应用当前结果。目前未接入节点 UI，不把旧同步排序算已移除。
+4. **首屏、滚动、GPU**：对照 `ContentView` 的启动读数据、经典详情首次打开、Aurora/工具直达、`WallpaperLibraryViews.loadPreviews`（大库并发和缩略图恢复）及 `NetworkHubNodesView.visible`（旧同步过滤）。以 80 张图、近存储上限的节点夹具及 30 次进出复现；抓 Commit/Render/GPU、CPU 调用栈、Allocations 和 Leaks。只根据可归因的帧修改视觉层，不凭源码断定 Liquid Glass 是瓶颈。
+
+## 集中构建与验证
 
 ```sh
-node --test tests/core-performance-report.test.cjs
 python3 -m unittest discover -s tests -p '*Tests.py' -v
+node --test tests/core-performance-report.test.cjs tests/core-route-contract.test.cjs
 swift test --package-path NetworkHubCore
 xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
   -destination 'platform=iOS Simulator,id=<simulator-UDID>' \
+  -only-testing:GestaltXTests/AuroraDesignSystemTests \
+  -only-testing:GestaltXTests/DashboardV3NavigationTests \
+  -only-testing:GestaltXTests/DashboardV3SnapshotTests \
+  -only-testing:GestaltXTests/FeatureCatalogTests \
   -only-testing:GestaltXTests/HomeDiagnosticsCacheConcurrencyTests \
   -only-testing:GestaltXTests/SearchDebouncerTests \
+  -only-testing:GestaltXTests/PreviewImageCacheTests \
+  -only-testing:GestaltXTests/StructuredLogTests \
   -only-testing:GestaltXTests/W5NetworkProbeTests \
   -only-testing:GestaltXTests/W8LiveChartsTests \
-  -only-testing:GestaltXTests/AuroraDesignSystemTests \
   -only-testing:GestaltXTests/NetworkHubPlatformTests \
   -resultBundlePath /tmp/LilaShift-Core-Performance.xcresult
 ```
 
-- Windows 本地实际运行：54 项 Python 仓库测试与 3 项对比报告测试通过；对照基线完成 Swift 源码语法树、路由、认证文件未改动及差异空白检查。Swift 语法树不是 Swift 编译。Swift/XCTest、iOS 构建、Instruments、真机和 IPA 均未执行。没有另启 Codemagic 或付费 Runner。
-- 用同一设备、iOS、签名方式、Profile/Release 配置、透明度/动态效果/刷新模式、电源及网络，分别录制 5.4.0 RC（A/B 文档记作 `8762b8d`，由 Muse 最终核对完整 SHA）、B 批及最终 5.5.0 构建。每场景至少 5 次，同样的测试数据和网络夹具；保留每次原始 `.trace` 或 `.xcresult`。
-- 冷启动用 App Launch，热回前台另录；Time Profiler 记录首页首次可点、五个 Tab 快速切换、搜索、进返回与备份/MG 入口。OS Signpost 子系统 `com.lilashift.performance` / `Core` 提供 `HomeDiagnostics`、`RefreshSubscriptions`、`MeasureNodes` 区间；这些标记刻意不含 IP、URL、订阅或设备 ID。当前未加 MetricKit 订阅器或 XCUITest 目标；手工走场景不等于 XCUITest。
-- Animation Hitches、Allocations、Leaks、电源记录：做长列表滚动、预览拖动、30 次进出及前后台切换。用同一脚本验证保护门、后台重锁，以及备份/MG 暂存的读回结果。单列异常温度、电池模式、网络抖动，并保存失败轮次。
-- 对比报告：按下面结构保存两个 JSON，执行 `node scripts/compare-core-performance.cjs baseline.json candidate.json`。模板中的空样本会被拒绝；填真实记录。报告给中位数、候选最差值和值变化，不代填验收结论。建议门槛分别为冷启动 -30%、页面打开 -40%、明显卡顿 -80%、峰值内存 -20%；请求重复和泄漏需单独证明为 0，不能用百分比代替。
+- Windows 实跑：54 项 Python 仓库测试、6 项 Node 测试。另做 Swift 语法树、路由/归属/认证静态检查及补丁正反向校验。Swift **未编译**，XCTest、iOS 构建、Instruments/真机、IPA **未运行**。未另启 Codemagic、付费资源或发布。Muse 集中构建时留存 `.xcresult`、原始日志和构建 SHA，再验签名、权限与版本。
+- 同一台设备、系统、签名/Release 或 Profile 配置、刷新模式、透明度/动态效果、网络及电源，比 5.4.0、B 批和最终候选。每个场景至少 5 条独立样本；冷启动和热回前台分开。保留原始 `.trace` 与 `.xcresult`；模拟器不能替代真机。
+- 用 App Launch、Time Profiler、Animation Hitches、Allocations、Leaks、Network 和电源轨道，记录首页可交互、Tab/返回、滚动、输入到结果、预览、正常/取消时的请求次数、内存峰值与长时留存、后台唤醒。切 Wi‑Fi/蜂窝、切应用代理/节点、取消两个等待者中的一个和最后一个、模拟慢/超长/不响应；再重复验证认证、加密数据及备份会话。
+- OSSignpost 子系统 `com.lilashift.performance`、分类 `Core`：`HomeDiagnostics`、`RefreshSubscriptions`、`LoadSubscription`、`MeasureNodes`、`ProjectFeatureCatalog`、`ProjectStructuredLog`、`DownsampleDisplayThumbnail`。不含 URL、IP、私有节点或设备 ID。当前未加 MetricKit 采集器或 XCUITest 目标。
+
+### 真机数据格式
+
+`node scripts/compare-core-performance.cjs baseline.json candidate.json` 给出中位数、最近秩 P95、候选最差值、样本数和绝对/相对变化。工具检查声明的来源和条件，但不鉴别实际设备；空数组是模板，不是测试结果。目标仍是冷启动 -30%、常用页打开 -40%、明显卡顿 -80%、峰值内存 -20%；无意义重复请求和已确认泄漏需独立证明为零。
 
 ```json
 {

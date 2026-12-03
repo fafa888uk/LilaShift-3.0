@@ -11,6 +11,11 @@ function median(values) {
   return sorted.length % 2 ? sorted[mid] : sorted[mid - 1] / 2 + sorted[mid] / 2;
 }
 
+function percentile95(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.ceil(sorted.length * 0.95) - 1];
+}
+
 function compare(baseline, candidate) {
   for (const run of [baseline, candidate]) {
     if (run.source !== 'physical-device' || !/^[a-f0-9]{40}$/i.test(run.sha)) {
@@ -18,7 +23,7 @@ function compare(baseline, candidate) {
     }
     if (!run.metrics || !Object.keys(run.metrics).length) throw new Error('Missing metrics.');
   }
-  if (baseline.sha === candidate.sha) throw new Error('Provide two different commits.');
+  if (baseline.sha.toLowerCase() === candidate.sha.toLowerCase()) throw new Error('Provide two different commits.');
   for (const key of conditions) {
     const value = baseline.conditions?.[key];
     if (typeof value !== 'string' || !value.trim() || candidate.conditions?.[key] !== value) {
@@ -45,7 +50,9 @@ function compare(baseline, candidate) {
     const before = median(a.samples), after = median(b.samples);
     return {
       name, unit: a.unit, baselineMedian: before, candidateMedian: after,
+      absoluteChange: after - before,
       candidateChangePercent: before > 0 ? (after / before - 1) * 100 : null,
+      baselineP95: percentile95(a.samples), candidateP95: percentile95(b.samples),
       candidateWorst: b.samples.reduce((maximum, value) => Math.max(maximum, value), 0),
       baselineRuns: a.samples.length, candidateRuns: b.samples.length,
       baselineEvidence: a.evidence, candidateEvidence: b.evidence,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 import Network
+import NetworkExtension
 import NetworkHubCore
 import Observation
 import os
@@ -28,10 +29,21 @@ final class NetworkHubModel {
     private let vault = NetworkHubVault()
     private let monitor = NWPathMonitor()
     private var task: Task<Void, Never>?
+    @ObservationIgnored private var inboxScan: Task<Void, Never>?
+    @ObservationIgnored private var rescanInbox = false
+    @ObservationIgnored private var changingInbox = false
+    @ObservationIgnored private var ipContext = UUID()
+    @ObservationIgnored private var currentIPRun: UUID?
+    @ObservationIgnored private var didReceivePath = false
+    @ObservationIgnored private var vpnObserver: NSObjectProtocol?
     @ObservationIgnored private var enabledNodeProjection: [HubNode]?
     var sharedConfiguration: SharedNetworkInbox.Entry?
+    private(set) var nodeLibraryRevision: UInt64 = 0
     private(set) var library = HubLibrary() {
-        didSet { enabledNodeProjection = nil }
+        didSet {
+            enabledNodeProjection = nil
+            nodeLibraryRevision &+= 1
+        }
     }
     var loaded = false
     var activity: String?
@@ -60,7 +72,26 @@ final class NetworkHubModel {
     }
     var busy: Bool { activity != nil }
 
+    /// Companion UI should key its task on both query and nodeLibraryRevision.
+    /// The old result cannot commit if the source library changed meanwhile.
+    func projectNodes(_ query: HubNodeQuery) async throws -> HubNodeListProjection {
+        let revision = nodeLibraryRevision
+        let subscriptions = library.subscriptions
+        let worker = Task.detached(priority: .userInitiated) {
+            try HubNodeListProjection.build(subscriptions: subscriptions, query: query)
+        }
+        let result = try await withTaskCancellationHandler(operation: { try await worker.value },
+                                                          onCancel: { worker.cancel() })
+        try Task.checkCancellation()
+        guard revision == nodeLibraryRevision else { throw CancellationError() }
+        return result
+    }
+
     private func startMonitor() {
+        vpnObserver = NotificationCenter.default.addObserver(forName: .NEVPNStatusDidChange, object: nil, queue: .main) { [weak self] _ in
+            // The observer is always delivered on the main queue.
+            MainActor.assumeIsolated { self?.invalidateIP() }
+        }
         monitor.pathUpdateHandler = { [weak self] path in
             let label: String
             if path.status != .satisfied { label = hubText("离线", "Offline") }
@@ -69,7 +100,11 @@ final class NetworkHubModel {
             else if path.usesInterfaceType(.wiredEthernet) { label = hubText("以太网", "Ethernet") }
             else { label = hubText("其他网络", "Other network") }
             Task { @MainActor [weak self] in
-                guard let self, self.path != label else { return }
+                guard let self else { return }
+                // A new path can still have exactly the same visible label.
+                if self.didReceivePath { self.invalidateIP() }
+                self.didReceivePath = true
+                guard self.path != label else { return }
                 self.path = label
                 self.pathChanges = Array(([Date().formatted(date: .omitted, time: .standard) + "  " + label] + self.pathChanges).prefix(12))
             }
@@ -77,7 +112,11 @@ final class NetworkHubModel {
         monitor.start(queue: DispatchQueue(label: "LilaShift.NetworkHub.Path"))
     }
 
-    deinit { monitor.cancel() }
+    deinit {
+        inboxScan?.cancel()
+        monitor.cancel()
+        if let vpnObserver { NotificationCenter.default.removeObserver(vpnObserver) }
+    }
 
     func open() {
         guard !loaded else { return }
@@ -95,7 +134,20 @@ final class NetworkHubModel {
     }
 
     func findSharedConfiguration() {
-        if sharedConfiguration == nil { sharedConfiguration = SharedNetworkInbox.oldest() }
+        guard sharedConfiguration == nil, !changingInbox else { return }
+        guard inboxScan == nil else { rescanInbox = true; return }
+        let scan = Task.detached(priority: .utility) { SharedNetworkInbox.oldest() }
+        inboxScan = Task { [weak self] in
+            let oldest = await withTaskCancellationHandler(operation: { await scan.value },
+                                                          onCancel: { scan.cancel() })
+            guard !Task.isCancelled, let self else { return }
+            self.inboxScan = nil
+            if self.sharedConfiguration == nil { self.sharedConfiguration = oldest }
+            if self.rescanInbox {
+                self.rescanInbox = false
+                self.findSharedConfiguration()
+            }
+        }
     }
 
     func discardSharedConfiguration() {
@@ -103,7 +155,8 @@ final class NetworkHubModel {
             do { try entry.remove() }
             catch { self.error = HubError.storageFailure.localizedDescription; return }
         }
-        sharedConfiguration = SharedNetworkInbox.oldest()
+        sharedConfiguration = nil
+        findSharedConfiguration()
     }
 
     func acceptSharedConfiguration() {
@@ -118,7 +171,8 @@ final class NetworkHubModel {
                 try await self.add(subscription, parsed: parsed)
             }
             try entry.remove()
-            self.sharedConfiguration = SharedNetworkInbox.oldest()
+            self.sharedConfiguration = nil
+            self.findSharedConfiguration()
         }
     }
 
@@ -126,7 +180,16 @@ final class NetworkHubModel {
         if library.subscriptions.contains(where: { $0.isDue(at: Date()) }) { updateAll(dueOnly: true) }
     }
 
-    func cancel() { task?.cancel() }
+    func cancel() {
+        task?.cancel()
+        stopInboxScan()
+    }
+
+    private func stopInboxScan() {
+        inboxScan?.cancel()
+        inboxScan = nil
+        rescanInbox = false
+    }
 
     func importText(_ text: String, remote: Bool, name: String) {
         perform(hubText("导入订阅", "Importing subscription")) {
@@ -372,20 +435,32 @@ final class NetworkHubModel {
             let trace = CorePerformanceTrace.signposter
             let interval = trace.beginInterval("MeasureNodes", id: trace.makeSignpostID())
             defer { trace.endInterval("MeasureNodes", interval) }
-            var seen = Set<UUID>()
-            let unique = nodes.filter { seen.insert($0.id).inserted }
-            for start in stride(from: 0, to: unique.count, by: 128) {
+            let targets = await Task.detached(priority: .userInitiated) { HubProbeTarget.group(nodes) }.value
+            try Task.checkCancellation()
+            let totalNodes = targets.reduce(0) { $0 + $1.nodeIDs.count }
+            var measured = 0
+            for start in stride(from: 0, to: targets.count, by: 128) {
                 try Task.checkCancellation()
-                let end = min(start + 128, unique.count)
-                self.progress = "\(start) / \(unique.count)"
-                let results = await HubWorkWindow.collect(unique[start..<end], limit: 8) { node -> (UUID, HubProbeSample?) in
-                    (node.id, try? await HubTCPProbe.run(host: node.host, port: node.port))
+                let end = min(start + 128, targets.count)
+                self.progress = "\(measured) / \(totalNodes)"
+                let results = await HubWorkWindow.collect(targets[start..<end], limit: 8) { target in
+                    let sample = try? await HubTCPProbe.run(host: target.host, port: target.port)
+                    return (target, sample)
                 }
-                let completed = Dictionary(uniqueKeysWithValues: results.compactMap { id, sample in sample.map { (id, $0) } })
-                let total = !Task.isCancelled && end == unique.count && completed.count == end - start ? unique.count : nil
+                var completed: [UUID: HubProbeSample] = [:]
+                for (target, sample) in results {
+                    guard let sample else { continue }
+                    for id in target.nodeIDs {
+                        var copy = sample
+                        copy.id = UUID()
+                        completed[id] = copy
+                    }
+                }
+                measured += completed.count
+                let total = !Task.isCancelled && end == targets.count && measured == totalNodes ? totalNodes : nil
                 try await self.saveProbes(completed, total: total)
                 try Task.checkCancellation()
-                self.progress = "\(end) / \(unique.count)"
+                self.progress = "\(measured) / \(totalNodes)"
             }
         }
     }
@@ -428,6 +503,9 @@ final class NetworkHubModel {
             return
         }
         perform(hubText("查询公网地址", "Checking public IP addresses")) {
+            let context = self.ipContext
+            self.currentIPRun = context
+            defer { self.currentIPRun = nil }
             self.lastIPRun = Date()
             guard let v4 = URL(string: "https://api.ipify.org?format=json"),
                   let v6 = URL(string: "https://api6.ipify.org?format=json"),
@@ -435,12 +513,22 @@ final class NetworkHubModel {
             async let ipv4 = try? NetworkHubRequests.publicIP(v4, version: 4)
             async let ipv6 = try? NetworkHubRequests.publicIP(v6, version: 6)
             async let routing = try? NetworkHubRequests.publicIP(info, version: 4)
-            try await self.showIP(ipv4: ipv4, ipv6: ipv6, routing: routing)
+            try await self.showIP(ipv4: ipv4, ipv6: ipv6, routing: routing, context: context)
         }
     }
 
-    private func showIP(ipv4: HubPublicIP?, ipv6: HubPublicIP?, routing: HubPublicIP?) throws {
+    private func invalidateIP() {
+        ipContext = UUID()
+        if currentIPRun != nil { task?.cancel() }
+        if publicIPv4 != nil { publicIPv4 = nil }
+        if publicIPv6 != nil { publicIPv6 = nil }
+        if ipCheckedAt != nil { ipCheckedAt = nil }
+        if lastIPRun != nil { lastIPRun = nil }
+    }
+
+    private func showIP(ipv4: HubPublicIP?, ipv6: HubPublicIP?, routing: HubPublicIP?, context: UUID) throws {
         try Task.checkCancellation()
+        guard ipContext == context else { throw CancellationError() }
         publicIPv4 = ipv4.flatMap { routing?.address == $0.address ? routing : $0 }
         publicIPv6 = ipv6
         ipCheckedAt = Date()
@@ -451,6 +539,9 @@ final class NetworkHubModel {
 
     func clearLibrary() {
         perform(hubText("清除网络资料", "Erasing Network Hub data")) {
+            self.changingInbox = true
+            self.stopInboxScan()
+            defer { self.changingInbox = false }
             self.library = try await self.vault.clear()
             NetworkHubLocalSettings.eraseRoutingSettings()
             self.sharedConfiguration = nil

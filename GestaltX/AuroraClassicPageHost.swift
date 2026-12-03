@@ -1,126 +1,34 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
-// Link identity is separate from the legacy DashboardV3 section used by
-// Classic. A catalog item resolves to its own leaf unless explicitly aliased.
-enum AuroraDiagnosticPage: String, Equatable {
-    case lilaIntelligence
-    case healthScore
-    case dependencyAnalyzer
-    case faultDiagnosis
-    case diagnosticsExpansion
-    case deviceDiagnostics
-    case structuredLog
-    case networkProbe
-    case reportLens
-    case faultTranslator
-    case egressProbe
+private struct AutomaticallyReadsAuroraDocumentKey: EnvironmentKey {
+    static let defaultValue = true
 }
 
-enum AuroraDocumentPageID: String, Equatable {
-    case safePatch
-    case deviceFingerprint
-    case acceptance
-    case restoreIntelligence
-    case modifiedValues
-    case personalization
-    case launchArtwork
-    case fileBrowser
-    case backups
-}
-
-enum AuroraOfficialPage: String, Equatable {
-    case brightnessWrite
-    case intelligenceReport
-    case resourceMonitor
-    case liveCharts
-    case networkCheck
-    case plistWorkspace
-    case sessionLog
-    case walletCardSkin
-    case passcodeTheme
-    case pairingFile
-    case devicePairingGuide
-    case notificationSoundCaptureGuide
-}
-
-enum AuroraCreativePage: String, Equatable {
-    case wallpaperStudio
-    case camloMorph
-    case camloParallax
-    case camloCutout
-    case camloParticles
-    case camloVideo
-    case camloDayNight
-    case camloPreview
-    case camloInstalled
-    case camloXray
-}
-
-enum AuroraDestination: Equatable {
-    case dashboard(DashboardV3Destination)
-    case diagnostic(AuroraDiagnosticPage)
-    case document(AuroraDocumentPageID)
-    case official(AuroraOfficialPage)
-    case creative(AuroraCreativePage)
-    case fields, about, networkHub, softwareUpdate, settings, ipaAudit, dvt
-
-    static func resolve(_ id: String) -> Self? {
-        let id = LilaFeatureRegistry.canonicalID(id)
-        switch id {
-        case "classic.fields": return .fields
-        case "classic.about": return .about
-        case "extra.networkHub": return .networkHub
-        case "extra.otaUpdateCenter": return .softwareUpdate
-        case "page.appearance": return .settings
-        case "page.ipaAudit": return .ipaAudit
-        case "page.dvtLocation": return .dvt
-        default: break
-        }
-        if id.hasPrefix("dash."), let dashboard = DashboardV3Destination(rawValue: String(id.dropFirst(5))) {
-            return .dashboard(dashboard)
-        }
-        guard id.hasPrefix("page.") else { return nil }
-        let key = String(id.dropFirst(5))
-        if let page = AuroraDiagnosticPage(rawValue: key) { return .diagnostic(page) }
-        if let page = AuroraDocumentPageID(rawValue: key) { return .document(page) }
-        if let page = AuroraOfficialPage(rawValue: key) { return .official(page) }
-        if let page = AuroraCreativePage(rawValue: key) { return .creative(page) }
-        return nil
-    }
-
-    var identifier: String {
-        switch self {
-        case .dashboard(let page): "overview.\(page.rawValue)"
-        case .diagnostic(let page): "diagnostic.\(page.rawValue)"
-        case .document(let page): "document.\(page.rawValue)"
-        case .official(let page): "official.\(page.rawValue)"
-        case .creative(let page): "creative.\(page.rawValue)"
-        case .fields: "document.fields"
-        case .about: "about"
-        case .networkHub: "networkHub"
-        case .softwareUpdate: "softwareUpdate"
-        case .settings: "settings"
-        case .ipaAudit: "ipaAudit"
-        case .dvt: "dvt"
-        }
+private extension EnvironmentValues {
+    var automaticallyReadsAuroraDocument: Bool {
+        get { self[AutomaticallyReadsAuroraDocumentKey.self] }
+        set { self[AutomaticallyReadsAuroraDocumentKey.self] = newValue }
     }
 }
 
-extension LilaFeature {
-    var auroraDestination: AuroraDestination? { AuroraDestination.resolve(id) }
-}
-
-/// The only destination renderer for Aurora entry points and detail pages.
+/// Canonical renderer for named tools in the classic and Aurora entry points.
 struct AuroraFeatureRouteView: View {
     let feature: LilaFeature
+    let presentation: DashboardRoutePresentation
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
+
+    init(feature: LilaFeature, presentation: DashboardRoutePresentation = .aurora) {
+        self.feature = feature
+        self.presentation = presentation
+    }
 
     var body: some View {
         if feature.status == .inDevelopment {
             AuroraFeatureDetailView(feature: feature)
         } else if let destination = feature.auroraDestination {
             page(destination)
+                .environment(\.automaticallyReadsAuroraDocument, presentation == .aurora)
                 .accessibilityIdentifier("aurora-destination.\(destination.identifier)")
                 .onAppear {
                     let updated = LilaUsageStore.recordingUse(of: feature.id, in: recentRaw)
@@ -156,7 +64,14 @@ struct AuroraFeatureRouteView: View {
         case .softwareUpdate:
             OTAUpdateView()
         case .settings:
-            AuroraSettingsView()
+            if presentation == .aurora {
+                AuroraSettingsView()
+            } else {
+                List {
+                    Section { W11AppearanceSettingsRow() } header: { Text("appearance.heading") }
+                }
+                .navigationTitle(String(localized: "App Appearance", table: "W11Appearance"))
+            }
         case .ipaAudit:
             // Keep IPA audit standalone, without a wrapping ScrollView.
             IPAAuditView()
@@ -295,6 +210,7 @@ private struct AuroraDocumentActions {
 private struct AuroraDocumentSessionPage<Content: View>: View {
     @EnvironmentObject private var model: GestaltManager
     @Environment(\.homeDiagnosticsCache) private var diagnostics
+    @Environment(\.automaticallyReadsAuroraDocument) private var automaticallyReads
     @State private var showsChanges = false
     @State private var sharesFile: TemporaryExport?
     @State private var activeExport: TemporaryExport?
@@ -355,7 +271,7 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
             Text(model.message ?? "")
         }
         .task {
-            if !attemptedRead {
+            if automaticallyReads && !attemptedRead {
                 attemptedRead = true
                 await model.connectForAuroraIfNeeded()
             }
@@ -398,110 +314,9 @@ private struct AuroraClassicPageHost: View {
         }
     }
 
-    // The compositions mirror ContentView.dashboardDestination.
-    @ViewBuilder
     private func page(_ actions: AuroraDocumentActions) -> some View {
-        switch destination {
-        case .unlock:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaUnlockCard { actions.review() }
-                    ModifiedValuesCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(destination.title)
-        case .aiOnly:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaAIOnlyCard { actions.review() }
-                    AppleIntelligenceCheckupCard { actions.review() }
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(destination.title)
-        case .siriAIMode:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaSiriAIModeCard { actions.review() }
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(destination.title)
-        case .esimRegion:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaESIMRegionCard { actions.review() }
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(destination.title)
-        case .diagnostics:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    LilaIntelligenceCard()
-                    SmartFaultDiagnosisCard()
-                    SystemHealthScoreCard()
-                    DependencyAnalyzerCard()
-                    DiagnosticsExpansionCard()
-                    DeviceDiagnosticsCard()
-                    StructuredLogView()
-                    NavigationLink {
-                        HomeDiagnosticsSectionID.ipaAudit.detailContent
-                            .background(GlassBackground())
-                            .navigationTitle(HomeDiagnosticsSectionID.ipaAudit.title)
-                            .navigationBarTitleDisplayMode(.inline)
-                    } label: {
-                        GlassCard(cornerRadius: GlassTokens.tileRadius) {
-                            GlassCategoryTile(
-                                title: HomeDiagnosticsSectionID.ipaAudit.title,
-                                detail: HomeDiagnosticsSectionID.ipaAudit.subtitle,
-                                symbol: HomeDiagnosticsSectionID.ipaAudit.symbol,
-                                tint: .gestaltAccent)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    NetworkProbeCard()
-                    W7AppleLensCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(destination.title)
-        case .restore:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    RestoreIntelligenceCard()
-                    DeviceFingerprintCard()
-                    PostModificationAcceptanceCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(destination.title)
-        case .presets:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    FeatureCatalogView()
-                    PresetCatalogCard()
-                    PersonalizationCenterCard()
-                    SafePatchCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(destination.title)
-        case .advanced:
+        SharedDashboardDestination(destination: destination, presentation: .aurora, review: actions.review) {
             AuroraAdvancedToolsView(share: actions.share)
-        case .officialTools:
-            OfficialToolsPage()
-        case .dvtLocation:
-            DVTLocationPage()
         }
     }
 }

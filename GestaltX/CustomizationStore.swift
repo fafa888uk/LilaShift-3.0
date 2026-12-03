@@ -113,7 +113,8 @@ actor CustomizationStore {
     }
     func wallpaperPreview(_ id: UUID) throws -> Data? {
         guard let name = try loadPack(id).preview else { return nil }
-        return try CustomizationFiles.read(CustomizationFiles.checked(name, in: folder(id)))
+        let data = try CustomizationFiles.read(CustomizationFiles.checked(name, in: folder(id)))
+        return DisplayThumbnail.bytes(data)
     }
     /// The largest real image file inside the pack's descriptor folders, by
     /// magic-byte signature (PNG, JPEG, HEIC/HEIF). This only reads the pack

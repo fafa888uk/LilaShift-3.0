@@ -9,6 +9,20 @@ import XCTest
 @testable import GestaltX
 
 final class FeatureCatalogTests: XCTestCase {
+    func testBackgroundProjectionUsesCatalogFiltersAndGrouping() throws {
+        let query = "wallpaper"
+        let settings = FeatureCatalogSettings.defaults
+        let request = FeatureCatalogProjectionRequest(
+            query: query, category: nil, riskLevel: nil, group: nil, settings: settings,
+            sort: .byName, favoritesFirst: true, favoriteIDs: ["page.wallpaperStudio"])
+        let projected = try FeatureCatalogProjection.build(request)
+        let expected = FeatureCatalog.apply(FeatureCatalog.allItems, query: query, category: nil,
+            riskLevel: nil, settings: settings, catalogSort: .byName, favoritesFirst: true,
+            favoriteIDs: ["page.wallpaperStudio"])
+        XCTAssertEqual(projected.items, expected)
+        XCTAssertEqual(Set(projected.groups.flatMap(\.items).map(\.id)), Set(expected.map(\.id)))
+    }
+
     private func tempDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("FeatureCatalogTests-" + UUID().uuidString)
