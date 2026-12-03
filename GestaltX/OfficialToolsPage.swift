@@ -111,6 +111,7 @@ struct OfficialToolsPage: View {
                     }
                 } else {
                     W11AppearanceSettingsRow()
+                    LilaAppLanguageSettingsRow()
                 }
             } header: {
                 Text("appearance.heading")

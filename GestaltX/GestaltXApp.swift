@@ -74,6 +74,7 @@ struct GestaltXApp: App {
                 .environmentObject(dvtViewModel)
                 .environment(\.w8LiveChartsStore, liveChartsStore)
                 .environment(\.layoutDirection, Bundle.main.preferredLocalizations.first?.hasPrefix("fa") == true ? .rightToLeft : .leftToRight)
+                .modifier(LilaSystemEffects())
         }
     }
 }

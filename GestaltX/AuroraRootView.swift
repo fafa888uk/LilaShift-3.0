@@ -410,6 +410,9 @@ struct AuroraSettingsView: View {
                 Text(AL("Turning off the Aurora interface returns to the classic interface. Nothing is deleted."))
                     .font(LilaTypography.caption)
             }
+            Section {
+                LilaAppLanguageSettingsRow()
+            }
         }
         .background(LilaAuroraBackground())
         .scrollContentBackground(.hidden)

@@ -131,6 +131,13 @@ final class DVTLocationViewModel: ObservableObject {
         case recovering
 
         var isLive: Bool { self == .simulating }
+
+        // Confirmation is evidence for the live session only.
+        // A late provider callback cannot make an ended session look verified.
+        func visibleConfirmation(_ last: DVTSession.ConfirmationState?) -> DVTSession.ConfirmationState? {
+            isLive ? last : nil
+        }
+
         var isBusy: Bool {
             switch self {
             case .verifying, .connecting, .handshaking, .openingChannel, .clearing, .recovering:

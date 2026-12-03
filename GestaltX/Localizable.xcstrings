@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Open App Language Settings": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Open App Language Settings" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "打开应用语言设置" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "開啟 App 語言設定" } }
+      }
+    },
+    "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": { "state": "translated", "value": "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there." }
+        },
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "紫序跟随 iOS 语言设置。如果应用设置中显示「首选语言」，请在那里选择简体中文。" }
+        },
+        "zh-Hant": {
+          "stringUnit": { "state": "translated", "value": "紫序跟隨 iOS 語言設定。如果 App 設定中顯示「偏好語言」，請在該處選擇簡體中文。" }
+        }
+      }
+    },
     "Save Current Launch Image": {
       "localizations": {
         "en": {

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import Foundation
 import SwiftUI
+import UIKit
 
 enum W11AppearanceMode: String, CaseIterable, Identifiable {
     case light, dark, system
@@ -89,6 +91,23 @@ struct W11AppearanceSettingsRow: View {
             .labelsHidden()
             .pickerStyle(.segmented)
             .accessibilityIdentifier("lilashift.appearance.mode")
+        }
+    }
+}
+
+/// Leave locale selection to iOS so all bundles, SwiftUI strings and
+/// system-owned sheets continue to agree. Opening Settings is not a switch.
+struct LilaAppLanguageSettingsRow: View {
+    var body: some View {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            Link(destination: url) {
+                LilaSettingsRow(title: L("Open App Language Settings"),
+                    subtitle: L("LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there."),
+                    systemImage: "globe") {
+                    EmptyView()
+                }
+            }
+            .accessibilityIdentifier("lilashift.locale.system-settings")
         }
     }
 }

@@ -72,6 +72,7 @@ struct AuroraFeatureRouteView: View {
             } else {
                 List {
                     Section { W11AppearanceSettingsRow() } header: { Text("appearance.heading") }
+                    Section { LilaAppLanguageSettingsRow() }
                 }
                 .navigationTitle(String(localized: "App Appearance", table: "W11Appearance"))
             }
