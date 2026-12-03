@@ -51,11 +51,12 @@
 // Gestalt query can be slow, and it must never block scrolling.
 import Combine
 import SwiftUI
+import os
 
 /// The result of one background diagnostics computation. Every field
 /// is a Sendable value type, so the whole result can cross from the
 /// detached task back to the main actor safely.
-private struct HomeDiagnosticsResult: Sendable {
+private struct HomeDiagnosticsResult: Sendable, Equatable {
     var deviceReport: LilaDeviceReport?
     var backupVerifications: [BackupVerification]
     var simulations: [SafePatchProposal: SafePatchSimulation]
@@ -110,47 +111,50 @@ func deduplicated(_ values: [String]) -> [String] {
 
 @MainActor
 final class HomeDiagnosticsCache: ObservableObject {
+    // Publish one coherent refresh instead of one event per changed field.
+    @Published private var result: HomeDiagnosticsResult?
+
     /// The per-device report (profile + eligibility evaluations), or
     /// `nil` when the device has not been read yet.
-    @Published private(set) var deviceReport: LilaDeviceReport?
+    var deviceReport: LilaDeviceReport? { result?.deviceReport }
     /// Read-only verification of every stored backup (disk reads +
     /// SHA-256, computed on the background task).
-    @Published private(set) var backupVerifications: [BackupVerification] = []
+    var backupVerifications: [BackupVerification] { result?.backupVerifications ?? [] }
     /// SafePatch simulations for the three proposals the home shows,
     /// keyed by proposal. The health and diagnosis cards use the
     /// one-tap simulation; the simulator card uses the selected one.
-    @Published private(set) var simulations: [SafePatchProposal: SafePatchSimulation] = [:]
+    var simulations: [SafePatchProposal: SafePatchSimulation] { result?.simulations ?? [:] }
     /// The health score, or `nil` when the device has not been read.
-    @Published private(set) var healthScore: SystemHealthScore?
+    var healthScore: SystemHealthScore? { result?.healthScore }
     /// Fields the Modified Values report found changed, minus the
     /// keys this app recorded.
-    @Published private(set) var externalModificationCount: Int = 0
+    var externalModificationCount: Int { result?.externalModificationCount ?? 0 }
     /// Recorded changes from the history store (loaded on the
     /// background task, never on the main thread).
-    @Published private(set) var records: [RecordedChange] = []
+    var records: [RecordedChange] { result?.records ?? [] }
     /// Why the change history could not be read, if it could not.
-    @Published private(set) var historyError: String?
+    var historyError: String? { result?.historyError }
     /// The stored device fingerprint, or `nil` when never recorded.
-    @Published private(set) var storedFingerprint: DeviceFingerprint?
+    var storedFingerprint: DeviceFingerprint? { result?.storedFingerprint }
     /// Why the stored fingerprint could not be read, if it could not.
-    @Published private(set) var fingerprintError: String?
+    var fingerprintError: String? { result?.fingerprintError }
     /// The fingerprint of the current snapshot, or `nil` when the
     /// device has not been read yet.
-    @Published private(set) var currentFingerprint: DeviceFingerprint?
+    var currentFingerprint: DeviceFingerprint? { result?.currentFingerprint }
     /// Live-probe values for the recorded CacheExtra changes, read
     /// on the background task (the live Gestalt query can be slow).
-    @Published private(set) var liveValues: [String: ChangeValue] = [:]
+    var liveValues: [String: ChangeValue] { result?.liveValues ?? [:] }
     /// Feature ids staged in the working document but not yet
     /// applied. See `HomeDiagnosticsResult.stagedFeatureIDs`.
-    @Published private(set) var stagedFeatureIDs: Set<String> = []
+    var stagedFeatureIDs: Set<String> { result?.stagedFeatureIDs ?? [] }
     /// Feature ids applied but not yet verified after a restart.
     /// See `HomeDiagnosticsResult.pendingRestartFeatureIDs`.
-    @Published private(set) var pendingRestartFeatureIDs: Set<String> = []
+    var pendingRestartFeatureIDs: Set<String> { result?.pendingRestartFeatureIDs ?? [] }
     /// The unified diagnostics report (Stage 6, ADR-2-09), computed
     /// in the background pass. The Diagnostics Centre runs the same
     /// engine on demand with the full input (events, restore
     /// reports); this cached report is the home's cheap copy.
-    @Published private(set) var diagnosticsReport: DiagnosticsReport?
+    var diagnosticsReport: DiagnosticsReport? { result?.diagnosticsReport }
     /// The stored-vs-current fingerprint comparison, or `nil` when
     /// either side is missing. The Diagnostics Centre passes it
     /// into the manager's input builder.
@@ -163,6 +167,8 @@ final class HomeDiagnosticsCache: ObservableObject {
     @Published private(set) var isComputing = false
 
     private var refreshTask: Task<Void, Never>?
+
+    deinit { refreshTask?.cancel() }
 
     /// The one-tap simulation, or `nil` when it has not been
     /// computed yet. Convenience for the health and diagnosis cards,
@@ -204,6 +210,7 @@ final class HomeDiagnosticsCache: ObservableObject {
         let deviceID = RestoreIntelligence.installationDeviceID
         let historyDirectory = RestoreIntelligence.historyDirectory
         refreshTask = Task { [weak self] in
+            guard !Task.isCancelled else { return }
             let worker = Task.detached(priority: .userInitiated) {
                 Self.compute(
                     snapshot: snapshot, working: working, backups: backups,
@@ -216,29 +223,10 @@ final class HomeDiagnosticsCache: ObservableObject {
                 worker.cancel()
             })
             guard let self, !Task.isCancelled, let result else { return }
-            self.apply(result)
+            if self.result != result { self.result = result }
+            self.refreshTask = nil
             self.isComputing = false
         }
-    }
-
-    /// Applies one computed result, publishing only the values that
-    /// actually changed, so a refresh that produces the same values
-    /// does not rebuild the home.
-    private func apply(_ result: HomeDiagnosticsResult) {
-        if deviceReport != result.deviceReport { deviceReport = result.deviceReport }
-        if backupVerifications != result.backupVerifications { backupVerifications = result.backupVerifications }
-        if simulations != result.simulations { simulations = result.simulations }
-        if healthScore != result.healthScore { healthScore = result.healthScore }
-        if externalModificationCount != result.externalModificationCount { externalModificationCount = result.externalModificationCount }
-        if records != result.records { records = result.records }
-        if historyError != result.historyError { historyError = result.historyError }
-        if storedFingerprint != result.storedFingerprint { storedFingerprint = result.storedFingerprint }
-        if fingerprintError != result.fingerprintError { fingerprintError = result.fingerprintError }
-        if currentFingerprint != result.currentFingerprint { currentFingerprint = result.currentFingerprint }
-        if liveValues != result.liveValues { liveValues = result.liveValues }
-        if stagedFeatureIDs != result.stagedFeatureIDs { stagedFeatureIDs = result.stagedFeatureIDs }
-        if pendingRestartFeatureIDs != result.pendingRestartFeatureIDs { pendingRestartFeatureIDs = result.pendingRestartFeatureIDs }
-        if diagnosticsReport != result.diagnosticsReport { diagnosticsReport = result.diagnosticsReport }
     }
 
     /// One background pass over the shared inputs. Pure: reads only
@@ -257,6 +245,9 @@ final class HomeDiagnosticsCache: ObservableObject {
         readAt: Date? = nil
     ) -> HomeDiagnosticsResult? {
         guard !Task.isCancelled else { return nil }
+        let trace = CorePerformanceTrace.signposter
+        let interval = trace.beginInterval("HomeDiagnostics", id: trace.makeSignpostID())
+        defer { trace.endInterval("HomeDiagnostics", interval) }
         // 1. History (disk I/O, background). A missing installation
         // id means the history stores are unavailable — never scoped
         // to a guessed id.
@@ -285,40 +276,20 @@ final class HomeDiagnosticsCache: ObservableObject {
         }
 
         guard !Task.isCancelled else { return nil }
-        // 2. Device report (pure computation). Mirrors the cards:
-        // no snapshot means no report, never a fabricated one.
-        let deviceReport: LilaDeviceReport? = {
-            guard let snapshot else { return nil }
-            return LilaIntelligence.report(
-                snapshot: snapshot, backups: backups,
-                changeRecordCount: records.count)
-        }()
+        // 2. Share profiling and eligibility across the report and all
+        // three read-only simulations for this snapshot.
+        guard let inspection = try? SafePatch.inspectHome(
+            snapshot: snapshot, currentDocument: working, backups: backups, changeRecordCount: records.count)
+        else { return nil }
+        let deviceReport = inspection.report
+        let simulations = inspection.simulations
+        let isNative = deviceReport.map { SafePatchProposal.isNativeAppleIntelligence(profile: $0.profile) } ?? false
 
         // 3. Backup verifications (disk reads + SHA-256, background).
         // This is the same call the health, diagnosis and restore
         // cards used to make separately on every body evaluation.
         guard !Task.isCancelled else { return nil }
         let verifications = RestoreIntelligence.verifyBackups(backups, against: working)
-
-        // 4. SafePatch simulations for the three proposals the home
-        // shows (pure computation, no file I/O). The proposals are
-        // built with the native-Apple-Intelligence flag from the
-        // report's profile (step 2), so a native device simulates —
-        // and stages — only the 3 non-AI items of the one-tap, with
-        // the seven AI capabilities recorded as skipped.
-        let isNative = deviceReport.map { SafePatchProposal.isNativeAppleIntelligence(profile: $0.profile) } ?? false
-        let proposals = [
-            SafePatchProposal.oneTap(nativeAppleIntelligence: isNative),
-            SafePatchProposal.aiOnly(nativeAppleIntelligence: isNative),
-            SafePatchProposal.esimRegion(),
-        ]
-        var simulations: [SafePatchProposal: SafePatchSimulation] = [:]
-        for proposal in proposals {
-            guard !Task.isCancelled else { return nil }
-            simulations[proposal] = SafePatch.simulate(
-                proposal: proposal, snapshot: snapshot,
-                currentDocument: working, backups: backups)
-        }
 
         // 5. External modifications (Modified Values report, pure).
         let externalModificationCount: Int = {
@@ -373,7 +344,7 @@ final class HomeDiagnosticsCache: ObservableObject {
         // time was passed.
         let diagnosticsReport: DiagnosticsReport = {
             let snapshotValues = valuesByKey(in: snapshot?.document)
-            let workingValues = valuesByKey(in: working ?? snapshot?.document)
+            let workingValues = working.map { valuesByKey(in: $0) } ?? snapshotValues
             let fingerprintComparison: FingerprintComparison? = {
                 guard let stored = storedFingerprint, let current = currentFingerprint else { return nil }
                 return DeviceFingerprintCapture.compare(stored: stored, current: current)

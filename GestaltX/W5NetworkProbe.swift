@@ -1223,6 +1223,14 @@ struct W5RIPEstatClient {
     /// or the full ASN probe. Do not cache across VPN or path changes.
     func publicIP(delegate: URLSessionTaskDelegate? = nil) async throws -> String {
         let url = Self.baseURL.appendingPathComponent("whats-my-ip/data.json")
+        let data = try await readRIPEstat(url, limit: 16_384, delegate: delegate)
+        return try Self.decodeWhatsMyIP(from: data)
+    }
+
+    /// All RIPEstat responses are small JSON envelopes. Stream within a
+    /// hard cap, including when the server omits Content-Length.
+    private func readRIPEstat(_ url: URL, limit: Int, delegate: URLSessionTaskDelegate? = nil) async throws -> Data {
+        try Task.checkCancellation()
         let stream: URLSession.AsyncBytes
         let response: URLResponse
         do {
@@ -1231,17 +1239,29 @@ struct W5RIPEstatClient {
             try Task.checkCancellation()
             throw W5NetError.ripeStatOffline(underlying: error.localizedDescription)
         }
+        var drained = false
+        defer { if !drained { stream.task.cancel() } }
         guard let http = response as? HTTPURLResponse,
-              http.url?.host == url.host, http.url?.scheme == url.scheme else {
+              http.url?.host == url.host, http.url?.scheme == url.scheme,
+              (http.url?.port ?? 443) == (url.port ?? 443) else {
             throw W5NetError.ripeStatMalformed
         }
         guard http.statusCode == 200 else { throw W5NetError.ripeStatHTTP(status: http.statusCode) }
+        guard response.expectedContentLength <= limit else { throw URLError(.dataLengthExceedsMaximum) }
         var buffer = Data()
-        for try await byte in stream {
-            guard buffer.count < 16_384 else { throw URLError(.dataLengthExceedsMaximum) }
-            buffer.append(byte)
+        buffer.reserveCapacity(Int(max(0, response.expectedContentLength)))
+        do {
+            for try await byte in stream {
+                guard buffer.count < limit else { throw URLError(.dataLengthExceedsMaximum) }
+                buffer.append(byte)
+            }
+        } catch {
+            try Task.checkCancellation()
+            throw error
         }
-        return try Self.decodeWhatsMyIP(from: buffer)
+        drained = true
+        try Task.checkCancellation()
+        return buffer
     }
 
     /// The public IP, then its prefix + origin ASNs, then the
@@ -1253,12 +1273,15 @@ struct W5RIPEstatClient {
         let info = try await networkInfo(for: publicIP)
         var origins: [W5ASOverview] = []
         for asn in info.originASNs.prefix(4) {
+            try Task.checkCancellation()
             if let overview = try? await asOverview(for: asn) {
                 origins.append(overview)
             } else {
+                try Task.checkCancellation()
                 origins.append(W5ASOverview(asn: asn, holder: nil, announced: nil))
             }
         }
+        try Task.checkCancellation()
         return W5EgressInfo(publicIP: publicIP, prefix: info.prefix, origins: origins, fetchedAt: Date())
     }
 
@@ -1335,18 +1358,7 @@ struct W5RIPEstatClient {
             components?.queryItems = [URLQueryItem(name: "resource", value: resource)]
         }
         guard let url = components?.url else { throw W5NetError.ripeStatMalformed }
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(from: url)
-        } catch {
-            if error is CancellationError {
-                throw error
-            }
-            throw W5NetError.ripeStatOffline(underlying: error.localizedDescription)
-        }
-        guard let http = response as? HTTPURLResponse else { throw W5NetError.ripeStatMalformed }
-        guard http.statusCode == 200 else { throw W5NetError.ripeStatHTTP(status: http.statusCode) }
+        let data = try await readRIPEstat(url, limit: 65_536)
         return try Self.decode(Payload.self, from: data)
     }
 }

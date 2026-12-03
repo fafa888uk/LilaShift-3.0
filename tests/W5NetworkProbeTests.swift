@@ -14,6 +14,45 @@ import XCTest
 @testable import GestaltX
 
 final class W5NetworkProbeTests: XCTestCase {
+    private final class RIPEFixtureProtocol: URLProtocol, @unchecked Sendable {
+        override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "stat.ripe.net" }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+        override func startLoading() {
+            guard let url = request.url,
+                  let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil,
+                                                 headerFields: ["Content-Type": "application/json"]) else { return }
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            let data: Data
+            if url.path.contains("whats-my-ip") {
+                data = Data(#"{"status":"ok","data":{"ip":"203.0.113.42"}}"#.utf8)
+            } else {
+                // No declared Content-Length: the actual byte cap must still apply.
+                data = Data(repeating: 32, count: 65_537)
+            }
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+
+        override func stopLoading() {}
+    }
+
+    func testRIPEstatUsesTheSameBoundedReaderForIPAndASN() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RIPEFixtureProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let client = W5RIPEstatClient(session: session)
+        let address = try await client.publicIP()
+        XCTAssertEqual(address, "203.0.113.42")
+        do {
+            _ = try await client.asOverview(for: 13335)
+            XCTFail("Oversize ASN response was accepted")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .dataLengthExceedsMaximum)
+        }
+    }
+
     private func address(_ string: String) throws -> W5IPAddress {
         try XCTUnwrap(W5IPAddress(string))
     }

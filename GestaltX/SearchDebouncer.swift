@@ -24,16 +24,19 @@ final class SearchDebouncer: ObservableObject {
     @Published private(set) var debounced: String = ""
     private var task: Task<Void, Never>?
 
+    deinit { task?.cancel() }
+
     /// Submits new raw text. Any pending submission is cancelled,
     /// so only the latest text is published after the delay.
     func submit(_ text: String, delayNanoseconds: UInt64 = defaultDelayNanoseconds) {
         task?.cancel()
         task = nil
         guard text != debounced else { return }
-        task = Task {
+        task = Task { [weak self] in
             try? await Task.sleep(nanoseconds: delayNanoseconds)
-            guard !Task.isCancelled else { return }
-            debounced = text
+            guard !Task.isCancelled, let self else { return }
+            self.task = nil
+            self.debounced = text
         }
     }
 

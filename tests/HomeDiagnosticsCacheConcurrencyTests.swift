@@ -32,6 +32,41 @@ import XCTest
 
 @MainActor
 final class HomeDiagnosticsCacheConcurrencyTests: XCTestCase {
+    func testSharedEvaluationMatchesStandaloneChecksIncludingChangedDocument() throws {
+        let original = try snapshotA()
+        let changed = try snapshotB().document
+        let workingCopies: [GestaltDocument?] = [nil, original.document, changed]
+        for working in workingCopies {
+            let inspection = try SafePatch.inspectHome(
+                snapshot: original, currentDocument: working, backups: [], changeRecordCount: 7)
+            let native = SafePatchProposal.isNativeAppleIntelligence(profile: try XCTUnwrap(inspection.report).profile)
+            let proposals: [SafePatchProposal] = [
+                .oneTap(nativeAppleIntelligence: native), .aiOnly(nativeAppleIntelligence: native), .esimRegion(),
+            ]
+            XCTAssertEqual(inspection.simulations.count, proposals.count)
+            for proposal in proposals {
+                let standalone = SafePatch.simulate(proposal: proposal, snapshot: original, currentDocument: working)
+                XCTAssertEqual(inspection.simulations[proposal], standalone)
+            }
+        }
+    }
+
+    func testSharedEvaluationDoesNotInventAMissingSnapshot() throws {
+        let inspection = try SafePatch.inspectHome(
+            snapshot: nil, currentDocument: nil, backups: [], changeRecordCount: 0)
+        XCTAssertNil(inspection.report)
+        XCTAssertEqual(inspection.simulations.count, 3)
+        XCTAssertTrue(inspection.simulations.values.allSatisfy { !$0.canProceed })
+    }
+
+    func testHomeEvaluationClockAndMemoryMetrics() throws {
+        let snapshot = try snapshotA()
+        measure(metrics: [XCTClockMetric(), XCTCPUMetric(), XCTMemoryMetric()]) {
+            let result = try? SafePatch.inspectHome(
+                snapshot: snapshot, currentDocument: snapshot.document, backups: [], changeRecordCount: 0)
+            XCTAssertEqual(result?.simulations.count, 3)
+        }
+    }
 
     // MARK: - Fixtures (same fixtures as HomeDiagnosticsCacheTests)
 
