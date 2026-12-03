@@ -187,24 +187,34 @@ final class ModuleBoundaryTests: XCTestCase {
     }
 
     func testSafePatchSimulateCallersAreKnown() {
-        // Direct SafePatch.simulate calls are allowed only in the two
-        // engine callers and the three views Stage 6 converges. This
-        // test forbids NEW direct calls; it does not bless the three
-        // views — Stage 6 removes them.
-        let allowed: Set<String> = [
-            "HomeDiagnosticsCache.swift", "PresetCatalog.swift",
-            "SafePatchViews.swift", "SmartFaultDiagnosisViews.swift",
-            "SystemHealthScoreViews.swift",
+        // Build #15: home intentionally uses the shared, read-only
+        // inspection instead of reevaluating eligibility for each proposal.
+        // Keep both entry points on exact allowlists. The three legacy
+        // view callers are not precedent for adding new callers.
+        let expected: [String: Set<String>] = [
+            "simulate": ["PresetCatalog.swift", "SafePatchViews.swift",
+                         "SmartFaultDiagnosisViews.swift", "SystemHealthScoreViews.swift"],
+            "inspectHome": ["HomeDiagnosticsCache.swift"],
         ]
-        var callers: Set<String> = []
-        for file in swiftFiles(in: "GestaltX") {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
-            if text.contains("SafePatch.simulate(") {
-                callers.insert(file.lastPathComponent)
+        let app = Self.repoRoot.appendingPathComponent("GestaltX", isDirectory: true)
+        guard let files = FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil) else {
+            XCTFail("Cannot enumerate GestaltX sources")
+            return
+        }
+        var actual: [String: Set<String>] = [:]
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let name = file.pathComponents.dropFirst(app.pathComponents.count).joined(separator: "/")
+            let text = codeText(readSource("GestaltX/" + name))
+            for method in expected.keys {
+                if text.range(of: "\\bSafePatch\\s*\\.\\s*\(method)\\s*\\(", options: .regularExpression) != nil {
+                    actual[method, default: []].insert(name)
+                }
             }
         }
-        XCTAssertEqual(callers, allowed,
-                       "SafePatch.simulate callers changed: \(callers.sorted())")
+        for (method, allowed) in expected {
+            let callers = actual[method, default: []]
+            XCTAssertEqual(callers, allowed, "SafePatch.\(method) callers changed: \(callers.sorted())")
+        }
     }
 
     func testLayoutCycleIsBroken() {
