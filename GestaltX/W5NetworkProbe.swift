@@ -1219,14 +1219,37 @@ struct W5RIPEstatClient {
         self.session = session
     }
 
+    /// Measure the current egress once for either the quick check
+    /// or the full ASN probe. Do not cache across VPN or path changes.
+    func publicIP(delegate: URLSessionTaskDelegate? = nil) async throws -> String {
+        let url = Self.baseURL.appendingPathComponent("whats-my-ip/data.json")
+        let stream: URLSession.AsyncBytes
+        let response: URLResponse
+        do {
+            (stream, response) = try await session.bytes(from: url, delegate: delegate)
+        } catch {
+            try Task.checkCancellation()
+            throw W5NetError.ripeStatOffline(underlying: error.localizedDescription)
+        }
+        guard let http = response as? HTTPURLResponse,
+              http.url?.host == url.host, http.url?.scheme == url.scheme else {
+            throw W5NetError.ripeStatMalformed
+        }
+        guard http.statusCode == 200 else { throw W5NetError.ripeStatHTTP(status: http.statusCode) }
+        var buffer = Data()
+        for try await byte in stream {
+            guard buffer.count < 16_384 else { throw URLError(.dataLengthExceedsMaximum) }
+            buffer.append(byte)
+        }
+        return try Self.decodeWhatsMyIP(from: buffer)
+    }
+
     /// The public IP, then its prefix + origin ASNs, then the
     /// holder of each origin ASN (at most 4; a failed holder
     /// lookup leaves `holder == nil` for that ASN instead of
     /// failing the whole result).
     func egressInfo() async throws -> W5EgressInfo {
-        let ipPayload: W5WhatsMyIPPayload = try await fetch(endpoint: "whats-my-ip/data.json", resource: nil)
-        let publicIP = ipPayload.ip
-        guard W5IPAddress(publicIP) != nil else { throw W5NetError.ripeStatMalformed }
+        let publicIP = try await self.publicIP()
         let info = try await networkInfo(for: publicIP)
         var origins: [W5ASOverview] = []
         for asn in info.originASNs.prefix(4) {
@@ -1278,6 +1301,7 @@ struct W5RIPEstatClient {
     /// access.
     static func decodeWhatsMyIP(from data: Data) throws -> String {
         let payload: W5WhatsMyIPPayload = try decode(W5WhatsMyIPPayload.self, from: data)
+        guard W5IPAddress(payload.ip) != nil else { throw W5NetError.ripeStatMalformed }
         return payload.ip
     }
 

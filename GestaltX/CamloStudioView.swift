@@ -73,6 +73,12 @@ struct CamloPreviewKey: Equatable {
     }
 }
 
+private struct CamloMorphPreviewKey: Equatable {
+    let version: UUID
+    let progress: Double
+    let plan: CamloMorphPlan
+}
+
 // MARK: - Hub
 
 @MainActor
@@ -150,7 +156,7 @@ struct CamloMorphView: View {
     @State private var duration = 0.7
     @State private var tension = 50.0
     @State private var progress = 0.0
-    @State private var preview: CGImage?
+    @StateObject private var previewSession = WallpaperPreviewSession<CGImage>()
     @State private var isRendering = false
     @State private var document: CamloPNGDocument?
     @State private var isExporting = false
@@ -221,7 +227,7 @@ struct CamloMorphView: View {
             }
             .disabled(frames.count < 2)
 
-            if let preview {
+            if let preview = previewSession.image {
                 Section {
                     Image(decorative: preview, scale: 1)
                         .resizable()
@@ -282,13 +288,18 @@ struct CamloMorphView: View {
                 status = L("This image could not be used. Choose another image.")
             }
         }
-        .task(id: CamloPreviewKey(version: imageVersion, progress: progress)) {
-            guard frames.count >= 2 else { return }
+        .task(id: CamloMorphPreviewKey(version: imageVersion, progress: progress, plan: plan)) {
+            guard !Task.isCancelled else { return }
             let frames = frames
+            guard frames.count >= 2 else { previewSession.cancel(clearFrame: true); return }
             let plan = plan
             let progress = progress
-            preview = CamloMorphRenderer.previewImage(frames: frames, plan: plan, progress: progress)
+            let source = WallpaperPreviewSource(primary: imageVersion, variant: useAODFrame)
+            previewSession.submit(source: source) {
+                CamloMorphRenderer.previewImage(frames: frames, plan: plan, progress: progress)
+            }
         }
+        .onDisappear { previewSession.cancel() }
         .fileExporter(
             isPresented: $isExporting, document: document, contentType: .png,
             defaultFilename: "LilaShift-Morph"
@@ -341,7 +352,7 @@ struct CamloParallaxView: View {
     @State private var foreground: CGImage?
     @State private var depth = 60.0
     @State private var shift = 0.0
-    @State private var preview: CGImage?
+    @StateObject private var previewSession = WallpaperPreviewSession<CGImage>()
     @State private var isRendering = false
     @State private var document: CamloPNGDocument?
     @State private var isExporting = false
@@ -373,7 +384,7 @@ struct CamloParallaxView: View {
             }
             .disabled(isRendering || request != nil)
 
-            if let preview {
+            if let preview = previewSession.image {
                 Section {
                     Image(decorative: preview, scale: 1)
                         .resizable()
@@ -440,15 +451,16 @@ struct CamloParallaxView: View {
             }
         }
         .task(id: CamloPreviewKey(version: imageVersion, progress: shift, depth: depth)) {
-            guard let background else { return }
+            guard !Task.isCancelled else { return }
+            guard let background else { previewSession.cancel(clearFrame: true); return }
             let foreground = foreground
-            let depth = depth
-            let shift = shift
-            preview = try? W9WallpaperStudio.render(
-                background: background, foreground: foreground,
-                shift: CamloParallaxSettings(depthPercent: depth).shift(forDrag: shift),
-                exporting: false)
+            let shift = CamloParallaxSettings(depthPercent: depth).shift(forDrag: shift)
+            previewSession.submit(source: WallpaperPreviewSource(primary: imageVersion)) {
+                try? W9WallpaperStudio.render(background: background, foreground: foreground,
+                                              shift: shift, exporting: false)
+            }
         }
+        .onDisappear { previewSession.cancel() }
         .fileExporter(
             isPresented: $isExporting, document: document, contentType: .png,
             defaultFilename: "LilaShift-Parallax"

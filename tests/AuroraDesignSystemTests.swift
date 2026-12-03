@@ -128,6 +128,14 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     // MARK: Search
 
+    func testIndexedSearchPreservesCanonicalAliasesAndCategory() {
+        XCTAssertEqual(LilaFeatureRegistry.search(" EXTRA.NODESUBSCRIPTION ", category: .network).map(\.id),
+                       ["extra.networkHub"])
+        XCTAssertTrue(LilaFeatureRegistry.search(" EXTRA.NODESUBSCRIPTION ", category: .tools).isEmpty)
+        XCTAssertEqual(LilaFeatureRegistry.search(" ", category: .profile),
+                       LilaFeatureRegistry.features(in: .profile))
+    }
+
     func testSearchMatchesChineseEnglishAndInitials() {
         XCTAssertTrue(LilaFeatureRegistry.search("IPA").contains { $0.id == "page.ipaAudit" })
         XCTAssertTrue(LilaFeatureRegistry.search("wlzx").contains { $0.id == "extra.networkHub" })

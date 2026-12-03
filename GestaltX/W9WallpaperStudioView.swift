@@ -11,7 +11,7 @@ struct W9WallpaperStudioView: View {
     @State private var background: LayerImage?
     @State private var foreground: LayerImage?
     @State private var shift = 0.0
-    @State private var preview: CGImage?
+    @StateObject private var previewSession = WallpaperPreviewSession<CGImage>()
     @State private var isRendering = false
     @State private var isExporting = false
     @State private var document: PNGDocument?
@@ -69,7 +69,7 @@ struct W9WallpaperStudioView: View {
             }
             .disabled(isRendering || request != nil)
 
-            if let preview {
+            if let preview = previewSession.image {
                 Section {
                     Image(decorative: preview, scale: 1)
                         .resizable()
@@ -128,11 +128,18 @@ struct W9WallpaperStudioView: View {
             }
         }
         .task(id: PreviewKey(background: background?.id, foreground: foreground?.id, shift: shift)) {
-            guard let background else { return }
-            preview = try? W9WallpaperStudio.render(
-                background: background.value, foreground: foreground?.value, shift: shift, exporting: false
-            )
+            guard !Task.isCancelled else { return }
+            guard let background else { previewSession.cancel(clearFrame: true); return }
+            let source = WallpaperPreviewSource(primary: background.id, secondary: foreground?.id)
+            let foreground = foreground?.value
+            let image = background.value
+            let shift = shift
+            previewSession.submit(source: source) {
+                try? W9WallpaperStudio.render(background: image, foreground: foreground,
+                                              shift: shift, exporting: false)
+            }
         }
+        .onDisappear { previewSession.cancel() }
         .fileExporter(
             isPresented: $isExporting, document: document, contentType: .png, defaultFilename: "LilaShift-Wallpaper"
         ) { result in

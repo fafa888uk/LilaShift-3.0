@@ -89,12 +89,18 @@ struct AuroraCategoryView: View {
 
     @AppStorage(LilaUsageStore.professionalModeKey) private var professionalMode = false
     @State private var searchText = ""
+    @StateObject private var searchDebouncer = SearchDebouncer()
+    @State private var appliedSearch = ""
+    @State private var searchMatches: [LilaFeature] = []
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                let results = filteredFeatures
-                if results.isEmpty {
+                let key = LilaFeatureRegistry.searchKey(searchText)
+                let results = key.isEmpty ? LilaFeatureRegistry.features(in: category) : searchMatches
+                if !key.isEmpty && key != appliedSearch {
+                    ProgressView().accessibilityLabel(AL("Search Features"))
+                } else if results.isEmpty {
                     LilaEmptyState(title: AL("No Results"),
                                    message: AL("No feature matches your search."),
                                    systemImage: "magnifyingglass")
@@ -124,13 +130,13 @@ struct AuroraCategoryView: View {
                 .padding(.horizontal, LilaSpacing.large)
                 .padding(.vertical, LilaSpacing.small)
         }
-    }
-
-    private var filteredFeatures: [LilaFeature] {
-        let base = LilaFeatureRegistry.features(in: category)
-        let needle = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty else { return base }
-        return base.filter { LilaFeatureRegistry.matches($0, query: needle) }
+        .onChange(of: searchText) { _, value in
+            searchDebouncer.submit(LilaFeatureRegistry.searchKey(value))
+        }
+        .onReceive(searchDebouncer.$debounced) { query in
+            searchMatches = query.isEmpty ? [] : LilaFeatureRegistry.search(query, category: category)
+            appliedSearch = query
+        }
     }
 }
 

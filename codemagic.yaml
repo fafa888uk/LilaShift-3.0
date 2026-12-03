@@ -16,8 +16,10 @@ workflows:
       - name: Record toolchain
         script: |
           set -euo pipefail
-          xcodebuild -version
-          swift --version
+          mkdir -p "$CM_BUILD_DIR/ci-evidence"
+          git rev-parse HEAD | tee "$CM_BUILD_DIR/ci-evidence/source-commit.txt"
+          xcodebuild -version | tee "$CM_BUILD_DIR/ci-evidence/xcode-version.txt"
+          swift --version | tee "$CM_BUILD_DIR/ci-evidence/swift-version.txt"
       - name: Apply the Xcode 27.2 frozen package lock
         script: |
           set -euo pipefail
@@ -47,6 +49,17 @@ workflows:
           fi
           go version
           bash .github/scripts/build-network-hub-tunnel.sh
+          (
+            cd NetworkHubTunnelCore
+            go mod verify
+            go test -race -mod=readonly -v -tags 'with_gvisor,with_quic,with_utls,with_low_memory,badlinkname,tfogo_checklinkname0' ./...
+          ) 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/network-tunnel-tests.log"
+      - name: Run Network Hub core and repository regression suites
+        script: |
+          set -euo pipefail
+          swift test --package-path NetworkHubCore --force-resolved-versions 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/network-hub-core-tests.log"
+          python3 scripts/check-licenses.py 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/license-check.log"
+          python3 -X utf8 -m unittest discover -s tests -p '*Tests.py' 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/repository-tests.log"
       - name: Run Swift tests (same gate as GitHub Actions)
         script: |
           set -euo pipefail
@@ -54,18 +67,42 @@ workflows:
           # 与 run-swift-tests.yml 完全一致的调用：不加任何禁签覆盖
           # （CODE_SIGNING_ALLOWED=NO 会破坏模拟器钥匙串，实测导致
           # DVT 配对/Vault 测试 -34018 失败），并限定 GestaltXTests。
+          evidence="$CM_BUILD_DIR/ci-evidence"
+          result="$evidence/GestaltXTests.xcresult"
+          test_exit=0
           xcodebuild test \
             -project GestaltX.xcodeproj \
             -scheme GestaltX \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -disableAutomaticPackageResolution \
-            -only-testing:GestaltXTests
+            -resultBundlePath "$result" \
+            -only-testing:GestaltXTests 2>&1 | tee "$evidence/xcodebuild-test.log" || test_exit=$?
+          if [ -d "$result" ]; then
+            xcrun xcresulttool get test-results summary --path "$result" > "$evidence/xctest-summary.json"
+            ditto -c -k --keepParent "$result" "$evidence/GestaltXTests.xcresult.zip"
+          fi
+          if [ "$test_exit" -ne 0 ]; then exit "$test_exit"; fi
+          python3 - "$evidence/xctest-summary.json" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              result = json.load(stream)
+          passed, failed, skipped = (result[key] for key in ("passedTests", "failedTests", "skippedTests"))
+          print(f"XCTest: {passed} passed, {failed} failed, {skipped} skipped")
+          if passed < 1 or failed != 0 or skipped != 0:
+              raise SystemExit("XCTest gate requires non-empty results with no failures or skips.")
+          PY
       - name: Build IPA with the shared packaging script
         script: |
           set -euo pipefail
           export BUILD_DATE="$(date -u +%F)"
           .github/scripts/build-ipa.sh "$CM_BUILD_DIR/ipa"
     artifacts:
+      - $CM_BUILD_DIR/ci-evidence/*.txt
+      - $CM_BUILD_DIR/ci-evidence/*.log
+      - $CM_BUILD_DIR/ci-evidence/*.json
+      - $CM_BUILD_DIR/ci-evidence/*.zip
       - $CM_BUILD_DIR/ipa/*.ipa
       - $CM_BUILD_DIR/ipa/*.sha256
       - $CM_BUILD_DIR/ipa/build-manifest.json

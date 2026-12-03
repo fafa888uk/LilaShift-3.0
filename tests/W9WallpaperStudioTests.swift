@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import Combine
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -7,6 +8,40 @@ import XCTest
 @testable import GestaltX
 
 final class W9WallpaperStudioTests: XCTestCase {
+    @MainActor
+    func testPreviewQueueCoalescesPendingFrames() async {
+        let session = WallpaperPreviewSession<Int>()
+        let source = WallpaperPreviewSource(primary: UUID())
+        let rendered = expectation(description: "Only the latest pending frame renders")
+        let observation = session.$image.compactMap { $0 }.sink { frame in
+            XCTAssertEqual(frame, 3)
+            rendered.fulfill()
+        }
+
+        session.submit(source: source) { 1 }
+        session.submit(source: source) { 2 }
+        session.submit(source: source) { 3 }
+        await fulfillment(of: [rendered], timeout: 3)
+
+        session.cancel()
+        withExtendedLifetime(observation) {}
+    }
+
+    @MainActor
+    func testPreviewQueueCancelDropsQueuedFrame() async {
+        let session = WallpaperPreviewSession<Int>()
+        let didRender = expectation(description: "An exited page cannot show the queued image")
+        didRender.isInverted = true
+        let observation = session.$image.compactMap { $0 }.sink { _ in didRender.fulfill() }
+
+        session.submit(source: WallpaperPreviewSource(primary: UUID())) { 1 }
+        session.cancel(clearFrame: true)
+        await fulfillment(of: [didRender], timeout: 0.15)
+
+        XCTAssertNil(session.image)
+        withExtendedLifetime(observation) {}
+    }
+
     func testNoUncoveredEdgeAtEitherExtreme() {
         let size = CGSize(width: 1080, height: 1920)
         for shift in [-1.0, 0, 1] {

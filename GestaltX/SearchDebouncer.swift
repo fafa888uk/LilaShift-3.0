@@ -28,6 +28,8 @@ final class SearchDebouncer: ObservableObject {
     /// so only the latest text is published after the delay.
     func submit(_ text: String, delayNanoseconds: UInt64 = defaultDelayNanoseconds) {
         task?.cancel()
+        task = nil
+        guard text != debounced else { return }
         task = Task {
             try? await Task.sleep(nanoseconds: delayNanoseconds)
             guard !Task.isCancelled else { return }
