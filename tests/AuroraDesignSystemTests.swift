@@ -187,6 +187,13 @@ final class AuroraDesignSystemTests: XCTestCase {
     }
 
     @MainActor
+    func testDocumentSessionProvidesStableObservableObjectPublisher() {
+        let session = AppDocumentSession()
+        let publisher: ObservableObjectPublisher = session.objectWillChange
+        XCTAssertTrue(publisher === session.objectWillChange)
+    }
+
+    @MainActor
     func testWarmupRetriesFailedReadOnlyInventoryButOnlyStartsOneAutomaticDocumentRead() async {
         let preparation = AppDocumentSessionPreparation()
         var inventoryAttempts = 0

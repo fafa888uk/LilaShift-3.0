@@ -8,6 +8,10 @@ import SwiftUI
 /// The lifecycle token is nonisolated for StateObject/ObservableObject.
 /// Its lazily created services and all mutable state belong to MainActor.
 final class AppDocumentSession: ObservableObject {
+    // This token is used for lifetime only. View observation goes directly
+    // to the main-actor services below, not through a synthesized publisher.
+    let objectWillChange = ObservableObjectPublisher()
+
     @MainActor
     private final class State {
         let document = GestaltManager()
