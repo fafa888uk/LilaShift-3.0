@@ -7,8 +7,21 @@ private enum IncomingShareOffer {
     case wallpaper(SharedWallpaperOffer)
 }
 
+@MainActor
 struct ContentView: View {
-    @StateObject private var localModel = GestaltManager()
+    @Environment(\.appDocumentSession) private var session
+    @StateObject private var standaloneSession = AppDocumentSession()
+
+    var body: some View {
+        let owner = session ?? standaloneSession
+        ClassicObservedRoot(model: owner.document, diagnostics: owner.diagnostics)
+            .environment(\.appDocumentSession, owner)
+    }
+}
+
+@MainActor
+private struct ClassicObservedRoot: View {
+    @ObservedObject private var model: GestaltManager
     @StateObject private var systemSettings = SystemSettingsModel()
     @StateObject private var customizations = CustomizationModel()
     @StateObject private var wallpaperLibrary = WallpaperLibraryModel()
@@ -18,15 +31,13 @@ struct ContentView: View {
     /// simulations, health score, fingerprint and live values once per
     /// input change on a background task, so the home cards read a
     /// cached value instead of recomputing on every body evaluation.
-    @StateObject private var localDiagnostics = HomeDiagnosticsCache()
+    @ObservedObject private var diagnostics: HomeDiagnosticsCache
     @Environment(\.appDocumentSession) private var session
 
-    /// The session's instances when GestaltXApp provides one;
-    /// otherwise this root's own local instances (tests, previews).
-    /// All body code uses these names, so both roots share one
-    /// document in production and nothing splits apart.
-    private var model: GestaltManager { session?.document ?? localModel }
-    private var diagnostics: HomeDiagnosticsCache { session?.diagnostics ?? localDiagnostics }
+    init(model: GestaltManager, diagnostics: HomeDiagnosticsCache) {
+        _model = ObservedObject(wrappedValue: model)
+        _diagnostics = ObservedObject(wrappedValue: diagnostics)
+    }
     @Environment(\.scenePhase) private var scenePhase
     @State private var importOffer: PlistImportOffer?
     @State private var showsImportConfirmation = false

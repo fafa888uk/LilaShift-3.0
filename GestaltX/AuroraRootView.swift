@@ -11,20 +11,30 @@ enum LilaAuroraSwitch {
     static let storageKey = "LilaShift.aurora.enabled.v1"
 }
 
+@MainActor
 struct AuroraRootView: View {
+    @Environment(\.appDocumentSession) private var session
+    @StateObject private var standaloneSession = AppDocumentSession()
+
+    var body: some View {
+        let owner = session ?? standaloneSession
+        AuroraObservedRoot(document: owner.document, diagnostics: owner.diagnostics)
+            .environment(\.appDocumentSession, owner)
+    }
+}
+
+@MainActor
+private struct AuroraObservedRoot: View {
     @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
     @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
     @State private var navigation = AuroraProductNavigation()
-    @StateObject private var localDocument = GestaltManager()
-    @StateObject private var localDiagnostics = HomeDiagnosticsCache()
-    @Environment(\.appDocumentSession) private var session
+    @ObservedObject private var document: GestaltManager
+    @ObservedObject private var diagnostics: HomeDiagnosticsCache
 
-    /// The session's instances when the app provides one; otherwise
-    /// this root's own local instances (tests, previews, and any
-    /// host without GestaltXApp). Both roots see the same session
-    /// in production, so staged documents survive interface switches.
-    private var document: GestaltManager { session?.document ?? localDocument }
-    private var diagnostics: HomeDiagnosticsCache { session?.diagnostics ?? localDiagnostics }
+    init(document: GestaltManager, diagnostics: HomeDiagnosticsCache) {
+        _document = ObservedObject(wrappedValue: document)
+        _diagnostics = ObservedObject(wrappedValue: diagnostics)
+    }
 
     private var theme: LilaTheme {
         LilaTheme(mode: LilaThemeMode.stored(themeModeRaw), customAccentHex: customAccentHex)
