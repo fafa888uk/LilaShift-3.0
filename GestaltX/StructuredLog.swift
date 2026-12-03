@@ -95,7 +95,7 @@ struct StructuredLogEntry: Equatable, Identifiable, Codable, Sendable {
 
     /// Builds an entry from one structured operation event.
     init(event: OperationEvent) {
-        id = UUID()
+        id = event.id
         date = event.date
         level = StructuredLogLevel.level(for: event.kind)
         source = .operationEvent
@@ -109,8 +109,8 @@ struct StructuredLogEntry: Equatable, Identifiable, Codable, Sendable {
     /// Builds an entry from one free-text session log line. The
     /// line has no recorded time and no kind, so `date` is `nil`,
     /// `kind` is `nil` and the level is always info.
-    init(sessionLine: String) {
-        id = UUID()
+    init(sessionLine: String, id: UUID = UUID()) {
+        self.id = id
         date = nil
         level = .info
         source = .sessionLine

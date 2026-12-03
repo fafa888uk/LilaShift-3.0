@@ -10,6 +10,22 @@ import XCTest
 @testable import GestaltX
 
 final class StructuredLogTests: XCTestCase {
+    func testBackgroundProjectionRetainsStableRowsAcrossFilterAndAppend() throws {
+        let recorded = event(kind: .readSucceeded, detail: "recorded test event")
+        let first = OperationLogSnapshot(events: [recorded], freeTextLines: ["older fixture", "tracked fixture"])
+        let unfiltered = try StructuredLogProjection.build(.init(snapshot: first, filter: .unfiltered), previous: nil)
+        XCTAssertEqual(unfiltered.visible.first?.id, recorded.id)
+        let trackedID = try XCTUnwrap(unfiltered.visible.first { $0.detail == "tracked fixture" }?.id)
+
+        let appended = OperationLogSnapshot(events: [recorded], freeTextLines: ["tracked fixture", "new fixture"])
+        let request = StructuredLogRequest(snapshot: appended, filter: StructuredLogFilter(keyword: "tracked"))
+        let filtered = try StructuredLogProjection.build(request, previous: unfiltered)
+        XCTAssertTrue(filtered.matches(request))
+        XCTAssertEqual(filtered.visible.map(\.id), [trackedID])
+        XCTAssertEqual(filtered.total, 3)
+        XCTAssertEqual(filtered.counts[.info], 3)
+    }
+
     /// Fixed whole-second dates, so JSON round trips are exact
     /// (ISO 8601 has second precision).
     private let dayOne = Date(timeIntervalSince1970: 1_800_000_000)

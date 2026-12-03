@@ -4,6 +4,7 @@
 // app-launch store, and the catalog registration. No timer, no
 // view rendering, no other app is read.
 import XCTest
+import Combine
 @testable import GestaltX
 
 final class W8LiveChartsTests: XCTestCase {
@@ -15,6 +16,9 @@ final class W8LiveChartsTests: XCTestCase {
         XCTAssertEqual(history.memory.count, W8LiveChartsHistory.maxPoints)
         XCTAssertEqual(history.memory.first?.offsetSeconds, 10)
         XCTAssertEqual(history.memory.last?.offsetSeconds, 129)
+        XCTAssertEqual(history.lowestMemoryMiB, 10)
+        XCTAssertEqual(history.highestMemoryMiB, 129)
+        XCTAssertEqual(history.averageMemoryMiB, 69.5)
     }
 
     func testHistoryMemoryStats() {
@@ -96,6 +100,19 @@ final class W8LiveChartsTests: XCTestCase {
         XCTAssertEqual(store.runtimeSeconds, 0)
         store.tickRuntime(now: Date(timeIntervalSince1970: 1_003_661))
         XCTAssertEqual(store.runtimeSeconds, 3661)
+    }
+
+    @MainActor
+    func testRepeatedRuntimeAndUnmeasuredTrafficDoNotPublish() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let store = W8LiveChartsStore(launchedAt: start)
+        var publications = 0
+        let observer = store.objectWillChange.sink { publications += 1 }
+        store.tickRuntime(now: start.addingTimeInterval(1.1))
+        store.tickRuntime(now: start.addingTimeInterval(1.9))
+        store.recordTraffic(totals: W8NetworkTotals(), now: start)
+        withExtendedLifetime(observer) { XCTAssertEqual(publications, 1) }
+        XCTAssertNil(store.monitoringStartedAt)
     }
 
     @MainActor

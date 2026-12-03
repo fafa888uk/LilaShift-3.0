@@ -46,9 +46,27 @@ struct W8LiveChartsHistory: Equatable, Sendable {
     private(set) var pressure: [W8LiveChartsPressureSample] = []
     private(set) var traffic: [W8LiveChartsTrafficSample] = []
 
+    private struct MemoryStats: Equatable, Sendable {
+        var min: Double
+        var max: Double
+        var mean: Double
+    }
+    private var memoryStats: MemoryStats?
+
     mutating func recordMemory(offsetSeconds: Double, mebibytes: Double) {
         memory.append(.init(offsetSeconds: offsetSeconds, mebibytes: mebibytes))
         Self.trim(&memory)
+        // The chart can redraw for unrelated traffic, pressure and runtime
+        // changes. Calculate the summary once per actual memory sample.
+        var minValue = memory[0].mebibytes
+        var maxValue = minValue
+        var sum = 0.0
+        for sample in memory {
+            minValue = min(minValue, sample.mebibytes)
+            maxValue = max(maxValue, sample.mebibytes)
+            sum += sample.mebibytes
+        }
+        memoryStats = MemoryStats(min: minValue, max: maxValue, mean: sum / Double(memory.count))
     }
 
     mutating func recordPressure(offsetSeconds: Double, level: W8PressureLevel) {
@@ -71,12 +89,9 @@ struct W8LiveChartsHistory: Equatable, Sendable {
     }
 
     var currentMemoryMiB: Double? { memory.last?.mebibytes }
-    var lowestMemoryMiB: Double? { memory.map(\.mebibytes).min() }
-    var highestMemoryMiB: Double? { memory.map(\.mebibytes).max() }
-    var averageMemoryMiB: Double? {
-        guard !memory.isEmpty else { return nil }
-        return memory.map(\.mebibytes).reduce(0, +) / Double(memory.count)
-    }
+    var lowestMemoryMiB: Double? { memoryStats?.min }
+    var highestMemoryMiB: Double? { memoryStats?.max }
+    var averageMemoryMiB: Double? { memoryStats?.mean }
 
     var pressureEventCounts: (normal: Int, warning: Int, critical: Int) {
         var normal = 0
@@ -166,7 +181,8 @@ final class W8LiveChartsStore: ObservableObject {
     }
 
     func tickRuntime(now: Date = Date()) {
-        runtimeSeconds = max(0, Int(now.timeIntervalSince(launchedAt)))
+        let seconds = max(0, Int(now.timeIntervalSince(launchedAt)))
+        if seconds != runtimeSeconds { runtimeSeconds = seconds }
     }
 
     /// Marks the start of the sampling window (first call wins)
@@ -190,6 +206,7 @@ final class W8LiveChartsStore: ObservableObject {
     }
 
     func recordTraffic(totals: W8NetworkTotals, now: Date = Date()) {
+        guard totals.sent != nil, totals.received != nil else { return }
         let offset = offsetSeconds(now: now)
         history.recordTraffic(offsetSeconds: offset, totals: totals)
     }

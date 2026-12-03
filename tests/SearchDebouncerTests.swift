@@ -11,6 +11,15 @@ import XCTest
 
 final class SearchDebouncerTests: XCTestCase {
     @MainActor
+    func testPendingSearchDoesNotRetainItsOwner() {
+        var debouncer: SearchDebouncer? = SearchDebouncer()
+        weak var weakReference = debouncer
+        debouncer?.submit("siri", delayNanoseconds: 10_000_000_000)
+        debouncer = nil
+        XCTAssertNil(weakReference)
+    }
+
+    @MainActor
     func testSubmitPublishesAfterDelay() async throws {
         let debouncer = SearchDebouncer()
         debouncer.submit("siri", delayNanoseconds: 50_000_000)

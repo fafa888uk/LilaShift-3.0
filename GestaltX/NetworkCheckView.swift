@@ -4,7 +4,6 @@ import SwiftUI
 
 @MainActor
 struct NetworkCheckView: View {
-    @Environment(\.w8NetworkCounter) private var counter
     @EnvironmentObject private var operationLog: UnifiedOperationLog
     @State private var requestID: UUID?
     @State private var publicIP: String?
@@ -31,7 +30,7 @@ struct NetworkCheckView: View {
             guard let id = requestID else { return }
             defer { if requestID == id { requestID = nil } }
             do {
-                let value = try await Self.check(counter: counter)
+                let value = try await W5RIPEstatClient().publicIP()
                 if !Task.isCancelled {
                     publicIP = value
                     operationLog.record(.network, .info, "网络出口查询完成")
@@ -45,13 +44,4 @@ struct NetworkCheckView: View {
         }
     }
 
-    private static func check(counter: W8NetworkCounter?) async throws -> String {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 10
-        configuration.timeoutIntervalForResource = 15
-        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        let session = URLSession(configuration: configuration)
-        defer { session.finishTasksAndInvalidate() }
-        return try await W5RIPEstatClient(session: session).publicIP(delegate: counter)
-    }
 }

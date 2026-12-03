@@ -8,10 +8,45 @@
 // `UIImage(data:)` is Apple's API; the cache's job is to hold the
 // decoded result once.
 import UIKit
+import ImageIO
 import XCTest
 @testable import GestaltX
 
 final class PreviewImageCacheTests: XCTestCase {
+    @MainActor
+    func testDecodedByteBudgetEvictsBeforeCountLimit() throws {
+        let image = try testImage()
+        let raster = try XCTUnwrap(image.cgImage)
+        let bytes = raster.bytesPerRow * raster.height
+        let cache = PreviewImageCache(maxCount: 10, maxDecodedBytes: bytes * 2)
+        cache.store(image, for: "a")
+        cache.store(image, for: "b")
+        cache.store(image, for: "c")
+        XCTAssertNil(cache.image(for: "a"))
+        XCTAssertEqual(cache.count, 2)
+        XCTAssertEqual(cache.decodedBytes, bytes * 2)
+        cache.remove(for: "b")
+        XCTAssertEqual(cache.decodedBytes, bytes)
+        let tooSmall = PreviewImageCache(maxDecodedBytes: max(1, bytes - 1))
+        tooSmall.store(image, for: "image")
+        XCTAssertEqual(tooSmall.count, 0)
+    }
+
+    @MainActor
+    func testDisplayOnlyPreviewDownsamplesWithoutChangingInput() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 600), format: format)
+        let input = renderer.pngData { context in
+            context.cgContext.setFillColor(UIColor.blue.cgColor)
+            context.cgContext.fill(CGRect(x: 0, y: 0, width: 1200, height: 600))
+        }
+        let preview = try XCTUnwrap(DisplayThumbnail.bytes(input))
+        let image = try XCTUnwrap(UIImage(data: preview)?.cgImage)
+        XCTAssertEqual(max(image.width, image.height), 512)
+        XCTAssertEqual(UIImage(data: input)?.cgImage?.width, 1200)
+    }
+
     /// A 1×1 transparent PNG, decoded once per test file run.
     private func testImage() throws -> UIImage {
         let base64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="

@@ -34,6 +34,28 @@ import XCTest
 @testable import GestaltX
 
 final class DashboardV3NavigationTests: XCTestCase {
+    func testNamedCatalogToolsResolveToDistinctLeavesInEitherHost() {
+        for item in FeatureCatalog.pageItems {
+            let destination = AuroraDestination.resolve(item.id)
+            XCTAssertNotNil(destination, item.id)
+            if case .dashboard? = destination { XCTFail("Named tool opens an overview: \(item.id)") }
+        }
+        let destinations = FeatureCatalog.pageItems.compactMap { AuroraDestination.resolve($0.id)?.identifier }
+        XCTAssertEqual(Set(destinations).count, destinations.count)
+    }
+
+    func testExternalNetworkRoutesCannotCarryCredentialsOrBypassTheCanonicalHub() throws {
+        let scheme = SharedAppGroups.hostURLScheme
+        XCTAssertTrue(ExternalNetworkRoute.recognizesShareURL(try XCTUnwrap(URL(string: "\(scheme)://network-share"))))
+        for value in ["https://network-share", "\(scheme)://network-share?token=fixture",
+                      "\(scheme)://name@network-share", "\(scheme)://network-share/nodes"] {
+            XCTAssertFalse(ExternalNetworkRoute.recognizesShareURL(try XCTUnwrap(URL(string: value))))
+        }
+        XCTAssertFalse(ExternalNetworkRoute.recognizesShortcut("extra.networkHub"))
+        XCTAssertTrue(ExternalNetworkRoute.recognizesShortcut(UUID().uuidString))
+        XCTAssertEqual(AuroraDestination.resolve(ExternalNetworkRoute.featureID), .networkHub)
+    }
+
 
     /// The destinations the four preset-group tiles open from the
     /// home's common-features section (the no-favorites tiles, or

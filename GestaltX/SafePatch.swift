@@ -354,6 +354,61 @@ enum SafePatch {
         userConfirmedUnverifiedCombination: Bool = false,
         profile: DeviceProfile? = nil
     ) -> SafePatchSimulation {
+        simulate(proposal: proposal, snapshot: snapshot,
+                 unchanged: currentDocument.flatMap { current in snapshot.map { $0.document.matches(current) } },
+                 hasTrustedBackup: backups.contains { $0.provenance.isTrustedForRestore }) {
+            SimulationEvaluation(LilaIntelligence.report(
+                snapshot: snapshot, backups: backups,
+                userConfirmedUnverifiedCombination: userConfirmedUnverifiedCombination, profile: profile))
+        }
+    }
+
+    private struct SimulationEvaluation {
+        let profile: DeviceProfile
+        let byFeature: [String: (eligibility: FeatureEligibility, reason: String)]
+
+        init(_ report: LilaDeviceReport) {
+            profile = report.profile
+            byFeature = Dictionary(uniqueKeysWithValues: report.evaluations.map {
+                ($0.featureID, ($0.eligibility, $0.reason))
+            })
+        }
+    }
+
+    /// Read-only home refresh. Keep shared evidence local to this exact
+    /// snapshot/inventory; explicit simulations still evaluate their own inputs.
+    static func inspectHome(
+        snapshot: DocumentSnapshot?, currentDocument: GestaltDocument?, backups: [BackupRecord],
+        changeRecordCount: Int
+    ) throws -> (report: LilaDeviceReport?, simulations: [SafePatchProposal: SafePatchSimulation]) {
+        try Task.checkCancellation()
+        let report = snapshot.map { LilaIntelligence.report(
+            snapshot: $0, backups: backups, changeRecordCount: changeRecordCount)
+        }
+        let native = report.map { SafePatchProposal.isNativeAppleIntelligence(profile: $0.profile) } ?? false
+        let proposals: [SafePatchProposal] = [
+            .oneTap(nativeAppleIntelligence: native), .aiOnly(nativeAppleIntelligence: native), .esimRegion(),
+        ]
+        let unchanged = currentDocument.flatMap { current in snapshot.map { $0.document.matches(current) } }
+        let hasTrustedBackup = backups.contains { $0.provenance.isTrustedForRestore }
+        var simulations: [SafePatchProposal: SafePatchSimulation] = [:]
+        if let report {
+            let evidence = SimulationEvaluation(report)
+            for proposal in proposals {
+                try Task.checkCancellation()
+                simulations[proposal] = simulate(proposal: proposal, snapshot: snapshot,
+                                                 unchanged: unchanged, hasTrustedBackup: hasTrustedBackup) { evidence }
+            }
+        } else {
+            for proposal in proposals { simulations[proposal] = simulate(proposal: proposal, snapshot: nil) }
+        }
+        return (report, simulations)
+    }
+
+    private static func simulate(
+        proposal: SafePatchProposal, snapshot: DocumentSnapshot?, unchanged: Bool?,
+        hasTrustedBackup: Bool, evaluation: () -> SimulationEvaluation
+    ) -> SafePatchSimulation {
         var checks: [SafePatchCheck] = []
         var blockers: [String] = []
         var warnings: [String] = []
@@ -384,8 +439,7 @@ enum SafePatch {
                 : L("No recorded original exists, so a precise restore cannot be guaranteed.")))
 
         // (b) Current data unchanged since the snapshot.
-        if let currentDocument {
-            let unchanged = snapshot.document.matches(currentDocument)
+        if let unchanged {
             record(SafePatchCheck(
                 kind: .unchangedSinceSnapshot, passed: unchanged, isBlocker: true,
                 reason: unchanged
@@ -399,14 +453,9 @@ enum SafePatch {
 
         // Evaluations for the proposed features (single source of
         // truth: the Lila Intelligence report).
-        let report = LilaIntelligence.report(snapshot: snapshot, backups: backups,
-                                             userConfirmedUnverifiedCombination: userConfirmedUnverifiedCombination,
-                                             profile: profile)
-        let evaluationMap: [String: (eligibility: FeatureEligibility, reason: String)] =
-            Dictionary(uniqueKeysWithValues: report.evaluations.map {
-                ($0.featureID, ($0.eligibility, $0.reason))
-            })
-        let profile = report.profile
+        let evidence = evaluation()
+        let evaluationMap = evidence.byFeature
+        let profile = evidence.profile
         let layout = profile.cacheLayout.value
 
         // (c) Dependency check.
@@ -475,7 +524,6 @@ enum SafePatch {
                 : L("No hardware-identity field is touched.")))
 
         // (g) Backup and restore prerequisites.
-        let hasTrustedBackup = backups.contains { $0.provenance.isTrustedForRestore }
         record(SafePatchCheck(
             kind: .backupPrerequisites,
             passed: hasTrustedBackup, isBlocker: false,

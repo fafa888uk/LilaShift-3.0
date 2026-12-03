@@ -83,6 +83,7 @@ public enum HubSubscriptionParser {
     ]
 
     public static func parse(_ data: Data) throws -> HubParsedSubscription {
+        try Task.checkCancellation()
         guard data.count <= byteLimit else { throw HubError.tooLarge }
         guard let value = String(data: data, encoding: .utf8) else { throw HubError.invalidFormat }
         let text = value.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}")))
@@ -90,6 +91,7 @@ public enum HubSubscriptionParser {
     }
 
     private static func parse(_ text: String, allowBase64: Bool) throws -> HubParsedSubscription {
+        try Task.checkCancellation()
         guard !text.isEmpty else { throw HubError.invalidFormat }
         let lines = text.split(whereSeparator: \.isNewline)
         if let first = lines.first?.trimmingCharacters(in: .whitespaces),
@@ -141,6 +143,7 @@ public enum HubSubscriptionParser {
         var rejected = 0
         var invalidReality = 0
         for entry in entries {
+            try Task.checkCancellation()
             do {
                 let node = try parse(entry)
                 if seen.insert(node.identity).inserted { nodes.append(node) }
@@ -150,6 +153,7 @@ public enum HubSubscriptionParser {
                 rejected += 1
             }
         }
+        try Task.checkCancellation()
         guard !nodes.isEmpty else {
             throw invalidReality > 0 ? HubError.invalidReality : HubError.unsupportedFormat
         }
