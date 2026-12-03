@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// A shared dashboard route composition. The owning root supplies its review
-/// action, Advanced tools and presentation mode; no model or store is created here.
+/// action and Advanced tools; no model or store is created here.
 struct SharedDashboardDestination<Advanced: View>: View {
     let destination: DashboardV3Destination
     let review: () -> Void
@@ -86,7 +86,7 @@ struct SharedDashboardDestination<Advanced: View>: View {
                 GlassCategoryTile(
                     title: HomeDiagnosticsSectionID.ipaAudit.title,
                     detail: HomeDiagnosticsSectionID.ipaAudit.subtitle,
-                symbol: presentation == .classic ? "shield" : HomeDiagnosticsSectionID.ipaAudit.symbol,
+                    symbol: HomeDiagnosticsSectionID.ipaAudit.symbol,
                     tint: .gestaltAccent)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

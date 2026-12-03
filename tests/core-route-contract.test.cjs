@@ -16,7 +16,8 @@ test('Aurora exclusively routes catalog leaves and does not redefine shared dash
   assert.match(host, /SharedDashboardDestination\(destination: destination, review: actions\.review\)/);
   assert.match(dashboard, /FeatureCatalogView\(\)\.environment\(\\\.usesAuroraCatalogRoutes, true\)/);
   assert.doesNotMatch(host, /case \.unlock:\s*ScrollView/);
-  assert.doesNotMatch(dashboard, /case \.classic/);
+  assert.match(dashboard, /symbol: HomeDiagnosticsSectionID\.ipaAudit\.symbol/);
+  assert.doesNotMatch(dashboard, /\bpresentation\b|\.classic\b/);
 });
 
 test('external routing uses the protected Network Hub destination and keeps the relock gate', () => {
