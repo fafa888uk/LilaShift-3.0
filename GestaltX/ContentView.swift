@@ -8,7 +8,7 @@ private enum IncomingShareOffer {
 }
 
 struct ContentView: View {
-    @ObservedObject private var model: GestaltManager
+    @StateObject private var localModel = GestaltManager()
     @StateObject private var systemSettings = SystemSettingsModel()
     @StateObject private var customizations = CustomizationModel()
     @StateObject private var wallpaperLibrary = WallpaperLibraryModel()
@@ -18,13 +18,15 @@ struct ContentView: View {
     /// simulations, health score, fingerprint and live values once per
     /// input change on a background task, so the home cards read a
     /// cached value instead of recomputing on every body evaluation.
-    @ObservedObject private var diagnostics: HomeDiagnosticsCache
+    @StateObject private var localDiagnostics = HomeDiagnosticsCache()
+    @Environment(\.appDocumentSession) private var session
 
-    init(model: GestaltManager = GestaltManager(),
-         diagnostics: HomeDiagnosticsCache = HomeDiagnosticsCache()) {
-        _model = ObservedObject(initialValue: model)
-        _diagnostics = ObservedObject(initialValue: diagnostics)
-    }
+    /// The session's instances when GestaltXApp provides one;
+    /// otherwise this root's own local instances (tests, previews).
+    /// All body code uses these names, so both roots share one
+    /// document in production and nothing splits apart.
+    private var model: GestaltManager { session?.document ?? localModel }
+    private var diagnostics: HomeDiagnosticsCache { session?.diagnostics ?? localDiagnostics }
     @Environment(\.scenePhase) private var scenePhase
     @State private var importOffer: PlistImportOffer?
     @State private var showsImportConfirmation = false

@@ -15,17 +15,19 @@ struct AuroraRootView: View {
     @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
     @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
     @State private var selectedTab: LilaCategory = .home
-    @ObservedObject private var document: GestaltManager
-    @ObservedObject private var diagnostics: HomeDiagnosticsCache
+    @StateObject private var localDocument = GestaltManager()
+    @StateObject private var localDiagnostics = HomeDiagnosticsCache()
+    @Environment(\.appDocumentSession) private var session
     @State private var networkPath = NavigationPath()
     @State private var lastIntakeRoute: AuroraCatalogRoute?
     @State private var lastIntakePathCount = 0
 
-    init(document: GestaltManager = GestaltManager(),
-         diagnostics: HomeDiagnosticsCache = HomeDiagnosticsCache()) {
-        _document = ObservedObject(initialValue: document)
-        _diagnostics = ObservedObject(initialValue: diagnostics)
-    }
+    /// The session's instances when the app provides one; otherwise
+    /// this root's own local instances (tests, previews, and any
+    /// host without GestaltXApp). Both roots see the same session
+    /// in production, so staged documents survive interface switches.
+    private var document: GestaltManager { session?.document ?? localDocument }
+    private var diagnostics: HomeDiagnosticsCache { session?.diagnostics ?? localDiagnostics }
 
     private var theme: LilaTheme {
         LilaTheme(mode: LilaThemeMode.stored(themeModeRaw), customAccentHex: customAccentHex)

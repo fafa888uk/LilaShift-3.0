@@ -62,13 +62,14 @@ struct GestaltXApp: App {
         WindowGroup {
             Group {
                 if auroraEnabled {
-                    AuroraRootView(document: documentSession.document, diagnostics: documentSession.diagnostics)
+                    AuroraRootView()
                 } else {
-                    ContentView(model: documentSession.document, diagnostics: documentSession.diagnostics)
+                    ContentView()
                         .preferredColorScheme(W11AppearanceMode.stored(appearance).preferredScheme)
                 }
             }
                 .environment(\.w8NetworkCounter, w8Counter)
+                .environment(\.appDocumentSession, documentSession)
                 .environmentObject(operationLog)
                 .environmentObject(dvtViewModel)
                 .environment(\.w8LiveChartsStore, liveChartsStore)
