@@ -171,7 +171,7 @@ final class ModuleBoundaryTests: XCTestCase {
         let center = readSource("GestaltX/PersonalizationCenter.swift")
         XCTAssertTrue(center.contains("homeWallpaperID"),
                       "PersonalizationSettings must carry the home background choice")
-        let dashboard = readSource("GestaltX/DashboardV3.swift")
+        let dashboard = readSource("GestaltX/AuroraHomeView.swift")
         XCTAssertTrue(dashboard.contains("HomeBackgroundView(image: homeBackground.image)"),
                       "The Tools home must render through HomeBackgroundView")
     }

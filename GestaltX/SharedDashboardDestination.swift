@@ -5,14 +5,12 @@ import SwiftUI
 /// action, Advanced tools and presentation mode; no model or store is created here.
 struct SharedDashboardDestination<Advanced: View>: View {
     let destination: DashboardV3Destination
-    let presentation: DashboardRoutePresentation
     let review: () -> Void
     let advanced: () -> Advanced
 
-    init(destination: DashboardV3Destination, presentation: DashboardRoutePresentation,
+    init(destination: DashboardV3Destination,
          review: @escaping () -> Void, @ViewBuilder advanced: @escaping () -> Advanced) {
         self.destination = destination
-        self.presentation = presentation
         self.review = review
         self.advanced = advanced
     }
@@ -79,22 +77,16 @@ struct SharedDashboardDestination<Advanced: View>: View {
 
     private var auditLink: some View {
         NavigationLink {
-            switch presentation {
-            case .classic:
-                IPAAuditView()
-            case .aurora:
-                HomeDiagnosticsSectionID.ipaAudit.detailContent
-                    .background(GlassBackground())
-                    .navigationTitle(HomeDiagnosticsSectionID.ipaAudit.title)
-                    .navigationBarTitleDisplayMode(.inline)
-            }
+            HomeDiagnosticsSectionID.ipaAudit.detailContent
+                .background(GlassBackground())
+                .navigationTitle(HomeDiagnosticsSectionID.ipaAudit.title)
+                .navigationBarTitleDisplayMode(.inline)
         } label: {
             GlassCard(cornerRadius: GlassTokens.tileRadius) {
                 GlassCategoryTile(
-                    title: presentation == .classic ? L("IPA Security Audit") : HomeDiagnosticsSectionID.ipaAudit.title,
-                    detail: presentation == .classic ? AL("Static audit of an IPA file. The file is never installed or executed.")
-                        : HomeDiagnosticsSectionID.ipaAudit.subtitle,
-                    symbol: presentation == .classic ? "shield" : HomeDiagnosticsSectionID.ipaAudit.symbol,
+                    title: HomeDiagnosticsSectionID.ipaAudit.title,
+                    detail: HomeDiagnosticsSectionID.ipaAudit.subtitle,
+                symbol: presentation == .classic ? "shield" : HomeDiagnosticsSectionID.ipaAudit.symbol,
                     tint: .gestaltAccent)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

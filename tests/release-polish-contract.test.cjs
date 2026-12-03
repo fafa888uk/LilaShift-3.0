@@ -29,7 +29,7 @@ test('system language settings are real, have both Chinese localizations, and do
   assert.match(row, /UIApplication\.openSettingsURLString/);
   assert.match(row, /Link\(destination: url\)/);
   assert.doesNotMatch(row, /AppleLanguages|method_exchangeImplementations/);
-  for (const path of ['GestaltX/AuroraRootView.swift','GestaltX/AuroraClassicPageHost.swift','GestaltX/OfficialToolsPage.swift']) {
-    assert.match(source(path), /LilaAppLanguageSettingsRow\(\)/);
-  }
+  assert.match(source('GestaltX/AuroraRootView.swift'), /LilaAppLanguageSettingsRow\(\)/);
+  assert.match(source('GestaltX/OfficialToolsPage.swift'), /NavigationLink\(value: AuroraCatalogRoute\(featureID: "page\.appearance"\)\)/);
+  assert.doesNotMatch(source('GestaltX/OfficialToolsPage.swift'), /LilaAppLanguageSettingsRow\(\)|W11AppearanceSettingsRow\(\)/);
 });

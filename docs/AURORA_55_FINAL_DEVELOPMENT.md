@@ -1,5 +1,7 @@
 # 5.5.0 Aurora Pro · 接管后的首个验证候选
 
+> 历史交接档案：下文双模式与双包调度记录已被 [Aurora 单界面、单安装包](AURORA_55_UNIFIED_RELEASE.md) 取代，不应用于最新候选。
+
 ## 源码继承
 
 从 Muse 冻结提交 `7233699a1072226cf18ed3b2e9662d65656e5f0f` 独立接管；父提交是 Muse 的 `0cdec7fa` 和 PR #42 的 `5b6f76a4`。#36、#37、#38、#40、#41、#42 都已经是 Git 祖先；不重新合并 Draft。#39 的 D-07 文档内容已在集成中，最终交接与分工记录保留在 [Muse 的交接提交](https://github.com/fafa888uk/LilaShift-3.0/blob/fbf97d6115883c38659cb97cf101a1a96304a5e3/docs/engineering/5.5.0/FINAL_HANDOVER_TO_CODEX.md)。

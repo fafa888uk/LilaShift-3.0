@@ -34,7 +34,7 @@ import XCTest
 @testable import GestaltX
 
 final class DashboardV3NavigationTests: XCTestCase {
-    func testNamedCatalogToolsResolveToDistinctLeavesInEitherHost() {
+    func testNamedCatalogToolsResolveToDistinctAuroraLeaves() {
         for item in FeatureCatalog.pageItems {
             let destination = AuroraDestination.resolve(item.id)
             XCTAssertNotNil(destination, item.id)
@@ -42,6 +42,25 @@ final class DashboardV3NavigationTests: XCTestCase {
         }
         let destinations = FeatureCatalog.pageItems.compactMap { AuroraDestination.resolve($0.id)?.identifier }
         XCTAssertEqual(Set(destinations).count, destinations.count)
+    }
+
+    @MainActor
+    func testAuroraOnlyHandoffRetainsOwnedShareAndFileRoutes() throws {
+        let scheme = SharedAppGroups.hostURLScheme
+        let identity = SharedAppGroups.hostBundleIdentifier
+        let links: [(String, AuroraDocumentURL)] = [
+            ("share", .sharedInbox), ("share?from=\(identity)", .sharedInbox),
+            ("network-share", .protectedNetwork), ("", .dvtReturn)
+        ]
+        for (suffix, expected) in links {
+            let url = try XCTUnwrap(URL(string: "\(scheme)://\(suffix)"))
+            XCTAssertEqual(AuroraDocumentURL.resolve(url), expected)
+        }
+        XCTAssertEqual(AuroraDocumentURL.resolve(URL(fileURLWithPath: "/tmp/fixture.plist")), .file)
+        for suffix in ["somewhere", "share/path", "share?from=unrelated", "network-share?token=fixture"] {
+            let url = try XCTUnwrap(URL(string: "\(scheme)://\(suffix)"))
+            XCTAssertNil(AuroraDocumentURL.resolve(url), suffix)
+        }
     }
 
     func testExternalNetworkRoutesCannotCarryCredentialsOrBypassTheCanonicalHub() throws {

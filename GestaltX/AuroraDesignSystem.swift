@@ -19,6 +19,7 @@
 // All user-visible strings go through the Aurora string table
 // (`AL(...)`, GestaltX/Aurora.xcstrings) — nothing is hard-coded
 // per page.
+import Foundation
 import SwiftUI
 import UIKit
 
@@ -53,6 +54,15 @@ enum LilaThemeMode: String, CaseIterable, Identifiable, Sendable {
 
     static func stored(_ rawValue: String) -> Self {
         Self(rawValue: rawValue) ?? defaultMode
+    }
+
+    /// Adopt an explicitly set older appearance once, without overwriting
+    /// an existing Aurora theme (including user-defined tint or OLED).
+    static func migratePreviousAppearance(in defaults: UserDefaults) {
+        guard defaults.object(forKey: storageKey) == nil,
+              let previous = defaults.string(forKey: W11AppearanceMode.storageKey),
+              W11AppearanceMode(rawValue: previous) != nil else { return }
+        defaults.set(previous, forKey: storageKey)
     }
 
     var title: String {

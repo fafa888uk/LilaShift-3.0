@@ -4,12 +4,12 @@ English | [简体中文](CHANGELOG_ZH-CN.md)
 
 ## [5.5.0] - 2026-12-03
 
-Version `5.5.0`, build `55000001`. Aurora Pro release candidate: the unified entry registry, shared cross-mode document session, network request pooling and the performance gate suite land in this build. It ships as a pre-release through the OTA beta channel until real-device acceptance completes; the OTA stable channel stays on 5.3.0.
+Version `5.5.0`, build `55000001`. Aurora Pro is the only interface and distribution target. The existing LilaShift bundle identity is retained. A test release requires successful CI and IPA verification; the OTA stable channel stays on 5.3.0 until device acceptance.
 
 ### Added — Integration and routing
 
-- One canonical entry registry: 62 audited entries resolve to 58 canonical routes plus 4 compatibility aliases, shared by the classic interface, Aurora, shortcuts and share links — no duplicate pages for the same feature.
-- Cross-mode document session: the classic and Aurora roots now share one document session, so staged edits, diagnostics and backups survive switching interfaces.
+- One canonical entry registry: 62 audited entries resolve to 58 canonical routes plus 4 compatibility aliases, used by Aurora, shortcuts and share links — no duplicate pages for the same feature.
+- One Aurora window owns the document and diagnostics. Verified plist and wallpaper handoff, MG review and backups, and category-specific tools are accessible from Aurora; classic navigation and its mode switch are retired.
 - Aurora external intake: shortcuts and share links select the Network tab and open the protected Network Hub on the existing navigation stack — no second stack, no unprotected page, no duplicate push.
 
 ### Added — Network
@@ -27,7 +27,7 @@ Version `5.5.0`, build `55000001`. Aurora Pro release candidate: the unified ent
 ### Fixed
 
 - Device information on the Aurora home page showed the raw hardware identifier (for example iPhone18,4) under the Architecture label. It now shows the marketing model name, the compiled CPU architecture, and the hardware identifier on its own row; unknown identifiers are shown verbatim, never guessed.
-- Language audit: all seven string catalogs cover Simplified Chinese at 100% and no Traditional Chinese literals remain in Swift sources. On devices whose system language is Traditional Chinese the app follows the system by design; an in-app language switch is planned separately and is not part of this build.
+- The language entry opens the real iOS app settings. Aurora uses the existing theme if set; otherwise an explicit earlier appearance setting is carried forward. The existing home wallpaper can still be shown in Aurora, and the pairing row presents the recorded DVT state rather than assuming a connection.
 
 ### Known limitations
 

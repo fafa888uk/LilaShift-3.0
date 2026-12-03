@@ -1,35 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
-private struct AutomaticallyReadsAuroraDocumentKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
-private extension EnvironmentValues {
-    var automaticallyReadsAuroraDocument: Bool {
-        get { self[AutomaticallyReadsAuroraDocumentKey.self] }
-        set { self[AutomaticallyReadsAuroraDocumentKey.self] = newValue }
-    }
-}
-
-/// Canonical renderer for named tools in the classic and Aurora entry points.
+/// The single production renderer for canonical Aurora tool routes.
 struct AuroraFeatureRouteView: View {
     let feature: LilaFeature
-    let presentation: DashboardRoutePresentation
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @State private var recordedFeatureID: String?
-
-    init(feature: LilaFeature, presentation: DashboardRoutePresentation = .aurora) {
-        self.feature = feature
-        self.presentation = presentation
-    }
 
     var body: some View {
         if feature.status == .inDevelopment {
             AuroraFeatureDetailView(feature: feature)
         } else if let destination = feature.auroraDestination {
             page(destination)
-                .environment(\.automaticallyReadsAuroraDocument, presentation == .aurora)
                 .accessibilityIdentifier("aurora-destination.\(destination.identifier)")
                 .onAppear {
                     guard recordedFeatureID != feature.id else { return }
@@ -47,7 +29,7 @@ struct AuroraFeatureRouteView: View {
     private func page(_ destination: AuroraDestination) -> some View {
         switch destination {
         case .dashboard(let page):
-            AuroraClassicPageHost(destination: page)
+            AuroraDashboardPage(destination: page)
         case .diagnostic(let tool):
             diagnostic(tool)
         case .document(let tool):
@@ -57,7 +39,7 @@ struct AuroraFeatureRouteView: View {
         case .creative(let tool):
             creative(tool)
         case .fields:
-            AuroraDocumentSessionPage { _ in FieldsView() }
+            AuroraDocumentSessionPage { actions in AuroraMGControlPage(actions: actions) }
         case .about:
             AboutView()
         case .networkHub:
@@ -67,15 +49,7 @@ struct AuroraFeatureRouteView: View {
         case .softwareUpdate:
             OTAUpdateView()
         case .settings:
-            if presentation == .aurora {
-                AuroraSettingsView()
-            } else {
-                List {
-                    Section { W11AppearanceSettingsRow() } header: { Text("appearance.heading") }
-                    Section { LilaAppLanguageSettingsRow() }
-                }
-                .navigationTitle(String(localized: "App Appearance", table: "W11Appearance"))
-            }
+            AuroraSettingsView()
         case .ipaAudit:
             // Keep IPA audit standalone, without a wrapping ScrollView.
             IPAAuditView()
@@ -190,17 +164,44 @@ private struct AuroraLaunchArtworkPage: View {
     }
 }
 
+/// The Aurora toolbox hosts the old category-specific controls that do not
+/// have an individual catalog route. Each group constructs only its own tools.
 private struct AuroraAdvancedToolsView: View {
+    var body: some View {
+        List {
+            ForEach([ToolGroup.advancedDiagnostics] + ToolGroup.categories) { group in
+                NavigationLink {
+                    AuroraDocumentSessionPage(requiresDocument: group.requiresDocument) { actions in
+                        AuroraToolGroupPage(group: group, share: actions.share)
+                    }
+                } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                            Text(group.title)
+                            Text(group.subtitle).font(LilaTypography.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: group.symbol).foregroundStyle(LilaColors.brand)
+                    }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
+        .navigationTitle(DashboardV3Destination.advanced.title)
+    }
+}
+
+private struct AuroraToolGroupPage: View {
+    let group: ToolGroup
     let share: (TemporaryExport) -> Void
     @StateObject private var systemSettings = SystemSettingsModel()
     @StateObject private var customizations = CustomizationModel()
     @StateObject private var wallpaperLibrary = WallpaperLibraryModel()
-    @StateObject private var launchCatalog = LaunchArtworkCatalogModel()
 
     var body: some View {
-        ToolGroupView(group: .advancedDiagnostics, systemSettings: systemSettings,
-                      customizations: customizations, wallpaperLibrary: wallpaperLibrary,
-                      launchCatalog: launchCatalog, share: share)
+        ToolGroupView(group: group, systemSettings: systemSettings,
+                      customizations: customizations, wallpaperLibrary: wallpaperLibrary, share: share)
     }
 }
 
@@ -215,7 +216,6 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
     @EnvironmentObject private var model: GestaltManager
     @Environment(\.homeDiagnosticsCache) private var diagnostics
     @Environment(\.appDocumentSession) private var appSession
-    @Environment(\.automaticallyReadsAuroraDocument) private var automaticallyReads
     @State private var showsChanges = false
     @State private var sharesFile: TemporaryExport?
     @State private var activeExport: TemporaryExport?
@@ -268,7 +268,7 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
             ChangeReviewView().environmentObject(model)
         }
         .alert(L("LilaShift"), isPresented: Binding(
-            get: { model.message != nil && !showsChanges },
+            get: { appSession == nil && model.message != nil && !showsChanges },
             set: { if !$0 { model.message = nil } })
         ) {
             Button(L("OK"), role: .cancel) { model.message = nil }
@@ -276,13 +276,11 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
             Text(model.message ?? "")
         }
         .task {
-            if automaticallyReads && !attemptedRead {
+            // The production root owns automatic reads; fixture hosts can
+            // still load a standalone model if they don't inject a session.
+            if appSession == nil && !attemptedRead {
                 attemptedRead = true
-                if let appSession, appSession.document === model {
-                    await appSession.readAutomaticallyIfNeeded()
-                } else {
-                    await model.connectForAuroraIfNeeded()
-                }
+                await model.connectForAuroraIfNeeded()
             }
             refreshDiagnostics()
         }
@@ -292,7 +290,7 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
     }
 
     private func refreshDiagnostics() {
-        guard usesDiagnostics else { return }
+        guard usesDiagnostics, appSession == nil else { return }
         diagnostics?.refresh(
             snapshot: model.snapshot, working: model.working, backups: model.backups,
             monitorRows: model.monitorRows, monitorSentinel: model.monitorSentinel,
@@ -307,16 +305,17 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
 }
 
 /// Dashboard overview screens, never a fallback for a catalog leaf.
-private struct AuroraClassicPageHost: View {
+struct AuroraDashboardPage: View {
     let destination: DashboardV3Destination
 
     var body: some View {
         switch destination {
+        case .advanced:
+            AuroraAdvancedToolsView()
         case .officialTools, .dvtLocation:
             page(AuroraDocumentActions(review: {}, share: { $0.cleanUp() }))
         default:
-            AuroraDocumentSessionPage(requiresDocument: destination == .advanced,
-                                      usesDiagnostics: true) { actions in
+            AuroraDocumentSessionPage(usesDiagnostics: true) { actions in
                 page(actions)
             }
             .navigationTitle(destination.title)
@@ -324,8 +323,68 @@ private struct AuroraClassicPageHost: View {
     }
 
     private func page(_ actions: AuroraDocumentActions) -> some View {
-        SharedDashboardDestination(destination: destination, presentation: .aurora, review: actions.review) {
-            AuroraAdvancedToolsView(share: actions.share)
+        SharedDashboardDestination(destination: destination, review: actions.review) {
+            AuroraAdvancedToolsView()
         }
+    }
+}
+
+/// The former Tools-root document actions share the same guarded Aurora
+/// document editor, review and export sheet instead of a second root.
+private struct AuroraMGControlPage: View {
+    @EnvironmentObject private var model: GestaltManager
+    @State private var offersExport = false
+    @State private var asksImportedRestore = false
+    @State private var showsRestartHelp = false
+    let actions: AuroraDocumentActions
+
+    var body: some View {
+        FieldsView()
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button(L("Apply Changes"), systemImage: "checkmark", action: actions.review)
+                            .disabled(model.changeCount == 0 || model.isBusy)
+                        Button(L("Discard Changes"), systemImage: "xmark") { model.clearStaged() }
+                            .disabled(model.changeCount == 0 || model.isBusy)
+                        Button(L("Create Backup"), systemImage: "externaldrive.badge.plus") {
+                            Task { await model.backup() }
+                        }.disabled(!model.hasDocument || model.isBusy)
+                        Button(L("Export Plist"), systemImage: "square.and.arrow.up") { offersExport = true }
+                            .disabled(!model.hasDocument || model.isBusy)
+                        if model.snapshot?.source == .local && model.snapshot?.ownershipVerified == true {
+                            Button(L("Restore Imported Plist"), systemImage: "arrow.uturn.backward") { asksImportedRestore = true }
+                                .disabled(!model.canRestoreImportedPlist)
+                        }
+                        NavigationLink { SessionLogView() } label: { Label(L("Log"), systemImage: "text.alignleft") }
+                        Button(L("Restart Device"), systemImage: "power") { showsRestartHelp = true }
+                            .disabled(model.isBusy)
+                    } label: {
+                        Image(systemName: "ellipsis.circle").accessibilityLabel(L("Actions"))
+                    }
+                }
+            }
+            .alert(L("Export this plist?"), isPresented: $offersExport) {
+                Button(L("Cancel"), role: .cancel) {}
+                Button(L("Export De-identified")) {
+                    if let export = model.exportDocumentDeidentified() { actions.share(export) }
+                }
+                Button(L("Export Full")) {
+                    if let export = model.exportDocument() { actions.share(export) }
+                }
+            } message: {
+                Text(L("The full file contains this device's UDID and serial number. Anyone with the file can identify this device. De-identified removes the UDID, serial number and chip ID; the de-identified file cannot be restored."))
+            }
+            .alert(L("Restore Imported Plist"), isPresented: $asksImportedRestore) {
+                Button(L("Cancel"), role: .cancel) {}
+                Button(L("Restore"), role: .destructive) { Task { await model.restoreImportedPlist() } }
+            } message: {
+                Text(L("The current device file will be backed up before restoring. Restart the device afterward."))
+            }
+            .alert(L("Restart Your Device"), isPresented: $showsRestartHelp) {
+                Button(L("OK"), role: .cancel) {}
+            } message: {
+                Text(L("Some changes need a device restart to take effect. LilaShift cannot restart SpringBoard itself. Please restart your device manually: hold the side button and a volume button, then slide to power off, or use Settings → General → Shut Down."))
+            }
     }
 }

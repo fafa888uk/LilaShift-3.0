@@ -4,6 +4,7 @@
 //  GestaltX
 //
 
+import Foundation
 import SwiftUI
 
 @main
@@ -20,10 +21,7 @@ struct GestaltXApp: App {
     private let w8Counter = W8NetworkCounter.shared
     @StateObject private var operationLog = UnifiedOperationLog()
     @StateObject private var liveChartsStore = W8LiveChartsStore()
-    // 5.5.0: one document session for both roots (see
-    // AppDocumentSession). Created here so the classic and Aurora
-    // roots share the same GestaltManager and diagnostics cache,
-    // and switching interfaces keeps the staged document alive.
+    // A single owner for the live document, diagnostics and startup tasks.
     @StateObject private var documentSession = AppDocumentSession()
     // DVT port (5.1.0): the developer-simulation session
     // (DVTLocationViewModel.shared, one instance app-wide). The
@@ -32,19 +30,8 @@ struct GestaltXApp: App {
     // the only virtual-location route (the Reloc MFi route
     // retired in 5.1.2 stage 2).
     @StateObject private var dvtViewModel = DVTLocationViewModel.shared
-    // Merge: the app appearance mode (W11). Default is light, so
-    // the 4.2.0 forced-light behaviour is unchanged until the user
-    // picks dark / follow-system in the official-tools page. This
-    // only changes this app's scheme, never the iOS setting.
-    @AppStorage(W11AppearanceMode.storageKey) private var appearance = W11AppearanceMode.defaultMode.rawValue
-    // Aurora (5.4.0 draft): the five-tab Aurora root is the default
-    // interface; turning the switch off (Aurora profile page, or
-    // the classic About page) renders the classic ContentView with
-    // its behavior unchanged. Both roots receive the same
-    // environment objects below.
-    @AppStorage(LilaAuroraSwitch.storageKey) private var auroraEnabled = true
-
     init() {
+        LilaThemeMode.migratePreviousAppearance(in: .standard)
         // DVT port (5.1.1, fix14): register the pairing
         // keep-alive task handler at launch — a
         // BGContinuedProcessingTask must be registered
@@ -60,16 +47,8 @@ struct GestaltXApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                if auroraEnabled {
-                    AuroraRootView()
-                } else {
-                    ContentView()
-                        .preferredColorScheme(W11AppearanceMode.stored(appearance).preferredScheme)
-                }
-            }
+            AuroraRootView(session: documentSession)
                 .environment(\.w8NetworkCounter, w8Counter)
-                .environment(\.appDocumentSession, documentSession)
                 .environmentObject(operationLog)
                 .environmentObject(dvtViewModel)
                 .environment(\.w8LiveChartsStore, liveChartsStore)

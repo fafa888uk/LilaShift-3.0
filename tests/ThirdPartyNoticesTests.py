@@ -228,7 +228,11 @@ class ThirdPartyNoticesTests(unittest.TestCase):
         self.assertNotIn("needsRespring", manager)
         # The replacement is a manual-restart prompt, not a silent
         # rename: the Tools action must offer a Restart Device button.
-        self.assertIn('"Restart Device"', content)
+        aurora = (ROOT / "GestaltX" / "AuroraClassicPageHost.swift").read_text(encoding="utf-8")
+        self.assertIn('"Restart Device"', aurora)
+        self.assertIn("AuroraMGControlPage(actions: actions)", aurora)
+        self.assertNotIn("isRespringing", aurora)
+        self.assertNotIn("NeoSpringView", aurora)
 
     def test_about_marks_respring_projects_suspended(self):
         # License suspension, user decision 2026-11-14 (option c): the

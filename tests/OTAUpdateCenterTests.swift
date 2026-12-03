@@ -396,7 +396,10 @@ final class OTAUpdateCenterTests: XCTestCase {
     func testClientConstructionDoesNotTouchNetwork() async {
         let store = makeStore()
         _ = OTAClient(store: store)
-        XCTAssertEqual(store.highestSeenSequence, 0)
+        XCTAssertEqual(store.highestSeenSequence(for: .root), 0)
+        for channel in OTAChannel.allCases {
+            XCTAssertEqual(store.highestSeenSequence(for: .channel(channel)), 0)
+        }
     }
 
     // MARK: - Announcements

@@ -65,6 +65,8 @@ final class AuroraNetworkProbe: ObservableObject {
 
 struct AuroraHomeView: View {
     @StateObject private var networkProbe = AuroraNetworkProbe()
+    @StateObject private var homeBackground = HomeBackgroundModel()
+    @State private var wallpaperRevision = 0
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @Environment(\.scenePhase) private var scenePhase
@@ -92,7 +94,17 @@ struct AuroraHomeView: View {
             }
             .padding(LilaSpacing.large)
         }
-        .background(LilaAuroraBackground())
+        .background {
+            if homeBackground.image != nil {
+                HomeBackgroundView(image: homeBackground.image)
+            } else {
+                LilaAuroraBackground()
+            }
+        }
+        .task(id: wallpaperRevision) { await homeBackground.reload() }
+        .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
+            wallpaperRevision += 1
+        }
         .navigationTitle(AL("Home"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -171,7 +183,13 @@ struct AuroraHomeView: View {
                 overviewRow(label: AL("Battery"), value: batteryText)
                 overviewRow(label: AL("Storage"), value: storageText)
                 overviewRow(label: AL("Network"), value: networkText)
-                overviewRow(label: AL("Pairing Status"), value: AL("Not Checked"))
+                HStack {
+                    Text(AL("Pairing Status"))
+                        .font(LilaTypography.body)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    AuroraPairingStatus()
+                }
             }
         }
     }
@@ -391,5 +409,23 @@ struct AuroraHomeView: View {
                 }
             }
         }
+    }
+}
+
+
+
+@MainActor
+private struct AuroraPairingStatus: View {
+    @ObservedObject private var location = DVTLocationViewModel.shared
+
+    var body: some View {
+        Group {
+            switch location.pairingState {
+            case .paired: Text(L("dvt.pairing.success"))
+            case .none: Text(L("dvt.pairing.start_title"))
+            case .unknown: Text(AL("Not Checked"))
+            }
+        }
+        .font(LilaTypography.body.weight(.medium))
     }
 }

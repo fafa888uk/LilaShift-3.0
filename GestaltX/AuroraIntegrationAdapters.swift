@@ -2,11 +2,8 @@
 import Combine
 import SwiftUI
 
-/// An app-scoped owner for the two interchangeable roots to adopt together.
-/// Sharing only one root would allow two independent document owners, so the
-/// switch-over must be atomic in the composition root. No read is initiated.
-/// The lifecycle token is nonisolated for StateObject/ObservableObject.
-/// Its lazily created services and all mutable state belong to MainActor.
+/// App-owned document and diagnostics. All service mutations stay on MainActor.
+/// The nonisolated ObservableObject identity only pins the lifetime in SwiftUI.
 final class AppDocumentSession: ObservableObject {
     // This token is used for lifetime only. View observation goes directly
     // to the main-actor services below, not through a synthesized publisher.
@@ -51,8 +48,8 @@ final class AppDocumentSession: ObservableObject {
     }
 }
 
-/// Environment slot for the shared session. Nil default: a root hosted
-/// outside GestaltXApp (tests, previews) keeps its own local instances.
+/// Environment slot for descendant tools and backups. Standalone previews can
+/// still supply their own fixture manager without creating an app session.
 private struct AppDocumentSessionKey: EnvironmentKey {
     static var defaultValue: AppDocumentSession? { nil }
 }
@@ -77,11 +74,7 @@ struct AuroraExternalNetworkIntake: ViewModifier {
                 shortcutRequest = ""
                 if ExternalNetworkRoute.recognizesShortcut(request) { routeToHub() }
             }
-            .onOpenURL { url in
-                guard ExternalNetworkRoute.recognizesShareURL(url) else { return }
-                routeToHub()
-                NotificationCenter.default.post(name: SharedNetworkInbox.notification, object: nil)
-            }
+
     }
 
     private func routeToHub() {

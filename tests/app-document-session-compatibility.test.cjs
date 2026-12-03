@@ -17,29 +17,46 @@ test('the ownership token is separate from actor-isolated mutable session servic
   assert.match(adapter, /static var defaultValue: AppDocumentSession\? \{ nil \}/);
 });
 
-test('both roots observe the shared publishers, not an unused fallback model', () => {
-  for (const [path, inner, argument] of [
-    ['GestaltX/ContentView.swift', 'ClassicObservedRoot', 'model'],
-    ['GestaltX/AuroraRootView.swift', 'AuroraObservedRoot', 'document'],
-  ]) {
-    const file = source(path);
-    assert.match(file, new RegExp(inner + '\\(' + argument + ': owner\\.document, diagnostics: owner\\.diagnostics\\)'));
-    assert.match(file, new RegExp('@ObservedObject private var ' + argument + ': GestaltManager'));
-    assert.match(file, /@ObservedObject private var diagnostics: HomeDiagnosticsCache/);
-    assert.match(file, /\.environment\(\\\.appDocumentSession, owner\)/);
-    assert.doesNotMatch(file, /@StateObject private var local(?:Model|Document|Diagnostics) = /);
-  }
+test('Aurora is the only window root and directly observes the one app-owned session', () => {
   const app = source('GestaltX/GestaltXApp.swift');
-  assert.match(app, /@StateObject private var documentSession = AppDocumentSession\(\)/);
-  assert.equal([...app.matchAll(/\.environment\(\\\.appDocumentSession, documentSession\)/g)].length, 1);
+  const root = source('GestaltX/AuroraRootView.swift');
+  const previous = source('GestaltX/ContentView.swift');
+  assert.equal([...app.matchAll(/@StateObject private var documentSession = AppDocumentSession\(\)/g)].length, 1);
+  assert.equal([...app.matchAll(/AuroraRootView\(session: documentSession\)/g)].length, 1);
+  for (const candidate of [app, root, previous, source('GestaltX/AboutView.swift')]) {
+    assert.doesNotMatch(candidate, /\b(ContentView|ClassicObservedRoot|AuroraObservedRoot)\b|LilaAuroraSwitch|auroraEnabled/);
+  }
+  assert.match(root, /@ObservedObject private var document: GestaltManager/);
+  assert.match(root, /@ObservedObject private var diagnostics: HomeDiagnosticsCache/);
+  assert.match(root, /ObservedObject\(wrappedValue: session\.document\)/);
+  assert.match(root, /ObservedObject\(wrappedValue: session\.diagnostics\)/);
+  assert.equal([...root.matchAll(/\.environment\(\\\.appDocumentSession, session\)/g)].length, 1);
+  assert.doesNotMatch(root, /AppDocumentSession\(\)/);
 });
 
-test('dashboard snapshots mount the real classic route builder with the fixture model', () => {
-  const classic = source('GestaltX/ContentView.swift');
+test('dashboard snapshots use the Aurora route owner and preserve the advanced suite', () => {
+  const host = source('GestaltX/AuroraClassicPageHost.swift');
   const tests = source('tests/DashboardV3SnapshotTests.swift');
-  assert.match(classic, /static func dashboardSnapshot[\s\S]*?ClassicObservedRoot\(model: model, diagnostics: HomeDiagnosticsCache\(\), snapshotDestination: destination\)/);
-  assert.match(classic, /NavigationStack \{ dashboardDestination\(snapshotDestination\) \}\s*\.environmentObject\(model\)/);
-  assert.match(tests, /ContentView\.dashboardSnapshot\(section, model: manager\)/);
-  assert.doesNotMatch(tests, /ContentView\(\)\.dashboardDestination/);
+  assert.match(tests, /NavigationStack \{ AuroraDashboardPage\(destination: section\) \}\s*\.environmentObject\(manager\)/);
+  assert.doesNotMatch(tests, /ContentView\.dashboardSnapshot/);
   assert.match(tests, /destination\(\.advanced, try populatedManager\(\)\)/);
+  assert.match(host, /case \.advanced:\s*AuroraAdvancedToolsView\(\)/);
+  assert.match(host, /ForEach\(\[ToolGroup\.advancedDiagnostics\] \+ ToolGroup\.categories\)/);
+});
+
+test('Aurora retains consent, same physical inboxes and confirmation before writes', () => {
+  const intake = source('GestaltX/AuroraDocumentIntake.swift');
+  assert.match(intake, /@AppStorage\("GestaltX\.acceptedWelcome\.v1"\)/);
+  assert.match(intake, /WelcomeView \{ acceptedWelcome = true \}/);
+  assert.match(intake, /DirectFileImports\.inbox\(\), try SharedWallpaperImports\.inbox\(\)/);
+  assert.match(intake, /SharedAppGroups\.inboxes \+ SharedAppGroups\.wallpaperInboxes/);
+  assert.match(intake, /model\.changeCount == 0/);
+  assert.match(intake, /Button\(L\("Import"\)\) \{[\s\S]*?await model\.acceptImport\(offer\)/);
+  assert.match(intake, /if await checkSharedImport\(\) \|\| model\.hasDocument \|\| Task\.isCancelled \{ return \}/);
+  assert.match(intake, /offer\.inbox\.acknowledge\(offer\.entry\)/);
+  const host = source('GestaltX/AuroraClassicPageHost.swift');
+  assert.match(host, /AuroraMGControlPage\(actions: actions\)/);
+  assert.match(host, /model\.canRestoreImportedPlist/);
+  assert.match(host, /model\.exportDocumentDeidentified\(\)/);
+  assert.match(host, /model\.exportDocument\(\)/);
 });

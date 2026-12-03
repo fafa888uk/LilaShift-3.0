@@ -8,17 +8,15 @@ const test = require('node:test');
 const swift = file => readFileSync(resolve(__dirname, '../GestaltX', file), 'utf8');
 
 // Portable source-contract checks; exercising the iOS UI still requires XCTest and a device.
-test('classic and Aurora route the same catalog leaf and do not redefine shared dashboard content', () => {
-  const classic = swift('ContentView.swift');
-  const aurora = swift('AuroraClassicPageHost.swift');
+test('Aurora exclusively routes catalog leaves and does not redefine shared dashboard content', () => {
+  const root = swift('AuroraRootView.swift');
+  const host = swift('AuroraClassicPageHost.swift');
   const dashboard = swift('SharedDashboardDestination.swift');
-  assert.match(classic, /navigationDestination\(for: AuroraCatalogRoute\.self\)[\s\S]*?AuroraFeatureRouteView\(feature: feature, presentation: \.classic\)/);
-  assert.match(classic, /SharedDashboardDestination\(destination: section, presentation: \.classic/);
-  assert.match(aurora, /SharedDashboardDestination\(destination: destination, presentation: \.aurora/);
+  assert.match(root, /navigationDestination\(for: AuroraCatalogRoute\.self\)[\s\S]*?AuroraFeatureRouteView\(feature: feature\)/);
+  assert.match(host, /SharedDashboardDestination\(destination: destination, review: actions\.review\)/);
   assert.match(dashboard, /FeatureCatalogView\(\)\.environment\(\\\.usesAuroraCatalogRoutes, true\)/);
-  for (const file of [classic, aurora]) {
-    assert.doesNotMatch(file, /case \.unlock:\s*ScrollView/);
-  }
+  assert.doesNotMatch(host, /case \.unlock:\s*ScrollView/);
+  assert.doesNotMatch(dashboard, /case \.classic/);
 });
 
 test('external routing uses the protected Network Hub destination and keeps the relock gate', () => {
