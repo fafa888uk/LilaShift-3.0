@@ -1,0 +1,139 @@
+name: iOS product validation
+
+on:
+  pull_request:
+    branches: [codex/5.5.0-final-development]
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths: ['GestaltX/**', 'GestaltX.xcodeproj/**', 'Shared/**', 'ShareExtension/**', 'NetworkHub*/**', 'Configuration/**', 'tests/**', 'UITests/**', 'scripts/**', '.github/**']
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      source_sha:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: ios-ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    if: >-
+      github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.number == 44 &&
+        github.event.pull_request.head.repo.full_name == github.repository) ||
+       github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002')
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - name: Verify source and retain checkout evidence
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          mkdir -p "$RUNNER_TEMP/evidence"
+          git rev-parse HEAD > "$RUNNER_TEMP/evidence/source-commit.txt"
+      - name: Set up pinned Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Cache Swift packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-arm64-xcode272-${{ hashFiles('**/Package.resolved', '.github/locks/xcode-27.2-Package.resolved') }}
+      - name: Prepare sandboxed product
+        run: |
+          set -euo pipefail
+          bash .github/scripts/prepare-ios-product.sh 2>&1 | tee "$RUNNER_TEMP/evidence/prepare.log"
+      - name: Run repository and network-core gates
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p '*Tests.py' 2>&1 | tee "$RUNNER_TEMP/evidence/repository.log"
+          swift test --package-path NetworkHubCore --force-resolved-versions 2>&1 | tee "$RUNNER_TEMP/evidence/network-core.log"
+      - name: Boot a known iPhone simulator
+        run: |
+          set -euo pipefail
+          device="$(xcrun simctl create "LilaShift CI" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          echo "IOS_SIMULATOR_ID=$device" >> "$GITHUB_ENV"
+      - name: XCTest including both backup suites
+        run: |
+          set -euo pipefail
+          xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_ID" \
+            -derivedDataPath "$RUNNER_TEMP/ProductCI" -parallel-testing-enabled NO \
+            -disableAutomaticPackageResolution -only-testing:GestaltXTests \
+            -resultBundlePath "$RUNNER_TEMP/evidence/unit.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/unit.log"
+          python3 scripts/verify-product-target.py --app \
+            "$RUNNER_TEMP/ProductCI/Build/Products/Debug-iphonesimulator/GestaltX.app"
+      - name: Fifty tab-navigation rounds and light screenshots
+        run: |
+          set -euo pipefail
+          xcrun simctl ui "$IOS_SIMULATOR_ID" appearance light
+          xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_ID" \
+            -derivedDataPath "$RUNNER_TEMP/ProductCI" -parallel-testing-enabled NO \
+            -disableAutomaticPackageResolution -only-testing:GestaltXUITests \
+            -resultBundlePath "$RUNNER_TEMP/evidence/ui-light.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/ui-light.log"
+      - name: Dark simulator screenshots
+        run: |
+          set -euo pipefail
+          xcrun simctl ui "$IOS_SIMULATOR_ID" appearance dark
+          xcodebuild test-without-building -project GestaltX.xcodeproj -scheme GestaltX \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_ID" \
+            -derivedDataPath "$RUNNER_TEMP/ProductCI" -parallel-testing-enabled NO \
+            -only-testing:GestaltXUITests/AuroraNavigationUITests/testCaptureFiveTabs \
+            -resultBundlePath "$RUNNER_TEMP/evidence/ui-dark.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/ui-dark.log"
+      - name: Require executed backup and navigation tests
+        run: |
+          set -euo pipefail
+          for result in unit ui-light ui-dark; do
+            xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/evidence/$result.xcresult" > "$RUNNER_TEMP/evidence/$result.json"
+          done
+          python3 - "$RUNNER_TEMP/evidence" <<'PY'
+          import json
+          from pathlib import Path
+          import sys
+
+          def walk(obj):
+              if isinstance(obj, dict):
+                  yield obj
+                  for child in obj.values():
+                      yield from walk(child)
+              elif isinstance(obj, list):
+                  for child in obj:
+                      yield from walk(child)
+
+          expected = {
+              "unit": ["testVersion54ExportCanRestoreAReadBackWorkspaceCopy", "testLegacyLibraryFixturePreviewRestoreAndRepeatAreNonDestructive",
+                       "testRestoreReadbackFailureRollsBackExactEncryptedLibrary"],
+              "ui-light": ["testFiftyRoundsAcrossFiveTabs", "testCaptureFiveTabs"],
+              "ui-dark": ["testCaptureFiveTabs"],
+          }
+          for suite, names in expected.items():
+              data = json.loads((Path(sys.argv[1]) / f"{suite}.json").read_text())
+              passed = [str(n.get("name", n.get("nodeIdentifier", ""))) for n in walk(data) if n.get("result") == "Passed"]
+              for name in names:
+                  if not any(name in actual for actual in passed):
+                      raise SystemExit(f"Missing confirmed XCTest pass: {suite}/{name}")
+          PY
+      - name: Upload real test bundles and failure logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ios-tests-${{ env.SOURCE_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: warn
+          retention-days: 14
