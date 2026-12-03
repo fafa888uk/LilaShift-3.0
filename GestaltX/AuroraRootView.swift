@@ -26,11 +26,11 @@ struct AuroraRootView: View {
 
     var body: some View {
         TabView(selection: $navigation.selectedTab) {
-            stack(tab: .home) { AuroraHomeView() }
+            stack(tab: .home) { AuroraHomeView().accessibilityIdentifier("aurora-screen-home") }
             .tabItem { Label(LilaCategory.home.title, systemImage: LilaCategory.home.systemImage) }
             .tag(LilaCategory.home)
 
-            stack(tab: .tools) { AuroraCategoryView(category: .tools) }
+            stack(tab: .tools) { AuroraCategoryView(category: .tools).accessibilityIdentifier("aurora-screen-tools") }
             .tabItem { Label(LilaCategory.tools.title, systemImage: LilaCategory.tools.systemImage) }
             .tag(LilaCategory.tools)
 
@@ -40,11 +40,11 @@ struct AuroraRootView: View {
             .tabItem { Label(LilaCategory.network.title, systemImage: LilaCategory.network.systemImage) }
             .tag(LilaCategory.network)
 
-            stack(tab: .studio) { AuroraCategoryView(category: .studio) }
+            stack(tab: .studio) { AuroraCategoryView(category: .studio).accessibilityIdentifier("aurora-screen-studio") }
             .tabItem { Label(LilaCategory.studio.title, systemImage: LilaCategory.studio.systemImage) }
             .tag(LilaCategory.studio)
 
-            stack(tab: .profile) { AuroraProfileView() }
+            stack(tab: .profile) { AuroraProfileView().accessibilityIdentifier("aurora-screen-profile") }
             .tabItem { Label(LilaCategory.profile.title, systemImage: LilaCategory.profile.systemImage) }
             .tag(LilaCategory.profile)
         }

@@ -55,6 +55,14 @@
                ReferencedContainer = "container:GestaltX.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference skipped = "NO" parallelizable = "NO">
+            <BuildableReference BuildableIdentifier = "primary"
+               BlueprintIdentifier = "B4744A96043D22FABB760001"
+               BuildableName = "GestaltXUITests.xctest"
+               BlueprintName = "GestaltXUITests"
+               ReferencedContainer = "container:GestaltX.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction
