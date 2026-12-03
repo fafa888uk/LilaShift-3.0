@@ -581,7 +581,7 @@ final class NetworkHubModel {
             let data = try await Task.detached {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
-                return try NetworkHubVault.read(url)
+                return try NetworkHubVault.read(url, limit: NetworkHubVault.maxBackupBytes)
             }.value
             try Task.checkCancellation()
             let prepared = try await self.vault.prepareRestore(data, recoveryKey: recoveryKey)

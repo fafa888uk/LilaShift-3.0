@@ -241,6 +241,21 @@ struct NetworkHubBackupView: View {
                 Button(hubText("选择并检查备份", "Choose and check backup"), systemImage: "doc.badge.magnifyingglass") { picker = true }
                     .disabled(model.busy || recoveryKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 if let preview = model.pendingRestore {
+                    if let metadata = preview.metadata {
+                        LabeledContent(hubText("备份格式 / 数据版本", "Format / schema"),
+                                       value: "\(metadata.formatVersion) / \(metadata.dataSchemaVersion)")
+                        LabeledContent(hubText("创建版本", "Created with"),
+                                       value: "\(metadata.appVersion) (\(metadata.buildNumber))")
+                        LabeledContent(hubText("创建时间", "Created"), value: metadata.createdAt.formatted())
+                        Text(hubText("SHA-256（备份内容）", "SHA-256 (backup contents)"))
+                            .font(.caption)
+                        Text(verbatim: metadata.sha256)
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                    } else {
+                        Text(hubText("旧格式未记录创建时间或应用版本。", "This legacy format does not record a creation date or app version."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                     LabeledContent(hubText("订阅", "Subscriptions"), value: preview.subscriptionCount.formatted())
                     LabeledContent(hubText("节点", "Nodes"), value: preview.nodeCount.formatted())
                     LabeledContent(hubText("记录", "Activity records"), value: preview.eventCount.formatted())

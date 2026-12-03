@@ -5,7 +5,7 @@ English | [简体中文](CHANGELOG_ZH-CN.md)
 ## [5.5.0] — Quality candidate (build 55000002, unreleased)
 
 - Give the Network tab a single native navigation stack and direct authenticated entry.
-- Show network errors inline and preview encrypted library backups before replacing data.
+- Show network errors inline. Preview old and new encrypted library backups before replacing data; new exports include authenticated metadata.
 - Show metadata only for the recorded fingerprint and separate About from legal notices.
 - Real-device upgrade, legacy backup restoration and navigation stress tests are unverified. Stable OTA is unchanged.
 

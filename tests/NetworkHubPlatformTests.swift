@@ -23,8 +23,24 @@ final class NetworkHubPlatformTests: XCTestCase {
             XCTAssertEqual(reopened.subscriptions.first?.nodes.first?.configuration, fixture)
 
             let backup = try await vault.backup()
+            let preview = try await vault.prepareRestore(backup.data, recoveryKey: backup.recoveryKey)
+            let metadata = try XCTUnwrap(preview.metadata)
+            XCTAssertEqual(metadata.formatVersion, 2)
+            XCTAssertEqual(metadata.dataSchemaVersion, HubLibrary.currentVersion)
+            XCTAssertEqual(metadata.appVersion, GestaltBrand.version)
+            XCTAssertEqual(metadata.buildNumber, GestaltBrand.build)
+            XCTAssertEqual(metadata.sha256.count, 64)
+            XCTAssertEqual(metadata.subscriptions, 1)
+            XCTAssertEqual(metadata.nodes, 1)
+            XCTAssertNil(backup.data.range(of: Data("fixture-password".utf8)))
+            var future = backup.data
+            future[8] = 3 // First byte after the eight-byte envelope marker.
+            do {
+                _ = try await vault.prepareRestore(future, recoveryKey: backup.recoveryKey)
+                XCTFail("A future envelope version was accepted")
+            } catch { XCTAssertEqual(error as? HubError, .unsupportedVersion) }
             var corrupted = backup.data
-            corrupted[corrupted.startIndex] ^= 1
+            corrupted[corrupted.index(before: corrupted.endIndex)] ^= 1
             do {
                 _ = try await vault.restore(corrupted, recoveryKey: backup.recoveryKey)
                 XCTFail("A modified backup authenticated successfully")
@@ -54,6 +70,7 @@ final class NetworkHubPlatformTests: XCTestCase {
             let sealed = try makeLegacyFixture(JSONEncoder().encode(legacy))
             let preview = try await vault.prepareRestore(sealed.data, recoveryKey: sealed.key)
             XCTAssertEqual(preview.subscriptionCount, 1)
+            XCTAssertNil(preview.metadata, "Do not invent metadata absent in the old export")
             XCTAssertEqual(try Data(contentsOf: file), original, "Preview must not write")
             let restored = try await vault.restore(preview)
             XCTAssertEqual(restored.subscriptions.map(\.name), ["5.4 fixture"])
