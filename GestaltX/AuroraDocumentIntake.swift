@@ -165,6 +165,7 @@ struct AuroraDocumentIntake: ViewModifier {
     }
 
     private func openSimulatorFixture() async -> Bool {
+        #if targetEnvironment(simulator)
         let arguments = simulatorArguments
         guard isPreviewSession else { return false }
         if let flag = arguments.firstIndex(of: "--preview-document"), arguments.indices.contains(flag + 1) {
@@ -180,6 +181,9 @@ struct AuroraDocumentIntake: ViewModifier {
             showsPreviewReview = true
         }
         return true
+        #else
+        return false
+        #endif
     }
 
     private func handle(_ url: URL) {

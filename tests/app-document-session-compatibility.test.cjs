@@ -60,3 +60,12 @@ test('Aurora retains consent, same physical inboxes and confirmation before writ
   assert.match(host, /model\.exportDocumentDeidentified\(\)/);
   assert.match(host, /model\.exportDocument\(\)/);
 });
+
+test('the direct preview loader remains simulator-only; physical imports use the owned inbox', () => {
+  const intake = source('GestaltX/AuroraDocumentIntake.swift');
+  const manager = source('GestaltX/GestaltManager.swift');
+  assert.match(intake, /func openSimulatorFixture\(\) async -> Bool \{\s*#if targetEnvironment\(simulator\)[\s\S]*?await model\.open\([\s\S]*?#else\s*return false\s*#endif/);
+  assert.equal([...intake.matchAll(/await model\.open\(/g)].length, 1);
+  assert.match(manager, /#if targetEnvironment\(simulator\)\s*func open\(_ url: URL\) async/);
+  assert.match(intake, /case \.file:[\s\S]*?DirectFileImports\.capture\(url, in: try DirectFileImports\.inbox\(\)\)/);
+});
