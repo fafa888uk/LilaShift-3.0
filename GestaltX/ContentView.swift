@@ -1616,7 +1616,7 @@ struct ToolGroupSection: Identifiable {
 }
 
 struct ToolGroupView: View {
-    fileprivate let group: ToolGroup
+    let group: ToolGroup
     let systemSettings: SystemSettingsModel
     let customizations: CustomizationModel
     let wallpaperLibrary: WallpaperLibraryModel

@@ -89,11 +89,43 @@ enum LilaFeatureRegistry {
     static let all: [LilaFeature] = catalogFeatures + extraFeatures
 
     static func features(in category: LilaCategory) -> [LilaFeature] {
-        all.filter { $0.category == category }
+        visible.filter { $0.category == category }
+    }
+
+    // Keep all original registrations for compatibility and inventory.
+    // Only the canonical entry is listed; an old ID still opens that entry.
+    static let aliases: [String: String] = [
+        "dash.dvtLocation": "page.dvtLocation",
+        "classic.backups": "page.backups",
+        "extra.nodeSubscription": "extra.networkHub",
+        "extra.studio": "page.wallpaperStudio",
+    ]
+
+    static let visible = all.filter { aliases[$0.id] == nil }
+    private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+    private static let aliasIDsByTarget = Dictionary(grouping: aliases.keys.sorted(), by: canonicalID)
+
+    static func canonicalID(_ id: String) -> String {
+        aliases[id] ?? id
     }
 
     static func feature(id: String) -> LilaFeature? {
-        all.first { $0.id == id }
+        byID[canonicalID(id)]
+    }
+
+    static func canonicalIDs(_ ids: [String]) -> [String] {
+        var seen = Set<String>()
+        return ids.map(canonicalID).filter { seen.insert($0).inserted }
+    }
+
+    static func features(ids: [String]) -> [LilaFeature] {
+        canonicalIDs(ids).compactMap { feature(id: $0) }
+    }
+
+    static func matches(_ feature: LilaFeature, query: String) -> Bool {
+        feature.matches(query) || (aliasIDsByTarget[feature.id] ?? []).contains {
+            byID[$0]?.matches(query) == true
+        }
     }
 
     /// Global search over Chinese name, English name, id, keywords
@@ -101,15 +133,15 @@ enum LilaFeatureRegistry {
     /// decides how to present the unfiltered state).
     static func search(_ query: String) -> [LilaFeature] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty else { return all }
-        return all.filter { $0.matches(needle) }
+        guard !needle.isEmpty else { return visible }
+        return visible.filter { matches($0, query: needle) }
     }
 
     /// The task book §5 default quick actions, in order. Every id
     /// must resolve in the registry (a unit test pins this).
     static let defaultQuickActionIDs: [String] = [
         "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
-        "page.dvtLocation", "page.ipaAudit", "extra.studio",
+        "page.dvtLocation", "page.ipaAudit", "page.wallpaperStudio",
         "dash.diagnostics", "extra.otaUpdateCenter",
     ]
 
@@ -140,7 +172,7 @@ enum LilaFeatureRegistry {
         switch item.id {
         case "page.networkProbe", "page.networkCheck", "page.egressProbe":
             return .network
-        case "page.backups":
+        case "page.backups", "page.appearance":
             return .profile
         default:
             break
@@ -289,17 +321,19 @@ enum LilaUsageStore {
 
     /// Records a use: most-recent first, de-duplicated, capped.
     static func recordingUse(of id: String, in raw: String) -> String {
-        var ids = decode(raw).filter { $0 != id }
-        ids.insert(id, at: 0)
+        let canonical = LilaFeatureRegistry.canonicalID(id)
+        var ids = LilaFeatureRegistry.canonicalIDs(decode(raw)).filter { $0 != canonical }
+        ids.insert(canonical, at: 0)
         return encode(Array(ids.prefix(maxRecentCount)))
     }
 
     static func togglingFavorite(_ id: String, in raw: String) -> String {
-        var ids = decode(raw)
-        if let index = ids.firstIndex(of: id) {
+        let canonical = LilaFeatureRegistry.canonicalID(id)
+        var ids = LilaFeatureRegistry.canonicalIDs(decode(raw))
+        if let index = ids.firstIndex(of: canonical) {
             ids.remove(at: index)
         } else {
-            ids.append(id)
+            ids.append(canonical)
         }
         return encode(ids)
     }

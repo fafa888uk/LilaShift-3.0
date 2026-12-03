@@ -22,6 +22,7 @@
 import SwiftUI
 
 struct FeatureCatalogView: View {
+    @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
 
     /// The shared diagnostics cache (nil when the view renders
     /// without it). Its device report is the ONLY source of
@@ -277,8 +278,16 @@ struct FeatureCatalogView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(L("Show"))
-                    NavigationLink(value: item.destination) {
-                        catalogRowContent(item)
+                    Group {
+                        if usesAuroraRoutes {
+                            NavigationLink(value: AuroraCatalogRoute(featureID: item.id)) {
+                                catalogRowContent(item)
+                            }
+                        } else {
+                            NavigationLink(value: item.destination) {
+                                catalogRowContent(item)
+                            }
+                        }
                     }
                     .buttonStyle(.plain)
                     .simultaneousGesture(TapGesture().onEnded { recordUse(item.id) })

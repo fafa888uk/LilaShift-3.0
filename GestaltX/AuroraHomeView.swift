@@ -81,9 +81,7 @@ struct AuroraHomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    AuroraCategoryView(category: .profile)
-                } label: {
+                NavigationLink(value: AuroraCatalogRoute(featureID: "page.appearance")) {
                     Image(systemName: "gearshape")
                 }
                 .accessibilityLabel(AL("Settings"))
@@ -246,9 +244,8 @@ struct AuroraHomeView: View {
     // MARK: Quick actions
 
     private var quickActionFeatures: [LilaFeature] {
-        let favoriteIDs = LilaUsageStore.decode(favoritesRaw)
-        let orderedIDs = favoriteIDs + LilaFeatureRegistry.defaultQuickActionIDs.filter { !favoriteIDs.contains($0) }
-        return orderedIDs.compactMap { LilaFeatureRegistry.feature(id: $0) }
+        LilaFeatureRegistry.features(ids: LilaUsageStore.decode(favoritesRaw)
+                                    + LilaFeatureRegistry.defaultQuickActionIDs)
     }
 
     private var quickActionsSection: some View {
@@ -298,7 +295,7 @@ struct AuroraHomeView: View {
     // MARK: Recent & search
 
     private var recentFeatures: [LilaFeature] {
-        LilaUsageStore.decode(recentRaw).compactMap { LilaFeatureRegistry.feature(id: $0) }
+        LilaFeatureRegistry.features(ids: LilaUsageStore.decode(recentRaw))
     }
 
     @ViewBuilder

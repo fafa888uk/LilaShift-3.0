@@ -2,17 +2,7 @@
 // LilaShift Aurora: the five-tab root (task book §4) and the pages
 // it hosts.
 //
-// Integration (see docs/AURORA.md): GestaltXApp renders this root
-// when the Aurora switch is on (default) and the classic
-// ContentView when it is off. Aurora pages are built from the
-// registry, and a feature's detail page opens the real legacy
-// page in place, hosted by AuroraClassicPageHost in the Aurora
-// navigation stack. The only entries that still hand over to
-// the classic interface are the three that route to the classic
-// Tools tab body (.advanced), which is coupled to ContentView's
-// tab-level state. The IPA Security Center is hosted directly
-// here — it is self-contained, and hosting it directly (never
-// inside a ScrollView) is exactly the 5.1.3 blank-page fix.
+// Aurora routes use one typed resolver for direct taps, detail actions and catalog links.
 import SwiftUI
 
 /// The Aurora on/off switch shared by GestaltXApp, the Aurora
@@ -25,6 +15,8 @@ struct AuroraRootView: View {
     @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
     @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
     @State private var selectedTab: LilaCategory = .home
+    @StateObject private var document = GestaltManager()
+    @StateObject private var diagnostics = HomeDiagnosticsCache()
 
     private var theme: LilaTheme {
         LilaTheme(mode: LilaThemeMode.stored(themeModeRaw), customAccentHex: customAccentHex)
@@ -32,39 +24,57 @@ struct AuroraRootView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack {
-                AuroraHomeView()
-            }
+            stack { AuroraHomeView() }
             .tabItem { Label(LilaCategory.home.title, systemImage: LilaCategory.home.systemImage) }
             .tag(LilaCategory.home)
 
-            NavigationStack {
-                AuroraCategoryView(category: .tools)
-            }
+            stack { AuroraCategoryView(category: .tools) }
             .tabItem { Label(LilaCategory.tools.title, systemImage: LilaCategory.tools.systemImage) }
             .tag(LilaCategory.tools)
 
-            NavigationStack {
-                AuroraCategoryView(category: .network)
-            }
+            stack { AuroraCategoryView(category: .network) }
             .tabItem { Label(LilaCategory.network.title, systemImage: LilaCategory.network.systemImage) }
             .tag(LilaCategory.network)
 
-            NavigationStack {
-                AuroraCategoryView(category: .studio)
-            }
+            stack { AuroraCategoryView(category: .studio) }
             .tabItem { Label(LilaCategory.studio.title, systemImage: LilaCategory.studio.systemImage) }
             .tag(LilaCategory.studio)
 
-            NavigationStack {
-                AuroraProfileView()
-            }
+            stack { AuroraProfileView() }
             .tabItem { Label(LilaCategory.profile.title, systemImage: LilaCategory.profile.systemImage) }
             .tag(LilaCategory.profile)
         }
+        .environmentObject(document)
+        .environment(\.homeDiagnosticsCache, diagnostics)
+        .environment(\.usesAuroraCatalogRoutes, true)
         .environment(\.lilaTheme, theme)
         .preferredColorScheme(theme.mode.preferredScheme)
         .tint(theme.accent)
+    }
+
+    private func stack<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        NavigationStack {
+            content().navigationDestination(for: AuroraCatalogRoute.self) { route in
+                if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
+                    AuroraFeatureRouteView(feature: feature)
+                }
+            }
+        }
+    }
+}
+
+struct AuroraCatalogRoute: Hashable {
+    let featureID: String
+}
+
+private struct AuroraCatalogRoutesKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var usesAuroraCatalogRoutes: Bool {
+        get { self[AuroraCatalogRoutesKey.self] }
+        set { self[AuroraCatalogRoutesKey.self] = newValue }
     }
 }
 
@@ -94,7 +104,7 @@ struct AuroraCategoryView: View {
                             VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
                                 LilaFeatureCard(feature: feature)
                                 if professionalMode {
-                                    Text(verbatim: feature.id + " · " + feature.routeID)
+                                    Text(verbatim: feature.id + " · " + (feature.auroraDestination?.identifier ?? "—"))
                                         .font(.caption2)
                                         .foregroundStyle(.tertiary)
                                         .padding(.leading, LilaSpacing.small)
@@ -120,7 +130,7 @@ struct AuroraCategoryView: View {
         let base = LilaFeatureRegistry.features(in: category)
         let needle = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return base }
-        return base.filter { $0.matches(needle) }
+        return base.filter { LilaFeatureRegistry.matches($0, query: needle) }
     }
 }
 
@@ -135,7 +145,7 @@ struct AuroraFeatureLink<Content: View>: View {
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
 
     private var isFavorite: Bool {
-        LilaUsageStore.decode(favoritesRaw).contains(feature.id)
+        LilaFeatureRegistry.canonicalIDs(LilaUsageStore.decode(favoritesRaw)).contains(feature.id)
     }
 
     var body: some View {
@@ -168,18 +178,12 @@ struct AuroraFeatureLink<Content: View>: View {
 struct AuroraFeatureDetailView: View {
     let feature: LilaFeature
 
-    @AppStorage(LilaAuroraSwitch.storageKey) private var auroraEnabled = true
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
-    @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @State private var toast: LilaToast?
 
     private var isFavorite: Bool {
-        LilaUsageStore.decode(favoritesRaw).contains(feature.id)
+        LilaFeatureRegistry.canonicalIDs(LilaUsageStore.decode(favoritesRaw)).contains(feature.id)
     }
-
-    private var hostedDestination: DashboardV3Destination? { feature.auroraHostedDestination }
-
-    private var hostedTabPage: AuroraClassicTabHost.Page? { feature.auroraHostedTabPage }
 
     var body: some View {
         ScrollView {
@@ -217,53 +221,23 @@ struct AuroraFeatureDetailView: View {
                             .font(LilaTypography.body)
                             .foregroundStyle(.secondary)
                     }
-                } else if feature.id == "page.ipaAudit" {
+                } else if feature.auroraDestination != nil {
                     NavigationLink {
-                        IPAAuditView()
-                    } label: {
-                        Text(AL("Open IPA Security Center"))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(LilaAuroraPrimaryButtonStyle())
-                } else if let destination = hostedDestination {
-                    NavigationLink {
-                        AuroraClassicPageHost(destination: destination)
+                        AuroraFeatureRouteView(feature: feature)
                     } label: {
                         Text(AL("Open Feature"))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(LilaAuroraPrimaryButtonStyle())
-                    Text(AL("Opens here, inside the Aurora interface."))
-                        .font(LilaTypography.caption)
-                        .foregroundStyle(.secondary)
-                } else if let tabPage = hostedTabPage {
-                    NavigationLink {
-                        AuroraClassicTabHost(page: tabPage)
-                    } label: {
-                        Text(AL("Open Feature"))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(LilaAuroraPrimaryButtonStyle())
-                    Text(AL("Opens here, inside the Aurora interface."))
-                        .font(LilaTypography.caption)
-                        .foregroundStyle(.secondary)
                 } else {
-                    Button {
-                        LilaHaptics.selection()
-                        auroraEnabled = false
-                    } label: {
-                        Text(AL("Open in Classic Interface"))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(LilaAuroraPrimaryButtonStyle())
-                    Text(AL("The full feature page lives in the classic interface in this build. Switching keeps all of your data and settings."))
-                        .font(LilaTypography.caption)
-                        .foregroundStyle(.secondary)
+                    LilaEmptyState(title: AL("Not Available"), message: feature.summary,
+                                   systemImage: "rectangle.slash")
                 }
 
                 Button {
+                    let wasFavorite = isFavorite
                     favoritesRaw = LilaUsageStore.togglingFavorite(feature.id, in: favoritesRaw)
-                    toast = .success(isFavorite ? AL("Removed from Favorites") : AL("Added to Favorites"))
+                    toast = .success(wasFavorite ? AL("Removed from Favorites") : AL("Added to Favorites"))
                 } label: {
                     Label(isFavorite ? AL("Remove from Favorites") : AL("Add to Favorites"),
                           systemImage: isFavorite ? "star.fill" : "star")
@@ -283,9 +257,6 @@ struct AuroraFeatureDetailView: View {
                     .transition(LilaAnimation.fade)
             }
         }
-        .onAppear {
-            recentRaw = LilaUsageStore.recordingUse(of: feature.id, in: recentRaw)
-        }
         .onChange(of: toast) { _, newValue in
             guard newValue != nil else { return }
             Task {
@@ -298,20 +269,13 @@ struct AuroraFeatureDetailView: View {
 
 // MARK: - Profile
 
-/// The Profile tab (task book §4.5): app info, theme management,
-/// the Aurora/classic switch, mode switch, favorites and links.
-/// Software Update is registered here as an in-development feature
-/// (5.3.0, PR #31) — this page never claims an update exists
-/// without a real check behind it.
+/// Profile catalog, favorites and links. The "Settings" row goes to
+/// the same destination as the home gear, not to a second settings list.
 struct AuroraProfileView: View {
-    @AppStorage(LilaAuroraSwitch.storageKey) private var auroraEnabled = true
-    @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
-    @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
-    @AppStorage(LilaUsageStore.professionalModeKey) private var professionalMode = false
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
 
     private var favoriteFeatures: [LilaFeature] {
-        LilaUsageStore.decode(favoritesRaw).compactMap { LilaFeatureRegistry.feature(id: $0) }
+        LilaFeatureRegistry.features(ids: LilaUsageStore.decode(favoritesRaw))
     }
 
     var body: some View {
@@ -333,31 +297,15 @@ struct AuroraProfileView: View {
             }
 
             Section {
-                Picker(AL("Theme"), selection: $themeModeRaw) {
-                    ForEach(LilaThemeMode.allCases) { mode in
-                        Text(mode.title).tag(mode.rawValue)
-                    }
-                }
-                if LilaThemeMode.stored(themeModeRaw) == .custom {
-                    TextField(AL("Custom Accent Color"), text: $customAccentHex)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                }
-                Toggle(AL("Professional Mode"), isOn: $professionalMode)
-                Toggle(AL("Aurora Interface"), isOn: $auroraEnabled)
-            } header: {
-                Text(AL("Appearance & Mode"))
-            } footer: {
-                Text(AL("Turning off the Aurora interface returns to the classic interface. Nothing is deleted."))
-                    .font(LilaTypography.caption)
-            }
-
-            Section {
                 ForEach(LilaFeatureRegistry.features(in: .profile).sorted { a, b in
                     a.id == "extra.otaUpdateCenter" && b.id != "extra.otaUpdateCenter"
                 }) { feature in
                     AuroraFeatureLink(feature: feature) {
-                        Label(feature.displayName, systemImage: feature.systemImage)
+                        if feature.id == "page.appearance" {
+                            Label(AL("Settings"), systemImage: "gearshape")
+                        } else {
+                            Label(feature.displayName, systemImage: feature.systemImage)
+                        }
                     }
                 }
             } header: {
@@ -390,5 +338,40 @@ struct AuroraProfileView: View {
         .background(LilaAuroraBackground())
         .scrollContentBackground(.hidden)
         .navigationTitle(LilaCategory.profile.title)
+    }
+}
+
+/// The one Aurora settings destination shared by Home, Profile and search.
+struct AuroraSettingsView: View {
+    @AppStorage(LilaAuroraSwitch.storageKey) private var auroraEnabled = true
+    @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
+    @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
+    @AppStorage(LilaUsageStore.professionalModeKey) private var professionalMode = false
+
+    var body: some View {
+        List {
+            Section {
+                Picker(AL("Theme"), selection: $themeModeRaw) {
+                    ForEach(LilaThemeMode.allCases) { mode in
+                        Text(mode.title).tag(mode.rawValue)
+                    }
+                }
+                if LilaThemeMode.stored(themeModeRaw) == .custom {
+                    TextField(AL("Custom Accent Color"), text: $customAccentHex)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                }
+                Toggle(AL("Professional Mode"), isOn: $professionalMode)
+                Toggle(AL("Aurora Interface"), isOn: $auroraEnabled)
+            } header: {
+                Text(AL("Appearance & Mode"))
+            } footer: {
+                Text(AL("Turning off the Aurora interface returns to the classic interface. Nothing is deleted."))
+                    .font(LilaTypography.caption)
+            }
+        }
+        .background(LilaAuroraBackground())
+        .scrollContentBackground(.hidden)
+        .navigationTitle(AL("Settings"))
     }
 }

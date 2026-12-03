@@ -1307,6 +1307,13 @@ final class GestaltManager: ObservableObject {
         }
     }
 
+    /// Aurora destinations share a session. Opening another view must
+    /// not replace an already-loaded document or clear staged edits.
+    func connectForAuroraIfNeeded(showErrorAlert: Bool = false) async {
+        guard !hasDocument else { return }
+        await connect(showErrorAlert: showErrorAlert)
+    }
+
     func connect(showErrorAlert: Bool = true) async {
         guard !isBusy else { return }
         isBusy = true; isReading = true; status = "Checking device access…"

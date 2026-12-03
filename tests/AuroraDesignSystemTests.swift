@@ -54,12 +54,84 @@ final class AuroraDesignSystemTests: XCTestCase {
         }
     }
 
+    // MARK: Destinations and document session
+
+    func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
+        XCTAssertEqual(LilaFeatureRegistry.all.count, 62)
+        let visible = LilaFeatureRegistry.visible.compactMap(\.auroraDestination).map(\.identifier)
+        XCTAssertEqual(visible.count, LilaFeatureRegistry.visible.count)
+        XCTAssertEqual(Set(visible).count, visible.count)
+        for feature in LilaFeatureRegistry.all {
+            XCTAssertNotNil(feature.auroraDestination, feature.id)
+            XCTAssertEqual(feature.auroraDestination,
+                           LilaFeatureRegistry.feature(id: feature.id)?.auroraDestination, feature.id)
+        }
+    }
+
+    func testNamedToolsOpenTheirLeafInsteadOfTheFormerOverview() {
+        let expected: [(String, AuroraDestination)] = [
+            ("page.networkCheck", .official(.networkCheck)),
+            ("page.liveCharts", .official(.liveCharts)),
+            ("page.camloParallax", .creative(.camloParallax)),
+            ("page.safePatch", .document(.safePatch)),
+            ("page.deviceFingerprint", .document(.deviceFingerprint)),
+            ("page.acceptance", .document(.acceptance)),
+            ("page.ipaAudit", .ipaAudit),
+            ("page.fileBrowser", .document(.fileBrowser)),
+            ("page.launchArtwork", .document(.launchArtwork)),
+            ("dash.advanced", .dashboard(.advanced)),
+            ("extra.otaUpdateCenter", .softwareUpdate),
+            ("extra.networkHub", .networkHub),
+            ("page.appearance", .settings),
+            ("page.backups", .document(.backups)),
+            ("classic.fields", .fields),
+            ("page.restoreIntelligence", .document(.restoreIntelligence)),
+            ("page.reportLens", .diagnostic(.reportLens)),
+            ("page.faultTranslator", .diagnostic(.faultTranslator)),
+            ("page.egressProbe", .diagnostic(.egressProbe)),
+        ]
+        for (id, destination) in expected {
+            XCTAssertEqual(LilaFeatureRegistry.feature(id: id)?.auroraDestination, destination, id)
+        }
+    }
+
+    func testAliasesFindOnlyCanonicalEntryAndMigrateUsageInOrder() {
+        XCTAssertEqual(LilaFeatureRegistry.search("extra.nodeSubscription").map(\.id), ["extra.networkHub"])
+        XCTAssertEqual(LilaFeatureRegistry.search("extra.studio").map(\.id), ["page.wallpaperStudio"])
+        XCTAssertEqual(LilaFeatureRegistry.features(ids: [
+            "classic.backups", "page.safePatch", "page.backups", "unknown",
+        ]).map(\.id), ["page.backups", "page.safePatch"])
+        XCTAssertEqual(LilaUsageStore.recordingUse(of: "classic.backups",
+                                                    in: "page.backups,extra.studio,classic.backups"),
+                       "page.backups,page.wallpaperStudio")
+        XCTAssertEqual(LilaUsageStore.togglingFavorite("page.backups", in: "classic.backups,page.backups"), "")
+        XCTAssertFalse(LilaFeatureRegistry.features(in: .network).contains { $0.id == "extra.nodeSubscription" })
+    }
+
+    @MainActor
+    func testEnteringAnotherDocumentDestinationDoesNotReloadStagedSession() async throws {
+        let document = try CoreModuleFixtures.document(
+            extra: ["productType": "iPhone18,1", "regionCode": "LL"],
+            greenTea: false, notGreenTea: true, wapi: false)
+        let snapshot = CoreModuleFixtures.snapshot(document: document)
+        let manager = GestaltManager()
+        manager.loadSnapshotForTests(snapshot)
+        manager.choices["pencil"] = .enable
+
+        await manager.connectForAuroraIfNeeded()
+
+        XCTAssertTrue(manager.hasDocument)
+        XCTAssertEqual(manager.snapshot?.data, snapshot.data)
+        XCTAssertEqual(manager.choices["pencil"], .enable)
+        XCTAssertNil(manager.lastReadAt)
+    }
+
     // MARK: Search
 
     func testSearchMatchesChineseEnglishAndInitials() {
         XCTAssertTrue(LilaFeatureRegistry.search("IPA").contains { $0.id == "page.ipaAudit" })
         XCTAssertTrue(LilaFeatureRegistry.search("wlzx").contains { $0.id == "extra.networkHub" })
-        XCTAssertTrue(LilaFeatureRegistry.search("").count == LilaFeatureRegistry.all.count)
+        XCTAssertEqual(LilaFeatureRegistry.search("").map(\.id), LilaFeatureRegistry.visible.map(\.id))
         XCTAssertTrue(LilaFeatureRegistry.search("definitely-not-a-feature-zzz").isEmpty)
     }
 
