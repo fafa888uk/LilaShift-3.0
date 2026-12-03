@@ -20,7 +20,28 @@ enum BackupEngine {
     /// The canonical SHA-256 hex digest. The only implementation in
     /// the app; all other digest helpers delegate here.
     static func sha256Hex(of data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        hex(sha256Digest(of: data))
+    }
+
+    /// Raw digest for callers that only compare identity; no text allocation.
+    static func sha256Digest(of data: Data) -> SHA256.Digest {
+        SHA256.hash(data: data)
+    }
+
+    /// Hash streamed bytes with the same implementation. Empty ends the
+    /// stream; propagating read errors prevents accepting a partial digest.
+    static func sha256Hex(readChunk: () throws -> Data) rethrows -> String {
+        var hasher = SHA256()
+        while true {
+            let chunk = try readChunk()
+            if chunk.isEmpty { break }
+            hasher.update(data: chunk)
+        }
+        return hex(hasher.finalize())
+    }
+
+    private static func hex(_ digest: SHA256.Digest) -> String {
+        digest.map { String(format: "%02x", $0) }.joined()
     }
 
     /// Creates a fresh pre-write backup of the snapshot's current

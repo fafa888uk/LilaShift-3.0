@@ -37,6 +37,8 @@ test('Aurora is the only window root and directly observes the one app-owned ses
 test('dashboard snapshots use the Aurora route owner and preserve the advanced suite', () => {
   const host = source('GestaltX/AuroraClassicPageHost.swift');
   const tests = source('tests/DashboardV3SnapshotTests.swift');
+  assert.match(tests, /AuroraHomeView\(snapshotInputs: state\)/);
+  assert.doesNotMatch(tests, /struct DashboardV3Home|DashboardV3Home \{/);
   assert.match(tests, /NavigationStack \{ AuroraDashboardPage\(destination: section\) \}\s*\.environmentObject\(manager\)/);
   assert.doesNotMatch(tests, /ContentView\.dashboardSnapshot/);
   assert.match(tests, /destination\(\.advanced, try populatedManager\(\)\)/);

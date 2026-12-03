@@ -63,7 +63,29 @@ final class AuroraNetworkProbe: ObservableObject {
     }
 }
 
+/// Overrides presentation inputs for fixed visual snapshots. The live app
+/// always uses the default initializer and retains its existing readings.
+struct AuroraHomeSnapshotInputs {
+    let model: String
+    let system: String
+    let architecture: String
+    let hardwareID: String
+    let battery: String
+    let storage: String
+    let network: String
+    let networkStatus: LilaFeatureStatus
+    let pairing: String
+    let favoriteIDs: [String]
+    let recentIDs: [String]
+}
+
 struct AuroraHomeView: View {
+    private let snapshotInputs: AuroraHomeSnapshotInputs?
+
+    init(snapshotInputs: AuroraHomeSnapshotInputs? = nil) {
+        self.snapshotInputs = snapshotInputs
+    }
+
     @StateObject private var networkProbe = AuroraNetworkProbe()
     @StateObject private var homeBackground = HomeBackgroundModel()
     @State private var wallpaperRevision = 0
@@ -101,7 +123,10 @@ struct AuroraHomeView: View {
                 LilaAuroraBackground()
             }
         }
-        .task(id: wallpaperRevision) { await homeBackground.reload() }
+        .task(id: wallpaperRevision) {
+            guard snapshotInputs == nil else { return }
+            await homeBackground.reload()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
             wallpaperRevision += 1
         }
@@ -128,10 +153,11 @@ struct AuroraHomeView: View {
             appliedSearch = query
         }
         .task(id: scenePhase) {
-            guard scenePhase == .active else { return }
+            guard snapshotInputs == nil, scenePhase == .active else { return }
             await refreshStorageIfNeeded()
         }
         .onAppear {
+            guard snapshotInputs == nil else { return }
             networkProbe.start()
             if !UIDevice.current.isBatteryMonitoringEnabled {
                 UIDevice.current.isBatteryMonitoringEnabled = true
@@ -140,6 +166,7 @@ struct AuroraHomeView: View {
             refreshBattery()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in
+            guard snapshotInputs == nil else { return }
             refreshBattery()
         }
         .onDisappear {
@@ -175,32 +202,36 @@ struct AuroraHomeView: View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: AL("Device Overview"))
-                overviewRow(label: AL("Device Model"), value: Self.marketingModelName)
+                overviewRow(label: AL("Device Model"), value: snapshotInputs?.model ?? Self.marketingModelName)
                 overviewRow(label: AL("System Version"),
-                            value: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
-                overviewRow(label: AL("Architecture"), value: Self.cpuArchitecture)
-                overviewRow(label: AL("Hardware ID"), value: Self.machineIdentifier)
-                overviewRow(label: AL("Battery"), value: batteryText)
-                overviewRow(label: AL("Storage"), value: storageText)
-                overviewRow(label: AL("Network"), value: networkText)
-                HStack {
-                    Text(AL("Pairing Status"))
-                        .font(LilaTypography.body)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    AuroraPairingStatus()
+                            value: snapshotInputs?.system ?? "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+                overviewRow(label: AL("Architecture"), value: snapshotInputs?.architecture ?? Self.cpuArchitecture)
+                overviewRow(label: AL("Hardware ID"), value: snapshotInputs?.hardwareID ?? Self.machineIdentifier)
+                overviewRow(label: AL("Battery"), value: snapshotInputs?.battery ?? batteryText)
+                overviewRow(label: AL("Storage"), value: snapshotInputs?.storage ?? storageText)
+                overviewRow(label: AL("Network"), value: snapshotInputs?.network ?? networkText)
+                overviewRow(label: AL("Pairing Status")) {
+                    if let snapshotInputs {
+                        Text(snapshotInputs.pairing)
+                    } else {
+                        AuroraPairingStatus()
+                    }
                 }
             }
         }
     }
 
     private func overviewRow(label: String, value: String) -> some View {
+        overviewRow(label: label) { Text(value) }
+    }
+
+    private func overviewRow<Value: View>(label: String, @ViewBuilder value: () -> Value) -> some View {
         HStack {
             Text(label)
                 .font(LilaTypography.body)
                 .foregroundStyle(.secondary)
             Spacer()
-            Text(value)
+            value()
                 .font(LilaTypography.body.weight(.medium))
                 .multilineTextAlignment(.trailing)
         }
@@ -322,7 +353,7 @@ struct AuroraHomeView: View {
     // MARK: Quick actions
 
     private var quickActionFeatures: [LilaFeature] {
-        LilaFeatureRegistry.features(ids: LilaUsageStore.decode(favoritesRaw)
+        LilaFeatureRegistry.features(ids: (snapshotInputs?.favoriteIDs ?? LilaUsageStore.decode(favoritesRaw))
                                     + LilaFeatureRegistry.defaultQuickActionIDs)
     }
 
@@ -347,7 +378,7 @@ struct AuroraHomeView: View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: AL("Smart Status"))
-                statusRow(label: AL("Network"), status: networkStatus)
+                statusRow(label: AL("Network"), status: snapshotInputs?.networkStatus ?? networkStatus)
                 statusRow(label: AL("Software Update"), status: .notChecked)
                 statusRow(label: AL("Backup Status"), status: .notChecked)
                 statusRow(label: AL("Pairing Status"), status: .notChecked)
@@ -373,7 +404,7 @@ struct AuroraHomeView: View {
     // MARK: Recent & search
 
     private var recentFeatures: [LilaFeature] {
-        LilaFeatureRegistry.features(ids: LilaUsageStore.decode(recentRaw))
+        LilaFeatureRegistry.features(ids: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
     }
 
     @ViewBuilder

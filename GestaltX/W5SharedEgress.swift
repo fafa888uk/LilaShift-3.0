@@ -58,7 +58,7 @@ final class W5SharedEgress: @unchecked Sendable {
             if let dictionary = CFNetworkCopySystemProxySettings()?.takeRetainedValue(),
                JSONSerialization.isValidJSONObject(dictionary),
                let bytes = try? JSONSerialization.data(withJSONObject: dictionary, options: [.sortedKeys]) {
-                digest = SHA256.hash(data: bytes)
+                digest = BackupEngine.sha256Digest(of: bytes)
             } else {
                 digest = nil
             }
