@@ -1572,6 +1572,33 @@ final class GestaltManager: ObservableObject {
         }
     }
 
+    func prepareSandboxBackupExport(_ url: URL) async -> RestoreEngine.SandboxReview? {
+        guard !isBusy else { return nil }
+        isBusy = true; defer { isBusy = false }
+        do {
+            let task = Task.detached(priority: .userInitiated) {
+                let data = try LocalPlistWorkspace.readSelectedBackupExport(url)
+                try Task.checkCancellation()
+                return try RestoreEngine.prepareExternalSandboxCopy(data, filename: url.lastPathComponent)
+            }
+            let review = try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
+            try Task.checkCancellation()
+            return review
+        } catch is CancellationError {
+            return nil
+        } catch RestoreEngine.SandboxFailure.invalidExternalProof {
+            message = AL("This export proof could not be verified. Unlock the device and use the original export.")
+            return nil
+        } catch {
+            message = AL("This backup cannot be opened as a configuration copy.")
+            return nil
+        }
+    }
+
     func saveSandboxBackup(_ review: RestoreEngine.SandboxReview, acceptLegacy: Bool,
                            showAsLocalDocument: Bool = false) async {
         guard !isBusy, !showAsLocalDocument || (snapshot?.source == .local && changeCount == 0) else { return }

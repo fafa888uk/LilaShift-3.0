@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Backups view, split out of ContentView.swift in Stage 3.
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct BackupsView: View {
     let share: (TemporaryExport) -> Void
@@ -15,6 +16,7 @@ struct BackupsView: View {
     @State private var confirmsRebuild = false
     @State private var sandboxReview: RestoreEngine.SandboxReview?
     @State private var sandboxPreviewTask: Task<Void, Never>?
+    @State private var choosesBackupExport = false
     var body: some View {
         List {
             // Backup coverage (stage 7, §8.9): a backup covers
@@ -33,6 +35,10 @@ struct BackupsView: View {
             Section {
                 Button { Task { await model.backup() } } label: { Label(L("Create Backup"), systemImage: "plus.circle.fill") }
                     .disabled(!model.hasDocument || model.isBusy)
+                Button(AL("Choose a configuration backup file"), systemImage: "folder") {
+                    choosesBackupExport = true
+                }
+                .disabled(model.isBusy)
             } footer: {
                 if model.changeCount > 0 {
                     Text(L("Save or discard your current changes before opening another plist."))
@@ -104,7 +110,7 @@ struct BackupsView: View {
                     LabeledContent(AL("Configuration fields"), value: receipt.fieldCount.formatted())
                     Text(receipt.verifiedAt, format: .dateTime.year().month().day().hour().minute())
                         .font(.caption).foregroundStyle(.secondary)
-                    Text(AL(receipt.digestVerified ? "Backup digest verified." : "Legacy backup: no recorded digest."))
+                    Text(receipt.proof.label)
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -146,6 +152,17 @@ struct BackupsView: View {
             }
         }
         .refreshable { await model.reloadBackups() }
+        .fileImporter(isPresented: $choosesBackupExport, allowedContentTypes: [.propertyList]) { result in
+            sandboxPreviewTask?.cancel()
+            sandboxReview = nil
+            if case .success(let url) = result {
+                sandboxPreviewTask = Task {
+                    let prepared = await model.prepareSandboxBackupExport(url)
+                    guard !Task.isCancelled else { return }
+                    sandboxReview = prepared
+                }
+            }
+        }
         .onDisappear {
             sandboxPreviewTask?.cancel()
             sandboxPreviewTask = nil
@@ -158,14 +175,14 @@ struct BackupsView: View {
             Button(L("Cancel"), role: .cancel) { sandboxReview = nil }
             Button(AL("Save in local workspace")) {
                 if let selected = sandboxReview {
-                    Task { await model.saveSandboxBackup(selected, acceptLegacy: !selected.digestVerified) }
+                    Task { await model.saveSandboxBackup(selected, acceptLegacy: selected.requiresConfirmationWithoutProof) }
                 }
                 sandboxReview = nil
             }
         } message: {
             if let review = sandboxReview {
-                Text(AL("Configuration fields") + ": " + review.fieldCount.formatted()
-                     + "\n" + AL(review.digestVerified ? "Backup digest verified." : "Legacy backup: no recorded digest.")
+                Text(review.name + "\n" + AL("Configuration fields") + ": " + review.fieldCount.formatted()
+                     + "\n" + review.proof.label
                      + "\n" + AL("This only writes the app workspace. It does not change system settings or the original backup."))
             }
         }

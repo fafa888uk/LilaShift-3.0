@@ -1,6 +1,74 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "This device verified the export proof.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机已验证此导出文件的凭证。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機已驗證此匯出檔案的憑證。"
+          }
+        }
+      }
+    },
+    "No digest or export proof is recorded. Only continue if you trust the file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可核对的摘要或导出凭证，仅在确认信任此文件时继续。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有可核對的摘要或匯出憑證，僅在確認信任此檔案時繼續。"
+          }
+        }
+      }
+    },
+    "This export proof could not be verified. Unlock the device and use the original export.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能验证导出凭证。请解锁设备并使用原始导出文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能驗證匯出憑證。請解鎖裝置並使用原始匯出檔案。"
+          }
+        }
+      }
+    },
+    "Choose a configuration backup file": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择配置备份文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇設定備份檔案"
+          }
+        }
+      }
+    },
     "This backup cannot be opened as a configuration copy.": {
       "extractionState": "manual",
       "localizations": {

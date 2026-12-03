@@ -14,13 +14,29 @@
 // writes. Adoption into `GestaltManager.restore(_:)` is a Stage 6
 // handoff item — the UI must supply `allowLegacyNoDigest` from the
 // user's explicit confirmation of the legacy warning first.
+import CryptoKit
 import Foundation
 
 enum RestoreEngine {
+    enum SandboxProof: Sendable, Equatable {
+        case recordedDigest, verifiedExport, noProof
+
+        var label: String {
+            switch self {
+            case .recordedDigest: return AL("Backup digest verified.")
+            case .verifiedExport: return AL("This device verified the export proof.")
+            case .noProof: return AL("No digest or export proof is recorded. Only continue if you trust the file.")
+            }
+        }
+    }
+
     struct SandboxReview: Sendable {
-        let record: BackupRecord
+        let name: String
         let fieldCount: Int
-        var digestVerified: Bool { record.sha256 != nil }
+        let proof: SandboxProof
+        var digestVerified: Bool { proof == .recordedDigest }
+        var requiresConfirmationWithoutProof: Bool { proof == .noProof }
+        fileprivate let copyID: UUID
         fileprivate let bytes: Data
     }
 
@@ -28,12 +44,13 @@ enum RestoreEngine {
         let copy: LocalPlistWorkspace.Record
         let fieldCount: Int
         let changed: Bool
-        let digestVerified: Bool
+        let proof: SandboxProof
+        var digestVerified: Bool { proof == .recordedDigest }
         let verifiedAt: Date
     }
 
     enum SandboxFailure: Error {
-        case invalidBackup, legacyConfirmationRequired
+        case invalidBackup, invalidExternalProof, legacyConfirmationRequired
     }
 
     /// Validate the existing backup format before presenting an offline preview.
@@ -44,17 +61,52 @@ enum RestoreEngine {
             throw SandboxFailure.invalidBackup
         }
         let document = try GestaltDocument(data: bytes)
-        return SandboxReview(record: record, fieldCount: document.extra.count, bytes: bytes)
+        return SandboxReview(name: record.filename, fieldCount: document.extra.count,
+                             proof: record.sha256 == nil ? .noProof : .recordedDigest,
+                             copyID: record.id, bytes: bytes)
+    }
+
+    /// Files exports lack the internal index record. Use a content-derived
+    /// workspace ID, never the filename as a storage path or device ID.
+    static func prepareExternalSandboxCopy(
+        _ exported: Data, filename: String,
+        verifyProof: @Sendable (Data) throws -> Data? = { try DeviceBoundPlist.verifiedPayload($0) }
+    ) throws -> SandboxReview {
+        guard (1...LocalPlistWorkspace.maxExternalBackupBytes).contains(exported.count),
+              let outer = try PropertyListSerialization.propertyList(from: exported, options: [], format: nil)
+                  as? [String: Any] else { throw SandboxFailure.invalidBackup }
+
+        let payload: Data
+        let proof: SandboxProof
+        if outer[DeviceBoundPlist.proofKey] != nil {
+            do {
+                guard let verified = try verifyProof(exported) else { throw SandboxFailure.invalidExternalProof }
+                payload = verified
+            } catch { throw SandboxFailure.invalidExternalProof }
+            proof = .verifiedExport
+        } else {
+            payload = exported
+            proof = .noProof
+        }
+        guard (1...LocalPlistWorkspace.maxBytes).contains(payload.count) else { throw SandboxFailure.invalidBackup }
+        let document = try GestaltDocument(data: payload)
+        let digest = Array(BackupEngine.sha256Digest(of: Data("LilaShift.Workspace.BackupExport.v1".utf8) + payload))
+        let id = UUID(uuid: (digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7],
+                            digest[8], digest[9], digest[10], digest[11], digest[12], digest[13], digest[14], digest[15]))
+        return SandboxReview(name: String(filename.prefix(100)), fieldCount: document.extra.count,
+                             proof: proof, copyID: id, bytes: payload)
     }
 
     /// The only target of this operation is a record in the app's
     /// local workspace. The existing device restore is not called here.
     static func restoreSandboxCopy(_ review: SandboxReview, in workspace: LocalPlistWorkspace,
                                    acceptLegacy: Bool) throws -> SandboxReceipt {
-        guard review.digestVerified || acceptLegacy else { throw SandboxFailure.legacyConfirmationRequired }
-        let result = try workspace.restoreBackupCopy(id: review.record.id, name: review.record.filename, data: review.bytes)
+        guard !review.requiresConfirmationWithoutProof || acceptLegacy else {
+            throw SandboxFailure.legacyConfirmationRequired
+        }
+        let result = try workspace.restoreBackupCopy(id: review.copyID, name: review.name, data: review.bytes)
         return SandboxReceipt(copy: result.record, fieldCount: review.fieldCount,
-                              changed: result.changed, digestVerified: review.digestVerified, verifiedAt: Date())
+                              changed: result.changed, proof: review.proof, verifiedAt: Date())
     }
 
     /// The eight steps of a restore, in order.

@@ -189,6 +189,79 @@ final class LocalPlistWorkspaceTests: XCTestCase {
         XCTAssertEqual(try workspace.records(), [original.copy])
     }
 
+    func testVersion54ExportCanRestoreAReadBackWorkspaceCopy() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let workspace = LocalPlistWorkspace(root: root)
+        let payload = try plist(["CacheExtra": ["field": "synthetic"], "unknownFutureKey": 17], .binary)
+        let fixtureKey = Data(repeating: 0x28, count: 32)
+        // v5.4.0 uses the same DeviceBoundPlist format as this fixture.
+        let exported = try DeviceBoundPlist.seal(payload, key: fixtureKey)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let inputFile = root.appendingPathComponent("old.plist")
+        try exported.write(to: inputFile)
+        let selected = try LocalPlistWorkspace.readSelectedBackupExport(inputFile)
+        let review = try RestoreEngine.prepareExternalSandboxCopy(selected, filename: inputFile.lastPathComponent) {
+            try DeviceBoundPlist.verify($0, key: fixtureKey)
+        }
+        XCTAssertEqual(review.proof, .verifiedExport)
+        XCTAssertFalse(review.requiresConfirmationWithoutProof)
+        let result = try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: false)
+        let verifiedPayload = try DeviceBoundPlist.verify(exported, key: fixtureKey)
+        XCTAssertEqual(result.copy.working, verifiedPayload)
+        XCTAssertEqual(try workspace.records().first?.original, verifiedPayload)
+
+        let renamed = try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "renamed.plist") {
+            try DeviceBoundPlist.verify($0, key: fixtureKey)
+        }
+        let repeated = try RestoreEngine.restoreSandboxCopy(renamed, in: workspace, acceptLegacy: false)
+        XCTAssertFalse(repeated.changed)
+        XCTAssertEqual(repeated.copy.id, result.copy.id)
+        XCTAssertEqual(try workspace.records().count, 1)
+        XCTAssertEqual(try Data(contentsOf: inputFile), exported)
+    }
+
+    func testExternalProofCannotFallBackToUnverifiedOnFailure() throws {
+        let payload = try plist(["CacheExtra": ["field": "synthetic"]], .binary)
+        let fixtureKey = Data(repeating: 0x28, count: 32)
+        let otherFixtureKey = Data(repeating: 0x2a, count: 32)
+        let exported = try DeviceBoundPlist.seal(payload, key: fixtureKey)
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") {
+            try DeviceBoundPlist.verify($0, key: otherFixtureKey)
+        })
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") { _ in nil })
+        var altered = try XCTUnwrap(PropertyListSerialization.propertyList(from: exported, format: nil) as? [String: Any])
+        altered["CacheExtra"] = ["field": "tampered"]
+        let tampered = try plist(altered, .binary)
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(tampered, filename: "old.plist") {
+            try DeviceBoundPlist.verify($0, key: fixtureKey)
+        })
+        var future = try XCTUnwrap(altered[DeviceBoundPlist.proofKey] as? [String: Any])
+        future["version"] = 99
+        altered[DeviceBoundPlist.proofKey] = future
+        let unsupported = try plist(altered, .binary)
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(unsupported, filename: "old.plist") {
+            try DeviceBoundPlist.verify($0, key: fixtureKey)
+        })
+    }
+
+    func testPlainLegacyExportNeedsConsentAndDoesNotRequestProofKeys() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let payload = try plist(["CacheExtra": ["field": "synthetic"]], .xml)
+        let review = try RestoreEngine.prepareExternalSandboxCopy(payload, filename: "plain.plist") { _ in
+            throw CocoaError(.fileReadUnknown) // Plain exports must not call the verifier.
+        }
+        let workspace = LocalPlistWorkspace(root: root)
+        XCTAssertEqual(review.proof, .noProof)
+        XCTAssertTrue(review.requiresConfirmationWithoutProof)
+        XCTAssertThrowsError(try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: false))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
+        let receipt = try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: true)
+        XCTAssertEqual(receipt.copy.working, payload)
+        XCTAssertEqual(receipt.proof, .noProof)
+    }
+
     private func plist(_ value: [String: Any], _ format: PropertyListSerialization.PropertyListFormat) throws -> Data {
         try PropertyListSerialization.data(fromPropertyList: value, format: format, options: 0)
     }

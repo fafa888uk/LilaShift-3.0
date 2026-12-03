@@ -29,6 +29,9 @@ struct LocalPlistWorkspace {
     }
 
     static let maxBytes = 1_048_576
+    // A historical authenticated export can hold both the original
+    // plist fields and the sealed payload bytes.
+    static let maxExternalBackupBytes = 2 * maxBytes + 65_536
     private static let maxRecordBytes = 6 * maxBytes
     private static let writeLock = NSLock()
     let root: URL
@@ -43,6 +46,14 @@ struct LocalPlistWorkspace {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         return try readRegularFile(url, limit: maxBytes)
+    }
+
+    static func readSelectedBackupExport(_ url: URL) throws -> Data {
+        // The existing read-only coordinator materializes File Provider
+        // documents and checks the opened descriptor, including file size.
+        let bytes = try SharedPlistInbox.readDocument(at: url)
+        guard bytes.count <= maxExternalBackupBytes else { throw Failure.tooLarge }
+        return bytes
     }
 
     static func readAppBackupFile(_ url: URL) throws -> Data {
