@@ -69,6 +69,44 @@ class NetworkHubSigningTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Keychain Access Group"):
             self.run_fixture()
 
+    def test_profile_must_contain_signed_app_identifier_prefix(self):
+        self.profile["ApplicationIdentifierPrefix"] = ["OTHER"]
+        with self.assertRaisesRegex(ValueError, "App ID prefix"):
+            self.run_fixture()
+
+    def fixture_identity(self, bundle="com.example.fixture", build="54000001", point=None):
+        return {
+            "bundle_id": bundle, "team": "FIXTURE",
+            "application_id": f"FIXTURE.{bundle}",
+            "app_groups": {"group.com.example.fixture"},
+            "keychain_groups": {f"FIXTURE.{bundle}"},
+            "build": build, "version": "5.4.0",
+            "extension_point": point,
+        }
+
+    def test_upgrade_preflight_compares_main_and_extension_identity(self):
+        old = self.fixture_identity()
+        new = self.fixture_identity(build="55000002")
+        share = self.fixture_identity("com.example.fixture.share", point="com.apple.share-services")
+        before = (old, {share["bundle_id"]: share})
+        after = (new, {share["bundle_id"]: dict(share, build="55000002")})
+        SIGNING.compare_installation_identity(before, after)
+        for field, replacement, pattern in [
+            ("team", "OTHER", "signing team changed"),
+            ("application_id", "OTHER.com.example.fixture", "application-identifier changed"),
+            ("app_groups", set(), "App Groups changed"),
+            ("keychain_groups", set(), "Keychain Access Groups changed"),
+        ]:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, pattern):
+                SIGNING.compare_installation_identity(before, (dict(new, **{field: replacement}), after[1]))
+        with self.assertRaisesRegex(ValueError, "extension .* baseline is missing"):
+            SIGNING.compare_installation_identity(before, (new, {}))
+        with self.assertRaisesRegex(ValueError, "Embedded extension: Keychain"):
+            SIGNING.compare_installation_identity(
+                before, (new, {share["bundle_id"]: dict(share, keychain_groups=set())}))
+        with self.assertRaisesRegex(ValueError, "must exceed"):
+            SIGNING.compare_installation_identity(before, (old, after[1]))
+
     def test_certificate_must_match_profile(self):
         self.profile["DeveloperCertificates"] = [b"other-certificate"]
         with self.assertRaisesRegex(ValueError, "uses a certificate"):

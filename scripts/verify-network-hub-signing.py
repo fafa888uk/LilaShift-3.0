@@ -37,7 +37,7 @@ def signed_certificate(bundle):
         return prefix.with_name(prefix.name + "0").read_bytes()
 
 
-def verify_bundle(bundle, require_tunnel):
+def inspect_bundle(bundle, require_tunnel):
     if not (bundle / "embedded.mobileprovision").is_file():
         raise ValueError(f"{bundle.name} has no embedded provisioning profile")
     subprocess.run(["codesign", "--verify", "--strict", str(bundle)], check=True, capture_output=True)
@@ -52,10 +52,15 @@ def verify_bundle(bundle, require_tunnel):
     team = signed["com.apple.developer.team-identifier"]
     if team not in profile["TeamIdentifier"]:
         raise ValueError(f"{bundle.name} profile team differs from the signing team")
-    bundle_id = metadata(bundle)["CFBundleIdentifier"]
+    info = metadata(bundle)
+    bundle_id = info["CFBundleIdentifier"]
     application_id = signed["application-identifier"]
-    if not application_id.endswith("." + bundle_id) or not fnmatchcase(application_id, permitted["application-identifier"]):
+    suffix = "." + bundle_id
+    if not application_id.endswith(suffix) or not fnmatchcase(application_id, permitted["application-identifier"]):
         raise ValueError(f"{bundle.name} Bundle ID is not covered by its profile")
+    prefixes = profile.get("ApplicationIdentifierPrefix")
+    if prefixes is not None and application_id[:-len(suffix)] not in prefixes:
+        raise ValueError(f"{bundle.name} App ID prefix is not covered by its profile")
     if require_tunnel and (PACKET_PROVIDER not in signed.get(CAPABILITY, []) or PACKET_PROVIDER not in permitted.get(CAPABILITY, [])):
         raise ValueError(f"{bundle.name} lacks an authorized Packet Tunnel entitlement")
     for entitlement, label in [(GROUPS, "App Group"), (KEYCHAIN, "Keychain Access Group")]:
@@ -65,13 +70,98 @@ def verify_bundle(bundle, require_tunnel):
             raise ValueError(f"{bundle.name} has a {label} that its profile does not authorize")
     if signed_certificate(bundle) not in profile.get("DeveloperCertificates", []):
         raise ValueError(f"{bundle.name} uses a certificate that its profile does not authorize")
-    return team, set(signed.get(GROUPS, []))
+    return {
+        "bundle_id": bundle_id,
+        "team": team,
+        "application_id": application_id,
+        "app_groups": set(signed.get(GROUPS, [])),
+        "keychain_groups": set(signed.get(KEYCHAIN, [])),
+        "build": info.get("CFBundleVersion"),
+        "version": info.get("CFBundleShortVersionString"),
+        "extension_point": info.get("NSExtension", {}).get("NSExtensionPointIdentifier"),
+    }
+
+
+def verify_bundle(bundle, require_tunnel):
+    identity = inspect_bundle(bundle, require_tunnel)
+    return identity["team"], identity["app_groups"]
+
+
+def inspect_installation(app, require_packet):
+    root = inspect_bundle(app, require_tunnel=require_packet)
+    plugins = app / "PlugIns"
+    extensions = {}
+    for bundle in sorted(plugins.glob("*.appex")):
+        if bundle.is_symlink() or not bundle.is_dir():
+            raise ValueError("An embedded extension is not a regular bundle directory")
+        point = metadata(bundle).get("NSExtension", {}).get("NSExtensionPointIdentifier")
+        is_packet = point == "com.apple.networkextension.packet-tunnel"
+        info = inspect_bundle(bundle, require_tunnel=is_packet)
+        if (not info["bundle_id"].startswith(root["bundle_id"] + ".")
+                or info["bundle_id"] in extensions):
+            raise ValueError("An embedded extension has an unrelated or duplicate Bundle ID")
+        if info["team"] != root["team"]:
+            raise ValueError("The app and extensions use different signing teams")
+        if (not root["version"] or not root["build"]
+                or (info["version"], info["build"]) != (root["version"], root["build"])):
+            raise ValueError("An extension does not match its app version and build")
+        extensions[info["bundle_id"]] = info
+
+    shares = [i for i in extensions.values() if i["extension_point"] == "com.apple.share-services"]
+    if len(shares) != 1 or not shares[0]["app_groups"].intersection(root["app_groups"]):
+        raise ValueError("The installation needs one share extension with a common signed App Group")
+    packets = [i for i in extensions.values() if i["extension_point"] == "com.apple.networkextension.packet-tunnel"]
+    if require_packet and len(packets) != 1:
+        raise ValueError("The candidate needs exactly one provisioned Packet Tunnel extension")
+    return root, extensions
+
+
+def compare_installation_identity(previous, candidate):
+    previous_root, previous_extensions = previous
+    root, extensions = candidate
+    fields = {
+        "bundle_id": "Bundle ID",
+        "team": "signing team",
+        "application_id": "application-identifier",
+        "app_groups": "App Groups",
+        "keychain_groups": "Keychain Access Groups",
+        "extension_point": "extension point",
+    }
+    def compare(before, after, role):
+        for field, label in fields.items():
+            if before[field] != after[field]:
+                raise ValueError(f"{role}: {label} changed")
+
+    compare(previous_root, root, "Main app")
+    for identity, before in previous_extensions.items():
+        if identity not in extensions:
+            raise ValueError("An extension present in the installed baseline is missing")
+        compare(before, extensions[identity], "Embedded extension")
+    builds = [str(i["build"] or "") for i in (previous_root, root)]
+    if not all(b.isascii() and b.isdecimal() and len(b) <= 12 for b in builds):
+        raise ValueError("Expected numeric release build numbers on both apps")
+    if int(builds[1]) <= int(builds[0]):
+        raise ValueError("The candidate build number must exceed the baseline")
 
 
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("app", type=Path, help="Path to the signed GestaltX.app bundle")
-    app = args.parse_args().app.resolve()
+    args.add_argument("--upgrade-from", type=Path,
+                      help="Compare against an existing signed app bundle; does not install or sign either app")
+    options = args.parse_args()
+    app = options.app.resolve()
+    if options.upgrade_from is not None:
+        try:
+            previous = inspect_installation(options.upgrade_from.resolve(), require_packet=False)
+            candidate = inspect_installation(app, require_packet=True)
+            compare_installation_identity(previous, candidate)
+        except (ValueError, OSError, KeyError, subprocess.CalledProcessError, plistlib.InvalidFileException) as error:
+            message = str(error) if isinstance(error, ValueError) else type(error).__name__
+            print(f"Upgrade preflight failed: {message}", file=sys.stderr)
+            return 1
+        print("Read-only comparison of existing signed app and extension identities passed; installation was not tested.")
+        return 0
     extension = app / "PlugIns" / "LilaShiftPacketTunnel.appex"
     share = app / "PlugIns" / "GestaltXShare.appex"
     try:

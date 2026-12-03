@@ -54,8 +54,11 @@ struct W7AppleLensCard: View {
     @State private var traceLanes: [W7TraceLaneResult] = []
     @State private var quicResults: [W7QUICResult] = []
     @State private var tlsResults: [W7TLSResult] = []
-    @State private var probeRunning = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var probeRun = ProbeRunTicket()
+    @State private var probeCancelled = false
     @State private var probeTask: Task<Void, Never>?
+    private var probeRunning: Bool { probeRun.isRunning }
 
     var body: some View {
         GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
@@ -128,10 +131,9 @@ struct W7AppleLensCard: View {
                 reportError = L("Could not read this file.")
             }
         }
-        .onDisappear {
-            probeTask?.cancel()
-            probeTask = nil
-            probeRunning = false
+        .onDisappear { stopProbe() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { stopProbe() }
         }
     }
 
@@ -258,7 +260,11 @@ struct W7AppleLensCard: View {
                 .disabled(probeRunning)
                 if probeRunning {
                     ProgressView()
+                    Button(L("Stop")) { stopProbe() }
                 }
+            }
+            if probeCancelled {
+                Text(AL("Probe cancelled")).font(.caption).foregroundStyle(.secondary)
             }
             if let info = egressInfo {
                 HStack(spacing: 8) {
@@ -295,6 +301,9 @@ struct W7AppleLensCard: View {
                     .font(.caption)
                     .foregroundStyle(.red)
             }
+            if !traceLanes.isEmpty {
+                Text(AL("HTTPS exit observations, not route hops")).font(.caption).foregroundStyle(.secondary)
+            }
             ForEach(traceLanes, id: \.host) { lane in
                 HStack(spacing: 8) {
                     Text(lane.host)
@@ -317,6 +326,9 @@ struct W7AppleLensCard: View {
                     }
                 }
             }
+            if !quicResults.isEmpty {
+                Text(AL("QUIC handshake")).font(.caption).foregroundStyle(.secondary)
+            }
             ForEach(quicResults, id: \.host) { (result: W7QUICResult) in
                 HStack(spacing: 8) {
                     Text(result.host)
@@ -324,13 +336,16 @@ struct W7AppleLensCard: View {
                         .foregroundStyle(.secondary)
                     Text(quicOutcomeText(result.outcome))
                         .font(.subheadline)
-                        .foregroundStyle(result.outcome == .connected ? Color.primary : Color.red)
+                        .foregroundStyle(result.outcome == .connected || result.outcome == .cancelled ? Color.secondary : Color.red)
                     if let elapsed = result.elapsed {
                         Text(W5NetworkProbeFormatting.milliseconds(elapsed))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
+            }
+            if !tlsResults.isEmpty {
+                Text(AL("HTTPS and TLS trust")).font(.caption).foregroundStyle(.secondary)
             }
             ForEach(tlsResults, id: \.host) { result in
                 VStack(alignment: .leading, spacing: 2) {
@@ -370,33 +385,51 @@ struct W7AppleLensCard: View {
             return L("Connected")
         case .timeout:
             return L("Timeout")
+        case .cancelled:
+            return AL("Probe cancelled")
         case .failed(let error):
             return L("Failed") + ": " + error
         }
     }
 
     private func startProbe() {
-        probeTask?.cancel()
+        stopProbe()
+        probeCancelled = false
         egressInfo = nil
         egressError = nil
         traceLanes = []
         quicResults = []
         tlsResults = []
-        probeRunning = true
+        let ticket = probeRun.begin()
         probeTask = Task {
+            defer { if probeRun.finish(ticket) { probeTask = nil } }
             do {
-                egressInfo = try await W5RIPEstatClient().egressInfo()
+                let result = try await W5RIPEstatClient().egressInfo()
+                guard !Task.isCancelled, probeRun.accepts(ticket) else { return }
+                egressInfo = result
             } catch {
+                guard !Task.isCancelled, probeRun.accepts(ticket) else { return }
                 egressError = error.localizedDescription
             }
-            guard !Task.isCancelled else { probeRunning = false; return }
-            traceLanes = await W7EgressProbe.traceLanes()
-            guard !Task.isCancelled else { probeRunning = false; return }
-            quicResults = await W7EgressProbe.probeAllQUIC()
-            guard !Task.isCancelled else { probeRunning = false; return }
-            tlsResults = await W7EgressProbe.probeAllTLS()
-            probeRunning = false
+            let exit = await W7EgressProbe.traceLanes()
+            guard !Task.isCancelled, probeRun.accepts(ticket) else { return }
+            traceLanes = exit
+
+            let quic = await W7EgressProbe.probeAllQUIC()
+            guard !Task.isCancelled, probeRun.accepts(ticket) else { return }
+            quicResults = quic
+
+            let tls = await W7EgressProbe.probeAllTLS()
+            guard !Task.isCancelled, probeRun.accepts(ticket) else { return }
+            tlsResults = tls
         }
+    }
+
+    private func stopProbe() {
+        if probeRun.isRunning { probeCancelled = true }
+        probeRun.cancel()
+        probeTask?.cancel()
+        probeTask = nil
     }
 }
 

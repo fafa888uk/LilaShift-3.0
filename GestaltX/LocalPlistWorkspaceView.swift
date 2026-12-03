@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct LocalPlistWorkspaceView: View {
     @EnvironmentObject private var operationLog: UnifiedOperationLog
     @State private var records: [LocalPlistWorkspace.Record] = []
+    @State private var unreadableCopies = 0
     @State private var selected: LocalPlistWorkspace.Record?
     @State private var draft = ""
     @State private var proposal: LocalPlistWorkspace.Change?
@@ -47,6 +48,9 @@ struct LocalPlistWorkspaceView: View {
                 }
             } footer: {
                 Text("只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。")
+                if unreadableCopies > 0 {
+                    Text("\(unreadableCopies) 个本地副本无法验证，文件仍原样保留。")
+                }
             }
 
             if let selected {
@@ -113,8 +117,11 @@ struct LocalPlistWorkspaceView: View {
     }
 
     private func refresh() {
-        do { records = try store.records() }
-        catch { notice = "无法载入本地副本；未修改文件。" }
+        do {
+            let listing = try store.listCopies()
+            records = listing.records
+            unreadableCopies = listing.unreadable
+        } catch { notice = "无法载入本地副本；未修改文件。" }
     }
 
     private func importFile(_ url: URL) async {
@@ -157,7 +164,7 @@ struct LocalPlistWorkspaceView: View {
             operationLog.record(.plist, .info, "保存副本，已读回核对")
         } catch {
             proposal = nil
-            notice = "未能确认写入；请重新打开副本核对，原始备份未替换。"
+            notice = transactionNotice(error)
             operationLog.record(.plist, .error, "副本写入未得到读回确认")
         }
     }
@@ -173,8 +180,16 @@ struct LocalPlistWorkspaceView: View {
             notice = "恢复后读回的内容与所选备份一致。"
             operationLog.record(.plist, .info, "恢复副本，已读回核对")
         } catch {
-            notice = "未能确认恢复；请重新打开副本核对。"
+            notice = transactionNotice(error)
             operationLog.record(.plist, .error, "副本恢复未得到读回确认")
+        }
+    }
+
+    private func transactionNotice(_ error: Error) -> String {
+        switch error as? LocalPlistWorkspace.Failure {
+        case .writeRolledBack: return "本次写入未通过验证；已恢复并核对操作前的副本。"
+        case .rollbackNotVerified: return "未能验证回滚。请暂停修改并重新核对本地副本。"
+        default: return "未能确认操作结果；请重新打开本地副本核对。"
         }
     }
 

@@ -320,20 +320,23 @@ struct AuroraFeatureDetailView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(feature.displayName)
         .navigationBarTitleDisplayMode(.inline)
-        .overlay(alignment: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: LilaSpacing.small) {
             if let toast {
                 LilaToastView(toast: toast)
-                    .padding(.bottom, LilaSpacing.large)
+                    .padding(.horizontal, LilaSpacing.medium)
+                    .padding(.bottom, LilaSpacing.small)
                     .transition(LilaAnimation.fade)
             }
         }
-        .onChange(of: toast) { _, newValue in
-            guard newValue != nil else { return }
-            Task {
-                try? await Task.sleep(for: .seconds(2))
+        .task(id: toast?.message) {
+            guard toast != nil else { return }
+            do {
+                try await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
                 toast = nil
-            }
+            } catch { /* Navigation or a newer message cancels this timer. */ }
         }
+        .onDisappear { toast = nil }
     }
 }
 

@@ -16,6 +16,34 @@ import XCTest
 
 final class W7AppleLensTests: XCTestCase {
 
+    func testSupersededProbeCannotFinishOrPublishAnotherRun() {
+        var ping = ProbeRunTicket()
+        var tls = ProbeRunTicket()
+        let old = ping.begin()
+        let tlsRun = tls.begin()
+        ping.cancel()
+
+        let current = ping.begin()
+        XCTAssertFalse(ping.accepts(old))
+        XCTAssertFalse(ping.finish(old))
+        XCTAssertTrue(ping.isRunning)
+        XCTAssertTrue(ping.accepts(current))
+        XCTAssertTrue(tls.accepts(tlsRun))
+        XCTAssertTrue(ping.finish(current))
+        XCTAssertFalse(ping.isRunning)
+        XCTAssertTrue(tls.finish(tlsRun))
+    }
+
+    func testAlreadyCancelledQUICDoesNotStartAHandshake() async {
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await W7EgressProbe.probeQUIC(host: "cancelled.example.test")
+        }
+        let result = await task.value
+        XCTAssertEqual(result.outcome, .cancelled)
+        XCTAssertNil(result.elapsed)
+    }
+
     // MARK: - ReportLens
 
     func testReportLensCountsBothSections() throws {

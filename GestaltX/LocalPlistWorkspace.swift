@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import Darwin
 import Foundation
 
 /// A local copy only. No stored path points back to the imported source or to a system file.
 struct LocalPlistWorkspace {
     enum Failure: Error, Equatable {
         case unsupportedFile, tooLarge, notDictionary, staleRevision, damagedRecord, noChange
+        case writeRolledBack, rollbackNotVerified
     }
 
     struct Record: Codable, Identifiable, Equatable, Sendable {
@@ -27,23 +29,41 @@ struct LocalPlistWorkspace {
     }
 
     static let maxBytes = 1_048_576
+    private static let maxRecordBytes = 6 * maxBytes
     let root: URL
+    private let beforeReadBack: @Sendable (URL) throws -> Void
+
+    init(root: URL, beforeReadBack: @escaping @Sendable (URL) throws -> Void = { _ in }) {
+        self.root = root
+        self.beforeReadBack = beforeReadBack
+    }
 
     static func readSelectedFile(_ url: URL) throws -> Data {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
-        guard values.isRegularFile == true, values.isSymbolicLink != true else { throw Failure.unsupportedFile }
-        if let size = values.fileSize, size > maxBytes { throw Failure.tooLarge }
-        let handle = try FileHandle(forReadingFrom: url)
+        return try readRegularFile(url, limit: maxBytes)
+    }
+
+    private static func readRegularFile(_ url: URL, limit: Int) throws -> Data {
+        // Inspect and read the same descriptor: path metadata can race
+        // with a replace, symlink, or provider growing the selected file.
+        let descriptor = url.withUnsafeFileSystemRepresentation { path in
+            path.map { Darwin.open($0, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC) } ?? -1
+        }
+        guard descriptor >= 0 else { throw Failure.unsupportedFile }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         defer { try? handle.close() }
+        var info = stat()
+        guard fstat(descriptor, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else {
+            throw Failure.unsupportedFile
+        }
+        guard info.st_size >= 0, info.st_size <= limit else { throw Failure.tooLarge }
         var bytes = Data()
-        while bytes.count <= maxBytes {
-            let count = min(32_768, maxBytes + 1 - bytes.count)
-            guard let chunk = try handle.read(upToCount: count), !chunk.isEmpty else { return bytes }
+        while let chunk = try handle.read(upToCount: 32_768), !chunk.isEmpty {
+            guard chunk.count <= limit - bytes.count else { throw Failure.tooLarge }
             bytes.append(chunk)
         }
-        throw Failure.tooLarge
+        return bytes
     }
 
     func importCopy(_ data: Data, name: String) throws -> Record {
@@ -57,13 +77,21 @@ struct LocalPlistWorkspace {
     }
 
     func records() throws -> [Record] {
+        let (valid, unreadable) = try listCopies()
+        guard unreadable == 0 else { throw Failure.damagedRecord }
+        return valid
+    }
+
+    /// A damaged record must not hide the other copies in the UI.
+    /// Report unreadable entries without changing or deleting them.
+    func listCopies() throws -> (records: [Record], unreadable: Int) {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let urls = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
-        return try urls
-            .filter { $0.pathExtension == "json" }
-            .compactMap { UUID(uuidString: $0.deletingPathExtension().lastPathComponent) }
-            .map { try read($0) }
+        let ids = Set(urls.filter { $0.pathExtension == "json" }
+            .compactMap { UUID(uuidString: $0.deletingPathExtension().lastPathComponent) })
+        let valid = ids.compactMap { try? read($0).value }
             .sorted { ($0.name, $0.id.uuidString) < ($1.name, $1.id.uuidString) }
+        return (valid, ids.count - valid.count)
     }
 
     func stage(xml: String, for record: Record) throws -> Change {
@@ -81,7 +109,8 @@ struct LocalPlistWorkspace {
     }
 
     func apply(_ change: Change) throws -> Record {
-        var current = try read(change.recordID)
+        let before = try read(change.recordID)
+        var current = before.value
         guard current.workingSHA == change.beforeSHA else { throw Failure.staleRevision }
         _ = try Self.dictionary(change.bytes)
         guard Self.sha(change.bytes) == change.afterSHA else { throw Failure.damagedRecord }
@@ -89,28 +118,32 @@ struct LocalPlistWorkspace {
         current.previousSHA = current.workingSHA
         current.working = change.bytes
         current.workingSHA = change.afterSHA
-        return try persistAndReadBack(current)
+        return try persistAndReadBack(current, replacing: before)
     }
 
     func restoreOriginal(id: UUID, expectedSHA: String) throws -> Record {
-        var current = try read(id)
+        let original = try read(id)
+        var current = original.value
         guard current.workingSHA == expectedSHA else { throw Failure.staleRevision }
+        guard current.working != current.original else { return current }
         current.previous = current.working
         current.previousSHA = current.workingSHA
         current.working = current.original
         current.workingSHA = current.originalSHA
-        return try persistAndReadBack(current)
+        return try persistAndReadBack(current, replacing: original)
     }
 
     func restorePrevious(id: UUID, expectedSHA: String) throws -> Record {
-        var current = try read(id)
+        let original = try read(id)
+        var current = original.value
         guard current.workingSHA == expectedSHA else { throw Failure.staleRevision }
         guard let before = current.previous, let digest = current.previousSHA else { throw Failure.noChange }
+        guard current.working != before else { return current }
         current.previous = current.working
         current.previousSHA = current.workingSHA
         current.working = before
         current.workingSHA = digest
-        return try persistAndReadBack(current)
+        return try persistAndReadBack(current, replacing: original)
     }
 
     static func editableXML(_ data: Data) throws -> String {
@@ -137,31 +170,65 @@ struct LocalPlistWorkspace {
         BackupEngine.sha256Hex(of: bytes)
     }
 
-    private func persistAndReadBack(_ record: Record) throws -> Record {
+    private typealias StoredCopy = (value: Record, exactBytes: Data)
+
+    private func persistAndReadBack(_ record: Record, replacing prior: StoredCopy? = nil) throws -> Record {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let payload = try JSONEncoder().encode(record)
-#if os(iOS)
-        try payload.write(to: path(record.id), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-#else
-        try payload.write(to: path(record.id), options: [.atomic])
-#endif
-        let verified = try read(record.id)
-        guard verified == record else { throw Failure.damagedRecord }
-        return verified
+        guard try Self.decodeRecord(payload, id: record.id) == record else { throw Failure.damagedRecord }
+        let url = path(record.id)
+        if let prior {
+            // Check the complete prior record, not just its working payload.
+            guard try Self.readRegularFile(url, limit: Self.maxRecordBytes) == prior.exactBytes else {
+                throw Failure.staleRevision
+            }
+        }
+        try Self.write(payload, to: url)
+        do {
+            try beforeReadBack(url)
+            let actual = try read(record.id)
+            guard actual.value == record, actual.exactBytes == payload else { throw Failure.damagedRecord }
+            return actual.value
+        } catch {
+            guard let prior else { throw error }
+            do {
+                try Self.write(prior.exactBytes, to: url)
+                let rolledBack = try read(record.id)
+                guard rolledBack.value == prior.value, rolledBack.exactBytes == prior.exactBytes else {
+                    throw Failure.damagedRecord
+                }
+            } catch { throw Failure.rollbackNotVerified }
+            throw Failure.writeRolledBack
+        }
     }
 
-    private func read(_ id: UUID) throws -> Record {
-        let url = path(id)
-        let props = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
-        guard props.isRegularFile == true, props.isSymbolicLink != true,
-              let size = props.fileSize, size <= 6 * Self.maxBytes else { throw Failure.damagedRecord }
-        let value = try JSONDecoder().decode(Record.self, from: Data(contentsOf: url))
-        guard value.id == id, value.original.count <= Self.maxBytes, value.working.count <= Self.maxBytes,
-              Self.sha(value.original) == value.originalSHA, Self.sha(value.working) == value.workingSHA
+    private static func write(_ payload: Data, to url: URL) throws {
+#if os(iOS)
+        try payload.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+#else
+        try payload.write(to: url, options: [.atomic])
+#endif
+    }
+
+    private func read(_ id: UUID) throws -> StoredCopy {
+        let exactBytes = try Self.readRegularFile(path(id), limit: Self.maxRecordBytes)
+        return (try Self.decodeRecord(exactBytes, id: id), exactBytes)
+    }
+
+    private static func decodeRecord(_ bytes: Data, id: UUID) throws -> Record {
+        guard bytes.count <= maxRecordBytes,
+              let object = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+              Set(object.keys).isSubset(of: ["id", "name", "original", "originalSHA", "working", "workingSHA", "previous", "previousSHA"])
+        else { throw Failure.damagedRecord }
+        // 5.4 records omit both previous fields until their first edit.
+        // An unknown envelope field is not safe to round-trip with Codable.
+        let value = try JSONDecoder().decode(Record.self, from: bytes)
+        guard value.id == id, value.original.count <= maxBytes, value.working.count <= maxBytes,
+              sha(value.original) == value.originalSHA, sha(value.working) == value.workingSHA
         else { throw Failure.damagedRecord }
         switch (value.previous, value.previousSHA) {
         case (nil, nil): break
-        case (let before?, let digest?) where before.count <= Self.maxBytes && Self.sha(before) == digest: break
+        case (let before?, let digest?) where before.count <= maxBytes && sha(before) == digest: break
         default: throw Failure.damagedRecord
         }
         return value

@@ -88,6 +88,8 @@ struct OTAUpdateView: View {
             }
             historySection
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle("软件更新")
         .task { await center.loadHistory() }
         .sheet(isPresented: $showShareSheet) {
@@ -101,6 +103,11 @@ struct OTAUpdateView: View {
 
     private var currentVersionSection: some View {
         Section {
+            HStack(spacing: LilaSpacing.medium) {
+                BrandMark(size: 44).accessibilityHidden(true)
+                Text(verbatim: "紫序 LilaShift").font(LilaTypography.sectionTitle)
+            }
+            .padding(.vertical, LilaSpacing.xSmall)
             LabeledContent("当前版本", value: center.currentVersionString)
                 .accessibilityLabel("当前版本 \(center.currentVersionString)")
             LabeledContent("构建号", value: "\(center.currentBuild)")
