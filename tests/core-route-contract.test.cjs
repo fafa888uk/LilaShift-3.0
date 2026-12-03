@@ -25,14 +25,21 @@ test('external routing uses the protected Network Hub destination and keeps the 
   const host = swift('AuroraClassicPageHost.swift');
   const intake = swift('AuroraIntegrationAdapters.swift');
   const auth = swift('NetworkHub/NetworkHubProtectionView.swift');
+  const root = swift('AuroraRootView.swift');
+  const hub = swift('NetworkHub/NetworkHubView.swift');
   assert.match(route, /case "extra\.networkHub": return \.networkHub/);
   assert.match(route, /components\.query == nil && components\.fragment == nil/);
   assert.match(route, /components\.user == nil && components\.password == nil/);
   assert.match(intake, /AuroraCatalogRoute\(featureID: ExternalNetworkRoute\.featureID\)/);
   assert.doesNotMatch(intake, /NetworkHubView\(/);
-  assert.match(host, /case \.networkHub:[\s\S]*?NetworkHubProtectedRoot\(\)/);
+  assert.match(host, /case \.networkHub:\s*(?:\/\/[^\n]*\n\s*)*if let openNetworkHub/);
+  assert.match(root, /NetworkHubProtectedRoot\(rootRequest: navigation\.networkRootRequest/);
+  assert.doesNotMatch(root, /stack\(tab: \.network\)/);
+  assert.equal((auth.match(/\bNavigationStack\s*[\({]/g) ?? []).length, 1);
   assert.match(auth, /required && !authenticated/);
-  assert.match(auth, /phase == \.background \{ lock\(\) \}/);
+  assert.match(auth, /phase == \.background \{ lock\(clearPath: required\) \}/);
+  assert.match(auth, /if clearPath \{ popToRoot\(\) \}/);
+  assert.doesNotMatch(hub, /\.alert\(/);
 });
 
 test('all historical route IDs are mapped and aliases are not additional canonical routes', () => {

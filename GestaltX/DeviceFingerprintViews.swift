@@ -13,11 +13,8 @@
 import SwiftUI
 
 /// Environment override for the fingerprint capture time, used
-/// only by snapshot tests: the card renders "Recorded <time>",
-/// and a live clock makes the Restore snapshot differ on every
-/// run. Production never sets it, so the card stamps the live
-/// capture time exactly as before. (Same shape as
-/// `homeDiagnosticsCache` in HomeDiagnosticsCache.swift.)
+/// only by snapshot tests to fix the candidate capture time.
+/// The recorded line always comes from the verified saved record.
 private struct FingerprintRecordedAtKey: EnvironmentKey {
     static let defaultValue: Date? = nil
 }
@@ -34,6 +31,7 @@ struct DeviceFingerprintCard: View {
     @Environment(\.fingerprintRecordedAt) private var fingerprintRecordedAt
     @State private var stored: DeviceFingerprint?
     @State private var fingerprintError: String?
+    @State private var didLoadStored = false
     @State private var saveMessage: String?
     @State private var showingDetails = false
 
@@ -41,12 +39,14 @@ struct DeviceFingerprintCard: View {
     /// the device has not been read yet. The capture time is the
     /// live clock unless a snapshot test freezes it through
     /// `fingerprintRecordedAt` (see above).
-    private var current: DeviceFingerprint? {
-        guard model.snapshot != nil else { return nil }
+    private var current: DeviceFingerprint? { captureCurrent() }
+
+    private func captureCurrent() -> DeviceFingerprint? {
+        guard let snapshot = model.snapshot else { return nil }
         let report = LilaIntelligence.report(
-            snapshot: model.snapshot, backups: model.backups)
+            snapshot: snapshot, backups: model.backups)
         return DeviceFingerprintCapture.capture(
-            profile: report.profile, snapshot: model.snapshot,
+            profile: report.profile, snapshot: snapshot,
             recordedAt: fingerprintRecordedAt ?? Date())
     }
 
@@ -81,7 +81,7 @@ struct DeviceFingerprintCard: View {
                     .disabled(model.isBusy)
                     .opacity(model.isBusy ? 0.5 : 1)
                 } else if let current {
-                    if stored == nil {
+                    if didLoadStored && stored == nil && fingerprintError == nil {
                         Text(L("No fingerprint has been recorded for this device yet."))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -114,9 +114,11 @@ struct DeviceFingerprintCard: View {
                         }
                     }
 
-                    Text(String(format: L("Recorded %@ · Digest %@"), current.recordedAt.formatted(date: .abbreviated, time: .shortened), String(current.digest.prefix(16))))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    if let stored, comparison?.differentDevice == false {
+                        Text(String(format: L("Recorded %@ · Digest %@"), stored.recordedAt.formatted(date: .abbreviated, time: .shortened), String(stored.digest.prefix(16))))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
 
                     Button(showingDetails ? L("Hide Details") : L("Show Details")) {
                         showingDetails.toggle()
@@ -138,7 +140,9 @@ struct DeviceFingerprintCard: View {
                     }
 
                     Button(L("Save current fingerprint")) {
-                        saveCurrent(current)
+                        // Record the actual explicit save time, not the time
+                        // of the most recent SwiftUI body evaluation.
+                        if let candidate = captureCurrent() { saveCurrent(candidate) }
                     }
                     .buttonStyle(GlassPrimaryButtonStyle())
 
@@ -163,6 +167,7 @@ struct DeviceFingerprintCard: View {
     }
 
     private func loadStored() {
+        defer { didLoadStored = true }
         guard let deviceID = RestoreIntelligence.installationDeviceID else {
             fingerprintError = L("History is unavailable: no installation ID has been recorded yet.")
             stored = nil

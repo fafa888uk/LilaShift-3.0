@@ -41,6 +41,84 @@ final class NetworkHubPlatformTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
+    func testLegacyLibraryFixturePreviewRestoreAndRepeatAreNonDestructive() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let vault = NetworkHubVault(root: root, service: "LilaShift.NetworkHub.tests." + UUID().uuidString)
+        do {
+            let baseline = HubSubscription(name: "Current", source: nil, nodes: [])
+            _ = try await vault.update { $0.subscriptions = [baseline] }
+            let file = root.appending(path: "library.v1")
+            let original = try Data(contentsOf: file)
+            var legacy = HubLibrary()
+            legacy.subscriptions = [HubSubscription(name: "5.4 fixture", source: nil, nodes: [])]
+            let sealed = try makeLegacyFixture(JSONEncoder().encode(legacy))
+            let preview = try await vault.prepareRestore(sealed.data, recoveryKey: sealed.key)
+            XCTAssertEqual(preview.subscriptionCount, 1)
+            XCTAssertEqual(try Data(contentsOf: file), original, "Preview must not write")
+            let restored = try await vault.restore(preview)
+            XCTAssertEqual(restored.subscriptions.map(\.name), ["5.4 fixture"])
+            XCTAssertEqual(restored.events.map(\.kind), [.storageRestored])
+            let names = try FileManager.default.contentsOfDirectory(atPath: root.path)
+            let safetyCopy = try XCTUnwrap(names.first { $0.hasPrefix("pre-restore-") })
+            XCTAssertEqual(try Data(contentsOf: root.appending(path: safetyCopy)), original)
+            let appliedBytes = try Data(contentsOf: file)
+            let repeatRestore = try await vault.restore(sealed.data, recoveryKey: sealed.key)
+            XCTAssertEqual(repeatRestore.events.map(\.id), restored.events.map(\.id))
+            XCTAssertEqual(try Data(contentsOf: file), appliedBytes, "Identical import is a no-op")
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted(), names.sorted())
+        } catch {
+            _ = try? await vault.clear()
+            try? FileManager.default.removeItem(at: root)
+            throw error
+        }
+        _ = try await vault.clear()
+        try FileManager.default.removeItem(at: root)
+    }
+
+    func testLegacyCorruptionMissingUnknownAndFutureFieldsLeaveStorageUntouched() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let vault = NetworkHubVault(root: root, service: "LilaShift.NetworkHub.tests." + UUID().uuidString)
+        do {
+            _ = try await vault.update { $0.record(.imported) }
+            let file = root.appending(path: "library.v1")
+            let original = try Data(contentsOf: file)
+            let cases: [(String, HubError)] = [
+                (#"{"version":2,"subscriptions":[],"events":[]}"#, .unsupportedVersion),
+                (#"{"version":1,"subscriptions":[]}"#, .invalidBackup),
+                (#"{"version":1,"subscriptions":[],"events":[],"futureSetting":true}"#, .invalidBackup)
+            ]
+            for (json, expected) in cases {
+                let sealed = try makeLegacyFixture(Data(json.utf8))
+                do {
+                    _ = try await vault.restore(sealed.data, recoveryKey: sealed.key)
+                    XCTFail("An incompatible backup reached restore")
+                } catch { XCTAssertEqual(error as? HubError, expected) }
+                XCTAssertEqual(try Data(contentsOf: file), original)
+            }
+            let valid = try makeLegacyFixture(JSONEncoder().encode(HubLibrary()))
+            do {
+                _ = try await vault.restore(Data(valid.data.prefix(16)), recoveryKey: valid.key)
+                XCTFail("A truncated backup reached restore")
+            } catch { XCTAssertEqual(error as? HubError, .invalidBackup) }
+            XCTAssertEqual(try Data(contentsOf: file), original)
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), ["library.v1"])
+        } catch {
+            _ = try? await vault.clear()
+            try? FileManager.default.removeItem(at: root)
+            throw error
+        }
+        _ = try await vault.clear()
+        try FileManager.default.removeItem(at: root)
+    }
+
+    // The 5.4 export format used AES-GCM combined bytes with v1 AAD,
+    // not a separate manifest. This is a synthetic fixture, not a user's backup.
+    private func makeLegacyFixture(_ json: Data) throws -> (data: Data, key: String) {
+        let key = SymmetricKey(size: .bits256)
+        let box = try AES.GCM.seal(json, using: key, authenticating: Data("LilaShift Network Hub v1".utf8))
+        return (try XCTUnwrap(box.combined), key.withUnsafeBytes { Data($0).base64EncodedString() })
+    }
+
     func testSharedNetworkConfigurationIsEncryptedAndAuthenticated() throws {
         let recipient = Curve25519.KeyAgreement.PrivateKey()
         let plaintext = Data("trojan://fixture-password@node.example.test:443".utf8)

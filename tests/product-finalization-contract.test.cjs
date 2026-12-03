@@ -27,6 +27,7 @@ test('owner handoff uses existing protected renderer and shares the same documen
   assert.match(patch, /^\+.*NavigationLink\(value: AuroraCatalogRoute\(featureID: feature.id\)\)/m);
   assert.match(patch, /^\+.*environment\(\\\.appDocumentSession, documentSession\)/m);
   assert.match(patch, /^\+.*appSession\.document === model/m);
-  assert.match(source('GestaltX/AuroraClassicPageHost.swift'), /case \.networkHub:[\s\S]*?NetworkHubProtectedRoot\(\)/);
+  assert.match(source('GestaltX/AuroraRootView.swift'), /NetworkHubProtectedRoot\(rootRequest: navigation\.networkRootRequest/);
+  assert.match(source('GestaltX/AuroraClassicPageHost.swift'), /case \.networkHub:[\s\S]*?if let openNetworkHub/);
   assert.doesNotMatch(patch, /^\+.*NetworkHubView\(/m);
 });

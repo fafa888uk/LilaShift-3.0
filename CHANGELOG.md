@@ -2,6 +2,13 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.5.0] — Quality candidate (build 55000002, unreleased)
+
+- Give the Network tab a single native navigation stack and direct authenticated entry.
+- Show network errors inline and preview encrypted library backups before replacing data.
+- Show metadata only for the recorded fingerprint and separate About from legal notices.
+- Real-device upgrade, legacy backup restoration and navigation stress tests are unverified. Stable OTA is unchanged.
+
 ## [5.5.0] - 2026-12-03
 
 Version `5.5.0`, build `55000001`. Aurora Pro is the only interface and distribution target. The existing LilaShift bundle identity is retained. A test release requires successful CI and IPA verification; the OTA stable channel stays on 5.3.0 until device acceptance.

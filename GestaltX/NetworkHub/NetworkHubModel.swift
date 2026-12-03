@@ -48,6 +48,7 @@ final class NetworkHubModel {
     var loaded = false
     var activity: String?
     var progress: String?
+    private(set) var canCancelOperation = true
     var error: String?
     var notice: String?
     var serviceResults: [String: HubHTTPResult] = [:]
@@ -59,6 +60,8 @@ final class NetworkHubModel {
     var lastServicesRun: Date?
     var lastIPRun: Date?
     var backupKey: String?
+    private(set) var pendingRestore: NetworkHubVault.PreparedRestore?
+    private var restorePreviewTicket: UUID?
     var protectedExport: URL?
     var changeToken = 0
 
@@ -184,7 +187,7 @@ final class NetworkHubModel {
     }
 
     func cancel() {
-        task?.cancel()
+        if canCancelOperation { task?.cancel() }
         stopInboxScan()
     }
 
@@ -568,16 +571,38 @@ final class NetworkHubModel {
         }
     }
 
-    func restoreBackup(_ url: URL, recoveryKey: String) {
-        perform(hubText("恢复加密备份", "Restoring encrypted backup")) {
+    func previewBackup(_ url: URL, recoveryKey: String) {
+        guard !busy else { return }
+        pendingRestore = nil
+        let ticket = UUID()
+        restorePreviewTicket = ticket
+        perform(hubText("检查加密备份", "Checking encrypted backup")) {
+            defer { if self.restorePreviewTicket == ticket { self.restorePreviewTicket = nil } }
             let data = try await Task.detached {
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 return try NetworkHubVault.read(url)
             }.value
             try Task.checkCancellation()
-            self.library = try await self.vault.restore(data, recoveryKey: recoveryKey)
+            let prepared = try await self.vault.prepareRestore(data, recoveryKey: recoveryKey)
+            try Task.checkCancellation()
+            guard self.restorePreviewTicket == ticket else { return }
+            self.pendingRestore = prepared
+        }
+    }
+
+    func discardBackupPreview() {
+        restorePreviewTicket = nil
+        pendingRestore = nil
+    }
+
+    func restorePreparedBackup() {
+        guard !busy, let prepared = pendingRestore else { return }
+        discardBackupPreview()
+        perform(hubText("恢复加密备份", "Restoring encrypted backup"), canCancel: false) {
+            self.library = try await self.vault.restore(prepared)
             self.loaded = true
+            self.notice = hubText("网络资料已读取验证。未更改系统 VPN、DNS 或设备钥匙串设置。", "Network library read back. System VPN, DNS and device Keychain settings were not restored.")
         }
     }
 
@@ -625,8 +650,9 @@ final class NetworkHubModel {
         perform(hubText("保存变更", "Saving changes")) { self.library = try await self.vault.update(transaction) }
     }
 
-    private func perform(_ title: String, _ body: @escaping @MainActor () async throws -> Void) {
+    private func perform(_ title: String, canCancel: Bool = true, _ body: @escaping @MainActor () async throws -> Void) {
         guard task == nil else { return }
+        canCancelOperation = canCancel
         activity = title
         error = nil
         notice = nil
@@ -635,6 +661,7 @@ final class NetworkHubModel {
                 self.task = nil
                 self.activity = nil
                 self.progress = nil
+                self.canCancelOperation = true
             }
             do {
                 try Task.checkCancellation()

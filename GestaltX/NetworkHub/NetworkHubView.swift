@@ -4,10 +4,13 @@ import NetworkHubCore
 import SwiftUI
 
 struct NetworkHubView: View {
+    var isSelected = true
+    var showsCatalog = false
     @State private var model = NetworkHubModel()
     @State private var tunnel = NetworkHubTunnelController()
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsImport = false
+    @State private var hasLoadedTunnel = false
 
     var body: some View {
         List {
@@ -34,9 +37,7 @@ struct NetworkHubView: View {
             }
             if NetworkHubTunnelView.providerIsEmbedded {
                 Section {
-                    NavigationLink {
-                        NetworkHubTunnelView(model: model, tunnel: tunnel)
-                    } label: {
+                    NavigationLink(value: NetworkHubPage.tunnel) {
                         Label(hubText("代理连接", "Proxy connection"), systemImage: "lock.shield")
                     }
                     if tunnel.status == .connected || tunnel.status == .connecting || tunnel.status == .reasserting {
@@ -69,13 +70,18 @@ struct NetworkHubView: View {
                 .disabled(model.busy || !model.loaded)
             }
             Section(hubText("检测与数据", "Diagnostics and data")) {
-                NavigationLink {
-                    NetworkHubBandwidthView()
-                } label: {
+                NavigationLink(value: NetworkHubPage.bandwidth) {
                     Label(hubText("HTTPS 带宽测试", "HTTPS bandwidth"), systemImage: "gauge.with.dots.needle.50percent")
                 }
                 ForEach(NetworkHubPage.diagnosticPages) { page in
                     NavigationLink(value: page) { Label(page.title, systemImage: page.symbol) }
+                }
+            }
+            if showsCatalog {
+                Section {
+                    NavigationLink(value: NetworkHubCatalogPage.tools) {
+                        Label(AL("Network Tools Catalog"), systemImage: "square.grid.2x2")
+                    }
                 }
             }
         }
@@ -92,12 +98,20 @@ struct NetworkHubView: View {
             case .dns: NetworkHubDNSView()
             case .events: NetworkHubEventView(model: model)
             case .backup: NetworkHubBackupView(model: model, stopTunnel: tunnel.stop)
+            case .tunnel: NetworkHubTunnelView(model: model, tunnel: tunnel)
+            case .bandwidth: NetworkHubBandwidthView()
             }
         }
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
-        .task {
+        .task(id: isSelected) {
+            guard isSelected else { return }
             model.open()
-            await tunnel.load()
+            if hasLoadedTunnel {
+                tunnel.updateStatus()
+            } else {
+                await tunnel.load()
+                if !Task.isCancelled { hasLoadedTunnel = true }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { _ in
             tunnel.updateStatus()
@@ -138,8 +152,10 @@ struct NetworkHubView: View {
     }
 }
 
+enum NetworkHubCatalogPage: Hashable { case tools }
+
 private enum NetworkHubPage: String, Identifiable, Hashable {
-    case subscriptions, nodes, services, ip, dns, events, backup
+    case subscriptions, nodes, services, ip, dns, events, backup, tunnel, bandwidth
 
     static let diagnosticPages: [Self] = [.services, .ip, .dns, .events, .backup]
     var id: Self { self }
@@ -153,6 +169,8 @@ private enum NetworkHubPage: String, Identifiable, Hashable {
         case .dns: hubText("DNS 解析检测", "DNS resolver checks")
         case .events: hubText("网络日志", "Network activity")
         case .backup: hubText("备份与隐私", "Backup and privacy")
+        case .tunnel: hubText("代理连接", "Proxy connection")
+        case .bandwidth: hubText("HTTPS 带宽测试", "HTTPS bandwidth")
         }
     }
 
@@ -165,6 +183,8 @@ private enum NetworkHubPage: String, Identifiable, Hashable {
         case .dns: "server.rack"
         case .events: "list.bullet.rectangle"
         case .backup: "lock.shield"
+        case .tunnel: "lock.shield"
+        case .bandwidth: "gauge.with.dots.needle.50percent"
         }
     }
 }
@@ -183,7 +203,20 @@ struct HubFeedback: ViewModifier {
                             if let progress = model.progress { Text(progress).font(.caption.monospacedDigit()) }
                         }
                         Spacer()
-                        Button(hubText("取消", "Cancel")) { model.cancel() }
+                        if model.canCancelOperation {
+                            Button(hubText("取消", "Cancel")) { model.cancel() }
+                        }
+                    }
+                    .padding(12)
+                    .background(.regularMaterial)
+                } else if let error = model.error {
+                    HStack(alignment: .top) {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .font(.footnote)
+                            .accessibilityIdentifier("network-hub-error")
+                        Spacer()
+                        Button(hubText("关闭", "Dismiss"), systemImage: "xmark") { model.error = nil }
+                            .labelStyle(.iconOnly)
                     }
                     .padding(12)
                     .background(.regularMaterial)
@@ -198,13 +231,7 @@ struct HubFeedback: ViewModifier {
                     .background(.regularMaterial)
                 }
             }
-            .alert(hubText("网络中心", "Network Hub"), isPresented: Binding(
-                get: { model.error != nil }, set: { if !$0 { model.error = nil } }
-            )) {
-                Button("OK", role: .cancel) { model.error = nil }
-            } message: {
-                Text(model.error ?? "")
-            }
+
     }
 }
 

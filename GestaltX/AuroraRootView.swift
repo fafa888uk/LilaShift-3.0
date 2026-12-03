@@ -34,7 +34,9 @@ struct AuroraRootView: View {
             .tabItem { Label(LilaCategory.tools.title, systemImage: LilaCategory.tools.systemImage) }
             .tag(LilaCategory.tools)
 
-            stack(tab: .network) { AuroraCategoryView(category: .network) }
+            NetworkHubProtectedRoot(rootRequest: navigation.networkRootRequest,
+                                    isSelected: navigation.selectedTab == .network)
+                .environment(\.usesAuroraCatalogRoutes, false)
             .tabItem { Label(LilaCategory.network.title, systemImage: LilaCategory.network.systemImage) }
             .tag(LilaCategory.network)
 
@@ -55,6 +57,9 @@ struct AuroraRootView: View {
         .environment(\.appDocumentSession, session)
         .environment(\.homeDiagnosticsCache, diagnostics)
         .environment(\.usesAuroraCatalogRoutes, true)
+        .environment(\.auroraOpenNetworkHub, {
+            navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
+        })
         .environment(\.lilaTheme, theme)
         .preferredColorScheme(theme.mode.preferredScheme)
         .tint(theme.accent)
@@ -98,6 +103,17 @@ struct AuroraRootView: View {
 
 struct AuroraCatalogRoute: Hashable {
     let featureID: String
+}
+
+private struct AuroraOpenNetworkHubKey: EnvironmentKey {
+    static let defaultValue: (@MainActor () -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var auroraOpenNetworkHub: (@MainActor () -> Void)? {
+        get { self[AuroraOpenNetworkHubKey.self] }
+        set { self[AuroraOpenNetworkHubKey.self] = newValue }
+    }
 }
 
 private struct AuroraCatalogRoutesKey: EnvironmentKey {
@@ -182,6 +198,7 @@ struct AuroraFeatureLink<Content: View>: View {
     @ViewBuilder var label: () -> Content
 
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
+    @Environment(\.auroraOpenNetworkHub) private var openNetworkHub
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
 
     private var isFavorite: Bool {
@@ -190,7 +207,9 @@ struct AuroraFeatureLink<Content: View>: View {
 
     var body: some View {
         Group {
-            if usesAuroraRoutes {
+            if feature.auroraDestination == .networkHub, let openNetworkHub {
+                Button(action: { openNetworkHub() }, label: label)
+            } else if usesAuroraRoutes {
                 NavigationLink(value: AuroraCatalogRoute(featureID: feature.id)) { label() }
             } else {
                 NavigationLink { AuroraFeatureRouteView(feature: feature) } label: { label() }
@@ -222,6 +241,7 @@ struct AuroraFeatureDetailView: View {
 
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
     @State private var toast: LilaToast?
+    @Environment(\.auroraOpenNetworkHub) private var openNetworkHub
 
     private var isFavorite: Bool {
         LilaFeatureRegistry.canonicalIDs(LilaUsageStore.decode(favoritesRaw)).contains(feature.id)
@@ -263,6 +283,14 @@ struct AuroraFeatureDetailView: View {
                             .font(LilaTypography.body)
                             .foregroundStyle(.secondary)
                     }
+                } else if feature.auroraDestination == .networkHub, let openNetworkHub {
+                    Button {
+                        openNetworkHub()
+                    } label: {
+                        Text(AL("Open Feature"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(LilaAuroraPrimaryButtonStyle())
                 } else if feature.auroraDestination != nil {
                     NavigationLink {
                         AuroraFeatureRouteView(feature: feature)
@@ -324,9 +352,7 @@ struct AuroraProfileView: View {
         List {
             Section {
                 HStack(spacing: LilaSpacing.medium) {
-                    Image(systemName: "sparkles")
-                        .font(.title)
-                        .foregroundStyle(LilaColors.auroraGradient)
+                    BrandMark(size: 44)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: "LilaShift")
                             .font(LilaTypography.sectionTitle)
