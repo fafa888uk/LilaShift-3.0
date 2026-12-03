@@ -1,5 +1,7 @@
 name: iOS signed acceptance artifact
 on:
+  push:
+    branches: ['codex/5.5.0-final-quality-55000002']
   workflow_dispatch:
     inputs:
       unused_build_number:
@@ -14,6 +16,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  signing-inventory:
+    if: >-
+      github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
+      github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002'
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment: ios-acceptance
+    timeout-minutes: 4
+    steps:
+      # Only presence booleans reach this runner. No checkout, actions, or secret values.
+      - name: Check signing inputs without reading or displaying values
+        shell: bash
+        env:
+          IOS_CERTIFICATE_P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 != '' }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD != '' }}
+          IOS_MAIN_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_MAIN_PROVISIONING_PROFILE_BASE64 != '' }}
+          IOS_SHARE_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_SHARE_PROVISIONING_PROFILE_BASE64 != '' }}
+          IOS_PACKET_TUNNEL_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PACKET_TUNNEL_PROVISIONING_PROFILE_BASE64 != '' }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+          IOS_EXPORT_METHOD: ${{ vars.IOS_EXPORT_METHOD != '' }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for key in IOS_CERTIFICATE_P12_BASE64 IOS_CERTIFICATE_PASSWORD IOS_MAIN_PROVISIONING_PROFILE_BASE64 IOS_SHARE_PROVISIONING_PROFILE_BASE64 IOS_PACKET_TUNNEL_PROVISIONING_PROFILE_BASE64 APPLE_TEAM_ID IOS_EXPORT_METHOD; do
+            if [[ "${!key}" == true ]]; then echo "Configured: $key"
+            else echo "Not configured for this environment: $key"; missing=1; fi
+          done
+          exit "$missing"
+
   test:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
@@ -23,21 +54,29 @@ jobs:
       source_sha: ${{ github.sha }}
 
   archive:
-    needs: test
-    if: needs.test.result == 'success'
+    needs: [test, signing-inventory]
+    if: success()
     runs-on: xcode-27
     environment: ios-acceptance
     timeout-minutes: 55
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       SOURCE_SHA: ${{ github.sha }}
-      CONFIRMED_BUILD: ${{ inputs.unused_build_number }}
+      CONFIRMED_BUILD: ${{ inputs.unused_build_number || vars.IOS_CONFIRMED_UNUSED_BUILD }}
+      APPROVED_BUILD_SHA: ${{ vars.IOS_CONFIRMED_BUILD_SHA }}
     steps:
       - name: Checkout the same tested SHA
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Require build reservation for this exact push
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          [[ "$APPROVED_BUILD_SHA" == "$SOURCE_SHA" && "$CONFIRMED_BUILD" =~ ^[1-9][0-9]*$ ]] || {
+            echo 'Private distribution ledger has not confirmed an unused number for this SHA.'; exit 1;
+          }
       - name: Set up pinned Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
@@ -56,6 +95,7 @@ jobs:
           IOS_EXPORT_METHOD: ${{ vars.IOS_EXPORT_METHOD }}
         run: bash .github/scripts/archive-ios-acceptance.sh
       - name: Upload the single verified IPA and evidence
+        id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: lilashift-ios-acceptance-${{ env.SOURCE_SHA }}-${{ github.run_id }}
@@ -67,6 +107,20 @@ jobs:
             ${{ runner.temp }}/ios-acceptance/export.log
           if-no-files-found: error
           retention-days: 14
+      - name: Re-download the exact uploaded artifact
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          artifact-ids: ${{ steps.upload.outputs.artifact-id }}
+          path: ${{ runner.temp }}/ios-round-trip
+          merge-multiple: true
+      - name: Compare downloaded IPA byte for byte with the signed export
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ios-round-trip"
+          cmp LilaShift_5.5.0.ipa "$RUNNER_TEMP/ios-acceptance/LilaShift_5.5.0.ipa"
+          cmp SHA256SUMS "$RUNNER_TEMP/ios-acceptance/SHA256SUMS"
+          shasum -a 256 -c SHA256SUMS
+          python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("LilaShift_5.5.0.ipa"); assert list(pathlib.Path(".").rglob("*.ipa")) == [p] and hashlib.sha256(p.read_bytes()).hexdigest() == json.loads(pathlib.Path("build-info.json").read_text())["sha256"]'
       - name: Upload build diagnostics only on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

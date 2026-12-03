@@ -14,6 +14,7 @@ struct NetworkHubServicesView: View {
                 Button(hubText("检测全部服务", "Check all services"), systemImage: "waveform.path.ecg") {
                     model.checkServices(HubService.catalog)
                 }.disabled(model.busy)
+                .accessibilityIdentifier("network-services-start")
             }
             ForEach(HubService.catalog) { service in
                 Section(service.name) {

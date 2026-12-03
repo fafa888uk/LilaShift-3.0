@@ -152,7 +152,7 @@ jobs:
             -disableAutomaticPackageResolution -only-testing:GestaltXUITests \
             -resultBundlePath "$RUNNER_TEMP/evidence/ui-light.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/ui-light.log"
       - name: Dark simulator screenshots
-        if: always() && steps.ui.outcome == 'success'
+        if: always() && steps.product.outcome == 'success'
         run: |
           set -euo pipefail
           xcrun simctl ui "$IOS_SIMULATOR_ID" appearance dark
@@ -161,6 +161,30 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/ProductCI" -parallel-testing-enabled NO \
             -only-testing:GestaltXUITests/AuroraNavigationUITests/testCaptureFiveTabs \
             -resultBundlePath "$RUNNER_TEMP/evidence/ui-dark.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/ui-dark.log"
+      - name: Export per-test simulator screenshots and snapshot differences
+        if: always() && steps.simulator.outcome == 'success'
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/evidence"; sim="$HOME/Library/Developer/CoreSimulator/Devices/$IOS_SIMULATOR_ID/data"
+          for suite in unit ui-light ui-dark; do
+            if [[ -d "$root/$suite.xcresult" ]]; then
+              xcrun xcresulttool export attachments --path "$root/$suite.xcresult" --output-path "$root/$suite-attachments"
+            fi
+          done
+          python3 - "$sim" "$root" <<'PY'
+          from pathlib import Path
+          import shutil, sys
+          sim, root = map(Path, sys.argv[1:])
+          refs = Path("tests/__Snapshots__/DashboardV3SnapshotTests")
+          dest = root / "visual-review"
+          for actual in sim.glob("Containers/Data/Application/*/tmp/DashboardV3SnapshotTests/*.png"):
+              reference = refs / actual.name
+              if not reference.is_file(): continue
+              pair = dest / actual.stem
+              pair.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(reference, pair / "reference.png")
+              shutil.copyfile(actual, pair / "actual.png")
+          PY
       - name: Require executed backup and navigation tests
         run: |
           set -euo pipefail
@@ -184,7 +208,8 @@ jobs:
           expected = {
               "unit": ["testVersion54ExportCanRestoreAReadBackWorkspaceCopy", "testLegacyLibraryFixturePreviewRestoreAndRepeatAreNonDestructive",
                        "testRestoreReadbackFailureRollsBackExactEncryptedLibrary"],
-              "ui-light": ["testFiftyRoundsAcrossFiveTabs", "testCaptureFiveTabs"],
+              "ui-light": ["testFiftyRoundsAcrossFiveTabs", "testCaptureFiveTabs",
+                           "testBackgroundAndForegroundPreserveSelection", "testSwitchDuringActualServiceProbeAndReturnFromChild"],
               "ui-dark": ["testCaptureFiveTabs"],
           }
           for suite, names in expected.items():

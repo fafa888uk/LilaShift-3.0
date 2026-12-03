@@ -12,7 +12,9 @@ final class AuroraNavigationUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-GestaltX.acceptedWelcome.v1", "YES",
                                 "-GestaltX.sharedImportNotice.v1", "YES",
-                                "-LilaShift.NetworkHub.LockEnabled", "NO"]
+                                "-LilaShift.NetworkHub.LockEnabled", "NO",
+                                "-LilaShift.aurora.themeMode.v1", "system",
+                                "-AppleLanguages", "(zh-Hans)"]
         continueAfterFailure = false
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 12))
@@ -35,6 +37,43 @@ final class AuroraNavigationUITests: XCTestCase {
         for round in 1...50 {
             for index in roots.indices { open(index, in: app, round: round) }
         }
+    }
+
+    func testBackgroundAndForegroundPreserveSelection() {
+        let app = launch()
+        open(2, in: app, round: 1)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) ||
+                      app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(app.tabBars.firstMatch.buttons.element(boundBy: 2).isSelected)
+        XCTAssertTrue(app.descendants(matching: .any)[roots[2]].firstMatch.isHittable)
+        open(0, in: app, round: 1)
+    }
+
+    func testSwitchDuringActualServiceProbeAndReturnFromChild() {
+        let app = launch()
+        open(2, in: app, round: 1)
+        let link = app.descendants(matching: .any)["network-route-services"].firstMatch
+        for _ in 0..<4 where !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.isHittable)
+        link.tap()
+        let start = app.buttons["network-services-start"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        start.tap()
+        let running = app.descendants(matching: .any)["network-active-operation"].firstMatch
+        XCTAssertTrue(running.waitForExistence(timeout: 5), "No active HTTPS operation was observed")
+        open(0, in: app, round: 1)
+        let network = app.tabBars.firstMatch.buttons.element(boundBy: 2)
+        network.tap()
+        XCTAssertTrue(network.isSelected)
+        XCTAssertTrue(start.waitForExistence(timeout: 5), "Switching tabs lost the network child")
+        let back = app.navigationBars.buttons.element(boundBy: 0)
+        XCTAssertTrue(back.isHittable)
+        back.tap()
+        XCTAssertTrue(app.descendants(matching: .any)[roots[2]].firstMatch.waitForExistence(timeout: 5))
+        open(0, in: app, round: 2)
     }
 
     func testCaptureFiveTabs() {

@@ -75,6 +75,7 @@ struct NetworkHubView: View {
                 }
                 ForEach(NetworkHubPage.diagnosticPages) { page in
                     NavigationLink(value: page) { Label(page.title, systemImage: page.symbol) }
+                        .accessibilityIdentifier("network-route-" + page.rawValue)
                 }
             }
             if showsCatalog {
@@ -200,6 +201,7 @@ struct HubFeedback: ViewModifier {
                         ProgressView()
                         VStack(alignment: .leading) {
                             Text(activity).font(.subheadline)
+                                .accessibilityIdentifier("network-active-operation")
                             if let progress = model.progress { Text(progress).font(.caption.monospacedDigit()) }
                         }
                         Spacer()
