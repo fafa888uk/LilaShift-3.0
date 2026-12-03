@@ -86,6 +86,23 @@
         }
       }
     },
+    "Hardware ID": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬件标识符"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬體標識符"
+          }
+        }
+      }
+    },
     "Aurora Gradient": {
       "extractionState": "manual",
       "localizations": {

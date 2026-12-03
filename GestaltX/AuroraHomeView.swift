@@ -125,10 +125,11 @@ struct AuroraHomeView: View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: AL("Device Overview"))
-                overviewRow(label: AL("Device Model"), value: UIDevice.current.model)
+                overviewRow(label: AL("Device Model"), value: Self.marketingModelName)
                 overviewRow(label: AL("System Version"),
                             value: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
-                overviewRow(label: AL("Architecture"), value: Self.machineIdentifier)
+                overviewRow(label: AL("Architecture"), value: Self.cpuArchitecture)
+                overviewRow(label: AL("Hardware ID"), value: Self.machineIdentifier)
                 overviewRow(label: AL("Battery"), value: batteryText)
                 overviewRow(label: AL("Storage"), value: storageText)
                 overviewRow(label: AL("Network"), value: networkText)
@@ -172,6 +173,64 @@ struct AuroraHomeView: View {
         if let kind = networkProbe.interfaceKind { return kind }
         return networkProbe.statusText
     }
+
+    /// CPU architecture of the running binary, resolved at compile
+    /// time. The hardware identifier (e.g. iPhone18,4) is NOT an
+    /// architecture and is shown separately as the hardware ID.
+    static var cpuArchitecture: String {
+        #if arch(arm64)
+        return "arm64"
+        #elseif arch(x86_64)
+        return "x86_64"
+        #elseif arch(arm)
+        return "arm"
+        #else
+        return "Unknown"
+        #endif
+    }
+
+    /// Marketing model name resolved from the hardware identifier.
+    /// Unmapped identifiers are shown verbatim — never guessed.
+    static var marketingModelName: String {
+        marketingName(for: machineIdentifier) ?? machineIdentifier
+    }
+
+    static func marketingName(for identifier: String) -> String? {
+        if identifier == "x86_64" || identifier == "i386" || identifier == "arm64" {
+            return "Simulator"
+        }
+        return marketingNames[identifier]
+    }
+
+    private static let marketingNames: [String: String] = [
+        "iPhone18,4": "iPhone Air",
+        "iPhone17,1": "iPhone 16 Pro",
+        "iPhone17,2": "iPhone 16 Pro Max",
+        "iPhone17,3": "iPhone 16",
+        "iPhone17,4": "iPhone 16 Plus",
+        "iPhone17,5": "iPhone 16e",
+        "iPhone16,1": "iPhone 15 Pro",
+        "iPhone16,2": "iPhone 15 Pro Max",
+        "iPhone15,4": "iPhone 15",
+        "iPhone15,5": "iPhone 15 Plus",
+        "iPhone15,2": "iPhone 14 Pro",
+        "iPhone15,3": "iPhone 14 Pro Max",
+        "iPhone14,7": "iPhone 14",
+        "iPhone14,8": "iPhone 14 Plus",
+        "iPhone14,2": "iPhone 13 Pro",
+        "iPhone14,3": "iPhone 13 Pro Max",
+        "iPhone14,5": "iPhone 13",
+        "iPhone14,4": "iPhone 13 mini",
+        "iPhone14,6": "iPhone SE (3rd generation)",
+        "iPhone13,3": "iPhone 12 Pro",
+        "iPhone13,4": "iPhone 12 Pro Max",
+        "iPhone13,2": "iPhone 12",
+        "iPhone13,1": "iPhone 12 mini",
+        "iPhone12,3": "iPhone 11 Pro",
+        "iPhone12,5": "iPhone 11 Pro Max",
+        "iPhone12,1": "iPhone 11",
+        "iPhone12,8": "iPhone SE (2nd generation)",
+    ]
 
     static var machineIdentifier: String {
         var systemInfo = utsname()
