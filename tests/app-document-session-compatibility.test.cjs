@@ -71,3 +71,13 @@ test('the direct preview loader remains simulator-only; physical imports use the
   assert.match(manager, /#if targetEnvironment\(simulator\)\s*func open\(_ url: URL\) async/);
   assert.match(intake, /case \.file:[\s\S]*?DirectFileImports\.capture\(url, in: try DirectFileImports\.inbox\(\)\)/);
 });
+
+test('Aurora feature categories link to the preset tools without rendering two search panels', () => {
+  const shell = source('GestaltX/SharedDashboardDestination.swift');
+  const route = shell.split('case .presets:')[1].split('case .advanced:')[0];
+  assert.match(route, /presetCatalogLink\s+FeatureCatalogView\(\)/);
+  assert.doesNotMatch(route, /PresetCatalogCard\(\)/);
+  assert.match(shell, /let section = HomeDiagnosticsSectionID\.presetCatalog[\s\S]*?NavigationLink \{[\s\S]*?section\.detailContent/);
+  const registry = source('GestaltX/AuroraFeatureRegistry.swift');
+  assert.doesNotMatch(registry, /in the classic interface/);
+});

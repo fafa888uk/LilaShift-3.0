@@ -52,8 +52,8 @@ struct SharedDashboardDestination<Advanced: View>: View {
             }
         case .presets:
             cards {
+                presetCatalogLink
                 FeatureCatalogView().environment(\.usesAuroraCatalogRoutes, true)
-                PresetCatalogCard()
                 PersonalizationCenterCard()
                 SafePatchCard()
             }
@@ -73,6 +73,24 @@ struct SharedDashboardDestination<Advanced: View>: View {
         }
         .background(GlassBackground())
         .navigationTitle(destination.title)
+    }
+
+    /// Keep preset eligibility, saved combinations and simulation reachable
+    /// without mounting a second searchable catalog on the overview.
+    private var presetCatalogLink: some View {
+        let section = HomeDiagnosticsSectionID.presetCatalog
+        return NavigationLink {
+            ScrollView { section.detailContent.padding() }
+                .background(GlassBackground())
+                .navigationTitle(section.title)
+        } label: {
+            GlassCard(cornerRadius: GlassTokens.tileRadius) {
+                GlassCategoryTile(title: section.title, detail: section.subtitle,
+                                  symbol: section.symbol, tint: .gestaltAccent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var auditLink: some View {

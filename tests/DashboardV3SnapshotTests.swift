@@ -216,8 +216,16 @@ final class DashboardV3SnapshotTests: XCTestCase {
     }
 
     func testV3PresetsDestinationSnapshot() throws {
+        let settings = PersonalizationSettings.defaults
+        let defaultRequest = FeatureCatalogProjectionRequest(
+            query: "", category: nil, riskLevel: nil, group: nil,
+            settings: .defaults, sort: settings.catalogSort,
+            favoritesFirst: settings.favoritesFirst, favoriteIDs: [])
+        let projection = try FeatureCatalogProjection.build(defaultRequest)
+        XCTAssertFalse(projection.items.isEmpty)
         assertV3Snapshot(
-            destination(.presets, try populatedManager()),
+            destination(.presets, try populatedManager())
+                .environment(\.featureCatalogSnapshotProjection, projection),
             named: "aurora-presets-populated")
     }
 

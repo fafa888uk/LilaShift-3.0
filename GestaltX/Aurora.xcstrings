@@ -205,19 +205,19 @@
         }
       }
     },
-    "Browse and edit MobileGestalt keys in the classic interface.": {
+    "Browse and edit MobileGestalt keys.": {
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在经典界面中浏览和编辑 MobileGestalt 键值。"
+            "value": "浏览和编辑 MobileGestalt 键值。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在经典介面中瀏覽和編輯 MobileGestalt 鍵值。"
+            "value": "瀏覽和編輯 MobileGestalt 鍵值。"
           }
         }
       }
