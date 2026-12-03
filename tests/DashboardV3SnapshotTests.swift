@@ -10,8 +10,8 @@
 //   - DashboardV3Home (the 8-section home, summaries only):
 //     unread manager / populated fixture manager, light, 390x844.
 //   - One snapshot per secondary destination, rendered through
-//     the REAL navigation builder (`ContentView.dashboardDestination`,
-//     made internal for this purpose — see its comment): unlock,
+//     the REAL navigation builder via `ContentView.dashboardSnapshot`:
+//     unlock,
 //     AI-only, Siri AI Mode, eSIM & region, diagnostics, restore,
 //     presets, tools. Populated manager, light, 390x844. The
 //     destination views are ScrollViews, so a fixed-size snapshot
@@ -193,10 +193,7 @@ final class DashboardV3SnapshotTests: XCTestCase {
     /// One secondary destination, rendered through the real
     /// navigation builder, in a NavigationStack with the manager.
     private func destination(_ section: DashboardV3Destination, _ manager: GestaltManager) -> some View {
-        NavigationStack {
-            ContentView().dashboardDestination(section)
-        }
-        .environmentObject(manager)
+        ContentView.dashboardSnapshot(section, model: manager)
     }
 
     // MARK: - Gap 1: the home

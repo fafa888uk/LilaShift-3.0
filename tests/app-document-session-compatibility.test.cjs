@@ -33,3 +33,13 @@ test('both roots observe the shared publishers, not an unused fallback model', (
   assert.match(app, /@StateObject private var documentSession = AppDocumentSession\(\)/);
   assert.equal([...app.matchAll(/\.environment\(\\\.appDocumentSession, documentSession\)/g)].length, 1);
 });
+
+test('dashboard snapshots mount the real classic route builder with the fixture model', () => {
+  const classic = source('GestaltX/ContentView.swift');
+  const tests = source('tests/DashboardV3SnapshotTests.swift');
+  assert.match(classic, /static func dashboardSnapshot[\s\S]*?ClassicObservedRoot\(model: model, diagnostics: HomeDiagnosticsCache\(\), snapshotDestination: destination\)/);
+  assert.match(classic, /NavigationStack \{ dashboardDestination\(snapshotDestination\) \}\s*\.environmentObject\(model\)/);
+  assert.match(tests, /ContentView\.dashboardSnapshot\(section, model: manager\)/);
+  assert.doesNotMatch(tests, /ContentView\(\)\.dashboardDestination/);
+  assert.match(tests, /destination\(\.advanced, try populatedManager\(\)\)/);
+});
