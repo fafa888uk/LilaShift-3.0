@@ -25,7 +25,7 @@ struct OpenSourceProject: Identifiable {
 
 let openSourceProjects: [OpenSourceProject] = [
     OpenSourceProject(name: "GestaltX", author: "huamidev", relationshipKey: "Original code base", tech: "Application baseline · Selected v1.1.1 ports", license: "GPL-3.0", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/huami1314/GestaltX", shippedInIPA: true),
-    OpenSourceProject(name: "worse_query", author: "Taj C (forcequitOS)", relationshipKey: "Bundled code", tech: "Sandbox escape", license: "GPL-3.0-or-later", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/forcequitOS/worse_query", shippedInIPA: true),
+    OpenSourceProject(name: "worse_query", author: "Taj C (forcequitOS)", relationshipKey: "Suspended", tech: "Sandbox escape", license: "GPL-3.0-or-later", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/forcequitOS/worse_query", shippedInIPA: false),
     OpenSourceProject(name: "Ketamine", author: "Nouvborne", relationshipKey: "Suspended", tech: "Respring", license: "GPL-3.0", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/Nouvborne/Ketamine", shippedInIPA: false),
     OpenSourceProject(name: "NeoSpring", author: "rooootdev", relationshipKey: "Suspended", tech: "Respring", license: nil, licenseFile: nil, url: "https://github.com/rooootdev/neospring", shippedInIPA: false),
     OpenSourceProject(name: "LCSign", author: "huamidev", relationshipKey: "Design reference", tech: "Entitlement reading", license: nil, licenseFile: nil, url: "https://sign.lc", shippedInIPA: false),
@@ -47,34 +47,85 @@ let openSourceProjects: [OpenSourceProject] = [
 ]
 
 struct AboutView: View {
+    private static let channel = URL(string: "https://t.me/LilaShiftUpdates")!
+    private static let changelog = GestaltBrand.lilashift.appending(path: "blob/main/CHANGELOG_ZH-CN.md")
+    private static let help = GestaltBrand.lilashift.appending(path: "blob/main/docs/FAQ_ZH-CN.md")
+    private static let feedback = GestaltBrand.lilashift.appending(path: "issues/new/choose")
+
     var body: some View {
         List {
             Section {
-                HStack(spacing: GlassTokens.rowSpacing) {
-                    BrandMark(size: 44)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(L("LilaShift")).font(.headline)
-                        Text("LilaShift \(GestaltBrand.version) (\(GestaltBrand.build))")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                LilaGlassCard {
+                    VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                        BrandMark(size: 64).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                            Text(verbatim: "LilaShift").font(LilaTypography.brandTitle)
+                            Text(verbatim: "紫序").font(LilaTypography.sectionTitle)
+                            Text(AL("Device insights, personalization and network diagnostics."))
+                                .font(LilaTypography.body)
+                                .foregroundStyle(.secondary)
+                        }.accessibilityElement(children: .combine)
                     }
-                }.padding(.vertical, 6)
-                Link(destination: GestaltBrand.lilashift) {
-                    Label { Text(L("GitHub Repository")) } icon: {
-                        Image("GitHubMark").renderingMode(.template).resizable().scaledToFit()
-                            .frame(width: 22, height: 22).foregroundStyle(Color(uiColor: .label))
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Link(destination: URL(string: "https://t.me/LilaShiftUpdates")!) {
-                    Label(L("Telegram Updates Channel"), systemImage: "paperplane.fill")
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            }
+            Section {
+                Link(destination: GestaltBrand.lilashift) {
+                    Label(L("GitHub Repository"), systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+                Link(destination: Self.channel) {
+                    Label(L("Telegram Updates Channel"), systemImage: "paperplane")
                 }
                 ShareLink(item: ShareLilaShift.text()) {
                     Label(L("Share LilaShift"), systemImage: "square.and.arrow.up")
                 }
+                Link(destination: Self.changelog) {
+                    Label(AL("Version History"), systemImage: "clock.arrow.circlepath")
+                }
+                Link(destination: Self.help) {
+                    Label(AL("Help Center"), systemImage: "questionmark.circle")
+                }
+                Link(destination: Self.feedback) {
+                    Label(AL("Report an Issue"), systemImage: "exclamationmark.bubble")
+                }
             }
             Section {
+                LabeledContent(AL("Version"), value: GestaltBrand.version)
+                LabeledContent(L("Build"), value: GestaltBrand.build)
                 LabeledContent(L("Supported OS"), value: VersionSupport.range)
-                NavigationLink { CompatibilityView() } label: { Label(L("Compatibility"), systemImage: "iphone.badge.checkmark") }
+                NavigationLink { CompatibilityView() } label: {
+                    Label(L("Compatibility"), systemImage: "iphone.badge.checkmark")
+                }
+                NavigationLink { LilaShiftPrivacyView() } label: {
+                    Label(AL("Privacy Notice"), systemImage: "hand.raised")
+                }
+                NavigationLink { OpenSourceLegalView() } label: {
+                    Label(AL("Open Source & Legal"), systemImage: "doc.text")
+                }
             }
+        }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
+        .navigationTitle(AL("About LilaShift"))
+    }
+}
+
+private struct LilaShiftPrivacyView: View {
+    var body: some View {
+        List {
+            Text(AL("Network checks contact their selected endpoints. Sharing and exporting are optional."))
+            Text(AL("Do not attach recovery keys, subscription URLs, device identifiers or backup files to public reports."))
+            Text(AL("Network library backups do not contain the device Keychain or restore system network settings."))
+        }
+        .navigationTitle(AL("Privacy Notice"))
+    }
+}
+
+struct OpenSourceLegalView: View {
+    var body: some View {
+        List {
             Section(L("Open Source & Acknowledgements")) {
                 LabeledContent(L("Original Project"), value: "GestaltX")
                 LabeledContent(L("Original Author"), value: "huamidev")
@@ -153,7 +204,7 @@ struct AboutView: View {
         }
         .listSectionSpacing(20)
         .safeAreaPadding(.bottom, 20)
-        .navigationTitle(L("About"))
+        .navigationTitle(AL("Open Source & Legal"))
     }
 
     private func licenseRow(_ title: String, file: String) -> some View {
@@ -216,15 +267,11 @@ struct OpenSourceProjectDetailView: View {
 struct CompatibilityView: View {
     var body: some View {
         List {
-            Section(L("worse_query")) {
-                Text(VersionSupport.range).font(.headline)
-                LabeledContent("iOS 26.x", value: L("Unsupported"))
-                Text(L("Available paths and MobileGestalt presets vary by device and OS build."))
+            Section(L("Compatibility")) {
+                LabeledContent(L("Supported OS"), value: "iOS 26+")
+                Text(AL("The local workspace and network tools do not require access to protected system files."))
                     .font(.subheadline).foregroundStyle(.secondary)
-                Link(L("Read Upstream Compatibility"), destination: URL(string: "https://github.com/forcequitOS/worse_query")!)
-            }
-            Section(L("Manual Restart")) {
-                Text(L("LilaShift does not restart SpringBoard itself. After applying changes, restart your device manually if a feature does not appear."))
+                Text(AL("Direct system configuration changes are not available in this build."))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }.navigationTitle(L("Compatibility"))

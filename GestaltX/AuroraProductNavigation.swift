@@ -5,14 +5,17 @@ import Foundation
 /// input to the existing destination renderer; no authorization lives here.
 struct AuroraProductNavigation {
     var selectedTab: LilaCategory = .home
+    private(set) var networkRootRequest = 0
     private var trails: [LilaCategory: [AuroraCatalogRoute]] = [:]
 
     func trail(for tab: LilaCategory) -> [AuroraCatalogRoute] { trails[tab] ?? [] }
 
     mutating func replaceTrail(_ trail: [AuroraCatalogRoute], for tab: LilaCategory) {
+        guard tab != .network else { return } // The network tab owns its own native path.
         var canonical: [AuroraCatalogRoute] = []
         for route in trail {
             guard let feature = LilaFeatureRegistry.feature(id: route.featureID) else { break }
+            guard feature.auroraDestination != .networkHub else { break }
             let normalized = AuroraCatalogRoute(featureID: feature.id)
             if canonical.last != normalized { canonical.append(normalized) }
         }
@@ -20,19 +23,11 @@ struct AuroraProductNavigation {
         trails[tab] = canonical
     }
 
-    /// External intake is deliberately limited to the existing protected
-    /// hub. Reopen an existing route rather than using path length (which
-    /// cannot distinguish a later visit to a different tool at that depth).
+    /// Valid Hub entries focus the same protected tab. A request is
+    /// a pop-to-root signal, not a destination on a catalog stack.
     mutating func openExternalNetwork(_ route: AuroraCatalogRoute) {
         guard LilaFeatureRegistry.canonicalID(route.featureID) == ExternalNetworkRoute.featureID else { return }
         selectedTab = .network
-        let hub = AuroraCatalogRoute(featureID: ExternalNetworkRoute.featureID)
-        var network = trail(for: .network)
-        if let index = network.firstIndex(of: hub) {
-            network = Array(network[...index])
-        } else {
-            network.append(hub)
-        }
-        replaceTrail(network, for: .network)
+        networkRootRequest &+= 1
     }
 }

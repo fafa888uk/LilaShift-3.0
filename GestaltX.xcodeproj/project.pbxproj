@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B4744A96043D22FABB760005 /* AuroraNavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4744A96043D22FABB760004; };
 		B52000000000000000000101 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
 		B52000000000000000000102 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
 		B52000000000000000000001 = {isa = PBXBuildFile; fileRef = B52000000000000000000005; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -176,6 +177,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		B4744A96043D22FABB760009 /* UI test app proxy */ = {isa = PBXContainerItemProxy; containerPortal = 3657C2D1303730E800908AE2; proxyType = 1; remoteGlobalIDString = 3657C2D8303730E800908AE2; remoteInfo = GestaltX; };
 		B52000000000000000000004 = {isa = PBXContainerItemProxy; containerPortal = 3657C2D1303730E800908AE2; proxyType = 1; remoteGlobalIDString = B5200000000000000000000C; remoteInfo = LilaShiftPacketTunnel; };
 		F569702176BDA756E86027C5 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -209,6 +211,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B4744A96043D22FABB760004 /* AuroraNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraNavigationUITests.swift; sourceTree = "<group>"; };
+		B4744A96043D22FABB760002 /* GestaltXUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = GestaltXUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B52000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNetworkInbox.swift; sourceTree = "<group>"; };
 		B52000000000000000000005 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LilaShiftPacketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B52000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
@@ -376,10 +380,24 @@
 		EA42494581CE49F09906B493 /* DVTDarkContrastTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DVTDarkContrastTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		F482B1A0FFE244E397BB0A51 /* Non-product device access sources */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				GXCustomizationAccess.m,
+				GXLaunchServicesDatabase.m,
+				worse_query.h,
+				worse_query.m,
+			);
+			target = 3657C2D8303730E800908AE2 /* GestaltX */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		3657C2DB303730E800908AE2 /* GestaltX */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				F482B1A0FFE244E397BB0A51 /* Non-product device access sources */,
 			);
 			path = GestaltX;
 			sourceTree = "<group>";
@@ -387,6 +405,7 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		B4744A96043D22FABB760007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		B5200000000000000000000A = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (B52000000000000000000003, ); runOnlyForDeploymentPostprocessing = 0; };
 		3657C2D6303730E800908AE2 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
@@ -417,6 +436,7 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B4744A96043D22FABB760003 /* UITests */ = {isa = PBXGroup; children = (B4744A96043D22FABB760004, ); path = UITests; sourceTree = "<group>"; };
 		B52000000000000000000008 = {isa = PBXGroup; children = (B52000000000000000000006, B52000000000000000000007, ); path = NetworkHubPacketTunnel; sourceTree = "<group>"; };
 		04235207F8C07749339C8AFE /* Frameworks */ = {
 			isa = PBXGroup;
@@ -452,6 +472,7 @@
 				B52000000000000000000008,
 				D0ECEAEAA02D01A984128CA5 /* Configuration */,
 				4A5E8C205E7B5D1A5D883B3A /* Tests */,
+				B4744A96043D22FABB760003 /* UITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -462,6 +483,7 @@
 				9EABFACA1DBDA148BE33107B /* GestaltXShare.appex */,
 				B52000000000000000000005,
 				581186E75866138A97D667B8 /* GestaltXTests.xctest */,
+				B4744A96043D22FABB760002 /* GestaltXUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -652,6 +674,17 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		B4744A96043D22FABB760001 /* GestaltXUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B4744A96043D22FABB760011;
+			buildPhases = (B4744A96043D22FABB760006, B4744A96043D22FABB760007, B4744A96043D22FABB760008, );
+			buildRules = ();
+			dependencies = (B4744A96043D22FABB760010, );
+			name = GestaltXUITests;
+			productName = GestaltXUITests;
+			productReference = B4744A96043D22FABB760002;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		B5200000000000000000000C /* LilaShiftPacketTunnel */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B52000000000000000000010;
@@ -732,6 +765,7 @@
 				LastSwiftUpdateCheck = 2700;
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
+					B4744A96043D22FABB760001 = { CreatedOnToolsVersion = 27.0; TestTargetID = 3657C2D8303730E800908AE2; };
 					3657C2D8303730E800908AE2 = {
 						CreatedOnToolsVersion = 27.0;
 						LastSwiftMigration = 2700;
@@ -770,11 +804,13 @@
 				E14645B6DD100C2080D40483 /* GestaltXShare */,
 				B5200000000000000000000C,
 				C914A5E979C7D4E0C6FCB22F /* GestaltXTests */,
+				B4744A96043D22FABB760001 /* GestaltXUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		B4744A96043D22FABB760008 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		B5200000000000000000000B = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		30A1930077B9FC57AC0150AC /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
@@ -792,6 +828,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		B4744A96043D22FABB760006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B4744A96043D22FABB760005, ); runOnlyForDeploymentPostprocessing = 0; };
 		B52000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B52000000000000000000002, ); runOnlyForDeploymentPostprocessing = 0; };
 		3657C2D5303730E800908AE2 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -969,6 +1006,7 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		B4744A96043D22FABB760010 = {isa = PBXTargetDependency; target = 3657C2D8303730E800908AE2; targetProxy = B4744A96043D22FABB760009; };
 		B5200000000000000000000D = {isa = PBXTargetDependency; target = B5200000000000000000000C; targetProxy = B52000000000000000000004; };
 		207B17830B74CE408FA240C3 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -998,13 +1036,49 @@
 /* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
+		B4744A96043D22FABB760012 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 55000002;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 5.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.GestaltXUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = GestaltX;
+			};
+			name = Debug;
+		};
+		B4744A96043D22FABB760013 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 55000002;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 5.5.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.GestaltXUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = GestaltX;
+			};
+			name = Release;
+		};
 		B5200000000000000000000E = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NetworkHubPacketTunnel/PacketTunnel.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000001;
+				CURRENT_PROJECT_VERSION = 55000002;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NetworkHubPacketTunnel/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1026,7 +1100,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NetworkHubPacketTunnel/PacketTunnel.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000001;
+				CURRENT_PROJECT_VERSION = 55000002;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NetworkHubPacketTunnel/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1171,7 +1245,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000001;
+				CURRENT_PROJECT_VERSION = 55000002;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -1219,7 +1293,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000001;
+				CURRENT_PROJECT_VERSION = 55000002;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -1266,7 +1340,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/GestaltXShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000001;
+				CURRENT_PROJECT_VERSION = 55000002;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -1298,7 +1372,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/GestaltXShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000001;
+				CURRENT_PROJECT_VERSION = 55000002;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -1326,7 +1400,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000001;
+				CURRENT_PROJECT_VERSION = 55000002;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1352,7 +1426,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000001;
+				CURRENT_PROJECT_VERSION = 55000002;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1375,6 +1449,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		B4744A96043D22FABB760011 = { isa = XCConfigurationList; buildConfigurations = (B4744A96043D22FABB760012, B4744A96043D22FABB760013, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		B52000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (B5200000000000000000000F, B5200000000000000000000E, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		3657C2D4303730E800908AE2 /* Build configuration list for PBXProject "GestaltX" */ = {
 			isa = XCConfigurationList;

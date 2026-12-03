@@ -41,7 +41,6 @@ actor AppSoundStore {
         defer { close(lock) }
         guard flock(lock, LOCK_EX | LOCK_NB) == 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
         let container: URL
-        var lease: Int64 = -1
         if let group, let groupResolver { container = try groupResolver(app, group) }
         else if group == nil, let resolver { container = try resolver(app) }
         else {
@@ -54,16 +53,10 @@ actor AppSoundStore {
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
             if group != nil || app.id != Bundle.main.bundleIdentifier {
-                lease = GXCustomizationAccess.acquirePath(path)
-                guard lease >= 0 else { throw CustomizationFailure("The device container could not be located. Read again.") }
+                guard ContainerAccess.grantAccess(path: path).granted else { throw CustomizationFailure("The device container could not be located. Read again.") }
             }
             #else
             throw CustomizationFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
-            #endif
-        }
-        defer {
-            #if os(iOS) && !targetEnvironment(simulator)
-            if lease >= 0 { worse_query_release(lease) }
             #endif
         }
         return try body(container, AppSoundDirectory(container: container))

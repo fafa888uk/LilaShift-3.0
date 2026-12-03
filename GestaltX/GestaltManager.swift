@@ -14,6 +14,8 @@ struct PlistImportOffer: Identifiable {
 
 @MainActor
 final class GestaltManager: ObservableObject {
+    typealias WorkspaceBackupPreview = RestoreEngine.SandboxReview
+
     @Published private(set) var snapshot: DocumentSnapshot?
     @Published private(set) var working: GestaltDocument?
     @Published private(set) var isBusy = false
@@ -29,6 +31,7 @@ final class GestaltManager: ObservableObject {
     /// for the Backups view; a failure is a failed outcome in it,
     /// never a thrown error.
     @Published private(set) var lastRestoreReport: RestoreEngine.Report?
+    @Published private(set) var lastSandboxRestore: RestoreEngine.SandboxReceipt?
     @Published private(set) var logs: [String] = []
     /// Structured operation events recorded this session (reads and
     /// backups only — see `OperationEventRecorder`). Observation
@@ -70,7 +73,6 @@ final class GestaltManager: ObservableObject {
     @Published private(set) var wapiChoice: WAPIChoice = .keep
     @Published private(set) var cacheOptionChoice: CacheOptionChoice = .keep
     private let files: GestaltFileStore
-    private var exploitLogObserver: NSObjectProtocol?
 
     init() {
         let defaults = UserDefaults.standard
@@ -79,49 +81,16 @@ final class GestaltManager: ObservableObject {
         defaults.set(deviceID, forKey: "GestaltX.installationID")
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("GestaltX/Backups", isDirectory: true)
-        files = GestaltFileStore(deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath), backupDirectory: directory,
-                                deviceID: deviceID, acquire: {
-            #if targetEnvironment(simulator)
-            throw GestaltFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
-            #else
-            let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
-            let signedGroups = GXEntitlementsReader.usableAppGroups()
-            guard !signedGroups.isEmpty else {
-                throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
-            }
-            // Re-signed certificates often carry several App Groups and only some of
-            // them hold a usable container, so try each one instead of trusting one.
-            var rejection: Int64 = -1
-            for signedGroup in signedGroups {
-                var handle = worse_query(target, signedGroup, false, false)
-                if handle == -4, let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: signedGroup) {
-                    // The exploit swaps Library/Caches for a symlink, so a container
-                    // without Library fails until the directory exists.
-                    try? FileManager.default.createDirectory(at: root.appendingPathComponent("Library/Caches"),
-                                                             withIntermediateDirectories: true)
-                    handle = worse_query(target, signedGroup, false, false)
-                }
-                if handle >= 0 { return handle }
-                rejection = handle
-            }
-            if rejection == -1 {
-                throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
-            }
-            throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
-            #endif
-        }, release: { worse_query_release($0) },
-        expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath),
-        eventSink: { text in
-            NotificationCenter.default.post(name: Notification.Name("GestaltX.worse_query.log"), object: nil,
-                                            userInfo: ["message": text])
-        })
-        exploitLogObserver = NotificationCenter.default.addObserver(forName: Notification.Name("GestaltX.worse_query.log"), object: nil, queue: nil) { [weak self] notification in
-            guard let text = notification.userInfo?["message"] as? String else { return }
-            DispatchQueue.main.async { [weak self] in self?.log("[worse_query] " + text) }
-        }
+        files = GestaltFileStore(
+            deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath),
+            backupDirectory: directory,
+            deviceID: deviceID,
+            acquire: {
+                throw GestaltFailure("These system settings are not accessible on this device.")
+            },
+            release: { _ in },
+            expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
     }
-
-    deinit { if let exploitLogObserver { NotificationCenter.default.removeObserver(exploitLogObserver) } }
 
     var changeKeys: [String] {
         guard let before = snapshot?.document, let after = preview else { return [] }
@@ -1556,13 +1525,99 @@ final class GestaltManager: ObservableObject {
             return false
         }
     }
+    func prepareSandboxBackup(_ record: BackupRecord) async -> RestoreEngine.SandboxReview? {
+        guard !isBusy else { return nil }
+        isBusy = true; defer { isBusy = false }
+        do {
+            let data = try await files.readBackupForSandboxRestore(record)
+            try Task.checkCancellation()
+            return try RestoreEngine.prepareSandboxCopy(record, bytes: data)
+        } catch is CancellationError {
+            return nil
+        } catch {
+            message = AL("This backup cannot be opened as a configuration copy.")
+            return nil
+        }
+    }
+
+    func prepareSandboxBackupExport(_ url: URL) async -> RestoreEngine.SandboxReview? {
+        guard !isBusy else { return nil }
+        isBusy = true; defer { isBusy = false }
+        do {
+            let task = Task.detached(priority: .userInitiated) {
+                let data = try LocalPlistWorkspace.readSelectedBackupExport(url)
+                try Task.checkCancellation()
+                return try RestoreEngine.prepareExternalSandboxCopy(data, filename: url.lastPathComponent)
+            }
+            let review = try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
+            try Task.checkCancellation()
+            return review
+        } catch is CancellationError {
+            return nil
+        } catch RestoreEngine.SandboxFailure.invalidExternalProof {
+            message = AL("This export proof could not be verified. Unlock the device and use the original export.")
+            return nil
+        } catch {
+            message = AL("This backup cannot be opened as a configuration copy.")
+            return nil
+        }
+    }
+
+    func saveSandboxBackup(_ review: RestoreEngine.SandboxReview, acceptLegacy: Bool,
+                           showAsLocalDocument: Bool = false) async {
+        guard !isBusy, !showAsLocalDocument || (snapshot?.source == .local && changeCount == 0) else { return }
+        isBusy = true; defer { isBusy = false }
+        lastSandboxRestore = nil
+        lastRestoreReport = nil
+        let workspaceRoot = URL.applicationSupportDirectory.appending(path: "LocalPlistWorkspace", directoryHint: .isDirectory)
+        do {
+            let receipt = try await Task.detached(priority: .userInitiated) {
+                let workspace = LocalPlistWorkspace(root: workspaceRoot)
+                return try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: acceptLegacy)
+            }.value
+            lastSandboxRestore = receipt
+            if showAsLocalDocument {
+                let reopened = try await files.loadLocal(data: receipt.copy.working, name: receipt.copy.name)
+                accept(reopened)
+                status = "Local file opened"
+            }
+            message = AL(receipt.changed
+                         ? "Configuration copy restored and read back in the local workspace."
+                         : "The verified workspace copy already matches the backup.")
+        } catch let error as LocalPlistWorkspace.Failure {
+            switch error {
+            case .writeRolledBack:
+                message = AL("The workspace write failed verification. The previous copy was restored and verified.")
+            case .rollbackNotVerified:
+                message = AL("The workspace rollback could not be verified. Stop editing and check the local copy.")
+            case .backupIdentityConflict:
+                message = AL("A different copy uses this backup identifier. Neither copy was replaced.")
+            default:
+                message = AL("This backup cannot be opened as a configuration copy.")
+            }
+        } catch {
+            message = AL("Could not complete the local configuration copy operation.")
+        }
+    }
+
     func restore(_ record: BackupRecord, allowLegacyNoDigest: Bool = false) async {
         guard !isBusy, let snapshot else { return }
         guard changeCount == 0 else {
             message = L("Save or discard your current changes before opening another plist.")
             return
         }
+        if snapshot.source == .local {
+            if let review = await prepareSandboxBackup(record) {
+                await saveSandboxBackup(review, acceptLegacy: allowLegacyNoDigest, showAsLocalDocument: true)
+            }
+            return
+        }
         isBusy = true; defer { isBusy = false }
+        lastSandboxRestore = nil
         var committed: DocumentSnapshot?
         let plan = RestoreEngine.Plan(record: record, allowLegacyNoDigest: allowLegacyNoDigest)
         let currentBuild = SystemDeviceIdentitySource().osBuild

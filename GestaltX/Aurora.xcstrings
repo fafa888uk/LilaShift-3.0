@@ -1,6 +1,584 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "The local workspace and network tools do not require access to protected system files.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地工作区和网络工具不需要访问受保护的系统文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機工作區和網路工具不需要存取受保護的系統檔案。"
+          }
+        }
+      }
+    },
+    "Direct system configuration changes are not available in this build.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本不支持直接修改系统配置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本不支援直接修改系統設定。"
+          }
+        }
+      }
+    },
+    "This device verified the export proof.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机已验证此导出文件的凭证。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機已驗證此匯出檔案的憑證。"
+          }
+        }
+      }
+    },
+    "No digest or export proof is recorded. Only continue if you trust the file.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可核对的摘要或导出凭证，仅在确认信任此文件时继续。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有可核對的摘要或匯出憑證，僅在確認信任此檔案時繼續。"
+          }
+        }
+      }
+    },
+    "This export proof could not be verified. Unlock the device and use the original export.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能验证导出凭证。请解锁设备并使用原始导出文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能驗證匯出憑證。請解鎖裝置並使用原始匯出檔案。"
+          }
+        }
+      }
+    },
+    "Choose a configuration backup file": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择配置备份文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇設定備份檔案"
+          }
+        }
+      }
+    },
+    "This backup cannot be opened as a configuration copy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将此备份打开为配置副本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法將此備份開啟為設定副本。"
+          }
+        }
+      }
+    },
+    "Configuration copy restored and read back in the local workspace.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置副本已恢复至本地工作区，并读回验证。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定副本已還原至本機工作區，並重新讀取驗證。"
+          }
+        }
+      }
+    },
+    "The verified workspace copy already matches the backup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区副本已与备份一致，无需写入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作區副本已與備份一致，無需寫入。"
+          }
+        }
+      }
+    },
+    "The workspace write failed verification. The previous copy was restored and verified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区写入未通过验证，已恢复并核对原副本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作區寫入未通過驗證，已還原並核對原副本。"
+          }
+        }
+      }
+    },
+    "The workspace rollback could not be verified. Stop editing and check the local copy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能验证工作区回滚。请暂停编辑并检查本地副本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能驗證工作區回復。請暫停編輯並檢查本機副本。"
+          }
+        }
+      }
+    },
+    "A different copy uses this backup identifier. Neither copy was replaced.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有其他副本使用该备份标识，未替换任何文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有其他副本使用該備份識別碼，未取代任何檔案。"
+          }
+        }
+      }
+    },
+    "Could not complete the local configuration copy operation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成本地配置副本操作。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成本機設定副本操作。"
+          }
+        }
+      }
+    },
+    "Restore a workspace copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复为工作区副本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原為工作區副本"
+          }
+        }
+      }
+    },
+    "Local configuration copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地配置副本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機設定副本"
+          }
+        }
+      }
+    },
+    "Configuration fields": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置字段"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定欄位"
+          }
+        }
+      }
+    },
+    "Backup digest verified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份摘要已核对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份摘要已核對。"
+          }
+        }
+      }
+    },
+    "Legacy backup: no recorded digest.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧备份未记录摘要，无法核对完整性。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊備份未記錄摘要，無法核對完整性。"
+          }
+        }
+      }
+    },
+    "Save in local workspace": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存到本地工作区"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存到本機工作區"
+          }
+        }
+      }
+    },
+    "This only writes the app workspace. It does not change system settings or the original backup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只写入紫序工作区，不修改系统设置或原始备份。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只寫入紫序工作區，不變更系統設定或原始備份。"
+          }
+        }
+      }
+    },
+    "Probe cancelled": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探测已取消"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探測已取消"
+          }
+        }
+      }
+    },
+    "HTTPS exit observations, not route hops": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 出口观测（不是路由跳点）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 出口觀測（不是路由節點）"
+          }
+        }
+      }
+    },
+    "QUIC handshake": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QUIC 握手"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QUIC 交握"
+          }
+        }
+      }
+    },
+    "HTTPS and TLS trust": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 与 TLS 信任检查"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 與 TLS 信任檢查"
+          }
+        }
+      }
+    },
+    "Network Tools Catalog": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络工具目录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路工具目錄"
+          }
+        }
+      }
+    },
+    "Device insights, personalization and network diagnostics.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掌握设备状态，自由个性化，清晰诊断网络。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掌握裝置狀態，自由個人化，清楚診斷網路。"
+          }
+        }
+      }
+    },
+    "Version History": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本更新记录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本更新記錄"
+          }
+        }
+      }
+    },
+    "Help Center": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用帮助"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用說明"
+          }
+        }
+      }
+    },
+    "Report an Issue": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "问题反馈"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題回報"
+          }
+        }
+      }
+    },
+    "Privacy Notice": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私说明"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱私說明"
+          }
+        }
+      }
+    },
+    "Open Source & Legal": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开源许可与法律信息"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開放原始碼授權與法律資訊"
+          }
+        }
+      }
+    },
+    "Network checks contact their selected endpoints. Sharing and exporting are optional.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络检测会连接所选服务。分享和导出由您选择。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路檢測會連線至所選服務。分享和匯出由您選擇。"
+          }
+        }
+      }
+    },
+    "Do not attach recovery keys, subscription URLs, device identifiers or backup files to public reports.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请勿在公开反馈中附上恢复密钥、订阅链接、设备标识或备份文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請勿在公開回報中附上還原金鑰、訂閱連結、裝置識別碼或備份檔案。"
+          }
+        }
+      }
+    },
+    "Network library backups do not contain the device Keychain or restore system network settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络资料备份不包含设备钥匙串，也不会恢复系统网络设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路資料備份不包含裝置鑰匙圈，也不會還原系統網路設定。"
+          }
+        }
+      }
+    },
     "About LilaShift": {
       "extractionState": "manual",
       "localizations": {

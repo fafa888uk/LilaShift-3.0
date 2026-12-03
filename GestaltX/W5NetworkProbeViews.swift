@@ -73,27 +73,56 @@ struct W5TraceHopRow: Identifiable {
     }
 }
 
+/// A cancelled run must not publish results or clear the busy state of a newer run.
+struct ProbeRunTicket {
+    private var current: UUID?
+    var isRunning: Bool { current != nil }
+
+    mutating func begin() -> UUID {
+        let id = UUID()
+        current = id
+        return id
+    }
+
+    func accepts(_ id: UUID) -> Bool { current == id }
+
+    @discardableResult mutating func finish(_ id: UUID) -> Bool {
+        guard accepts(id) else { return false }
+        current = nil
+        return true
+    }
+
+    mutating func cancel() { current = nil }
+}
+
 /// The network probe card: ping, traceroute and egress ASN/BGP.
 struct NetworkProbeCard: View {
     @StateObject private var reachability = W5ReachabilityMonitor()
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var pingTarget = "1.1.1.1"
     @State private var pingCount = 10
     @State private var pingSamples: [W5PingSample] = []
     @State private var pingError: String?
-    @State private var pingRunning = false
+    @State private var pingRun = ProbeRunTicket()
+    @State private var pingCancelled = false
+    private var pingRunning: Bool { pingRun.isRunning }
     @State private var pingTask: Task<Void, Never>?
 
     @State private var traceTarget = "1.1.1.1"
     @State private var traceHops: [W5TraceHopRow] = []
     @State private var traceCompletion: W5TraceCompletion?
     @State private var traceError: String?
-    @State private var traceRunning = false
+    @State private var traceRun = ProbeRunTicket()
+    @State private var traceCancelled = false
+    private var traceRunning: Bool { traceRun.isRunning }
     @State private var traceTask: Task<Void, Never>?
 
     @State private var egressInfo: W5EgressInfo?
     @State private var egressError: String?
-    @State private var egressLoading = false
+    @State private var egressRun = ProbeRunTicket()
+    @State private var egressCancelled = false
+    private var egressLoading: Bool { egressRun.isRunning }
     @State private var egressTask: Task<Void, Never>?
 
     private var pingStatistics: W5PingStatistics { W5PingStatistics(samples: pingSamples) }
@@ -124,10 +153,11 @@ struct NetworkProbeCard: View {
         }
         .onAppear { reachability.start() }
         .onDisappear {
-            stopPing()
-            stopTrace()
-            egressTask?.cancel()
+            stopProbes()
             reachability.stop()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { stopProbes() }
         }
     }
 
@@ -170,6 +200,9 @@ struct NetworkProbeCard: View {
                 Text(L("Waiting for replies…"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+            }
+            if pingCancelled {
+                Text(AL("Probe cancelled")).font(.caption).foregroundStyle(.secondary)
             }
             if let pingError {
                 Text(pingError)
@@ -259,35 +292,35 @@ struct NetworkProbeCard: View {
         stopPing()
         pingSamples = []
         pingError = nil
-        pingRunning = true
+        pingCancelled = false
+        let ticket = pingRun.begin()
         let host = pingTarget
         let count = pingCount
         pingTask = Task {
+            defer { if pingRun.finish(ticket) { pingTask = nil } }
             do {
                 let target = try await Task.detached(priority: .userInitiated) {
                     try W5TargetResolver.resolveFirst(host: host)
                 }.value
+                try Task.checkCancellation()
+                guard pingRun.accepts(ticket) else { return }
                 let options = W5PingOptions(count: count, interval: 1.0, timeout: 2.0, payloadSize: 56)
                 for try await sample in W5Pinger().ping(target, options: options) {
+                    guard !Task.isCancelled, pingRun.accepts(ticket) else { return }
                     pingSamples.append(sample)
                 }
-                pingRunning = false
-            } catch is CancellationError {
-                pingRunning = false
-            } catch let caught as W5NetError {
-                pingError = caught.localizedDescription
-                pingRunning = false
             } catch {
+                guard !Task.isCancelled, pingRun.accepts(ticket) else { return }
                 pingError = error.localizedDescription
-                pingRunning = false
             }
         }
     }
 
     private func stopPing() {
+        if pingRun.isRunning { pingCancelled = true }
+        pingRun.cancel()
         pingTask?.cancel()
         pingTask = nil
-        pingRunning = false
     }
 
     // MARK: - Traceroute
@@ -323,6 +356,9 @@ struct NetworkProbeCard: View {
                 Text(L("Waiting for hops…"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+            }
+            if traceCancelled {
+                Text(AL("Probe cancelled")).font(.caption).foregroundStyle(.secondary)
             }
             if let traceError {
                 Text(traceError)
@@ -378,15 +414,20 @@ struct NetworkProbeCard: View {
         traceHops = []
         traceCompletion = nil
         traceError = nil
-        traceRunning = true
+        traceCancelled = false
+        let ticket = traceRun.begin()
         let host = traceTarget
         traceTask = Task {
+            defer { if traceRun.finish(ticket) { traceTask = nil } }
             do {
                 let target = try await Task.detached(priority: .userInitiated) {
                     try W5TargetResolver.resolveFirst(host: host)
                 }.value
+                try Task.checkCancellation()
+                guard traceRun.accepts(ticket) else { return }
                 let options = W5TraceOptions(maxHops: 30, probesPerHop: 3, timeout: 2.0)
                 for try await event in W5Tracer().trace(target, options: options) {
+                    guard !Task.isCancelled, traceRun.accepts(ticket) else { return }
                     switch event {
                     case let .probe(ttl, index, result):
                         if let rowIndex = traceHops.firstIndex(where: { $0.ttl == ttl }) {
@@ -400,23 +441,18 @@ struct NetworkProbeCard: View {
                         traceCompletion = completion
                     }
                 }
-                traceRunning = false
-            } catch is CancellationError {
-                traceRunning = false
-            } catch let caught as W5NetError {
-                traceError = caught.localizedDescription
-                traceRunning = false
             } catch {
+                guard !Task.isCancelled, traceRun.accepts(ticket) else { return }
                 traceError = error.localizedDescription
-                traceRunning = false
             }
         }
     }
 
     private func stopTrace() {
+        if traceRun.isRunning { traceCancelled = true }
+        traceRun.cancel()
         traceTask?.cancel()
         traceTask = nil
-        traceRunning = false
     }
 
     // MARK: - Egress ASN / BGP
@@ -480,10 +516,13 @@ struct NetworkProbeCard: View {
                         }
                     }
                 }
-            } else if !egressLoading, egressError == nil {
+            } else if !egressLoading, !egressCancelled, egressError == nil {
                 Text(L("No egress information yet."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+            }
+            if egressCancelled {
+                Text(AL("Probe cancelled")).font(.caption).foregroundStyle(.secondary)
             }
             if let egressError {
                 Text(egressError)
@@ -511,24 +550,35 @@ struct NetworkProbeCard: View {
     }
 
     private func fetchEgress() {
-        egressTask?.cancel()
+        stopEgress()
+        egressInfo = nil
         egressError = nil
-        egressLoading = true
+        egressCancelled = false
+        let ticket = egressRun.begin()
         egressTask = Task {
+            defer { if egressRun.finish(ticket) { egressTask = nil } }
             do {
                 let info = try await W5RIPEstatClient().egressInfo()
+                guard !Task.isCancelled, egressRun.accepts(ticket) else { return }
                 egressInfo = info
-                egressLoading = false
-            } catch is CancellationError {
-                egressLoading = false
-            } catch let caught as W5NetError {
-                egressError = caught.localizedDescription
-                egressLoading = false
             } catch {
+                guard !Task.isCancelled, egressRun.accepts(ticket) else { return }
                 egressError = error.localizedDescription
-                egressLoading = false
             }
         }
+    }
+
+    private func stopEgress() {
+        if egressRun.isRunning { egressCancelled = true }
+        egressRun.cancel()
+        egressTask?.cancel()
+        egressTask = nil
+    }
+
+    private func stopProbes() {
+        stopPing()
+        stopTrace()
+        stopEgress()
     }
 
     // MARK: - Honesty note

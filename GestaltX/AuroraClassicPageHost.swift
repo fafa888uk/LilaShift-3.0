@@ -6,6 +6,7 @@ struct AuroraFeatureRouteView: View {
     let feature: LilaFeature
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @State private var recordedFeatureID: String?
+    @Environment(\.auroraOpenNetworkHub) private var openNetworkHub
 
     var body: some View {
         if feature.status == .inDevelopment {
@@ -43,9 +44,19 @@ struct AuroraFeatureRouteView: View {
         case .about:
             AboutView()
         case .networkHub:
-            // Keep the protected stack intact: relock must also hide
-            // pages pushed inside the network hub.
-            NetworkHubProtectedRoot()
+            // Links normally select the protected tab before creating a
+            // destination. A legacy direct view link must never nest a stack.
+            if let openNetworkHub {
+                Button {
+                    openNetworkHub()
+                } label: {
+                    Label(AL("Network Hub"), systemImage: "network")
+                }
+                .buttonStyle(.borderedProminent)
+                .navigationTitle(AL("Network Hub"))
+            } else {
+                NetworkHubProtectedRoot(showsCatalog: false)
+            }
         case .softwareUpdate:
             OTAUpdateView()
         case .settings:
