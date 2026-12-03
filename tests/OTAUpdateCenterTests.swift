@@ -195,10 +195,22 @@ final class OTAUpdateCenterTests: XCTestCase {
 
     func testStoreRecordSequenceRejectsReplay() {
         let store = makeStore()
-        XCTAssertTrue(store.recordSequence(5))
-        XCTAssertFalse(store.recordSequence(3), "更旧的序号属于重放，必须拒绝")
-        XCTAssertTrue(store.recordSequence(5), "相同序号是同一清单的重复获取，幂等接受")
-        XCTAssertEqual(store.highestSeenSequence, 5)
+        XCTAssertTrue(store.recordSequence(5, for: .root))
+        XCTAssertFalse(store.recordSequence(3, for: .root), "更旧的序号属于重放，必须拒绝")
+        XCTAssertTrue(store.recordSequence(5, for: .root), "相同序号是同一清单的重复获取，幂等接受")
+        XCTAssertEqual(store.highestSeenSequence(for: .root), 5)
+    }
+
+    func testBetaDoesNotRaiseStableOrRootReplayFloor() {
+        defaults.set(2, forKey: "ota.highestSeenSequence")
+        let store = makeStore()
+        XCTAssertTrue(store.recordSequence(3, for: .channel(.beta)))
+        XCTAssertTrue(store.recordSequence(2, for: .root))
+        XCTAssertTrue(store.recordSequence(2, for: .channel(.stable)))
+        XCTAssertTrue(store.recordSequence(2, for: .channel(.nightly)))
+        XCTAssertFalse(store.recordSequence(1, for: .channel(.stable)))
+        XCTAssertFalse(makeStore().recordSequence(2, for: .channel(.beta)), "测试通道防重放状态必须持久化")
+        XCTAssertEqual(defaults.integer(forKey: "ota.highestSeenSequence"), 2)
     }
 
     func testEvaluateOlderManifestIsUpToDate() {
