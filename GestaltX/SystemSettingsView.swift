@@ -23,28 +23,9 @@ final class SystemSettingsModel: ObservableObject {
             .appendingPathComponent("GestaltX/SystemSettings", isDirectory: true)
         let deviceID = UIDevice.current.identifierForVendor?.uuidString
             ?? UserDefaults.standard.string(forKey: "GestaltX.installationID") ?? "local"
-        store = SystemSettingsStore(storage: directory, deviceID: deviceID, acquire: { path in
-            #if targetEnvironment(simulator)
-            throw GestaltFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
-            #else
-            let groups = GXEntitlementsReader.usableAppGroups()
-            guard !groups.isEmpty else { throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.") }
-            for group in groups {
-                // This argument only skips the PoC's preflight lstat. The settings
-                // store creates a missing preference file only after Apply.
-                var handle = worse_query(path, group, false, true)
-                if handle == -4, let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                    try? FileManager.default.createDirectory(at: root.appendingPathComponent("Library/Caches"), withIntermediateDirectories: true)
-                    handle = worse_query(path, group, false, true)
-                }
-                if handle >= 0 { return handle }
-            }
-            throw GestaltFailure("These system settings are not accessible on this device.")
-            #endif
-        }, release: { worse_query_release($0) }, event: { text in
-            NotificationCenter.default.post(name: Notification.Name("GestaltX.worse_query.log"), object: nil,
-                                            userInfo: ["message": text])
-        })
+        store = SystemSettingsStore(storage: directory, deviceID: deviceID, acquire: { _ in
+            throw GestaltFailure("These system settings are not accessible in this build.")
+        }, release: { _ in }, event: { _ in })
     }
     var hasChanges: Bool { !staged.isEmpty }
     func stageText(_ text: String) {

@@ -1,6 +1,40 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "The local workspace and network tools do not require access to protected system files.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地工作区和网络工具不需要访问受保护的系统文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機工作區和網路工具不需要存取受保護的系統檔案。"
+          }
+        }
+      }
+    },
+    "Direct system configuration changes are not available in this build.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本不支持直接修改系统配置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本不支援直接修改系統設定。"
+          }
+        }
+      }
+    },
     "This device verified the export proof.": {
       "extractionState": "manual",
       "localizations": {

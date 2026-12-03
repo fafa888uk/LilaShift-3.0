@@ -71,7 +71,6 @@ final class GestaltManager: ObservableObject {
     @Published private(set) var wapiChoice: WAPIChoice = .keep
     @Published private(set) var cacheOptionChoice: CacheOptionChoice = .keep
     private let files: GestaltFileStore
-    private var exploitLogObserver: NSObjectProtocol?
 
     init() {
         let defaults = UserDefaults.standard
@@ -80,49 +79,16 @@ final class GestaltManager: ObservableObject {
         defaults.set(deviceID, forKey: "GestaltX.installationID")
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("GestaltX/Backups", isDirectory: true)
-        files = GestaltFileStore(deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath), backupDirectory: directory,
-                                deviceID: deviceID, acquire: {
-            #if targetEnvironment(simulator)
-            throw GestaltFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
-            #else
-            let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
-            let signedGroups = GXEntitlementsReader.usableAppGroups()
-            guard !signedGroups.isEmpty else {
-                throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
-            }
-            // Re-signed certificates often carry several App Groups and only some of
-            // them hold a usable container, so try each one instead of trusting one.
-            var rejection: Int64 = -1
-            for signedGroup in signedGroups {
-                var handle = worse_query(target, signedGroup, false, false)
-                if handle == -4, let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: signedGroup) {
-                    // The exploit swaps Library/Caches for a symlink, so a container
-                    // without Library fails until the directory exists.
-                    try? FileManager.default.createDirectory(at: root.appendingPathComponent("Library/Caches"),
-                                                             withIntermediateDirectories: true)
-                    handle = worse_query(target, signedGroup, false, false)
-                }
-                if handle >= 0 { return handle }
-                rejection = handle
-            }
-            if rejection == -1 {
-                throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
-            }
-            throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
-            #endif
-        }, release: { worse_query_release($0) },
-        expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath),
-        eventSink: { text in
-            NotificationCenter.default.post(name: Notification.Name("GestaltX.worse_query.log"), object: nil,
-                                            userInfo: ["message": text])
-        })
-        exploitLogObserver = NotificationCenter.default.addObserver(forName: Notification.Name("GestaltX.worse_query.log"), object: nil, queue: nil) { [weak self] notification in
-            guard let text = notification.userInfo?["message"] as? String else { return }
-            DispatchQueue.main.async { [weak self] in self?.log("[worse_query] " + text) }
-        }
+        files = GestaltFileStore(
+            deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath),
+            backupDirectory: directory,
+            deviceID: deviceID,
+            acquire: {
+                throw GestaltFailure("Direct system configuration access is not available in this build. Open a configuration copy instead.")
+            },
+            release: { _ in },
+            expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
     }
-
-    deinit { if let exploitLogObserver { NotificationCenter.default.removeObserver(exploitLogObserver) } }
 
     var changeKeys: [String] {
         guard let before = snapshot?.document, let after = preview else { return [] }

@@ -1,4 +1,6 @@
 LilaShift — Third-Party Notices
+
+For the 5.5.0 sandboxed product target, historical elevation sources are kept in the corresponding source tree under their original licenses, but are not compiled, linked or redistributed inside the app. Descriptions of prior bundled builds below remain part of their attribution history.
 Based on GestaltX by huamidev
 Copyright (C) 2026 huamidev
 https://github.com/huamidev

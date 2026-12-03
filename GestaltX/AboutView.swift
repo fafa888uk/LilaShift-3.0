@@ -25,7 +25,7 @@ struct OpenSourceProject: Identifiable {
 
 let openSourceProjects: [OpenSourceProject] = [
     OpenSourceProject(name: "GestaltX", author: "huamidev", relationshipKey: "Original code base", tech: "Application baseline · Selected v1.1.1 ports", license: "GPL-3.0", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/huami1314/GestaltX", shippedInIPA: true),
-    OpenSourceProject(name: "worse_query", author: "Taj C (forcequitOS)", relationshipKey: "Bundled code", tech: "Sandbox escape", license: "GPL-3.0-or-later", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/forcequitOS/worse_query", shippedInIPA: true),
+    OpenSourceProject(name: "worse_query", author: "Taj C (forcequitOS)", relationshipKey: "Historical source", tech: "Sandbox escape", license: "GPL-3.0-or-later", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/forcequitOS/worse_query", shippedInIPA: false),
     OpenSourceProject(name: "Ketamine", author: "Nouvborne", relationshipKey: "Suspended", tech: "Respring", license: "GPL-3.0", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/Nouvborne/Ketamine", shippedInIPA: false),
     OpenSourceProject(name: "NeoSpring", author: "rooootdev", relationshipKey: "Suspended", tech: "Respring", license: nil, licenseFile: nil, url: "https://github.com/rooootdev/neospring", shippedInIPA: false),
     OpenSourceProject(name: "LCSign", author: "huamidev", relationshipKey: "Design reference", tech: "Entitlement reading", license: nil, licenseFile: nil, url: "https://sign.lc", shippedInIPA: false),
@@ -267,15 +267,11 @@ struct OpenSourceProjectDetailView: View {
 struct CompatibilityView: View {
     var body: some View {
         List {
-            Section(L("worse_query")) {
-                Text(VersionSupport.range).font(.headline)
-                LabeledContent("iOS 26.x", value: L("Unsupported"))
-                Text(L("Available paths and MobileGestalt presets vary by device and OS build."))
+            Section(L("Compatibility")) {
+                LabeledContent(L("Supported OS"), value: "iOS 26+")
+                Text(AL("The local workspace and network tools do not require access to protected system files."))
                     .font(.subheadline).foregroundStyle(.secondary)
-                Link(L("Read Upstream Compatibility"), destination: URL(string: "https://github.com/forcequitOS/worse_query")!)
-            }
-            Section(L("Manual Restart")) {
-                Text(L("LilaShift does not restart SpringBoard itself. After applying changes, restart your device manually if a feature does not appear."))
+                Text(AL("Direct system configuration changes are not available in this build."))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }.navigationTitle(L("Compatibility"))
