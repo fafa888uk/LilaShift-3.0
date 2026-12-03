@@ -20,6 +20,8 @@
 import SwiftUI
 
 struct OfficialToolsPage: View {
+    @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
+
     var body: some View {
         List {
             Section {
@@ -103,7 +105,13 @@ struct OfficialToolsPage: View {
             }
 
             Section {
-                W11AppearanceSettingsRow()
+                if usesAuroraRoutes {
+                    NavigationLink(value: AuroraCatalogRoute(featureID: "page.appearance")) {
+                        Label(AL("Settings"), systemImage: "gearshape")
+                    }
+                } else {
+                    W11AppearanceSettingsRow()
+                }
             } header: {
                 Text("appearance.heading")
             }

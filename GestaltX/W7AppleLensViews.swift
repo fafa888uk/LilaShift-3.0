@@ -15,13 +15,17 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// One shared card for the three W7 AppleLens tools, hosted on
-/// the diagnostics page. The three catalog pages
-/// (`page.reportLens`, `page.faultTranslator`, `page.egressProbe`)
-/// all point here, like the merge's seven pages point at the
-/// official-tools page.
+/// The classic diagnostics card shows all three sections. Aurora
+/// destinations open only the requested section, using the same implementation.
 @MainActor
 struct W7AppleLensCard: View {
+    enum Tool: Equatable { case all, report, translator, probe }
+    let tool: Tool
+
+    init(tool: Tool = .all) {
+        self.tool = tool
+    }
+
     // MARK: - Report decoder state
 
     @State private var choosingFile = false
@@ -56,27 +60,30 @@ struct W7AppleLensCard: View {
     var body: some View {
         GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
             VStack(alignment: .leading, spacing: GlassTokens.cardSpacing) {
-                HStack(spacing: GlassTokens.rowSpacing) {
-                    GlassIconPedestal(systemImage: "doc.text.magnifyingglass", tint: .gestaltAccent, size: GlassTokens.iconSize)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("Transparent report decoder"))
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                        Text(L("Import a report or log file to decode it on this device. Nothing is uploaded."))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                if tool == .all || tool == .report {
+                    HStack(spacing: GlassTokens.rowSpacing) {
+                        GlassIconPedestal(systemImage: "doc.text.magnifyingglass", tint: .gestaltAccent, size: GlassTokens.iconSize)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("Transparent report decoder"))
+                                .font(.headline)
+                                .foregroundStyle(.primary)
+                            Text(L("Import a report or log file to decode it on this device. Nothing is uploaded."))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                    reportSection
                 }
-
-                reportSection
-                Divider()
-                translatorSection
-                Divider()
-                probeSection
-                Divider()
-                Text(L("The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses."))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                if tool == .all { Divider() }
+                if tool == .all || tool == .translator { translatorSection }
+                if tool == .all { Divider() }
+                if tool == .all || tool == .probe {
+                    probeSection
+                    Divider()
+                    Text(L("The probe only measures what this app can reach. It does not read system proxy settings and cannot judge Fake-IP addresses."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .fileImporter(
