@@ -17,6 +17,11 @@ struct ContentView: View {
         ClassicObservedRoot(model: owner.document, diagnostics: owner.diagnostics)
             .environment(\.appDocumentSession, owner)
     }
+
+    /// Render the production dashboard destination in the snapshot fixture host.
+    static func dashboardSnapshot(_ destination: DashboardV3Destination, model: GestaltManager) -> some View {
+        ClassicObservedRoot(model: model, diagnostics: HomeDiagnosticsCache(), snapshotDestination: destination)
+    }
 }
 
 @MainActor
@@ -34,9 +39,13 @@ private struct ClassicObservedRoot: View {
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
     @Environment(\.appDocumentSession) private var session
 
-    init(model: GestaltManager, diagnostics: HomeDiagnosticsCache) {
+    private let snapshotDestination: DashboardV3Destination?
+
+    init(model: GestaltManager, diagnostics: HomeDiagnosticsCache,
+         snapshotDestination: DashboardV3Destination? = nil) {
         _model = ObservedObject(wrappedValue: model)
         _diagnostics = ObservedObject(wrappedValue: diagnostics)
+        self.snapshotDestination = snapshotDestination
     }
     @Environment(\.scenePhase) private var scenePhase
     @State private var importOffer: PlistImportOffer?
@@ -73,6 +82,17 @@ private struct ClassicObservedRoot: View {
     @AppStorage("GestaltX.acceptedWelcome.v1") private var acceptedWelcome = false
 
     var body: some View {
+        if let snapshotDestination {
+            // Mount the real builder (including its Advanced tools state) with
+            // the injected fixture, without the app's startup or import tasks.
+            NavigationStack { dashboardDestination(snapshotDestination) }
+                .environmentObject(model)
+        } else {
+            appContent
+        }
+    }
+
+    private var appContent: some View {
         TabView(selection: $selectedTab) {
             NavigationStack {
                 DashboardV3Home { section in
@@ -450,11 +470,9 @@ private struct ClassicObservedRoot: View {
 
     // Version 3 keeps legacy operations reachable while bringing costly
     // diagnostics onto separate, task-specific navigation destinations.
-    // Internal (not private) on purpose: the Phase H snapshot tests
-    // render each destination through this exact builder, so the
-    // snapshots cover the real navigation targets instead of a copy.
+    // The snapshot host and the navigation stack use this exact builder.
     // Presentation only — no behaviour lives here.
-    func dashboardDestination(_ section: DashboardV3Destination) -> some View {
+    private func dashboardDestination(_ section: DashboardV3Destination) -> some View {
         SharedDashboardDestination(destination: section, presentation: .classic, review: { showsChanges = true }) {
             tools
         }

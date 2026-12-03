@@ -127,19 +127,34 @@ final class OTAStore: @unchecked Sendable {
         lastCheckDate = Date()
     }
 
-    /// 已见过的最大清单序号，用于防重放；单调递增。
-    var highestSeenSequence: Int64 {
-        get { Int64(defaults.integer(forKey: Keys.highestSeenSequence)) }
-        set { defaults.set(Int(newValue), forKey: Keys.highestSeenSequence) }
+    /// 根文件与每个分发通道各自按独立的发布序号防重放。
+    enum SequenceStream {
+        case root
+        case channel(OTAChannel)
+
+        fileprivate var suffix: String {
+            switch self {
+            case .root: "root"
+            case .channel(let channel): "channel.\(channel.rawValue)"
+            }
+        }
     }
 
-    /// 尝试记录新序号：小于已记录值时返回 false 且不更新，
-    /// 等于或大于时更新并返回 true。
+    /// 将旧版共享计数保留为每条流的迁移下限，不再更新旧键。
+    func highestSeenSequence(for stream: SequenceStream) -> Int64 {
+        let key = Keys.highestSeenSequence + "." + stream.suffix
+        let legacy = Int64(defaults.integer(forKey: Keys.highestSeenSequence))
+        let current = (defaults.object(forKey: key) as? NSNumber)?.int64Value ?? 0
+        return max(legacy, current)
+    }
+
+    /// 只能由验签成功的调用路径调用。同一流的比较与写入必须原子化。
     @discardableResult
-    func recordSequence(_ s: Int64) -> Bool {
+    func recordSequence(_ sequence: Int64, for stream: SequenceStream) -> Bool {
         lock.lock(); defer { lock.unlock() }
-        if s < highestSeenSequence { return false }
-        highestSeenSequence = s
+        guard sequence >= 0, sequence >= highestSeenSequence(for: stream) else { return false }
+        let key = Keys.highestSeenSequence + "." + stream.suffix
+        defaults.set(NSNumber(value: sequence), forKey: key)
         return true
     }
 

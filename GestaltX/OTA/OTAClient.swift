@@ -116,12 +116,9 @@ actor OTAClient {
         }
     }
 
-    /// 校验序号防重放：小于已见最大序号抛出 staleManifest，否则记录。
-    private func checkSequence(_ sequence: Int64) throws {
-        if sequence < store.highestSeenSequence {
-            throw OTAError.staleManifest
-        }
-        store.recordSequence(sequence)
+    /// 只在验签后更新对应文档的防重放水位。
+    private func acceptVerifiedSequence(_ sequence: Int64, for stream: OTAStore.SequenceStream) throws {
+        guard store.recordSequence(sequence, for: stream) else { throw OTAError.staleManifest }
     }
 
     // MARK: - 文档抓取
@@ -145,7 +142,6 @@ actor OTAClient {
             throw OTAError.network("文档解析失败：\(error.localizedDescription)")
         }
         try manifest.validate()
-        try checkSequence(manifest.sequence)
         let signatureData: Data
         do {
             signatureData = try await fetchData(OTAConfig.manifestSignatureURL)
@@ -160,16 +156,18 @@ actor OTAClient {
         guard OTASignatureVerifier.verifyRaw(signatureBase64: signature, data: data, keys: keys) else {
             throw OTAError.signatureInvalid
         }
+        try acceptVerifiedSequence(manifest.sequence, for: .root)
         verifiedRoot = manifest
         return manifest
     }
 
-    /// 抓取指定通道的发布清单：先校验字段，再做序号防重放，
-    /// 最后强制验签——无签名抛 unsignedManifest，验签失败抛 signatureInvalid。
+    /// 通道、字段和签名全部验证通过后，才更新该通道的防重放水位。
     func fetchChannelManifest(_ channel: OTAChannel) async throws -> OTAReleaseManifest {
         let manifest: OTAReleaseManifest = try await fetchJSON(OTAConfig.channelURL(channel))
         try manifest.validate()
-        try checkSequence(manifest.sequence)
+        guard manifest.channel == channel else {
+            throw OTAError.invalidManifest("通道清单与请求通道不一致")
+        }
         if manifest.signature.isEmpty {
             throw OTAError.unsignedManifest
         }
@@ -178,6 +176,7 @@ actor OTAClient {
         if !OTASignatureVerifier.verifyManifest(manifest, keys: effectiveKeys()) {
             throw OTAError.signatureInvalid
         }
+        try acceptVerifiedSequence(manifest.sequence, for: .channel(channel))
         return manifest
     }
 
