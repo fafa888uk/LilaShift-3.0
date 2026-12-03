@@ -119,6 +119,7 @@ jobs:
           set -euo pipefail
           bash .github/scripts/prepare-ios-product.sh 2>&1 | tee "$RUNNER_TEMP/evidence/prepare.log"
       - name: Boot a known iPhone simulator
+        id: simulator
         run: |
           set -euo pipefail
           device="$(xcrun simctl create "LilaShift CI" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
@@ -133,9 +134,15 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/ProductCI" -parallel-testing-enabled NO \
             -disableAutomaticPackageResolution -only-testing:GestaltXTests \
             -resultBundlePath "$RUNNER_TEMP/evidence/unit.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/unit.log"
+      - name: Verify the built simulator product before UI tests
+        if: always() && steps.simulator.outcome == 'success'
+        id: product
+        run: |
           python3 scripts/verify-product-target.py --app \
             "$RUNNER_TEMP/ProductCI/Build/Products/Debug-iphonesimulator/GestaltX.app"
       - name: Fifty tab-navigation rounds and light screenshots
+        if: always() && steps.product.outcome == 'success'
+        id: ui
         run: |
           set -euo pipefail
           xcrun simctl ui "$IOS_SIMULATOR_ID" appearance light
@@ -145,6 +152,7 @@ jobs:
             -disableAutomaticPackageResolution -only-testing:GestaltXUITests \
             -resultBundlePath "$RUNNER_TEMP/evidence/ui-light.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/ui-light.log"
       - name: Dark simulator screenshots
+        if: always() && steps.ui.outcome == 'success'
         run: |
           set -euo pipefail
           xcrun simctl ui "$IOS_SIMULATOR_ID" appearance dark
