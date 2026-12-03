@@ -9,6 +9,7 @@ const source = path => readFileSync(resolve(__dirname, '..', path), 'utf8');
 test('the ownership token is separate from actor-isolated mutable session services', () => {
   const adapter = source('GestaltX/AuroraIntegrationAdapters.swift');
   assert.doesNotMatch(adapter, /@MainActor\s+final class AppDocumentSession:/);
+  assert.match(adapter, /final class AppDocumentSession: ObservableObject \{[\s\S]*?let objectWillChange = ObservableObjectPublisher\(\)/);
   assert.match(adapter, /@MainActor\s+private final class State\s*\{/);
   assert.match(adapter, /@MainActor private var storage: State\?/);
   assert.match(adapter, /@MainActor\s+final class AppDocumentSessionPreparation\s*\{/);
