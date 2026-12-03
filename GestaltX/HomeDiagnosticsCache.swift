@@ -178,6 +178,13 @@ final class HomeDiagnosticsCache: ObservableObject {
     private var pending: RefreshInputs?
     private var worker: Task<HomeDiagnosticsResult?, Never>?
     private var driver: Task<Void, Never>?
+    private let historyContext: @MainActor () -> (deviceID: String?, directory: URL)
+
+    init(historyContext: @escaping @MainActor () -> (deviceID: String?, directory: URL) = {
+        (RestoreIntelligence.installationDeviceID, RestoreIntelligence.historyDirectory)
+    }) {
+        self.historyContext = historyContext
+    }
 
     deinit {
         driver?.cancel()
@@ -239,8 +246,7 @@ final class HomeDiagnosticsCache: ObservableObject {
     private func startNextRefresh() -> Task<HomeDiagnosticsResult?, Never>? {
         guard let inputs = pending else { return nil }
         pending = nil
-        let deviceID = RestoreIntelligence.installationDeviceID
-        let historyDirectory = RestoreIntelligence.historyDirectory
+        let (deviceID, historyDirectory) = historyContext()
         let work = Task.detached(priority: .userInitiated) {
             Self.compute(
                 snapshot: inputs.snapshot, working: inputs.working, backups: inputs.backups,
