@@ -2451,6 +2451,8 @@ No pending items.	暂无待处理事项。
 有新版本	有新版本	Update Available
 远程资源中心	远程资源中心	Remote Resource Center
 消息中心	消息中心	Message Center
+Open App Language Settings	打开应用语言设置
+LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.	紫序跟随 iOS 的语言设置。如果应用设置显示“首选语言”，可在那里选择简体中文。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
@@ -2466,11 +2468,11 @@ for line in TRANSLATIONS.strip().splitlines():
     entries[key] = {'localizations': {lang: {'stringUnit': {'state': 'translated', 'value': text}} for lang, text in [('en', en_text), ('zh-Hans', value)]}}
 for translation_file in sorted((ROOT / 'localization').glob('*.json')):
     locale = translation_file.stem
-    translations = json.loads(translation_file.read_text())
+    translations = json.loads(translation_file.read_text(encoding='utf-8'))
     missing = set(entries) - set(translations)
     if missing:
         raise ValueError(f'{locale}: missing {len(missing)} translations')
     for key in entries:
         entries[key]['localizations'][locale] = {'stringUnit': {'state': 'translated', 'value': translations[key]}}
-(ROOT / 'GestaltX/Localizable.xcstrings').write_text(json.dumps({'sourceLanguage': 'en', 'strings': entries, 'version': '1.0'}, ensure_ascii=False, indent=2) + '\n')
+(ROOT / 'GestaltX/Localizable.xcstrings').write_text(json.dumps({'sourceLanguage': 'en', 'strings': entries, 'version': '1.0'}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
 print(f'Generated {len(entries)} strings in {len(next(iter(entries.values()))["localizations"])} locales.')

@@ -1,26 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Open App Language Settings": {
-      "localizations": {
-        "en": { "stringUnit": { "state": "translated", "value": "Open App Language Settings" } },
-        "zh-Hans": { "stringUnit": { "state": "translated", "value": "打开应用语言设置" } },
-        "zh-Hant": { "stringUnit": { "state": "translated", "value": "開啟 App 語言設定" } }
-      }
-    },
-    "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": {
-      "localizations": {
-        "en": {
-          "stringUnit": { "state": "translated", "value": "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there." }
-        },
-        "zh-Hans": {
-          "stringUnit": { "state": "translated", "value": "紫序跟随 iOS 语言设置。如果应用设置中显示「首选语言」，请在那里选择简体中文。" }
-        },
-        "zh-Hant": {
-          "stringUnit": { "state": "translated", "value": "紫序跟隨 iOS 語言設定。如果 App 設定中顯示「偏好語言」，請在該處選擇簡體中文。" }
-        }
-      }
-    },
     "Save Current Launch Image": {
       "localizations": {
         "en": {
@@ -156753,6 +156733,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "訊息中心"
+          }
+        }
+      }
+    },
+    "Open App Language Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open App Language Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开应用语言设置"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes de idioma de la app"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن تنظیمات زبان برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリの言語設定を開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 언어 설정 열기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть настройки языка приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở cài đặt ngôn ngữ ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 App 語言設定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 App 語言設定"
+          }
+        }
+      }
+    },
+    "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序跟随 iOS 的语言设置。如果应用设置显示“首选语言”，可在那里选择简体中文。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift usa el idioma de iOS. Si aparece «Idioma preferido» en los ajustes de la app, selecciona chino simplificado allí."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زبان لیلاشیفت از تنظیمات آی‌اواس پیروی می‌کند. اگر گزینهٔ «زبان ترجیحی» در تنظیمات برنامه نمایش داده شد، چینی ساده‌شده را در همان‌جا انتخاب کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift は iOS の言語設定に従います。アプリの設定に「優先する言語」が表示される場合は、そこで簡体字中国語を選択してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift는 iOS 언어 설정을 따릅니다. 앱 설정에 ‘선호하는 언어’가 표시되면 그곳에서 중국어 간체를 선택하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift использует язык iOS. Если в настройках приложения есть пункт «Предпочитаемый язык», выберите там упрощённый китайский."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift dùng ngôn ngữ của iOS. Nếu mục «Ngôn ngữ ưu tiên» xuất hiện trong cài đặt ứng dụng, hãy chọn tiếng Trung giản thể tại đó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序會跟隨 iOS 的語言設定。如在 App 設定中看到「偏好的語言」，可在該處選擇簡體中文。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序會依照 iOS 的語言設定顯示。若 App 設定中顯示「偏好的語言」，請在該處選擇簡體中文。"
           }
         }
       }
