@@ -694,6 +694,14 @@ final class NetworkHubModel {
     }
 
     private static func userMessage(_ error: Error) -> String {
+        if let error = error as? NetworkHubVault.RestoreFailure {
+            switch error {
+            case .previousLibraryVerified:
+                return hubText("恢复未完成；已回滚并验证原网络资料。", "Restore did not complete. The previous library was restored and verified.")
+            case .rollbackNotVerified:
+                return hubText("未能验证回滚。恢复前的加密安全副本已保留。", "Rollback could not be verified. The encrypted pre-restore copy was retained.")
+            }
+        }
         if let error = error as? HubError { return error.localizedDescription }
         if let error = error as? URLError, error.code == .timedOut { return hubText("网络请求超时。", "The network request timed out.") }
         return error is URLError ? HubError.unavailable.localizedDescription : HubError.storageFailure.localizedDescription

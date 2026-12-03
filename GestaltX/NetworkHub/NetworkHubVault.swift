@@ -8,14 +8,22 @@ import Security
 actor NetworkHubVault {
     private let file: URL
     private let service: String
+    private let beforeRestoreReadback: @Sendable () throws -> Void
     private var loaded: HubLibrary?
+
+    enum RestoreFailure: Error {
+        case previousLibraryVerified
+        case rollbackNotVerified
+    }
 
     init(
         root: URL = URL.applicationSupportDirectory.appending(path: "NetworkHub", directoryHint: .isDirectory),
-        service: String = (Bundle.main.bundleIdentifier ?? "com.huami.gestultx") + ".network-hub"
+        service: String = (Bundle.main.bundleIdentifier ?? "com.huami.gestultx") + ".network-hub",
+        beforeRestoreReadback: @escaping @Sendable () throws -> Void = {}
     ) {
         self.file = root.appending(path: "library.v1")
         self.service = service
+        self.beforeRestoreReadback = beforeRestoreReadback
     }
 
     func snapshot() throws -> HubLibrary {
@@ -78,6 +86,7 @@ actor NetworkHubVault {
     }
 
     func restore(_ prepared: PreparedRestore) throws -> HubLibrary {
+        try Task.checkCancellation()
         // Do not treat inaccessible/corrupt data as an empty library.
         let oldBytes: Data?
         do { oldBytes = try Self.read(file) }
@@ -119,8 +128,12 @@ actor NetworkHubVault {
         try previousBytes.write(to: safetyCopy, options: options)
         guard try Self.read(safetyCopy) == previousBytes else { throw HubError.storageFailure }
 
+        // Once replacement begins, complete verification or rollback even
+        // if the view goes away. Before that point cancellation cannot write.
+        try Task.checkCancellation()
         try replacement.write(to: file, options: options)
         do {
+            try beforeRestoreReadback()
             let actual = try Self.read(file)
             guard actual == replacement else { throw HubError.storageFailure }
             let verified = try Self.open(actual, key: key)
@@ -130,10 +143,15 @@ actor NetworkHubVault {
             // Roll back to the verified pre-restore bytes. If rollback also
             // fails, the separate encrypted safety copy remains untouched.
             loaded = nil
-            try previousBytes.write(to: file, options: options)
-            guard try Self.read(file) == previousBytes else { throw HubError.storageFailure }
-            loaded = previous
-            throw error
+            do {
+                try previousBytes.write(to: file, options: options)
+                let rolledBack = try Self.read(file)
+                guard rolledBack == previousBytes else { throw HubError.storageFailure }
+                loaded = try Self.open(rolledBack, key: key)
+            } catch {
+                throw RestoreFailure.rollbackNotVerified
+            }
+            throw RestoreFailure.previousLibraryVerified
         }
     }
 
@@ -158,11 +176,11 @@ actor NetworkHubVault {
         return try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: derived.withUnsafeBytes { Data($0) })
     }
 
-    func clear() throws -> HubLibrary {
+    func clear(discardSharedInbox: Bool = true) throws -> HubLibrary {
         do { try FileManager.default.removeItem(at: file) }
         catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {}
         let status = SecItemDelete(query as CFDictionary)
-        SharedNetworkInbox.discardAll()
+        if discardSharedInbox { SharedNetworkInbox.discardAll() }
         loaded = HubLibrary()
         guard status == errSecSuccess || status == errSecItemNotFound else { throw HubError.storageFailure }
         return HubLibrary()

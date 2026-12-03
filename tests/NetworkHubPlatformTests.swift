@@ -47,10 +47,10 @@ final class NetworkHubPlatformTests: XCTestCase {
             } catch { XCTAssertEqual(error as? HubError, .invalidBackup) }
             let restored = try await vault.restore(backup.data, recoveryKey: backup.recoveryKey)
             XCTAssertEqual(restored.subscriptions.first?.nodes.first?.host, "node.example.test")
-            let cleared = try await vault.clear()
+            let cleared = try await vault.clear(discardSharedInbox: false)
             XCTAssertTrue(cleared.subscriptions.isEmpty)
         } catch {
-            _ = try? await vault.clear()
+            _ = try? await vault.clear(discardSharedInbox: false)
             try? FileManager.default.removeItem(at: root)
             throw error
         }
@@ -84,11 +84,11 @@ final class NetworkHubPlatformTests: XCTestCase {
             XCTAssertEqual(try Data(contentsOf: file), appliedBytes, "Identical import is a no-op")
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted(), names.sorted())
         } catch {
-            _ = try? await vault.clear()
+            _ = try? await vault.clear(discardSharedInbox: false)
             try? FileManager.default.removeItem(at: root)
             throw error
         }
-        _ = try await vault.clear()
+        _ = try await vault.clear(discardSharedInbox: false)
         try FileManager.default.removeItem(at: root)
     }
 
@@ -120,11 +120,11 @@ final class NetworkHubPlatformTests: XCTestCase {
             XCTAssertEqual(try Data(contentsOf: file), original)
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), ["library.v1"])
         } catch {
-            _ = try? await vault.clear()
+            _ = try? await vault.clear(discardSharedInbox: false)
             try? FileManager.default.removeItem(at: root)
             throw error
         }
-        _ = try await vault.clear()
+        _ = try await vault.clear(discardSharedInbox: false)
         try FileManager.default.removeItem(at: root)
     }
 
@@ -134,6 +134,54 @@ final class NetworkHubPlatformTests: XCTestCase {
         let key = SymmetricKey(size: .bits256)
         let box = try AES.GCM.seal(json, using: key, authenticating: Data("LilaShift Network Hub v1".utf8))
         return (try XCTUnwrap(box.combined), key.withUnsafeBytes { Data($0).base64EncodedString() })
+    }
+
+    func testRestoreReadbackFailureRollsBackExactEncryptedLibrary() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let service = "LilaShift.NetworkHub.tests." + UUID().uuidString
+        let vault = NetworkHubVault(root: root, service: service)
+        do {
+            let old = HubSubscription(name: "Before", source: nil, nodes: [])
+            _ = try await vault.update { $0.subscriptions = [old] }
+            let url = root.appending(path: "library.v1")
+            let before = try Data(contentsOf: url)
+            var imported = HubLibrary()
+            imported.subscriptions = [HubSubscription(name: "Imported", source: nil, nodes: [])]
+            let backup = try makeLegacyFixture(JSONEncoder().encode(imported))
+            let failing = NetworkHubVault(root: root, service: service, beforeRestoreReadback: {
+                throw CocoaError(.fileReadUnknown)
+            })
+            do {
+                _ = try await failing.restore(backup.data, recoveryKey: backup.key)
+                XCTFail("A failed post-write read cannot succeed")
+            } catch NetworkHubVault.RestoreFailure.previousLibraryVerified {
+                XCTAssertEqual(try Data(contentsOf: url), before)
+                let actual = try await failing.snapshot()
+                XCTAssertEqual(actual.subscriptions.map(\.id), [old.id])
+            }
+        } catch {
+            _ = try? await vault.clear(discardSharedInbox: false)
+            try? FileManager.default.removeItem(at: root)
+            throw error
+        }
+        _ = try await vault.clear(discardSharedInbox: false)
+        try FileManager.default.removeItem(at: root)
+    }
+
+    func testCancelledRestoreDoesNotChangeTheVault() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let vault = NetworkHubVault(root: root, service: "LilaShift.NetworkHub.tests." + UUID().uuidString)
+        let backup = try makeLegacyFixture(JSONEncoder().encode(HubLibrary()))
+        let operation = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await vault.restore(backup.data, recoveryKey: backup.key)
+        }
+        do {
+            _ = try await operation.value
+            XCTFail("A restore cancelled before commit must not write")
+        } catch is CancellationError {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
     }
 
     func testSharedNetworkConfigurationIsEncryptedAndAuthenticated() throws {

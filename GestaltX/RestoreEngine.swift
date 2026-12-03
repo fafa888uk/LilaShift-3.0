@@ -17,6 +17,46 @@
 import Foundation
 
 enum RestoreEngine {
+    struct SandboxReview: Sendable {
+        let record: BackupRecord
+        let fieldCount: Int
+        var digestVerified: Bool { record.sha256 != nil }
+        fileprivate let bytes: Data
+    }
+
+    struct SandboxReceipt: Sendable {
+        let copy: LocalPlistWorkspace.Record
+        let fieldCount: Int
+        let changed: Bool
+        let digestVerified: Bool
+        let verifiedAt: Date
+    }
+
+    enum SandboxFailure: Error {
+        case invalidBackup, legacyConfirmationRequired
+    }
+
+    /// Validate the existing backup format before presenting an offline preview.
+    /// No provenance is inferred from a missing digest or from the plist fields.
+    static func prepareSandboxCopy(_ record: BackupRecord, bytes: Data) throws -> SandboxReview {
+        guard (1...LocalPlistWorkspace.maxBytes).contains(bytes.count), bytes.count == record.byteCount,
+              record.sha256.map({ $0 == BackupEngine.sha256Hex(of: bytes) }) ?? true else {
+            throw SandboxFailure.invalidBackup
+        }
+        let document = try GestaltDocument(data: bytes)
+        return SandboxReview(record: record, fieldCount: document.extra.count, bytes: bytes)
+    }
+
+    /// The only target of this operation is a record in the app's
+    /// local workspace. The existing device restore is not called here.
+    static func restoreSandboxCopy(_ review: SandboxReview, in workspace: LocalPlistWorkspace,
+                                   acceptLegacy: Bool) throws -> SandboxReceipt {
+        guard review.digestVerified || acceptLegacy else { throw SandboxFailure.legacyConfirmationRequired }
+        let result = try workspace.restoreBackupCopy(id: review.record.id, name: review.record.filename, data: review.bytes)
+        return SandboxReceipt(copy: result.record, fieldCount: review.fieldCount,
+                              changed: result.changed, digestVerified: review.digestVerified, verifiedAt: Date())
+    }
+
     /// The eight steps of a restore, in order.
     enum Step: String, CaseIterable, Sendable {
         case verifyIntegrity

@@ -1,6 +1,244 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "This backup cannot be opened as a configuration copy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将此备份打开为配置副本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法將此備份開啟為設定副本。"
+          }
+        }
+      }
+    },
+    "Configuration copy restored and read back in the local workspace.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置副本已恢复至本地工作区，并读回验证。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定副本已還原至本機工作區，並重新讀取驗證。"
+          }
+        }
+      }
+    },
+    "The verified workspace copy already matches the backup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区副本已与备份一致，无需写入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作區副本已與備份一致，無需寫入。"
+          }
+        }
+      }
+    },
+    "The workspace write failed verification. The previous copy was restored and verified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作区写入未通过验证，已恢复并核对原副本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作區寫入未通過驗證，已還原並核對原副本。"
+          }
+        }
+      }
+    },
+    "The workspace rollback could not be verified. Stop editing and check the local copy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能验证工作区回滚。请暂停编辑并检查本地副本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能驗證工作區回復。請暫停編輯並檢查本機副本。"
+          }
+        }
+      }
+    },
+    "A different copy uses this backup identifier. Neither copy was replaced.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有其他副本使用该备份标识，未替换任何文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有其他副本使用該備份識別碼，未取代任何檔案。"
+          }
+        }
+      }
+    },
+    "Could not complete the local configuration copy operation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成本地配置副本操作。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成本機設定副本操作。"
+          }
+        }
+      }
+    },
+    "Restore a workspace copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复为工作区副本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原為工作區副本"
+          }
+        }
+      }
+    },
+    "Local configuration copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地配置副本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機設定副本"
+          }
+        }
+      }
+    },
+    "Configuration fields": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置字段"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定欄位"
+          }
+        }
+      }
+    },
+    "Backup digest verified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份摘要已核对。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份摘要已核對。"
+          }
+        }
+      }
+    },
+    "Legacy backup: no recorded digest.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧备份未记录摘要，无法核对完整性。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊備份未記錄摘要，無法核對完整性。"
+          }
+        }
+      }
+    },
+    "Save in local workspace": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存到本地工作区"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存到本機工作區"
+          }
+        }
+      }
+    },
+    "This only writes the app workspace. It does not change system settings or the original backup.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只写入紫序工作区，不修改系统设置或原始备份。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只寫入紫序工作區，不變更系統設定或原始備份。"
+          }
+        }
+      }
+    },
     "Probe cancelled": {
       "extractionState": "manual",
       "localizations": {

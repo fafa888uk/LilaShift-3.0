@@ -13,6 +13,8 @@ struct BackupsView: View {
     /// export was requested, shown before any full backup export.
     @State private var exportWarningRecord: BackupRecord?
     @State private var confirmsRebuild = false
+    @State private var sandboxReview: RestoreEngine.SandboxReview?
+    @State private var sandboxPreviewTask: Task<Void, Never>?
     var body: some View {
         List {
             // Backup coverage (stage 7, §8.9): a backup covers
@@ -63,9 +65,23 @@ struct BackupsView: View {
                             Spacer()
                             Button(L("Export")) { exportWarningRecord = record }
                             Spacer()
-                            Button(L("Restore")) { restores = record }
-                                .disabled(model.changeCount > 0 || !model.hasDocument || (model.sourceIsDevice && record.source != .device))
+                            if model.sourceIsDevice {
+                                Button(L("Restore")) { restores = record }
+                                    .disabled(model.changeCount > 0 || record.source != .device)
+                            }
                         }.font(.subheadline).buttonStyle(.borderless).padding(.top, 6)
+                        Button {
+                            sandboxPreviewTask?.cancel()
+                            sandboxPreviewTask = Task {
+                                let prepared = await model.prepareSandboxBackup(record)
+                                guard !Task.isCancelled else { return }
+                                sandboxReview = prepared
+                            }
+                        } label: {
+                            Label(AL("Restore a workspace copy"), systemImage: "doc.badge.plus")
+                        }
+                        .font(.subheadline).buttonStyle(.borderless)
+                        .disabled(model.isBusy)
                         // Face ID recovery: restore only the four
                         // hardware-identity fields from a verified
                         // same-device backup, keeping AI and region.
@@ -78,6 +94,19 @@ struct BackupsView: View {
                         }
                     }.padding(.vertical, 6)
                 }.swipeActions(allowsFullSwipe: false) { Button(L("Delete")) { deletes = record }.tint(.red) }
+            }
+            if let receipt = model.lastSandboxRestore {
+                Section(AL("Local configuration copy")) {
+                    Label(AL(receipt.changed
+                             ? "Configuration copy restored and read back in the local workspace."
+                             : "The verified workspace copy already matches the backup."),
+                          systemImage: "checkmark.circle")
+                    LabeledContent(AL("Configuration fields"), value: receipt.fieldCount.formatted())
+                    Text(receipt.verifiedAt, format: .dateTime.year().month().day().hour().minute())
+                        .font(.caption).foregroundStyle(.secondary)
+                    Text(AL(receipt.digestVerified ? "Backup digest verified." : "Legacy backup: no recorded digest."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
             // The eight-step report of the most recent restore
             // attempt (`RestoreEngine`), success or failure. A
@@ -106,6 +135,8 @@ struct BackupsView: View {
                 } header: { Text(L("Last Restore Report")) }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(L("Backups")).disabled(model.isBusy)
         .task {
             if let appSession, appSession.document === model {
@@ -115,6 +146,29 @@ struct BackupsView: View {
             }
         }
         .refreshable { await model.reloadBackups() }
+        .onDisappear {
+            sandboxPreviewTask?.cancel()
+            sandboxPreviewTask = nil
+            sandboxReview = nil
+        }
+        .alert(AL("Restore a workspace copy"), isPresented: Binding(
+            get: { sandboxReview != nil },
+            set: { if !$0 { sandboxReview = nil } }
+        )) {
+            Button(L("Cancel"), role: .cancel) { sandboxReview = nil }
+            Button(AL("Save in local workspace")) {
+                if let selected = sandboxReview {
+                    Task { await model.saveSandboxBackup(selected, acceptLegacy: !selected.digestVerified) }
+                }
+                sandboxReview = nil
+            }
+        } message: {
+            if let review = sandboxReview {
+                Text(AL("Configuration fields") + ": " + review.fieldCount.formatted()
+                     + "\n" + AL(review.digestVerified ? "Backup digest verified." : "Legacy backup: no recorded digest.")
+                     + "\n" + AL("This only writes the app workspace. It does not change system settings or the original backup."))
+            }
+        }
         .alert(L("Restore this backup?"), isPresented: Binding(get: { restores != nil }, set: { if !$0 { restores = nil } })) {
             Button(L("Cancel"), role: .cancel) { restores = nil }
             Button(L("Restore")) { if let record = restores { Task { await model.restore(record, allowLegacyNoDigest: record.sha256 == nil) } }; restores = nil }

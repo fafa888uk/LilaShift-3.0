@@ -133,6 +133,62 @@ final class LocalPlistWorkspaceTests: XCTestCase {
         }
     }
 
+    func testSandboxRestoresSourceCompatibleLegacyConfigurationByteForByte() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let workspace = LocalPlistWorkspace(root: root)
+        // BackupRecord in the 5.4 source used the same XML / binary
+        // dictionary payload and optional digest; no genuine device data.
+        let bytes = try plist(["CacheExtra": ["synthetic": "preserve"],
+                               "unknownFutureKey": ["nested": 7]], .binary)
+        let legacy = BackupRecord(id: UUID(), date: Date(timeIntervalSince1970: 1_700_000_000),
+                                  reason: "Manual backup", source: .device, deviceID: "fixture",
+                                  byteCount: bytes.count)
+        let review = try RestoreEngine.prepareSandboxCopy(legacy, bytes: bytes)
+        XCTAssertFalse(review.digestVerified)
+        XCTAssertEqual(review.fieldCount, 1)
+        XCTAssertThrowsError(try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: false))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
+        let copy = try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: true)
+        XCTAssertEqual(copy.copy.id, legacy.id)
+        XCTAssertEqual(copy.copy.working, bytes)
+        XCTAssertEqual(try workspace.records().first?.original, bytes)
+        let recordFile = root.appendingPathComponent(legacy.id.uuidString).appendingPathExtension("json")
+        let firstWrite = try Data(contentsOf: recordFile)
+        let repeatRestore = try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: true)
+        XCTAssertFalse(repeatRestore.changed)
+        XCTAssertEqual(try Data(contentsOf: recordFile), firstWrite)
+    }
+
+    func testSandboxRejectsDamagedPayloadWithoutReplacingTheOriginalCopy() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let workspace = LocalPlistWorkspace(root: root)
+        let bytes = try plist(["CacheExtra": ["synthetic": "valid"]], .binary)
+        let uuid = UUID()
+        let record = BackupRecord(id: uuid, date: Date(), reason: "Manual backup", source: .local,
+                                  deviceID: "fixture", byteCount: bytes.count,
+                                  sha256: BackupEngine.sha256Hex(of: bytes))
+        let review = try RestoreEngine.prepareSandboxCopy(record, bytes: bytes)
+        let original = try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: false)
+        XCTAssertTrue(original.digestVerified)
+        let truncated = Data(bytes.dropLast())
+        XCTAssertThrowsError(try RestoreEngine.prepareSandboxCopy(record, bytes: truncated))
+        var damaged = bytes
+        damaged[damaged.index(before: damaged.endIndex)] ^= 1
+        XCTAssertThrowsError(try RestoreEngine.prepareSandboxCopy(record, bytes: damaged))
+
+        let different = try plist(["CacheExtra": ["synthetic": "different"]], .binary)
+        let sameID = BackupRecord(id: uuid, date: Date(), reason: "Manual backup", source: .local,
+                                  deviceID: "fixture", byteCount: different.count,
+                                  sha256: BackupEngine.sha256Hex(of: different))
+        let other = try RestoreEngine.prepareSandboxCopy(sameID, bytes: different)
+        XCTAssertThrowsError(try RestoreEngine.restoreSandboxCopy(other, in: workspace, acceptLegacy: false)) {
+            XCTAssertEqual($0 as? LocalPlistWorkspace.Failure, .backupIdentityConflict)
+        }
+        XCTAssertEqual(try workspace.records(), [original.copy])
+    }
+
     private func plist(_ value: [String: Any], _ format: PropertyListSerialization.PropertyListFormat) throws -> Data {
         try PropertyListSerialization.data(fromPropertyList: value, format: format, options: 0)
     }

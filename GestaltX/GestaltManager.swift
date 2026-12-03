@@ -29,6 +29,7 @@ final class GestaltManager: ObservableObject {
     /// for the Backups view; a failure is a failed outcome in it,
     /// never a thrown error.
     @Published private(set) var lastRestoreReport: RestoreEngine.Report?
+    @Published private(set) var lastSandboxRestore: RestoreEngine.SandboxReceipt?
     @Published private(set) var logs: [String] = []
     /// Structured operation events recorded this session (reads and
     /// backups only — see `OperationEventRecorder`). Observation
@@ -1556,13 +1557,72 @@ final class GestaltManager: ObservableObject {
             return false
         }
     }
+    func prepareSandboxBackup(_ record: BackupRecord) async -> RestoreEngine.SandboxReview? {
+        guard !isBusy else { return nil }
+        isBusy = true; defer { isBusy = false }
+        do {
+            let data = try await files.readBackupForSandboxRestore(record)
+            try Task.checkCancellation()
+            return try RestoreEngine.prepareSandboxCopy(record, bytes: data)
+        } catch is CancellationError {
+            return nil
+        } catch {
+            message = AL("This backup cannot be opened as a configuration copy.")
+            return nil
+        }
+    }
+
+    func saveSandboxBackup(_ review: RestoreEngine.SandboxReview, acceptLegacy: Bool,
+                           showAsLocalDocument: Bool = false) async {
+        guard !isBusy, !showAsLocalDocument || (snapshot?.source == .local && changeCount == 0) else { return }
+        isBusy = true; defer { isBusy = false }
+        lastSandboxRestore = nil
+        lastRestoreReport = nil
+        let workspaceRoot = URL.applicationSupportDirectory.appending(path: "LocalPlistWorkspace", directoryHint: .isDirectory)
+        do {
+            let receipt = try await Task.detached(priority: .userInitiated) {
+                let workspace = LocalPlistWorkspace(root: workspaceRoot)
+                return try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: acceptLegacy)
+            }.value
+            lastSandboxRestore = receipt
+            if showAsLocalDocument {
+                let reopened = try await files.loadLocal(data: receipt.copy.working, name: receipt.copy.name)
+                accept(reopened)
+                status = "Local file opened"
+            }
+            message = AL(receipt.changed
+                         ? "Configuration copy restored and read back in the local workspace."
+                         : "The verified workspace copy already matches the backup.")
+        } catch let error as LocalPlistWorkspace.Failure {
+            switch error {
+            case .writeRolledBack:
+                message = AL("The workspace write failed verification. The previous copy was restored and verified.")
+            case .rollbackNotVerified:
+                message = AL("The workspace rollback could not be verified. Stop editing and check the local copy.")
+            case .backupIdentityConflict:
+                message = AL("A different copy uses this backup identifier. Neither copy was replaced.")
+            default:
+                message = AL("This backup cannot be opened as a configuration copy.")
+            }
+        } catch {
+            message = AL("Could not complete the local configuration copy operation.")
+        }
+    }
+
     func restore(_ record: BackupRecord, allowLegacyNoDigest: Bool = false) async {
         guard !isBusy, let snapshot else { return }
         guard changeCount == 0 else {
             message = L("Save or discard your current changes before opening another plist.")
             return
         }
+        if snapshot.source == .local {
+            if let review = await prepareSandboxBackup(record) {
+                await saveSandboxBackup(review, acceptLegacy: allowLegacyNoDigest, showAsLocalDocument: true)
+            }
+            return
+        }
         isBusy = true; defer { isBusy = false }
+        lastSandboxRestore = nil
         var committed: DocumentSnapshot?
         let plan = RestoreEngine.Plan(record: record, allowLegacyNoDigest: allowLegacyNoDigest)
         let currentBuild = SystemDeviceIdentitySource().osBuild

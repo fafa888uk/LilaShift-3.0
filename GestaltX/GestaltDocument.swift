@@ -892,6 +892,16 @@ actor GestaltFileStore {
         return data
     }
 
+    /// Reads an app-owned backup for an offline restore. This path
+    /// never acquires device access or resolves a caller-supplied target.
+    func readBackupForSandboxRestore(_ record: BackupRecord) throws -> Data {
+        guard (1...LocalPlistWorkspace.maxBytes).contains(record.byteCount) else {
+            throw LocalPlistWorkspace.Failure.tooLarge
+        }
+        let url = backupDirectory.appendingPathComponent(record.filename, isDirectory: false)
+        return try LocalPlistWorkspace.readAppBackupFile(url)
+    }
+
     func backupExportData(_ record: BackupRecord, sealingWith seal: @Sendable (Data) throws -> Data) throws -> Data {
         let data = try backupData(record)
         // Local or foreign backups have no ownership proof merely because they

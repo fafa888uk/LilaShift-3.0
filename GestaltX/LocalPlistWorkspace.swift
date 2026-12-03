@@ -6,7 +6,7 @@ import Foundation
 struct LocalPlistWorkspace {
     enum Failure: Error, Equatable {
         case unsupportedFile, tooLarge, notDictionary, staleRevision, damagedRecord, noChange
-        case writeRolledBack, rollbackNotVerified
+        case writeRolledBack, rollbackNotVerified, backupIdentityConflict
     }
 
     struct Record: Codable, Identifiable, Equatable, Sendable {
@@ -30,6 +30,7 @@ struct LocalPlistWorkspace {
 
     static let maxBytes = 1_048_576
     private static let maxRecordBytes = 6 * maxBytes
+    private static let writeLock = NSLock()
     let root: URL
     private let beforeReadBack: @Sendable (URL) throws -> Void
 
@@ -42,6 +43,10 @@ struct LocalPlistWorkspace {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         return try readRegularFile(url, limit: maxBytes)
+    }
+
+    static func readAppBackupFile(_ url: URL) throws -> Data {
+        try readRegularFile(url, limit: maxBytes)
     }
 
     private static func readRegularFile(_ url: URL, limit: Int) throws -> Data {
@@ -74,6 +79,22 @@ struct LocalPlistWorkspace {
             working: data, workingSHA: digest
         )
         return try persistAndReadBack(created)
+    }
+
+    /// A backup UUID owns one sandbox copy. Imported data never names
+    /// a filesystem target and cannot replace a different copy with the same UUID.
+    func restoreBackupCopy(id: UUID, name: String, data: Data) throws -> (record: Record, changed: Bool) {
+        _ = try Self.dictionary(data)
+        if FileManager.default.fileExists(atPath: path(id).path) {
+            let current = try read(id).value
+            guard current.original == data else { throw Failure.backupIdentityConflict }
+            guard current.working != data else { return (current, false) }
+            return (try restoreOriginal(id: id, expectedSHA: current.workingSHA), true)
+        }
+        let digest = Self.sha(data)
+        let copy = Record(id: id, name: String(name.prefix(100)), original: data, originalSHA: digest,
+                          working: data, workingSHA: digest)
+        return (try persistAndReadBack(copy), true)
     }
 
     func records() throws -> [Record] {
@@ -173,6 +194,12 @@ struct LocalPlistWorkspace {
     private typealias StoredCopy = (value: Record, exactBytes: Data)
 
     private func persistAndReadBack(_ record: Record, replacing prior: StoredCopy? = nil) throws -> Record {
+        try Self.writeLock.withLock {
+            try writeAndVerify(record, replacing: prior)
+        }
+    }
+
+    private func writeAndVerify(_ record: Record, replacing prior: StoredCopy?) throws -> Record {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let payload = try JSONEncoder().encode(record)
         guard try Self.decodeRecord(payload, id: record.id) == record else { throw Failure.damagedRecord }
@@ -182,6 +209,9 @@ struct LocalPlistWorkspace {
             guard try Self.readRegularFile(url, limit: Self.maxRecordBytes) == prior.exactBytes else {
                 throw Failure.staleRevision
             }
+        } else if FileManager.default.fileExists(atPath: url.path)
+                    || (try? FileManager.default.destinationOfSymbolicLink(atPath: url.path)) != nil {
+            throw Failure.backupIdentityConflict
         }
         try Self.write(payload, to: url)
         do {
