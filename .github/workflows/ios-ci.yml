@@ -1,6 +1,8 @@
 name: iOS product validation
 
 on:
+  push:
+    branches: [codex/5.5.0-aurora-55000003]
   pull_request:
     branches: [codex/5.5.0-final-development]
     types: [opened, reopened, synchronize, ready_for_review]
@@ -24,7 +26,8 @@ jobs:
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
       ((github.event_name == 'pull_request' && github.event.pull_request.number == 44 &&
         github.event.pull_request.head.repo.full_name == github.repository) ||
-       github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002')
+       github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002' ||
+       github.ref == 'refs/heads/codex/5.5.0-aurora-55000003')
     runs-on: macos-26-intel
     timeout-minutes: 100
     env:
@@ -76,7 +79,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: ios-portable-${{ env.SOURCE_SHA }}-${{ github.run_id }}
+          name: ios-portable-${{ env.SOURCE_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/portable
           if-no-files-found: warn
           retention-days: 14
@@ -86,7 +89,8 @@ jobs:
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
       ((github.event_name == 'pull_request' && github.event.pull_request.number == 44 &&
         github.event.pull_request.head.repo.full_name == github.repository) ||
-       github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002')
+       github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002' ||
+       github.ref == 'refs/heads/codex/5.5.0-aurora-55000003')
     runs-on: xcode-27
     timeout-minutes: 75
     env:

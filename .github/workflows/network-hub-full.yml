@@ -202,7 +202,7 @@ jobs:
           xcrun simctl bootstatus "$sim" -b
           xcrun simctl status_bar "$sim" override --time '9:41' --batteryState charged --batteryLevel 100
           xcrun simctl install "$sim" "$RUNNER_TEMP/BetaDerivedData/Build/Products/Debug-iphonesimulator/GestaltX.app"
-          xcrun simctl launch --terminate-running-process "$sim" com.huami.gestultx --preview-tab 4
+          xcrun simctl launch --terminate-running-process "$sim" com.fafa.lilashift.aurora --preview-tab 4
           sleep 4
           xcrun simctl io "$sim" screenshot "$RUNNER_TEMP/Network-Hub-Simulator.png"
       - name: Upload simulator report and running screenshot

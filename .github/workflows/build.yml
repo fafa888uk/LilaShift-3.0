@@ -12,7 +12,7 @@ on:
   release:
     types: [published]
   push:
-    branches: [main, feature/lilashift-3.0-dashboard, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
+    branches: [main, codex/5.5.0-aurora-55000003, feature/lilashift-3.0-dashboard, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
     tags:
       - "v*"
   pull_request:
@@ -57,7 +57,7 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: ${{ inputs.runner == 'macos-26-intel' && '26.6' || 'latest-stable' }}
+          xcode-version: ${{ (inputs.runner == 'macos-26-intel' || github.ref_name == 'codex/5.5.0-aurora-55000003') && '26.6' || 'latest-stable' }}
 
       - name: Restore cached IDevice xcframework
         # The DVT engine does `import IDevice`; the xcframework is a
@@ -127,6 +127,7 @@ jobs:
           .github/scripts/build-ipa.sh "$RUNNER_TEMP/ipa"
 
       - name: Upload IPA artifact
+        id: upload
         uses: actions/upload-artifact@v7
         with:
           name: LilaShift-${{ steps.build.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -136,6 +137,24 @@ jobs:
             ${{ steps.build.outputs.manifest }}
           if-no-files-found: error
           retention-days: 14
+
+      - name: Download the Aurora candidate artifact for verification
+        if: github.ref_name == 'codex/5.5.0-aurora-55000003'
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          artifact-ids: ${{ steps.upload.outputs.artifact-id }}
+          path: ${{ runner.temp }}/ipa-round-trip
+          merge-multiple: true
+
+      - name: Verify the uploaded Aurora candidate after downloading it
+        if: github.ref_name == 'codex/5.5.0-aurora-55000003'
+        env:
+          CANDIDATE_IPA: ${{ steps.build.outputs.ipa }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ipa-round-trip"
+          shasum -a 256 -c "$(basename "$CANDIDATE_IPA").sha256"
+          cmp "$(basename "$CANDIDATE_IPA")" "$CANDIDATE_IPA"
 
       - name: Publish job summary
         # Writes a short summary (SHA, version, artifact) to the run

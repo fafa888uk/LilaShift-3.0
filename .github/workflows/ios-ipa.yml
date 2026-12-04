@@ -1,7 +1,5 @@
 name: iOS signed acceptance artifact
 on:
-  push:
-    branches: ['codex/5.5.0-final-quality-55000002']
   workflow_dispatch:
     inputs:
       unused_build_number:
@@ -19,7 +17,7 @@ jobs:
   signing-inventory:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
-      github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002'
+      github.ref == 'refs/heads/codex/5.5.0-aurora-55000003'
     runs-on: ubuntu-latest
     permissions: {}
     environment: ios-acceptance
@@ -48,7 +46,7 @@ jobs:
   test:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
-      github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002'
+      github.ref == 'refs/heads/codex/5.5.0-aurora-55000003'
     uses: ./.github/workflows/ios-ci.yml
     with:
       source_sha: ${{ github.sha }}
@@ -63,20 +61,12 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       SOURCE_SHA: ${{ github.sha }}
       CONFIRMED_BUILD: ${{ inputs.unused_build_number || vars.IOS_CONFIRMED_UNUSED_BUILD }}
-      APPROVED_BUILD_SHA: ${{ vars.IOS_CONFIRMED_BUILD_SHA }}
     steps:
       - name: Checkout the same tested SHA
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Require build reservation for this exact push
-        if: github.event_name == 'push'
-        run: |
-          set -euo pipefail
-          [[ "$APPROVED_BUILD_SHA" == "$SOURCE_SHA" && "$CONFIRMED_BUILD" =~ ^[1-9][0-9]*$ ]] || {
-            echo 'Private distribution ledger has not confirmed an unused number for this SHA.'; exit 1;
-          }
       - name: Set up pinned Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
