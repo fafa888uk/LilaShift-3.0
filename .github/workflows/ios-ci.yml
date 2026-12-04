@@ -17,6 +17,11 @@ on:
         description: Retry the Intel compatibility lane of an existing candidate
         type: boolean
         default: false
+      compatibility_runner:
+        description: Public GitHub runner for the iOS 26.5 compatibility lane
+        type: choice
+        default: macos-26-intel
+        options: [macos-26-intel, macos-26]
   workflow_call:
     inputs:
       source_sha:
@@ -37,7 +42,7 @@ jobs:
         github.event.pull_request.head.repo.full_name == github.repository) ||
        github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002' ||
        github.ref == 'refs/heads/codex/5.5.0-aurora-55000003')
-    runs-on: macos-26-intel
+    runs-on: ${{ inputs.compatibility_runner || 'macos-26-intel' }}
     timeout-minutes: 100
     env:
       SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha || github.sha }}
@@ -78,7 +83,16 @@ jobs:
         with:
           go-version: '1.26.11'
           cache: false
-      - name: Run iOS 26 backup and UI compatibility tests on the standard Intel runner
+      - name: Boot a clean iOS 26.5 simulator
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+        run: |
+          set -euo pipefail
+          simulator="$(xcrun simctl create "Aurora iOS 26 compatibility" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
+          xcrun simctl boot "$simulator"
+          xcrun simctl bootstatus "$simulator" -b
+          printf 'IOS26_SIMULATOR_ID=%s\n' "$simulator" >> "$GITHUB_ENV"
+      - name: Run the full iOS 26 backup, OTA and UI compatibility selection
         env:
           DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
           PACKET_CACHE_HIT: ${{ steps.packet-cache.outputs.cache-hit }}
@@ -93,7 +107,7 @@ jobs:
             fi
             bash .github/scripts/resolve-packages.sh
             xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
-              -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+              -destination "platform=iOS Simulator,id=$IOS26_SIMULATOR_ID" \
               -derivedDataPath "$RUNNER_TEMP/iOS26" -parallel-testing-enabled NO \
               -disableAutomaticPackageResolution \
               -only-testing:GestaltXTests/LocalPlistWorkspaceTests \
