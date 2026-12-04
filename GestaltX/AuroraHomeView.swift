@@ -88,7 +88,7 @@ struct AuroraHomeView: View {
 
     @StateObject private var networkProbe = AuroraNetworkProbe()
     @EnvironmentObject private var model: GestaltManager
-    @StateObject private var updateCenter = OTAUpdateCenter()
+    @StateObject private var updateCenter = OTAUpdateCenter.shared
     @State private var pairingStatus: LilaFeatureStatus = .notChecked
     @StateObject private var homeBackground = HomeBackgroundModel()
     @State private var wallpaperRevision = 0

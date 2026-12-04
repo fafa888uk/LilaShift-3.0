@@ -38,7 +38,7 @@ final class Stage345UITests: XCTestCase {
         XCTAssertEqual(blue, 0.13, accuracy: 0.01)
     }
 
-    func testAppMarkHasAlphaChannelAndTransparentCorners() throws {
+    func testAppMarkMatchesDesktopIcon() throws {
         let image = try XCTUnwrap(
             UIImage(named: "AppMark", in: .main, compatibleWith: nil),
             "AppMark must be bundled")
@@ -46,20 +46,47 @@ final class Stage345UITests: XCTestCase {
             XCTFail("AppMark has no CGImage")
             return
         }
-        // The mark must carry an alpha channel: the 5.1.0
-        // white-square bug was an opaque white background.
-        XCTAssertNotEqual(cgImage.alphaInfo, .none)
-        XCTAssertNotEqual(cgImage.alphaInfo, .noneSkipFirst)
-        XCTAssertNotEqual(cgImage.alphaInfo, .noneSkipLast)
+        // 5.5.0 acceptance: the in-app mark is the same artwork as
+        // the desktop AppIcon (byte-identical assets), so it is a
+        // self-contained opaque glass plate — not the old
+        // transparent-corner double-L mark. The 5.1.0 white-square
+        // rule is superseded by this owner requirement: BrandMark
+        // renders the plate itself, with no tile behind it.
+        XCTAssertEqual(cgImage.width, 1024)
+        XCTAssertEqual(cgImage.height, 1024)
         for corner in [CGPoint(x: 0, y: 0), CGPoint(x: 1023, y: 0),
                        CGPoint(x: 0, y: 1023), CGPoint(x: 1023, y: 1023)] {
             XCTAssertEqual(
-                alpha(of: image, at: corner), 0,
-                "AppMark corner \(corner) must be transparent")
+                alpha(of: image, at: corner), 255,
+                "AppMark corner \(corner) must be opaque (icon plate)")
         }
-        // Both strokes of the mark stay fully opaque.
-        XCTAssertEqual(alpha(of: image, at: CGPoint(x: 300, y: 700)), 255)
+        // The star art: a pink star pixel at (600, 600) and the
+        // light glass centre at (512, 512) must both be opaque.
+        XCTAssertEqual(alpha(of: image, at: CGPoint(x: 600, y: 600)), 255)
         XCTAssertEqual(alpha(of: image, at: CGPoint(x: 512, y: 512)), 255)
+        let star = color(of: image, at: CGPoint(x: 600, y: 600))
+        XCTAssertNotNil(star, "star pixel must be readable")
+        if let star {
+            XCTAssertGreaterThan(star.red, 0.8, "star pixel must be bright red")
+            XCTAssertLessThan(star.green, 0.8, "star pixel must be pink, not white")
+            XCTAssertGreaterThan(star.blue, 0.8, "star pixel must be bright blue")
+        }
+    }
+
+    /// The RGBA colour of one pixel, in top-left-origin image
+    /// coordinates (the same origin the pixel probes use).
+    private func color(of image: UIImage, at point: CGPoint) -> (red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat)? {
+        guard let cgImage = image.cgImage,
+              Int(point.x) < cgImage.width, Int(point.y) < cgImage.height,
+              let data = cgImage.dataProvider?.data as Data?,
+              let bytes = CFDataGetBytePtr(data) else { return nil }
+        let bytesPerPixel = cgImage.bitsPerPixel / 8
+        let bytesPerRow = cgImage.bytesPerRow
+        let offset = Int(point.y) * bytesPerRow + Int(point.x) * bytesPerPixel
+        guard offset + 3 < data.count else { return nil }
+        // The asset is 8-bit RGBA in the standard byte order.
+        return (CGFloat(bytes[offset]) / 255, CGFloat(bytes[offset + 1]) / 255,
+                CGFloat(bytes[offset + 2]) / 255, CGFloat(bytes[offset + 3]) / 255)
     }
 
     /// The alpha of one pixel, in top-left-origin image

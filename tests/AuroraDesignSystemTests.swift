@@ -287,10 +287,14 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     func testStatusVocabularyCoversTaskBookStates() {
         // The nine shared states from the task book §10 plus the
-        // honest not-checked / in-development states.
+        // honest not-checked / in-development states, and the
+        // 5.5.0 acceptance addition: .updateAvailable, the OTA
+        // "a newer version is published" badge used by the home
+        // Smart Status card.
         XCTAssertEqual(Set(LilaFeatureStatus.allCases), [
             .available, .enabled, .notEnabled, .incompatible,
-            .needsVerification, .needsPairing, .failed, .notChecked, .inDevelopment,
+            .needsVerification, .needsPairing, .failed, .notChecked,
+            .updateAvailable, .inDevelopment,
         ])
     }
 }
