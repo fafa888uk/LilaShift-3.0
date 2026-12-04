@@ -183,6 +183,7 @@ actor OTAClient {
         }
         // 尽力刷新撤销密钥名单（失败时沿用最近一次结果与内置撤销标记）。
         _ = try? await fetchRevoked()
+        _ = try? await fetchRootManifest()
         if !OTASignatureVerifier.verifyManifest(manifest, keys: effectiveKeys()) {
             throw OTAError.signatureInvalid
         }

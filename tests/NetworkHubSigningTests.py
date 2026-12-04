@@ -80,6 +80,7 @@ class NetworkHubSigningTests(unittest.TestCase):
             "application_id": f"FIXTURE.{bundle}",
             "app_groups": {"group.com.example.fixture"},
             "keychain_groups": {f"FIXTURE.{bundle}"},
+            "default_keychain_group": f"FIXTURE.{bundle}",
             "build": build, "version": "5.4.0",
             "extension_point": point,
         }
@@ -96,6 +97,7 @@ class NetworkHubSigningTests(unittest.TestCase):
             ("application_id", "OTHER.com.example.fixture", "application-identifier changed"),
             ("app_groups", set(), "App Groups changed"),
             ("keychain_groups", set(), "Keychain Access Groups changed"),
+            ("default_keychain_group", "FIXTURE.other", "default Keychain Access Group changed"),
         ]:
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, pattern):
                 SIGNING.compare_installation_identity(before, (dict(new, **{field: replacement}), after[1]))

@@ -140,7 +140,12 @@ final class OTAUpdateCenter: ObservableObject {
         do {
             manifest = try await client.fetchChannelManifest(requestedChannel)
         } catch {
-            lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            guard requestedChannel == channel else { return }
+            if case OTAError.httpStatus(404) = error {
+                lastError = "此 Aurora 通道尚无已发布的更新。"
+            } else {
+                lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
             return
         }
         guard requestedChannel == channel else { return }
@@ -198,7 +203,7 @@ final class OTAUpdateCenter: ObservableObject {
     /// 下载最新版本安装包：受“仅 Wi-Fi 下载”设置约束，
     /// 成功后记录文件地址，失败记录错误说明。
     func downloadLatest() async {
-        guard case .updateAvailable = updateStatus,
+        guard case .updateAvailable? = updateStatus,
               let manifest = latestManifest, !isDownloading else { return }
         guard let url = URL(string: manifest.downloadURL) else {
             lastError = OTAError.invalidManifest("下载地址无效").errorDescription

@@ -38,7 +38,7 @@ def signed_certificate(bundle):
         return prefix.with_name(prefix.name + "0").read_bytes()
 
 
-def inspect_bundle(bundle, require_tunnel):
+def inspect_bundle(bundle, require_tunnel, *, allow_expired=False):
     if not (bundle / "embedded.mobileprovision").is_file():
         raise ValueError(f"{bundle.name} has no embedded provisioning profile")
     subprocess.run(["codesign", "--verify", "--strict", str(bundle)], check=True, capture_output=True)
@@ -48,7 +48,7 @@ def inspect_bundle(bundle, require_tunnel):
     expiration = profile["ExpirationDate"]
     if expiration.tzinfo is None:
         expiration = expiration.replace(tzinfo=timezone.utc)
-    if expiration <= datetime.now(timezone.utc):
+    if not allow_expired and expiration <= datetime.now(timezone.utc):
         raise ValueError(f"{bundle.name} profile has expired")
     team = signed["com.apple.developer.team-identifier"]
     if team not in profile["TeamIdentifier"]:
@@ -77,6 +77,7 @@ def inspect_bundle(bundle, require_tunnel):
         "application_id": application_id,
         "app_groups": set(signed.get(GROUPS, [])),
         "keychain_groups": set(signed.get(KEYCHAIN, [])),
+        "default_keychain_group": next(iter(signed.get(KEYCHAIN, [])), application_id),
         "build": info.get("CFBundleVersion"),
         "version": info.get("CFBundleShortVersionString"),
         "extension_point": info.get("NSExtension", {}).get("NSExtensionPointIdentifier"),
@@ -88,8 +89,8 @@ def verify_bundle(bundle, require_tunnel):
     return identity["team"], identity["app_groups"]
 
 
-def inspect_installation(app, require_packet):
-    root = inspect_bundle(app, require_tunnel=require_packet)
+def inspect_installation(app, require_packet, *, allow_expired=False):
+    root = inspect_bundle(app, require_tunnel=require_packet, allow_expired=allow_expired)
     plugins = app / "PlugIns"
     extensions = {}
     for bundle in sorted(plugins.glob("*.appex")):
@@ -97,7 +98,7 @@ def inspect_installation(app, require_packet):
             raise ValueError("An embedded extension is not a regular bundle directory")
         point = metadata(bundle).get("NSExtension", {}).get("NSExtensionPointIdentifier")
         is_packet = point == "com.apple.networkextension.packet-tunnel"
-        info = inspect_bundle(bundle, require_tunnel=is_packet)
+        info = inspect_bundle(bundle, require_tunnel=is_packet, allow_expired=allow_expired)
         if (not info["bundle_id"].startswith(root["bundle_id"] + ".")
                 or info["bundle_id"] in extensions):
             raise ValueError("An embedded extension has an unrelated or duplicate Bundle ID")
@@ -126,6 +127,7 @@ def compare_installation_identity(previous, candidate):
         "application_id": "application-identifier",
         "app_groups": "App Groups",
         "keychain_groups": "Keychain Access Groups",
+        "default_keychain_group": "default Keychain Access Group",
         "extension_point": "extension point",
     }
     def compare(before, after, role):
@@ -172,7 +174,8 @@ def main():
             if any("group." + AURORA_ID not in bundle["app_groups"] for bundle in (root, share)):
                 raise ValueError("The app and share extension must retain the Aurora App Group")
         if options.upgrade_from is not None:
-            previous = inspect_installation(options.upgrade_from.resolve(), require_packet=False)
+            previous = inspect_installation(options.upgrade_from.resolve(), require_packet=False,
+                                            allow_expired=True)
             compare_installation_identity(previous, candidate)
     except (ValueError, OSError, KeyError, subprocess.CalledProcessError, plistlib.InvalidFileException) as error:
         # Never print subprocess output or provisioning profile data.
