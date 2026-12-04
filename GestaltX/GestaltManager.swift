@@ -170,7 +170,10 @@ final class GestaltManager: ObservableObject {
                 // true reason. Protected write-back stays fail-closed.
                 let grant = ContainerAccess.grantAccess(path: GestaltKeys.devicePath)
                 guard grant.granted else {
-                    throw GestaltFailure("Live device access is unavailable on this installation. " + (grant.error ?? ""))
+                    // The catalog key is an existing entry; the grant
+                    // detail is appended as a runtime value so the
+                    // message stays specific without adding a new key.
+                    throw GestaltFailure([L("Device access unavailable"), grant.error].compactMap { $0 }.joined(separator: " "))
                 }
                 return grant.handle
             },
