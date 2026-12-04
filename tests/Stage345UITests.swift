@@ -78,12 +78,12 @@ final class Stage345UITests: XCTestCase {
     private func color(of image: UIImage, at point: CGPoint) -> (red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat)? {
         guard let cgImage = image.cgImage,
               Int(point.x) < cgImage.width, Int(point.y) < cgImage.height,
-              let data = cgImage.dataProvider?.data as Data?,
+              let data = cgImage.dataProvider?.data,
               let bytes = CFDataGetBytePtr(data) else { return nil }
         let bytesPerPixel = cgImage.bitsPerPixel / 8
         let bytesPerRow = cgImage.bytesPerRow
         let offset = Int(point.y) * bytesPerRow + Int(point.x) * bytesPerPixel
-        guard offset + 3 < data.count else { return nil }
+        guard offset + 3 < CFDataGetLength(data) else { return nil }
         // The asset is 8-bit RGBA in the standard byte order.
         return (CGFloat(bytes[offset]) / 255, CGFloat(bytes[offset + 1]) / 255,
                 CGFloat(bytes[offset + 2]) / 255, CGFloat(bytes[offset + 3]) / 255)
