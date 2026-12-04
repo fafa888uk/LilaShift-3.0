@@ -57,7 +57,8 @@ jobs:
           xcodebuild -version | tee "$RUNNER_TEMP/portable/xcode.txt"
           swift --version | tee "$RUNNER_TEMP/portable/swift.txt"
           python3 scripts/verify-product-target.py | tee "$RUNNER_TEMP/portable/isolation.log"
-          python3 scripts/check-licenses.py | tee "$RUNNER_TEMP/portable/licenses.log"
+          # A manual retry runs the workflow at its branch head while testing the checked-out build commit.
+          GITHUB_SHA="$SOURCE_SHA" python3 scripts/check-licenses.py | tee "$RUNNER_TEMP/portable/licenses.log"
           python3 -m unittest discover -s tests -p '*Tests.py' 2>&1 | tee "$RUNNER_TEMP/portable/repository.log"
           swift test --package-path NetworkHubCore --force-resolved-versions 2>&1 | tee "$RUNNER_TEMP/portable/network-core.log"
       - name: Restore the pinned IDevice framework
