@@ -49,3 +49,16 @@
 ## 首页视觉基准
 
 构建 55000004 的四个首页基准从 Xcode 27.2 实际 SwiftUI 运行截取，分别覆盖普通、未读取、窄屏和无障碍大字号。逐张核对了新品牌标记、版本、设备型号、硬件标识及 CPU 架构。旧图保留于 Git 历史，图片断言精度和比较算法保持原有设定。更新这些测试资源后，候选仍使用 55000004，并对最终提交重新构建和测试。[旧参考与实际截图](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/47280157863/artifacts/15816946324)
+
+## 已发布候选的验收证据
+
+[候选发布 5.5.0-aurora-rc.3](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/5.5.0-aurora-rc.3) 有一份待重签 IPA。它从 `8d9a583a0eea72134e9bb9a3c06a37eb94184353` 构建，Build 为 `55000004`。文件 `LilaShift_Aurora_5.5.0_55000004_resign.ipa` 大小 13,993,321 字节，SHA-256 为 `e1effea2ee840b3d2cb75c7cc708c0a57a012d68f35035c2f4e2c5e675fb0360`。从公开发布地址重新下载后，核对了相同散列、版本、主应用、分享扩展、URL scheme 和实际签名声明。[设备构建](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/47283973358) · [发布附件回传](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/47284962069)
+
+| 验证 | 同一应用源码的结果 |
+| --- | --- |
+| Xcode 27.2 | 1,301 项 XCTest、4 项浅色 UI 用例、1 项深色截图用例通过。五 Tab 实际点击 250 次。已核对五页的十张实际导出截图。截图运行的是带隧道扩展的模拟器目标，交付包只包含分享扩展。[XCTest 与截图](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/47283973397/artifacts/15819983215) |
+| iOS 26.5 ARM | 79 项 XCTest、4 项 UI 测试通过，含五 Tab 250 次点击、前后台、五页截图及探针中切页返回。复跑工作流显式检出并验证了上述完整应用 SHA。[ARM 日志与 xcresult](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/47284270251) |
+| iOS 26.5 Intel | 首轮 79 项 XCTest 通过，UI 可访问性查询和终止进程出现超时。不同运行卡在不同 Tab。改用新的模拟器实例后，同一 SHA 通过 79 项 XCTest 和 4 项 UI 测试。五 Tab 50 轮耗时 2,333.731 秒。[Intel 复跑与 xcresult](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/47290872747/artifacts/15823707627) [首轮 Intel 日志](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/47283973397/job/144878366989) |
+| 合成备份及 OTA | Xcode 27.2 的工作区 plist 12/12、加密网络平台 9/9。包括旧格式、重复导入、截断、取消、读回和回滚，以及 OTA 清单身份签名和文件身份／版本／Build／散列校验。仓库 61 项测试、网络核心 56 项测试通过。[自动化日志](https://github.com/fafa888uk/LilaShift-3.0/actions/runs/47283973397/job/144878367364) |
+
+覆盖升级、留存旧钥匙串与原数据、真实网络备份和真实配置备份仍需设备验证。页面切换中的 HTTPS 探针启动与回返已有模拟器证据，端点的实际可达性、系统级代理与 DVT 约一分钟复位分别待真机核对。未取得原设备 5.4 Aurora 的运行截图，视觉证据是本候选的实际运行与 Git 中原有参考的对照。原版 Stable 继续服务原身份 5.3.0，Aurora Stable 尚未上线。
