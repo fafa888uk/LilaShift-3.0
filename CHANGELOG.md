@@ -4,9 +4,10 @@ English | [简体中文](CHANGELOG_ZH-CN.md)
 
 ## [5.5.0] - 2026-12-05
 
-Version `5.5.0`, build `55000005` — 紫序 LilaShift Aurora 正式版. Aurora is the only interface; the Aurora bundle identity (`com.fafa.lilashift.aurora`) is retained so the build upgrades 5.4.0 Aurora in place.
+Version `5.5.0`, build `55000006` — 紫序 LilaShift Aurora 正式版. Aurora is the only interface; the Aurora bundle identity (`com.fafa.lilashift.aurora`) is retained so the build upgrades 5.4.0 Aurora in place.
 
 - Device reading is now a three-tier honest model: public device facts (model, system version and build, native Apple Intelligence support, live probe answers) come from system APIs and always display; a MobileGestalt document is opened by importing the plist in Files or via share — a file whose ownership cannot be verified imports as a read-only preview with restore locked, and a file proven to belong to another device is still rejected; where live reading of the system cache is unavailable on an installation, the app states the true reason and offers the import route instead of one blanket failure alert.
+- Acceptance fixes (build 55000006): the in-app brand logo now uses the same artwork as the desktop app icon; every document page's header offers the MobileGestalt file import next to Read, with the true reason shown when live reading is unavailable (the reason text is localized); the home Smart Status card now reports real states — software update from the OTA checker, backup status from the actual backup index, pairing status from the stored DVT pairing — instead of permanent "Not Checked" placeholders.
 - The China AI page shows the public device profile, separates live capability, document capability, native support and configuration state, and offers an in-app file importer.
 - Network centre, encrypted library backups (v1 import, v2 export with integrity manifest) and all 5.5.0 quality work from the release-candidate line are included unchanged.
 - Scope note: like the delivered 5.4.0 packages, this build ships the Share extension and no Packet Tunnel extension; system-level Packet Tunnel mode requires the signed acceptance pipeline.

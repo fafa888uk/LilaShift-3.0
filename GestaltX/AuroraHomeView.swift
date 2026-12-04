@@ -87,6 +87,9 @@ struct AuroraHomeView: View {
     }
 
     @StateObject private var networkProbe = AuroraNetworkProbe()
+    @EnvironmentObject private var model: GestaltManager
+    @StateObject private var updateCenter = OTAUpdateCenter()
+    @State private var pairingStatus: LilaFeatureStatus = .notChecked
     @StateObject private var homeBackground = HomeBackgroundModel()
     @State private var wallpaperRevision = 0
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
@@ -155,6 +158,7 @@ struct AuroraHomeView: View {
         .task(id: scenePhase) {
             guard snapshotInputs == nil, scenePhase == .active else { return }
             await refreshStorageIfNeeded()
+            await probeSmartStatus()
         }
         .onAppear {
             guard snapshotInputs == nil else { return }
@@ -377,9 +381,9 @@ struct AuroraHomeView: View {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: AL("Smart Status"))
                 statusRow(label: AL("Network"), status: snapshotInputs?.networkStatus ?? networkStatus)
-                statusRow(label: AL("Software Update"), status: .notChecked)
-                statusRow(label: AL("Backup Status"), status: .notChecked)
-                statusRow(label: AL("Pairing Status"), status: .notChecked)
+                statusRow(label: AL("Software Update"), status: softwareUpdateStatus)
+                statusRow(label: AL("Backup Status"), status: backupStatus)
+                statusRow(label: AL("Pairing Status"), status: snapshotInputs != nil ? .notChecked : pairingStatus)
             }
         }
     }
@@ -387,6 +391,36 @@ struct AuroraHomeView: View {
     private var networkStatus: LilaFeatureStatus {
         guard let status = networkProbe.pathStatus else { return .notChecked }
         return status == .satisfied ? .available : .failed
+    }
+
+    /// Real derivations for the Smart Status card (5.5.0 acceptance:
+    /// these rows were hardcoded `.notChecked` placeholders). The
+    /// snapshot path keeps fixed readings via `snapshotInputs`, so
+    /// the live sources below are only touched in production, where
+    /// the root injects the manager.
+    private var softwareUpdateStatus: LilaFeatureStatus {
+        guard snapshotInputs == nil else { return .notChecked }
+        switch updateCenter.updateStatus {
+        case .upToDate: return .available
+        case .updateAvailable: return .updateAvailable
+        case .revokedWarning: return .failed
+        case .incompatibleDevice: return .incompatible
+        case .ignored, .rolloutExcluded: return .available
+        case nil: return .notChecked
+        }
+    }
+
+    private var backupStatus: LilaFeatureStatus {
+        guard snapshotInputs == nil else { return .notChecked }
+        return model.backups.isEmpty ? .notEnabled : .available
+    }
+
+    /// One lightweight pass per home appearance: DVT pairing is a
+    /// Keychain lookup, and the OTA check is throttled internally.
+    private func probeSmartStatus() async {
+        guard snapshotInputs == nil else { return }
+        pairingStatus = ((try? DVTPairingStore().hasPairingFile()) ?? false) ? .available : .needsPairing
+        await updateCenter.checkForUpdates()
     }
 
     private func statusRow(label: String, status: LilaFeatureStatus) -> some View {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The single production renderer for canonical Aurora tool routes.
 struct AuroraFeatureRouteView: View {
@@ -231,6 +232,8 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
     @State private var sharesFile: TemporaryExport?
     @State private var activeExport: TemporaryExport?
     @State private var attemptedRead = false
+    @State private var showsFileImporter = false
+    @State private var fileImportOffer: PlistImportOffer?
     let requiresDocument: Bool
     let usesDiagnostics: Bool
     let content: (AuroraDocumentActions) -> Content
@@ -252,15 +255,33 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
         }
         .safeAreaInset(edge: .top) {
             if !model.hasDocument {
-                HStack {
-                    if model.isBusy {
-                        ProgressView().accessibilityLabel(L("Reading device data…"))
-                        Text(L("Reading device data…"))
-                    } else {
-                        Text(L("No Document Open"))
-                        Spacer()
-                        Button(L("Read MobileGestalt")) {
-                            Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        if model.isBusy {
+                            ProgressView().accessibilityLabel(L("Reading device data…"))
+                            Text(L("Reading device data…"))
+                        } else {
+                            Text(L("No Document Open"))
+                            Spacer()
+                            Button(L("Read MobileGestalt")) {
+                                Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    }
+                    // The import route is the working way to open a
+                    // document on installations where live reading is
+                    // unavailable; it belongs next to the read button
+                    // on every document page, not only on the AI page
+                    // (5.5.0 acceptance).
+                    if !model.isBusy {
+                        if let note = model.deviceAccessNote {
+                            Text(note)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Button(L("Import MobileGestalt File")) {
+                            showsFileImporter = true
                         }
                         .buttonStyle(.bordered)
                     }
@@ -270,6 +291,25 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
                 .padding(.vertical, 8)
                 .background(.regularMaterial)
             }
+        }
+        .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.propertyList, .data]) { result in
+            if case .success(let url) = result {
+                Task {
+                    if let offer = await model.prepareFileImport(url) { fileImportOffer = offer }
+                }
+            }
+        }
+        .alert(L("Import Plist"), isPresented: Binding(
+            get: { fileImportOffer != nil },
+            set: { if !$0 { fileImportOffer = nil } })) {
+            Button(L("Cancel"), role: .cancel) { fileImportOffer = nil }
+            Button(L("Import")) {
+                guard let offer = fileImportOffer else { return }
+                fileImportOffer = nil
+                Task { await model.acceptImport(offer) }
+            }
+        } message: {
+            Text(verbatim: (fileImportOffer?.name ?? "") + "\n\n" + (fileImportOffer?.verificationText ?? ""))
         }
         .sheet(item: $sharesFile, onDismiss: {
             activeExport?.cleanUp()

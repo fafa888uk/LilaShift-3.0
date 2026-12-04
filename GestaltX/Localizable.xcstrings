@@ -157312,6 +157312,134 @@
           }
         }
       }
+    },
+    "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本安装环境无法实时读取设备：系统 MobileGestalt 缓存不在本应用允许的存储范围内，且当前没有已授权的实时读取服务。此处显示的公开设备信息来自系统 API。如需使用文档功能，请导入本设备的 MobileGestalt plist 文件。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本安裝環境無法即時讀取裝置：系統 MobileGestalt 快取不在本應用允許的儲存範圍內，且目前沒有已授權的即時讀取服務。此處顯示的公開裝置資訊來自系統 API。如需使用文件功能，請匯入本裝置的 MobileGestalt plist 檔案。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本安裝環境無法即時讀取裝置：系統 MobileGestalt 快取不在本應用允許的儲存範圍內，且目前沒有已授權的即時讀取服務。此處顯示的公開裝置資訊來自系統 API。如需使用文件功能，請匯入本裝置的 MobileGestalt plist 檔案。"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể đọc trực tiếp thiết bị trên bản cài đặt này: bộ nhớ đệm MobileGestalt của hệ thống nằm ngoài vùng lưu trữ được phép của ứng dụng này và hiện không có dịch vụ đọc trực tiếp được ủy quyền. Thông tin công khai về thiết bị hiển thị ở đây lấy từ API hệ thống. Để dùng các tính năng tài liệu, hãy nhập tệp plist MobileGestalt của thiết bị này."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Живое чтение устройства недоступно в этой установке: системный кэш MobileGestalt находится вне разрешённого хранилища приложения, а авторизованная служба живого чтения отсутствует. Публичные сведения об устройстве, показанные здесь, берутся из системных API. Для работы с документами импортируйте plist-файл MobileGestalt этого устройства."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن زندهٔ دستگاه در این نصب در دسترس نیست: حافظهٔ نهان MobileGestalt سیستم خارج از فضای ذخیره‌سازی مجاز این برنامه است و هیچ سرویس خواندن زندهٔ مجازی حاضر نیست. اطلاعات عمومی دستگاه که اینجا نمایش داده می‌شود از APIهای سیستم می‌آید. برای استفاده از ویژگی‌های سند، فایل plist مربوط به MobileGestalt این دستگاه را وارد کنید."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 설치에서는 기기 실시간 읽기를 사용할 수 없습니다. 시스템 MobileGestalt 캐시가 이 앱에 허용된 저장 공간 밖에 있고, 승인된 실시간 읽기 서비스가 없습니다. 여기에 표시되는 공개 기기 정보는 시스템 API에서 가져옵니다. 문서 기능을 사용하려면 이 기기의 MobileGestalt plist 파일을 가져오세요."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lectura en vivo del dispositivo no está disponible en esta instalación: la caché MobileGestalt del sistema está fuera del almacenamiento permitido de esta app y no hay ningún servicio de lectura en vivo autorizado. La información pública del dispositivo que se muestra aquí procede de las API del sistema. Para usar las funciones de documento, importa el archivo plist MobileGestalt de este dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このインストールではデバイスのライブ読み取りを利用できません。システムの MobileGestalt キャッシュはこのアプリに許可されたストレージの外にあり、認可されたライブ読み取りサービスも存在しません。ここに表示される公開デバイス情報はシステム API から取得しています。ドキュメント機能を使うには、このデバイスの MobileGestalt plist ファイルを読み込んでください。"
+          }
+        }
+      }
+    },
+    "Update Available": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có bản cập nhật"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступно обновление"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی موجود است"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트 가능"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualización disponible"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートあり"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

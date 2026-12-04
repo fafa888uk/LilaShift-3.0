@@ -342,6 +342,7 @@ enum LilaFeatureStatus: String, CaseIterable, Sendable {
     case needsPairing
     case failed
     case notChecked
+    case updateAvailable
     case inDevelopment
 
     var title: String {
@@ -354,6 +355,7 @@ enum LilaFeatureStatus: String, CaseIterable, Sendable {
         case .needsPairing: return AL("Needs Pairing")
         case .failed: return AL("Failed")
         case .notChecked: return AL("Not Checked")
+        case .updateAvailable: return AL("Update Available")
         case .inDevelopment: return AL("In Development")
         }
     }
@@ -362,7 +364,7 @@ enum LilaFeatureStatus: String, CaseIterable, Sendable {
         switch self {
         case .available, .enabled: return LilaColors.success
         case .notEnabled, .notChecked: return .secondary
-        case .needsVerification, .needsPairing: return LilaColors.warning
+        case .needsVerification, .needsPairing, .updateAvailable: return LilaColors.warning
         case .failed, .incompatible: return LilaColors.error
         case .inDevelopment: return LilaColors.indigo
         }
@@ -378,6 +380,7 @@ enum LilaFeatureStatus: String, CaseIterable, Sendable {
         case .needsPairing: return "link.circle"
         case .failed: return "exclamationmark.circle"
         case .notChecked: return "minus.circle"
+        case .updateAvailable: return "arrow.down.circle"
         case .inDevelopment: return "hammer.circle"
         }
     }
