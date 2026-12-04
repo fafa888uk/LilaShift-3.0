@@ -66,9 +66,12 @@ REQUIRED_NOTICE_NAMES = (
     "GestaltEdit",
 )
 
-# Projects the in-app Credits & Licenses page must show, matching the
-# completed notices file.
-REQUIRED_ABOUT_NAMES = (
+# Projects the in-app credits must name, matching the completed notices
+# file. Since the D-20 legal-page decision the in-app credits are the
+# bundled notices text itself (GestaltX/Licenses/ThirdPartyNotices.txt,
+# presented by OpenSourceLegalView), not a per-project data list embedded
+# in AboutView.swift.
+REQUIRED_CREDIT_NAMES = (
     "worse_query",
     "NeoSpring",
     "Ketamine",
@@ -126,9 +129,13 @@ class ThirdPartyNoticesTests(unittest.TestCase):
                 self.assertIn("MIT License", text)
                 self.assertIn("Permission is hereby granted, free of charge", text)
 
-    def test_about_credits_match_notices(self):
-        text = ABOUT_VIEW.read_text(encoding="utf-8")
-        for name in REQUIRED_ABOUT_NAMES:
+    def test_in_app_credits_match_notices(self):
+        # D-20: the per-project detail list was removed from AboutView;
+        # the in-app credits are the bundled notices text, byte-synced
+        # with THIRD_PARTY_NOTICES.md and shown by OpenSourceLegalView.
+        text = (LICENSES_DIR / "ThirdPartyNotices.txt").read_text(
+            encoding="utf-8")
+        for name in REQUIRED_CREDIT_NAMES:
             with self.subTest(project=name):
                 self.assertIn(name, text)
 
@@ -152,19 +159,18 @@ class ThirdPartyNoticesTests(unittest.TestCase):
             re.search(r"fafa888uk/LilaShift(?!-3\.0)", text),
             "AboutView still links the old patch-based repository")
 
-    def test_about_relationship_keys_exist_in_localization(self):
+    def test_about_has_no_technical_sources_entries(self):
+        # D-20 removed the Technical Sources data entries (with their
+        # relationshipKey labels) from AboutView; they must not return.
+        # The labels' localization entries are guarded by the
+        # localization catalog tests, not by this file.
         about = ABOUT_VIEW.read_text(encoding="utf-8")
-        keys = sorted(set(re.findall(r'relationshipKey: "([^"]+)"', about)))
-        self.assertTrue(keys, "no relationship keys in AboutView")
-        catalog = set()
-        for line in GENERATE_LOCALIZATION.read_text(encoding="utf-8").splitlines():
-            if "\t" in line:
-                catalog.add(line.split("\t", 1)[0])
-        for key in keys:
-            with self.subTest(key=key):
-                self.assertIn(key, catalog,
-                              f"relationship label {key!r} is missing from "
-                              f"the localization catalog")
+        self.assertNotIn("OpenSourceProject(", about,
+                         "AboutView embeds the removed Technical Sources "
+                         "project entries again")
+        self.assertNotIn("relationshipKey:", about,
+                         "AboutView embeds the removed Technical Sources "
+                         "relationship labels again")
 
     def test_open_source_references_doc_lists_all_projects(self):
         self.assertTrue(REFERENCES.is_file(),
@@ -234,19 +240,24 @@ class ThirdPartyNoticesTests(unittest.TestCase):
         self.assertNotIn("isRespringing", aurora)
         self.assertNotIn("NeoSpringView", aurora)
 
-    def test_about_marks_respring_projects_suspended(self):
+    def test_notices_mark_respring_projects_suspended(self):
         # License suspension, user decision 2026-11-14 (option c): the
-        # Ketamine and NeoSpring entries must show the suspended
-        # relationship and must not claim to ship in the IPA.
-        text = ABOUT_VIEW.read_text(encoding="utf-8")
+        # Ketamine and NeoSpring credits must show the suspended state
+        # and must not claim to ship in the IPA. Since D-20 the credits
+        # live in the notices text (repo file and its byte-synced in-app
+        # copy), which carries the suspension record; AboutView must not
+        # re-list them as shipped project entries.
+        text = NOTICES.read_text(encoding="utf-8")
         for name in ("Ketamine", "NeoSpring"):
-            lines = [line for line in text.splitlines()
-                     if f'name: "{name}"' in line]
-            self.assertEqual(len(lines), 1,
-                             f"AboutView must have exactly one {name} entry")
             with self.subTest(project=name):
-                self.assertIn('relationshipKey: "Suspended"', lines[0])
-                self.assertIn("shippedInIPA: false", lines[0])
+                self.assertIn(name, text)
+        self.assertIn("SUSPENDED", text)
+        self.assertIn("No respring code ships in this build", text)
+        about = ABOUT_VIEW.read_text(encoding="utf-8")
+        for name in ("Ketamine", "NeoSpring"):
+            self.assertNotIn(f'name: "{name}"', about,
+                             f"AboutView lists {name} as a project entry "
+                             f"again")
 
 
 if __name__ == "__main__":
