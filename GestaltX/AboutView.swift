@@ -5,47 +5,6 @@
 // See THIRD_PARTY_NOTICES.md and docs/OPEN_SOURCE_REFERENCES.md.
 import SwiftUI
 
-/// One open-source project LilaShift uses or references.
-/// `relationshipKey` is a localization key (e.g. "Bundled code").
-/// `tech` is a short English technical tag (proper nouns / technical terms).
-/// `license` is nil when the project states no open-source license.
-/// `licenseFile` is the bundled license text (without ".txt"), nil when
-/// the text is not shipped in the app (research references and tools).
-struct OpenSourceProject: Identifiable {
-    let name: String
-    let author: String
-    let relationshipKey: String
-    let tech: String
-    let license: String?
-    let licenseFile: String?
-    let url: String
-    let shippedInIPA: Bool
-    var id: String { name }
-}
-
-let openSourceProjects: [OpenSourceProject] = [
-    OpenSourceProject(name: "GestaltX", author: "huamidev", relationshipKey: "Original code base", tech: "Application baseline · Selected v1.1.1 ports", license: "GPL-3.0", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/huami1314/GestaltX", shippedInIPA: true),
-    OpenSourceProject(name: "worse_query", author: "Taj C (forcequitOS)", relationshipKey: "Suspended", tech: "Sandbox escape", license: "GPL-3.0-or-later", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/forcequitOS/worse_query", shippedInIPA: false),
-    OpenSourceProject(name: "Ketamine", author: "Nouvborne", relationshipKey: "Suspended", tech: "Respring", license: "GPL-3.0", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/Nouvborne/Ketamine", shippedInIPA: false),
-    OpenSourceProject(name: "NeoSpring", author: "rooootdev", relationshipKey: "Suspended", tech: "Respring", license: nil, licenseFile: nil, url: "https://github.com/rooootdev/neospring", shippedInIPA: false),
-    OpenSourceProject(name: "LCSign", author: "huamidev", relationshipKey: "Design reference", tech: "Entitlement reading", license: nil, licenseFile: nil, url: "https://sign.lc", shippedInIPA: false),
-    OpenSourceProject(name: "Erosion-CN", author: "Kianuni", relationshipKey: "Reused data", tech: "AI checkup · Safe write · Device data", license: "GPL-3.0", licenseFile: "Erosion-GPL-3.0", url: "https://github.com/Kianuni/Erosion-CN", shippedInIPA: true),
-    OpenSourceProject(name: "Erosion", author: "lunginspector · jailbreak.party", relationshipKey: "Design reference", tech: "Wallpaper descriptors", license: "GPL-3.0", licenseFile: "Erosion-GPL-3.0", url: "https://github.com/jailbreakdotparty/Erosion", shippedInIPA: false),
-    OpenSourceProject(name: "Gester", author: "sasobhabha · KAMUI contributors", relationshipKey: "Design reference", tech: "PosterBoard descriptors", license: "MIT", licenseFile: "Gester-MIT", url: "https://github.com/sasobhabha/Gester", shippedInIPA: false),
-    OpenSourceProject(name: "Yams", author: "JP Simard", relationshipKey: "Bundled code", tech: "YAML parsing · 6.2.2", license: "MIT", licenseFile: "Yams-MIT", url: "https://github.com/jpsim/Yams", shippedInIPA: true),
-    OpenSourceProject(name: "LibYAML", author: "Kirill Simonov", relationshipKey: "Bundled code", tech: "YAML event parsing via Yams", license: "MIT", licenseFile: "LibYAML-MIT", url: "https://github.com/yaml/libyaml", shippedInIPA: true),
-    OpenSourceProject(name: "ZIPFoundation", author: "Thomas Zoechling", relationshipKey: "Bundled code", tech: "ZIP archives · 0.9.21", license: "MIT", licenseFile: "ZIPFoundation-MIT", url: "https://github.com/weichsel/ZIPFoundation", shippedInIPA: true),
-    OpenSourceProject(name: "Primer Octicons", author: "GitHub Inc.", relationshipKey: "Bundled code", tech: "GitHub icon", license: "MIT", licenseFile: "Primer-Octicons-MIT", url: "https://github.com/primer/octicons", shippedInIPA: true),
-    OpenSourceProject(name: "MGKeys", author: "PoomSmart", relationshipKey: "Reused data", tech: "Key names · Version ranges", license: "MIT", licenseFile: "ThirdPartyNotices", url: "https://github.com/PoomSmart/MGKeys", shippedInIPA: true),
-    OpenSourceProject(name: "Nugget", author: "leminlimez", relationshipKey: "Research reference", tech: "Key mappings · Feature grouping", license: "AGPL-3.0", licenseFile: nil, url: "https://github.com/leminlimez/Nugget", shippedInIPA: false),
-    OpenSourceProject(name: "mond", author: "rooootdev", relationshipKey: "Research reference", tech: "Key mappings", license: "AGPL-3.0", licenseFile: nil, url: "https://github.com/rooootdev/mond", shippedInIPA: false),
-    OpenSourceProject(name: "GestaltEdit", author: "frs0n", relationshipKey: "Research reference", tech: "Workflow reference", license: "GPL-3.0-or-later", licenseFile: nil, url: "https://github.com/frs0n/GestaltEdit", shippedInIPA: false),
-    OpenSourceProject(name: "WQFiles", author: "kolbicz", relationshipKey: "Research reference", tech: "LaunchServices discovery", license: "GPL-3.0", licenseFile: "GestaltX-GPL-3.0", url: "https://github.com/kolbicz/WQFiles", shippedInIPA: false),
-    OpenSourceProject(name: "SnapshotTesting", author: "Point-Free, Inc.", relationshipKey: "Test tool", tech: "Snapshot tests · 1.19.7", license: "MIT", licenseFile: nil, url: "https://github.com/pointfreeco/swift-snapshot-testing", shippedInIPA: false),
-    OpenSourceProject(name: "SwiftLint", author: "Realm Inc.", relationshipKey: "Build tool", tech: "Code style checks", license: "MIT", licenseFile: nil, url: "https://github.com/realm/SwiftLint", shippedInIPA: false),
-    OpenSourceProject(name: "AirCard", author: "Mak5er", relationshipKey: "Reused data", tech: "Wallet card skins · Passcode themes · Pairing files", license: "MIT", licenseFile: "AirCard-MIT", url: "https://github.com/Mak5er/AirCard-iOS", shippedInIPA: true),
-]
-
 struct AboutView: View {
     private static let channel = URL(string: "https://t.me/LilaShiftUpdates")!
     private static let changelog = GestaltBrand.lilashift.appending(path: "blob/main/CHANGELOG_ZH-CN.md")
@@ -118,6 +77,8 @@ private struct LilaShiftPrivacyView: View {
             Text(AL("Do not attach recovery keys, subscription URLs, device identifiers or backup files to public reports."))
             Text(AL("Network library backups do not contain the device Keychain or restore system network settings."))
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(AL("Privacy Notice"))
     }
 }
@@ -140,25 +101,6 @@ struct OpenSourceLegalView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 4)
-            }
-            Section {
-                ForEach(openSourceProjects) { project in
-                    NavigationLink { OpenSourceProjectDetailView(project: project) } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(project.name)
-                                Text(project.author).font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Text(L(project.relationshipKey)).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } header: {
-                Text(L("Technical Sources"))
-            } footer: {
-                Text(L("Tap a project for its author, relationship, key technology, license and source link."))
-                    .font(.footnote)
             }
             Section {
                 licenseRow("Third-Party Notices", file: "ThirdPartyNotices")
@@ -203,6 +145,8 @@ struct OpenSourceLegalView: View {
         }
         .listSectionSpacing(20)
         .safeAreaPadding(.bottom, 20)
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(AL("Open Source & Legal"))
     }
 
@@ -229,40 +173,6 @@ struct OpenSourceLegalView: View {
     }
 }
 
-struct OpenSourceProjectDetailView: View {
-    let project: OpenSourceProject
-    var body: some View {
-        List {
-            Section {
-                LabeledContent(L("Author"), value: project.author)
-                LabeledContent(L("Relationship"), value: L(project.relationshipKey))
-                LabeledContent(L("Key Technology"), value: project.tech)
-                if let file = project.licenseFile, let license = project.license {
-                    NavigationLink { LicenseTextView(name: file, title: project.name + " · " + license) } label: {
-                        LabeledContent(L("License"), value: license)
-                    }
-                } else if let license = project.license {
-                    LabeledContent(L("License"), value: license)
-                } else {
-                    LabeledContent(L("License"), value: L("No license stated"))
-                }
-                LabeledContent(L("Shipped in IPA"), value: project.shippedInIPA ? L("Yes") : L("No"))
-            }
-            Section(L("GitHub Repository")) {
-                if let url = URL(string: project.url), url.scheme == "https", url.host != nil {
-                    Link(project.url, destination: url)
-                        .font(.subheadline)
-                } else {
-                    Text(project.url)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-        .navigationTitle(project.name)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
 struct CompatibilityView: View {
     var body: some View {
         List {
@@ -273,7 +183,10 @@ struct CompatibilityView: View {
                 Text(AL("Direct system configuration changes are not available in this build."))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-        }.navigationTitle(L("Compatibility"))
+        }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
+        .navigationTitle(L("Compatibility"))
     }
 }
 struct LicenseTextView: View {
@@ -316,6 +229,7 @@ struct LicenseTextView: View {
             .environment(\.layoutDirection, .leftToRight)
             .padding(20).frame(maxWidth: 720).frame(maxWidth: .infinity)
         }
+        .background(LilaAuroraBackground())
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
         .task { paragraphs = Self.loadParagraphs(name: name) }
         .toolbar {
