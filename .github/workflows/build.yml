@@ -44,7 +44,7 @@ jobs:
     runs-on: ${{ inputs.runner == 'macos-26-intel' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 60
     env:
-      REF: ${{ github.event.release.tag_name || inputs.ref || github.ref }}
+      REF: ${{ github.event.release.tag_name || inputs.ref || github.sha }}
       TAG: ${{ github.event.release.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
     steps:
       - name: Checkout source
@@ -180,6 +180,7 @@ jobs:
           size="not parsed"
           sha256="not parsed"
           if [ -n "${IPA:-}" ] && [ -f "$IPA" ]; then
+            ipa_file="$(basename "$IPA")"
             size="$(stat -f%z "$IPA" 2>/dev/null || true)"
             [ -n "$size" ] || size="not parsed"
           fi

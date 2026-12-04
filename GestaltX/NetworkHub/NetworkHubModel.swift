@@ -453,6 +453,7 @@ final class NetworkHubModel {
                     let sample = try? await HubTCPProbe.run(host: target.host, port: target.port)
                     return (target, sample)
                 }
+                try Task.checkCancellation()
                 var completed: [UUID: HubProbeSample] = [:]
                 for (target, sample) in results {
                     guard let sample else { continue }
@@ -474,6 +475,7 @@ final class NetworkHubModel {
     private func saveProbes(_ batch: [UUID: HubProbeSample], total: Int?) async throws {
         guard !batch.isEmpty else { return }
         library = try await vault.update { library in
+            try Task.checkCancellation()
             for index in library.subscriptions.indices {
                 for row in library.subscriptions[index].nodes.indices {
                     let id = library.subscriptions[index].nodes[row].id
@@ -497,7 +499,9 @@ final class NetworkHubModel {
             for (index, service) in services.enumerated() {
                 try Task.checkCancellation()
                 self.progress = "\(index + 1) / \(services.count)"
-                self.serviceResults[service.id] = try await NetworkHubRequests.check(service.endpoint)
+                let result = try await NetworkHubRequests.check(service.endpoint)
+                try Task.checkCancellation()
+                self.serviceResults[service.id] = result
                 if index + 1 < services.count { try await Task.sleep(for: .milliseconds(350)) }
             }
         }

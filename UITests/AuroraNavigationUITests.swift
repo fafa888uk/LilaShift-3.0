@@ -28,7 +28,7 @@ final class AuroraNavigationUITests: XCTestCase {
         button.tap()
         // Query the visible Profile header directly. A broad descendant query
         // starts collecting the entire SwiftUI List on iOS 26.
-        let screen = index == 4 ? app.staticTexts["aurora-profile-brand"]
+        let screen = index == 4 ? app.staticTexts["aurora-profile-brand"].firstMatch
             : app.descendants(matching: .any)[roots[index]].firstMatch
         XCTAssertTrue(screen.waitForExistence(timeout: 5), "Missing root for tab \(index + 1), round \(round)")
         XCTAssertTrue(button.isSelected, "Selection mismatch for tab \(index + 1), round \(round)")

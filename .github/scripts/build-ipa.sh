@@ -140,10 +140,14 @@ if not common:
 print("App and embedded extensions retain common App Groups with ad-hoc signatures.")
 VERIFY_ENTITLEMENTS
 
-ipa="$out/LilaShift_$version.ipa"
+filename="LilaShift_$version.ipa"
+if [[ "$main_id" == "com.fafa.lilashift.aurora" ]]; then
+  filename="LilaShift_Aurora_${version}_${build}_resign.ipa"
+fi
+ipa="$out/$filename"
 checksum="$ipa.sha256"
 manifest="$out/build-manifest.json"
-staged_ipa="$stage/LilaShift_$version.ipa"
+staged_ipa="$stage/$filename"
 # Keep an existing package until the replacement has passed archive and version checks.
 (cd "$stage" && zip -qry "$staged_ipa" Payload)
 python3 - "$staged_ipa" "$version" "$build" "$source_commit" "$main_id" <<'VERIFY_PACKAGE'
@@ -239,7 +243,7 @@ print(f"Verified IPA bundle versions and ZIP integrity; SHA-256 {sha256}")
 VERIFY_PACKAGE
 
 mv -f "$staged_ipa" "$ipa"
-mv -f "$stage/LilaShift_$version.ipa.sha256" "$checksum"
+mv -f "$staged_ipa.sha256" "$checksum"
 mv -f "$stage/build-manifest.json" "$manifest"
 echo "==> Wrote $ipa"
 

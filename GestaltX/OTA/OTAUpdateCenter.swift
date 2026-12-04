@@ -141,7 +141,7 @@ final class OTAUpdateCenter: ObservableObject {
             manifest = try await client.fetchChannelManifest(requestedChannel)
         } catch {
             guard requestedChannel == channel else { return }
-            if case OTAError.httpStatus(404) = error {
+            if case .httpStatus(404)? = error as? OTAError {
                 lastError = "此 Aurora 通道尚无已发布的更新。"
             } else {
                 lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
