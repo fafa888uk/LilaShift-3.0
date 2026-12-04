@@ -2449,5 +2449,12 @@
   "远程资源中心": "リモートリソースセンター",
   "消息中心": "メッセージセンター",
   "Open App Language Settings": "アプリの言語設定を開く",
-  "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": "LilaShift は iOS の言語設定に従います。アプリの設定に「優先する言語」が表示される場合は、そこで簡体字中国語を選択してください。"
+  "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": "LilaShift は iOS の言語設定に従います。アプリの設定に「優先する言語」が表示される場合は、そこで簡体字中国語を選択してください。",
+  "Import MobileGestalt File": "MobileGestalt ファイルを読み込む",
+  "Live probe — AI enabled": "ライブプローブ — AI 有効",
+  "Not enabled": "無効",
+  "Not supported": "非対応",
+  "This plist is a device-bound export from LilaShift and its proof verified. Import it?": "この plist は LilaShift から書き出されたデバイス紐付けファイルで、証明が確認済みです。読み込みますか？",
+  "This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?": "このインストールでは信頼できるデバイスの身元が取得できないため、この plist がこのデバイスのものか確認できませんでした。読み取り専用プレビューとして読み込むことはできますが、ここからの復元はロックされたままです。プレビューとして読み込みますか？",
+  "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": "公開デバイス情報はシステム API から取得します。ドキュメント機能にはこのデバイスの MobileGestalt plist が必要です。ここで読み込むか、ファイルから LilaShift に共有してください。"
 }
