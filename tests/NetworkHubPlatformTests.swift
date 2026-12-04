@@ -222,7 +222,7 @@ final class NetworkHubPlatformTests: XCTestCase {
 
     @MainActor
     func testNetworkHubRendersBasicModeHome() throws {
-        let host = UIHostingController(rootView: NavigationStack { NetworkHubView() })
+        let host = UIHostingController(rootView: NavigationStack { NetworkHubView(model: NetworkHubModel()) })
         host.view.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()

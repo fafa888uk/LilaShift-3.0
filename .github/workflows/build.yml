@@ -282,8 +282,10 @@ jobs:
 
           bundle = "com.fafa.lilashift.aurora"
           package, = Path(".").glob("*.ipa")
-          assert package.name == "LilaShift_Aurora_5.5.0_55000003_resign.ipa"
           manifest = json.loads(Path("build-manifest.json").read_text())
+          build = manifest["build"]
+          assert manifest["marketing_version"] == "5.5.0" and build.isascii() and build.isdecimal()
+          assert package.name == f"LilaShift_Aurora_5.5.0_{build}_resign.ipa"
           assert manifest["source_commit"] == os.environ["SOURCE_SHA"]
           assert manifest["signature"] == "ad-hoc" and manifest["packet_tunnel_included"] is False
           assert manifest["ipa"] == {"file": package.name, "sha256": hashlib.sha256(package.read_bytes()).hexdigest(),
@@ -295,7 +297,7 @@ jobs:
                                        ("Payload/GestaltX.app/PlugIns/GestaltXShare.appex", bundle + ".ShareExtension")):
                   info = plistlib.loads(ipa.read(folder + "/Info.plist"))
                   assert info["CFBundleIdentifier"] == identity
-                  assert info["CFBundleVersion"] == "55000003"
+                  assert info["CFBundleVersion"] == build
                   assert info["CFBundleShortVersionString"] == "5.5.0"
           PYCODE
           sha256sum -c ./*.ipa.sha256

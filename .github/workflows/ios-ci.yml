@@ -147,10 +147,29 @@ jobs:
         with:
           path: ~/Library/Caches/org.swift.swiftpm
           key: swiftpm-arm64-xcode272-${{ hashFiles('**/Package.resolved', '.github/locks/xcode-27.2-Package.resolved') }}
+      - name: Restore the pinned IDevice framework
+        uses: actions/cache/restore@v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+      - name: Restore the Packet Flow framework built with Xcode 27.2
+        id: packet27
+        uses: actions/cache/restore@v4
+        with:
+          path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
+          key: packet-flow-xcode27.2-go1.26.11-${{ hashFiles('NetworkHubTunnelCore/*.go', 'NetworkHubTunnelCore/go.*', 'NetworkHubTunnelCore/third_party/sing-vmess/**', '.github/scripts/build-network-hub-tunnel.sh') }}
       - name: Prepare sandboxed product
+        env:
+          IOS_PACKET_FLOW_CACHE_HIT: ${{ steps.packet27.outputs.cache-hit }}
         run: |
           set -euo pipefail
           bash .github/scripts/prepare-ios-product.sh 2>&1 | tee "$RUNNER_TEMP/evidence/prepare.log"
+      - name: Cache the prepared Packet Flow framework
+        if: steps.packet27.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
+          key: ${{ steps.packet27.outputs.cache-primary-key }}
       - name: Boot a known iPhone simulator
         id: simulator
         run: |
@@ -160,6 +179,7 @@ jobs:
           xcrun simctl bootstatus "$device" -b
           echo "IOS_SIMULATOR_ID=$device" >> "$GITHUB_ENV"
       - name: XCTest including both backup suites
+        id: unit
         run: |
           set -euo pipefail
           xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
@@ -167,6 +187,34 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/ProductCI" -parallel-testing-enabled NO \
             -disableAutomaticPackageResolution -only-testing:GestaltXTests \
             -resultBundlePath "$RUNNER_TEMP/evidence/unit.xcresult" 2>&1 | tee "$RUNNER_TEMP/evidence/unit.log"
+      - name: Collect visual differences for review
+        if: always() && steps.unit.outcome == 'failure'
+        run: |
+          root="$RUNNER_TEMP/evidence"; sim="$HOME/Library/Developer/CoreSimulator/Devices/$IOS_SIMULATOR_ID/data"
+          python3 - "$sim" "$root" <<'PY'
+          from pathlib import Path
+          import shutil, sys
+          sim, root = map(Path, sys.argv[1:])
+          refs = Path("tests/__Snapshots__/DashboardV3SnapshotTests")
+          dest = root / "visual-review"
+          for actual in sim.glob("Containers/Data/Application/*/tmp/DashboardV3SnapshotTests/*.png"):
+              reference = refs / actual.name
+              if not reference.is_file(): continue
+              pair = dest / actual.stem
+              pair.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(reference, pair / "reference.png")
+              shutil.copyfile(actual, pair / "actual.png")
+          PY
+      - name: Upload visual differences before the independent UI suite
+        if: always() && steps.unit.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ios-visual-review-${{ env.SOURCE_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/evidence/visual-review
+            ${{ runner.temp }}/evidence/unit.log
+          if-no-files-found: warn
+          retention-days: 14
       - name: Verify the built simulator product before UI tests
         if: always() && steps.simulator.outcome == 'success'
         id: product
@@ -198,26 +246,12 @@ jobs:
         if: always() && steps.simulator.outcome == 'success'
         run: |
           set -euo pipefail
-          root="$RUNNER_TEMP/evidence"; sim="$HOME/Library/Developer/CoreSimulator/Devices/$IOS_SIMULATOR_ID/data"
+          root="$RUNNER_TEMP/evidence"
           for suite in unit ui-light ui-dark; do
             if [[ -d "$root/$suite.xcresult" ]]; then
               xcrun xcresulttool export attachments --path "$root/$suite.xcresult" --output-path "$root/$suite-attachments"
             fi
           done
-          python3 - "$sim" "$root" <<'PY'
-          from pathlib import Path
-          import shutil, sys
-          sim, root = map(Path, sys.argv[1:])
-          refs = Path("tests/__Snapshots__/DashboardV3SnapshotTests")
-          dest = root / "visual-review"
-          for actual in sim.glob("Containers/Data/Application/*/tmp/DashboardV3SnapshotTests/*.png"):
-              reference = refs / actual.name
-              if not reference.is_file(): continue
-              pair = dest / actual.stem
-              pair.mkdir(parents=True, exist_ok=True)
-              shutil.copyfile(reference, pair / "reference.png")
-              shutil.copyfile(actual, pair / "actual.png")
-          PY
       - name: Require executed backup and navigation tests
         run: |
           set -euo pipefail
