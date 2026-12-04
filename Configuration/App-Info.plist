@@ -27,6 +27,7 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
+				<string>com.fafa.lilashift.aurora.wallpaper</string>
 				<string>com.huami.gestaltx.wallpaper</string>
 				<string>public.zip-archive</string>
 			</array>
@@ -64,7 +65,7 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.huami.gestaltx.wallpaper</string>
+			<string>com.fafa.lilashift.aurora.wallpaper</string>
 			<key>UTTypeDescription</key>
 			<string>Wallpaper Pack</string>
 			<key>UTTypeConformsTo</key>
