@@ -125,8 +125,19 @@ for bundle in sys.argv[2:]:
     if not isinstance(groups, list) or not groups or not all(isinstance(group, str) and group for group in groups):
         raise SystemExit("Missing usable App Group entitlements in a signed bundle")
     if main_id == "com.fafa.lilashift.aurora":
-        if groups != ["group." + main_id]:
-            raise SystemExit("Expected the Aurora App Group in the ad-hoc signature")
+        aurora_group = "group." + main_id
+        if bundle.endswith(".appex"):
+            # The share extension keeps exactly its single Aurora group.
+            if groups != [aurora_group]:
+                raise SystemExit("Expected the Aurora App Group in the share extension signature")
+        else:
+            # The main app must carry the Aurora group and may additionally
+            # claim the MobileGestalt cache system group so MG-signed
+            # installs can read the cache directly (Tier C). No other
+            # application groups are allowed in the main app signature.
+            allowed_groups = {aurora_group, "systemgroup.com.apple.mobilegestaltcache"}
+            if aurora_group not in groups or not set(groups) <= allowed_groups:
+                raise SystemExit("Expected the Aurora App Group in the ad-hoc signature")
         if "com.apple.developer.networking.networkextension" in entitlements:
             raise SystemExit("Ad-hoc Aurora must not request Packet Tunnel authorization")
     if entitlements.get("com.apple.developer.team-identifier"):
