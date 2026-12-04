@@ -8,6 +8,15 @@ on:
     types: [opened, reopened, synchronize, ready_for_review]
     paths: ['GestaltX/**', 'GestaltX.xcodeproj/**', 'Shared/**', 'ShareExtension/**', 'NetworkHub*/**', 'Configuration/**', 'tests/**', 'UITests/**', 'scripts/**', '.github/**']
   workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact candidate source SHA for a targeted retry
+        type: string
+        required: true
+      compatibility_only:
+        description: Retry the Intel compatibility lane of an existing candidate
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       source_sha:
@@ -41,6 +50,7 @@ jobs:
       - name: Run portable product and network tests
         run: |
           set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           mkdir -p "$RUNNER_TEMP/portable"
           git rev-parse HEAD > "$RUNNER_TEMP/portable/source-commit.txt"
@@ -50,7 +60,19 @@ jobs:
           python3 scripts/check-licenses.py | tee "$RUNNER_TEMP/portable/licenses.log"
           python3 -m unittest discover -s tests -p '*Tests.py' 2>&1 | tee "$RUNNER_TEMP/portable/repository.log"
           swift test --package-path NetworkHubCore --force-resolved-versions 2>&1 | tee "$RUNNER_TEMP/portable/network-core.log"
+      - name: Restore the pinned IDevice framework
+        uses: actions/cache/restore@v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+      - name: Restore the architecture-checked Packet Flow framework
+        id: packet-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
+          key: packet-flow-xcode26.6-go1.26.11-${{ hashFiles('NetworkHubTunnelCore/*.go', 'NetworkHubTunnelCore/go.*', 'NetworkHubTunnelCore/third_party/sing-vmess/**', '.github/scripts/build-network-hub-tunnel.sh') }}
       - name: Set up pinned Go for the iOS 26 compatibility lane
+        if: steps.packet-cache.outputs.cache-hit != 'true'
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
           go-version: '1.26.11'
@@ -58,19 +80,23 @@ jobs:
       - name: Run iOS 26 backup and UI compatibility tests on the standard Intel runner
         env:
           DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+          PACKET_CACHE_HIT: ${{ steps.packet-cache.outputs.cache-hit }}
         run: |
           set -euo pipefail
           (
             test -d "$DEVELOPER_DIR"
             xcodebuild -version
             bash .github/scripts/build-idevice-xcframework.sh
-            bash .github/scripts/build-network-hub-tunnel.sh
+            if [[ "$PACKET_CACHE_HIT" != true ]]; then
+              bash .github/scripts/build-network-hub-tunnel.sh
+            fi
             bash .github/scripts/resolve-packages.sh
             xcodebuild test -project GestaltX.xcodeproj -scheme GestaltX \
               -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
               -derivedDataPath "$RUNNER_TEMP/iOS26" -parallel-testing-enabled NO \
               -disableAutomaticPackageResolution \
               -only-testing:GestaltXTests/LocalPlistWorkspaceTests \
+              -only-testing:GestaltXTests/OTAUpdateCenterTests \
               -only-testing:GestaltXTests/NetworkHubPlatformTests \
               -only-testing:GestaltXTests/DashboardV3NavigationTests \
               -only-testing:GestaltXUITests/AuroraNavigationUITests \
@@ -87,6 +113,7 @@ jobs:
 
   validate:
     if: >-
+      !inputs.compatibility_only &&
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
       ((github.event_name == 'pull_request' && github.event.pull_request.number == 44 &&
         github.event.pull_request.head.repo.full_name == github.repository) ||
