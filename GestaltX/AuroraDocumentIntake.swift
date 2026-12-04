@@ -97,7 +97,7 @@ struct AuroraDocumentIntake: ViewModifier {
                 }
             }
         } message: {
-            Text(verbatim: (importOffer?.name ?? "") + "\n\n" + L("This plist has been verified for this device. Import it?"))
+            Text(verbatim: (importOffer?.name ?? "") + "\n\n" + (importOffer?.verificationText ?? ""))
         }
         .alert(L("Import Wallpaper"), isPresented: $showsWallpaperConfirmation) {
             Button(L("Cancel"), role: .cancel) {

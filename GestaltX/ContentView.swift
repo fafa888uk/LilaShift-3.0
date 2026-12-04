@@ -2,6 +2,7 @@
 // Copyright (C) 2026 huamidev
 // Shared feature cards; the application window is hosted only by AuroraRootView.
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ChinaUnlockCard: View {
     let onReviewChanges: () -> Void
@@ -147,6 +148,8 @@ struct ChinaUnlockCard: View {
 struct ChinaAIOnlyCard: View {
     let onReviewChanges: () -> Void
     @EnvironmentObject private var model: GestaltManager
+    @State private var showsFileImporter = false
+    @State private var fileImportOffer: PlistImportOffer?
 
     var body: some View {
         GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
@@ -205,18 +208,54 @@ struct ChinaAIOnlyCard: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {
-                Button(L(model.isBusy ? "Reading…" : "Read Device")) {
-                    Task { await model.connect() }
+                if let profile = model.publicProfile {
+                    profileRows(profile)
+                }
+                if let note = model.deviceAccessNote {
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Button(L(model.isBusy ? "Reading…" : "Read Device Status")) {
+                    Task { await model.refreshDeviceAccess() }
                 }
                 .buttonStyle(GlassPrimaryButtonStyle())
                 .disabled(model.isBusy)
                 .opacity(model.isBusy ? 0.5 : 1)
-                Text(L("Read the device before choosing a preset."))
+                Button(L("Import MobileGestalt File")) { showsFileImporter = true }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.gestaltAccent)
+                    .frame(maxWidth: .infinity)
+                    .disabled(model.isBusy)
+                    .opacity(model.isBusy ? 0.5 : 1)
+                Text(L("Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
             .padding(GlassTokens.cardPadding)
+        }
+        .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.propertyList, .data]) { result in
+            if case .success(let url) = result {
+                Task {
+                    if let offer = await model.prepareFileImport(url) { fileImportOffer = offer }
+                }
+            }
+        }
+        .alert(L("Import Plist"), isPresented: Binding(
+            get: { fileImportOffer != nil },
+            set: { if !$0 { fileImportOffer = nil } })) {
+            Button(L("Cancel"), role: .cancel) { fileImportOffer = nil }
+            Button(L("Import")) {
+                guard let offer = fileImportOffer else { return }
+                fileImportOffer = nil
+                Task { await model.acceptImport(offer) }
+            }
+        } message: {
+            Text(verbatim: (fileImportOffer?.name ?? "") + "\n\n" + (fileImportOffer?.verificationText ?? ""))
+        }
+        .task {
+            if model.publicProfile == nil { await model.refreshDeviceAccess() }
         }
     }
 
@@ -224,9 +263,43 @@ struct ChinaAIOnlyCard: View {
     /// natively supports it (there is nothing to stage), otherwise
     /// the enabled count out of seven.
     private var aiStatusText: String {
-        guard model.hasDocument else { return L("Not read yet") }
-        if model.isNativeAppleIntelligence { return L("Native") }
-        return "\(model.chinaUnlockAIEnabledCount)/\(ChinaUnlock.aiCapabilities.count)"
+        if model.hasDocument {
+            if model.isNativeAppleIntelligence { return L("Native") }
+            return "\(model.chinaUnlockAIEnabledCount)/\(ChinaUnlock.aiCapabilities.count)"
+        }
+        // Native eligibility is a hardware fact: tier A answers it
+        // without any document. The seven feature states still need a
+        // document, so they stay "Not read yet" until one is opened.
+        if let native = model.publicProfile?.nativeAppleIntelligence, native { return L("Native") }
+        return L("Not read yet")
+    }
+
+    /// Tier A public facts, each measured on this device. Values the
+    /// system does not expose render as Unknown — never a guess.
+    @ViewBuilder
+    private func profileRows(_ profile: PublicDeviceProfile) -> some View {
+        let systemText = [profile.systemVersion, profile.systemBuild.map { "(\($0))" }]
+            .compactMap { $0 }.joined(separator: " ")
+        VStack(alignment: .leading, spacing: 4) {
+            profileRow(L("Device"), profile.productType ?? L("Unknown"))
+            profileRow(L("System"), systemText.isEmpty ? L("Unknown") : systemText)
+            profileRow(L("Native Apple Intelligence"),
+                       profile.nativeAppleIntelligence.map { $0 ? L("Supported") : L("Not supported") } ?? L("Unknown"))
+            profileRow(L("Live probe — AI enabled"),
+                       model.liveAIEnabled.map { $0 ? L("Enabled") : L("Not enabled") } ?? L("Unknown"))
+        }
+    }
+
+    private func profileRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text(value)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
+        }
     }
 
     private func statusColumn(title: String, value: String) -> some View {

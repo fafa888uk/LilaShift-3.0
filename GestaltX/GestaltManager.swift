@@ -4,12 +4,82 @@ import Foundation
 import SwiftUI
 import Combine
 
+/// How an imported plist's ownership was established. Only the first
+/// two tiers may drive ownership-gated operations (restore); the
+/// preview tier is read-only by construction.
+enum PlistVerification: Sendable {
+    /// A device-bound export produced by LilaShift whose embedded
+    /// proof verified against its payload.
+    case deviceBound
+    /// At least two device identifiers matched this device.
+    case identityMatched
+    /// The file is a structurally valid MobileGestalt plist, but no
+    /// trusted identity for this device could be obtained in this
+    /// installation, so ownership is unproven. Preview only.
+    case unverifiedPreview
+}
+
 struct PlistImportOffer: Identifiable {
     let id = UUID()
     let data: Data
     let name: String
     let identity: DevicePlistIdentity?
+    let verification: PlistVerification
     let sharedSource: (SharedPlistInbox, SharedPlistEntry)?
+
+    /// Confirmation copy that states the verification tier honestly.
+    var verificationText: String {
+        switch verification {
+        case .deviceBound:
+            return L("This plist is a device-bound export from LilaShift and its proof verified. Import it?")
+        case .identityMatched:
+            return L("This plist has been verified for this device. Import it?")
+        case .unverifiedPreview:
+            return L("This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?")
+        }
+    }
+}
+
+/// Device facts readable through public system APIs in any
+/// installation. Every value is measured on this device; a value the
+/// system does not expose stays `nil` and renders as unknown.
+struct PublicDeviceProfile: Equatable {
+    var productType: String?
+    var systemVersion: String?
+    var systemBuild: String?
+    var appVersion: String?
+    var appBuild: String?
+    var nativeAppleIntelligence: Bool?
+    var checkedAt: Date
+}
+
+/// The three device-access tiers of the product, kept separate so no
+/// layer can impersonate another:
+/// A — public system information (always available, never faked);
+/// B — a user-imported MobileGestalt plist (see `PlistVerification`);
+/// C — a live read of the system MobileGestalt cache, which a
+/// standard installation cannot perform: the file lives outside the
+/// app's permitted storage and no authorized live-read service is
+/// present. Tier C fails closed with the true reason.
+enum DeviceAccessProvider {
+    static var liveDocumentReadAvailable: Bool {
+        ContainerAccess.grantAccess(path: GestaltKeys.devicePath).granted
+    }
+
+    static let liveReadUnavailableReason = "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file."
+
+    static func publicProfile(now: Date = Date()) -> PublicDeviceProfile {
+        let identity = SystemDeviceIdentitySource()
+        let productType = identity.productType
+        return PublicDeviceProfile(
+            productType: productType,
+            systemVersion: identity.osVersion,
+            systemBuild: identity.osBuild,
+            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+            appBuild: Bundle.main.infoDictionary?["CFBundleVersion"] as? String,
+            nativeAppleIntelligence: productType.map { DeviceAIEligibility.isNativeAppleIntelligence(productType: $0) },
+            checkedAt: now)
+    }
 }
 
 @MainActor
@@ -25,6 +95,13 @@ final class GestaltManager: ObservableObject {
     @Published private(set) var isReading = false
     @Published private(set) var status = "Connect to your device or open a plist."
     @Published private(set) var deviceAccessible = false
+    /// Tier A public device facts, refreshed by `refreshDeviceAccess()`
+    /// and by a gated `connect()`. `nil` until the first refresh.
+    @Published private(set) var publicProfile: PublicDeviceProfile?
+    /// Why tier C (live device reading) is unavailable on this
+    /// installation, in user-facing terms, with the tier B route named.
+    /// `nil` while a live read has not been ruled out.
+    @Published private(set) var deviceAccessNote: String?
     @Published private(set) var backups: [BackupRecord] = []
     /// The report of the most recent restore attempt (success or
     /// failure), from the eight-step `RestoreEngine` pipeline. Kept
@@ -86,9 +163,18 @@ final class GestaltManager: ObservableObject {
             backupDirectory: directory,
             deviceID: deviceID,
             acquire: {
-                throw GestaltFailure("These system settings are not accessible on this device.")
+                // Tier C enforcement point: a real capability probe of
+                // the device path. In a standard installation the grant
+                // is refused because the file is outside the app's
+                // permitted storage, and the thrown error states that
+                // true reason. Protected write-back stays fail-closed.
+                let grant = ContainerAccess.grantAccess(path: GestaltKeys.devicePath)
+                guard grant.granted else {
+                    throw GestaltFailure("Live device access is unavailable on this installation. " + (grant.error ?? ""))
+                }
+                return grant.handle
             },
-            release: { _ in },
+            release: { _ in ContainerAccess.releaseAccess(path: GestaltKeys.devicePath) },
             expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
     }
 
@@ -1283,8 +1369,28 @@ final class GestaltManager: ObservableObject {
         await connect(showErrorAlert: showErrorAlert)
     }
 
+    /// Tier A refresh: public device facts plus the live probe. Never
+    /// touches a document and never fails: values the system does not
+    /// expose stay unknown. Also records why tier C is unavailable.
+    func refreshDeviceAccess() async {
+        publicProfile = DeviceAccessProvider.publicProfile()
+        deviceAccessible = false
+        deviceAccessNote = L(DeviceAccessProvider.liveReadUnavailableReason)
+        status = "Live reading unavailable — showing public device info"
+        await refreshLiveProbe()
+    }
+
     func connect(showErrorAlert: Bool = true) async {
         guard !isBusy else { return }
+        // Tier C gate: when no live read is possible on this
+        // installation, land on the tier A profile and the tier B
+        // import route instead of attempting a read that can only
+        // fail. No alert: the outcome is a state, not an error.
+        guard DeviceAccessProvider.liveDocumentReadAvailable else {
+            await refreshDeviceAccess()
+            await reloadBackups()
+            return
+        }
         isBusy = true; isReading = true; status = "Checking device access…"
         log("[read] Starting MobileGestalt access")
         defer { isBusy = false; isReading = false }
@@ -1331,25 +1437,37 @@ final class GestaltManager: ObservableObject {
 
     #endif
 
-    private func verifyImport(_ bytes: Data) async throws -> (Data, DevicePlistIdentity?) {
-        if let payload = try DeviceBoundPlist.verifiedPayload(bytes) { return (payload, nil) }
-        let incoming = try DevicePlistIdentity(plist: bytes)
-        guard incoming.values.count >= 2 else { throw DevicePlistIdentity.incomplete }
-        let empty = try DevicePlistIdentity(properties: [:])
-        var trusted = (try? DevicePlistIdentity(properties: GXCopyCurrentDeviceIdentity())) ?? empty
-        if trusted.values.count >= 2 {
-            do { try incoming.requireMatch(with: trusted); return (bytes, trusted) }
-            catch let error as SharedPlistError where error.key == DevicePlistIdentity.mismatch.key { throw error }
-            catch { /* The cache may provide an additional identifier. */ }
+    /// Three-tier import verification. A file proven to belong to
+    /// another device is always rejected. A structurally valid plist
+    /// whose ownership cannot be established — because no trusted
+    /// identity is obtainable on this installation — is offered as an
+    /// unverified read-only preview instead of a dead-end failure;
+    /// ownership-gated operations stay locked for it (see
+    /// `acceptImport` and `canRestoreImportedPlist`).
+    private func verifyImport(_ bytes: Data) async throws -> (Data, DevicePlistIdentity?, PlistVerification) {
+        if let payload = try DeviceBoundPlist.verifiedPayload(bytes) { return (payload, nil, .deviceBound) }
+        // Structural gate first: the file must parse as a MobileGestalt
+        // document. Malformed files are rejected here, as before.
+        _ = try GestaltDocument(data: bytes)
+        if let incoming = try? DevicePlistIdentity(plist: bytes), incoming.values.count >= 2 {
+            let empty = try DevicePlistIdentity(properties: [:])
+            var trusted = (try? DevicePlistIdentity(properties: GXCopyCurrentDeviceIdentity())) ?? empty
+            if trusted.values.count >= 2 {
+                do { try incoming.requireMatch(with: trusted); return (bytes, trusted, .identityMatched) }
+                catch let error as SharedPlistError where error.key == DevicePlistIdentity.mismatch.key { throw error }
+                catch { /* The cache may provide an additional identifier. */ }
+            }
+            // A fresh read from the actual device path is a trusted
+            // fallback when tier C is available. Previously imported
+            // documents and user-provided backups are never used.
+            if let live = try? await files.loadDevice(),
+               let merged = try? trusted.mergingTrusted(DevicePlistIdentity(properties: live.document.extra)) {
+                do { try incoming.requireMatch(with: merged); return (bytes, merged, .identityMatched) }
+                catch let error as SharedPlistError where error.key == DevicePlistIdentity.mismatch.key { throw error }
+                catch { /* Identity still unproven: fall through to preview. */ }
+            }
         }
-        // Only a fresh read from the actual device path is a trusted fallback.
-        // Previously imported documents and user-provided backups are never used.
-        do {
-            let live = try await files.loadDevice()
-            trusted = try trusted.mergingTrusted(DevicePlistIdentity(properties: live.document.extra))
-        } catch { throw DevicePlistIdentity.unavailable }
-        try incoming.requireMatch(with: trusted)
-        return (bytes, trusted)
+        return (bytes, nil, .unverifiedPreview)
     }
 
     func prepareSharedPlist(_ entry: SharedPlistEntry, from inbox: SharedPlistInbox) async -> SharedImportPreparation<PlistImportOffer> {
@@ -1358,10 +1476,12 @@ final class GestaltManager: ObservableObject {
         defer { isBusy = false }
         do {
             let bytes = try await inbox.readAsync(entry)
-            let (payload, identity) = try await verifyImport(bytes)
+            let (payload, identity, verification) = try await verifyImport(bytes)
             try Task.checkCancellation()
-            log("[share] Device ownership verified; waiting for import confirmation")
-            return .ready(PlistImportOffer(data: payload, name: entry.name, identity: identity, sharedSource: (inbox, entry)))
+            log(verification == .unverifiedPreview
+                ? "[share] Ownership unverified; offering read-only preview"
+                : "[share] Device ownership verified; waiting for import confirmation")
+            return .ready(PlistImportOffer(data: payload, name: entry.name, identity: identity, verification: verification, sharedSource: (inbox, entry)))
         } catch is CancellationError {
             return .deferred(nil)
         } catch {
@@ -1380,9 +1500,9 @@ final class GestaltManager: ObservableObject {
         defer { isBusy = false }
         do {
             let bytes = try await SharedPlistInbox.readDocumentAsync(at: url)
-            let (payload, identity) = try await verifyImport(bytes)
+            let (payload, identity, verification) = try await verifyImport(bytes)
             try Task.checkCancellation()
-            return PlistImportOffer(data: payload, name: url.lastPathComponent, identity: identity, sharedSource: nil)
+            return PlistImportOffer(data: payload, name: url.lastPathComponent, identity: identity, verification: verification, sharedSource: nil)
         } catch is CancellationError { return nil }
         catch { failed(error); return nil }
     }
@@ -1395,10 +1515,16 @@ final class GestaltManager: ObservableObject {
             // Use the immutable bytes that were verified for this confirmation.
             if let identity = offer.identity { try DevicePlistIdentity(plist: offer.data).requireMatch(with: identity) }
             var loaded = try await files.loadLocal(data: offer.data, name: offer.name)
-            loaded.ownershipVerified = true
-            accept(loaded); status = "Local file opened"; needsRestart = false
+            // Only a proven tier may mark the document ownership-verified;
+            // an unverified preview keeps restore locked.
+            loaded.ownershipVerified = offer.verification != .unverifiedPreview
+            accept(loaded)
+            status = offer.verification == .unverifiedPreview ? "Local file opened (unverified preview)" : "Local file opened"
+            needsRestart = false
             discardImport(offer)
-            log("[share] Verified device plist imported: \(offer.data.count) bytes")
+            log(offer.verification == .unverifiedPreview
+                ? "[share] Unverified plist imported as read-only preview: \(offer.data.count) bytes"
+                : "[share] Verified device plist imported: \(offer.data.count) bytes")
         } catch { failed(error) }
     }
 
