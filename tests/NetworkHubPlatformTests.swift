@@ -116,7 +116,7 @@ final class NetworkHubPlatformTests: XCTestCase {
             do {
                 _ = try await vault.restore(Data(valid.data.prefix(16)), recoveryKey: valid.key)
                 XCTFail("A truncated backup reached restore")
-            } catch { XCTAssertEqual(error as? HubError, .invalidBackup) }
+            } catch { XCTAssertEqual(error as? NetworkHubVault.RecoveryError, .truncatedBackup) }
             XCTAssertEqual(try Data(contentsOf: file), original)
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path), ["library.v1"])
         } catch {

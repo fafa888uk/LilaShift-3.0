@@ -4,9 +4,9 @@ import NetworkHubCore
 import SwiftUI
 
 struct NetworkHubView: View {
+    let model: NetworkHubModel
     var isSelected = true
     var showsCatalog = false
-    @State private var model = NetworkHubModel()
     @State private var tunnel = NetworkHubTunnelController()
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsImport = false
@@ -123,7 +123,6 @@ struct NetworkHubView: View {
                 model.runDueRefresh()
                 tunnel.updateStatus()
             }
-            if phase == .background { model.cancel() }
         }
         .onReceive(NotificationCenter.default.publisher(for: SharedNetworkInbox.notification)) { _ in
             model.findSharedConfiguration()

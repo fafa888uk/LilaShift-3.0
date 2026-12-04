@@ -11,7 +11,11 @@ struct OTAUpdateView: View {
     /// 更新日志语言：false 显示中文，true 显示英文。
     @State private var changelogEnglish = false
     /// 是否呈现系统分享面板（分享已下载的 IPA 文件）。
-    @State private var showShareSheet = false
+    private struct InstallerPackage: Identifiable {
+        let url: URL
+        var id: URL { url }
+    }
+    @State private var installerPackage: InstallerPackage?
 
     // MARK: - 偏好设置绑定（经由 center.store 读写）
 
@@ -92,10 +96,8 @@ struct OTAUpdateView: View {
         .background(LilaAuroraBackground())
         .navigationTitle("软件更新")
         .task { await center.loadHistory() }
-        .sheet(isPresented: $showShareSheet) {
-            if let url = center.downloadedFileURL {
-                OTAShareSheet(items: [url])
-            }
+        .sheet(item: $installerPackage) { package in
+            OTAShareSheet(items: [package.url])
         }
     }
 
@@ -405,7 +407,9 @@ struct OTAUpdateView: View {
             }
             Button {
                 Task {
-                    if await center.packageForInstaller() != nil { showShareSheet = true }
+                    if let url = await center.packageForInstaller() {
+                        installerPackage = InstallerPackage(url: url)
+                    }
                 }
             } label: {
                 Label("分享安装包", systemImage: "square.and.arrow.up")

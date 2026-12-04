@@ -11,6 +11,12 @@ actor NetworkHubVault {
     private let beforeRestoreReadback: @Sendable () throws -> Void
     private var loaded: HubLibrary?
 
+    enum RecoveryError: Error, Equatable {
+        case missingLibraryKey
+        case invalidRecoveryKey
+        case truncatedBackup
+    }
+
     enum RestoreFailure: Error {
         case previousLibraryVerified
         case rollbackNotVerified
@@ -36,7 +42,7 @@ actor NetworkHubVault {
             loaded = empty
             return empty
         }
-        guard let key = try key(create: false) else { throw HubError.storageFailure }
+        guard let key = try key(create: false) else { throw RecoveryError.missingLibraryKey }
         let library = try Self.open(data, key: key)
         loaded = library
         return library
@@ -77,7 +83,7 @@ actor NetworkHubVault {
 
     func prepareRestore(_ data: Data, recoveryKey: String) throws -> PreparedRestore {
         guard recoveryKey.utf8.count == 44, let keyData = Data(base64Encoded: recoveryKey),
-              keyData.count == 32 else { throw HubError.invalidBackup }
+              keyData.count == 32 else { throw RecoveryError.invalidRecoveryKey }
         return try Self.openBackup(data, key: SymmetricKey(data: keyData))
     }
 
@@ -94,7 +100,7 @@ actor NetworkHubVault {
 
         let previous: HubLibrary
         if let oldBytes {
-            guard let existingKey = try key(create: false) else { throw HubError.storageFailure }
+            guard let existingKey = try key(create: false) else { throw RecoveryError.missingLibraryKey }
             previous = try Self.open(oldBytes, key: existingKey)
         } else {
             previous = HubLibrary()
@@ -264,11 +270,13 @@ actor NetworkHubVault {
         guard data.count <= maxBackupBytes else { throw HubError.tooLarge }
         guard data.starts(with: backupMagic) else {
             // 5.4 used raw AES-GCM combined bytes, with no trusted metadata.
+            guard data.count >= 28 else { throw RecoveryError.truncatedBackup }
             return PreparedRestore(library: try open(data, key: key, validatingImport: true), metadata: nil)
         }
         let remainder = data.dropFirst(backupMagic.count)
-        guard let version = remainder.first else { throw HubError.invalidBackup }
+        guard let version = remainder.first else { throw RecoveryError.truncatedBackup }
         guard version == backupVersion else { throw HubError.unsupportedVersion }
+        guard remainder.count >= 29 else { throw RecoveryError.truncatedBackup }
         let header = Data(data.prefix(backupMagic.count + 1))
         let clear: Data
         do {

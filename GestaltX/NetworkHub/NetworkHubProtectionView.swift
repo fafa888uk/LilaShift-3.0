@@ -7,6 +7,7 @@ struct NetworkHubProtectedRoot: View {
     var isSelected = true
     var showsCatalog = true
     @State private var path = NavigationPath()
+    @State private var model = NetworkHubModel()
     @State private var hasOpened = false
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @AppStorage("LilaShift.NetworkHub.LockEnabled") private var required = false
@@ -41,7 +42,7 @@ struct NetworkHubProtectedRoot: View {
                         }
                     }
                 } else if isSelected || hasOpened {
-                    NetworkHubView(isSelected: isSelected, showsCatalog: showsCatalog)
+                    NetworkHubView(model: model, isSelected: isSelected, showsCatalog: showsCatalog)
                 } else {
                     Color.clear
                 }
@@ -86,7 +87,11 @@ struct NetworkHubProtectedRoot: View {
     }
 
     private func lock(clearPath: Bool) {
-        if clearPath { popToRoot() }
+        if clearPath {
+            popToRoot()
+            model.discardBackupPreview()
+        }
+        model.cancel()
         authentication?.invalidate()
         authentication = nil
         authenticated = false

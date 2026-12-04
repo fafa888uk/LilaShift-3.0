@@ -702,7 +702,22 @@ final class NetworkHubModel {
                 return hubText("未能验证回滚。恢复前的加密安全副本已保留。", "Rollback could not be verified. The encrypted pre-restore copy was retained.")
             }
         }
-        if let error = error as? HubError { return error.localizedDescription }
+        if let error = error as? NetworkHubVault.RecoveryError {
+            switch error {
+            case .missingLibraryKey:
+                return hubText("当前签名身份下找不到原网络资料密钥，现有资料未改动。", "The original library key is missing under this signing identity. The existing library was left intact.")
+            case .invalidRecoveryKey:
+                return hubText("请输入导出时提供的完整恢复密钥。", "Enter the complete recovery key supplied when the backup was exported.")
+            case .truncatedBackup:
+                return hubText("备份文件不完整，请重新选取原始导出文件。", "The backup file is incomplete. Select the original export again.")
+            }
+        }
+        if let error = error as? HubError {
+            if error == .invalidBackup {
+                return hubText("备份无法验证：文件可能损坏，或恢复密钥与此备份不匹配。", "Backup verification failed. The file may be corrupt or the recovery key may not match.")
+            }
+            return error.localizedDescription
+        }
         if let error = error as? URLError, error.code == .timedOut { return hubText("网络请求超时。", "The network request timed out.") }
         return error is URLError ? HubError.unavailable.localizedDescription : HubError.storageFailure.localizedDescription
     }

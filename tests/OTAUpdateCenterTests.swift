@@ -12,6 +12,7 @@
 import CryptoKit
 import Foundation
 import XCTest
+import ZIPFoundation
 @testable import GestaltX
 
 final class OTAUpdateCenterTests: XCTestCase {
@@ -292,6 +293,59 @@ final class OTAUpdateCenterTests: XCTestCase {
         var tampered = manifest
         tampered.version = "9.9.9"
         XCTAssertFalse(OTASignatureVerifier.verifyManifest(tampered, keys: [publicKey]))
+    }
+
+    func testAuroraManifestSignsTheIdentityAndUsesAnIndependentChannel() throws {
+        let signingKey = Curve25519.Signing.PrivateKey()
+        let key = OTAPublicKey(keyID: "ota-2026-01",
+                               base64: signingKey.publicKey.rawRepresentation.base64EncodedString(),
+                               revoked: false)
+        var manifest = makeManifest()
+        manifest.schemaVersion = 2
+        XCTAssertThrowsError(try manifest.validate())
+        manifest.bundleIdentifier = OTAConfig.releaseBundleIdentifier
+        try manifest.validate()
+        manifest.signature = try signingKey.signature(for: OTAReleaseManifest.canonicalData(for: manifest))
+            .base64EncodedString()
+        XCTAssertTrue(OTASignatureVerifier.verifyManifest(manifest, keys: [key]))
+        manifest.bundleIdentifier = "com.huami.gestultx"
+        XCTAssertThrowsError(try manifest.validate())
+        XCTAssertFalse(OTASignatureVerifier.verifyManifest(manifest, keys: [key]))
+        XCTAssertTrue(OTAConfig.channelURL(.stable).path.hasSuffix("/ota/aurora/channels/stable.json"))
+    }
+
+    func testAuroraInstallerPackageMustMatchSignedIdentityVersionAndBytes() throws {
+        let url = tempDirectory.appendingPathComponent("fixture.ipa")
+        let archive = try Archive(url: url, accessMode: .create)
+        var manifest = makeManifest(version: "5.5.0", buildNumber: 55000003)
+        manifest.schemaVersion = 2
+        manifest.bundleIdentifier = OTAConfig.releaseBundleIdentifier
+        let plist = try PropertyListSerialization.data(fromPropertyList: [
+            "CFBundleIdentifier": OTAConfig.releaseBundleIdentifier,
+            "CFBundleShortVersionString": manifest.version,
+            "CFBundleVersion": String(manifest.buildNumber),
+        ], format: .binary, options: 0)
+        try archive.addEntry(with: "Payload/Aurora.app/Info.plist", type: .file,
+                             uncompressedSize: Int64(plist.count)) { position, size in
+            plist.subdata(in: Int(position)..<(Int(position) + size))
+        }
+        let bytes = try Data(contentsOf: url)
+        manifest.fileSize = Int64(bytes.count)
+        manifest.sha256 = OTASHA256.hexDigest(bytes)
+        try OTADownloader.validatePackage(url, against: manifest)
+
+        var changed = manifest
+        changed.buildNumber += 1
+        XCTAssertThrowsError(try OTADownloader.validatePackage(url, against: changed))
+        changed = manifest
+        changed.version = "5.5.1"
+        XCTAssertThrowsError(try OTADownloader.validatePackage(url, against: changed))
+        changed = manifest
+        changed.bundleIdentifier = "com.huami.gestultx"
+        XCTAssertThrowsError(try OTADownloader.validatePackage(url, against: changed))
+        changed = manifest
+        changed.sha256 = validSHA256()
+        XCTAssertThrowsError(try OTADownloader.validatePackage(url, against: changed))
     }
 
     func testSignatureVerifyRawData() throws {

@@ -129,10 +129,7 @@ extension EnvironmentValues {
 
 // MARK: - Category page
 
-/// One top-level category: its registered features as design-system
-/// cards, with registry search. In professional mode the raw route
-/// ids are shown under each feature (task book §13); both modes
-/// share this one implementation and the same registry data.
+/// Search and feature cards for a top-level Aurora category.
 struct AuroraCategoryView: View {
     let category: LilaCategory
 
