@@ -2,7 +2,7 @@
 // LocalDevVPN return probe (audit §4.2–§4.3).
 //
 // After the user leaves for LocalDevVPN and comes back, the app
-// must NOT trust the URL callback (it is a bare `gestaltx://`
+// must NOT trust the URL callback (it is a bare app URL
 // with no host, path or parameter) and must NOT treat "the
 // callback arrived" as "connected" (the 1.0 s callback delay is
 // not a connection). The gate is this double probe, polled for
@@ -31,8 +31,14 @@ import UIKit
 /// The LocalDevVPN loopback probe (Layers A + B).
 enum DVTVPNProbe {
     /// The enable URL: LocalDevVPN connects its tunnel, then
-    /// calls back to the bare `gestaltx://` scheme after 1.0 s.
-    static let enableURLString = "localdevvpn://enable?scheme=gestaltx"
+    /// calls back to the bare app URL scheme after 1.0 s.
+    static var enableURLString: String {
+        var components = URLComponents()
+        components.scheme = "localdevvpn"
+        components.host = "enable"
+        components.queryItems = [URLQueryItem(name: "scheme", value: SharedAppGroups.hostURLScheme)]
+        return components.string ?? "localdevvpn://enable"
+    }
     /// App Store page (verified 2026-11-30: id 6755608044,
     /// seller Coxson Engineering LLC, free).
     static let appStoreURLString = "https://apps.apple.com/us/app/localdevvpn/id6755608044"
@@ -115,7 +121,7 @@ enum DVTVPNProbe {
         return UIApplication.shared.canOpenURL(url)
     }
 
-    /// Opens `localdevvpn://enable?scheme=gestaltx` (connect;
+    /// Opens LocalDevVPN with the host app’s callback scheme (connect;
     /// idempotent when already connected). Returns false only
     /// when the URL cannot be opened at all — in that case the
     /// UI must say "LocalDevVPN is not installed" and offer

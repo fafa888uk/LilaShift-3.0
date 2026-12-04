@@ -77,7 +77,7 @@ struct SystemSigningStateSource: SigningStateSource {
         guard FileManager.default.fileExists(atPath: appexURL.path) else { return false }
         guard let plist = NSDictionary(contentsOf: appexURL.appendingPathComponent("Info.plist")),
               let identifier = plist["CFBundleIdentifier"] as? String else { return nil }
-        return identifier == "com.huami.gestultx.ShareExtension"
+        return identifier == "\(SharedAppGroups.hostBundleIdentifier).ShareExtension"
     }
 }
 

@@ -182,11 +182,9 @@ struct AuroraHomeView: View {
 
     private var brandHeader: some View {
         HStack(spacing: LilaSpacing.medium) {
-            Image(systemName: "sparkles")
-                .font(.title)
-                .foregroundStyle(LilaColors.auroraGradient)
+            BrandMark(size: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "LilaShift")
+                Text(verbatim: GestaltBrand.displayName)
                     .font(LilaTypography.brandTitle)
                 Text(AL("Version") + " \(GestaltBrand.version) (\(GestaltBrand.build))")
                     .font(LilaTypography.caption)

@@ -22,12 +22,19 @@ final class OTAUpdateCenter: ObservableObject {
 
     /// 公告全量列表（未过滤），供标记已读/关闭后重算可见列表。
     private var allAnnouncements: [OTAAnnouncement] = []
+    private var downloadManifest: OTAReleaseManifest?
 
     // MARK: - 发布状态
 
     /// 当前通道，修改时同步写入存储。
     @Published var channel: OTAChannel {
-        didSet { store.channel = channel }
+        didSet {
+            store.channel = channel
+            guard oldValue != channel else { return }
+            latestManifest = nil
+            updateStatus = nil
+            downloadedFileURL = nil
+        }
     }
     /// 最近一次检查得到的最新版本清单。
     @Published private(set) var latestManifest: OTAReleaseManifest?
@@ -128,13 +135,16 @@ final class OTAUpdateCenter: ObservableObject {
             history = historyDoc.releases
         }
 
+        let requestedChannel = channel
         let manifest: OTAReleaseManifest
         do {
-            manifest = try await client.fetchChannelManifest(channel)
+            manifest = try await client.fetchChannelManifest(requestedChannel)
         } catch {
             lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             return
         }
+        guard requestedChannel == channel else { return }
+        if downloadManifest != manifest { downloadedFileURL = nil }
         latestManifest = manifest
         lastError = nil
         updateStatus = OTAUpdateEvaluator.evaluate(currentVersion: currentVersion,
@@ -188,7 +198,8 @@ final class OTAUpdateCenter: ObservableObject {
     /// 下载最新版本安装包：受“仅 Wi-Fi 下载”设置约束，
     /// 成功后记录文件地址，失败记录错误说明。
     func downloadLatest() async {
-        guard let manifest = latestManifest else { return }
+        guard case .updateAvailable = updateStatus,
+              let manifest = latestManifest, !isDownloading else { return }
         guard let url = URL(string: manifest.downloadURL) else {
             lastError = OTAError.invalidManifest("下载地址无效").errorDescription
             return
@@ -201,16 +212,17 @@ final class OTAUpdateCenter: ObservableObject {
                 return
             }
         }
-        guard !isDownloading else { return }
+        guard !isDownloading, latestManifest == manifest else { return }
         isDownloading = true
+        downloadedFileURL = nil
+        downloadManifest = manifest
         downloadProgress = nil
         defer { isDownloading = false }
         do {
             let file = try await downloader.download(url: url,
                                                      expectedSize: manifest.fileSize,
                                                      expectedSHA256: manifest.sha256)
-            downloadedFileURL = file
-            lastError = nil
+            try await acceptDownloadedPackage(file, manifest: manifest)
         } catch {
             lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
@@ -223,13 +235,12 @@ final class OTAUpdateCenter: ObservableObject {
 
     /// 继续此前暂停的下载。
     func resumeDownload() async {
-        guard !isDownloading else { return }
+        guard !isDownloading, let manifest = downloadManifest, manifest == latestManifest else { return }
         isDownloading = true
         defer { isDownloading = false }
         do {
             let file = try await downloader.resume()
-            downloadedFileURL = file
-            lastError = nil
+            try await acceptDownloadedPackage(file, manifest: manifest)
         } catch {
             lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
@@ -237,9 +248,50 @@ final class OTAUpdateCenter: ObservableObject {
 
     /// 取消当前下载并清理进度状态。
     func cancelDownload() {
+        downloadManifest = nil
+        downloadedFileURL = nil
         downloader.cancel()
-        isDownloading = false
         downloadProgress = nil
+    }
+
+    private func acceptDownloadedPackage(_ file: URL, manifest: OTAReleaseManifest) async throws {
+        do {
+            try await validatePackage(file, manifest: manifest)
+        } catch {
+            try? FileManager.default.removeItem(at: file)
+            throw error
+        }
+        downloadedFileURL = file
+        lastError = nil
+    }
+
+    /// Check the same local bytes again before exposing the URL to the share sheet.
+    func packageForInstaller() async -> URL? {
+        guard let file = downloadedFileURL, let manifest = downloadManifest else { return nil }
+        do {
+            try await client.verifyReleaseSignature(manifest)
+            if let list = try? await client.fetchRevoked() { revokedList = list }
+            try await validatePackage(file, manifest: manifest)
+            return downloadedFileURL == file ? file : nil
+        } catch {
+            if downloadedFileURL == file { downloadedFileURL = nil }
+            lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    private func validatePackage(_ file: URL, manifest: OTAReleaseManifest) async throws {
+        try await Task.detached(priority: .utility) {
+            try OTADownloader.validatePackage(file, against: manifest)
+        }.value
+        guard downloadManifest == manifest, latestManifest == manifest,
+              manifest.channel == channel,
+              !manifest.revoked,
+              revokedList?.revoked.contains(where: {
+                  $0.version == manifest.version && $0.buildNumber == manifest.buildNumber
+              }) != true else {
+            throw OTAError.invalidManifest("安装包已撤销，或当前通道的清单已变更")
+        }
     }
 
     // MARK: - 资源同步

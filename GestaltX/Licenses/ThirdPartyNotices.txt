@@ -37,8 +37,8 @@ does not imply that every upstream feature has been ported.
 LilaShift 4.x adds China Unlock, a dashboard, a feature catalog,
 compatibility and version checks, backup/restore engines, diagnostics
 and the LilaShift branding. These enhancements are developed in this
-repository on the same GPL-3.0 terms. The provisioned App Group
-identifier remains group.com.huami.gestultx.
+repository on the same GPL-3.0 terms. LilaShift 4.x used
+App Group group.com.huami.gestultx. Aurora uses group.com.fafa.lilashift.aurora.
 
 2. worse_query (bundled code, GPL-3.0-or-later)
 Author: Taj C (forcequit / forcequitOS)

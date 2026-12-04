@@ -66,6 +66,7 @@ struct OTAReleaseManifest: Codable, Equatable, Sendable {
     var rolloutPercentage: Int
     var revoked: Bool
     var resourceManifestURL: String
+    var bundleIdentifier: String? = nil
 
     /// 当前清单版本号的语义版本解析结果，解析失败时为 nil。
     var semanticVersion: OTASemanticVersion? {
@@ -78,8 +79,14 @@ struct OTAReleaseManifest: Codable, Equatable, Sendable {
         func fail(_ reason: String) throws {
             throw OTAError.invalidManifest(reason)
         }
-        if schemaVersion != 1 {
+        if schemaVersion != 1 && schemaVersion != 2 {
             try fail("清单架构版本不受支持：\(schemaVersion)")
+        }
+        if schemaVersion == 2 && bundleIdentifier != OTAConfig.releaseBundleIdentifier {
+            try fail("清单中的应用身份与紫序 Aurora 不一致")
+        }
+        if schemaVersion == 1 && bundleIdentifier != nil {
+            try fail("带应用身份的清单必须使用架构版本 2")
         }
         if sequence < 0 {
             try fail("清单序号不能为负数")
@@ -241,6 +248,7 @@ enum OTAError: Error, LocalizedError {
     case unsignedManifest
     case signatureInvalid
     case checksumMismatch
+    case packageIdentityMismatch
     case httpStatus(Int)
     case network(String)
     case insufficientStorage
@@ -264,6 +272,8 @@ enum OTAError: Error, LocalizedError {
             return "更新清单签名验证失败，已拒绝"
         case .checksumMismatch:
             return "下载文件校验值不一致，文件可能已损坏"
+        case .packageIdentityMismatch:
+            return "安装包中的应用身份、版本或构建号与已签名清单不一致"
         case .httpStatus(let code):
             return "服务器返回异常状态码：\(code)"
         case .network(let detail):
@@ -314,6 +324,8 @@ enum OTAConfig {
     /// OTA 站点根地址。
     static let baseURL = URL(string: "https://fafa888uk.github.io/LilaShift-3.0/ota/")!
 
+    static let releaseBundleIdentifier = "com.fafa.lilashift.aurora"
+
     /// 根清单地址。
     static var manifestURL: URL { baseURL.appendingPathComponent("manifest.json") }
 
@@ -322,7 +334,7 @@ enum OTAConfig {
 
     /// 指定通道的发布清单地址。
     static func channelURL(_ channel: OTAChannel) -> URL {
-        baseURL.appendingPathComponent("channels/\(channel.rawValue).json")
+        baseURL.appendingPathComponent("aurora/channels/\(channel.rawValue).json")
     }
 
     /// 资源索引地址。
@@ -335,7 +347,7 @@ enum OTAConfig {
     static var featureFlagsURL: URL { baseURL.appendingPathComponent("features/flags.json") }
 
     /// 历史发布文档地址。
-    static var historyURL: URL { baseURL.appendingPathComponent("history/releases.json") }
+    static var historyURL: URL { baseURL.appendingPathComponent("aurora/history/releases.json") }
 
     /// 撤销版本列表地址。
     static var revokedURL: URL { baseURL.appendingPathComponent("security/revoked-versions.json") }
@@ -371,7 +383,7 @@ enum OTAConfig {
     static let checkThrottleInterval: TimeInterval = 6 * 3600
 
     /// 后台刷新任务标识。
-    static let backgroundRefreshIdentifier = "com.huami.gestultx.ota.refresh"
+    static let backgroundRefreshIdentifier = "com.fafa.lilashift.aurora.ota.refresh"
 }
 
 // MARK: - 接口健康检测

@@ -11,9 +11,9 @@ import sys
 import uuid
 
 PROFILES = {
-    "com.huami.gestultx": "IOS_MAIN_PROVISIONING_PROFILE_BASE64",
-    "com.huami.gestultx.ShareExtension": "IOS_SHARE_PROVISIONING_PROFILE_BASE64",
-    "com.huami.gestultx.PacketTunnel": "IOS_PACKET_TUNNEL_PROVISIONING_PROFILE_BASE64",
+    "com.fafa.lilashift.aurora": "IOS_MAIN_PROVISIONING_PROFILE_BASE64",
+    "com.fafa.lilashift.aurora.ShareExtension": "IOS_SHARE_PROVISIONING_PROFILE_BASE64",
+    "com.fafa.lilashift.aurora.PacketTunnel": "IOS_PACKET_TUNNEL_PROVISIONING_PROFILE_BASE64",
 }
 INPUTS = (*PROFILES.values(), "IOS_CERTIFICATE_P12_BASE64", "IOS_CERTIFICATE_PASSWORD",
           "APPLE_TEAM_ID", "IOS_EXPORT_METHOD")
@@ -51,6 +51,12 @@ def main(temp):
             ["security", "cms", "-D", "-i", str(source)], check=True, capture_output=True,
         ).stdout)
         claims = profile["Entitlements"]
+        if bundle.endswith(".PacketTunnel") or bundle == "com.fafa.lilashift.aurora":
+            if "packet-tunnel-provider" not in claims.get("com.apple.developer.networking.networkextension", []):
+                fail("The profile lacks Packet Tunnel authorization for " + bundle)
+        if not bundle.endswith(".PacketTunnel"):
+            if "group.com.fafa.lilashift.aurora" not in claims.get("com.apple.security.application-groups", []):
+                fail("The profile lacks the Aurora App Group for " + bundle)
         app_id = claims["application-identifier"]
         suffix = "." + bundle
         if team not in profile["TeamIdentifier"] or not app_id.endswith(suffix):

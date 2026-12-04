@@ -73,7 +73,7 @@ protocol DVTPairingKeepAliveProtocol: Sendable {
 final class DVTPairingKeepAlive: DVTPairingKeepAliveProtocol, @unchecked Sendable {
     /// The BG task identifier (also listed in `App-Info.plist`
     /// under `BGTaskSchedulerPermittedIdentifiers`).
-    static let taskIdentifier = "com.huami.gestultx.dvt.pairing-keepalive"
+    static let taskIdentifier = "com.fafa.lilashift.aurora.dvt.pairing-keepalive"
 
     static let shared = DVTPairingKeepAlive()
 
@@ -127,7 +127,7 @@ final class DVTPairingKeepAlive: DVTPairingKeepAliveProtocol, @unchecked Sendabl
         lock.withLock {
             if bridgeTaskID == .invalid {
                 bridgeTaskID = UIApplication.shared.beginBackgroundTask(
-                    withName: "com.huami.gestultx.dvt.pairing"
+                    withName: "com.fafa.lilashift.aurora.dvt.pairing"
                 ) { [weak self] in
                     self?.endBridgeTask()
                 }

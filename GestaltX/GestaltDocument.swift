@@ -91,7 +91,7 @@ enum PlistValueKind: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum GestaltKeys {
-    static let group = "group.com.huami.gestultx" // Keep the existing provisioned App Group.
+    static let group = "group.com.fafa.lilashift.aurora" // Keep the existing provisioned App Group.
     static let devicePath = "/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.mobilegestaltcache/Library/Caches/com.apple.MobileGestalt.plist"
     static let artwork = "oPeik/9e8lQWMszEjbPzng"
     static let regionCode = "h63QSdBCiT/z0WU6rdQv6Q"

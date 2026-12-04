@@ -3,6 +3,8 @@ import Foundation
 func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
 
 enum GestaltBrand {
+    static let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+        ?? "紫序 Aurora"
     static let developer = "huamidev"
     static let github = URL(string: "https://github.com/huamidev")!
     static let projects = URL(string: "https://github.com/huamidev/GestaltX")!

@@ -59,8 +59,7 @@ struct AboutView: View {
                     VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                         BrandMark(size: 64).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                            Text(verbatim: "LilaShift").font(LilaTypography.brandTitle)
-                            Text(verbatim: "紫序").font(LilaTypography.sectionTitle)
+                            Text(verbatim: GestaltBrand.displayName).font(LilaTypography.brandTitle)
                             Text(AL("Device insights, personalization and network diagnostics."))
                                 .font(LilaTypography.body)
                                 .foregroundStyle(.secondary)

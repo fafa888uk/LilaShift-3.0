@@ -61,7 +61,7 @@ final class DVTPairingStore: @unchecked Sendable {
     private static let rsdHandshakeUUIDAccount = "rsd-handshake-uuid"
     private static let peerDeviceAccount = "peer-device"
 
-    init(servicePrefix: String = "com.huami.gestultx.dvt") {
+    init(servicePrefix: String = "com.fafa.lilashift.aurora.dvt") {
         self.servicePrefix = servicePrefix
     }
 

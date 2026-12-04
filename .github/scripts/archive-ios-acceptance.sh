@@ -60,7 +60,7 @@ ditto -x -k "$ipa" "$verified"
 app="$verified/Payload/GestaltX.app"
 test "$(find "$verified/Payload" -maxdepth 1 -type d -name '*.app' | wc -l | tr -d ' ')" = 1
 python3 scripts/verify-product-target.py --app "$app"
-python3 scripts/verify-network-hub-signing.py "$app"
+python3 scripts/verify-network-hub-signing.py --aurora "$app"
 python3 - "$app" "$ipa" "$out/build-info.json" <<'PY'
 import hashlib
 import json
@@ -73,7 +73,7 @@ import sys
 app, ipa, report = map(Path, sys.argv[1:])
 with (app / "Info.plist").open("rb") as f:
     info = plistlib.load(f)
-assert info["CFBundleIdentifier"] == "com.huami.gestultx"
+assert info["CFBundleIdentifier"] == "com.fafa.lilashift.aurora"
 assert info["CFBundleShortVersionString"] == "5.5.0"
 assert info["CFBundleVersion"] == os.environ["CONFIRMED_BUILD"]
 for child in (app / "PlugIns").glob("*.appex"):

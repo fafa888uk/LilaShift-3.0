@@ -273,7 +273,7 @@ final class DVTLocationViewModel: ObservableObject {
     /// Called from `ContentView`'s existing `scenePhase →
     /// .active` hook and from the page's own foreground hook:
     /// when the user comes back from LocalDevVPN, re-probe.
-    /// The bare `gestaltx://` callback carries no parameters,
+    /// The bare app URL callback carries no parameters,
     /// so this is driven by the foreground transition, never
     /// by the callback itself. `nonisolated` so the hook can
     /// call it from any context; the work hops to the main

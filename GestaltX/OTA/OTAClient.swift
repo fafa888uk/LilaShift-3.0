@@ -165,9 +165,19 @@ actor OTAClient {
     func fetchChannelManifest(_ channel: OTAChannel) async throws -> OTAReleaseManifest {
         let manifest: OTAReleaseManifest = try await fetchJSON(OTAConfig.channelURL(channel))
         try manifest.validate()
+        guard manifest.schemaVersion == 2,
+              manifest.bundleIdentifier == Bundle.main.bundleIdentifier else {
+            throw OTAError.invalidManifest("更新需要当前安装身份的 Aurora 清单")
+        }
         guard manifest.channel == channel else {
             throw OTAError.invalidManifest("通道清单与请求通道不一致")
         }
+        try await verifyReleaseSignature(manifest)
+        try acceptVerifiedSequence(manifest.sequence, for: .channel(channel))
+        return manifest
+    }
+
+    func verifyReleaseSignature(_ manifest: OTAReleaseManifest) async throws {
         if manifest.signature.isEmpty {
             throw OTAError.unsignedManifest
         }
@@ -176,8 +186,6 @@ actor OTAClient {
         if !OTASignatureVerifier.verifyManifest(manifest, keys: effectiveKeys()) {
             throw OTAError.signatureInvalid
         }
-        try acceptVerifiedSequence(manifest.sequence, for: .channel(channel))
-        return manifest
     }
 
     /// 抓取历史发布文档。

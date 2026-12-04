@@ -357,8 +357,9 @@ struct AuroraProfileView: View {
                 HStack(spacing: LilaSpacing.medium) {
                     BrandMark(size: 44)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "LilaShift")
+                        Text(verbatim: GestaltBrand.displayName)
                             .font(LilaTypography.sectionTitle)
+                            .accessibilityIdentifier("aurora-profile-brand")
                         Text(AL("Version") + " \(GestaltBrand.version) (\(GestaltBrand.build))")
                             .font(LilaTypography.caption)
                             .foregroundStyle(.secondary)

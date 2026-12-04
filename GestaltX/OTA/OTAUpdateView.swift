@@ -105,7 +105,7 @@ struct OTAUpdateView: View {
         Section {
             HStack(spacing: LilaSpacing.medium) {
                 BrandMark(size: 44).accessibilityHidden(true)
-                Text(verbatim: "紫序 LilaShift").font(LilaTypography.sectionTitle)
+                Text(verbatim: GestaltBrand.displayName).font(LilaTypography.sectionTitle)
             }
             .padding(.vertical, LilaSpacing.xSmall)
             LabeledContent("当前版本", value: center.currentVersionString)
@@ -404,15 +404,17 @@ struct OTAUpdateView: View {
                     .accessibilityLabel("已下载文件 \(url.lastPathComponent)")
             }
             Button {
-                showShareSheet = true
+                Task {
+                    if await center.packageForInstaller() != nil { showShareSheet = true }
+                }
             } label: {
                 Label("分享安装包", systemImage: "square.and.arrow.up")
             }
             .accessibilityLabel("分享已下载的安装包")
-            Text("普通 iOS 无法静默安装自身的应用安装包。下载完成后，请通过 AltStore、SideStore 或爱思助手等签名工具导入这个 IPA 文件进行安装。")
+            Text("请将已校验的 IPA 导入签名工具。覆盖升级需要沿用旧版的实际应用身份及兼容的签名权限，并在安装器中确认。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text("安装包保存在本应用的下载缓存目录中，可在“文件”App 中定位后导入签名工具。")
+            Text("可通过上方分享按钮将 IPA 交给安装工具，或先存储到“文件”。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } header: {

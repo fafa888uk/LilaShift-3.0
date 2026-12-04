@@ -15,6 +15,7 @@ CAPABILITY = "com.apple.developer.networking.networkextension"
 GROUPS = "com.apple.security.application-groups"
 KEYCHAIN = "keychain-access-groups"
 PACKET_PROVIDER = "packet-tunnel-provider"
+AURORA_ID = "com.fafa.lilashift.aurora"
 
 
 def command_plist(*args):
@@ -149,39 +150,38 @@ def main():
     args.add_argument("app", type=Path, help="Path to the signed GestaltX.app bundle")
     args.add_argument("--upgrade-from", type=Path,
                       help="Compare against an existing signed app bundle; does not install or sign either app")
+    args.add_argument("--share-only", action="store_true",
+                      help="Verify a profile-signed build with the share extension only")
+    args.add_argument("--aurora", action="store_true",
+                      help="Require the source Aurora identities and App Group")
     options = args.parse_args()
     app = options.app.resolve()
-    if options.upgrade_from is not None:
-        try:
-            previous = inspect_installation(options.upgrade_from.resolve(), require_packet=False)
-            candidate = inspect_installation(app, require_packet=True)
-            compare_installation_identity(previous, candidate)
-        except (ValueError, OSError, KeyError, subprocess.CalledProcessError, plistlib.InvalidFileException) as error:
-            message = str(error) if isinstance(error, ValueError) else type(error).__name__
-            print(f"Upgrade preflight failed: {message}", file=sys.stderr)
-            return 1
-        print("Read-only comparison of existing signed app and extension identities passed; installation was not tested.")
-        return 0
-    extension = app / "PlugIns" / "LilaShiftPacketTunnel.appex"
-    share = app / "PlugIns" / "GestaltXShare.appex"
     try:
-        if metadata(extension)["NSExtension"]["NSExtensionPointIdentifier"] != "com.apple.networkextension.packet-tunnel":
-            raise ValueError("The embedded extension has the wrong extension point")
-        if not metadata(extension)["CFBundleIdentifier"].startswith(metadata(app)["CFBundleIdentifier"] + "."):
-            raise ValueError("The Packet Tunnel Bundle ID must extend the parent app’s Bundle ID")
-        app_team, app_groups = verify_bundle(app, require_tunnel=True)
-        tunnel_team, _ = verify_bundle(extension, require_tunnel=True)
-        share_team, share_groups = verify_bundle(share, require_tunnel=False)
-        if len({app_team, tunnel_team, share_team}) != 1:
-            raise ValueError("The app and extensions use different signing teams")
-        if not app_groups.intersection(share_groups):
-            raise ValueError("The app and share extension lack a common signed App Group")
+        candidate = inspect_installation(app, require_packet=not options.share_only)
+        root, extensions = candidate
+        expected = {root["bundle_id"] + ".ShareExtension": "com.apple.share-services"}
+        if not options.share_only:
+            expected[root["bundle_id"] + ".PacketTunnel"] = "com.apple.networkextension.packet-tunnel"
+        actual = {bundle: info["extension_point"] for bundle, info in extensions.items()}
+        if actual != expected:
+            raise ValueError("The signature report has unexpected embedded extension identities")
+        if options.aurora:
+            if root["bundle_id"] != AURORA_ID:
+                raise ValueError("Expected the Aurora main Bundle ID")
+            share = extensions[AURORA_ID + ".ShareExtension"]
+            if any("group." + AURORA_ID not in bundle["app_groups"] for bundle in (root, share)):
+                raise ValueError("The app and share extension must retain the Aurora App Group")
+        if options.upgrade_from is not None:
+            previous = inspect_installation(options.upgrade_from.resolve(), require_packet=False)
+            compare_installation_identity(previous, candidate)
     except (ValueError, OSError, KeyError, subprocess.CalledProcessError, plistlib.InvalidFileException) as error:
         # Never print subprocess output or provisioning profile data.
         message = str(error) if isinstance(error, ValueError) else type(error).__name__
         print(f"Signing verification failed: {message}", file=sys.stderr)
         return 1
-    print("Signed bundle IDs, teams, profiles, shared App Group and Packet Tunnel entitlements verified.")
+    print("Signed bundle IDs, teams, profiles and shared App Group verified.")
+    if options.upgrade_from is not None:
+        print("Read-only upgrade identity comparison passed. Device installation remains unverified.")
     return 0
 
 

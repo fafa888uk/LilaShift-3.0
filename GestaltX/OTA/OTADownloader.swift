@@ -5,6 +5,7 @@
 
 import Foundation
 import Network
+import ZIPFoundation
 
 // MARK: - 下载进度
 
@@ -110,7 +111,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     }
 
     private func makeSession() -> URLSession {
-        let configuration = URLSessionConfiguration.background(withIdentifier: "com.huami.gestultx.ota.download")
+        let configuration = URLSessionConfiguration.background(withIdentifier: "com.fafa.lilashift.aurora.ota.download")
         configuration.timeoutIntervalForRequest = OTAConfig.requestTimeout
         configuration.isDiscretionary = false
         configuration.sessionSendsLaunchEvents = true
@@ -269,6 +270,40 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         return fileURL
     }
 
+    /// Reads only the single main app’s bounded Info.plist. No archive entries are written to disk.
+    static func validatePackage(_ url: URL, against manifest: OTAReleaseManifest) throws {
+        guard let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+              Int64(size) == manifest.fileSize,
+              try OTASHA256.fileDigest(url) == manifest.sha256.lowercased() else {
+            throw OTAError.checksumMismatch
+        }
+        let archive = try Archive(url: url, accessMode: .read)
+        let entries = archive.filter { entry in
+            let parts = entry.path.split(separator: "/", omittingEmptySubsequences: false)
+            return parts.count == 3 && parts[0] == "Payload"
+                && parts[1].hasSuffix(".app") && parts[2] == "Info.plist"
+        }
+        guard entries.count == 1, let entry = entries.first, entry.type == .file,
+              entry.uncompressedSize <= 256 * 1024 else {
+            throw OTAError.packageIdentityMismatch
+        }
+        var plist = Data()
+        let crc = try archive.extract(entry, bufferSize: 16 * 1024) { bytes in
+            guard plist.count + bytes.count <= 256 * 1024 else {
+                throw OTAError.packageIdentityMismatch
+            }
+            plist.append(bytes)
+        }
+        guard crc == entry.checksum,
+              let values = try PropertyListSerialization.propertyList(from: plist, format: nil) as? [String: Any],
+              let expectedID = manifest.bundleIdentifier,
+              values["CFBundleIdentifier"] as? String == expectedID,
+              values["CFBundleShortVersionString"] as? String == manifest.version,
+              values["CFBundleVersion"] as? String == String(manifest.buildNumber) else {
+            throw OTAError.packageIdentityMismatch
+        }
+    }
+
     // MARK: - URLSessionDownloadDelegate
 
     /// 写入进度回调：计算速度与预计剩余时间后转发给订阅方。
@@ -277,6 +312,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
                     didWriteData bytesWritten: Int64,
                     totalBytesWritten: Int64,
                     totalBytesExpectedToWrite: Int64) {
+        guard locked({ currentTask === downloadTask }) else { return }
         let total = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : expectedSize
         let fraction = total > 0 ? min(1.0, Double(totalBytesWritten) / Double(total)) : 0
         var speed: Double = 0
@@ -304,6 +340,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     func urlSession(_ session: URLSession,
                     downloadTask: URLSessionDownloadTask,
                     didFinishDownloadingTo location: URL) {
+        guard locked({ currentTask === downloadTask }) else { return }
         let destination = store.downloadsDirectory
             .appendingPathComponent("pending-\(UUID().uuidString).ipa")
         do {
@@ -317,6 +354,10 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     /// 任务结束回调：统一在此恢复 continuation，保证只恢复一次。
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         lock.lock()
+        guard currentTask === task else {
+            lock.unlock()
+            return
+        }
         let file = finishedFileURL
         let moveError = finishError
         let wasPaused = pauseRequested

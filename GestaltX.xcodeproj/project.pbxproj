@@ -1040,11 +1040,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000002;
+				CURRENT_PROJECT_VERSION = 55000003;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 5.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.GestaltXUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora.GestaltXUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphonesimulator";
@@ -1058,11 +1058,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000002;
+				CURRENT_PROJECT_VERSION = 55000003;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MARKETING_VERSION = 5.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.GestaltXUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora.GestaltXUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphonesimulator";
@@ -1078,14 +1078,14 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NetworkHubPacketTunnel/PacketTunnel.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000002;
+				CURRENT_PROJECT_VERSION = 55000003;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NetworkHubPacketTunnel/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 5.5.0;
 				OTHER_LDFLAGS = "$(inherited) -framework UIKit";
-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.PacketTunnel;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora.PacketTunnel;
 				PRODUCT_NAME = LilaShiftPacketTunnel;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1100,14 +1100,14 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NetworkHubPacketTunnel/PacketTunnel.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000002;
+				CURRENT_PROJECT_VERSION = 55000003;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NetworkHubPacketTunnel/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MARKETING_VERSION = 5.5.0;
 				OTHER_LDFLAGS = "$(inherited) -framework UIKit";
-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.PacketTunnel;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora.PacketTunnel;
 				PRODUCT_NAME = LilaShiftPacketTunnel;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1245,7 +1245,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000002;
+				CURRENT_PROJECT_VERSION = 55000003;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -1254,7 +1254,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Configuration/App-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = LilaShift;
+				INFOPLIST_KEY_CFBundleDisplayName = "紫序 Aurora";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1267,7 +1267,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 5.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora;
 				PRODUCT_NAME = GestaltX;
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1293,7 +1293,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = GestaltX/GestaltX.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000002;
+				CURRENT_PROJECT_VERSION = 55000003;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = (
@@ -1302,7 +1302,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Configuration/App-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = LilaShift;
+				INFOPLIST_KEY_CFBundleDisplayName = "紫序 Aurora";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1315,7 +1315,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 5.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora;
 				PRODUCT_NAME = GestaltX;
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -1340,7 +1340,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/GestaltXShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000002;
+				CURRENT_PROJECT_VERSION = 55000003;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -1351,7 +1351,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 5.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.ShareExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora.ShareExtension;
 				PRODUCT_NAME = GestaltXShare;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1372,7 +1372,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = ShareExtension/GestaltXShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000002;
+				CURRENT_PROJECT_VERSION = 55000003;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ShareExtension/Info.plist;
@@ -1383,7 +1383,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 5.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.ShareExtension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora.ShareExtension;
 				PRODUCT_NAME = GestaltXShare;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1400,7 +1400,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000002;
+				CURRENT_PROJECT_VERSION = 55000003;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1410,7 +1410,7 @@
 					"@loader_path/Frameworks",
 				);
 				MARKETING_VERSION = 5.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.GestaltXTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora.GestaltXTests;
 				PRODUCT_NAME = GestaltXTests;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1426,7 +1426,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 55000002;
+				CURRENT_PROJECT_VERSION = 55000003;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1436,7 +1436,7 @@
 					"@loader_path/Frameworks",
 				);
 				MARKETING_VERSION = 5.5.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.huami.gestultx.GestaltXTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.fafa.lilashift.aurora.GestaltXTests;
 				PRODUCT_NAME = GestaltXTests;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
