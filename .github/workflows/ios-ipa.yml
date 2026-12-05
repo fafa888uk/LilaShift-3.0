@@ -6,6 +6,10 @@ on:
         description: 'Unused build number, verified against release and signing history'
         required: true
         type: string
+      signing_inventory_only:
+        description: Check which signing inputs are configured without building
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,7 +21,8 @@ jobs:
   signing-inventory:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
-      github.ref == 'refs/heads/codex/5.5.0-aurora-55000003'
+      (github.ref == 'refs/heads/codex/5.5.0-aurora-55000003' ||
+       github.ref == 'refs/heads/integration/5.5.0-55000013-main')
     runs-on: ubuntu-latest
     permissions: {}
     environment: ios-acceptance
@@ -45,15 +50,17 @@ jobs:
 
   test:
     if: >-
+      !inputs.signing_inventory_only &&
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
-      github.ref == 'refs/heads/codex/5.5.0-aurora-55000003'
+      (github.ref == 'refs/heads/codex/5.5.0-aurora-55000003' ||
+       github.ref == 'refs/heads/integration/5.5.0-55000013-main')
     uses: ./.github/workflows/ios-ci.yml
     with:
       source_sha: ${{ github.sha }}
 
   archive:
     needs: [test, signing-inventory]
-    if: success()
+    if: ${{ !inputs.signing_inventory_only && success() }}
     runs-on: xcode-27
     environment: ios-acceptance
     timeout-minutes: 55
@@ -93,6 +100,7 @@ jobs:
             ${{ runner.temp }}/ios-acceptance/LilaShift_5.5.0.ipa
             ${{ runner.temp }}/ios-acceptance/SHA256SUMS
             ${{ runner.temp }}/ios-acceptance/build-info.json
+            ${{ runner.temp }}/ios-acceptance/signing-report.json
             ${{ runner.temp }}/ios-acceptance/archive.log
             ${{ runner.temp }}/ios-acceptance/export.log
           if-no-files-found: error
@@ -106,11 +114,22 @@ jobs:
       - name: Compare downloaded IPA byte for byte with the signed export
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/ios-round-trip"
-          cmp LilaShift_5.5.0.ipa "$RUNNER_TEMP/ios-acceptance/LilaShift_5.5.0.ipa"
-          cmp SHA256SUMS "$RUNNER_TEMP/ios-acceptance/SHA256SUMS"
-          shasum -a 256 -c SHA256SUMS
-          python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("LilaShift_5.5.0.ipa"); assert list(pathlib.Path(".").rglob("*.ipa")) == [p] and hashlib.sha256(p.read_bytes()).hexdigest() == json.loads(pathlib.Path("build-info.json").read_text())["sha256"]'
+          out="$RUNNER_TEMP/ios-acceptance"
+          download="$RUNNER_TEMP/ios-round-trip"
+          (
+            cd "$download"
+            cmp LilaShift_5.5.0.ipa "$out/LilaShift_5.5.0.ipa"
+            cmp SHA256SUMS "$out/SHA256SUMS"
+            shasum -a 256 -c SHA256SUMS
+            python3 -c 'import hashlib,json,pathlib; p=pathlib.Path("LilaShift_5.5.0.ipa"); assert list(pathlib.Path(".").rglob("*.ipa")) == [p] and hashlib.sha256(p.read_bytes()).hexdigest() == json.loads(pathlib.Path("build-info.json").read_text())["sha256"]'
+          )
+          if [[ "$GITHUB_REF_NAME" == integration/5.5.0-55000013-main ]]; then
+            python3 scripts/verify-network-hub-signing.py "$download/LilaShift_5.5.0.ipa" \
+              --aurora --product-isolation --version 5.5.0 --build "$CONFIRMED_BUILD" \
+              --sha256 "$(cut -d ' ' -f 1 "$out/SHA256SUMS")" \
+              --report "$RUNNER_TEMP/round-trip-signing.json"
+            cmp "$RUNNER_TEMP/round-trip-signing.json" "$out/signing-report.json"
+          fi
       - name: Upload build diagnostics only on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
