@@ -47,7 +47,7 @@ struct AboutView: View {
                 Link(destination: GestaltBrand.contact) {
                     Label(AL("Contact Developer"), systemImage: "person.crop.circle")
                 }
-                ShareLink(item: GestaltBrand.website, message: Text(ShareLilaShift.text()),
+                ShareLink(item: ShareLilaShift.releaseURL, message: Text(ShareLilaShift.text()),
                           preview: SharePreview(GestaltBrand.displayName, image: Image(GestaltBrand.markAsset))) {
                     Label(AL("Share Aurora"), systemImage: "square.and.arrow.up")
                 }
