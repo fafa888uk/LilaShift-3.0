@@ -23,6 +23,7 @@ enum GestaltBrand {
     }()
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+    static var versionLabel: String { "\(version) (\(build))" }
     static let minimumOS = Bundle.main.object(forInfoDictionaryKey: "MinimumOSVersion") as? String ?? "26.0"
     static let releaseType = Bundle.main.object(forInfoDictionaryKey: "LilaReleaseType") as? String ?? "Validation Build"
 }

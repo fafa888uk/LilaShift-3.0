@@ -247,7 +247,7 @@ enum LilaFeatureRegistry {
             routeID: "classic:backups", status: .available, risk: .medium,
             compatibility: nil))
         features.append(LilaFeature(
-            id: "classic.about", nameZH: AL("About LilaShift"), nameEN: "About LilaShift",
+            id: "classic.about", nameZH: AL("About Aurora"), nameEN: "About Aurora",
             summary: AL("Version, licenses, open-source credits and community links."),
             keywords: ["about", "license", "github", "telegram"], initials: "gyzx",
             category: .profile, systemImage: "info.circle",

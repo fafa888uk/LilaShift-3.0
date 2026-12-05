@@ -66,6 +66,7 @@ final class AuroraNetworkProbe: ObservableObject {
 /// Overrides presentation inputs for fixed visual snapshots. The live app
 /// always uses the default initializer and retains its existing readings.
 struct AuroraHomeSnapshotInputs {
+    let versionLabel: String
     let model: String
     let system: String
     let architecture: String
@@ -190,7 +191,7 @@ struct AuroraHomeView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: GestaltBrand.displayName)
                     .font(LilaTypography.brandTitle)
-                Text(AL("Version") + " \(GestaltBrand.version) (\(GestaltBrand.build))")
+                Text(AL("Version") + " " + (snapshotInputs?.versionLabel ?? GestaltBrand.versionLabel))
                     .font(LilaTypography.caption)
                     .foregroundStyle(.secondary)
             }

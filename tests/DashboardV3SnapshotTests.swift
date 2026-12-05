@@ -142,6 +142,7 @@ final class DashboardV3SnapshotTests: XCTestCase {
     /// The same home as the app. Fix its external readings, not its layout.
     private func home(populated: Bool) -> some View {
         let state = AuroraHomeSnapshotInputs(
+            versionLabel: "5.5.0 (55000007)",
             model: "iPhone 17", system: "iOS 27.2", architecture: "arm64",
             hardwareID: "iPhone18,3", battery: populated ? "78%" : AL("Not Checked"),
             storage: populated ? "Free 186 GB / 256 GB" : AL("Not Checked"),
