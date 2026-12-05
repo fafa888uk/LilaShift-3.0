@@ -53,23 +53,72 @@ struct PublicDeviceProfile: Equatable {
     var checkedAt: Date
 }
 
+/// Upstream GestaltX's own acquisition for the system MobileGestalt
+/// cache, replicated exactly: a worse_query lease on the cache
+/// directory, trying each usable App Group in turn, with the -4
+/// (cache-link setup) result retried after creating the group
+/// container's Library/Caches. No intermediate layer may substitute
+/// a different target, different flags or a canonicalised path: on a
+/// real device those substitutions are the difference between a
+/// lease granted and a lease denied (verified against upstream
+/// GestaltX 1.1.1 reading successfully on the same device and
+/// signing where an indirect path failed).
+enum DeviceAccessLease {
+    static func acquire() throws -> Int64 {
+        #if targetEnvironment(simulator)
+        throw GestaltFailure("Device access is unavailable in the Simulator. Open a plist to explore GestaltX.")
+        #else
+        let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
+        let signedGroups = GXEntitlementsReader.usableAppGroups()
+        guard !signedGroups.isEmpty else {
+            throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
+        }
+        // Re-signed certificates often carry several App Groups and only some of
+        // them hold a usable container, so try each one instead of trusting one.
+        var rejection: Int64 = -1
+        for signedGroup in signedGroups {
+            var handle = worse_query(target, signedGroup, false, false)
+            if handle == -4, let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: signedGroup) {
+                // The exploit swaps Library/Caches for a symlink, so a container
+                // without Library fails until the directory exists.
+                try? FileManager.default.createDirectory(at: root.appendingPathComponent("Library/Caches"),
+                                                         withIntermediateDirectories: true)
+                handle = worse_query(target, signedGroup, false, false)
+            }
+            if handle >= 0 { return handle }
+            rejection = handle
+        }
+        if rejection == -1 {
+            throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
+        }
+        throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
+        #endif
+    }
+
+    static func release(_ handle: Int64) {
+        #if !targetEnvironment(simulator)
+        worse_query_release(handle)
+        #endif
+    }
+}
+
 /// The three device-access tiers of the product, kept separate so no
 /// layer can impersonate another:
 /// A — public system information (always available, never faked);
 /// B — a user-imported MobileGestalt plist (see `PlistVerification`);
 /// C — a live read of the system MobileGestalt cache through the
-/// worse_query lease engine (`ContainerAccess`), the same
-/// acquisition upstream GestaltX performs: each usable App Group is
-/// tried until one grants access to the cache directory. Tier C
-/// fails closed with the true reason when no group grants a lease.
+/// worse_query lease (`DeviceAccessLease`), upstream GestaltX's own
+/// acquisition: each usable App Group is tried until one grants
+/// access to the cache directory. Tier C fails closed with the true
+/// reason when no group grants a lease.
 enum DeviceAccessProvider {
     static var liveDocumentReadAvailable: Bool {
         // A real capability probe: take the same lease a read would
-        // take, then balance it. Leases are reference-counted, so the
-        // probe cannot drop a lease a live read is holding.
-        let probe = ContainerAccess.grantAccess(path: GestaltKeys.devicePath)
-        guard probe.granted else { return false }
-        ContainerAccess.releaseAccess(path: GestaltKeys.devicePath)
+        // take, then release it. The probe and the read share the one
+        // upstream acquisition path, so the probe cannot disagree
+        // with the read it stands for.
+        guard let handle = try? DeviceAccessLease.acquire() else { return false }
+        DeviceAccessLease.release(handle)
         return true
     }
 
@@ -171,22 +220,14 @@ final class GestaltManager: ObservableObject {
             backupDirectory: directory,
             deviceID: deviceID,
             acquire: {
-                // Tier C acquisition point: ContainerAccess takes a
-                // worse_query lease on the device path, the upstream
-                // GestaltX behaviour. When no usable App Group grants
-                // a lease the grant is refused, and the thrown error
-                // states that true reason. Protected write-back stays
-                // fail-closed.
-                let grant = ContainerAccess.grantAccess(path: GestaltKeys.devicePath)
-                guard grant.granted else {
-                    // The catalog key is an existing entry; the grant
-                    // detail is appended as a runtime value so the
-                    // message stays specific without adding a new key.
-                    throw GestaltFailure([L("Device access unavailable"), grant.error].compactMap { $0 }.joined(separator: " "))
-                }
-                return grant.handle
+                // Tier C acquisition point: the upstream GestaltX
+                // lease, taken by DeviceAccessLease exactly as
+                // upstream takes it. When no usable App Group grants
+                // a lease the acquisition throws the true reason.
+                // Protected write-back stays fail-closed.
+                try DeviceAccessLease.acquire()
             },
-            release: { _ in ContainerAccess.releaseAccess(path: GestaltKeys.devicePath) },
+            release: { handle in DeviceAccessLease.release(handle) },
             expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
     }
 

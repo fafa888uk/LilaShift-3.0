@@ -6,6 +6,7 @@
 
 版本 `5.5.0`，Build `55000008`——紫序 LilaShift Aurora 正式版。Aurora 为唯一界面；保留 Aurora 身份（`com.fafa.lilashift.aurora`），可直接覆盖 5.4.0 Aurora 升级。
 
+- Build 55000012：实时访问的获取改为上游 GestaltX 本人的代码路径，逐字复刻（`DeviceAccessLease`：以相同的参数直接对 MobileGestalt 缓存目录调用 worse_query，含其 -4 重试，以 worse_query_release 释放）。Build 55000011 把同一租约绕经一个间接层（路径先规范化、先试文件再试目录、worse_query 参数不同），在同一台设备、同一签法下仍然失败，而上游 GestaltX 1.1.1 读取成功——该对照实验把故障锁定在间接层，设备路径已不再经过它。
 - Build 55000011：恢复上游的实时访问引擎。`ContainerAccess` 重新成为 worse_query 租约引擎（任意可用的 App Group 均可授予租约，租约按引用计数持有至释放），重签安装后的系统 MobileGestalt 缓存实时读取、写入与还原与 5.4.0 一致地工作——此前那个在系统分组未随重签保留时静默阻断三者的沙箱占位实现已移除。写入路径的门禁（白名单、写前备份、身份与布局校验）保持不变。
 
 - 设备读取改为三层诚实模型：公开设备信息（机型、系统版本与 Build、原生 Apple Intelligence 支持、实时探针结果）来自系统 API，始终可显示；MobileGestalt 文档通过应用内文件导入或分享导入打开——无法验证归属的文件以只读预览导入且恢复保持锁定，确认属于其他设备的文件仍被拒绝；当前安装环境不支持实时读取系统缓存时，应用会明确显示真实原因并提供导入入口，不再弹出统一的失败提示。
