@@ -4016,6 +4016,52 @@
           }
         }
       }
+    },
+    "This installation can read the system file, but iOS has not granted write access.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This installation can read the system file, but iOS has not granted write access."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前安装可读取系统文件，系统写入权限尚未授予。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前安裝可讀取系統檔案，系統寫入權限尚未授予。"
+          }
+        }
+      }
+    },
+    "Live capability queries, reading a plist, and writing the system cache have separate access requirements.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live capability queries, reading a plist, and writing the system cache have separate access requirements."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时能力查询、读取 plist 和写入系统缓存各有独立的权限要求。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時能力查詢、讀取 plist 和寫入系統快取各有獨立的權限需求。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

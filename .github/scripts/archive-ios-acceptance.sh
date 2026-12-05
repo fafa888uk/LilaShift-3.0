@@ -15,7 +15,8 @@ cleanup() {
     while IFS= read -r profile; do rm -f "$profile"; done < "$signing/installed-profiles.txt"
   fi
   rm -f "$signing/identity.p12" "$signing/"*.mobileprovision \
-    "$signing/ExportOptions.plist" "$signing/installed-profiles.txt"
+    "$signing/ExportOptions.plist" "$signing/installed-profiles.txt" \
+    "$signing/Aurora.entitlements"
   git restore -- GestaltX.xcodeproj/project.pbxproj
 }
 trap cleanup EXIT
@@ -90,5 +91,23 @@ report.write_text(json.dumps({
     "xcode": subprocess.check_output(["xcodebuild", "-version"], text=True).splitlines(),
     "realDeviceUpgradeVerified": False,
 }, indent=2) + "\n")
+verified_claims = {}
+for bundle in [app, *sorted((app / "PlugIns").glob("*.appex"))]:
+    bundle_id = plistlib.loads((bundle / "Info.plist").read_bytes())["CFBundleIdentifier"]
+    result = subprocess.run(
+        ["codesign", "-d", "--entitlements", "-", str(bundle)], check=True, capture_output=True,
+    )
+    entitlements = plistlib.loads(result.stdout)
+    profile = plistlib.loads(subprocess.check_output(
+        ["security", "cms", "-D", "-i", str(bundle / "embedded.mobileprovision")],
+        stderr=subprocess.DEVNULL,
+    ))
+    verified_claims[bundle_id] = {
+        "entitlements": entitlements,
+        "teamIdentifier": profile["TeamIdentifier"],
+        "appIdPrefix": profile["ApplicationIdentifierPrefix"],
+        "profileExpires": profile["ExpirationDate"].isoformat(),
+    }
+report.with_name("signing-report.json").write_text(json.dumps(verified_claims, indent=2) + "\n")
 PY
 (cd "$out" && shasum -a 256 LilaShift_5.5.0.ipa > SHA256SUMS && shasum -a 256 -c SHA256SUMS)

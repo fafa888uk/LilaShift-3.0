@@ -17,7 +17,7 @@
 
 [兼容性](docs/COMPATIBILITY_ZH-CN.md) · [使用指南](docs/USER_GUIDE_ZH-CN.md) · [备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md) · [问题反馈](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
 
-**5.5.0 交付说明：**仅提供 Aurora Pro，沿用正式紫序应用标识。请在实际预发布条目出现后下载，不把旧版 Aurora 独立包当作 5.5.0。见 [覆盖升级与归档迁移](docs/AURORA_55_UNIFIED_RELEASE.md)。
+**5.5.0 Aurora 候选：**源码沿用 5.4 Aurora 的安装标识 `com.fafa.lilashift.aurora`。同签名覆盖升级、设备授权和实签包仍待验收，Aurora 稳定通道尚未发布 5.5.0。[升级与验收记录](docs/AURORA_55_FINAL_QUALITY.md)
 
 项目基于 GestaltX。仓库名沿用 `LilaShift-3.0`，不代表应用版本。
 

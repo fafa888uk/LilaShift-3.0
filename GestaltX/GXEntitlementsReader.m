@@ -115,6 +115,11 @@ static NSArray *GXEffectiveGroups(void) {
     return nil;
 }
 + (NSString *)usableAppGroup { return [self usableAppGroups].firstObject; }
++ (NSURL *)authorizedMobileGestaltContainer {
+    NSString *group = @"systemgroup.com.apple.mobilegestaltcache";
+    if (![GXEffectiveGroups() containsObject:group]) return nil;
+    return [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:group];
+}
 + (NSArray<NSString *> *)usableAppGroups {
     NSArray *groups = GXEffectiveGroups();
     if (groups) {

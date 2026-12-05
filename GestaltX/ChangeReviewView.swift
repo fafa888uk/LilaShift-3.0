@@ -27,6 +27,10 @@ struct ChangeReviewView: View {
                             .font(.headline)
                         Text(L(model.sourceIsDevice ? "Backed up before writing, verified after writing." : "This edits the opened file in LilaShift. Export it to save a copy; the system file is not changed."))
                             .font(.footnote).foregroundStyle(.secondary)
+                        if !model.canWriteCurrentDocument {
+                            Text(AL("This installation can read the system file, but iOS has not granted write access."))
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -109,7 +113,7 @@ struct ChangeReviewView: View {
                 } else {
                     Button(L(model.sourceIsDevice ? "Apply to Device" : "Save Local Changes")) { asksApply = true }
                         .buttonStyle(GlassPrimaryButtonStyle())
-                        .disabled(model.changeCount == 0 || model.isBusy || model.previewValidationError != nil)
+                        .disabled(model.changeCount == 0 || model.isBusy || !model.canWriteCurrentDocument || model.previewValidationError != nil)
                 }
             }
         }

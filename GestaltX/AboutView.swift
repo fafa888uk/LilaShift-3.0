@@ -210,7 +210,7 @@ struct CompatibilityView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 Text(AL("Live MobileGestalt reads depend on the actual system build and authorized file access. Availability is verified on the device."))
                     .font(.subheadline).foregroundStyle(.secondary)
-                Text(AL("Direct system configuration changes are not available in this build."))
+                Text(AL("Live capability queries, reading a plist, and writing the system cache have separate access requirements."))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }
