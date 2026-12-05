@@ -21,11 +21,8 @@
 //
 // PIN CALLBACK
 // ------------
-// The callback box follows the old accept's pattern
-// (`passRetained`, released when the accept returns; if the
-// accept never returns the box leaks one small allocation
-// instead of dangling — a use-after-free in the PIN callback
-// would be worse). The handler only copies the PIN into a
+// The runner closure retains the handle and callback box
+// throughout the blocking C call. The handler only copies the PIN into a
 // `String` and forwards it; it runs on an FFI thread and must
 // never block. The code is never logged here.
 import Foundation
@@ -86,7 +83,7 @@ protocol DVTPairingHostRunner: Sendable {
 
 /// The Rust `PairableHostHandle`, freed exactly once.
 final class DVTPairingHostHandle: @unchecked Sendable {
-    var raw: OpaquePointer?
+    let raw: OpaquePointer?
     init(raw: OpaquePointer?) { self.raw = raw }
     deinit { if let raw { pairable_host_free(raw) } }
 }
@@ -183,27 +180,17 @@ final class DVTFFIPairingHostRunner: DVTPairingHostRunner, @unchecked Sendable {
         fd: Int32,
         onPIN: @escaping @Sendable (String) -> Void
     ) async throws -> DVTPairingAcceptResult {
-        guard let raw = handle.raw else {
-            throw DVTError.invalidArgument
-        }
         let box = DVTPINCallbackBox(handler: onPIN)
-        // passRetained, not passUnretained: the accept runs on
-        // the FFI runner queue and the backstop may abandon the
-        // wait while the accept is still running. The box is
-        // released inside the runner closure once the accept
-        // actually returns; if it never returns, the box leaks
-        // (one small allocation) instead of dangling.
-        let context = Unmanaged.passRetained(box).toOpaque()
         return try await DVTFFIRunner.run { () throws -> DVTPairingAcceptResult in
+            guard let raw = handle.raw else { throw DVTError.invalidArgument }
             var outPeer: UnsafeMutablePointer<RpPairingPeerDeviceC>?
             var outFile: OpaquePointer?
-            let err = pairable_host_accept_fd(
-                raw, fd, dvtPairableHostPINCallback, context,
-                &outPeer, &outFile)
-            // The accept has returned: balance the passRetained
-            // above. (If it never returns, the box leaks rather
-            // than dangling — see above.)
-            Unmanaged<DVTPINCallbackBox>.fromOpaque(context).release()
+            // The waiter may time out while the FFI work is still running.
+            let err = withExtendedLifetime((handle, box)) {
+                pairable_host_accept_fd(
+                    raw, fd, dvtPairableHostPINCallback, Unmanaged.passUnretained(box).toOpaque(),
+                    &outPeer, &outFile)
+            }
             if let err {
                 let code = err.pointee.code
                 let subCode = err.pointee.sub_code

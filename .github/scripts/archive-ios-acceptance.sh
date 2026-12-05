@@ -5,6 +5,7 @@ expected="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' G
 test "$CONFIRMED_BUILD" = "$expected" || { echo "Confirmed build differs from the project"; exit 1; }
 test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
 python3 scripts/verify-product-target.py
+python3 scripts/check-aurora-ota-identity.py 5.5.0 "$CONFIRMED_BUILD"
 out="$RUNNER_TEMP/ios-acceptance"
 signing="$(mktemp -d "$RUNNER_TEMP/ios-signing.XXXXXX")"
 keychain="$signing/build.keychain-db"
@@ -15,7 +16,8 @@ cleanup() {
     while IFS= read -r profile; do rm -f "$profile"; done < "$signing/installed-profiles.txt"
   fi
   rm -f "$signing/identity.p12" "$signing/"*.mobileprovision \
-    "$signing/ExportOptions.plist" "$signing/installed-profiles.txt"
+    "$signing/ExportOptions.plist" "$signing/installed-profiles.txt" \
+    "$signing/Aurora.entitlements"
   git restore -- GestaltX.xcodeproj/project.pbxproj
 }
 trap cleanup EXIT
@@ -60,6 +62,7 @@ ditto -x -k "$ipa" "$verified"
 app="$verified/Payload/GestaltX.app"
 test "$(find "$verified/Payload" -maxdepth 1 -type d -name '*.app' | wc -l | tr -d ' ')" = 1
 python3 scripts/verify-product-target.py --app "$app"
+codesign --verify --deep --strict "$app"
 python3 scripts/verify-network-hub-signing.py --aurora "$app"
 python3 - "$app" "$ipa" "$out/build-info.json" <<'PY'
 import hashlib
@@ -90,5 +93,23 @@ report.write_text(json.dumps({
     "xcode": subprocess.check_output(["xcodebuild", "-version"], text=True).splitlines(),
     "realDeviceUpgradeVerified": False,
 }, indent=2) + "\n")
+verified_claims = {}
+for bundle in [app, *sorted((app / "PlugIns").glob("*.appex"))]:
+    bundle_id = plistlib.loads((bundle / "Info.plist").read_bytes())["CFBundleIdentifier"]
+    result = subprocess.run(
+        ["codesign", "-d", "--entitlements", "-", "--xml", str(bundle)], check=True, capture_output=True,
+    )
+    entitlements = plistlib.loads(result.stdout)
+    profile = plistlib.loads(subprocess.check_output(
+        ["security", "cms", "-D", "-i", str(bundle / "embedded.mobileprovision")],
+        stderr=subprocess.DEVNULL,
+    ))
+    verified_claims[bundle_id] = {
+        "entitlements": entitlements,
+        "teamIdentifier": profile["TeamIdentifier"],
+        "appIdPrefix": profile["ApplicationIdentifierPrefix"],
+        "profileExpires": profile["ExpirationDate"].isoformat(),
+    }
+report.with_name("signing-report.json").write_text(json.dumps(verified_claims, indent=2) + "\n")
 PY
 (cd "$out" && shasum -a 256 LilaShift_5.5.0.ipa > SHA256SUMS && shasum -a 256 -c SHA256SUMS)

@@ -6,6 +6,7 @@ English | [简体中文](CHANGELOG_ZH-CN.md)
 
 - Aurora uses its own beta feed. The update screen filters history by the selected channel and routes installation packages through the signed channel manifest.
 - App-local configuration imports remove an unverified first copy only when its bytes match the failed transaction. Backup and rollback fixtures cover byte-exact restoration.
+- The candidate checks the installed system authorization before accessing MobileGestalt. The plist details display its source, snapshot time, cache fields and SHA-256. System writes recheck the on-disk backup first and record interrupted transactions for inspection.
 - The maintainer confirmed live MobileGestalt reads on an iPhone Air with iOS 27.0.1 for Build 55000012. Device writes, read-back, recovery, same-signer upgrades and final signing still require separate acceptance.
 
 ## [5.5.0] - 2026-12-05

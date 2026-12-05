@@ -13,7 +13,8 @@ test('Aurora exclusively routes catalog leaves and does not redefine shared dash
   const host = swift('AuroraClassicPageHost.swift');
   const dashboard = swift('SharedDashboardDestination.swift');
   assert.match(root, /navigationDestination\(for: AuroraCatalogRoute\.self\)[\s\S]*?AuroraFeatureRouteView\(feature: feature\)/);
-  assert.match(host, /SharedDashboardDestination\(destination: destination, review: actions\.review\)/);
+  assert.match(host, /SharedDashboardDestination\(destination: destination, review: actions\.review, openPlist: actions\.openPlist\)/);
+  assert.match(dashboard, /case \.esimRegion:\s*cards \{ ChinaESIMRegionCard\(onReviewChanges: review, openPlist: openPlist\)/);
   assert.match(dashboard, /FeatureCatalogView\(\)\.environment\(\\\.usesAuroraCatalogRoutes, true\)/);
   assert.doesNotMatch(host, /case \.unlock:\s*ScrollView/);
   assert.match(dashboard, /symbol: HomeDiagnosticsSectionID\.ipaAudit\.symbol/);
@@ -38,7 +39,7 @@ test('external routing uses the protected Network Hub destination and keeps the 
   assert.equal((auth.match(/\bNavigationStack\s*[\({]/g) ?? []).length, 1);
   assert.match(auth, /required && !authenticated/);
   assert.match(auth, /phase == \.background \{ lock\(clearPath: required\) \}/);
-  assert.match(auth, /if clearPath \{ popToRoot\(\) \}/);
+  assert.match(auth, /if clearPath \{\s*popToRoot\(\)\s*model\.discardBackupPreview\(\)\s*\}/);
   assert.doesNotMatch(hub, /\.alert\(/);
 });
 

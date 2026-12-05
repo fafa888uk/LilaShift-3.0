@@ -19,7 +19,7 @@ import Foundation
 @MainActor
 final class SearchDebouncer: ObservableObject {
     /// The default pause before a query is applied (200ms).
-    static let defaultDelayNanoseconds: UInt64 = 200_000_000
+    nonisolated static let defaultDelayNanoseconds: UInt64 = 200_000_000
 
     @Published private(set) var debounced: String = ""
     private var task: Task<Void, Never>?

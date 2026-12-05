@@ -240,8 +240,9 @@ struct AssetTagView: View {
 
     private func apply() {
         isLoading = true
+        let valueToApply = draft
         Task.detached(priority: .userInitiated) {
-            let ok = AssetTag.apply(draft)
+            let ok = AssetTag.apply(valueToApply)
             let value = AssetTag.read()
             await MainActor.run {
                 current = value
@@ -381,6 +382,7 @@ struct DialerSkinView: View {
         .photosPicker(isPresented: $showsPicker, selection: $pickerItem, matching: .images, preferredItemEncoding: .compatible)
         .onChange(of: pickerItem) { _, item in
             guard let item, let key = pickingKey else { return }
+            let cropToCircle = circle
             Task {
                 guard let data = try? await item.loadTransferable(type: Data.self), !data.isEmpty else {
                     pickerItem = nil
@@ -389,7 +391,7 @@ struct DialerSkinView: View {
                 // Image decode runs off the main thread (TASKBOOK §8.2):
                 // `resize` decodes the picked photo.
                 let resized = await Task.detached(priority: .userInitiated) {
-                    DialerSkin.resize(data, to: CGSize(width: 250, height: 250), circle: circle)
+                    DialerSkin.resize(data, to: CGSize(width: 250, height: 250), circle: cropToCircle)
                 }.value
                 replacements[key] = resized
                 pickerItem = nil
@@ -446,9 +448,10 @@ struct DialerSkinView: View {
         guard let container else { return }
         isBusy = true
         let dark = showDarkKeypads
+        let images = replacements
         Task.detached(priority: .userInitiated) {
             do {
-                let result = try DialerSkin.apply(images: replacements, container: container)
+                let result = try DialerSkin.apply(images: images, container: container)
                 let keys = try? DialerSkin.currentKeypads(container: container, dark: dark)
                 await MainActor.run {
                     current = keys ?? [:]

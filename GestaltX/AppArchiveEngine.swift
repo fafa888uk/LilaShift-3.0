@@ -456,8 +456,9 @@ enum AppArchiveEngine {
                 options: [.skipsHiddenFiles], errorHandler: nil) else {
                 return CollectedEntries(entries: [], skippedSymlinks: [])
             }
-            for case let fileURL as URL in enumerator {
+            while let item = enumerator.nextObject() {
                 try Task.checkCancellation()
+                guard let fileURL = item as? URL else { continue }
                 guard let values = try? fileURL.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
                       values.isRegularFile == true else {
                     if (try? fileURL.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true {

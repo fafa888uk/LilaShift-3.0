@@ -53,73 +53,36 @@ struct PublicDeviceProfile: Equatable {
     var checkedAt: Date
 }
 
-/// Upstream GestaltX's own acquisition for the system MobileGestalt
-/// cache, replicated exactly: a worse_query lease on the cache
-/// directory, trying each usable App Group in turn, with the -4
-/// (cache-link setup) result retried after creating the group
-/// container's Library/Caches. No intermediate layer may substitute
-/// a different target, different flags or a canonicalised path: on a
-/// real device those substitutions are the difference between a
-/// lease granted and a lease denied (verified against upstream
-/// GestaltX 1.1.1 reading successfully on the same device and
-/// signing where an indirect path failed).
-enum DeviceAccessLease {
-    static func acquire() throws -> Int64 {
-        #if targetEnvironment(simulator)
-        throw GestaltFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
-        #else
-        let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
-        let signedGroups = GXEntitlementsReader.usableAppGroups()
-        guard !signedGroups.isEmpty else {
-            throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
-        }
-        // Re-signed certificates often carry several App Groups and only some of
-        // them hold a usable container, so try each one instead of trusting one.
-        var rejection: Int64 = -1
-        for signedGroup in signedGroups {
-            var handle = worse_query(target, signedGroup, false, false)
-            if handle == -4, let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: signedGroup) {
-                // The exploit swaps Library/Caches for a symlink, so a container
-                // without Library fails until the directory exists.
-                try? FileManager.default.createDirectory(at: root.appendingPathComponent("Library/Caches"),
-                                                         withIntermediateDirectories: true)
-                handle = worse_query(target, signedGroup, false, false)
-            }
-            if handle >= 0 { return handle }
-            rejection = handle
-        }
-        if rejection == -1 {
-            throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
-        }
-        throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
-        #endif
-    }
-
-    static func release(_ handle: Int64) {
-        #if !targetEnvironment(simulator)
-        worse_query_release(handle)
-        #endif
-    }
-}
-
 /// The three device-access tiers of the product, kept separate so no
 /// layer can impersonate another:
 /// A — public system information (always available, never faked);
 /// B — a user-imported MobileGestalt plist (see `PlistVerification`);
-/// C — a live read of the system MobileGestalt cache through the
-/// worse_query lease (`DeviceAccessLease`), upstream GestaltX's own
-/// acquisition: each usable App Group is tried until one grants
-/// access to the cache directory. Tier C fails closed with the true
-/// reason when no group grants a lease.
+/// C — a live read of the system MobileGestalt cache, which a
+/// standard installation cannot perform: the file lives outside the
+/// app's permitted storage and no authorized live-read service is
+/// present. Tier C fails closed with the true reason.
 enum DeviceAccessProvider {
+    private static var authorizedCache: URL? {
+        guard let group = GXEntitlementsReader.authorizedMobileGestaltContainer() else { return nil }
+        let target = URL(fileURLWithPath: GestaltKeys.devicePath)
+        let expected = group.appending(path: "Library/Caches/com.apple.MobileGestalt.plist")
+        let root = group.resolvingSymlinksInPath().standardizedFileURL.path
+        let resolved = target.resolvingSymlinksInPath().standardizedFileURL.path
+        guard resolved.hasPrefix(root + "/"),
+              expected.resolvingSymlinksInPath().standardizedFileURL.path == resolved,
+              (try? target.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]))
+                .map({ $0.isRegularFile == true && $0.isSymbolicLink != true }) == true else { return nil }
+        return target
+    }
+
     static var liveDocumentReadAvailable: Bool {
-        // A real capability probe: take the same lease a read would
-        // take, then release it. The probe and the read share the one
-        // upstream acquisition path, so the probe cannot disagree
-        // with the read it stands for.
-        guard let handle = try? DeviceAccessLease.acquire() else { return false }
-        DeviceAccessLease.release(handle)
-        return true
+        guard let target = authorizedCache else { return false }
+        return FileManager.default.isReadableFile(atPath: target.path)
+    }
+
+    static var systemWriteAvailable: Bool {
+        guard let target = authorizedCache else { return false }
+        return FileManager.default.isWritableFile(atPath: target.path)
     }
 
     static let liveReadUnavailableReason = "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file."
@@ -220,14 +183,14 @@ final class GestaltManager: ObservableObject {
             backupDirectory: directory,
             deviceID: deviceID,
             acquire: {
-                // Tier C acquisition point: the upstream GestaltX
-                // lease, taken by DeviceAccessLease exactly as
-                // upstream takes it. When no usable App Group grants
-                // a lease the acquisition throws the true reason.
-                // Protected write-back stays fail-closed.
-                try DeviceAccessLease.acquire()
+                guard DeviceAccessProvider.liveDocumentReadAvailable else {
+                    throw GestaltFailure("Device access unavailable")
+                }
+                return 0
             },
-            release: { handle in DeviceAccessLease.release(handle) },
+            release: { _ in },
+            mayWriteDevice: { DeviceAccessProvider.systemWriteAvailable },
+            mirrorsSystemVault: false,
             expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
     }
 
@@ -284,6 +247,9 @@ final class GestaltManager: ObservableObject {
     }
     var hasDocument: Bool { snapshot != nil }
     var sourceIsDevice: Bool { snapshot?.source == .device }
+    var canWriteCurrentDocument: Bool {
+        !sourceIsDevice || (snapshot?.writeRequiresReview == false && DeviceAccessProvider.systemWriteAvailable)
+    }
     var artworkEditingError: GestaltFailure? {
         guard let working, !working.canEditArtwork else { return nil }
         return GestaltFailure("The artwork field is not a dictionary. Edit it in MG Control before using these presets.")

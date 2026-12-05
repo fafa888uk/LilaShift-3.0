@@ -346,6 +346,7 @@ struct DocumentSnapshot: @unchecked Sendable {
     let document: GestaltDocument
     let source: DocumentSource
     let name: String
+    let openedAt = Date()
     var originals: [String: OriginalField] = [:]
     var cachedOptionsOriginal: CachedOptionsOriginal?
     var wapiOriginal: WAPIOriginal?
@@ -360,6 +361,7 @@ struct DocumentSnapshot: @unchecked Sendable {
     /// unless it restores a backup, in which case it carries that backup's
     /// provenance.
     var provenance: BackupProvenance = .unknown
+    var writeRequiresReview = false
 
     func originalWAPI() throws -> Bool {
         if let wapiOriginal { return try wapiOriginal.value(in: document) }
@@ -531,8 +533,9 @@ actor GestaltFileStore {
     private let deviceURL: URL
     private let backupDirectory: URL
     private let deviceID: String
-    private let acquire: @Sendable () throws -> Int64
-    private let release: @Sendable (Int64) -> Void
+    private let access: DeviceAccessLease
+    private let mayWriteDevice: @Sendable () -> Bool
+    private let mirrorsSystemVault: Bool
     private let writeData: (@Sendable (Data, URL) throws -> Void)?
     private let expectedDeviceURL: URL?
     private let removeBackupItem: @Sendable (URL) throws -> Void
@@ -541,28 +544,46 @@ actor GestaltFileStore {
     init(deviceURL: URL, backupDirectory: URL, deviceID: String,
          acquire: @escaping @Sendable () throws -> Int64,
          release: @escaping @Sendable (Int64) -> Void,
+         mayWriteDevice: @escaping @Sendable () -> Bool = { true },
+         mirrorsSystemVault: Bool = true,
          writeData: (@Sendable (Data, URL) throws -> Void)? = nil,
          expectedDeviceURL: URL? = nil,
          removeBackupItem: @escaping @Sendable (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) },
          eventSink: @escaping @Sendable (String) -> Void = { _ in }) {
         self.deviceURL = deviceURL; self.backupDirectory = backupDirectory; self.deviceID = deviceID
-        self.acquire = acquire; self.release = release; self.writeData = writeData; self.eventSink = eventSink
+        self.access = DeviceAccessLease(acquire: acquire, release: release)
+        self.mayWriteDevice = mayWriteDevice
+        self.mirrorsSystemVault = mirrorsSystemVault
+        self.writeData = writeData; self.eventSink = eventSink
         self.removeBackupItem = removeBackupItem
         self.expectedDeviceURL = expectedDeviceURL
     }
 
     private func withAccess<T>(_ operation: () throws -> T) throws -> T {
-        eventSink("Access: requesting sandbox extension")
-        let handle = try acquire()
-        guard handle >= 0 else { throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.") }
-        defer { release(handle); eventSink("Access: extension scope ended") }
-        do { return try operation() }
+        do { return try access.withAccess(operation) }
+        catch DeviceAccessLease.Failure.denied {
+            throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
+        }
         catch { eventSink("Access operation failed: " + error.localizedDescription); throw error }
+    }
+
+    private func requireDeviceWritePermission() throws {
+        guard mayWriteDevice() else { throw GestaltFailure("Device access unavailable") }
     }
 
     func loadDevice() throws -> DocumentSnapshot {
         try withAccess {
             let data = try Data(contentsOf: deviceURL)
+            let writeRequiresReview: Bool
+            do {
+                try inspectPreviousDeviceWrite(current: data)
+                writeRequiresReview = false
+            } catch {
+                // An unfinished write may block further changes, but a valid
+                // plist must remain available for diagnosis and export.
+                writeRequiresReview = true
+                eventSink("Device write journal requires review")
+            }
             eventSink("Read: \(data.count) bytes; validating plist")
             let document = try GestaltDocument(data: data)
             let originals = try loadOriginals(for: document)
@@ -612,8 +633,23 @@ actor GestaltFileStore {
             return DocumentSnapshot(data: data, document: document, source: .device, name: "MobileGestalt",
                                     originals: originals.fields, cachedOptionsOriginal: originals.cachedOptions, wapiOriginal: originals.wapi,
                                     advAISlotOriginals: originals.advAISlots,
-                                    provenance: .firstRead)
+                                    provenance: .firstRead, writeRequiresReview: writeRequiresReview)
         }
+    }
+
+    private var writeJournalURL: URL {
+        backupDirectory.appending(path: "DeviceWriteJournal.json")
+    }
+
+    private func inspectPreviousDeviceWrite(current: Data) throws {
+        guard var journal = try DeviceWriteJournal.load(from: writeJournalURL),
+              journal.needsInspection else { return }
+        journal.observe(current)
+        try journal.save(to: writeJournalURL)
+        guard !journal.needsInspection else {
+            throw GestaltFailure("Write verification and recovery failed. Keep the backup and recover the device file before trying again.")
+        }
+        eventSink("Previous write inspected: " + journal.stage.rawValue)
     }
 
     func loadLocal(data: Data, name: String, provenance: BackupProvenance = .importedHistory) throws -> DocumentSnapshot {
@@ -987,6 +1023,7 @@ actor GestaltFileStore {
     /// the 4-check gate. The "Factory backup saved" log is emitted only for
     /// `.verifiedFactory` data; first-read data is logged as what it is.
     private func syncSystemVault(data: Data, live: GestaltDocument, provenance: BackupProvenance) {
+        guard mirrorsSystemVault, mayWriteDevice() else { return }
         do {
             if let existing = try? Data(contentsOf: systemVaultPlistURL),
                let digest = try? String(contentsOf: systemVaultSHA256URL, encoding: .utf8),
@@ -1224,7 +1261,9 @@ actor GestaltFileStore {
             throw GestaltFailure("Only a live device cache can be rebuilt. Read the device first.")
         }
         return try withAccess {
+            try requireDeviceWritePermission()
             let current = try Data(contentsOf: deviceURL)
+            try inspectPreviousDeviceWrite(current: current)
             guard current == expected.data else {
                 throw GestaltFailure("MobileGestalt changed since it was loaded. Refresh before applying your edits.")
             }
@@ -1305,12 +1344,14 @@ actor GestaltFileStore {
         }
         return try withAccess {
             let current = try currentData(matching: expected)
+            try inspectPreviousDeviceWrite(current: current)
             // A restore can be semantically identical even when the source uses
             // a different plist encoding. Validate freshness before skipping it.
             if record != nil, originallyAbsentKeys.isEmpty, edited.matches(expected.document) {
                 eventSink("Restore: the device already matches this plist")
                 return expected
             }
+            try requireDeviceWritePermission()
             var baseline = expected
             let saved = try loadOriginals(for: expected.document)
             // Resolve old history before creating today's pre-write backup, so
@@ -1320,10 +1361,18 @@ actor GestaltFileStore {
             // orchestration), verify it covers these exact bytes instead
             // of writing a second backup; otherwise create it here, so
             // a write never proceeds without a fresh backup (§3.4).
+            let recoveryBackup: BackupRecord
             if let preWriteBackup {
                 try SecurityEngine.requirePreWriteBackup(preWriteBackup, covering: current)
+                guard preWriteBackup.deviceID == deviceID, preWriteBackup.source == .device,
+                      try backupData(preWriteBackup) == current else {
+                    throw GestaltFailure("The backup could not be verified. No system write was started.")
+                }
+                recoveryBackup = preWriteBackup
             } else {
-                try saveBackup(current, source: .device, reason: record == nil ? "Before applying" : "Before restoring", provenance: .preModification)
+                recoveryBackup = try saveBackup(current, source: .device,
+                                                reason: record == nil ? "Before applying" : "Before restoring",
+                                                provenance: .preModification)
             }
             baseline.originals.merge(saved.fields) { _, saved in saved }
             if let audio = saved.cachedOptions { baseline.cachedOptionsOriginal = audio }
@@ -1345,23 +1394,33 @@ actor GestaltFileStore {
             // Persist absence as well as typed values before the system write.
             // This record is separate from deletable full-file backups.
             try saveOriginals(originals, for: expected.document)
+            try requireDeviceWritePermission()
             guard try Data(contentsOf: deviceURL) == current else { throw GestaltFailure("MobileGestalt changed since it was loaded. Refresh before applying your edits.") }
+            var journal = DeviceWriteJournal(backupID: recoveryBackup.id, original: current, intended: output)
+            try journal.save(to: writeJournalURL)
             let readback: Data
             eventSink("Write: \(output.count) bytes")
-            if let writeData {
-                readback = try writeInjected(output, edited: edited, original: current, using: writeData)
-            } else {
-                // The production writer checks exact readback and, on failure,
-                // rolls back through its existing descriptor.
-                do {
+            do {
+                if let writeData {
+                    readback = try writeInjected(output, edited: edited, original: current, using: writeData)
+                } else {
                     try DevicePlistWriter.write(output, to: deviceURL, expectedURL: expectedDeviceURL,
                                                 expectedOriginal: current)
                     readback = output
-                } catch let failure as DevicePlistWriter.WriteError {
-                    eventSink("Write/readback failed: " + failure.localizedDescription)
-                    throw GestaltFailure(failure.localizedDescription)
                 }
+            } catch {
+                if let observed = try? Data(contentsOf: deviceURL) { journal.observe(observed) }
+                try? journal.save(to: writeJournalURL)
+                eventSink("Write/readback failed: " + error.localizedDescription)
+                if let failure = error as? DevicePlistWriter.WriteError { throw GestaltFailure(failure.localizedDescription) }
+                throw error
             }
+            journal.stage = .verified
+            journal.synchronizationVerified = writeData == nil
+            // The prepared record still permits re-verification if finalizing
+            // its metadata fails after the verified device write.
+            do { try journal.save(to: writeJournalURL) }
+            catch { eventSink("Device write journal completion could not be recorded") }
             eventSink("Readback: verified")
             return DocumentSnapshot(data: readback, document: edited, source: .device, name: expected.name,
                                     originals: originals.fields, cachedOptionsOriginal: originals.cachedOptions,

@@ -42,6 +42,10 @@ struct FieldsView: View {
             if !model.hasDocument {
                 ContentUnavailableView(L("No Document Open"), systemImage: "doc.text.magnifyingglass", description: Text(L("Read MobileGestalt in Tools, or share this device's plist to LilaShift.")))
             } else {
+                if let snapshot = model.snapshot {
+                    PlistReadSummary(snapshot: snapshot)
+                        .id(snapshot.openedAt)
+                }
                 Section {
                     ForEach(visibleKeys, id: \.self) { key in
                         Button {
@@ -80,6 +84,42 @@ struct FieldsView: View {
             Button(L("Cancel"), role: .cancel) { deletesKey = nil }
             Button(L("Delete"), role: .destructive) { if let key = deletesKey { model.removeField(key) }; deletesKey = nil }
         } message: { Text(L("The deletion is staged. The device file changes only after you apply.")) }
+    }
+}
+
+private struct PlistReadSummary: View {
+    let snapshot: DocumentSnapshot
+    @State private var digest: String?
+
+    var body: some View {
+        DisclosureGroup(AL("Plist Read Details")) {
+            LabeledContent(AL("Data Source"), value: AL(snapshot.source == .device ? "Live System Cache" : "Local Plist"))
+            LabeledContent(AL("Snapshot Time")) {
+                Text(snapshot.openedAt.formatted(date: .abbreviated, time: .standard))
+            }
+            LabeledContent("CacheExtra", value: snapshot.document.extra.count.formatted())
+            LabeledContent("CacheData", value: snapshot.document.cacheData.map {
+                String(format: L("%lld bytes"), Int64($0.count))
+            } ?? fieldStatus("CacheData"))
+            LabeledContent("CacheUUID", value: snapshot.document.cacheUUID ?? fieldStatus("CacheUUID"))
+            LabeledContent("CacheVersion", value: snapshot.document.root["CacheVersion"].flatMap {
+                ($0 as? String) ?? ($0 as? NSNumber)?.stringValue
+            } ?? fieldStatus("CacheVersion"))
+            if let digest {
+                LabeledContent(L("SHA-256")) {
+                    Text(digest).font(.caption.monospaced()).textSelection(.enabled)
+                }
+            }
+        }
+        .task {
+            let source = snapshot.data
+            let value = await Task.detached(priority: .utility) { BackupEngine.sha256Hex(of: source) }.value
+            if !Task.isCancelled { digest = value }
+        }
+    }
+
+    private func fieldStatus(_ key: String) -> String {
+        AL(snapshot.document.root[key] == nil ? "Field Missing" : "Unexpected Field Type")
     }
 }
 

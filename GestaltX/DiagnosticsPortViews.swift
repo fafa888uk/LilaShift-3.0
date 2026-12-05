@@ -188,8 +188,9 @@ struct CrashDiagnosticsView: View {
         .alert(L("Delete all diagnostic reports?"), isPresented: $asksClean) {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Delete"), role: .destructive) {
+                let reports = report?.reports ?? []
                 Task.detached(priority: .userInitiated) {
-                    let deleted = CrashDiagnostics.cleanAllReports(report?.reports ?? [])
+                    let deleted = CrashDiagnostics.cleanAllReports(reports)
                     await MainActor.run {
                         message = deleted > 0 ? String(format: L("Deleted %lld report(s)."), deleted) : L("No reports were deleted.")
                         load()
@@ -450,9 +451,10 @@ struct ProxyRulesView: View {
 
     private func inject(into group: AppGroupContainer) {
         isInjecting = true
+        let rules = content
         Task.detached(priority: .userInitiated) {
             do {
-                let file = try ProxyRuleInjector.inject(content: content, into: group)
+                let file = try ProxyRuleInjector.inject(content: rules, into: group)
                 await MainActor.run {
                     message = String(format: L("Module written: %@. Open %@ and enable it in the module list."), file.lastPathComponent, group.clientName ?? group.groupID)
                     isInjecting = false
@@ -614,13 +616,15 @@ struct AppGroupBrowserView: View {
             let found = AppGroupDiscovery.scanSharedGroups()
             let safari = found
                 .first { $0.groupID.lowercased() == "group.com.apple.mobilesafari" || $0.groupID.lowercased() == "group.com.apple.safari" }
-            var loadedBookmarks: [SafariBookmarkRecord] = []
+            let loadedBookmarks: [SafariBookmarkRecord]
             if let safari {
                 let dbPath = safari.url.appendingPathComponent("Library/Safari/Bookmarks.db").path
                 // read(at:) already returns [] when the database
                 // cannot be opened, so no readability check is needed
                 // here — and none belongs in the view.
                 loadedBookmarks = SafariBookmarks.read(at: dbPath)
+            } else {
+                loadedBookmarks = []
             }
             await MainActor.run {
                 groups = found

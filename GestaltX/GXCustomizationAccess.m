@@ -447,9 +447,6 @@ static void GXDiscoverLaunchPaths(void) {
     }
     return -1;
 }
-+ (void)releaseHandle:(int64_t)handle {
-    if (handle >= 0) worse_query_release(handle);
-}
 + (NSString *)containerForIdentifier:(NSString *)identifier {
     if (![GXAllowedApplications() containsObject:identifier]) return nil;
     @synchronized (self) {

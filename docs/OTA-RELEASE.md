@@ -2,6 +2,17 @@
 
 本文说明从源码到正式 Release 再到 OTA 接口更新的完整发布流程，与仓库的构建工作流、OTA 清单结构和当前草案状态一致。
 
+## Aurora 5.5.0
+
+Aurora 的正式构建、XCTest 和截图使用 Codemagic 的个人免费 M2 工作流 lilashift-ios。签名候选同时包含分享扩展与 Packet Tunnel。核对签名报告和原 5.4 安装包的 Team ID、应用标识、应用组和 Keychain 组后，再在真机覆盖安装验收。
+
+1. 核对公开 Release 与最新 Aurora 清单后，使用未发布的 Build 编号。构建前由 scripts/check-aurora-ota-identity.py 检查仓库中的 Aurora 历史和通道记录。
+2. 将唯一的已验签 IPA 上传为 Aurora Beta 附件。重新下载，核对 SHA-256、文件大小和签名，再签署 ota/aurora/channels/beta.json。Schema 2 的签名覆盖 com.fafa.lilashift.aurora、通道、Build 和安装包摘要。
+3. 在 ota/aurora/history/releases.json 追加这份产物的记录。正式发布若沿用同一 Build，使用 Aurora 身份检查脚本的 --ipa 参数核对待发布文件与已发布记录的 SHA-256 和大小。正式候选采用相同的 IPA 字节。
+4. Aurora Beta 验收通过后再发布 Aurora Stable。旧应用从 ota/channels/stable.json 获取更新，原稳定版用户继续使用其现有通道。
+
+以下章节记录旧分发通道的发布流程。
+
 ## 1. 发布流水线总览
 
 ```text
