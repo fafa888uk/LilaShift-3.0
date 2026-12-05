@@ -231,12 +231,23 @@ struct LocalPlistWorkspace {
             guard actual.value == record, actual.exactBytes == payload else { throw Failure.damagedRecord }
             return actual.value
         } catch {
-            guard let prior else { throw error }
             do {
-                try Self.write(prior.exactBytes, to: url)
-                let rolledBack = try read(record.id)
-                guard rolledBack.value == prior.value, rolledBack.exactBytes == prior.exactBytes else {
-                    throw Failure.damagedRecord
+                if let prior {
+                    try Self.write(prior.exactBytes, to: url)
+                    let rolledBack = try read(record.id)
+                    guard rolledBack.value == prior.value, rolledBack.exactBytes == prior.exactBytes else {
+                        throw Failure.damagedRecord
+                    }
+                } else {
+                    // A failed first import never had a prior copy. Remove
+                    // only the bytes this transaction wrote.
+                    guard try Self.readRegularFile(url, limit: Self.maxRecordBytes) == payload else {
+                        throw Failure.damagedRecord
+                    }
+                    try FileManager.default.removeItem(at: url)
+                    guard !FileManager.default.fileExists(atPath: url.path) else {
+                        throw Failure.damagedRecord
+                    }
                 }
             } catch { throw Failure.rollbackNotVerified }
             throw Failure.writeRolledBack
@@ -265,11 +276,13 @@ struct LocalPlistWorkspace {
         // An unknown envelope field is not safe to round-trip with Codable.
         let value = try JSONDecoder().decode(Record.self, from: bytes)
         guard value.id == id, value.original.count <= maxBytes, value.working.count <= maxBytes,
-              sha(value.original) == value.originalSHA, sha(value.working) == value.workingSHA
+              sha(value.original) == value.originalSHA, sha(value.working) == value.workingSHA,
+              (try? dictionary(value.original)) != nil, (try? dictionary(value.working)) != nil
         else { throw Failure.damagedRecord }
         switch (value.previous, value.previousSHA) {
         case (nil, nil): break
-        case (let before?, let digest?) where before.count <= maxBytes && sha(before) == digest: break
+        case (let before?, let digest?) where before.count <= maxBytes
+            && sha(before) == digest && (try? dictionary(before)) != nil: break
         default: throw Failure.damagedRecord
         }
         return value

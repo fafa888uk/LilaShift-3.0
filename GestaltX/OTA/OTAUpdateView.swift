@@ -402,11 +402,6 @@ struct OTAUpdateView: View {
                             } else if isIncompatibleEntry(entry) {
                                 GlassStatusBadge(text: AL("Incompatible"), tint: GlassTokens.warningColor)
                             }
-                            Spacer()
-                            if let downloadURL = URL(string: entry.downloadURL) {
-                                Link(AL("Download"), destination: downloadURL)
-                                    .font(.subheadline.weight(.semibold))
-                            }
                         }
                         Text(AL("Build Number") + " \(entry.buildNumber) · \(Self.displayDate(entry.releaseDate)) · \(Self.formatBytes(entry.fileSize))")
                             .font(.caption)

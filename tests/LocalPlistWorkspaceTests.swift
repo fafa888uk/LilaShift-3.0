@@ -4,6 +4,72 @@ import XCTest
 @testable import GestaltX
 
 final class LocalPlistWorkspaceTests: XCTestCase {
+    func testCompleteGestaltFixtureBackupRestoreAndFailedReadback() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let workspace = LocalPlistWorkspace(root: root)
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let cacheBytes = Data([0, 1, 128, 255])
+        let nested: [Any] = ["value", true, 42, 1.25, date, cacheBytes]
+        let original = try plist([
+            "CacheUUID": "synthetic-layout",
+            "CacheData": cacheBytes,
+            "CacheExtra": ["synthetic": nested],
+            "FutureField": ["nested": "retain across round trips"],
+        ], .binary)
+        let parsed = try GestaltDocument(data: original)
+        XCTAssertEqual(parsed.cacheUUID, "synthetic-layout")
+        XCTAssertEqual(parsed.cacheData, cacheBytes)
+        XCTAssertTrue(try parsed.matches(GestaltDocument(data: parsed.encoded())))
+
+        let originalSHA = BackupEngine.sha256Hex(of: original)
+        let backup = BackupRecord(id: UUID(), date: date, reason: "Manual backup", source: .local,
+                                  deviceID: "fixture", byteCount: original.count, sha256: originalSHA)
+        let review = try RestoreEngine.prepareSandboxCopy(backup, bytes: original)
+        XCTAssertTrue(review.digestVerified)
+        let copy = try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: false).copy
+        let updated = try plist(["CacheExtra": ["synthetic": "changed"]], .xml)
+        let change = try workspace.stage(xml: String(decoding: updated, as: UTF8.self), for: copy)
+        let file = root.appendingPathComponent(copy.id.uuidString + ".json")
+        let savedEnvelope = try Data(contentsOf: file)
+        let failing = LocalPlistWorkspace(root: root, beforeReadBack: { _ in throw CocoaError(.fileReadUnknown) })
+        XCTAssertThrowsError(try failing.apply(change)) {
+            XCTAssertEqual($0 as? LocalPlistWorkspace.Failure, .writeRolledBack)
+        }
+        XCTAssertEqual(try Data(contentsOf: file), savedEnvelope)
+        let applied = try workspace.apply(change)
+        XCTAssertEqual(try workspace.records().first?.working, updated)
+        XCTAssertEqual(applied.previousSHA, originalSHA)
+        let restored = try workspace.restoreOriginal(id: applied.id, expectedSHA: applied.workingSHA)
+        XCTAssertEqual(restored.working, original)
+        XCTAssertEqual(restored.workingSHA, originalSHA)
+    }
+
+    func testFailedFirstReadbackRemovesOnlyTheNewWorkspaceCopy() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let workspace = LocalPlistWorkspace(root: root, beforeReadBack: { _ in throw CocoaError(.fileReadUnknown) })
+        XCTAssertThrowsError(try workspace.importCopy(plist(["fixture": true], .xml), name: "fixture.plist")) {
+            XCTAssertEqual($0 as? LocalPlistWorkspace.Failure, .writeRolledBack)
+        }
+        XCTAssertTrue(try workspace.records().isEmpty)
+    }
+
+    func testMatchingHashesDoNotTurnAnInvalidPayloadIntoAWorkspaceCopy() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let blob = Data("not a plist".utf8)
+        let digest = BackupEngine.sha256Hex(of: blob)
+        let id = UUID()
+        let record = LocalPlistWorkspace.Record(id: id, name: "malformed", original: blob,
+                                                originalSHA: digest, working: blob, workingSHA: digest)
+        try JSONEncoder().encode(record).write(to: root.appendingPathComponent(id.uuidString + ".json"))
+        let listing = try LocalPlistWorkspace(root: root).listCopies()
+        XCTAssertTrue(listing.records.isEmpty)
+        XCTAssertEqual(listing.unreadable, 1)
+    }
+
     func testEditDiffReadbackAndByteExactRestore() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

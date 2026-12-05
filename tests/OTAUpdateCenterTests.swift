@@ -47,6 +47,25 @@ final class OTAUpdateCenterTests: XCTestCase {
         OTASHA256.hexDigest(Data("abc".utf8))
     }
 
+    func testAuroraHistoryAcceptsEarlySchemaAndFiltersBySelectedChannel() throws {
+        let beta = OTAHistoryEntry(
+            version: "5.5.0", buildNumber: 55000012, channel: .beta,
+            releaseDate: "2026-12-05T12:52:07Z", downloadURL: "https://example.invalid/beta",
+            fileSize: 1, sha256: validSHA256(), changelog: OTAChangelog(zh: [], en: [])
+        )
+        var stable = beta
+        stable.channel = .stable
+        let data = try JSONEncoder().encode(OTAReleaseHistory(schemaVersion: nil, releases: [beta, stable]))
+        let history = try JSONDecoder().decode(OTAReleaseHistory.self, from: data)
+        XCTAssertEqual(history.entries(for: .beta), [beta])
+        XCTAssertEqual(history.entries(for: .stable), [stable])
+        XCTAssertTrue(history.entries(for: .nightly).isEmpty)
+        XCTAssertTrue(OTAReleaseHistory(schemaVersion: 99, releases: [beta]).entries(for: .beta).isEmpty)
+        XCTAssertEqual(OTAConfig.channelURL(.beta).path, "/LilaShift-3.0/ota/aurora/channels/beta.json")
+        XCTAssertEqual(OTAConfig.channelURL(.stable).path, "/LilaShift-3.0/ota/aurora/channels/stable.json")
+        XCTAssertEqual(makeStore().channel, .stable)
+    }
+
     private func makeManifest(
         version: String = "5.3.0",
         buildNumber: Int = 53000001,

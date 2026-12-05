@@ -216,8 +216,16 @@ struct OTAHistoryEntry: Codable, Equatable, Identifiable {
 
 /// 历史发布文档。
 struct OTAReleaseHistory: Codable {
-    var schemaVersion: Int
+    // Early Aurora history files omitted the schema. This index is display-only.
+    var schemaVersion: Int?
     var releases: [OTAHistoryEntry]
+
+    func entries(for channel: OTAChannel) -> [OTAHistoryEntry] {
+        guard schemaVersion == nil || schemaVersion == 1 else { return [] }
+        return releases.filter {
+            $0.channel == channel && $0.buildNumber > 0 && OTASemanticVersion($0.version) != nil
+        }
+    }
 }
 
 /// 被撤销版本的条目。

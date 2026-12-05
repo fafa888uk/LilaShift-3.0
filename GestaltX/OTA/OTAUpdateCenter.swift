@@ -23,6 +23,7 @@ final class OTAUpdateCenter: ObservableObject {
     /// 公告全量列表（未过滤），供标记已读/关闭后重算可见列表。
     private var allAnnouncements: [OTAAnnouncement] = []
     private var downloadManifest: OTAReleaseManifest?
+    private var needsForcedCheck = false
 
     // MARK: - 发布状态
 
@@ -33,7 +34,9 @@ final class OTAUpdateCenter: ObservableObject {
             guard oldValue != channel else { return }
             latestManifest = nil
             updateStatus = nil
-            downloadedFileURL = nil
+            lastError = nil
+            history = []
+            cancelDownload()
         }
     }
     /// 最近一次检查得到的最新版本清单。
@@ -103,7 +106,8 @@ final class OTAUpdateCenter: ObservableObject {
         // 下载进度转发到发布属性；弱引用避免循环持有。
         downloader.onProgress = { [weak self] progress in
             Task { @MainActor [weak self] in
-                self?.downloadProgress = progress
+                guard let self, let manifest = self.downloadManifest, manifest.channel == self.channel else { return }
+                self.downloadProgress = progress
             }
         }
     }
@@ -121,9 +125,19 @@ final class OTAUpdateCenter: ObservableObject {
            latestManifest != nil {
             return
         }
-        guard !isChecking else { return }
+        if isChecking {
+            needsForcedCheck = needsForcedCheck || force
+            return
+        }
+        let requestedChannel = channel
         isChecking = true
-        defer { isChecking = false }
+        defer {
+            isChecking = false
+            if needsForcedCheck {
+                needsForcedCheck = false
+                Task { await checkForUpdates(force: true) }
+            }
+        }
 
         // 撤销列表与历史独立抓取，失败不阻断主流程。
         async let revokedTask: OTARevokedList? = try? client.fetchRevoked()
@@ -131,11 +145,11 @@ final class OTAUpdateCenter: ObservableObject {
         if let revoked = await revokedTask {
             revokedList = revoked
         }
-        if let historyDoc = await historyTask {
-            history = historyDoc.releases
+        if let historyDoc = await historyTask, requestedChannel == channel {
+            history = historyDoc.entries(for: requestedChannel)
         }
+        guard requestedChannel == channel else { return }
 
-        let requestedChannel = channel
         let manifest: OTAReleaseManifest
         do {
             manifest = try await client.fetchChannelManifest(requestedChannel)
@@ -182,8 +196,9 @@ final class OTAUpdateCenter: ObservableObject {
     }
 
     func loadHistory() async {
-        if let document = try? await client.fetchHistory() {
-            history = document.releases
+        let requestedChannel = channel
+        if let document = try? await client.fetchHistory(), requestedChannel == channel {
+            history = document.entries(for: requestedChannel)
         }
     }
 
@@ -212,6 +227,7 @@ final class OTAUpdateCenter: ObservableObject {
         if store.wifiOnlyDownloads {
             let monitor = OTANetworkMonitor()
             let onWiFi = await monitor.isWiFiAvailable()
+            guard latestManifest == manifest else { return }
             if !onWiFi {
                 lastError = OTAError.notOnWiFi.errorDescription
                 return
@@ -229,6 +245,7 @@ final class OTAUpdateCenter: ObservableObject {
                                                      expectedSHA256: manifest.sha256)
             try await acceptDownloadedPackage(file, manifest: manifest)
         } catch {
+            guard downloadManifest == manifest, manifest.channel == channel else { return }
             lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
         }
     }
@@ -247,6 +264,7 @@ final class OTAUpdateCenter: ObservableObject {
             let file = try await downloader.resume()
             try await acceptDownloadedPackage(file, manifest: manifest)
         } catch {
+            guard downloadManifest == manifest, manifest.channel == channel else { return }
             lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
         }
     }

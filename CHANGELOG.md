@@ -2,12 +2,16 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.5.0 Build 55000013] - Candidate
+
+- Aurora uses its own beta feed. The update screen filters history by the selected channel and routes installation packages through the signed channel manifest.
+- App-local configuration imports remove an unverified first copy only when its bytes match the failed transaction. Backup and rollback fixtures cover byte-exact restoration.
+- The maintainer confirmed live MobileGestalt reads on an iPhone Air with iOS 27.0.1 for Build 55000012. Device writes, read-back, recovery, same-signer upgrades and final signing still require separate acceptance.
+
 ## [5.5.0] - 2026-12-05
 
-Version `5.5.0`, build `55000008` — 紫序 LilaShift Aurora 正式版. Aurora is the only interface; the Aurora bundle identity (`com.fafa.lilashift.aurora`) is retained so the build upgrades 5.4.0 Aurora in place.
+Version `5.5.0`, build `55000008` — an Aurora candidate. The bundle identity (`com.fafa.lilashift.aurora`) is retained. A same-signer upgrade from 5.4.0 requires device acceptance.
 
-- Build 55000012: the true root cause of the dead live access is fixed. The Aurora product line carried a "product isolation" rule that excluded the upstream device-access engine (worse_query, GXCustomizationAccess) from the shipped app target and failed the build if its symbols were present — symbol inspection proves the engine is simply not in the 55000004–55000011 binaries, while 5.4.0 and 5.5.0-rc1 have it, and upstream GestaltX 1.1.1 signed identically reads the same device fine. No Swift-layer repair could work while the engine itself was not shipped. The isolation is removed (project exclusion deleted; the product check now requires the engine to be linked), and the acquisition itself is upstream's exact code path (`DeviceAccessLease`).
-- Build 55000011: restored the upstream live-access engine. `ContainerAccess` is again the worse_query lease engine (any usable App Group can grant the lease, held reference-counted until released), so live reading, writing and restoring of the system MobileGestalt cache work on re-signed installs exactly as they did in 5.4.0 — the sandbox-only stub that silently blocked all three whenever the system group did not survive re-signing is gone. Write-path gates (allowlist, pre-write backup, identity and layout checks) are unchanged.
 
 - Device reading is now a three-tier honest model: public device facts (model, system version and build, native Apple Intelligence support, live probe answers) come from system APIs and always display; a MobileGestalt document is opened by importing the plist in Files or via share — a file whose ownership cannot be verified imports as a read-only preview with restore locked, and a file proven to belong to another device is still rejected; where live reading of the system cache is unavailable on an installation, the app states the true reason and offers the import route instead of one blanket failure alert.
 - Build 55000008: fixed the device-access strings (the live-read unavailable reason, Read Device Status, Import MobileGestalt File, the import verification prompts and Update Available) rendering in English on non-English devices. The translations existed in the string catalog but the keys were missing from the localization generator's source table, so packaged builds regenerated the catalog without them; the keys are now in the generator sources and all language mirrors, and ship in all 10 locales.
