@@ -6,12 +6,15 @@ import SwiftUI
 struct SharedDashboardDestination<Advanced: View>: View {
     let destination: DashboardV3Destination
     let review: () -> Void
+    let openPlist: () -> Void
     let advanced: () -> Advanced
 
     init(destination: DashboardV3Destination,
-         review: @escaping () -> Void, @ViewBuilder advanced: @escaping () -> Advanced) {
+         review: @escaping () -> Void, openPlist: @escaping () -> Void,
+         @ViewBuilder advanced: @escaping () -> Advanced) {
         self.destination = destination
         self.review = review
+        self.openPlist = openPlist
         self.advanced = advanced
     }
 
@@ -30,7 +33,7 @@ struct SharedDashboardDestination<Advanced: View>: View {
         case .siriAIMode:
             cards { ChinaSiriAIModeCard { review() } }
         case .esimRegion:
-            cards { ChinaESIMRegionCard { review() } }
+            cards { ChinaESIMRegionCard(onReviewChanges: review, openPlist: openPlist) }
         case .diagnostics:
             cards {
                 LilaIntelligenceCard()

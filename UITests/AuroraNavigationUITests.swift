@@ -79,6 +79,25 @@ final class AuroraNavigationUITests: XCTestCase {
         open(0, in: app, round: 2)
     }
 
+    func testESIMOffersOneImportWhenLiveReadingIsBlocked() {
+        let app = launch()
+        let quickAction = app.descendants(matching: .any)["aurora-quick-action.dash.esimRegion"].firstMatch
+        for _ in 0..<3 where !quickAction.isHittable { app.swipeUp() }
+        XCTAssertTrue(quickAction.isHittable)
+        quickAction.tap()
+
+        XCTAssertTrue(app.staticTexts["aurora-esim-read-blocked"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["aurora-esim-read"].exists)
+        let imports = app.buttons.matching(identifier: "aurora-esim-import")
+        XCTAssertEqual(imports.count, 1)
+        XCTAssertTrue(imports.firstMatch.isHittable)
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "esim-live-read-blocked"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testCaptureFiveTabs() {
         let app = launch()
         for index in roots.indices {

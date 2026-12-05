@@ -220,6 +220,7 @@ private struct AuroraToolGroupPage: View {
 private struct AuroraDocumentActions {
     let review: () -> Void
     let share: (TemporaryExport) -> Void
+    var openPlist: () -> Void = {}
 }
 
 /// Per-screen presentations, but a root-owned document and cache. Never
@@ -236,12 +237,14 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
     @State private var fileImportOffer: PlistImportOffer?
     let requiresDocument: Bool
     let usesDiagnostics: Bool
+    let showsIntakeBanner: Bool
     let content: (AuroraDocumentActions) -> Content
 
-    init(requiresDocument: Bool = false, usesDiagnostics: Bool = false,
+    init(requiresDocument: Bool = false, usesDiagnostics: Bool = false, showsIntakeBanner: Bool = true,
          @ViewBuilder content: @escaping (AuroraDocumentActions) -> Content) {
         self.requiresDocument = requiresDocument
         self.usesDiagnostics = usesDiagnostics
+        self.showsIntakeBanner = showsIntakeBanner
         self.content = content
     }
 
@@ -250,11 +253,12 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
             if requiresDocument && !model.hasDocument {
                 ContentUnavailableView(L("No Document Open"), systemImage: "doc.text.magnifyingglass")
             } else {
-                content(AuroraDocumentActions(review: { showsChanges = true }, share: presentShare))
+                content(AuroraDocumentActions(review: { showsChanges = true }, share: presentShare,
+                                              openPlist: { showsFileImporter = true }))
             }
         }
         .safeAreaInset(edge: .top) {
-            if !model.hasDocument {
+            if showsIntakeBanner && !model.hasDocument {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         if model.isBusy {
@@ -263,10 +267,12 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
                         } else {
                             Text(L("No Document Open"))
                             Spacer()
-                            Button(L("Read MobileGestalt")) {
-                                Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
+                            if !model.liveReadBlocked {
+                                Button(L("Read MobileGestalt")) {
+                                    Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
+                                }
+                                .buttonStyle(.bordered)
                             }
-                            .buttonStyle(.bordered)
                         }
                     }
                     // The import route is the working way to open a
@@ -366,7 +372,7 @@ struct AuroraDashboardPage: View {
         case .officialTools, .dvtLocation:
             page(AuroraDocumentActions(review: {}, share: { $0.cleanUp() }))
         default:
-            AuroraDocumentSessionPage(usesDiagnostics: true) { actions in
+            AuroraDocumentSessionPage(usesDiagnostics: true, showsIntakeBanner: destination != .esimRegion) { actions in
                 page(actions)
             }
             .navigationTitle(destination.title)
@@ -374,7 +380,7 @@ struct AuroraDashboardPage: View {
     }
 
     private func page(_ actions: AuroraDocumentActions) -> some View {
-        SharedDashboardDestination(destination: destination, review: actions.review) {
+        SharedDashboardDestination(destination: destination, review: actions.review, openPlist: actions.openPlist) {
             AuroraAdvancedToolsView()
         }
     }

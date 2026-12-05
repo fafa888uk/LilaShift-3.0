@@ -432,6 +432,7 @@ struct ChinaSiriAIModeCard: View {
 /// like the one-tap. Mirrors the one-tap card.
 struct ChinaESIMRegionCard: View {
     let onReviewChanges: () -> Void
+    let openPlist: () -> Void
     @EnvironmentObject private var model: GestaltManager
 
     var body: some View {
@@ -484,16 +485,32 @@ struct ChinaESIMRegionCard: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+            } else if model.isBusy {
+                ProgressView(L(model.isReading ? "Reading device data…" : "Loading…"))
             } else {
-                Button(L(model.isBusy ? "Reading…" : "Read Device")) {
-                    Task { await model.connect() }
+                if model.liveReadBlocked {
+                    Text(AL("This installation cannot read the system MobileGestalt file. Import a plist to view its eSIM and region values."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("aurora-esim-read-blocked")
+                    Button(L("Import MobileGestalt File"), action: openPlist)
+                        .buttonStyle(GlassPrimaryButtonStyle())
+                        .accessibilityIdentifier("aurora-esim-import")
+                } else {
+                    if let note = model.deviceAccessNote {
+                        Text(note)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(L("Read MobileGestalt")) {
+                        Task { await model.connectForAuroraIfNeeded() }
+                    }
+                    .buttonStyle(GlassPrimaryButtonStyle())
+                    .accessibilityIdentifier("aurora-esim-read")
+                    Button(L("Import MobileGestalt File"), action: openPlist)
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("aurora-esim-import")
                 }
-                .buttonStyle(GlassPrimaryButtonStyle())
-                .disabled(model.isBusy)
-                .opacity(model.isBusy ? 0.5 : 1)
-                Text(L("Read the device before choosing a preset."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
             .padding(GlassTokens.cardPadding)

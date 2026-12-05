@@ -3993,6 +3993,29 @@
           }
         }
       }
+    },
+    "This installation cannot read the system MobileGestalt file. Import a plist to view its eSIM and region values.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This installation cannot read the system MobileGestalt file. Import a plist to view its eSIM and region values."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前安装无法读取系统的 MobileGestalt 文件。可导入 plist，查看文件中的 eSIM 和地区设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前安裝無法讀取系統的 MobileGestalt 檔案。可匯入 plist，查看檔案中的 eSIM 與地區設定。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

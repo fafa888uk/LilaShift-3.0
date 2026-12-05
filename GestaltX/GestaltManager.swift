@@ -102,6 +102,7 @@ final class GestaltManager: ObservableObject {
     /// installation, in user-facing terms, with the tier B route named.
     /// `nil` while a live read has not been ruled out.
     @Published private(set) var deviceAccessNote: String?
+    @Published private(set) var liveReadBlocked = false
     @Published private(set) var backups: [BackupRecord] = []
     /// The report of the most recent restore attempt (success or
     /// failure), from the eight-step `RestoreEngine` pipeline. Kept
@@ -1375,9 +1376,15 @@ final class GestaltManager: ObservableObject {
     /// Refresh public facts without replacing a loaded document or its read outcome.
     func refreshDeviceAccess() async {
         publicProfile = DeviceAccessProvider.publicProfile()
-        if !isReading && !deviceAccessible && !DeviceAccessProvider.liveDocumentReadAvailable {
-            deviceAccessNote = L(DeviceAccessProvider.liveReadUnavailableReason)
-            if !hasDocument { status = "Live reading unavailable — showing public device info" }
+        if !isReading && !deviceAccessible {
+            let blocked = !DeviceAccessProvider.liveDocumentReadAvailable
+            if blocked {
+                deviceAccessNote = L(DeviceAccessProvider.liveReadUnavailableReason)
+                if !hasDocument { status = "Live reading unavailable — showing public device info" }
+            } else if liveReadBlocked {
+                deviceAccessNote = nil
+            }
+            liveReadBlocked = blocked
         }
         await refreshLiveProbe()
     }
@@ -1395,6 +1402,7 @@ final class GestaltManager: ObservableObject {
             return
         }
         publicProfile = DeviceAccessProvider.publicProfile()
+        liveReadBlocked = false
         deviceAccessNote = nil
         isBusy = true; isReading = true; status = "Checking device access…"
         log("[read] Starting MobileGestalt access")

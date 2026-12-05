@@ -370,6 +370,7 @@ struct AuroraHomeView: View {
                         LilaFeatureCard(feature: feature, compact: true)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("aurora-quick-action.\(feature.id)")
                 }
             }
         }
