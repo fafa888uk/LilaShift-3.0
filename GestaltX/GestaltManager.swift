@@ -62,30 +62,11 @@ struct PublicDeviceProfile: Equatable {
 /// app's permitted storage and no authorized live-read service is
 /// present. Tier C fails closed with the true reason.
 enum DeviceAccessProvider {
-    private static var authorizedCache: URL? {
-        guard let group = GXEntitlementsReader.authorizedMobileGestaltContainer() else { return nil }
-        let target = URL(fileURLWithPath: GestaltKeys.devicePath)
-        let expected = group.appending(path: "Library/Caches/com.apple.MobileGestalt.plist")
-        let root = group.resolvingSymlinksInPath().standardizedFileURL.path
-        let resolved = target.resolvingSymlinksInPath().standardizedFileURL.path
-        guard resolved.hasPrefix(root + "/"),
-              expected.resolvingSymlinksInPath().standardizedFileURL.path == resolved,
-              (try? target.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]))
-                .map({ $0.isRegularFile == true && $0.isSymbolicLink != true }) == true else { return nil }
-        return target
+    static func access() -> MobileGestaltAccess {
+        MobileGestaltAccess.inspect(groups: GXEntitlementsReader.effectiveAppGroups(), container: {
+            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: MobileGestaltAccess.group)
+        }, target: URL(fileURLWithPath: GestaltKeys.devicePath))
     }
-
-    static var liveDocumentReadAvailable: Bool {
-        guard let target = authorizedCache else { return false }
-        return FileManager.default.isReadableFile(atPath: target.path)
-    }
-
-    static var systemWriteAvailable: Bool {
-        guard let target = authorizedCache else { return false }
-        return FileManager.default.isWritableFile(atPath: target.path)
-    }
-
-    static let liveReadUnavailableReason = "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file."
 
     static func publicProfile(now: Date = Date()) -> PublicDeviceProfile {
         let identity = SystemDeviceIdentitySource()
@@ -122,6 +103,9 @@ final class GestaltManager: ObservableObject {
     /// `nil` while a live read has not been ruled out.
     @Published private(set) var deviceAccessNote: String?
     @Published private(set) var liveReadBlocked = false
+    @Published private(set) var mobileGestaltAccess = MobileGestaltAccess.unchecked
+    @Published private(set) var lastLiveReadAt: Date?
+    @Published private(set) var lastLiveReadError: String?
     @Published private(set) var backups: [BackupRecord] = []
     /// The report of the most recent restore attempt (success or
     /// failure), from the eight-step `RestoreEngine` pipeline. Kept
@@ -170,26 +154,29 @@ final class GestaltManager: ObservableObject {
     @Published private(set) var wapiChoice: WAPIChoice = .keep
     @Published private(set) var cacheOptionChoice: CacheOptionChoice = .keep
     private let files: GestaltFileStore
+    private let inspectMobileGestaltAccess: @Sendable () -> MobileGestaltAccess
 
-    init() {
+    init(deviceStore: GestaltFileStore? = nil,
+         inspectMobileGestaltAccess: @escaping @Sendable () -> MobileGestaltAccess = { DeviceAccessProvider.access() }) {
+        self.inspectMobileGestaltAccess = inspectMobileGestaltAccess
         let defaults = UserDefaults.standard
         chinaUnlockRegionMode = ChinaUnlockRegionMode.stored
         let deviceID = defaults.string(forKey: "GestaltX.installationID") ?? UUID().uuidString
         defaults.set(deviceID, forKey: "GestaltX.installationID")
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("GestaltX/Backups", isDirectory: true)
-        files = GestaltFileStore(
+        files = deviceStore ?? GestaltFileStore(
             deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath),
             backupDirectory: directory,
             deviceID: deviceID,
             acquire: {
-                guard DeviceAccessProvider.liveDocumentReadAvailable else {
+                guard DeviceAccessProvider.access().canRead else {
                     throw GestaltFailure("Device access unavailable")
                 }
                 return 0
             },
             release: { _ in },
-            mayWriteDevice: { DeviceAccessProvider.systemWriteAvailable },
+            mayWriteDevice: { DeviceAccessProvider.access().canWrite },
             mirrorsSystemVault: false,
             expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
     }
@@ -248,7 +235,7 @@ final class GestaltManager: ObservableObject {
     var hasDocument: Bool { snapshot != nil }
     var sourceIsDevice: Bool { snapshot?.source == .device }
     var canWriteCurrentDocument: Bool {
-        !sourceIsDevice || (snapshot?.writeRequiresReview == false && DeviceAccessProvider.systemWriteAvailable)
+        !sourceIsDevice || (snapshot?.writeRequiresReview == false && inspectMobileGestaltAccess().canWrite)
     }
     var artworkEditingError: GestaltFailure? {
         guard let working, !working.canEditArtwork else { return nil }
@@ -1391,17 +1378,25 @@ final class GestaltManager: ObservableObject {
     /// Refresh public facts without replacing a loaded document or its read outcome.
     func refreshDeviceAccess() async {
         publicProfile = DeviceAccessProvider.publicProfile()
-        if !isReading && !deviceAccessible {
-            let blocked = !DeviceAccessProvider.liveDocumentReadAvailable
-            if blocked {
-                deviceAccessNote = L(DeviceAccessProvider.liveReadUnavailableReason)
-                if !hasDocument { status = "Live reading unavailable — showing public device info" }
-            } else if liveReadBlocked {
-                deviceAccessNote = nil
-            }
-            liveReadBlocked = blocked
-        }
+        refreshMobileGestaltAuthorization()
         await refreshLiveProbe()
+    }
+
+    func refreshMobileGestaltAuthorization() {
+        if !isReading { updateMobileGestaltAccess(inspectMobileGestaltAccess()) }
+    }
+
+    private func updateMobileGestaltAccess(_ access: MobileGestaltAccess) {
+        if mobileGestaltAccess != access { mobileGestaltAccess = access }
+        let blocked = !access.canRead
+        if let issue = access.unavailableKey {
+            deviceAccessNote = AL(issue)
+            deviceAccessible = false
+            if !hasDocument { status = "Live reading unavailable — showing public device info" }
+        } else if liveReadBlocked {
+            deviceAccessNote = nil
+        }
+        if liveReadBlocked != blocked { liveReadBlocked = blocked }
     }
 
     func connect(showErrorAlert: Bool = true) async {
@@ -1410,32 +1405,52 @@ final class GestaltManager: ObservableObject {
         // installation, land on the tier A profile and the tier B
         // import route instead of attempting a read that can only
         // fail. No alert: the outcome is a state, not an error.
-        guard DeviceAccessProvider.liveDocumentReadAvailable else {
-            deviceAccessible = false
-            await refreshDeviceAccess()
+        let access = inspectMobileGestaltAccess()
+        updateMobileGestaltAccess(access)
+        publicProfile = DeviceAccessProvider.publicProfile()
+        guard access.canRead else {
+            lastLiveReadError = deviceAccessNote
+            await refreshLiveProbe()
             await reloadBackups()
             return
         }
-        publicProfile = DeviceAccessProvider.publicProfile()
-        liveReadBlocked = false
         deviceAccessNote = nil
         isBusy = true; isReading = true; status = "Checking device access…"
         log("[read] Starting MobileGestalt access")
         defer { isBusy = false; isReading = false }
         do {
+            try Task.checkCancellation()
             let result = try await files.loadDevice()
+            try Task.checkCancellation()
             accept(result); deviceAccessible = true; status = "Device connected"
-            lastReadAt = Date()
+            lastReadAt = result.openedAt
+            lastLiveReadAt = result.openedAt
+            lastLiveReadError = nil
             log("[read] plist: \(result.data.count) bytes")
             for line in summarize(result.document) { log("[read] " + line) }
             log(L("Device connected"))
             recordOperationEvent(.readSucceeded, detail: String(
                 format: L("Read %lld bytes from the device."), result.data.count))
+        } catch is CancellationError {
+            status = "Device access unavailable"
+            lastLiveReadError = AL("MobileGestalt reading was interrupted.")
+            deviceAccessNote = lastLiveReadError
         } catch {
             deviceAccessible = false; status = "Device access unavailable"
-            let detail = (error as? GestaltFailure)?.localizedDescription
-                ?? AL("MobileGestalt could not be read. You can import a MobileGestalt plist from Files.")
+            let latestAccess = inspectMobileGestaltAccess()
+            updateMobileGestaltAccess(latestAccess)
+            let detail: String
+            if let issue = latestAccess.unavailableKey {
+                detail = AL(issue)
+            } else if let error = error as? CocoaError,
+                      error.code == .propertyListReadCorrupt || error.code == .propertyListReadUnknownVersion {
+                detail = AL("The MobileGestalt cache could not be parsed as a plist.")
+            } else {
+                detail = (error as? GestaltFailure)?.localizedDescription
+                    ?? AL("MobileGestalt could not be read. You can import a MobileGestalt plist from Files.")
+            }
             deviceAccessNote = detail
+            lastLiveReadError = detail
             if showErrorAlert { message = detail }
             log(error.localizedDescription)
             recordOperationEvent(.readFailed, detail: error.localizedDescription)
@@ -1562,6 +1577,7 @@ final class GestaltManager: ObservableObject {
 
     var canRestoreImportedPlist: Bool {
         snapshot?.source == .local && snapshot?.ownershipVerified == true && changeCount == 0 && !isBusy
+            && mobileGestaltAccess.canWrite
     }
     func restoreImportedPlist() async {
         guard canRestoreImportedPlist, let imported = snapshot else { return }
@@ -1628,6 +1644,7 @@ final class GestaltManager: ObservableObject {
 
     func apply() async {
         guard !isBusy, let snapshot, let edited = preview else { return }
+        if !canWriteCurrentDocument { failed(GestaltFailure("Device access unavailable")); return }
         if (changesName || subtype != 0), let error = artworkEditingError { failed(error); return }
         guard changeCount > 0 else { return }
         if changesName && modelName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { failed(GestaltFailure("Enter a model name before applying.")); return }

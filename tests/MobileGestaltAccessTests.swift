@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Foundation
+import XCTest
+@testable import GestaltX
+
+@MainActor
+final class MobileGestaltAccessTests: XCTestCase {
+    private func fixtureDirectory() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try FileManager.default.removeItem(at: directory) }
+        return directory
+    }
+
+    private func fixturePlist(uuid: String = "F09E8921-47F0-44BF-A7DA-1190B7FEE845",
+                              format: PropertyListSerialization.PropertyListFormat = .binary) throws -> Data {
+        try PropertyListSerialization.data(fromPropertyList: [
+            "CacheExtra": ["fixture": "value"], "CacheData": Data([0, 3, 7]), "CacheUUID": uuid
+        ], format: format, options: 0)
+    }
+
+    func testAuthorizationSeparatesUnreportedEmptyAndUnrelatedAppGroups() throws {
+        let target = try fixtureDirectory().appending(path: MobileGestaltAccess.cachePath)
+        let cases: [([String]?, MobileGestaltAccess.Authorization)] = [
+            (nil, .uncheckedBySystem), ([], .noGroups), (["group.example.fixture"], .missingSystemGroup)
+        ]
+        for (groups, expected) in cases {
+            let access = MobileGestaltAccess.inspect(groups: groups, container: {
+                XCTFail("A denied group must not be opened")
+                return nil
+            }, target: target)
+            XCTAssertEqual(access.authorization, expected)
+            XCTAssertFalse(access.canRead)
+            XCTAssertFalse(access.canWrite)
+        }
+    }
+
+    func testProvisionedGroupStillRequiresTheOSContainer() throws {
+        let target = try fixtureDirectory().appending(path: MobileGestaltAccess.cachePath)
+        let access = MobileGestaltAccess.inspect(groups: [MobileGestaltAccess.group], container: { nil }, target: target)
+        XCTAssertEqual(access.authorization, .containerUnavailable)
+        XCTAssertFalse(access.canRead)
+        XCTAssertFalse(access.canWrite)
+    }
+
+    func testAuthorizedContainerReportsMissingFileThenAReadableRegularFile() throws {
+        let root = try fixtureDirectory()
+        let target = root.appending(path: MobileGestaltAccess.cachePath)
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let missing = MobileGestaltAccess.inspect(groups: [MobileGestaltAccess.group], container: { root }, target: target)
+        XCTAssertEqual(missing.authorization, .authorized)
+        XCTAssertEqual(missing.cache, .missing)
+        XCTAssertFalse(missing.canRead)
+        try fixturePlist().write(to: target)
+        let found = MobileGestaltAccess.inspect(groups: [MobileGestaltAccess.group], container: { root }, target: target)
+        XCTAssertEqual(found.cache, .readable)
+        XCTAssertTrue(found.canRead)
+        XCTAssertTrue(found.canWrite)
+    }
+
+    func testForeignPathAndSymlinkCannotBecomeAuthorizedCacheFiles() throws {
+        let root = try fixtureDirectory()
+        let outside = try fixtureDirectory().appending(path: "outside.plist")
+        try fixturePlist().write(to: outside)
+        let target = root.appending(path: MobileGestaltAccess.cachePath)
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: target, withDestinationURL: outside)
+        for file in [outside, target] {
+            let access = MobileGestaltAccess.inspect(groups: [MobileGestaltAccess.group], container: { root }, target: file)
+            XCTAssertEqual(access.cache, .invalidPath)
+            XCTAssertFalse(access.canRead)
+            XCTAssertFalse(access.canWrite)
+        }
+    }
+
+    func testACompletedReadSurvivesInterruptionAndAnInvalidPlistThenRecovers() async throws {
+        let root = try fixtureDirectory()
+        let device = root.appending(path: "fixture.plist")
+        let original = try fixturePlist()
+        try original.write(to: device)
+        let gate = ReadGate()
+        let store = GestaltFileStore(deviceURL: device, backupDirectory: root.appending(path: "Backups"),
+                                     deviceID: "fixture", acquire: { try gate.acquire() }, release: { _ in },
+                                     mayWriteDevice: { false }, mirrorsSystemVault: false)
+        let model = GestaltManager(deviceStore: store, inspectMobileGestaltAccess: {
+            MobileGestaltAccess(authorization: .authorized, cache: .readable, canWrite: false)
+        })
+        await model.connect()
+        let readTime = try XCTUnwrap(model.lastLiveReadAt)
+        XCTAssertEqual(model.snapshot?.data, original)
+        XCTAssertNil(model.lastLiveReadError)
+        XCTAssertFalse(model.canWriteCurrentDocument)
+
+        gate.setInterrupted(true)
+        await model.connect(showErrorAlert: false)
+        XCTAssertEqual(model.lastLiveReadAt, readTime)
+        XCTAssertEqual(model.snapshot?.data, original)
+        XCTAssertEqual(model.lastLiveReadError, AL("MobileGestalt reading was interrupted."))
+        XCTAssertFalse(model.isReading)
+        XCTAssertFalse(model.isBusy)
+
+        gate.setInterrupted(false)
+        try Data("invalid fixture".utf8).write(to: device)
+        await model.connect(showErrorAlert: false)
+        XCTAssertNotNil(model.lastLiveReadError)
+        XCTAssertEqual(model.lastLiveReadAt, readTime)
+        XCTAssertEqual(model.snapshot?.data, original)
+        XCTAssertFalse(model.isReading)
+        XCTAssertFalse(model.isBusy)
+
+        try original.write(to: device)
+        await model.connect()
+        XCTAssertNil(model.lastLiveReadError)
+        XCTAssertEqual(model.snapshot?.data, original)
+        XCTAssertEqual(model.snapshot?.source, .device)
+        XCTAssertTrue(model.deviceAccessible)
+    }
+
+    func testDeniedAccessNeverInvokesTheStoreRead() async throws {
+        let root = try fixtureDirectory()
+        let store = GestaltFileStore(deviceURL: root.appending(path: "fixture.plist"),
+                                     backupDirectory: root.appending(path: "Backups"), deviceID: "fixture",
+                                     acquire: {
+                                         XCTFail("A denied read must not request a store lease")
+                                         return -1
+                                     }, release: { _ in }, mirrorsSystemVault: false)
+        let model = GestaltManager(deviceStore: store, inspectMobileGestaltAccess: {
+            MobileGestaltAccess(authorization: .missingSystemGroup, cache: .unchecked, canWrite: false)
+        })
+        await model.connect(showErrorAlert: false)
+        XCTAssertTrue(model.liveReadBlocked)
+        XCTAssertNil(model.lastLiveReadAt)
+        XCTAssertNotNil(model.lastLiveReadError)
+        XCTAssertNil(model.snapshot)
+        XCTAssertFalse(model.isReading)
+    }
+
+    func testOlderXMLBackupOpensLocallyButForeignCacheUUIDCannotOverwriteDevice() async throws {
+        let root = try fixtureDirectory()
+        let device = root.appending(path: "device.plist")
+        let original = try fixturePlist()
+        try original.write(to: device)
+        let store = GestaltFileStore(deviceURL: device, backupDirectory: root.appending(path: "Backups"),
+                                     deviceID: "fixture", acquire: { 0 }, release: { _ in },
+                                     mirrorsSystemVault: false, writeData: { _, _ in
+                                         XCTFail("A different cache generation must never reach the writer")
+                                     })
+        let live = try await store.loadDevice()
+        let older = try fixturePlist(uuid: "6CB6A5FE-4372-49E9-9397-5F46DBF4550B", format: .xml)
+        var imported = try await store.loadLocal(data: older, name: "older.plist")
+        XCTAssertEqual(imported.source, .local)
+        XCTAssertEqual(imported.data, older)
+        imported.ownershipVerified = true
+        do {
+            _ = try await store.restoreVerifiedImport(imported, expected: live)
+            XCTFail("A different cache generation must be refused")
+        } catch let error as GestaltFailure {
+            XCTAssertEqual(error.key, "This plist uses a different system cache layout and cannot be restored.")
+        }
+        XCTAssertEqual(try Data(contentsOf: device), original)
+    }
+
+    private final class ReadGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var interrupted = false
+
+        func setInterrupted(_ value: Bool) { lock.withLock { interrupted = value } }
+
+        func acquire() throws -> Int64 {
+            try lock.withLock {
+                if interrupted { throw CancellationError() }
+                return 0
+            }
+        }
+    }
+}

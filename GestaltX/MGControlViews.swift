@@ -39,6 +39,7 @@ struct FieldsView: View {
         let extra = model.preview?.extra ?? [:]
         let visibleKeys = keys(in: extra)
         return List {
+            accessDetails
             if !model.hasDocument {
                 ContentUnavailableView(L("No Document Open"), systemImage: "doc.text.magnifyingglass", description: Text(L("Read MobileGestalt in Tools, or share this device's plist to LilaShift.")))
             } else {
@@ -70,6 +71,7 @@ struct FieldsView: View {
                 if visibleKeys.isEmpty { ContentUnavailableView.search(text: search) }
             }
         }
+        .task { model.refreshMobileGestaltAuthorization() }
         .navigationTitle(L("MG Control"))
         .searchable(text: $search, prompt: L("Search keys and values"))
         .onChange(of: search) { _, newValue in searchDebouncer.submit(newValue) }
@@ -84,6 +86,50 @@ struct FieldsView: View {
             Button(L("Cancel"), role: .cancel) { deletesKey = nil }
             Button(L("Delete"), role: .destructive) { if let key = deletesKey { model.removeField(key) }; deletesKey = nil }
         } message: { Text(L("The deletion is staged. The device file changes only after you apply.")) }
+    }
+
+    private var accessDetails: some View {
+        let access = model.mobileGestaltAccess
+        let readStatus = model.isReading ? "Cache Read In Progress" :
+            access.authorization == .unchecked ? "Authority Not Checked" :
+            access.canRead && model.lastLiveReadError == nil ? "Available" : "Unavailable"
+        let source = switch model.snapshot?.source {
+        case .device: AL("Live System Cache")
+        case .local: AL("Local Plist")
+        case nil: model.publicProfile == nil ? L("No Document Open") : AL("Public Device Information")
+        }
+        return Section {
+            DisclosureGroup {
+                LabeledContent(AL("System Cache Write Access"),
+                               value: AL(access.authorization == .unchecked ? "Authority Not Checked" :
+                                         access.canWrite ? "Authorized" : "Not Authorized"))
+                LabeledContent(AL("Plist File Import"), value: AL(model.isBusy ? "Temporarily Busy" : "Available"))
+                LabeledContent(AL("Data Source"), value: source)
+                LabeledContent(AL("Last Successful Cache Read")) {
+                    if let time = model.lastLiveReadAt {
+                        Text(time.formatted(date: .abbreviated, time: .shortened))
+                    } else {
+                        Text(AL("No Successful Cache Read"))
+                    }
+                }
+                Text(AL(access.authorization.detailKey)).font(.footnote).foregroundStyle(.secondary)
+                if let error = model.lastLiveReadError ?? access.unavailableKey.map(AL) {
+                    LabeledContent(AL("Last Cache Read Error"), value: error)
+                }
+            } label: {
+                LabeledContent(AL("Live System Cache Read"), value: AL(readStatus))
+            }
+            if model.snapshot?.source == .local {
+                Text(AL("Edits stay in the local plist. Export it to keep a copy."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if model.hasDocument && access.canRead {
+                Button(L("Read MobileGestalt")) { Task { await model.connect() } }
+                    .disabled(model.isBusy || model.changeCount != 0)
+            }
+        }
+        .accessibilityIdentifier("mg-access-details")
     }
 }
 

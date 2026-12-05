@@ -2,6 +2,11 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.5.0 Build 55000014] - Candidate
+
+- MobileGestalt Control reports the effective iOS authorization, the availability of the system cache and plist import, and the last successful live read or failure. Local changes stay in the plist workspace.
+- The GitHub candidate retains the Share and Packet Tunnel extensions in a single unsigned iPhoneOS IPA.
+
 ## [5.5.0 Build 55000013] - Candidate
 
 - Aurora uses its own beta feed. The update screen filters history by the selected channel and routes installation packages through the signed channel manifest.

@@ -10,8 +10,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSString *)usableAppGroup;
 /// All accessible signed groups, so the app can find files sent by its extension.
 + (NSArray<NSString *> *)usableAppGroups;
-/// The specific MobileGestalt group resolved by iOS for the running process.
-+ (nullable NSURL *)authorizedMobileGestaltContainer;
+/// App Groups reported by iOS for this process. No embedded-signature fallback.
++ (nullable NSArray<NSString *> *)effectiveAppGroups;
 /// Bounded Mach-O/XML-signature parser, also usable with fixture data.
 + (nullable NSDictionary *)entitlementsInMachOData:(NSData *)data;
 @end
