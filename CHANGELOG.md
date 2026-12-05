@@ -2,6 +2,53 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.5.0] - 2026-12-05
+
+Version `5.5.0`, build `55000008` — 紫序 LilaShift Aurora 正式版. Aurora is the only interface; the Aurora bundle identity (`com.fafa.lilashift.aurora`) is retained so the build upgrades 5.4.0 Aurora in place.
+
+- Build 55000012: the true root cause of the dead live access is fixed. The Aurora product line carried a "product isolation" rule that excluded the upstream device-access engine (worse_query, GXCustomizationAccess) from the shipped app target and failed the build if its symbols were present — symbol inspection proves the engine is simply not in the 55000004–55000011 binaries, while 5.4.0 and 5.5.0-rc1 have it, and upstream GestaltX 1.1.1 signed identically reads the same device fine. No Swift-layer repair could work while the engine itself was not shipped. The isolation is removed (project exclusion deleted; the product check now requires the engine to be linked), and the acquisition itself is upstream's exact code path (`DeviceAccessLease`).
+- Build 55000011: restored the upstream live-access engine. `ContainerAccess` is again the worse_query lease engine (any usable App Group can grant the lease, held reference-counted until released), so live reading, writing and restoring of the system MobileGestalt cache work on re-signed installs exactly as they did in 5.4.0 — the sandbox-only stub that silently blocked all three whenever the system group did not survive re-signing is gone. Write-path gates (allowlist, pre-write backup, identity and layout checks) are unchanged.
+
+- Device reading is now a three-tier honest model: public device facts (model, system version and build, native Apple Intelligence support, live probe answers) come from system APIs and always display; a MobileGestalt document is opened by importing the plist in Files or via share — a file whose ownership cannot be verified imports as a read-only preview with restore locked, and a file proven to belong to another device is still rejected; where live reading of the system cache is unavailable on an installation, the app states the true reason and offers the import route instead of one blanket failure alert.
+- Build 55000008: fixed the device-access strings (the live-read unavailable reason, Read Device Status, Import MobileGestalt File, the import verification prompts and Update Available) rendering in English on non-English devices. The translations existed in the string catalog but the keys were missing from the localization generator's source table, so packaged builds regenerated the catalog without them; the keys are now in the generator sources and all language mirrors, and ship in all 10 locales.
+- Build 55000007: the Open Source & Legal page no longer carries the Technical Sources detail list (license texts, the GPL v3 text and statutory attributions are unchanged); the legal, privacy, compatibility and license pages now sit on the same Aurora page background as the rest of the app instead of the system list background.
+- Acceptance fixes (build 55000006): the in-app brand logo now uses the same artwork as the desktop app icon; every document page's header offers the MobileGestalt file import next to Read, with the true reason shown when live reading is unavailable (the reason text is localized); the home Smart Status card now reports real states — software update from the OTA checker, backup status from the actual backup index, pairing status from the stored DVT pairing — instead of permanent "Not Checked" placeholders.
+- The China AI page shows the public device profile, separates live capability, document capability, native support and configuration state, and offers an in-app file importer.
+- Network centre, encrypted library backups (v1 import, v2 export with integrity manifest) and all 5.5.0 quality work from the release-candidate line are included unchanged.
+- Scope note: like the delivered 5.4.0 packages, this build ships the Share extension and no Packet Tunnel extension; system-level Packet Tunnel mode requires the signed acceptance pipeline.
+
+## [5.5.0] - 2026-12-03
+
+Version `5.5.0`, build `55000001`. Aurora Pro is the only interface and distribution target. The existing LilaShift bundle identity is retained. A test release requires successful CI and IPA verification; the OTA stable channel stays on 5.3.0 until device acceptance.
+
+### Added — Integration and routing
+
+- One canonical entry registry: 62 audited entries resolve to 58 canonical routes plus 4 compatibility aliases, used by Aurora, shortcuts and share links — no duplicate pages for the same feature.
+- One Aurora window owns the document and diagnostics. Verified plist and wallpaper handoff, MG review and backups, and category-specific tools are accessible from Aurora; classic navigation and its mode switch are retired.
+- Aurora external intake: shortcuts and share links select the Network tab and open the protected Network Hub on the existing navigation stack — no second stack, no unprotected page, no duplicate push.
+
+### Added — Network
+
+- Node lists use a cancellable background projection (filter, sort, grouping) keyed by query and library revision; stale results can no longer overwrite newer ones.
+- Shared egress request pool with bounded scheduling: subscription refreshes run at most 3 in parallel, node probes at most 8 concurrently, and network changes invalidate in-flight results by generation.
+
+### Changed — Performance groundwork
+
+- Dashboard data paths unified: home diagnostics snapshots are computed once and reused instead of being recomputed per page.
+- Wallpaper previews are composed off the main thread with a bounded decode cache; custom wallpaper packs render 512 px display thumbnails while originals and export paths are unchanged.
+- Search uses one shared index with debounced queries; disk capacity on the home page is read asynchronously.
+- A performance gate suite (XCTest measures, deterministic fixtures for an 80-image library and a 1000+ node library, and a baseline comparison tool) is in the repository. No frame-rate, launch-time or memory figure is claimed for this release: those numbers ship only after Instruments measurement on a real device.
+
+### Fixed
+
+- Device information on the Aurora home page showed the raw hardware identifier (for example iPhone18,4) under the Architecture label. It now shows the marketing model name, the compiled CPU architecture, and the hardware identifier on its own row; unknown identifiers are shown verbatim, never guessed.
+- The language entry opens the real iOS app settings. Aurora uses the existing theme if set; otherwise an explicit earlier appearance setting is carried forward. The existing home wallpaper can still be shown in Aurora, and the pairing row presents the recorded DVT state rather than assuming a connection.
+
+### Known limitations
+
+- The ad-hoc / OTA-distributed IPA does **not** include the PacketTunnel extension; packet forwarding requires a formally signed build.
+- Real-device acceptance outstanding: DVT location persistence over 1/5/10/30/60 minutes, pairing flows, Network Hub forwarding, and Instruments performance measurements. Until those pass, 5.5.0 remains a pre-release.
+
 ## [5.4.0] - 2026-12-02
 
 Version `5.4.0`, build `54000001`. Release Candidate: the full CI gate (1242+ tests, SwiftLint, licenses, IPA verification) passes for this build, but real-device acceptance is still outstanding, so this version ships as a pre-release until device verification completes. The OTA stable channel stays on 5.3.0; 5.4.0 is distributed through the beta channel.

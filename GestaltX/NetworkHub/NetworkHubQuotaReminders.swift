@@ -7,7 +7,7 @@ import UserNotifications
 enum NetworkHubQuotaReminders {
     static let enabledKey = "LilaShift.NetworkHub.QuotaRemindersEnabled"
     private static let historyKey = "LilaShift.NetworkHub.QuotaReminderIDs"
-    private static let prefix = "com.huami.gestultx.network.quota."
+    private static let prefix = "com.fafa.lilashift.aurora.network.quota."
 
     static func enable() async -> Bool {
         let center = UNUserNotificationCenter.current()

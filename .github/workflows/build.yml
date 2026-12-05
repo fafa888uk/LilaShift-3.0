@@ -12,7 +12,7 @@ on:
   release:
     types: [published]
   push:
-    branches: [main, feature/lilashift-3.0-dashboard, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
+    branches: [main, codex/5.5.0-aurora-55000003, codex/aurora-55000008, feature/lilashift-3.0-dashboard, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
     tags:
       - "v*"
   pull_request:
@@ -23,9 +23,23 @@ on:
         description: Branch, tag, or commit to build
         type: string
         default: main
+      draft_artifact_id:
+        description: Existing Aurora artifact ID to verify and upload to a release draft
+        type: string
+      draft_tag:
+        description: Existing unpublished Aurora release tag for that artifact's source SHA
+        type: string
+      runner:
+        description: Standard public GitHub runner (Intel fallback for arm64 queue failures)
+        type: choice
+        options:
+          - macos-26
+          - macos-26-intel
+        default: macos-26
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: build-ipa-${{ github.event.pull_request.number || github.ref }}
@@ -33,11 +47,11 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ !github.event.release.prerelease && !startsWith(github.ref, 'refs/tags/v5.2.0-beta.') }}
-    runs-on: macos-26
+    if: ${{ !inputs.draft_artifact_id && !github.event.release.prerelease && !startsWith(github.ref, 'refs/tags/v5.2.0-beta.') }}
+    runs-on: ${{ inputs.runner == 'macos-26-intel' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 60
     env:
-      REF: ${{ github.event.release.tag_name || inputs.ref || github.ref }}
+      REF: ${{ github.event.release.tag_name || inputs.ref || github.sha }}
       TAG: ${{ github.event.release.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
     steps:
       - name: Checkout source
@@ -50,7 +64,7 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: ${{ (inputs.runner == 'macos-26-intel' || (github.ref_name == 'codex/5.5.0-aurora-55000003' || github.ref_name == 'codex/aurora-55000008')) && '26.6' || 'latest-stable' }}
 
       - name: Restore cached IDevice xcframework
         # The DVT engine does `import IDevice`; the xcframework is a
@@ -120,6 +134,7 @@ jobs:
           .github/scripts/build-ipa.sh "$RUNNER_TEMP/ipa"
 
       - name: Upload IPA artifact
+        id: upload
         uses: actions/upload-artifact@v7
         with:
           name: LilaShift-${{ steps.build.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -129,6 +144,42 @@ jobs:
             ${{ steps.build.outputs.manifest }}
           if-no-files-found: error
           retention-days: 14
+
+      - name: Wait for the uploaded Aurora artifact to appear in the GitHub API
+        if: (github.ref_name == 'codex/5.5.0-aurora-55000003' || github.ref_name == 'codex/aurora-55000008')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+        run: |
+          set -euo pipefail
+          for delay in 1 2 4 8 16; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" \
+              --jq '.workflow_run.id' | grep -Fxq "$GITHUB_RUN_ID"; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          echo 'The uploaded artifact is not visible through the GitHub API.'
+          exit 1
+
+      - name: Download the Aurora candidate artifact for verification
+        if: (github.ref_name == 'codex/5.5.0-aurora-55000003' || github.ref_name == 'codex/aurora-55000008')
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          github-token: ${{ github.token }}
+          artifact-ids: ${{ steps.upload.outputs.artifact-id }}
+          path: ${{ runner.temp }}/ipa-round-trip
+          merge-multiple: true
+
+      - name: Verify the uploaded Aurora candidate after downloading it
+        if: (github.ref_name == 'codex/5.5.0-aurora-55000003' || github.ref_name == 'codex/aurora-55000008')
+        env:
+          CANDIDATE_IPA: ${{ steps.build.outputs.ipa }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ipa-round-trip"
+          shasum -a 256 -c "$(basename "$CANDIDATE_IPA").sha256"
+          cmp "$(basename "$CANDIDATE_IPA")" "$CANDIDATE_IPA"
 
       - name: Publish job summary
         # Writes a short summary (SHA, version, artifact) to the run
@@ -154,6 +205,7 @@ jobs:
           size="not parsed"
           sha256="not parsed"
           if [ -n "${IPA:-}" ] && [ -f "$IPA" ]; then
+            ipa_file="$(basename "$IPA")"
             size="$(stat -f%z "$IPA" 2>/dev/null || true)"
             [ -n "$size" ] || size="not parsed"
           fi
@@ -171,3 +223,94 @@ jobs:
             echo "- IPA SHA-256: $sha256"
             echo "- Conclusion: ${{ job.status }}"
           } >> "$GITHUB_STEP_SUMMARY" || true
+
+
+  stage-aurora-release:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.draft_artifact_id != '' &&
+      github.repository == 'fafa888uk/LilaShift-3.0' &&
+      github.ref == 'refs/heads/codex/5.5.0-aurora-55000003'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARTIFACT_ID: ${{ inputs.draft_artifact_id }}
+      DRAFT_TAG: ${{ inputs.draft_tag }}
+    steps:
+      - name: Match the artifact source to the unpublished Aurora release
+        id: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          [[ "$DRAFT_TAG" =~ ^5\.5\.0-aurora-rc\.[1-9][0-9]*$ ]]
+          artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID")"
+          release="$(gh release view "$DRAFT_TAG" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,targetCommitish,assets)"
+          source="$(jq -er '.workflow_run.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$artifact")"
+          run_id="$(jq -er '.workflow_run.id' <<< "$artifact")"
+          jq -e --arg source "$source" \
+            '.isDraft and .isPrerelease and .targetCommitish == $source and (.assets | length == 0)' \
+            <<< "$release" >/dev/null
+          printf 'source=%s\nrun-id=%s\n' "$source" "$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Download the selected existing artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ inputs.draft_artifact_id }}
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.candidate.outputs.run-id }}
+          path: ${{ runner.temp }}/aurora-candidate
+          merge-multiple: true
+
+      - name: Verify and upload one IPA to the draft
+        env:
+          SOURCE_SHA: ${{ steps.candidate.outputs.source }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/aurora-candidate"
+          python3 - <<'PYCODE'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import plistlib
+          import zipfile
+
+          bundle = "com.fafa.lilashift.aurora"
+          package, = Path(".").glob("*.ipa")
+          manifest = json.loads(Path("build-manifest.json").read_text())
+          build = manifest["build"]
+          assert manifest["marketing_version"] == "5.5.0" and build.isascii() and build.isdecimal()
+          assert package.name == f"LilaShift_Aurora_5.5.0_{build}_resign.ipa"
+          assert manifest["source_commit"] == os.environ["SOURCE_SHA"]
+          assert manifest["signature"] == "ad-hoc" and manifest["packet_tunnel_included"] is False
+          assert manifest["ipa"] == {"file": package.name, "sha256": hashlib.sha256(package.read_bytes()).hexdigest(),
+                                      "size_bytes": package.stat().st_size}
+          with zipfile.ZipFile(package) as ipa:
+              assert ipa.testzip() is None
+              assert not any("/LilaShiftPacketTunnel.appex/" in name for name in ipa.namelist())
+              for folder, identity in (("Payload/GestaltX.app", bundle),
+                                       ("Payload/GestaltX.app/PlugIns/GestaltXShare.appex", bundle + ".ShareExtension")):
+                  info = plistlib.loads(ipa.read(folder + "/Info.plist"))
+                  assert info["CFBundleIdentifier"] == identity
+                  assert info["CFBundleVersion"] == build
+                  assert info["CFBundleShortVersionString"] == "5.5.0"
+          PYCODE
+          sha256sum -c ./*.ipa.sha256
+          gh release upload "$DRAFT_TAG" -R "$GITHUB_REPOSITORY" ./*.ipa ./*.ipa.sha256 build-manifest.json
+
+      - name: Re-download the staged release and compare bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/aurora-round-trip"
+          gh release download "$DRAFT_TAG" -R "$GITHUB_REPOSITORY" -D "$directory" -p '*.ipa' -p '*.ipa.sha256' -p 'build-manifest.json'
+          cd "$directory"
+          sha256sum -c ./*.ipa.sha256
+          for file in ./*.ipa ./*.ipa.sha256 build-manifest.json; do
+            cmp "$file" "$RUNNER_TEMP/aurora-candidate/$file"
+          done

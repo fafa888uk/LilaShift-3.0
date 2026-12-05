@@ -2447,5 +2447,17 @@
   "软件更新": "Actualización de software",
   "有新版本": "Actualización disponible",
   "远程资源中心": "Centro de recursos remotos",
-  "消息中心": "Centro de mensajes"
+  "消息中心": "Centro de mensajes",
+  "Open App Language Settings": "Abrir ajustes de idioma de la app",
+  "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": "LilaShift usa el idioma de iOS. Si aparece «Idioma preferido» en los ajustes de la app, selecciona chino simplificado allí.",
+  "Import MobileGestalt File": "Importar archivo MobileGestalt",
+  "Live probe — AI enabled": "Sonda en vivo — IA activada",
+  "Not enabled": "No activado",
+  "Not supported": "No compatible",
+  "This plist is a device-bound export from LilaShift and its proof verified. Import it?": "Este plist es una exportación vinculada al dispositivo de LilaShift y su prueba está verificada. ¿Importarlo?",
+  "This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?": "No se pudo verificar que este plist pertenezca a este dispositivo, porque en esta instalación no hay una identidad de dispositivo de confianza disponible. Puedes importarlo como vista previa de solo lectura; la restauración desde él seguirá bloqueada. ¿Importarlo como vista previa?",
+  "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": "La información pública del dispositivo procede de las API del sistema. Las funciones de documento necesitan el plist MobileGestalt de este dispositivo: impórtalo aquí o compártelo a LilaShift desde Archivos.",
+  "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": "La lectura en vivo del dispositivo no está disponible en esta instalación: la caché MobileGestalt del sistema está fuera del almacenamiento permitido de esta app y no hay ningún servicio de lectura en vivo autorizado. La información pública del dispositivo que se muestra aquí procede de las API del sistema. Para usar las funciones de documento, importa el archivo plist MobileGestalt de este dispositivo.",
+  "Update Available": "Actualización disponible",
+  "Read Device Status": "Leer el estado del dispositivo"
 }

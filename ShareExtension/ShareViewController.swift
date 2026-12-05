@@ -43,7 +43,8 @@ final class ShareViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .systemGroupedBackground
         let title = UILabel()
-        title.text = text("LilaShift")
+        title.text = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+            ?? text("LilaShift")
         title.font = .preferredFont(forTextStyle: .title2)
         title.textAlignment = .center
         status.text = text("Importing…")
@@ -103,9 +104,11 @@ final class ShareViewController: UIViewController {
     }
 
     private func read(_ provider: NSItemProvider) async throws -> Receipt {
-        var types = ["com.huami.gestaltx.wallpaper", UTType.zip.identifier, UTType.propertyList.identifier, UTType.xml.identifier, UTType.data.identifier]
+        let wallpaperTypes = ["com.fafa.lilashift.aurora.wallpaper", "com.huami.gestaltx.wallpaper"]
+        var types = wallpaperTypes + [UTType.zip.identifier, UTType.propertyList.identifier,
+                                      UTType.xml.identifier, UTType.data.identifier]
         let archiveHint = provider.registeredTypeIdentifiers.contains {
-            $0 == "com.huami.gestaltx.wallpaper" || UTType($0)?.conforms(to: .zip) == true
+            wallpaperTypes.contains($0) || UTType($0)?.conforms(to: .zip) == true
         }
         types += provider.registeredTypeIdentifiers.filter { !types.contains($0) && $0 != UTType.fileURL.identifier }
         var firstError: Error?

@@ -53,6 +53,7 @@ struct W7TraceLaneResult: Equatable, Sendable {
 enum W7QUICOutcome: Equatable, Sendable {
     case connected
     case timeout
+    case cancelled
     case failed(String)
 }
 
@@ -177,11 +178,11 @@ enum W7EgressProbe {
     /// handshake succeeded; anything else is a failure or a
     /// timeout — never a silent success.
     static func probeQUIC(host: String, timeout: TimeInterval = quicTimeout) async -> W7QUICResult {
-        await withCheckedContinuation { continuation in
-            W7QUICProbeSession(
-                host: host, timeout: timeout, start: ContinuousClock.now,
-                continuation: continuation
-            ).start()
+        let session = W7QUICProbeSession(host: host, timeout: timeout, start: ContinuousClock.now)
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { session.start($0) }
+        } onCancel: {
+            session.cancel()
         }
     }
 
@@ -283,63 +284,62 @@ private final class W7QUICProbeSession: @unchecked Sendable {
     private let host: String
     private let timeout: TimeInterval
     private let startedAt: ContinuousClock.Instant
-    private let continuation: CheckedContinuation<W7QUICResult, Never>
     private let lock = NSLock()
-    private var finished = false
+    private var continuation: CheckedContinuation<W7QUICResult, Never>?
+    private var outcome: W7QUICResult?
     private var timeoutTask: Task<Void, Never>?
     private let connection: NWConnection
 
-    init(
-        host: String, timeout: TimeInterval, start: ContinuousClock.Instant,
-        continuation: CheckedContinuation<W7QUICResult, Never>
-    ) {
+    init(host: String, timeout: TimeInterval, start: ContinuousClock.Instant) {
         self.host = host
         self.timeout = timeout
         self.startedAt = start
-        self.continuation = continuation
         self.connection = NWConnection(
             host: NWEndpoint.Host(host),
             port: NWEndpoint.Port(integerLiteral: 443),
             using: .quic(alpn: ["h3"]))
     }
 
-    func start() {
-        // Both handlers capture self strongly on purpose: nothing
-        // else retains the session after `probeQUIC` returns, so
-        // the connection and the timeout task are its lifetime.
-        // `finish` breaks both cycles (connection.cancel() drops
-        // the handler, cancelling the timeout task drops its
-        // capture), and `finish` always runs — ready, failed or
-        // timeout — so the session cannot leak.
-        connection.stateUpdateHandler = { state in
-            switch state {
-            case .ready:
-                self.finish(.connected)
-            case .failed(let error):
-                self.finish(.failed(String(describing: error)))
-            default:
-                break
+    func start(_ continuation: CheckedContinuation<W7QUICResult, Never>) {
+        let precompleted = lock.withLock { () -> W7QUICResult? in
+            // Cancellation can win before the continuation is installed.
+            if let outcome { return outcome }
+            self.continuation = continuation
+            connection.stateUpdateHandler = { state in
+                switch state {
+                case .ready: self.finish(.connected)
+                case .failed(let error): self.finish(.failed(String(describing: error)))
+                default: break
+                }
             }
+            timeoutTask = Task {
+                try? await Task.sleep(for: .seconds(self.timeout))
+                guard !Task.isCancelled else { return }
+                self.finish(.timeout)
+            }
+            connection.start(queue: DispatchQueue(label: "com.lilashift.w7-quic"))
+            return nil
         }
-        connection.start(queue: DispatchQueue(label: "com.lilashift.w7-quic"))
-        timeoutTask = Task {
-            try? await Task.sleep(for: .seconds(self.timeout))
-            guard !Task.isCancelled else { return }
-            self.finish(.timeout)
-        }
+        if let precompleted { continuation.resume(returning: precompleted) }
     }
 
-    private func finish(_ outcome: W7QUICOutcome) {
-        let elapsed = w7Seconds(of: ContinuousClock.now - startedAt)
-        let shouldResume: Bool = lock.withLock {
-            guard !finished else { return false }
-            finished = true
-            return true
+    func cancel() { finish(.cancelled) }
+
+    private func finish(_ status: W7QUICOutcome) {
+        let elapsed: TimeInterval? = status == .cancelled ? nil : w7Seconds(of: ContinuousClock.now - startedAt)
+        let result = W7QUICResult(host: host, outcome: status, elapsed: elapsed)
+        let completed = lock.withLock { () -> (CheckedContinuation<W7QUICResult, Never>?, Task<Void, Never>?) in
+            guard outcome == nil else { return (nil, nil) }
+            outcome = result
+            let completion = (continuation, timeoutTask)
+            continuation = nil
+            timeoutTask = nil
+            return completion
         }
-        guard shouldResume else { return }
-        timeoutTask?.cancel()
+        guard let continuation = completed.0 else { return }
+        completed.1?.cancel()
         connection.cancel()
-        continuation.resume(returning: W7QUICResult(host: host, outcome: outcome, elapsed: elapsed))
+        continuation.resume(returning: result)
     }
 }
 

@@ -202,7 +202,7 @@ jobs:
           xcrun simctl bootstatus "$sim" -b
           xcrun simctl status_bar "$sim" override --time '9:41' --batteryState charged --batteryLevel 100
           xcrun simctl install "$sim" "$RUNNER_TEMP/BetaDerivedData/Build/Products/Debug-iphonesimulator/GestaltX.app"
-          xcrun simctl launch --terminate-running-process "$sim" com.huami.gestultx --preview-tab 4
+          xcrun simctl launch --terminate-running-process "$sim" com.fafa.lilashift.aurora --preview-tab 4
           sleep 4
           xcrun simctl io "$sim" screenshot "$RUNNER_TEMP/Network-Hub-Simulator.png"
       - name: Upload simulator report and running screenshot
@@ -225,6 +225,17 @@ jobs:
             ${{ runner.temp }}/tests-build.log
             ${{ runner.temp }}/tests.log
           if-no-files-found: ignore
+      # A missing baseline remains a failing assertion. Collect only the
+      # intentionally migrated Aurora cases; never write them to Git in CI.
+      - name: Upload Aurora snapshot candidates for review
+        if: always() && steps.simulator.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: aurora-dashboard-snapshot-candidates
+          path: tests/__Snapshots__/DashboardV3SnapshotTests/*aurora-*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Enforce zero failed tests
         if: always() && steps.simulator.outcome != 'skipped' && steps.simulator.outcome != ''
         run: jq -e '.passedTests > 0 and .failedTests == 0' "$RUNNER_TEMP/test-results.json" > /dev/null

@@ -21,7 +21,22 @@
 // on top. A row never claims a feature is available on this device.
 import SwiftUI
 
+/// An already computed projection lets image tests snapshot the ready view
+/// without racing disk or the background projection task. Runtime leaves it nil.
+private struct FeatureCatalogSnapshotProjectionKey: EnvironmentKey {
+    static let defaultValue: FeatureCatalogProjection? = nil
+}
+
+extension EnvironmentValues {
+    var featureCatalogSnapshotProjection: FeatureCatalogProjection? {
+        get { self[FeatureCatalogSnapshotProjectionKey.self] }
+        set { self[FeatureCatalogSnapshotProjectionKey.self] = newValue }
+    }
+}
+
 struct FeatureCatalogView: View {
+    @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
+    @Environment(\.featureCatalogSnapshotProjection) private var snapshotProjection
 
     /// The shared diagnostics cache (nil when the view renders
     /// without it). Its device report is the ONLY source of
@@ -61,32 +76,30 @@ struct FeatureCatalogView: View {
     @State private var lastSavedSettings = PersonalizationSettings.defaults
     @State private var settingsError: String?
     @State private var catalogSettings = FeatureCatalogSettings.defaults
+    @State private var lastSavedCatalogSettings = FeatureCatalogSettings.defaults
     @State private var catalogSettingsError: String?
     @State private var favoriteIDs: [String] = []
     @State private var favoritesError: String?
     @State private var expandedID: String?
     @State private var showingManage = false
+    @State private var projectedCatalog: FeatureCatalogProjection?
+    @State private var catalogRead = UUID()
+    @State private var preferencesRead = UUID()
+    @State private var favoritesRead = UUID()
+    @State private var catalogReady = false
+    @State private var preferencesReady = false
+    @State private var favoritesReady = false
 
     /// Debounced search text: the visible items filter on the
     /// published value, so fast typing runs the pipeline once per
     /// pause instead of once per keystroke.
     @StateObject private var searchDebouncer = SearchDebouncer()
 
-    /// The visible items: the one pipeline (`FeatureCatalog.apply`)
-    /// — hidden out, search, category and risk filters, then the
-    /// single ordering rule. The search runs on the debounced text.
-    /// A selected group (A–F) filters the result to that group's
-    /// items; group G has no catalog items and is rendered from
-    /// the help entries instead (see `isHelpGroupSelected`).
-    private var visibleItems: [FeatureCatalogItem] {
-        let items = FeatureCatalog.apply(
-            FeatureCatalog.allItems, query: searchDebouncer.debounced,
-            category: selectedCategory, riskLevel: selectedRisk,
-            settings: catalogSettings, catalogSort: settings.catalogSort,
-            favoritesFirst: settings.favoritesFirst,
-            favoriteIDs: Set(favoriteIDs))
-        guard let group = selectedGroup, group != .aboutHelp else { return items }
-        return items.filter { FeatureCategoryGroup.group(for: $0) == group }
+    private var projectionRequest: FeatureCatalogProjectionRequest {
+        FeatureCatalogProjectionRequest(
+            query: searchDebouncer.debounced, category: selectedCategory, riskLevel: selectedRisk,
+            group: selectedGroup, settings: catalogSettings, sort: settings.catalogSort,
+            favoritesFirst: settings.favoritesFirst, favoriteIDs: Set(favoriteIDs))
     }
 
     /// Whether the help group (G) is selected: the list area then
@@ -103,9 +116,10 @@ struct FeatureCatalogView: View {
     }
 
     var body: some View {
-        // One pipeline run per body evaluation: `visibleItems` is
-        // read for both the empty check and the list below.
-        let items = visibleItems
+        let request = projectionRequest
+        let projected = snapshotProjection ?? projectedCatalog
+        let result = projected?.request == request ? projected : nil
+        let items = result?.items ?? []
         return GlassCard(cornerRadius: GlassTokens.cardRadius) {
             LazyVStack(alignment: GlassTokens.cardAlignment, spacing: GlassTokens.cardSpacing) {
                 HStack(spacing: GlassTokens.gridSpacing) {
@@ -187,6 +201,8 @@ struct FeatureCatalogView: View {
                     ForEach(HelpEntry.all) { entry in
                         helpRow(entry)
                     }
+                } else if result == nil {
+                    ProgressView().accessibilityLabel(L("Search features…"))
                 } else if items.isEmpty {
                     Text(L("No features match this search."))
                         .font(.subheadline)
@@ -199,7 +215,7 @@ struct FeatureCatalogView: View {
                     // in category display order, each item once.
                     // A selected group already scopes the list, so
                     // the extra grouping is skipped then.
-                    ForEach(FeatureCatalog.groupByCategory(items), id: \.category) { group in
+                    ForEach(result?.groups ?? [], id: \.category) { group in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(group.category.title)
                                 .font(.subheadline.weight(.semibold))
@@ -229,12 +245,31 @@ struct FeatureCatalogView: View {
             .padding(GlassTokens.cardPadding)
             .animation(reduceMotion ? nil : LilaMotion.standard, value: isSearching)
         }
-        .onAppear { reloadSettings(); reloadCatalogSettings(); reloadFavorites() }
+        .disabled(snapshotProjection == nil && (!catalogReady || !preferencesReady || !favoritesReady))
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
-            reloadSettings()
+            preferencesRead = UUID()
         }
         .onReceive(NotificationCenter.default.publisher(for: .featureCatalogSettingsDidChange)) { _ in
-            reloadCatalogSettings()
+            catalogRead = UUID()
+        }
+        .task(id: catalogRead) {
+            guard snapshotProjection == nil else { return }
+            await reloadCatalogSettings(stamp: catalogRead)
+        }
+        .task(id: preferencesRead) {
+            guard snapshotProjection == nil else { return }
+            await reloadSettings(stamp: preferencesRead)
+        }
+        .task(id: favoritesRead) {
+            guard snapshotProjection == nil else { return }
+            await reloadFavorites(stamp: favoritesRead)
+        }
+        .task(id: request) {
+            guard snapshotProjection == nil else { return }
+            let worker = Task.detached(priority: .userInitiated) { try FeatureCatalogProjection.build(request) }
+            let result = await withTaskCancellationHandler(operation: { try? await worker.value },
+                                                          onCancel: { worker.cancel() })
+            if !Task.isCancelled, let result, projectionRequest == request { projectedCatalog = result }
         }
         .sheet(isPresented: $showingManage) {
             FeatureCatalogManageView(
@@ -243,10 +278,7 @@ struct FeatureCatalogView: View {
                 favoritesFirst: settings.favoritesFirst,
                 favoriteIDs: Set(favoriteIDs),
                 save: saveCatalogSettings,
-                restoreDefaults: {
-                    saveCatalogSettings(.defaults)
-                    catalogSettings = .defaults
-                })
+                restoreDefaults: { saveCatalogSettings(.defaults) })
         }
     }
 
@@ -277,8 +309,16 @@ struct FeatureCatalogView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(L("Show"))
-                    NavigationLink(value: item.destination) {
-                        catalogRowContent(item)
+                    Group {
+                        if usesAuroraRoutes {
+                            NavigationLink(value: AuroraCatalogRoute(featureID: item.id)) {
+                                catalogRowContent(item)
+                            }
+                        } else {
+                            NavigationLink(value: item.destination) {
+                                catalogRowContent(item)
+                            }
+                        }
                     }
                     .buttonStyle(.plain)
                     .simultaneousGesture(TapGesture().onEnded { recordUse(item.id) })
@@ -474,41 +514,53 @@ struct FeatureCatalogView: View {
             directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
         do {
             favoriteIDs = try store.toggle(id)
+            favoritesRead = UUID()
             favoritesError = nil
         } catch {
             favoritesError = L("The favorites could not be saved and verified. No system changes were made.")
         }
     }
 
-    private func reloadFavorites() {
+    private func reloadFavorites(stamp: UUID) async {
+        guard !Task.isCancelled, favoritesRead == stamp else { return }
         guard let deviceID = RestoreIntelligence.installationDeviceID else {
             favoriteIDs = []
             favoritesError = L("History is unavailable: no installation ID has been recorded yet.")
+            favoritesReady = true
             return
         }
         let store = PresetFavoritesStore(
             directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
-        let loaded = store.load()
+        let loaded = await Task.detached(priority: .userInitiated) { store.load() }.value
+        guard !Task.isCancelled, favoritesRead == stamp else { return }
         favoriteIDs = loaded.ids
         favoritesError = loaded.error
+        favoritesReady = true
     }
 
-    private func reloadCatalogSettings() {
+    private func reloadCatalogSettings(stamp: UUID) async {
+        guard !Task.isCancelled, catalogRead == stamp else { return }
         guard let deviceID = RestoreIntelligence.installationDeviceID else {
             catalogSettings = .defaults
+            lastSavedCatalogSettings = .defaults
             catalogSettingsError = L("History is unavailable: no installation ID has been recorded yet.")
+            catalogReady = true
             return
         }
         let store = FeatureCatalogSettingsStore(
             directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
-        let loaded = store.load()
+        let loaded = await Task.detached(priority: .userInitiated) { store.load() }.value
+        guard !Task.isCancelled, catalogRead == stamp else { return }
         catalogSettings = loaded.settings
+        lastSavedCatalogSettings = loaded.settings
         catalogSettingsError = loaded.error
+        catalogReady = true
     }
 
     private func saveCatalogSettings(_ updated: FeatureCatalogSettings) {
         catalogSettings = updated
         guard let deviceID = RestoreIntelligence.installationDeviceID else {
+            catalogSettings = lastSavedCatalogSettings
             catalogSettingsError = L("History is unavailable: no installation ID has been recorded yet.")
             return
         }
@@ -516,25 +568,32 @@ struct FeatureCatalogView: View {
             directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
         do {
             try store.save(updated)
+            lastSavedCatalogSettings = updated
+            catalogRead = UUID()
             catalogSettingsError = nil
         } catch {
+            catalogSettings = lastSavedCatalogSettings
             catalogSettingsError = L("The settings could not be saved and verified. No system changes were made.")
         }
     }
 
-    private func reloadSettings() {
+    private func reloadSettings(stamp: UUID) async {
+        guard !Task.isCancelled, preferencesRead == stamp else { return }
         guard let deviceID = RestoreIntelligence.installationDeviceID else {
             settings = .defaults
             lastSavedSettings = .defaults
             settingsError = L("History is unavailable: no installation ID has been recorded yet.")
+            preferencesReady = true
             return
         }
         let store = PersonalizationSettingsStore(
             directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
-        let loaded = store.load()
+        let loaded = await Task.detached(priority: .userInitiated) { store.load() }.value
+        guard !Task.isCancelled, preferencesRead == stamp else { return }
         settings = loaded.settings
         lastSavedSettings = loaded.settings
         settingsError = loaded.error
+        preferencesReady = true
     }
 
     private func updateSettings(_ change: (inout PersonalizationSettings) -> Void) {
@@ -551,6 +610,7 @@ struct FeatureCatalogView: View {
         do {
             try store.save(updated)
             lastSavedSettings = updated
+            preferencesRead = UUID()
             settingsError = nil
         } catch {
             settings = lastSavedSettings

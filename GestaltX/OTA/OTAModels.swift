@@ -12,12 +12,12 @@ enum OTAChannel: String, Codable, CaseIterable, Sendable {
     case beta
     case nightly
 
-    /// 通道的简体中文显示名。
+    /// The channel label in the app language.
     var displayName: String {
         switch self {
-        case .stable: return "稳定版"
-        case .beta: return "测试版"
-        case .nightly: return "夜间版"
+        case .stable: return AL("Stable")
+        case .beta: return AL("Beta")
+        case .nightly: return AL("Nightly")
         }
     }
 }
@@ -66,6 +66,7 @@ struct OTAReleaseManifest: Codable, Equatable, Sendable {
     var rolloutPercentage: Int
     var revoked: Bool
     var resourceManifestURL: String
+    var bundleIdentifier: String? = nil
 
     /// 当前清单版本号的语义版本解析结果，解析失败时为 nil。
     var semanticVersion: OTASemanticVersion? {
@@ -78,8 +79,14 @@ struct OTAReleaseManifest: Codable, Equatable, Sendable {
         func fail(_ reason: String) throws {
             throw OTAError.invalidManifest(reason)
         }
-        if schemaVersion != 1 {
+        if schemaVersion != 1 && schemaVersion != 2 {
             try fail("清单架构版本不受支持：\(schemaVersion)")
+        }
+        if schemaVersion == 2 && bundleIdentifier != OTAConfig.releaseBundleIdentifier {
+            try fail("清单中的应用身份与紫序 Aurora 不一致")
+        }
+        if schemaVersion == 1 && bundleIdentifier != nil {
+            try fail("带应用身份的清单必须使用架构版本 2")
         }
         if sequence < 0 {
             try fail("清单序号不能为负数")
@@ -233,7 +240,7 @@ struct OTARevokedList: Codable {
 
 // MARK: - 错误
 
-/// OTA 子系统统一错误类型，描述均为简体中文。
+/// OTA errors and their localized, user-facing descriptions.
 enum OTAError: Error, LocalizedError {
     case invalidManifest(String)
     case staleManifest
@@ -241,6 +248,7 @@ enum OTAError: Error, LocalizedError {
     case unsignedManifest
     case signatureInvalid
     case checksumMismatch
+    case packageIdentityMismatch
     case httpStatus(Int)
     case network(String)
     case insufficientStorage
@@ -252,34 +260,36 @@ enum OTAError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidManifest(let reason):
-            return "更新清单无效：\(reason)"
+        case .invalidManifest:
+            return AL("The update manifest is invalid.")
         case .staleManifest:
-            return "服务器返回的清单序号过旧，已拒绝以防重放攻击"
+            return AL("The server returned an older update manifest.")
         case .downgradeBlocked:
-            return "目标版本不高于当前版本，已阻止降级"
+            return AL("The requested build is older than or equal to the installed build.")
         case .unsignedManifest:
-            return "更新清单缺少签名，已拒绝"
+            return AL("The update manifest is unsigned.")
         case .signatureInvalid:
-            return "更新清单签名验证失败，已拒绝"
+            return AL("The update manifest signature could not be verified.")
         case .checksumMismatch:
-            return "下载文件校验值不一致，文件可能已损坏"
+            return AL("The downloaded file could not be verified.")
+        case .packageIdentityMismatch:
+            return AL("The package identity, version, or build does not match the signed manifest.")
         case .httpStatus(let code):
-            return "服务器返回异常状态码：\(code)"
-        case .network(let detail):
-            return "网络请求失败：\(detail)"
+            return String(format: AL("The update server returned HTTP %d."), code)
+        case .network:
+            return AL("The update server could not be reached.")
         case .insufficientStorage:
-            return "设备可用存储空间不足"
+            return AL("There is not enough storage.")
         case .fileTooLarge:
-            return "下载文件超过允许的最大大小"
+            return AL("The download exceeds the size limit.")
         case .cancelled:
-            return "操作已取消"
+            return AL("The operation was cancelled.")
         case .notOnWiFi:
-            return "当前不在 Wi-Fi 网络下，已按设置暂停下载"
-        case .resourceCorrupted(let detail):
-            return "资源文件损坏：\(detail)"
-        case .io(let detail):
-            return "文件读写失败：\(detail)"
+            return AL("Download paused until Wi-Fi is available.")
+        case .resourceCorrupted:
+            return AL("The resource file could not be verified.")
+        case .io:
+            return AL("A file could not be read or written.")
         }
     }
 }
@@ -314,6 +324,8 @@ enum OTAConfig {
     /// OTA 站点根地址。
     static let baseURL = URL(string: "https://fafa888uk.github.io/LilaShift-3.0/ota/")!
 
+    static let releaseBundleIdentifier = "com.fafa.lilashift.aurora"
+
     /// 根清单地址。
     static var manifestURL: URL { baseURL.appendingPathComponent("manifest.json") }
 
@@ -322,7 +334,7 @@ enum OTAConfig {
 
     /// 指定通道的发布清单地址。
     static func channelURL(_ channel: OTAChannel) -> URL {
-        baseURL.appendingPathComponent("channels/\(channel.rawValue).json")
+        baseURL.appendingPathComponent("aurora/channels/\(channel.rawValue).json")
     }
 
     /// 资源索引地址。
@@ -335,7 +347,7 @@ enum OTAConfig {
     static var featureFlagsURL: URL { baseURL.appendingPathComponent("features/flags.json") }
 
     /// 历史发布文档地址。
-    static var historyURL: URL { baseURL.appendingPathComponent("history/releases.json") }
+    static var historyURL: URL { baseURL.appendingPathComponent("aurora/history/releases.json") }
 
     /// 撤销版本列表地址。
     static var revokedURL: URL { baseURL.appendingPathComponent("security/revoked-versions.json") }
@@ -371,7 +383,7 @@ enum OTAConfig {
     static let checkThrottleInterval: TimeInterval = 6 * 3600
 
     /// 后台刷新任务标识。
-    static let backgroundRefreshIdentifier = "com.huami.gestultx.ota.refresh"
+    static let backgroundRefreshIdentifier = "com.fafa.lilashift.aurora.ota.refresh"
 }
 
 // MARK: - 接口健康检测

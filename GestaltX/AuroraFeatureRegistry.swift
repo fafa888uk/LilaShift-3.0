@@ -72,14 +72,8 @@ struct LilaFeature: Identifiable, Equatable, Sendable {
 
     var displayName: String { nameZH }
 
-    func matches(_ query: String) -> Bool {
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !needle.isEmpty else { return true }
-        if nameZH.lowercased().contains(needle) { return true }
-        if nameEN.lowercased().contains(needle) { return true }
-        if id.lowercased().contains(needle) { return true }
-        if initials.contains(needle) { return true }
-        return keywords.contains { $0.lowercased().contains(needle) }
+    fileprivate var searchTerms: [String] {
+        ([nameZH, nameEN, id, initials] + keywords).map { $0.lowercased() }
     }
 }
 
@@ -89,27 +83,65 @@ enum LilaFeatureRegistry {
     static let all: [LilaFeature] = catalogFeatures + extraFeatures
 
     static func features(in category: LilaCategory) -> [LilaFeature] {
-        all.filter { $0.category == category }
+        byCategory[category] ?? []
+    }
+
+    // Keep all original registrations for compatibility and inventory.
+    // Only the canonical entry is listed; an old ID still opens that entry.
+    static let aliases: [String: String] = [
+        "dash.dvtLocation": "page.dvtLocation",
+        "classic.backups": "page.backups",
+        "extra.nodeSubscription": "extra.networkHub",
+        "extra.studio": "page.wallpaperStudio",
+    ]
+
+    static let visible = all.filter { aliases[$0.id] == nil }
+    private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+    private static let byCategory = Dictionary(grouping: visible, by: \.category)
+    private static let aliasIDsByTarget = Dictionary(grouping: aliases.keys.sorted(), by: canonicalID)
+    private static let searchIndex = Dictionary(uniqueKeysWithValues: visible.map { feature in
+        let aliases = aliasIDsByTarget[feature.id] ?? []
+        let terms = feature.searchTerms + aliases.compactMap { byID[$0] }.flatMap(\.searchTerms)
+        return (feature.id, terms)
+    })
+
+    static func canonicalID(_ id: String) -> String {
+        aliases[id] ?? id
     }
 
     static func feature(id: String) -> LilaFeature? {
-        all.first { $0.id == id }
+        byID[canonicalID(id)]
     }
 
-    /// Global search over Chinese name, English name, id, keywords
-    /// and initials. Empty query returns everything (the caller
-    /// decides how to present the unfiltered state).
-    static func search(_ query: String) -> [LilaFeature] {
-        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty else { return all }
-        return all.filter { $0.matches(needle) }
+    static func canonicalIDs(_ ids: [String]) -> [String] {
+        var seen = Set<String>()
+        return ids.map(canonicalID).filter { seen.insert($0).inserted }
+    }
+
+    static func features(ids: [String]) -> [LilaFeature] {
+        canonicalIDs(ids).compactMap { feature(id: $0) }
+    }
+
+    static func searchKey(_ query: String) -> String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// Pre-normalize names, keywords and alias terms once. Category and
+    /// global search share the same index and canonical destinations.
+    static func search(_ query: String, category: LilaCategory? = nil) -> [LilaFeature] {
+        let needle = searchKey(query)
+        let candidates = category.map { features(in: $0) } ?? visible
+        guard !needle.isEmpty else { return candidates }
+        return candidates.filter { feature in
+            searchIndex[feature.id]?.contains { $0.contains(needle) } == true
+        }
     }
 
     /// The task book §5 default quick actions, in order. Every id
     /// must resolve in the registry (a unit test pins this).
     static let defaultQuickActionIDs: [String] = [
         "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
-        "page.dvtLocation", "page.ipaAudit", "extra.studio",
+        "page.dvtLocation", "page.ipaAudit", "page.wallpaperStudio",
         "dash.diagnostics", "extra.otaUpdateCenter",
     ]
 
@@ -140,7 +172,7 @@ enum LilaFeatureRegistry {
         switch item.id {
         case "page.networkProbe", "page.networkCheck", "page.egressProbe":
             return .network
-        case "page.backups":
+        case "page.backups", "page.appearance":
             return .profile
         default:
             break
@@ -202,7 +234,7 @@ enum LilaFeatureRegistry {
         // Classic-interface tabs that are not catalog pages.
         features.append(LilaFeature(
             id: "classic.fields", nameZH: AL("MG Control"), nameEN: "MG Control",
-            summary: AL("Browse and edit MobileGestalt keys in the classic interface."),
+            summary: AL("Browse and edit MobileGestalt keys."),
             keywords: ["MobileGestalt", "MG", "keys"], initials: "mgkz",
             category: .tools, systemImage: "slider.horizontal.3",
             routeID: "classic:fields", status: .available, risk: .high,
@@ -215,7 +247,7 @@ enum LilaFeatureRegistry {
             routeID: "classic:backups", status: .available, risk: .medium,
             compatibility: nil))
         features.append(LilaFeature(
-            id: "classic.about", nameZH: AL("About LilaShift"), nameEN: "About LilaShift",
+            id: "classic.about", nameZH: AL("About Aurora"), nameEN: "About Aurora",
             summary: AL("Version, licenses, open-source credits and community links."),
             keywords: ["about", "license", "github", "telegram"], initials: "gyzx",
             category: .profile, systemImage: "info.circle",
@@ -289,17 +321,19 @@ enum LilaUsageStore {
 
     /// Records a use: most-recent first, de-duplicated, capped.
     static func recordingUse(of id: String, in raw: String) -> String {
-        var ids = decode(raw).filter { $0 != id }
-        ids.insert(id, at: 0)
+        let canonical = LilaFeatureRegistry.canonicalID(id)
+        var ids = LilaFeatureRegistry.canonicalIDs(decode(raw)).filter { $0 != canonical }
+        ids.insert(canonical, at: 0)
         return encode(Array(ids.prefix(maxRecentCount)))
     }
 
     static func togglingFavorite(_ id: String, in raw: String) -> String {
-        var ids = decode(raw)
-        if let index = ids.firstIndex(of: id) {
+        let canonical = LilaFeatureRegistry.canonicalID(id)
+        var ids = LilaFeatureRegistry.canonicalIDs(decode(raw))
+        if let index = ids.firstIndex(of: canonical) {
             ids.remove(at: index)
         } else {
-            ids.append(id)
+            ids.append(canonical)
         }
         return encode(ids)
     }

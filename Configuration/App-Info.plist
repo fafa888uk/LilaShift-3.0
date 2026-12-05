@@ -2,6 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>LilaReleaseType</key>
+	<string>Validation Build</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIImageName</key>
+		<string>LaunchBrandMark</string>
+		<key>UIImageRespectsSafeAreaInsets</key>
+		<true/>
+	</dict>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -27,6 +36,7 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
+				<string>com.fafa.lilashift.aurora.wallpaper</string>
 				<string>com.huami.gestaltx.wallpaper</string>
 				<string>public.zip-archive</string>
 			</array>
@@ -36,10 +46,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.huami.gestultx.import</string>
+			<string>com.fafa.lilashift.aurora.import</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>gestaltx</string>
+				<string>lilashiftaurora</string>
 			</array>
 		</dict>
 	</array>
@@ -51,8 +61,8 @@
 	<true/>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.huami.gestultx.dvt.pairing-keepalive</string>
-		<string>com.huami.gestultx.ota.refresh</string>
+		<string>com.fafa.lilashift.aurora.dvt.pairing-keepalive</string>
+		<string>com.fafa.lilashift.aurora.ota.refresh</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
@@ -64,7 +74,7 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.huami.gestaltx.wallpaper</string>
+			<string>com.fafa.lilashift.aurora.wallpaper</string>
 			<key>UTTypeDescription</key>
 			<string>Wallpaper Pack</string>
 			<key>UTTypeConformsTo</key>

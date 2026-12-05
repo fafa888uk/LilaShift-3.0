@@ -66,6 +66,7 @@ struct W8NetworkTotals: Equatable, Sendable {
 /// Owned by the app scene. The lock guards the only mutable state; callbacks
 /// store counts, never URLs, headers, addresses, payloads or user identifiers.
 final class W8NetworkCounter: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    static let shared = W8NetworkCounter()
     private let lock = NSLock()
     private var totals = W8NetworkTotals()
 

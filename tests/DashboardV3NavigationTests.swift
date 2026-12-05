@@ -34,6 +34,85 @@ import XCTest
 @testable import GestaltX
 
 final class DashboardV3NavigationTests: XCTestCase {
+    func testNamedCatalogToolsResolveToDistinctAuroraLeaves() {
+        for item in FeatureCatalog.pageItems {
+            let destination = AuroraDestination.resolve(item.id)
+            XCTAssertNotNil(destination, item.id)
+            if case .dashboard? = destination { XCTFail("Named tool opens an overview: \(item.id)") }
+        }
+        let destinations = FeatureCatalog.pageItems.compactMap { AuroraDestination.resolve($0.id)?.identifier }
+        XCTAssertEqual(Set(destinations).count, destinations.count)
+    }
+
+    @MainActor
+    func testAuroraOnlyHandoffRetainsOwnedShareAndFileRoutes() throws {
+        let scheme = SharedAppGroups.hostURLScheme
+        let identity = SharedAppGroups.hostBundleIdentifier
+        let links: [(String, AuroraDocumentURL)] = [
+            ("share", .sharedInbox), ("share?from=\(identity)", .sharedInbox),
+            ("network-share", .protectedNetwork), ("", .dvtReturn)
+        ]
+        for (suffix, expected) in links {
+            let url = try XCTUnwrap(URL(string: "\(scheme)://\(suffix)"))
+            XCTAssertEqual(AuroraDocumentURL.resolve(url), expected)
+        }
+        XCTAssertEqual(AuroraDocumentURL.resolve(URL(fileURLWithPath: "/tmp/fixture.plist")), .file)
+        for suffix in ["somewhere", "share/path", "share?from=unrelated", "network-share?token=fixture"] {
+            let url = try XCTUnwrap(URL(string: "\(scheme)://\(suffix)"))
+            XCTAssertNil(AuroraDocumentURL.resolve(url), suffix)
+        }
+    }
+
+    func testExternalNetworkRoutesCannotCarryCredentialsOrBypassTheCanonicalHub() throws {
+        let scheme = SharedAppGroups.hostURLScheme
+        XCTAssertTrue(ExternalNetworkRoute.recognizesShareURL(try XCTUnwrap(URL(string: "\(scheme)://network-share"))))
+        for value in ["https://network-share", "\(scheme)://network-share?token=fixture",
+                      "\(scheme)://name@network-share", "\(scheme)://network-share/nodes"] {
+            XCTAssertFalse(ExternalNetworkRoute.recognizesShareURL(try XCTUnwrap(URL(string: value))))
+        }
+        XCTAssertFalse(ExternalNetworkRoute.recognizesShortcut("extra.networkHub"))
+        XCTAssertTrue(ExternalNetworkRoute.recognizesShortcut(UUID().uuidString))
+        XCTAssertEqual(AuroraDestination.resolve(ExternalNetworkRoute.featureID), .networkHub)
+    }
+
+    func testHubEntriesSelectOneRootWithoutPushingOntoOtherTabs() {
+        let hub = AuroraCatalogRoute(featureID: ExternalNetworkRoute.featureID)
+        let probe = AuroraCatalogRoute(featureID: "page.networkProbe")
+        let tools = AuroraCatalogRoute(featureID: "page.ipaAudit")
+        var navigation = AuroraProductNavigation()
+        navigation.replaceTrail([tools], for: .tools)
+        navigation.replaceTrail([probe, hub], for: .network)
+        XCTAssertEqual(navigation.trail(for: .network), [])
+        navigation.selectedTab = .studio
+        navigation.openExternalNetwork(probe)
+        XCTAssertEqual(navigation.selectedTab, .studio)
+        XCTAssertEqual(navigation.networkRootRequest, 0)
+        navigation.openExternalNetwork(hub)
+        navigation.openExternalNetwork(.init(featureID: "extra.nodeSubscription"))
+        XCTAssertEqual(navigation.selectedTab, .network)
+        XCTAssertEqual(navigation.networkRootRequest, 2)
+        XCTAssertEqual(navigation.trail(for: .network), [])
+        XCTAssertEqual(navigation.trail(for: .tools), [tools])
+    }
+
+    func testFiftyTabCyclesPreserveSelectionAndSeparateTheCatalogPaths() {
+        var navigation = AuroraProductNavigation()
+        let tool = AuroraCatalogRoute(featureID: "page.ipaAudit")
+        let hub = AuroraCatalogRoute(featureID: ExternalNetworkRoute.featureID)
+        navigation.replaceTrail([tool, tool, hub], for: .tools)
+        for round in 1...50 {
+            navigation.openExternalNetwork(hub)
+            XCTAssertEqual(navigation.selectedTab, .network)
+            XCTAssertEqual(navigation.networkRootRequest, round)
+            for tab in [LilaCategory.home, .tools, .network, .studio, .profile] {
+                navigation.selectedTab = tab
+                XCTAssertEqual(navigation.selectedTab, tab)
+                XCTAssertEqual(navigation.trail(for: tab), tab == .tools ? [tool] : [])
+            }
+        }
+        navigation.replaceTrail([], for: .tools)
+        XCTAssertEqual(navigation.trail(for: .tools), [])
+    }
 
     /// The destinations the four preset-group tiles open from the
     /// home's common-features section (the no-favorites tiles, or

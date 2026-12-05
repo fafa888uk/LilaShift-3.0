@@ -8,7 +8,8 @@
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.huami.gestultx</string>
+		<string>group.com.fafa.lilashift.aurora</string>
+		<string>systemgroup.com.apple.mobilegestaltcache</string>
 	</array>
 </dict>
 </plist>

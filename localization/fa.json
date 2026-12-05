@@ -2447,5 +2447,17 @@
   "软件更新": "به‌روزرسانی نرم‌افزار",
   "有新版本": "به‌روزرسانی موجود است",
   "远程资源中心": "مرکز منابع از راه دور",
-  "消息中心": "مرکز پیام‌ها"
+  "消息中心": "مرکز پیام‌ها",
+  "Open App Language Settings": "باز کردن تنظیمات زبان برنامه",
+  "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": "زبان لیلاشیفت از تنظیمات آی‌اواس پیروی می‌کند. اگر گزینهٔ «زبان ترجیحی» در تنظیمات برنامه نمایش داده شد، چینی ساده‌شده را در همان‌جا انتخاب کنید.",
+  "Import MobileGestalt File": "وارد کردن پروندهٔ MobileGestalt",
+  "Live probe — AI enabled": "کاوش زنده — هوش مصنوعی فعال است",
+  "Not enabled": "فعال نیست",
+  "Not supported": "پشتیبانی نمی‌شود",
+  "This plist is a device-bound export from LilaShift and its proof verified. Import it?": "این plist خروجی متصل به دستگاه از LilaShift است و مدرک آن تأیید شده است. وارد شود؟",
+  "This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?": "نتوانستیم تأیید کنیم که این plist متعلق به این دستگاه است، زیرا در این نصب هویت قابل اعتماد دستگاه در دسترس نیست. می‌توانید آن را به‌صورت پیش‌نمایش فقط‌خواندنی وارد کنید؛ بازیابی از آن قفل می‌ماند. به‌عنوان پیش‌نمایش وارد شود؟",
+  "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": "اطلاعات عمومی دستگاه از APIهای سیستم گرفته می‌شود. ویژگی‌های سند به plist مربوط به MobileGestalt این دستگاه نیاز دارد — آن را اینجا وارد کنید یا از «فایل‌ها» به LilaShift بفرستید.",
+  "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": "خواندن زندهٔ دستگاه در این نصب در دسترس نیست: حافظهٔ نهان MobileGestalt سیستم خارج از فضای ذخیره‌سازی مجاز این برنامه است و هیچ سرویس خواندن زندهٔ مجازی حاضر نیست. اطلاعات عمومی دستگاه که اینجا نمایش داده می‌شود از APIهای سیستم می‌آید. برای استفاده از ویژگی‌های سند، فایل plist مربوط به MobileGestalt این دستگاه را وارد کنید.",
+  "Update Available": "به‌روزرسانی موجود است",
+  "Read Device Status": "خواندن وضعیت دستگاه"
 }

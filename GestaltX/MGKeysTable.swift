@@ -203,7 +203,11 @@ enum MGKeysTable {
     /// label `MGKeyChineseNames.missingChineseNameLabel` is deliberately
     /// *not* in the haystack: "暂无中文名" is a status, not a name, and
     /// searching for it must return nothing.
-    private static let searchIndex: [(entry: MGKeyEntry, haystack: String)] = {
+    private static let searchIndex = buildSearchIndex()
+
+    /// Shared by lazy initialization and isolated measurement. The table
+    /// and alias inputs are immutable; no user or device data is read.
+    static func buildSearchIndex() -> [(entry: MGKeyEntry, haystack: String)] {
         var index: [(entry: MGKeyEntry, haystack: String)] = []
         index.reserveCapacity(all.count + appleWikiEntries.count)
         for entry in all + appleWikiEntries {
@@ -220,7 +224,7 @@ enum MGKeysTable {
             index.append((entry: entry, haystack: haystack))
         }
         return index
-    }()
+    }
 
     /// Rows matching a search string (name, key, meaning, Apple Wiki
     /// plain name or description, or reviewed Chinese name or

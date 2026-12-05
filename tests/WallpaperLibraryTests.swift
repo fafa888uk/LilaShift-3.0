@@ -449,21 +449,23 @@ final class WallpaperLibraryTests: XCTestCase {
 
     // MARK: - Model decoded-preview cache (stage 6, TASKBOOK §7.2)
 
-    func testLoadDecodesThumbnailsIntoCache() async throws {
+    func testIndexLoadDefersDecodingUntilDemand() async throws {
         let storage = try tempStorage()
         defer { try? fm.removeItem(at: storage) }
         let store = WallpaperLibraryStore(storage: storage)
         let fake = FakeWallpaperPhotoExporter()
         let model = await WallpaperLibraryModel(store: store, exporter: fake)
         let entry = try await store.importImage(makePNG(width: 64, height: 48), name: "Cached", category: .abstract)
+        let key = WallpaperLibraryPreviewRequest(id: entry.id, digest: entry.sha256, quality: .thumbnail)
         await model.load()
-        // The thumbnail bytes are published AND the decoded image
-        // is in the cache, so the views read the image without
-        // decoding in their body.
-        let bytes = await model.previews[entry.id]
-        XCTAssertNotNil(bytes, "load() publishes the thumbnail bytes")
-        let decoded = await model.decodedPreview(for: entry.id)
-        XCTAssertNotNil(decoded, "load() decodes the thumbnail once, off the main thread, into the cache")
+        let initiallyCached = await model.cachedPreview(for: key)
+        XCTAssertNil(initiallyCached, "Index load must not eagerly decode the library")
+        let bytes = try await store.thumbnailData(entry.id)
+        XCTAssertNotNil(bytes, "The thumbnail remains on disk")
+        let decoded = await model.loadPreview(key)
+        let cached = await model.cachedPreview(for: key)
+        XCTAssertNotNil(decoded, "Visible demand decodes the thumbnail")
+        XCTAssertTrue(decoded === cached, "Re-renders may reuse the same image")
         // fix24: `decoded` is `UIImage?`, so `decoded?.size.width`
         // is `CGFloat?` — there is no `XCTAssertEqual` overload with
         // `accuracy:` for an optional, and the compiler fell back
@@ -482,16 +484,137 @@ final class WallpaperLibraryTests: XCTestCase {
         let fake = FakeWallpaperPhotoExporter()
         let model = await WallpaperLibraryModel(store: store, exporter: fake)
         let entry = try await store.importImage(makePNG(width: 64, height: 48), name: "Gone", category: .other)
+        let key = WallpaperLibraryPreviewRequest(id: entry.id, digest: entry.sha256, quality: .thumbnail)
         await model.load()
-        // Await first, assert second: `await` inside an assertion
-        // autoclosure does not compile.
-        let cachedAfterLoad = await model.decodedPreview(for: entry.id)
+        _ = await model.loadPreview(key)
+        let cachedAfterLoad = await model.cachedPreview(for: key)
         XCTAssertNotNil(cachedAfterLoad)
-        await model.deleteEntry(entry)
-        let cachedAfterDelete = await model.decodedPreview(for: entry.id)
+        let removed = await model.deleteEntry(entry)
+        XCTAssertTrue(removed)
+        let cachedAfterDelete = await model.cachedPreview(for: key)
         XCTAssertNil(cachedAfterDelete, "Deleting an entry drops its cached image")
-        let bytesAfterDelete = await model.previews[entry.id]
-        XCTAssertNil(bytesAfterDelete)
+        let staleDemand = await model.loadPreview(key)
+        XCTAssertNil(staleDemand)
+        let remaining = try await store.list()
+        XCTAssertFalse(remaining.contains { $0.id == entry.id })
+    }
+
+    func testMissingAndCorruptThumbnailRepairKeepsOriginalAndSharpDetail() async throws {
+        let storage = try tempStorage()
+        defer { try? fm.removeItem(at: storage) }
+        let store = WallpaperLibraryStore(storage: storage)
+        let original = makePNG(width: 1024, height: 768)
+        let entry = try await store.importImage(original, name: "Recovery", category: .abstract)
+        let url = storage.appendingPathComponent(entry.id.uuidString).appendingPathComponent("Thumbnail.png")
+        try fm.removeItem(at: url)
+        let small = WallpaperLibraryPreviewRequest(id: entry.id, digest: entry.sha256, quality: .thumbnail)
+        let detail = WallpaperLibraryPreviewRequest(id: entry.id, digest: entry.sha256, quality: .detail)
+        let repairedMissing = try await store.previewImage(small)
+        XCTAssertEqual(repairedMissing?.width, 512)
+        let missingReplacement = try Data(contentsOf: url)
+        try Data("Corrupt preview".utf8).write(to: url)
+        let repairedCorrupt = try await store.previewImage(small)
+        XCTAssertEqual(repairedCorrupt?.width, 512)
+        XCTAssertEqual(try Data(contentsOf: url), missingReplacement)
+        let large = try await store.previewImage(detail)
+        XCTAssertEqual(large?.width, 1024)
+        let afterRepair = try await store.imageData(entry.id)
+        XCTAssertEqual(afterRepair, original)
+    }
+
+    func testDamagedOriginalCannotBeDisguisedByThumbnailRepair() async throws {
+        let storage = try tempStorage()
+        defer { try? fm.removeItem(at: storage) }
+        let store = WallpaperLibraryStore(storage: storage)
+        let entry = try await store.importImage(makePNG(width: 64, height: 48), name: "Original", category: .other)
+        let dir = storage.appendingPathComponent(entry.id.uuidString)
+        let thumbnail = dir.appendingPathComponent("Thumbnail.png")
+        let original = dir.appendingPathComponent("Original.png")
+        let damaged = Data("Corrupt original".utf8)
+        try fm.removeItem(at: thumbnail)
+        try damaged.write(to: original)
+        do {
+            _ = try await store.previewImage(.init(id: entry.id, digest: entry.sha256, quality: .thumbnail))
+            XCTFail("Repair must not use a damaged original")
+        } catch {
+            XCTAssertFalse(fm.fileExists(atPath: thumbnail.path))
+            XCTAssertEqual(try Data(contentsOf: original), damaged)
+        }
+    }
+
+    func testEvictedThumbnailLoadsAgainOnDemand() async throws {
+        let storage = try tempStorage()
+        defer { try? fm.removeItem(at: storage) }
+        let store = WallpaperLibraryStore(storage: storage)
+        let model = await WallpaperLibraryModel(store: store, maxPreviewCount: 1)
+        let a = try await store.importImage(makePNG(width: 64, height: 48), name: "A", category: .other)
+        let b = try await store.importImage(makePNG(width: 64, height: 48), name: "B", category: .other)
+        let ak = WallpaperLibraryPreviewRequest(id: a.id, digest: a.sha256, quality: .thumbnail)
+        let bk = WallpaperLibraryPreviewRequest(id: b.id, digest: b.sha256, quality: .thumbnail)
+        await model.load()
+        let first = await model.loadPreview(ak)
+        let second = await model.loadPreview(bk)
+        let evicted = await model.cachedPreview(for: ak)
+        XCTAssertNotNil(first)
+        XCTAssertNotNil(second)
+        XCTAssertNil(evicted)
+        let restored = await model.loadPreview(ak)
+        XCTAssertNotNil(restored)
+        let newCache = await model.cachedPreview(for: ak)
+        XCTAssertTrue(restored === newCache)
+    }
+
+    private actor PreviewGate {
+        private(set) var started: [WallpaperLibraryPreviewRequest] = []
+        private var parked: CheckedContinuation<Void, Never>?
+        private var opened = false
+
+        func load(_ key: WallpaperLibraryPreviewRequest) async throws -> CGImage? {
+            started.append(key)
+            if !opened { await withCheckedContinuation { parked = $0 } }
+            try Task.checkCancellation()
+            return nil
+        }
+
+        func release() {
+            opened = true
+            parked?.resume()
+            parked = nil
+        }
+    }
+
+    @MainActor
+    func testPreviewQueueCoalescesReadersAndCancelsQueuedWorkWithoutStartingIt() async throws {
+        let gate = PreviewGate()
+        let queue = WallpaperLibraryPreviewQueue { try await gate.load($0) }
+        let key = WallpaperLibraryPreviewRequest(id: UUID(), digest: "same", quality: .thumbnail)
+        let later = WallpaperLibraryPreviewRequest(id: UUID(), digest: "later", quality: .thumbnail)
+        let first = Task { try await queue.image(for: key) }
+        let deadline = ContinuousClock.now + .seconds(10)
+        while queue.pendingReaders(for: key) != 1, ContinuousClock.now < deadline { await Task.yield() }
+        if queue.pendingReaders(for: key) != 1 {
+            first.cancel()
+            await gate.release()
+            return XCTFail("First reader did not reach the preview queue")
+        }
+        let survivor = Task { try await queue.image(for: key) }
+        let queued = Task { try await queue.image(for: later) }
+        while (queue.pendingReaders(for: key) != 2 || queue.pendingReaders(for: later) != 1),
+              ContinuousClock.now < deadline { await Task.yield() }
+        XCTAssertEqual(queue.pendingReaders(for: key), 2)
+        XCTAssertEqual(queue.pendingReaders(for: later), 1)
+        first.cancel()
+        queued.cancel()
+        for task in [first, queued] {
+            do {
+                _ = try await task.value
+                XCTFail("Cancelled readers must finish without waiting for the producer")
+            } catch is CancellationError {}
+        }
+        await gate.release()
+        _ = try await survivor.value
+        let started = await gate.started
+        XCTAssertEqual(started, [key], "Exactly one render; no queued decode after cancellation")
     }
 
     // MARK: - Home background setting (store-level round-trip)
@@ -514,3 +637,39 @@ final class WallpaperLibraryTests: XCTestCase {
         XCTAssertNil(store.load().settings.homeWallpaperID)
     }
 }
+
+#if AURORA55_PERF_EVIDENCE
+final class Aurora55PersonalGalleryFixtureTests: XCTestCase {
+    func testExistingAuroraFixtureRepairsAll80PreviewsAndRetainsOriginals() async throws {
+        // The simulator test host gets a private fixture directory, never
+        // the application's actual gallery. Repairs run in a temporary copy.
+        let input = URL.documentsDirectory.appendingPathComponent("Aurora55TestGallery", isDirectory: true)
+        let fm = FileManager.default
+        let temporary = fm.temporaryDirectory.appendingPathComponent("GX-PersonalGallery-" + UUID().uuidString)
+        try fm.createDirectory(at: temporary, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: temporary) }
+        let storage = temporary.appendingPathComponent("Workload", isDirectory: true)
+        try fm.copyItem(at: input, to: storage)
+        let store = WallpaperLibraryStore(storage: storage)
+        let entries = try await store.list()
+        XCTAssertEqual(entries.count, 80)
+        var missing = 0
+        var corrupt = 0
+        for entry in entries {
+            let before = try await store.thumbnailData(entry.id)
+            if let before {
+                if AppAppearanceImageFormat.detect(from: before) != .png { corrupt += 1 }
+            } else {
+                missing += 1
+            }
+            let image = try await store.previewImage(.init(id: entry.id, digest: entry.sha256, quality: .thumbnail))
+            let bitmap = try XCTUnwrap(image, entry.name)
+            XCTAssertLessThanOrEqual(max(bitmap.width, bitmap.height), 512)
+            let actual = try await store.imageData(entry.id)
+            XCTAssertEqual(CustomizationFiles.digest(actual), entry.sha256)
+        }
+        XCTAssertEqual(missing, 8)
+        XCTAssertEqual(corrupt, 8)
+    }
+}
+#endif

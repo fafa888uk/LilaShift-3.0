@@ -2447,5 +2447,17 @@
   "软件更新": "軟體更新",
   "有新版本": "有新版本",
   "远程资源中心": "遠端資源中心",
-  "消息中心": "訊息中心"
+  "消息中心": "訊息中心",
+  "Open App Language Settings": "開啟 App 語言設定",
+  "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": "紫序會依照 iOS 的語言設定顯示。若 App 設定中顯示「偏好的語言」，請在該處選擇簡體中文。",
+  "Import MobileGestalt File": "匯入 MobileGestalt 檔案",
+  "Live probe — AI enabled": "即時探針——AI 已啟用",
+  "Not enabled": "未啟用",
+  "Not supported": "不支援",
+  "This plist is a device-bound export from LilaShift and its proof verified. Import it?": "此 plist 是 LilaShift 匯出的裝置綁定檔案，內建證明已驗證。是否匯入？",
+  "This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?": "無法驗證此 plist 屬於本裝置，因為目前的安裝環境無法取得可信裝置身分。你可以將其作為唯讀預覽匯入；從中還原仍會被鎖定。是否作為預覽匯入？",
+  "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": "公開裝置資訊來自系統 API。文件功能需要本裝置的 MobileGestalt plist——可在此匯入，或從「檔案」分享至 LilaShift。",
+  "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": "本安裝環境無法即時讀取裝置：系統 MobileGestalt 快取不在本應用允許的儲存範圍內，且目前沒有已授權的即時讀取服務。此處顯示的公開裝置資訊來自系統 API。如需使用文件功能，請匯入本裝置的 MobileGestalt plist 檔案。",
+  "Update Available": "有可用更新",
+  "Read Device Status": "讀取裝置狀態"
 }

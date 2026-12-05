@@ -3,6 +3,13 @@ import LocalAuthentication
 import SwiftUI
 
 struct NetworkHubProtectedRoot: View {
+    var rootRequest = 0
+    var isSelected = true
+    var showsCatalog = true
+    @State private var path = NavigationPath()
+    @State private var model = NetworkHubModel()
+    @State private var hasOpened = false
+    @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @AppStorage("LilaShift.NetworkHub.LockEnabled") private var required = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var authenticated = false
@@ -10,24 +17,58 @@ struct NetworkHubProtectedRoot: View {
     @State private var error: String?
 
     var body: some View {
-        if required && !authenticated {
-            NavigationStack {
-                ContentUnavailableView {
-                    Label(hubText("网络中心已锁定", "Network Hub is locked"), systemImage: "lock.shield")
-                } description: {
-                    Text(error ?? hubText("使用设备认证解锁。", "Use device authentication to unlock."))
-                } actions: {
-                    Button(hubText("解锁", "Unlock")) { Task { await unlock() } }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(authentication != nil)
+        // The network Tab owns exactly one navigation container.
+        // A lock clears all child routes before replacing the root content.
+        NavigationStack(path: $path) {
+            Group {
+                if required && !authenticated {
+                    ContentUnavailableView {
+                        Label(hubText("网络中心已锁定", "Network Hub is locked"), systemImage: "lock.shield")
+                    } description: {
+                        Text(error ?? hubText("使用设备认证解锁。", "Use device authentication to unlock."))
+                    } actions: {
+                        Button(hubText("解锁", "Unlock")) { Task { await unlock() } }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(authentication != nil)
+                    }
+                    .navigationTitle(hubText("网络中心", "Network Hub"))
+                    .background(LilaAuroraBackground())
+                    .toolbar {
+                        if showsCatalog {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                NavigationLink(value: NetworkHubCatalogPage.tools) {
+                                    Label(AL("Network Tools Catalog"), systemImage: "square.grid.2x2")
+                                }
+                            }
+                        }
+                    }
+                } else if isSelected || hasOpened {
+                    NetworkHubView(model: model, isSelected: isSelected, showsCatalog: showsCatalog)
+                } else {
+                    Color.clear
                 }
-                .navigationTitle(hubText("网络中心", "Network Hub"))
             }
-            .onChange(of: scenePhase) { _, phase in if phase == .background { lock() } }
-        } else {
-            NavigationStack { NetworkHubView() }
-                .onChange(of: scenePhase) { _, phase in if phase == .background { lock() } }
+            .navigationDestination(for: NetworkHubCatalogPage.self) { _ in
+                if showsCatalog { AuroraCategoryView(category: .network) }
+            }
         }
+        .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
+        .onChange(of: rootRequest) { _, _ in popToRoot() }
+        .onChange(of: required) { _, _ in lock(clearPath: true) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { lock(clearPath: required) }
+        }
+        .onChange(of: isSelected, initial: true) { _, selected in
+            guard selected else { return }
+            hasOpened = true
+            let updated = LilaUsageStore.recordingUse(of: ExternalNetworkRoute.featureID, in: recentRaw)
+            if updated != recentRaw { recentRaw = updated }
+        }
+    }
+
+    private func popToRoot() {
+        guard !path.isEmpty else { return }
+        path = NavigationPath()
     }
 
     private func unlock() async {
@@ -47,7 +88,12 @@ struct NetworkHubProtectedRoot: View {
         }
     }
 
-    private func lock() {
+    private func lock(clearPath: Bool) {
+        if clearPath {
+            popToRoot()
+            model.discardBackupPreview()
+        }
+        model.cancel()
         authentication?.invalidate()
         authentication = nil
         authenticated = false

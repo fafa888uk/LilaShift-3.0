@@ -28,25 +28,25 @@ import UniformTypeIdentifiers
 @MainActor
 final class WallpaperLibraryModel: ObservableObject {
     @Published private(set) var entries: [WallpaperLibraryEntry] = []
-    @Published private(set) var previews: [UUID: Data] = [:]
-    /// Decoded thumbnails, one per entry (LilaShift 5.1.2 stage 6,
-    /// TASKBOOK §7.2): the views read from here and never call
-    /// `UIImage(data:)` in their body — the decode runs once per
-    /// entry in `loadPreviews`, off the main thread, and the cache
-    /// is bounded (see `PreviewImageCache`). Same pattern as
-    /// `CustomizationModel.previewCache`.
-    private(set) var previewCache = PreviewImageCache()
     @Published private(set) var busy = false
     @Published var message: String?
     @Published private(set) var homeBackgroundID: UUID?
 
     private let store: WallpaperLibraryStore
     private let exporter: WallpaperPhotoExporting
+    private let previewCache: PreviewImageCache
+    private let previewQueue: WallpaperLibraryPreviewQueue
 
     init(store: WallpaperLibraryStore = WallpaperLibraryStore(storage: AppDirectories.wallpaperLibraryStorage),
-         exporter: WallpaperPhotoExporting = PhotoLibraryWallpaperExporter()) {
+         exporter: WallpaperPhotoExporting = PhotoLibraryWallpaperExporter(),
+         maxPreviewCount: Int = 40,
+         previewLoader: WallpaperLibraryPreviewQueue.Loader? = nil) {
         self.store = store
         self.exporter = exporter
+        self.previewCache = PreviewImageCache(maxCount: maxPreviewCount, maxDecodedBytes: 32 * 1024 * 1024)
+        self.previewQueue = WallpaperLibraryPreviewQueue(load: previewLoader ?? { request in
+            try await store.previewImage(request)
+        })
     }
 
     private func run(_ operation: () async throws -> Void) async {
@@ -56,68 +56,30 @@ final class WallpaperLibraryModel: ObservableObject {
         do { try await operation() } catch is CancellationError {} catch { message = error.localizedDescription }
     }
 
-    private func loadPreviews() async {
-        // Thumbnails load concurrently, not one by one: each child
-        // reads its 512 px thumbnail through the store actor (file
-        // I/O off the main thread) and decodes it in a detached
-        // task, so a large library no longer serializes N disk
-        // reads + N decodes. The decoded image is stored in the
-        // cache before the bytes are published, so the render that
-        // follows the publish always finds the image — the views
-        // never decode in their body.
-        let missing = entries.filter { previews[$0.id] == nil }
-        guard !missing.isEmpty else { return }
-        await withTaskGroup(of: Void.self) { group in
-            for entry in missing {
-                group.addTask { [store, self] in
-                    guard let data = try? await store.thumbnailData(entry.id) else { return }
-                    let image = await Task.detached(priority: .userInitiated) {
-                        UIImage(data: data)
-                    }.value
-                    guard !Task.isCancelled else { return }
-                    // fix23: the child task is nonisolated, but the
-                    // cache is @MainActor and `previews` is a
-                    // MainActor-isolated property — storing the image
-                    // and publishing the bytes must hop back to the
-                    // main actor, or the build fails with "main
-                    // actor-isolated property 'previews' can not be
-                    // mutated from a nonisolated context" and
-                    // "expression is 'async' but is not marked with
-                    // 'await'" (Build #588). The I/O and the decode
-                    // above stay off the main thread.
-                    await MainActor.run {
-                        if let image { previewCache.store(image, for: entry.id) }
-                        previews[entry.id] = data
-                    }
-                }
-            }
-        }
+    func cachedPreview(for request: WallpaperLibraryPreviewRequest) -> UIImage? {
+        previewCache.image(for: request)
     }
 
-    /// The decoded thumbnail for an entry, or `nil` when it has
-    /// not been decoded yet (or was evicted). The views read this
-    /// instead of calling `UIImage(data:)` in their body.
-    func decodedPreview(for id: UUID) -> UIImage? {
-        previewCache.image(for: id)
-    }
-
-    /// Decodes one thumbnail off the main thread and stores it in
-    /// the cache, publishing the bytes after the image is stored.
-    /// Used by the single-entry paths (import / convert / crop),
-    /// which load one thumbnail instead of the whole library.
-    private func storePreviewData(_ data: Data?, for id: UUID) async {
-        guard let data else { return }
-        if let image = await Task.detached(priority: .userInitiated) { UIImage(data: data) }.value {
-            previewCache.store(image, for: id)
-        }
-        previews[id] = data
+    func loadPreview(_ request: WallpaperLibraryPreviewRequest) async -> UIImage? {
+        guard !Task.isCancelled, entries.contains(where: { $0.id == request.id && $0.sha256 == request.digest }) else { return nil }
+        if let cached = cachedPreview(for: request) { return cached }
+        guard let bitmap = try? await previewQueue.image(for: request),
+              !Task.isCancelled,
+              entries.contains(where: { $0.id == request.id && $0.sha256 == request.digest }) else { return nil }
+        if let cached = cachedPreview(for: request) { return cached }
+        let image = UIImage(cgImage: bitmap)
+        // Only small thumbnails survive the view. The full-size derived
+        // detail rendition stays with the visible detail screen.
+        if request.quality == .thumbnail { previewCache.store(image, for: request) }
+        return image
     }
 
     func load() async {
         await run {
-            entries = try await store.list()
+            let listed = try await store.list()
+            try Task.checkCancellation()
+            if entries != listed { entries = listed }
             homeBackgroundID = PersonalizationCenter.loadHomeWallpaperID()
-            await loadPreviews()
         }
     }
 
@@ -126,18 +88,16 @@ final class WallpaperLibraryModel: ObservableObject {
             guard let data = try? await item.loadTransferable(type: Data.self) else {
                 throw CustomizationFailure("This image could not be used. Choose another image.")
             }
-            let entry = try await store.importImage(data, name: L("Wallpaper"), category: category)
+            _ = try await store.importImage(data, name: L("Wallpaper"), category: category)
             entries = try await store.list()
-            await storePreviewData(try? await store.thumbnailData(entry.id), for: entry.id)
         }
     }
 
     func importFile(_ url: URL, category: WallpaperCategory) async {
         defer { CustomizationFiles.discardStagedDirectory(containing: url) }
         await run {
-            let entry = try await store.importImageFile(url, name: nil, category: category)
+            _ = try await store.importImageFile(url, name: nil, category: category)
             entries = try await store.list()
-            await storePreviewData(try? await store.thumbnailData(entry.id), for: entry.id)
         }
     }
 
@@ -162,20 +122,22 @@ final class WallpaperLibraryModel: ObservableObject {
         }
     }
 
-    func deleteEntry(_ entry: WallpaperLibraryEntry) async {
+    @discardableResult
+    func deleteEntry(_ entry: WallpaperLibraryEntry) async -> Bool {
+        var deleted = false
         await run {
+            try await store.delete(entry.id)
+            deleted = true
+            entries.removeAll { $0.id == entry.id }
+            previewCache.remove(for: WallpaperLibraryPreviewRequest(id: entry.id, digest: entry.sha256, quality: .thumbnail))
             // Check the stored setting directly, not only the cached
-            // id from load(): a delete must never leave a dangling
-            // home-background setting behind if load() was skipped.
+            // id from load(). A failed deletion cannot clear a setting.
             if homeBackgroundID == entry.id || PersonalizationCenter.loadHomeWallpaperID() == entry.id {
                 homeBackgroundID = nil
                 if let error = PersonalizationCenter.setHomeWallpaperID(nil) { message = error }
             }
-            try await store.delete(entry.id)
-            entries.removeAll { $0.id == entry.id }
-            previews.removeValue(forKey: entry.id)
-            previewCache.remove(for: entry.id)
         }
+        return deleted
     }
 
     /// Saves the entry's original image to Photos. This does not
@@ -204,14 +166,13 @@ final class WallpaperLibraryModel: ObservableObject {
             guard format == .png || format == .jpeg else {
                 throw CustomizationFailure("This image format is not supported. Use PNG, JPEG, or HEIC.")
             }
-            let data = try await store.imageData(entry.id)
-            guard let converted = WallpaperImageConversion.convert(data, to: format) else {
+            guard let converted = try await store.convertedImage(entry.id, format: format) else {
                 throw CustomizationFailure("This image could not be converted. Choose another image.")
             }
-            let copy = try await store.importImage(
+            try Task.checkCancellation()
+            _ = try await store.importImage(
                 converted, name: "\(entry.name) (\(format.displayName))", category: entry.category)
             entries = try await store.list()
-            await storePreviewData(try? await store.thumbnailData(copy.id), for: copy.id)
         }
     }
 
@@ -222,17 +183,14 @@ final class WallpaperLibraryModel: ObservableObject {
             guard format == .png || format == .jpeg else {
                 throw CustomizationFailure("This image format is not supported. Use PNG, JPEG, or HEIC.")
             }
-            let data = try await store.imageData(entry.id)
-            guard let rendered = WallpaperImageConversion.renderCrop(
-                data, crop: suggestion.crop,
-                targetSize: CGSize(width: suggestion.targetWidth, height: suggestion.targetHeight),
-                format: format) else {
+            guard let rendered = try await store.croppedImage(entry.id, crop: suggestion.crop,
+                size: CGSize(width: suggestion.targetWidth, height: suggestion.targetHeight), format: format) else {
                 throw CustomizationFailure("This image could not be cropped. Choose another image.")
             }
-            let copy = try await store.importImage(
+            try Task.checkCancellation()
+            _ = try await store.importImage(
                 rendered, name: "\(entry.name) · \(suggestion.label)", category: entry.category)
             entries = try await store.list()
-            await storePreviewData(try? await store.thumbnailData(copy.id), for: copy.id)
         }
     }
 
@@ -262,9 +220,7 @@ final class WallpaperLibraryModel: ObservableObject {
 
 // MARK: - Home background
 
-/// Loads the in-app home background image: the library thumbnail
-/// of the wallpaper the user chose, downsampled to the screen's
-/// longest side. `nil` means the default lavender gradient (or
+/// Loads a bounded rendition of the selected original. `nil` means the default lavender gradient (or
 /// the chosen entry is gone, which also falls back silently).
 @MainActor
 final class HomeBackgroundModel: ObservableObject {
@@ -272,6 +228,8 @@ final class HomeBackgroundModel: ObservableObject {
 
     private let store: WallpaperLibraryStore
     private var memoryWarningObserver: NSObjectProtocol?
+    private var displayedID: UUID?
+    private var reloadToken = UUID()
 
     init(store: WallpaperLibraryStore = WallpaperLibraryStore(storage: AppDirectories.wallpaperLibraryStorage)) {
         self.store = store
@@ -284,7 +242,7 @@ final class HomeBackgroundModel: ObservableObject {
             forName: UIApplication.didReceiveMemoryWarningNotification,
             object: nil, queue: .main
         ) { [weak self] _ in
-            Task { await MainActor.run { [weak self] in self?.image = nil } }
+            Task { @MainActor [weak self] in self?.dropImage() }
         }
     }
 
@@ -294,34 +252,22 @@ final class HomeBackgroundModel: ObservableObject {
         }
     }
 
+    private func dropImage() {
+        reloadToken = UUID()
+        displayedID = nil
+        image = nil
+    }
+
     func reload() async {
-        guard let id = PersonalizationCenter.loadHomeWallpaperID() else {
-            image = nil
-            return
-        }
-        guard let data = try? await store.imageData(id) else {
-            image = nil
-            return
-        }
-        // Stage 6, TASKBOOK §7.2: the crop and the decode now both
-        // run in a detached task — the old code ran both on the
-        // main actor, after the store read had already hopped off
-        // it. (fix21: the detached call must NOT sit inside the
-        // guard-let condition as a multi-line trailing closure —
-        // the parser reads the "{" as the guard body and reports
-        // "Expected 'else' after 'guard' condition", which broke
-        // Tests #592 and Build #584 at c6c110d. Compute first,
-        // then guard.)
-        let rendered: UIImage? = await Task.detached(priority: .userInitiated) {
-            AppAppearanceValidatedImage.croppedThumbnailPNG(
-                from: data, crop: AppAppearanceCrop(), maxPixelSize: 2736)
-                .flatMap { UIImage(data: $0) }
-        }.value
-        guard let rendered else {
-            image = nil
-            return
-        }
-        image = rendered
+        guard !Task.isCancelled else { return }
+        guard let id = PersonalizationCenter.loadHomeWallpaperID() else { dropImage(); return }
+        let ticket = UUID()
+        reloadToken = ticket
+        if displayedID == id, image != nil { return }
+        let bitmap = try? await store.homeBackgroundImage(id)
+        guard !Task.isCancelled, ticket == reloadToken else { return }
+        displayedID = bitmap == nil ? nil : id
+        image = bitmap.map { UIImage(cgImage: $0) }
     }
 }
 
@@ -569,17 +515,36 @@ struct WallpaperLibraryView: View {
         } message: { Text(model.message ?? "") }
     }
 
-    @ViewBuilder private func thumbnail(_ entry: WallpaperLibraryEntry) -> some View {
-        // Reads the decoded thumbnail from the model's cache: no
-        // `UIImage(data:)` in the body, so re-renders never
-        // re-decode (stage 6, TASKBOOK §7.2).
-        if let image = model.decodedPreview(for: entry.id) {
-            Image(uiImage: image).resizable().scaledToFill().clipped()
-        } else {
-            RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
-                .fill(Color(uiColor: .tertiarySystemFill))
-                .overlay { Image(systemName: "photo.on.rectangle.angled").foregroundStyle(.secondary) }
+    private func thumbnail(_ entry: WallpaperLibraryEntry) -> some View {
+        WallpaperLibraryPreviewImage(model: model, entry: entry, quality: .thumbnail) { image in
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill().clipped()
+            } else {
+                RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
+                    .fill(Color(uiColor: .tertiarySystemFill))
+                    .overlay { Image(systemName: "photo.on.rectangle.angled").foregroundStyle(.secondary) }
+            }
         }
+    }
+}
+
+/// Per-appearance image retention: a row can stay drawn during cache
+/// eviction, and scrolling it back in starts a new cancellable demand.
+private struct WallpaperLibraryPreviewImage<Content: View>: View {
+    let model: WallpaperLibraryModel
+    let entry: WallpaperLibraryEntry
+    let quality: WallpaperLibraryPreviewQuality
+    @ViewBuilder var content: (UIImage?) -> Content
+    @State private var loaded: (WallpaperLibraryPreviewRequest, UIImage)?
+
+    var body: some View {
+        let key = WallpaperLibraryPreviewRequest(id: entry.id, digest: entry.sha256, quality: quality)
+        content(loaded?.0 == key ? loaded?.1 : model.cachedPreview(for: key))
+            .task(id: key) {
+                loaded = nil
+                if let image = await model.loadPreview(key), !Task.isCancelled { loaded = (key, image) }
+            }
+            .onDisappear { loaded = nil }
     }
 }
 
@@ -738,7 +703,7 @@ struct WallpaperEntryDetailView: View {
             Button(L("Cancel"), role: .cancel) { pendingDelete = false }
             Button(L("Delete"), role: .destructive) {
                 pendingDelete = false
-                Task { await model.deleteEntry(entry); dismiss() }
+                Task { if await model.deleteEntry(entry) { dismiss() } }
             }
         } message: {
             Text(L("This only deletes the image from the LilaShift library."))
@@ -748,21 +713,20 @@ struct WallpaperEntryDetailView: View {
         } message: { Text(model.message ?? "") }
     }
 
-    @ViewBuilder private func preview(_ entry: WallpaperLibraryEntry) -> some View {
-        // Reads the decoded thumbnail from the model's cache: no
-        // `UIImage(data:)` in the body, so re-renders never
-        // re-decode (stage 6, TASKBOOK §7.2).
-        if let image = model.decodedPreview(for: entry.id) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFit()
-                .frame(maxHeight: 320)
-                .clipShape(RoundedRectangle(cornerRadius: GlassTokens.smallRadius))
-        } else {
-            RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
-                .fill(Color(uiColor: .tertiarySystemFill))
-                .frame(height: 180)
-                .overlay { Image(systemName: "photo.on.rectangle.angled").foregroundStyle(.secondary) }
+    private func preview(_ entry: WallpaperLibraryEntry) -> some View {
+        WallpaperLibraryPreviewImage(model: model, entry: entry, quality: .detail) { image in
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 320)
+                    .clipShape(RoundedRectangle(cornerRadius: GlassTokens.smallRadius))
+            } else {
+                RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
+                    .fill(Color(uiColor: .tertiarySystemFill))
+                    .frame(height: 180)
+                    .overlay { Image(systemName: "photo.on.rectangle.angled").foregroundStyle(.secondary) }
+            }
         }
     }
 }

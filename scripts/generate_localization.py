@@ -2451,6 +2451,18 @@ No pending items.	暂无待处理事项。
 有新版本	有新版本	Update Available
 远程资源中心	远程资源中心	Remote Resource Center
 消息中心	消息中心	Message Center
+Open App Language Settings	打开应用语言设置
+LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.	紫序跟随 iOS 的语言设置。如果应用设置显示“首选语言”，可在那里选择简体中文。
+Import MobileGestalt File	导入 MobileGestalt 文件
+Live probe — AI enabled	实时探针——AI 已启用
+Not enabled	未启用
+Not supported	不支持
+Update Available	有可用更新
+Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.	公开设备信息来自系统 API。文档功能需要本设备的 MobileGestalt plist——可在此导入，或从“文件”分享到 LilaShift。
+Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.	本安装环境无法实时读取设备：系统 MobileGestalt 缓存不在本应用允许的存储范围内，且当前没有已授权的实时读取服务。此处显示的公开设备信息来自系统 API。如需使用文档功能，请导入本设备的 MobileGestalt plist 文件。
+This plist is a device-bound export from LilaShift and its proof verified. Import it?	此 plist 是 LilaShift 导出的设备绑定文件，内置证明已验证。是否导入？
+This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?	无法验证此 plist 属于本设备，因为当前安装环境无法获取可信设备身份。你可以将其作为只读预览导入；从中恢复仍被锁定。是否作为预览导入？
+Read Device Status	读取设备状态
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
@@ -2466,11 +2478,11 @@ for line in TRANSLATIONS.strip().splitlines():
     entries[key] = {'localizations': {lang: {'stringUnit': {'state': 'translated', 'value': text}} for lang, text in [('en', en_text), ('zh-Hans', value)]}}
 for translation_file in sorted((ROOT / 'localization').glob('*.json')):
     locale = translation_file.stem
-    translations = json.loads(translation_file.read_text())
+    translations = json.loads(translation_file.read_text(encoding='utf-8'))
     missing = set(entries) - set(translations)
     if missing:
         raise ValueError(f'{locale}: missing {len(missing)} translations')
     for key in entries:
         entries[key]['localizations'][locale] = {'stringUnit': {'state': 'translated', 'value': translations[key]}}
-(ROOT / 'GestaltX/Localizable.xcstrings').write_text(json.dumps({'sourceLanguage': 'en', 'strings': entries, 'version': '1.0'}, ensure_ascii=False, indent=2) + '\n')
+(ROOT / 'GestaltX/Localizable.xcstrings').write_text(json.dumps({'sourceLanguage': 'en', 'strings': entries, 'version': '1.0'}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
 print(f'Generated {len(entries)} strings in {len(next(iter(entries.values()))["localizations"])} locales.')

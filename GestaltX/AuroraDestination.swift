@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Foundation
+
+// Historical catalog identifiers still resolve to the same Aurora leaves.
+// A catalog item resolves to its own leaf unless explicitly aliased.
+enum AuroraDiagnosticPage: String, Equatable {
+    case lilaIntelligence
+    case healthScore
+    case dependencyAnalyzer
+    case faultDiagnosis
+    case diagnosticsExpansion
+    case deviceDiagnostics
+    case structuredLog
+    case networkProbe
+    case reportLens
+    case faultTranslator
+    case egressProbe
+}
+
+enum AuroraDocumentPageID: String, Equatable {
+    case safePatch
+    case deviceFingerprint
+    case acceptance
+    case restoreIntelligence
+    case modifiedValues
+    case personalization
+    case launchArtwork
+    case fileBrowser
+    case backups
+}
+
+enum AuroraOfficialPage: String, Equatable {
+    case brightnessWrite
+    case intelligenceReport
+    case resourceMonitor
+    case liveCharts
+    case networkCheck
+    case plistWorkspace
+    case sessionLog
+    case walletCardSkin
+    case passcodeTheme
+    case pairingFile
+    case devicePairingGuide
+    case notificationSoundCaptureGuide
+}
+
+enum AuroraCreativePage: String, Equatable {
+    case wallpaperStudio
+    case camloMorph
+    case camloParallax
+    case camloCutout
+    case camloParticles
+    case camloVideo
+    case camloDayNight
+    case camloPreview
+    case camloInstalled
+    case camloXray
+}
+
+enum AuroraDestination: Equatable {
+    case dashboard(DashboardV3Destination)
+    case diagnostic(AuroraDiagnosticPage)
+    case document(AuroraDocumentPageID)
+    case official(AuroraOfficialPage)
+    case creative(AuroraCreativePage)
+    case fields, about, networkHub, softwareUpdate, settings, ipaAudit, dvt
+
+    static func resolve(_ id: String) -> Self? {
+        let id = LilaFeatureRegistry.canonicalID(id)
+        switch id {
+        case "classic.fields": return .fields
+        case "classic.about": return .about
+        case "extra.networkHub": return .networkHub
+        case "extra.otaUpdateCenter": return .softwareUpdate
+        case "page.appearance": return .settings
+        case "page.ipaAudit": return .ipaAudit
+        case "page.dvtLocation": return .dvt
+        default: break
+        }
+        if id.hasPrefix("dash."), let dashboard = DashboardV3Destination(rawValue: String(id.dropFirst(5))) {
+            return .dashboard(dashboard)
+        }
+        guard id.hasPrefix("page.") else { return nil }
+        let key = String(id.dropFirst(5))
+        if let page = AuroraDiagnosticPage(rawValue: key) { return .diagnostic(page) }
+        if let page = AuroraDocumentPageID(rawValue: key) { return .document(page) }
+        if let page = AuroraOfficialPage(rawValue: key) { return .official(page) }
+        if let page = AuroraCreativePage(rawValue: key) { return .creative(page) }
+        return nil
+    }
+
+    var identifier: String {
+        switch self {
+        case .dashboard(let page): "overview.\(page.rawValue)"
+        case .diagnostic(let page): "diagnostic.\(page.rawValue)"
+        case .document(let page): "document.\(page.rawValue)"
+        case .official(let page): "official.\(page.rawValue)"
+        case .creative(let page): "creative.\(page.rawValue)"
+        case .fields: "document.fields"
+        case .about: "about"
+        case .networkHub: "networkHub"
+        case .softwareUpdate: "softwareUpdate"
+        case .settings: "settings"
+        case .ipaAudit: "ipaAudit"
+        case .dvt: "dvt"
+        }
+    }
+}
+
+extension LilaFeature {
+    var auroraDestination: AuroraDestination? { AuroraDestination.resolve(id) }
+}
+
+/// Both navigation hosts consume the same route. This resolver only
+/// recognizes the app's own network-inbox URL; the URL itself grants no
+/// authorization and carries no subscription, nodes, or credentials.
+enum ExternalNetworkRoute {
+    static let featureID = "extra.networkHub"
+
+    static func recognizesShareURL(_ url: URL) -> Bool {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+        return components.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased()
+            && components.host?.lowercased() == "network-share"
+            && components.percentEncodedPath.isEmpty && components.query == nil && components.fragment == nil
+            && components.user == nil && components.password == nil && components.port == nil
+    }
+
+    static func recognizesShortcut(_ request: String) -> Bool {
+        UUID(uuidString: request) != nil
+    }
+}

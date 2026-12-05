@@ -8,14 +8,28 @@ import Security
 actor NetworkHubVault {
     private let file: URL
     private let service: String
+    private let beforeRestoreReadback: @Sendable () throws -> Void
     private var loaded: HubLibrary?
+
+    enum RecoveryError: Error, Equatable {
+        case missingLibraryKey
+        case invalidRecoveryKey
+        case truncatedBackup
+    }
+
+    enum RestoreFailure: Error {
+        case previousLibraryVerified
+        case rollbackNotVerified
+    }
 
     init(
         root: URL = URL.applicationSupportDirectory.appending(path: "NetworkHub", directoryHint: .isDirectory),
-        service: String = (Bundle.main.bundleIdentifier ?? "com.huami.gestultx") + ".network-hub"
+        service: String = (Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora") + ".network-hub",
+        beforeRestoreReadback: @escaping @Sendable () throws -> Void = {}
     ) {
         self.file = root.appending(path: "library.v1")
         self.service = service
+        self.beforeRestoreReadback = beforeRestoreReadback
     }
 
     func snapshot() throws -> HubLibrary {
@@ -28,7 +42,7 @@ actor NetworkHubVault {
             loaded = empty
             return empty
         }
-        guard let key = try key(create: false) else { throw HubError.storageFailure }
+        guard let key = try key(create: false) else { throw RecoveryError.missingLibraryKey }
         let library = try Self.open(data, key: key)
         loaded = library
         return library
@@ -43,16 +57,114 @@ actor NetworkHubVault {
 
     func backup() throws -> (data: Data, recoveryKey: String) {
         let key = SymmetricKey(size: .bits256)
-        let data = try Self.seal(snapshot(), key: key)
+        let data = try Self.sealBackup(snapshot(), key: key)
         return (data, key.withUnsafeBytes { Data($0).base64EncodedString() })
     }
 
-    func restore(_ data: Data, recoveryKey: String) throws -> HubLibrary {
+    struct BackupMetadata: Codable, Sendable {
+        let formatVersion: Int
+        let appVersion: String
+        let buildNumber: String
+        let dataSchemaVersion: Int
+        let createdAt: Date
+        let sha256: String
+        let subscriptions: Int
+        let nodes: Int
+        let events: Int
+    }
+
+    struct PreparedRestore: Sendable {
+        fileprivate let library: HubLibrary
+        let metadata: BackupMetadata?
+        var subscriptionCount: Int { library.subscriptions.count }
+        var nodeCount: Int { library.subscriptions.reduce(0) { $0 + $1.nodes.count } }
+        var eventCount: Int { library.events.count }
+    }
+
+    func prepareRestore(_ data: Data, recoveryKey: String) throws -> PreparedRestore {
         guard recoveryKey.utf8.count == 44, let keyData = Data(base64Encoded: recoveryKey),
-              keyData.count == 32 else { throw HubError.invalidBackup }
-        var library = try Self.open(data, key: SymmetricKey(data: keyData))
-        library.record(.storageRestored)
-        return try save(library)
+              keyData.count == 32 else { throw RecoveryError.invalidRecoveryKey }
+        return try Self.openBackup(data, key: SymmetricKey(data: keyData))
+    }
+
+    func restore(_ data: Data, recoveryKey: String) throws -> HubLibrary {
+        try restore(prepareRestore(data, recoveryKey: recoveryKey))
+    }
+
+    func restore(_ prepared: PreparedRestore) throws -> HubLibrary {
+        try Task.checkCancellation()
+        // Do not treat inaccessible/corrupt data as an empty library.
+        let oldBytes: Data?
+        do { oldBytes = try Self.read(file) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile { oldBytes = nil }
+
+        let previous: HubLibrary
+        if let oldBytes {
+            guard let existingKey = try key(create: false) else { throw RecoveryError.missingLibraryKey }
+            previous = try Self.open(oldBytes, key: existingKey)
+        } else {
+            previous = HubLibrary()
+        }
+
+        var incoming = prepared.library
+        if try Self.sameContents(previous, incoming) {
+            loaded = previous
+            return previous
+        }
+        // Ignore the audit entry from an already-applied identical import,
+        // including the normal 200-entry cap. Do not create duplicate history.
+        if let last = previous.events.last, last.kind == .storageRestored {
+            var alreadyApplied = incoming
+            alreadyApplied.events = Array((alreadyApplied.events + [last]).suffix(200))
+            if try Self.sameContents(previous, alreadyApplied) {
+                loaded = previous
+                return previous
+            }
+        }
+
+        incoming.record(.storageRestored)
+        guard let key = try key(create: true) else { throw HubError.storageFailure }
+        let replacement = try Self.seal(incoming, key: key)
+        try prepareDirectory()
+        let options: Data.WritingOptions = [.atomic, .completeFileProtection]
+        let previousBytes: Data
+        if let oldBytes { previousBytes = oldBytes }
+        else { previousBytes = try Self.seal(previous, key: key) }
+        let safetyCopy = file.deletingLastPathComponent().appending(path: "pre-restore-\(UUID().uuidString).v1")
+        try previousBytes.write(to: safetyCopy, options: options)
+        guard try Self.read(safetyCopy) == previousBytes else { throw HubError.storageFailure }
+
+        // Once replacement begins, complete verification or rollback even
+        // if the view goes away. Before that point cancellation cannot write.
+        try Task.checkCancellation()
+        try replacement.write(to: file, options: options)
+        do {
+            try beforeRestoreReadback()
+            let actual = try Self.read(file)
+            guard actual == replacement else { throw HubError.storageFailure }
+            let verified = try Self.open(actual, key: key)
+            loaded = verified
+            return verified
+        } catch {
+            // Roll back to the verified pre-restore bytes. If rollback also
+            // fails, the separate encrypted safety copy remains untouched.
+            loaded = nil
+            do {
+                try previousBytes.write(to: file, options: options)
+                let rolledBack = try Self.read(file)
+                guard rolledBack == previousBytes else { throw HubError.storageFailure }
+                loaded = try Self.open(rolledBack, key: key)
+            } catch {
+                throw RestoreFailure.rollbackNotVerified
+            }
+            throw RestoreFailure.previousLibraryVerified
+        }
+    }
+
+    private static func sameContents(_ lhs: HubLibrary, _ rhs: HubLibrary) throws -> Bool {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(lhs) == encoder.encode(rhs)
     }
 
     func prepareShare() throws {
@@ -70,11 +182,11 @@ actor NetworkHubVault {
         return try Curve25519.KeyAgreement.PrivateKey(rawRepresentation: derived.withUnsafeBytes { Data($0) })
     }
 
-    func clear() throws -> HubLibrary {
+    func clear(discardSharedInbox: Bool = true) throws -> HubLibrary {
         do { try FileManager.default.removeItem(at: file) }
         catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {}
         let status = SecItemDelete(query as CFDictionary)
-        SharedNetworkInbox.discardAll()
+        if discardSharedInbox { SharedNetworkInbox.discardAll() }
         loaded = HubLibrary()
         guard status == errSecSuccess || status == errSecItemNotFound else { throw HubError.storageFailure }
         return HubLibrary()
@@ -84,15 +196,18 @@ actor NetworkHubVault {
         let library = try value.validated()
         guard let key = try key(create: true) else { throw HubError.storageFailure }
         let encrypted = try Self.seal(library, key: key)
-        let directory = file.deletingLastPathComponent()
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        var directoryURL = directory
-        var options = URLResourceValues()
-        options.isExcludedFromBackup = true
-        try directoryURL.setResourceValues(options)
+        try prepareDirectory()
         try encrypted.write(to: file, options: [.atomic, .completeFileProtection])
         loaded = library
         return library
+    }
+
+    private func prepareDirectory() throws {
+        var directory = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var options = URLResourceValues()
+        options.isExcludedFromBackup = true
+        try directory.setResourceValues(options)
     }
 
     private var query: [String: Any] {
@@ -121,6 +236,75 @@ actor NetworkHubVault {
     }
 
     private static let context = Data("LilaShift Network Hub v1".utf8)
+    private static let backupMagic = Data("LILANETB".utf8)
+    private static let backupVersion: UInt8 = 2
+    private static let maxBackupMetadataBytes = 4096
+    // Eight marker bytes, one version byte, four length bytes and 28 AES-GCM bytes.
+    static let maxBackupBytes = HubLibrary.maxStoredBytes + maxBackupMetadataBytes + 41
+
+    private static func sealBackup(_ library: HubLibrary, key: SymmetricKey) throws -> Data {
+        let libraryBytes = try JSONEncoder().encode(library)
+        guard libraryBytes.count <= HubLibrary.maxStoredBytes else { throw HubError.tooLarge }
+        let metadata = BackupMetadata(
+            formatVersion: Int(backupVersion),
+            appVersion: GestaltBrand.version, buildNumber: GestaltBrand.build,
+            dataSchemaVersion: library.version, createdAt: Date(),
+            sha256: BackupEngine.sha256Hex(of: libraryBytes),
+            subscriptions: library.subscriptions.count,
+            nodes: library.subscriptions.reduce(0) { $0 + $1.nodes.count },
+            events: library.events.count)
+        let metadataBytes = try JSONEncoder().encode(metadata)
+        guard metadataBytes.count <= maxBackupMetadataBytes else { throw HubError.tooLarge }
+        let count = UInt32(metadataBytes.count)
+        let length = Data([UInt8(truncatingIfNeeded: count >> 24), UInt8(truncatingIfNeeded: count >> 16),
+                           UInt8(truncatingIfNeeded: count >> 8), UInt8(truncatingIfNeeded: count)])
+        let header = backupMagic + Data([backupVersion])
+        let plaintext = length + metadataBytes + libraryBytes
+        guard let combined = try AES.GCM.seal(plaintext, using: key, authenticating: header).combined else {
+            throw HubError.storageFailure
+        }
+        return header + combined
+    }
+
+    private static func openBackup(_ data: Data, key: SymmetricKey) throws -> PreparedRestore {
+        guard data.count <= maxBackupBytes else { throw HubError.tooLarge }
+        guard data.starts(with: backupMagic) else {
+            // 5.4 used raw AES-GCM combined bytes, with no trusted metadata.
+            guard data.count >= 28 else { throw RecoveryError.truncatedBackup }
+            return PreparedRestore(library: try open(data, key: key, validatingImport: true), metadata: nil)
+        }
+        let remainder = data.dropFirst(backupMagic.count)
+        guard let version = remainder.first else { throw RecoveryError.truncatedBackup }
+        guard version == backupVersion else { throw HubError.unsupportedVersion }
+        guard remainder.count >= 29 else { throw RecoveryError.truncatedBackup }
+        let header = Data(data.prefix(backupMagic.count + 1))
+        let clear: Data
+        do {
+            let box = try AES.GCM.SealedBox(combined: Data(remainder.dropFirst()))
+            clear = try AES.GCM.open(box, using: key, authenticating: header)
+        } catch { throw HubError.invalidBackup }
+
+        guard clear.count >= 4 else { throw HubError.invalidBackup }
+        let length = clear.prefix(4).reduce(0) { ($0 << 8) | Int($1) }
+        guard (1...maxBackupMetadataBytes).contains(length), length <= clear.count - 4 else {
+            throw HubError.invalidBackup
+        }
+        let metadata: BackupMetadata
+        do {
+            metadata = try JSONDecoder().decode(BackupMetadata.self, from: Data(clear.dropFirst(4).prefix(length)))
+        } catch { throw HubError.invalidBackup }
+        let libraryBytes = Data(clear.dropFirst(4 + length))
+        guard libraryBytes.count <= HubLibrary.maxStoredBytes,
+              metadata.formatVersion == Int(version),
+              metadata.createdAt.timeIntervalSinceReferenceDate.isFinite,
+              metadata.sha256 == BackupEngine.sha256Hex(of: libraryBytes) else { throw HubError.invalidBackup }
+        guard metadata.dataSchemaVersion == HubLibrary.currentVersion else { throw HubError.unsupportedVersion }
+        let library = try decodeLibrary(libraryBytes, validatingImport: true)
+        let prepared = PreparedRestore(library: library, metadata: metadata)
+        guard library.version == metadata.dataSchemaVersion, prepared.subscriptionCount == metadata.subscriptions,
+              prepared.nodeCount == metadata.nodes, prepared.eventCount == metadata.events else { throw HubError.invalidBackup }
+        return prepared
+    }
 
     private static func seal(_ library: HubLibrary, key: SymmetricKey) throws -> Data {
         let plaintext = try JSONEncoder().encode(library)
@@ -131,14 +315,28 @@ actor NetworkHubVault {
         return combined
     }
 
-    private static func open(_ data: Data, key: SymmetricKey) throws -> HubLibrary {
+    private static func open(_ data: Data, key: SymmetricKey, validatingImport: Bool = false) throws -> HubLibrary {
         guard data.count <= HubLibrary.maxStoredBytes + 28 else { throw HubError.tooLarge }
         let plaintext: Data
         do {
             plaintext = try AES.GCM.open(AES.GCM.SealedBox(combined: data), using: key, authenticating: context)
         } catch { throw HubError.invalidBackup }
+        return try decodeLibrary(plaintext, validatingImport: validatingImport)
+    }
+
+    private static func decodeLibrary(_ plaintext: Data, validatingImport: Bool) throws -> HubLibrary {
         do {
-            return try JSONDecoder().decode(HubLibrary.self, from: plaintext).validated()
+            let library = try JSONDecoder().decode(HubLibrary.self, from: plaintext).validated()
+            if validatingImport {
+                // Codable can silently drop unknown keys. Refuse an import
+                // whose authenticated schema would lose data when saved.
+                let input = try JSONSerialization.jsonObject(with: plaintext)
+                let rebuilt = try JSONSerialization.jsonObject(with: JSONEncoder().encode(library))
+                let inputBytes = try JSONSerialization.data(withJSONObject: input, options: [.sortedKeys])
+                let rebuiltBytes = try JSONSerialization.data(withJSONObject: rebuilt, options: [.sortedKeys])
+                guard inputBytes == rebuiltBytes else { throw HubError.invalidBackup }
+            }
+            return library
         } catch let error as HubError { throw error }
         catch { throw HubError.invalidBackup }
     }

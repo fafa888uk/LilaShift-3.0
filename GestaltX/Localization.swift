@@ -3,7 +3,16 @@ import Foundation
 func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
 
 enum GestaltBrand {
-    static let developer = "huamidev"
+    static let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+        ?? "紫序 Aurora"
+    static let englishName = "LilaShift"
+    static let markAsset = "AppMark"
+    static let developer = "@steam8871"
+    static let website = URL(string: "https://fafa888.uk/")!
+    static let updates = URL(string: "https://t.me/LilaShiftUpdates")!
+    static let contact = URL(string: "https://t.me/steam8871")!
+    static let discussion = (Bundle.main.object(forInfoDictionaryKey: "LilaTelegramDiscussionURL") as? String)
+        .flatMap { URL(string: $0) }
     static let github = URL(string: "https://github.com/huamidev")!
     static let projects = URL(string: "https://github.com/huamidev/GestaltX")!
     static let lilashift = URL(string: "https://github.com/fafa888uk/LilaShift-3.0")!
@@ -14,4 +23,7 @@ enum GestaltBrand {
     }()
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+    static var versionLabel: String { "\(version) (\(build))" }
+    static let minimumOS = Bundle.main.object(forInfoDictionaryKey: "MinimumOSVersion") as? String ?? "26.0"
+    static let releaseType = Bundle.main.object(forInfoDictionaryKey: "LilaReleaseType") as? String ?? "Validation Build"
 }

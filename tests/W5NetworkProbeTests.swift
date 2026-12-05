@@ -14,6 +14,103 @@ import XCTest
 @testable import GestaltX
 
 final class W5NetworkProbeTests: XCTestCase {
+    private final class EgressFixtureProtocol: URLProtocol, @unchecked Sendable {
+        static let counts = EgressFixtureCounter()
+
+        override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "stat.ripe.net" }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+        override func startLoading() {
+            guard let url = request.url, let response = HTTPURLResponse(
+                url: url, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])
+            else { return }
+            let endpoint = url.path.split(separator: "/").dropLast().last.map(String.init) ?? ""
+            Self.counts.record(endpoint)
+            let payload: String
+            switch endpoint {
+            case "whats-my-ip": payload = #"{"ip":"8.8.8.8"}"#
+            case "network-info": payload = #"{"prefix":"8.8.8.0/24","asns":["15169"]}"#
+            case "as-overview": payload = #"{"holder":"Fixture ASN","announced":true}"#
+            default: payload = "{}"
+            }
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data(("{\"status\":\"ok\",\"data\":" + payload + "}").utf8))
+            client?.urlProtocolDidFinishLoading(self)
+        }
+        override func stopLoading() {}
+    }
+
+    private final class EgressFixtureCounter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var values: [String: Int] = [:]
+        func record(_ key: String) { lock.withLock { values[key, default: 0] += 1 } }
+        func snapshot() -> [String: Int] { lock.withLock { values } }
+    }
+
+    func testSharedEgressReusesASNButNotOldPublicIPAcrossQueriesOrPathChanges() async throws {
+        let initial = EgressFixtureProtocol.counts.snapshot()
+        let shared = W5SharedEgress(observesSystemChanges: false) {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [EgressFixtureProtocol.self]
+            return URLSession(configuration: configuration)
+        }
+        let address = try await shared.publicIP()
+        XCTAssertEqual(address, "8.8.8.8")
+        let first = try await shared.egressInfo()
+        let second = try await shared.egressInfo()
+        XCTAssertEqual(first.origins.first?.holder, "Fixture ASN")
+        XCTAssertEqual(second.prefix, "8.8.8.0/24")
+        let beforeChange = EgressFixtureProtocol.counts.snapshot()
+        XCTAssertEqual(beforeChange["whats-my-ip", default: 0] - initial["whats-my-ip", default: 0], 3)
+        XCTAssertEqual(beforeChange["network-info", default: 0] - initial["network-info", default: 0], 1)
+        XCTAssertEqual(beforeChange["as-overview", default: 0] - initial["as-overview", default: 0], 1)
+        shared.invalidate()
+        let afterRouteChange = try await shared.egressInfo()
+        XCTAssertEqual(afterRouteChange.origins.first?.asn, 15169)
+        let final = EgressFixtureProtocol.counts.snapshot()
+        XCTAssertEqual(final["network-info", default: 0] - initial["network-info", default: 0], 2)
+        XCTAssertEqual(final["as-overview", default: 0] - initial["as-overview", default: 0], 2)
+    }
+
+    private final class RIPEFixtureProtocol: URLProtocol, @unchecked Sendable {
+        override class func canInit(with request: URLRequest) -> Bool { request.url?.host == "stat.ripe.net" }
+        override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+        override func startLoading() {
+            guard let url = request.url,
+                  let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil,
+                                                 headerFields: ["Content-Type": "application/json"]) else { return }
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            let data: Data
+            if url.path.contains("whats-my-ip") {
+                data = Data(#"{"status":"ok","data":{"ip":"203.0.113.42"}}"#.utf8)
+            } else {
+                // No declared Content-Length: the actual byte cap must still apply.
+                data = Data(repeating: 32, count: 65_537)
+            }
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+
+        override func stopLoading() {}
+    }
+
+    func testRIPEstatUsesTheSameBoundedReaderForIPAndASN() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RIPEFixtureProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let client = W5RIPEstatClient(session: session)
+        let address = try await client.publicIP()
+        XCTAssertEqual(address, "203.0.113.42")
+        do {
+            _ = try await client.asOverview(for: 13335)
+            XCTFail("Oversize ASN response was accepted")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .dataLengthExceedsMaximum)
+        }
+    }
+
     private func address(_ string: String) throws -> W5IPAddress {
         try XCTUnwrap(W5IPAddress(string))
     }
@@ -411,6 +508,16 @@ final class W5NetworkProbeTests: XCTestCase {
             """
         let ip = try W5RIPEstatClient.decodeWhatsMyIP(from: fixtureData(json))
         XCTAssertEqual(ip, "91.107.240.242")
+    }
+
+    func testSharedPublicIPDecoderRejectsNonAddressAndAcceptsIPv6() throws {
+        let malformed = fixtureData(#"{"status":"ok","data":{"ip":"not-an-address"}}"#)
+        XCTAssertThrowsError(try W5RIPEstatClient.decodeWhatsMyIP(from: malformed)) { error in
+            XCTAssertEqual(error as? W5NetError, .ripeStatMalformed)
+        }
+
+        let ipv6 = fixtureData(#"{"status":"ok","data":{"ip":"2001:db8::1"}}"#)
+        XCTAssertEqual(try W5RIPEstatClient.decodeWhatsMyIP(from: ipv6), "2001:db8::1")
     }
 
     func testNetworkInfoRefusesPrivateIPWithoutNetwork() async {

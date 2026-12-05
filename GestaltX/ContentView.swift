@@ -1,821 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 huamidev
+// Shared feature cards; the application window is hosted only by AuroraRootView.
 import SwiftUI
-
-private enum IncomingShareOffer {
-    case plist(PlistImportOffer)
-    case wallpaper(SharedWallpaperOffer)
-}
-
-struct ContentView: View {
-    @StateObject private var model = GestaltManager()
-    @StateObject private var systemSettings = SystemSettingsModel()
-    @StateObject private var customizations = CustomizationModel()
-    @StateObject private var wallpaperLibrary = WallpaperLibraryModel()
-    @StateObject private var launchCatalog = LaunchArtworkCatalogModel()
-    /// The shared home-diagnostics cache (see HomeDiagnosticsCache):
-    /// it computes the device report, backup verifications, SafePatch
-    /// simulations, health score, fingerprint and live values once per
-    /// input change on a background task, so the home cards read a
-    /// cached value instead of recomputing on every body evaluation.
-    @StateObject private var diagnostics = HomeDiagnosticsCache()
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var importOffer: PlistImportOffer?
-    @State private var showsImportConfirmation = false
-    @State private var wallpaperOffer: SharedWallpaperOffer?
-    @State private var showsWallpaperConfirmation = false
-    @State private var showsSharedWallpapers = false
-    @State private var isCheckingSharedImport = false
-    @State private var pendingSharedImport = false
-    @State private var capturingDirectImports = 0
-    @State private var sharesFile: TemporaryExport?
-    @State private var activeExport: TemporaryExport?
-    @State private var showsChanges = false
-    @State private var showsRestartHelp = false
-    /// The export warning (Stage 6, audit R-3): shown before any
-    /// full plist export, offering the de-identified export.
-    @State private var showsExportWarning = false
-    @State private var asksImportedRestore = false
-    @State private var showsShareNotice = false
-    @AppStorage("GestaltX.sharedImportNotice.v1") private var sharedImportNoticeShown = false
-    @AppStorage(OpenLilaShiftNetworkHub.requestKey) private var networkShortcutRequest = ""
-    @State private var selectedTab = 0
-    @State private var didStart = false
-    @State private var didAutoRead = false
-    /// The persisted personalization settings (Tools page card
-    /// visibility). Loaded on appear and reloaded whenever the
-    /// Personalization Center saves, via
-    /// `.personalizationSettingsDidChange`.
-    @State private var personalizationSettings = PersonalizationSettings.defaults
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    #if targetEnvironment(simulator)
-    @State private var previewCategory: CapabilityCategory?
-    #endif
-    @AppStorage("GestaltX.acceptedWelcome.v1") private var acceptedWelcome = false
-
-    var body: some View {
-        TabView(selection: $selectedTab) {
-            NavigationStack {
-                DashboardV3Home { section in
-                    dashboardDestination(section)
-                }
-            }
-                // fix2: enum-value navigation for the catalog.
-                // FeatureCatalogView's page rows are
-                // NavigationLink(value:) over DashboardV3Destination;
-                // the destination view is resolved HERE, by the
-                // NavigationStack, and never by a closure passed
-                // into the catalog or into dashboardDestination
-                // itself (that closure was the recursive opaque-type
-                // cycle that failed the build on 33c690a).
-                .navigationDestination(for: DashboardV3Destination.self) { section in
-                    dashboardDestination(section)
-                }
-                .tabItem { Label(L("Tools"), systemImage: "square.grid.2x2") }.tag(0)
-            NavigationStack { FieldsView() }
-                .tabItem { Label(L("MG Control"), systemImage: "slider.horizontal.3") }.tag(1)
-            NavigationStack { BackupsView(share: presentShare) }
-                .tabItem { Label(L("Backups"), systemImage: "clock.arrow.circlepath") }.tag(2)
-            NetworkHubProtectedRoot()
-                .tabItem { Label(hubText("网络", "Network"), systemImage: "network") }.tag(4)
-            NavigationStack { AboutView() }
-                .tabItem { Label(L("About"), systemImage: "info.circle") }.tag(3)
-        }
-        .environmentObject(model)
-        .environment(\.homeDiagnosticsCache, diagnostics)
-        .tint(Color.gestaltAccent)
-        #if targetEnvironment(simulator)
-        .sheet(item: $previewCategory) { category in
-            NavigationStack {
-                ToolGroupView(group: ToolGroup(for: category), systemSettings: systemSettings, customizations: customizations, wallpaperLibrary: wallpaperLibrary, launchCatalog: launchCatalog, share: presentShare)
-            }.environmentObject(model)
-        }
-        #endif
-        .sheet(isPresented: Binding(get: { !acceptedWelcome && !isPreviewSession }, set: { _ in })) {
-            WelcomeView { acceptedWelcome = true }
-        }
-        .sheet(item: $sharesFile, onDismiss: {
-            activeExport?.cleanUp()
-            activeExport = nil
-        }) { ShareSheet(export: $0) }
-        .sheet(isPresented: $showsChanges) { ChangeReviewView().environmentObject(model) }
-        .sheet(isPresented: $showsSharedWallpapers) {
-            NavigationStack {
-                WallpapersView(model: customizations)
-                    .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(L("Done")) { showsSharedWallpapers = false } } }
-            }
-        }
-        .alert(L("LilaShift"), isPresented: Binding(get: { model.message != nil && !showsChanges }, set: { if !$0 { model.message = nil } })) {
-            Button(L("OK"), role: .cancel) { model.message = nil }
-        } message: { Text(model.message ?? "") }
-        .alert(L("Restart Your Device"), isPresented: $showsRestartHelp) {
-            Button(L("OK"), role: .cancel) {}
-        } message: { Text(L("Some changes need a device restart to take effect. LilaShift cannot restart SpringBoard itself. Please restart your device manually: hold the side button and a volume button, then slide to power off, or use Settings → General → Shut Down.")) }
-        // Export warning (Stage 6, audit R-3): the full file
-        // contains this device's UDID and serial number. The
-        // de-identified export removes them and cannot be restored.
-        .alert(L("Export this plist?"), isPresented: $showsExportWarning) {
-            Button(L("Cancel"), role: .cancel) {}
-            Button(L("Export De-identified")) { if let export = model.exportDocumentDeidentified() { presentShare(export) } }
-            Button(L("Export Full")) { if let export = model.exportDocument() { presentShare(export) } }
-        } message: { Text(L("The full file contains this device's UDID and serial number. Anyone with the file can identify this device. De-identified removes the UDID, serial number and chip ID; the de-identified file cannot be restored.")) }
-        .alert(L("Import Plist"), isPresented: $showsImportConfirmation) {
-            Button(L("Cancel"), role: .cancel) {
-                if let offer = importOffer { model.discardImport(offer) }
-                importOffer = nil
-                pendingSharedImport = true
-            }
-            Button(L("Import")) {
-                guard let offer = importOffer else { return }
-                isCheckingSharedImport = true
-                importOffer = nil
-                pendingSharedImport = true
-                Task {
-                    await model.acceptImport(offer)
-                    isCheckingSharedImport = false
-                    await resumeSharedImports()
-                }
-            }
-        } message: {
-            Text(verbatim: (importOffer?.name ?? "") + "\n\n" + L("This plist has been verified for this device. Import it?"))
-        }
-        .alert(L("Import Wallpaper"), isPresented: $showsWallpaperConfirmation) {
-            Button(L("Cancel"), role: .cancel) {
-                if let offer = wallpaperOffer {
-                    do { try offer.inbox.acknowledge(offer.entry) } catch { model.message = error.localizedDescription }
-                    offer.cleanUp()
-                }
-                wallpaperOffer = nil
-                pendingSharedImport = true
-            }
-            Button(L("Import")) {
-                guard let offer = wallpaperOffer else { return }
-                wallpaperOffer = nil
-                isCheckingSharedImport = true
-                Task {
-                    let imported = await customizations.importWallpaper(offer.file, id: offer.id)
-                    if imported {
-                        do {
-                            try offer.inbox.acknowledge(offer.entry)
-                            showsSharedWallpapers = true
-                        } catch { model.message = error.localizedDescription }
-                    } else {
-                        model.message = customizations.message
-                        customizations.message = nil
-                        offer.inbox.reject(offer.entry)
-                    }
-                    offer.cleanUp()
-                    pendingSharedImport = true
-                    isCheckingSharedImport = false
-                    await resumeSharedImports()
-                }
-            }
-        } message: {
-            Text(verbatim: (wallpaperOffer?.name ?? "") + "\n\n" + L("Import this wallpaper pack? It will be added to Wallpaper Settings."))
-        }
-        .alert(L("Restore Imported Plist"), isPresented: $asksImportedRestore) {
-            Button(L("Cancel"), role: .cancel) {}
-            Button(L("Restore"), role: .destructive) { Task { await model.restoreImportedPlist() } }
-        } message: {
-            Text(L("The current device file will be backed up before restoring. Restart the device afterward."))
-        }
-        .alert(L("Import Plist"), isPresented: $showsShareNotice) {
-            Button(L("OK"), role: .cancel) {}
-        } message: {
-            Text(L("Share this device's plist to LilaShift to edit its keys and values or restore a verified backup. Export a copy from LilaShift first to keep a device-bound proof."))
-        }
-        .onChange(of: networkShortcutRequest, initial: true) { _, value in
-            guard !value.isEmpty else { return }
-            networkShortcutRequest = ""
-            selectedTab = 4
-        }
-        .onOpenURL { url in
-            if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(),
-               url.host == nil || url.host?.isEmpty == true {
-                // DVT port (5.1.0): the LocalDevVPN return
-                // callback is a bare `gestaltx://` with no host,
-                // path or parameter. It proves nothing about the
-                // tunnel — it only says the user came back, so
-                // the view model re-probes on the foreground
-                // transition. (The `gestaltx://share` import URL
-                // has a host, so it falls through below.)
-                DVTLocationViewModel.shared.noteReturnedToForeground()
-            } else if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "network-share" {
-                selectedTab = 4
-                NotificationCenter.default.post(name: SharedNetworkInbox.notification, object: nil)
-            } else if url.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(), url.host == "share" {
-                Task { await checkSharedImport() }
-            } else if url.isFileURL {
-                do {
-                    // Own the bytes before deferring presentation. The same
-                    // durable confirmation queue handles Files and share events.
-                    let capture = SharedPlistInbox.isWallpaperName(url.lastPathComponent)
-                        ? SharedWallpaperImports.capture(url, in: try SharedWallpaperImports.inbox())
-                        : DirectFileImports.capture(url, in: try DirectFileImports.inbox())
-                    capturingDirectImports += 1
-                    pendingSharedImport = true
-                    Task {
-                        do {
-                            _ = try await withTaskCancellationHandler {
-                                try await capture.value
-                            } onCancel: { capture.cancel() }
-                            capturingDirectImports -= 1
-                            guard !Task.isCancelled else { return }
-                            await resumeSharedImports()
-                        } catch {
-                            capturingDirectImports -= 1
-                            if !Task.isCancelled && !(error is CancellationError) { model.message = error.localizedDescription }
-                        }
-                    }
-                } catch { model.message = error.localizedDescription }
-            }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active && !isPreviewSession {
-                launchCatalog.refreshIfLoaded()
-                // DVT port (5.1.0): a foreground return may be
-                // the user coming back from LocalDevVPN; the
-                // view model re-probes only when it is waiting
-                // for a VPN return, so this is a no-op otherwise.
-                DVTLocationViewModel.shared.noteReturnedToForeground()
-                Task { await checkSharedImport() }
-            }
-        }
-        .onChange(of: canPresentSharedImport) { _, ready in
-            if ready && pendingSharedImport && !isCheckingSharedImport {
-                Task { await resumeSharedImports() }
-            }
-        }
-        .onChange(of: acceptedWelcome) { _, accepted in
-            if accepted && !isPreviewSession { Task { await autoRead(); showShareNoticeIfNeeded() } }
-        }
-        // Diagnostics cache invalidation: refresh the shared cache
-        // whenever the inputs it derives from change. The snapshot
-        // data changes on a read, the backup inventory on a backup
-        // reload, the staged-change count on staging/clearing/apply,
-        // and the working-document presence on load/unload. The cache
-        // cancels an in-flight refresh and only publishes changed
-        // values, so these triggers are cheap and never rebuild the
-        // home spuriously.
-        .onChange(of: model.snapshot?.data) { _, _ in refreshDiagnostics() }
-        .onChange(of: model.backups) { _, _ in refreshDiagnostics() }
-        .onChange(of: model.changeCount) { _, _ in refreshDiagnostics() }
-        .onChange(of: model.working != nil) { _, _ in refreshDiagnostics() }
-        .task {
-            guard !didStart else { return }
-            didStart = true
-            await model.reloadBackups()
-            refreshDiagnostics()
-            #if targetEnvironment(simulator)
-            let arguments = ProcessInfo.processInfo.arguments
-            if let flag = arguments.firstIndex(of: "--preview-document"), arguments.indices.contains(flag + 1) {
-                await model.open(URL(fileURLWithPath: arguments[flag + 1]))
-            }
-            if let flag = arguments.firstIndex(of: "--preview-tab"), arguments.indices.contains(flag + 1), let tab = Int(arguments[flag + 1]) {
-                selectedTab = tab
-            }
-            if arguments.contains("--preview-review") {
-                if !arguments.contains("--preview-cache-option") { model.choices["pencil"] = .enable }
-                showsChanges = true
-            }
-            if arguments.contains("--preview-cache-option") {
-                model.stageCacheOption(.enable)
-            }
-            if let flag = arguments.firstIndex(of: "--preview-category"), arguments.indices.contains(flag + 1) {
-                previewCategory = CapabilityCategory(rawValue: arguments[flag + 1])
-            }
-            if arguments.contains("--preview-document") || arguments.contains("--preview-tab") { return }
-            #endif
-            if acceptedWelcome { await autoRead(); showShareNoticeIfNeeded() }
-        }
-    }
-
-    private var isPreviewSession: Bool {
-        #if targetEnvironment(simulator)
-        let arguments = ProcessInfo.processInfo.arguments
-        return arguments.contains("--preview-tab") || arguments.contains("--preview-document")
-        #else
-        return false
-        #endif
-    }
-
-    private func autoRead() async {
-        guard !didAutoRead else { return }
-        didAutoRead = true
-        if await checkSharedImport() || model.hasDocument { return }
-        await model.connect(showErrorAlert: false)
-    }
-
-    /// Refreshes the shared home-diagnostics cache for the current
-    /// inputs (snapshot, working document, backup inventory). The
-    /// cache computes on a background task and publishes only changed
-    /// values; calling this often is safe.
-    private func refreshDiagnostics() {
-        diagnostics.refresh(
-            snapshot: model.snapshot, working: model.working,
-            backups: model.backups,
-            monitorRows: model.monitorRows, monitorSentinel: model.monitorSentinel,
-            readAt: model.lastReadAt ?? model.monitorReadAt)
-    }
-
-    private var canPresentSharedImport: Bool {
-        acceptedWelcome && !model.isBusy && model.changeCount == 0 && importOffer == nil
-            && wallpaperOffer == nil && !showsWallpaperConfirmation && !showsSharedWallpapers
-            && !customizations.busy && !customizations.isPresenting && customizations.message == nil
-            && !showsImportConfirmation && !showsChanges
-            && sharesFile == nil && !showsRestartHelp && !asksImportedRestore
-            && !showsShareNotice && model.message == nil
-    }
-
-    private func resumeSharedImports() async {
-        guard acceptedWelcome, !isPreviewSession else { return }
-        if await checkSharedImport() { return }
-        // Initial automatic reading may have yielded to an import that was
-        // subsequently cancelled or rejected. Resume it when the queue empties.
-        if didAutoRead && !model.hasDocument && !model.isBusy {
-            await model.connect(showErrorAlert: false)
-        }
-    }
-
-    @discardableResult
-    private func checkSharedImport() async -> Bool {
-        guard acceptedWelcome else { return false }
-        guard !isCheckingSharedImport, importOffer == nil, wallpaperOffer == nil else { return true }
-        do {
-            let inboxes = [try DirectFileImports.inbox(), try SharedWallpaperImports.inbox()]
-                + SharedAppGroups.inboxes + SharedAppGroups.wallpaperInboxes
-            let entries = try SharedImportQueue.snapshot(in: inboxes)
-            guard !entries.isEmpty else {
-                pendingSharedImport = capturingDirectImports > 0
-                return pendingSharedImport
-            }
-            guard canPresentSharedImport else {
-                let firstNotice = !pendingSharedImport
-                pendingSharedImport = true
-                if model.changeCount > 0 && firstNotice && model.message == nil {
-                    model.message = L("A shared file is waiting. Save or discard your current changes, then import it.")
-                }
-                return true
-            }
-            pendingSharedImport = false
-            isCheckingSharedImport = true
-            defer { isCheckingSharedImport = false }
-            selectedTab = 0
-            sharedImportNoticeShown = true
-            let selection: SharedImportQueue.Selection<IncomingShareOffer> = await SharedImportQueue.next(in: entries) { inbox, entry in
-                guard canPresentSharedImport else { return .deferred(nil) }
-                if inbox.kind == .wallpaper {
-                    do { return .ready(.wallpaper(try await SharedWallpaperImports.prepare(entry, from: inbox))) }
-                    catch {
-                        if SharedPlistError.canRetry(error) { return .deferred(error.localizedDescription) }
-                        inbox.reject(entry)
-                        return .rejected(error.localizedDescription)
-                    }
-                }
-                switch await model.prepareSharedPlist(entry, from: inbox) {
-                case .ready(let offer): return .ready(.plist(offer))
-                case .deferred(let message): return .deferred(message)
-                case .rejected(let message): return .rejected(message)
-                }
-            }
-            switch selection {
-            case .ready(let offer):
-                // Verification may suspend while reading the device. Recheck
-                // presentation after that await; the unacknowledged inbox file
-                // remains available when the new modal/busy gate clears.
-                guard canPresentSharedImport else {
-                    if case .wallpaper(let wallpaper) = offer { wallpaper.cleanUp() }
-                    pendingSharedImport = true
-                    return true
-                }
-                pendingSharedImport = true
-                switch offer {
-                case .plist(let plist): importOffer = plist; showsImportConfirmation = true
-                case .wallpaper(let wallpaper): wallpaperOffer = wallpaper; showsWallpaperConfirmation = true
-                }
-            case .deferred(let message):
-                // A UI/busy gate can resume automatically. An unavailable device
-                // identity waits for the next foreground/share event, avoiding
-                // an isBusy -> retry -> isBusy loop on the same retained file.
-                pendingSharedImport = message == nil
-                if let message { model.message = message }
-            case .empty(let lastRejection):
-                pendingSharedImport = false
-                if let lastRejection { model.message = lastRejection }
-            }
-            return selection.blocksAutomaticRead
-        } catch {
-            model.message = error.localizedDescription
-            return true
-        }
-    }
-
-    private func showShareNoticeIfNeeded() {
-        guard !sharedImportNoticeShown, acceptedWelcome, !isPreviewSession,
-              importOffer == nil, model.message == nil, !pendingSharedImport else { return }
-        sharedImportNoticeShown = true
-        showsShareNotice = true
-    }
-
-    private func presentShare(_ export: TemporaryExport) {
-        guard sharesFile == nil, activeExport == nil else { export.cleanUp(); return }
-        activeExport = export
-        sharesFile = export
-    }
-
-    // Version 3 keeps legacy operations reachable while bringing costly
-    // diagnostics onto separate, task-specific navigation destinations.
-    // Internal (not private) on purpose: the Phase H snapshot tests
-    // render each destination through this exact builder, so the
-    // snapshots cover the real navigation targets instead of a copy.
-    // Presentation only — no behaviour lives here.
-    @ViewBuilder
-    func dashboardDestination(_ section: DashboardV3Destination) -> some View {
-        switch section {
-        case .unlock:
-            // Stage 14: the unlock page holds the one-tap card
-            // only, plus the modified-values list as its restore
-            // entry. The AI, Siri AI Mode and eSIM cards each have
-            // their own page now — before Stage 14 all four home
-            // tiles opened this same page.
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaUnlockCard { showsChanges = true }
-                    ModifiedValuesCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .aiOnly:
-            // Stage 14: the AI-only card plus the AI readiness
-            // checkup as its status row.
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaAIOnlyCard { showsChanges = true }
-                    AppleIntelligenceCheckupCard { showsChanges = true }
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .siriAIMode:
-            // Stage 14: the Siri AI Mode card only.
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaSiriAIModeCard { showsChanges = true }
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .esimRegion:
-            // Stage 14: the eSIM & region card only.
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ChinaESIMRegionCard { showsChanges = true }
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .diagnostics:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    LilaIntelligenceCard()
-                    SmartFaultDiagnosisCard()
-                    SystemHealthScoreCard()
-                    DependencyAnalyzerCard()
-                    DiagnosticsExpansionCard()
-                    // Merge (LilaShift 5.0.0): the four Wave 1 cards
-                    // belong on this page too. Before the merge the
-                    // catalog pages for device diagnostics, structured
-                    // log, IPA audit and network probe all pointed
-                    // here, but this page only held the five cards
-                    // above — the catalog entries were dead ends
-                    // (the real Wave 1 entry was the Tools home
-                    // diagnostics rows). The detail views are the
-                    // same instances HomeDiagnosticsSection mounts,
-                    // so no card is duplicated, only hosted twice.
-                    DeviceDiagnosticsCard()
-                    StructuredLogView()
-                    // Aurora fix (extends PR #28): IPAAuditView's
-                    // root is a List — embedding it in this
-                    // ScrollView's LazyVStack collapsed it to zero
-                    // height, the same blank-page root cause #28
-                    // fixed in HomeDiagnosticsDetailPage. It is a
-                    // pushed page now, hosted directly by the
-                    // NavigationStack.
-                    NavigationLink {
-                        IPAAuditView()
-                    } label: {
-                        GlassCard(cornerRadius: GlassTokens.tileRadius) {
-                            GlassCategoryTile(
-                                title: L("IPA Security Audit"),
-                                detail: AL("Static audit of an IPA file. The file is never installed or executed."),
-                                symbol: "shield",
-                                tint: .gestaltAccent)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    NetworkProbeCard()
-                    // Wave 2 W7 AppleLens iOS subset: one card for
-                    // the transparent report decoder, the fault
-                    // translator and the egress / QUIC / TLS probe.
-                    // Appended at the end, below the fold of the
-                    // 390x844 diagnostics snapshot, like the Wave 1
-                    // cards above it.
-                    W7AppleLensCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .restore:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    RestoreIntelligenceCard()
-                    DeviceFingerprintCard()
-                    PostModificationAcceptanceCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .presets:
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    // The unified catalog browser (Phase E): search,
-                    // filter, sort, favorites, recent use, hide and
-                    // custom order over the same catalog the home
-                    // sections and the card below are built from.
-                    // fix2: the catalog navigates by enum value
-                    // (NavigationLink(value:) + .navigationDestination
-                    // on the NavigationStack below) — it takes NO
-                    // destination closure. Passing one that called
-                    // dashboardDestination() from inside
-                    // dashboardDestination() made this function's
-                    // `some View` return type refer to itself and
-                    // the build failed (OpaqueTypeInference, :51
-                    // and :384, Tests #147 / IPA #148 on 33c690a).
-                    FeatureCatalogView()
-                    PresetCatalogCard()
-                    PersonalizationCenterCard()
-                    SafePatchCard()
-                }
-                .padding()
-            }
-            .background(GlassBackground())
-            .navigationTitle(section.title)
-        case .advanced:
-            tools
-        case .officialTools:
-            // Merge (LilaShift 5.0.0): the merged official-API
-            // tools live on their own page, reached from the new
-            // home section and the seven new catalog pages.
-            OfficialToolsPage()
-        case .dvtLocation:
-            // DVT port (5.1.0): the developer-simulation page
-            // over the LocalDevVPN loopback, reached from the new
-            // home section and the new catalog page. DVT is the
-            // only virtual-location route (the Reloc MFi route
-            // retired in 5.1.2 stage 2).
-            DVTLocationPage()
-        }
-    }
-
-    private var tools: some View {
-        ScrollView {
-            // Lazy so off-screen cards are not built or laid out eagerly:
-            // the tab holds ~16 glass cards and an eager VStack made
-            // scrolling lag. Only visible cards are rendered now.
-            LazyVStack(alignment: .leading, spacing: 20) {
-                HStack(spacing: 6) {
-                    Text(model.hasDocument ? model.displayedName : UIDevice.current.model)
-                        .font(.subheadline.weight(.semibold))
-                    Text("•")
-                        .foregroundStyle(.secondary)
-                    Text(readStatusText)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: 8)
-                    if model.hasDocument {
-                        Button { Task { await model.connect() } } label: {
-                            Label(L("Read Again"), systemImage: "arrow.clockwise")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Color.gestaltAccent)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .background(Color.gestaltAccent.opacity(0.12), in: Capsule())
-                        }
-                        .disabled(model.isBusy || model.changeCount > 0)
-                    }
-                }
-
-                // Stage 14: the unlock-family cards are NOT inlined
-                // here any more — each has its own destination page
-                // (unlock / AI-only / Siri AI Mode / eSIM & region)
-                // and the home tiles already link to those pages.
-                // The tools page keeps only the category grid, the
-                // diagnostics summary and the actions below.
-                // Diagnostics summary + one row per diagnostic area.
-                // The full cards live on secondary pages behind a
-                // NavigationLink (see HomeDiagnosticsSection): the
-                // home used to inline all eleven full cards, which
-                // made it long, duplicated the same summaries, and
-                // forced every card to build at once.
-                DiagnosticsSummaryCard()
-
-                HomeDiagnosticsSection(order: HomeDiagnosticsSectionID.orderedVisibleSections(personalizationSettings))
-
-                if model.isReading {
-                    GlassReadProgressCard(title: L("Reading device data…"))
-                }
-
-                VStack(alignment: .leading, spacing: GlassTokens.rowSpacing) {
-                    Text(L("Feature Categories"))
-                        .font(.headline)
-                    GlassEffectContainer(spacing: GlassTokens.gridSpacing) {
-                        LazyVGrid(columns: gridColumns, spacing: GlassTokens.gridSpacing) {
-                            ForEach(visibleToolGroups) { group in
-                                NavigationLink {
-                                    ToolGroupView(group: group, systemSettings: systemSettings, customizations: customizations, wallpaperLibrary: wallpaperLibrary, launchCatalog: launchCatalog, share: presentShare)
-                                } label: {
-                                    GlassCard(cornerRadius: GlassTokens.tileRadius) {
-                                        GlassCategoryTile(
-                                            title: group.title,
-                                            detail: group.subtitle,
-                                            symbol: group.symbol,
-                                            tint: group.tint
-                                        )
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .disabled(model.isBusy || (group.requiresDocument && !model.hasDocument))
-                            }
-                        }
-                    }
-                    if visibleToolGroups.isEmpty {
-                        Text(L("All Tools cards are hidden. Re-enable them in the Personalization Center."))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    NavigationLink {
-                        ToolGroupView(group: .advancedDiagnostics, systemSettings: systemSettings, customizations: customizations, wallpaperLibrary: wallpaperLibrary, launchCatalog: launchCatalog, share: presentShare)
-                    } label: {
-                        GlassCard(cornerRadius: GlassTokens.tileRadius) {
-                            GlassCategoryTile(
-                                title: ToolGroup.advancedDiagnostics.title,
-                                detail: ToolGroup.advancedDiagnostics.subtitle,
-                                symbol: ToolGroup.advancedDiagnostics.symbol,
-                                tint: ToolGroup.advancedDiagnostics.tint
-                            )
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!model.hasDocument || model.isBusy)
-                }
-
-                VStack(alignment: .leading, spacing: GlassTokens.rowSpacing) {
-                    Text(L("Actions"))
-                        .font(.headline)
-                    GlassCard(cornerRadius: GlassTokens.smallRadius) {
-                        VStack(spacing: 0) {
-                        if model.snapshot?.source == .local && model.snapshot?.ownershipVerified == true {
-                            actionButton(label: L("Restore Imported Plist"), systemImage: "arrow.uturn.backward", enabled: model.canRestoreImportedPlist) { asksImportedRestore = true }
-                            Divider()
-                        }
-                        actionButton(label: L("Apply Changes"), systemImage: "checkmark", badge: model.changeCount > 0 ? String(model.changeCount) : nil, accent: model.changeCount > 0 && !model.isBusy ? Color.gestaltAccent : nil, enabled: model.changeCount > 0 && !model.isBusy) { showsChanges = true }
-                        Divider()
-                        actionButton(label: L("Discard Changes"), systemImage: "xmark", accent: model.changeCount > 0 && !model.isBusy ? Color.red : nil, enabled: model.changeCount > 0 && !model.isBusy) { model.clearStaged() }
-                        Divider()
-                        actionButton(label: L("Create Backup"), systemImage: "externaldrive.badge.plus", enabled: model.hasDocument && !model.isBusy) { Task { await model.backup() } }
-                        Divider()
-                        actionButton(label: L("Export Plist"), systemImage: "square.and.arrow.up", enabled: model.hasDocument && !model.isBusy) {
-                            showsExportWarning = true
-                        }
-                        Divider()
-                        actionButton(label: L("Restart Device"), systemImage: "power", enabled: !model.isBusy) { showsRestartHelp = true }
-                        Divider()
-                        NavigationLink { SessionLogView() } label: {
-                            actionLabel(label: L("Log"), systemImage: "text.alignleft")
-                        }
-                        .buttonStyle(.plain)
-                        }
-                    }
-                }
-                if model.needsRestart {
-                    Label(L("Some changes require a device restart."), systemImage: "info.circle")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-            }
-            .padding()
-        }
-        .background(GlassBackground())
-        .navigationTitle(L("Tools LilaShift"))
-        .navigationBarTitleDisplayMode(.large)
-        .onAppear { loadPersonalizationSettings() }
-        .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
-            loadPersonalizationSettings()
-        }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                HStack(spacing: 8) {
-                    Label {
-                        Text(L("Author @steam8871"))
-                            .font(.caption.weight(.semibold))
-                    } icon: {
-                        Image(systemName: "person.fill")
-                            .font(.caption)
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color.gestaltAccent, in: Capsule())
-                    if model.isBusy { ProgressView() }
-                }
-            }
-        }
-    }
-
-    /// Two-column category grid; collapses to a single column at
-    /// accessibility Dynamic Type sizes so text never overlaps or clips.
-    private var gridColumns: [GridItem] {
-        if dynamicTypeSize.isAccessibilitySize {
-            [GridItem(.flexible(), spacing: GlassTokens.gridSpacing)]
-        } else {
-            [GridItem(.adaptive(minimum: 160), spacing: GlassTokens.gridSpacing)]
-        }
-    }
-
-    /// The Tools page category cards the user's settings show, in
-    /// grid order. The Personalization Center owns the toggles; this
-    /// page only applies them. The Advanced & Diagnostics card is
-    /// not part of this setting: it is always shown below the grid.
-    private var visibleToolGroups: [ToolGroup] {
-        let visibleIDs = PersonalizationCenter.visibleToolCardIDs(personalizationSettings)
-        return ToolGroup.categories.filter { visibleIDs.contains($0.rawValue) }
-    }
-
-    /// Loads the persisted personalization settings for the Tools
-    /// page grid. A missing history id means the defaults stay.
-    /// Stage 6, TASKBOOK §7.1: `store.load()` reads and verifies a
-    /// JSON file, and it used to run synchronously inside
-    /// `.onAppear` — the file I/O now runs in a detached task and
-    /// only the cheap state assignment stays on the main actor.
-    private func loadPersonalizationSettings() {
-        guard let deviceID = RestoreIntelligence.installationDeviceID else { return }
-        let directory = RestoreIntelligence.historyDirectory
-        Task {
-            let settings = await Task.detached(priority: .userInitiated) {
-                PersonalizationSettingsStore(directory: directory, deviceID: deviceID).load().settings
-            }.value
-            guard !Task.isCancelled else { return }
-            await MainActor.run { personalizationSettings = settings }
-        }
-    }
-
-    private var readStatusText: String {
-        guard model.hasDocument else { return L("Not read yet") }
-        return model.sourceIsDevice ? L("Data read from this device") : L("Local File")
-    }
-
-    private func actionLabel(label: String, systemImage: String) -> some View {
-        HStack {
-            Label(label, systemImage: systemImage)
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.tertiary)
-        }
-        .padding(.vertical, 11)
-        .padding(.horizontal, 14)
-        .contentShape(Rectangle())
-    }
-
-    private func actionButton(label: String, systemImage: String, badge: String? = nil, accent: Color? = nil, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Label(label, systemImage: systemImage)
-                Spacer(minLength: 8)
-                if let badge {
-                    Text(badge).foregroundStyle(.secondary)
-                }
-            }
-            .padding(.vertical, 11)
-            .padding(.horizontal, 14)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(accent ?? Color.primary)
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
-    }
-
-}
+import UniformTypeIdentifiers
 
 struct ChinaUnlockCard: View {
     let onReviewChanges: () -> Void
@@ -961,6 +148,8 @@ struct ChinaUnlockCard: View {
 struct ChinaAIOnlyCard: View {
     let onReviewChanges: () -> Void
     @EnvironmentObject private var model: GestaltManager
+    @State private var showsFileImporter = false
+    @State private var fileImportOffer: PlistImportOffer?
 
     var body: some View {
         GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
@@ -1019,18 +208,54 @@ struct ChinaAIOnlyCard: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else {
-                Button(L(model.isBusy ? "Reading…" : "Read Device")) {
-                    Task { await model.connect() }
+                if let profile = model.publicProfile {
+                    profileRows(profile)
+                }
+                if let note = model.deviceAccessNote {
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Button(L(model.isBusy ? "Reading…" : "Read Device Status")) {
+                    Task { await model.refreshDeviceAccess() }
                 }
                 .buttonStyle(GlassPrimaryButtonStyle())
                 .disabled(model.isBusy)
                 .opacity(model.isBusy ? 0.5 : 1)
-                Text(L("Read the device before choosing a preset."))
+                Button(L("Import MobileGestalt File")) { showsFileImporter = true }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.gestaltAccent)
+                    .frame(maxWidth: .infinity)
+                    .disabled(model.isBusy)
+                    .opacity(model.isBusy ? 0.5 : 1)
+                Text(L("Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
         }
             .padding(GlassTokens.cardPadding)
+        }
+        .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.propertyList, .data]) { result in
+            if case .success(let url) = result {
+                Task {
+                    if let offer = await model.prepareFileImport(url) { fileImportOffer = offer }
+                }
+            }
+        }
+        .alert(L("Import Plist"), isPresented: Binding(
+            get: { fileImportOffer != nil },
+            set: { if !$0 { fileImportOffer = nil } })) {
+            Button(L("Cancel"), role: .cancel) { fileImportOffer = nil }
+            Button(L("Import")) {
+                guard let offer = fileImportOffer else { return }
+                fileImportOffer = nil
+                Task { await model.acceptImport(offer) }
+            }
+        } message: {
+            Text(verbatim: (fileImportOffer?.name ?? "") + "\n\n" + (fileImportOffer?.verificationText ?? ""))
+        }
+        .task {
+            if model.publicProfile == nil { await model.refreshDeviceAccess() }
         }
     }
 
@@ -1038,9 +263,43 @@ struct ChinaAIOnlyCard: View {
     /// natively supports it (there is nothing to stage), otherwise
     /// the enabled count out of seven.
     private var aiStatusText: String {
-        guard model.hasDocument else { return L("Not read yet") }
-        if model.isNativeAppleIntelligence { return L("Native") }
-        return "\(model.chinaUnlockAIEnabledCount)/\(ChinaUnlock.aiCapabilities.count)"
+        if model.hasDocument {
+            if model.isNativeAppleIntelligence { return L("Native") }
+            return "\(model.chinaUnlockAIEnabledCount)/\(ChinaUnlock.aiCapabilities.count)"
+        }
+        // Native eligibility is a hardware fact: tier A answers it
+        // without any document. The seven feature states still need a
+        // document, so they stay "Not read yet" until one is opened.
+        if let native = model.publicProfile?.nativeAppleIntelligence, native { return L("Native") }
+        return L("Not read yet")
+    }
+
+    /// Tier A public facts, each measured on this device. Values the
+    /// system does not expose render as Unknown — never a guess.
+    @ViewBuilder
+    private func profileRows(_ profile: PublicDeviceProfile) -> some View {
+        let systemText = [profile.systemVersion, profile.systemBuild.map { "(\($0))" }]
+            .compactMap { $0 }.joined(separator: " ")
+        VStack(alignment: .leading, spacing: 4) {
+            profileRow(L("Device"), profile.productType ?? L("Unknown"))
+            profileRow(L("System"), systemText.isEmpty ? L("Unknown") : systemText)
+            profileRow(L("Native Apple Intelligence"),
+                       profile.nativeAppleIntelligence.map { $0 ? L("Supported") : L("Not supported") } ?? L("Unknown"))
+            profileRow(L("Live probe — AI enabled"),
+                       model.liveAIEnabled.map { $0 ? L("Enabled") : L("Not enabled") } ?? L("Unknown"))
+        }
+    }
+
+    private func profileRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text(value)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
+        }
     }
 
     private func statusColumn(title: String, value: String) -> some View {
@@ -1173,6 +432,7 @@ struct ChinaSiriAIModeCard: View {
 /// like the one-tap. Mirrors the one-tap card.
 struct ChinaESIMRegionCard: View {
     let onReviewChanges: () -> Void
+    let openPlist: () -> Void
     @EnvironmentObject private var model: GestaltManager
 
     var body: some View {
@@ -1225,16 +485,32 @@ struct ChinaESIMRegionCard: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+            } else if model.isBusy {
+                ProgressView(L(model.isReading ? "Reading device data…" : "Loading…"))
             } else {
-                Button(L(model.isBusy ? "Reading…" : "Read Device")) {
-                    Task { await model.connect() }
+                if model.liveReadBlocked {
+                    Text(AL("This installation cannot read the system MobileGestalt file. Import a plist to view its eSIM and region values."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("aurora-esim-read-blocked")
+                    Button(L("Import MobileGestalt File"), action: openPlist)
+                        .buttonStyle(GlassPrimaryButtonStyle())
+                        .accessibilityIdentifier("aurora-esim-import")
+                } else {
+                    if let note = model.deviceAccessNote {
+                        Text(note)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(L("Read MobileGestalt")) {
+                        Task { await model.connectForAuroraIfNeeded() }
+                    }
+                    .buttonStyle(GlassPrimaryButtonStyle())
+                    .accessibilityIdentifier("aurora-esim-read")
+                    Button(L("Import MobileGestalt File"), action: openPlist)
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("aurora-esim-import")
                 }
-                .buttonStyle(GlassPrimaryButtonStyle())
-                .disabled(model.isBusy)
-                .opacity(model.isBusy ? 0.5 : 1)
-                Text(L("Read the device before choosing a preset."))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
             .padding(GlassTokens.cardPadding)
@@ -1616,16 +892,11 @@ struct ToolGroupSection: Identifiable {
 }
 
 struct ToolGroupView: View {
-    fileprivate let group: ToolGroup
+    let group: ToolGroup
     let systemSettings: SystemSettingsModel
     let customizations: CustomizationModel
     let wallpaperLibrary: WallpaperLibraryModel
-    let launchCatalog: LaunchArtworkCatalogModel
-    /// Shares an export sheet (Stage 6 fix, Stage 9 first commit):
-    /// `presentShare` is a private method of `ContentView`, out of
-    /// scope inside this struct, so the closure is threaded in from
-    /// the instantiation site — the same shape as
-    /// `BackupsView(share: presentShare)`.
+    /// The owning Aurora document page presents and cleans up exports.
     let share: (TemporaryExport) -> Void
     @EnvironmentObject private var model: GestaltManager
     @State private var asksInternalBuild = false
@@ -1873,7 +1144,7 @@ struct ToolGroupView: View {
                             // file; the home view forwards it to the
                             // cross-app pages, which need it for the
                             // version sentinel.
-                            NavigationLink { W6FileBrowserHomeView(osBuild: SystemDeviceIdentitySource().osBuild) } label: {
+                            NavigationLink(value: AuroraCatalogRoute(featureID: "page.fileBrowser")) {
                                 HStack {
                                     Label(L("File Browser"), systemImage: "folder")
                                     Spacer(minLength: 8)
@@ -1922,7 +1193,7 @@ struct ToolGroupView: View {
                         .buttonStyle(.plain)
                         .disabled(model.isBusy)
                         Divider()
-                        NavigationLink { LaunchArtworkApplicationsView(customizations: customizations, catalog: launchCatalog) } label: {
+                        NavigationLink(value: AuroraCatalogRoute(featureID: "page.launchArtwork")) {
                             GlassCategoryTile(
                                 title: L("App Launch Images"),
                                 detail: L("Change the image shown when an app opens."),
@@ -2287,16 +1558,12 @@ struct WAPIPresetRow: View {
 struct BrandMark: View {
     var size: CGFloat = 44
     var body: some View {
-        // The AppMark asset is a transparent double-L mark (the
-        // white background was removed in 5.1.2 stage 5): it sits
-        // on an adaptive tile (`lilaOpaqueSurface` — white in
-        // light mode, #1C1C21 in dark mode) instead of glowing as
-        // a white square on a dark page. The AppIcon asset is a
-        // different file and stays opaque, as Apple requires for
-        // app icons.
-        Image("AppMark").resizable().frame(width: size, height: size)
-            .background(Color.lilaOpaqueSurface,
-                        in: RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+        // One mark everywhere: AppMark carries the same artwork as
+        // the desktop AppIcon (owner requirement, 5.5.0 acceptance),
+        // so the in-app brand logo and the home-screen icon match.
+        // The icon art is a self-contained opaque plate, so no tile
+        // background is layered behind it.
+        Image(GestaltBrand.markAsset).resizable().frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
                 .stroke(.primary.opacity(0.12), lineWidth: 0.5))

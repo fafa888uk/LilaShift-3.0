@@ -2447,5 +2447,17 @@
   "软件更新": "Cập nhật phần mềm",
   "有新版本": "Có bản cập nhật mới",
   "远程资源中心": "Trung tâm tài nguyên từ xa",
-  "消息中心": "Trung tâm tin nhắn"
+  "消息中心": "Trung tâm tin nhắn",
+  "Open App Language Settings": "Mở cài đặt ngôn ngữ ứng dụng",
+  "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": "LilaShift dùng ngôn ngữ của iOS. Nếu mục «Ngôn ngữ ưu tiên» xuất hiện trong cài đặt ứng dụng, hãy chọn tiếng Trung giản thể tại đó.",
+  "Import MobileGestalt File": "Nhập tệp MobileGestalt",
+  "Live probe — AI enabled": "Đầu dò trực tiếp — AI đã bật",
+  "Not enabled": "Chưa bật",
+  "Not supported": "Không được hỗ trợ",
+  "This plist is a device-bound export from LilaShift and its proof verified. Import it?": "Tệp plist này là bản xuất gắn với thiết bị từ LilaShift và bằng chứng của nó đã được xác minh. Nhập tệp này?",
+  "This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?": "Không thể xác minh tệp plist này thuộc về thiết bị này, vì không có danh tính thiết bị đáng tin cậy trên bản cài đặt này. Bạn có thể nhập nó dưới dạng bản xem trước chỉ đọc; việc khôi phục từ nó vẫn bị khóa. Nhập dưới dạng bản xem trước?",
+  "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": "Thông tin công khai về thiết bị lấy từ API hệ thống. Các tính năng tài liệu cần tệp plist MobileGestalt của thiết bị này — nhập tại đây hoặc chia sẻ sang LilaShift từ Tệp.",
+  "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": "Không thể đọc trực tiếp thiết bị trên bản cài đặt này: bộ nhớ đệm MobileGestalt của hệ thống nằm ngoài vùng lưu trữ được phép của ứng dụng này và hiện không có dịch vụ đọc trực tiếp được ủy quyền. Thông tin công khai về thiết bị hiển thị ở đây lấy từ API hệ thống. Để dùng các tính năng tài liệu, hãy nhập tệp plist MobileGestalt của thiết bị này.",
+  "Update Available": "Có bản cập nhật",
+  "Read Device Status": "Đọc trạng thái thiết bị"
 }

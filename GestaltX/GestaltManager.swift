@@ -4,16 +4,144 @@ import Foundation
 import SwiftUI
 import Combine
 
+/// How an imported plist's ownership was established. Only the first
+/// two tiers may drive ownership-gated operations (restore); the
+/// preview tier is read-only by construction.
+enum PlistVerification: Sendable {
+    /// A device-bound export produced by LilaShift whose embedded
+    /// proof verified against its payload.
+    case deviceBound
+    /// At least two device identifiers matched this device.
+    case identityMatched
+    /// The file is a structurally valid MobileGestalt plist, but no
+    /// trusted identity for this device could be obtained in this
+    /// installation, so ownership is unproven. Preview only.
+    case unverifiedPreview
+}
+
 struct PlistImportOffer: Identifiable {
     let id = UUID()
     let data: Data
     let name: String
     let identity: DevicePlistIdentity?
+    let verification: PlistVerification
     let sharedSource: (SharedPlistInbox, SharedPlistEntry)?
+
+    /// Confirmation copy that states the verification tier honestly.
+    var verificationText: String {
+        switch verification {
+        case .deviceBound:
+            return L("This plist is a device-bound export from LilaShift and its proof verified. Import it?")
+        case .identityMatched:
+            return L("This plist has been verified for this device. Import it?")
+        case .unverifiedPreview:
+            return L("This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?")
+        }
+    }
+}
+
+/// Device facts readable through public system APIs in any
+/// installation. Every value is measured on this device; a value the
+/// system does not expose stays `nil` and renders as unknown.
+struct PublicDeviceProfile: Equatable {
+    var productType: String?
+    var systemVersion: String?
+    var systemBuild: String?
+    var appVersion: String?
+    var appBuild: String?
+    var nativeAppleIntelligence: Bool?
+    var checkedAt: Date
+}
+
+/// Upstream GestaltX's own acquisition for the system MobileGestalt
+/// cache, replicated exactly: a worse_query lease on the cache
+/// directory, trying each usable App Group in turn, with the -4
+/// (cache-link setup) result retried after creating the group
+/// container's Library/Caches. No intermediate layer may substitute
+/// a different target, different flags or a canonicalised path: on a
+/// real device those substitutions are the difference between a
+/// lease granted and a lease denied (verified against upstream
+/// GestaltX 1.1.1 reading successfully on the same device and
+/// signing where an indirect path failed).
+enum DeviceAccessLease {
+    static func acquire() throws -> Int64 {
+        #if targetEnvironment(simulator)
+        throw GestaltFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
+        #else
+        let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
+        let signedGroups = GXEntitlementsReader.usableAppGroups()
+        guard !signedGroups.isEmpty else {
+            throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
+        }
+        // Re-signed certificates often carry several App Groups and only some of
+        // them hold a usable container, so try each one instead of trusting one.
+        var rejection: Int64 = -1
+        for signedGroup in signedGroups {
+            var handle = worse_query(target, signedGroup, false, false)
+            if handle == -4, let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: signedGroup) {
+                // The exploit swaps Library/Caches for a symlink, so a container
+                // without Library fails until the directory exists.
+                try? FileManager.default.createDirectory(at: root.appendingPathComponent("Library/Caches"),
+                                                         withIntermediateDirectories: true)
+                handle = worse_query(target, signedGroup, false, false)
+            }
+            if handle >= 0 { return handle }
+            rejection = handle
+        }
+        if rejection == -1 {
+            throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
+        }
+        throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
+        #endif
+    }
+
+    static func release(_ handle: Int64) {
+        #if !targetEnvironment(simulator)
+        worse_query_release(handle)
+        #endif
+    }
+}
+
+/// The three device-access tiers of the product, kept separate so no
+/// layer can impersonate another:
+/// A — public system information (always available, never faked);
+/// B — a user-imported MobileGestalt plist (see `PlistVerification`);
+/// C — a live read of the system MobileGestalt cache through the
+/// worse_query lease (`DeviceAccessLease`), upstream GestaltX's own
+/// acquisition: each usable App Group is tried until one grants
+/// access to the cache directory. Tier C fails closed with the true
+/// reason when no group grants a lease.
+enum DeviceAccessProvider {
+    static var liveDocumentReadAvailable: Bool {
+        // A real capability probe: take the same lease a read would
+        // take, then release it. The probe and the read share the one
+        // upstream acquisition path, so the probe cannot disagree
+        // with the read it stands for.
+        guard let handle = try? DeviceAccessLease.acquire() else { return false }
+        DeviceAccessLease.release(handle)
+        return true
+    }
+
+    static let liveReadUnavailableReason = "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file."
+
+    static func publicProfile(now: Date = Date()) -> PublicDeviceProfile {
+        let identity = SystemDeviceIdentitySource()
+        let productType = identity.productType
+        return PublicDeviceProfile(
+            productType: productType,
+            systemVersion: identity.osVersion,
+            systemBuild: identity.osBuild,
+            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+            appBuild: Bundle.main.infoDictionary?["CFBundleVersion"] as? String,
+            nativeAppleIntelligence: productType.map { DeviceAIEligibility.isNativeAppleIntelligence(productType: $0) },
+            checkedAt: now)
+    }
 }
 
 @MainActor
 final class GestaltManager: ObservableObject {
+    typealias WorkspaceBackupPreview = RestoreEngine.SandboxReview
+
     @Published private(set) var snapshot: DocumentSnapshot?
     @Published private(set) var working: GestaltDocument?
     @Published private(set) var isBusy = false
@@ -23,12 +151,21 @@ final class GestaltManager: ObservableObject {
     @Published private(set) var isReading = false
     @Published private(set) var status = "Connect to your device or open a plist."
     @Published private(set) var deviceAccessible = false
+    /// Tier A public device facts, refreshed by `refreshDeviceAccess()`
+    /// and by a gated `connect()`. `nil` until the first refresh.
+    @Published private(set) var publicProfile: PublicDeviceProfile?
+    /// Why tier C (live device reading) is unavailable on this
+    /// installation, in user-facing terms, with the tier B route named.
+    /// `nil` while a live read has not been ruled out.
+    @Published private(set) var deviceAccessNote: String?
+    @Published private(set) var liveReadBlocked = false
     @Published private(set) var backups: [BackupRecord] = []
     /// The report of the most recent restore attempt (success or
     /// failure), from the eight-step `RestoreEngine` pipeline. Kept
     /// for the Backups view; a failure is a failed outcome in it,
     /// never a thrown error.
     @Published private(set) var lastRestoreReport: RestoreEngine.Report?
+    @Published private(set) var lastSandboxRestore: RestoreEngine.SandboxReceipt?
     @Published private(set) var logs: [String] = []
     /// Structured operation events recorded this session (reads and
     /// backups only — see `OperationEventRecorder`). Observation
@@ -70,7 +207,6 @@ final class GestaltManager: ObservableObject {
     @Published private(set) var wapiChoice: WAPIChoice = .keep
     @Published private(set) var cacheOptionChoice: CacheOptionChoice = .keep
     private let files: GestaltFileStore
-    private var exploitLogObserver: NSObjectProtocol?
 
     init() {
         let defaults = UserDefaults.standard
@@ -79,49 +215,21 @@ final class GestaltManager: ObservableObject {
         defaults.set(deviceID, forKey: "GestaltX.installationID")
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("GestaltX/Backups", isDirectory: true)
-        files = GestaltFileStore(deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath), backupDirectory: directory,
-                                deviceID: deviceID, acquire: {
-            #if targetEnvironment(simulator)
-            throw GestaltFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
-            #else
-            let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
-            let signedGroups = GXEntitlementsReader.usableAppGroups()
-            guard !signedGroups.isEmpty else {
-                throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
-            }
-            // Re-signed certificates often carry several App Groups and only some of
-            // them hold a usable container, so try each one instead of trusting one.
-            var rejection: Int64 = -1
-            for signedGroup in signedGroups {
-                var handle = worse_query(target, signedGroup, false, false)
-                if handle == -4, let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: signedGroup) {
-                    // The exploit swaps Library/Caches for a symlink, so a container
-                    // without Library fails until the directory exists.
-                    try? FileManager.default.createDirectory(at: root.appendingPathComponent("Library/Caches"),
-                                                             withIntermediateDirectories: true)
-                    handle = worse_query(target, signedGroup, false, false)
-                }
-                if handle >= 0 { return handle }
-                rejection = handle
-            }
-            if rejection == -1 {
-                throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
-            }
-            throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
-            #endif
-        }, release: { worse_query_release($0) },
-        expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath),
-        eventSink: { text in
-            NotificationCenter.default.post(name: Notification.Name("GestaltX.worse_query.log"), object: nil,
-                                            userInfo: ["message": text])
-        })
-        exploitLogObserver = NotificationCenter.default.addObserver(forName: Notification.Name("GestaltX.worse_query.log"), object: nil, queue: nil) { [weak self] notification in
-            guard let text = notification.userInfo?["message"] as? String else { return }
-            DispatchQueue.main.async { [weak self] in self?.log("[worse_query] " + text) }
-        }
+        files = GestaltFileStore(
+            deviceURL: URL(fileURLWithPath: GestaltKeys.devicePath),
+            backupDirectory: directory,
+            deviceID: deviceID,
+            acquire: {
+                // Tier C acquisition point: the upstream GestaltX
+                // lease, taken by DeviceAccessLease exactly as
+                // upstream takes it. When no usable App Group grants
+                // a lease the acquisition throws the true reason.
+                // Protected write-back stays fail-closed.
+                try DeviceAccessLease.acquire()
+            },
+            release: { handle in DeviceAccessLease.release(handle) },
+            expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
     }
-
-    deinit { if let exploitLogObserver { NotificationCenter.default.removeObserver(exploitLogObserver) } }
 
     var changeKeys: [String] {
         guard let before = snapshot?.document, let after = preview else { return [] }
@@ -1307,8 +1415,44 @@ final class GestaltManager: ObservableObject {
         }
     }
 
+    /// Aurora destinations share a session. Opening another view must
+    /// not replace an already-loaded document or clear staged edits.
+    func connectForAuroraIfNeeded(showErrorAlert: Bool = false) async {
+        guard !hasDocument else { return }
+        await connect(showErrorAlert: showErrorAlert)
+    }
+
+    /// Refresh public facts without replacing a loaded document or its read outcome.
+    func refreshDeviceAccess() async {
+        publicProfile = DeviceAccessProvider.publicProfile()
+        if !isReading && !deviceAccessible {
+            let blocked = !DeviceAccessProvider.liveDocumentReadAvailable
+            if blocked {
+                deviceAccessNote = L(DeviceAccessProvider.liveReadUnavailableReason)
+                if !hasDocument { status = "Live reading unavailable — showing public device info" }
+            } else if liveReadBlocked {
+                deviceAccessNote = nil
+            }
+            liveReadBlocked = blocked
+        }
+        await refreshLiveProbe()
+    }
+
     func connect(showErrorAlert: Bool = true) async {
         guard !isBusy else { return }
+        // Tier C gate: when no live read is possible on this
+        // installation, land on the tier A profile and the tier B
+        // import route instead of attempting a read that can only
+        // fail. No alert: the outcome is a state, not an error.
+        guard DeviceAccessProvider.liveDocumentReadAvailable else {
+            deviceAccessible = false
+            await refreshDeviceAccess()
+            await reloadBackups()
+            return
+        }
+        publicProfile = DeviceAccessProvider.publicProfile()
+        liveReadBlocked = false
+        deviceAccessNote = nil
         isBusy = true; isReading = true; status = "Checking device access…"
         log("[read] Starting MobileGestalt access")
         defer { isBusy = false; isReading = false }
@@ -1323,7 +1467,11 @@ final class GestaltManager: ObservableObject {
                 format: L("Read %lld bytes from the device."), result.data.count))
         } catch {
             deviceAccessible = false; status = "Device access unavailable"
-            if showErrorAlert { failed(error) } else { log(error.localizedDescription) }
+            let detail = (error as? GestaltFailure)?.localizedDescription
+                ?? AL("MobileGestalt could not be read. You can import a MobileGestalt plist from Files.")
+            deviceAccessNote = detail
+            if showErrorAlert { message = detail }
+            log(error.localizedDescription)
             recordOperationEvent(.readFailed, detail: error.localizedDescription)
         }
         await reloadBackups()
@@ -1355,25 +1503,37 @@ final class GestaltManager: ObservableObject {
 
     #endif
 
-    private func verifyImport(_ bytes: Data) async throws -> (Data, DevicePlistIdentity?) {
-        if let payload = try DeviceBoundPlist.verifiedPayload(bytes) { return (payload, nil) }
-        let incoming = try DevicePlistIdentity(plist: bytes)
-        guard incoming.values.count >= 2 else { throw DevicePlistIdentity.incomplete }
-        let empty = try DevicePlistIdentity(properties: [:])
-        var trusted = (try? DevicePlistIdentity(properties: GXCopyCurrentDeviceIdentity())) ?? empty
-        if trusted.values.count >= 2 {
-            do { try incoming.requireMatch(with: trusted); return (bytes, trusted) }
-            catch let error as SharedPlistError where error.key == DevicePlistIdentity.mismatch.key { throw error }
-            catch { /* The cache may provide an additional identifier. */ }
+    /// Three-tier import verification. A file proven to belong to
+    /// another device is always rejected. A structurally valid plist
+    /// whose ownership cannot be established — because no trusted
+    /// identity is obtainable on this installation — is offered as an
+    /// unverified read-only preview instead of a dead-end failure;
+    /// ownership-gated operations stay locked for it (see
+    /// `acceptImport` and `canRestoreImportedPlist`).
+    private func verifyImport(_ bytes: Data) async throws -> (Data, DevicePlistIdentity?, PlistVerification) {
+        if let payload = try DeviceBoundPlist.verifiedPayload(bytes) { return (payload, nil, .deviceBound) }
+        // Structural gate first: the file must parse as a MobileGestalt
+        // document. Malformed files are rejected here, as before.
+        _ = try GestaltDocument(data: bytes)
+        if let incoming = try? DevicePlistIdentity(plist: bytes), incoming.values.count >= 2 {
+            let empty = try DevicePlistIdentity(properties: [:])
+            var trusted = (try? DevicePlistIdentity(properties: GXCopyCurrentDeviceIdentity())) ?? empty
+            if trusted.values.count >= 2 {
+                do { try incoming.requireMatch(with: trusted); return (bytes, trusted, .identityMatched) }
+                catch let error as SharedPlistError where error.key == DevicePlistIdentity.mismatch.key { throw error }
+                catch { /* The cache may provide an additional identifier. */ }
+            }
+            // A fresh read from the actual device path is a trusted
+            // fallback when tier C is available. Previously imported
+            // documents and user-provided backups are never used.
+            if let live = try? await files.loadDevice(),
+               let merged = try? trusted.mergingTrusted(DevicePlistIdentity(properties: live.document.extra)) {
+                do { try incoming.requireMatch(with: merged); return (bytes, merged, .identityMatched) }
+                catch let error as SharedPlistError where error.key == DevicePlistIdentity.mismatch.key { throw error }
+                catch { /* Identity still unproven: fall through to preview. */ }
+            }
         }
-        // Only a fresh read from the actual device path is a trusted fallback.
-        // Previously imported documents and user-provided backups are never used.
-        do {
-            let live = try await files.loadDevice()
-            trusted = try trusted.mergingTrusted(DevicePlistIdentity(properties: live.document.extra))
-        } catch { throw DevicePlistIdentity.unavailable }
-        try incoming.requireMatch(with: trusted)
-        return (bytes, trusted)
+        return (bytes, nil, .unverifiedPreview)
     }
 
     func prepareSharedPlist(_ entry: SharedPlistEntry, from inbox: SharedPlistInbox) async -> SharedImportPreparation<PlistImportOffer> {
@@ -1382,10 +1542,12 @@ final class GestaltManager: ObservableObject {
         defer { isBusy = false }
         do {
             let bytes = try await inbox.readAsync(entry)
-            let (payload, identity) = try await verifyImport(bytes)
+            let (payload, identity, verification) = try await verifyImport(bytes)
             try Task.checkCancellation()
-            log("[share] Device ownership verified; waiting for import confirmation")
-            return .ready(PlistImportOffer(data: payload, name: entry.name, identity: identity, sharedSource: (inbox, entry)))
+            log(verification == .unverifiedPreview
+                ? "[share] Ownership unverified; offering read-only preview"
+                : "[share] Device ownership verified; waiting for import confirmation")
+            return .ready(PlistImportOffer(data: payload, name: entry.name, identity: identity, verification: verification, sharedSource: (inbox, entry)))
         } catch is CancellationError {
             return .deferred(nil)
         } catch {
@@ -1404,9 +1566,9 @@ final class GestaltManager: ObservableObject {
         defer { isBusy = false }
         do {
             let bytes = try await SharedPlistInbox.readDocumentAsync(at: url)
-            let (payload, identity) = try await verifyImport(bytes)
+            let (payload, identity, verification) = try await verifyImport(bytes)
             try Task.checkCancellation()
-            return PlistImportOffer(data: payload, name: url.lastPathComponent, identity: identity, sharedSource: nil)
+            return PlistImportOffer(data: payload, name: url.lastPathComponent, identity: identity, verification: verification, sharedSource: nil)
         } catch is CancellationError { return nil }
         catch { failed(error); return nil }
     }
@@ -1419,10 +1581,16 @@ final class GestaltManager: ObservableObject {
             // Use the immutable bytes that were verified for this confirmation.
             if let identity = offer.identity { try DevicePlistIdentity(plist: offer.data).requireMatch(with: identity) }
             var loaded = try await files.loadLocal(data: offer.data, name: offer.name)
-            loaded.ownershipVerified = true
-            accept(loaded); status = "Local file opened"; needsRestart = false
+            // Only a proven tier may mark the document ownership-verified;
+            // an unverified preview keeps restore locked.
+            loaded.ownershipVerified = offer.verification != .unverifiedPreview
+            accept(loaded)
+            status = offer.verification == .unverifiedPreview ? "Local file opened (unverified preview)" : "Local file opened"
+            needsRestart = false
             discardImport(offer)
-            log("[share] Verified device plist imported: \(offer.data.count) bytes")
+            log(offer.verification == .unverifiedPreview
+                ? "[share] Unverified plist imported as read-only preview: \(offer.data.count) bytes"
+                : "[share] Verified device plist imported: \(offer.data.count) bytes")
         } catch { failed(error) }
     }
 
@@ -1535,15 +1703,113 @@ final class GestaltManager: ObservableObject {
         catch { failed(error) }
     }
     func reloadBackups() async {
-        do { backups = try await files.backups() } catch { failed(error) }
+        _ = await refreshBackupIndex()
     }
+
+    /// Read-only result for one-time session startup; explicit refresh
+    /// callers keep the existing error message and behavior.
+    func refreshBackupIndex() async -> Bool {
+        do {
+            backups = try await files.backups()
+            return true
+        } catch {
+            failed(error)
+            return false
+        }
+    }
+    func prepareSandboxBackup(_ record: BackupRecord) async -> RestoreEngine.SandboxReview? {
+        guard !isBusy else { return nil }
+        isBusy = true; defer { isBusy = false }
+        do {
+            let data = try await files.readBackupForSandboxRestore(record)
+            try Task.checkCancellation()
+            return try RestoreEngine.prepareSandboxCopy(record, bytes: data)
+        } catch is CancellationError {
+            return nil
+        } catch {
+            message = AL("This backup cannot be opened as a configuration copy.")
+            return nil
+        }
+    }
+
+    func prepareSandboxBackupExport(_ url: URL) async -> RestoreEngine.SandboxReview? {
+        guard !isBusy else { return nil }
+        isBusy = true; defer { isBusy = false }
+        do {
+            let task = Task.detached(priority: .userInitiated) {
+                let data = try LocalPlistWorkspace.readSelectedBackupExport(url)
+                try Task.checkCancellation()
+                return try RestoreEngine.prepareExternalSandboxCopy(data, filename: url.lastPathComponent)
+            }
+            let review = try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
+            try Task.checkCancellation()
+            return review
+        } catch is CancellationError {
+            return nil
+        } catch RestoreEngine.SandboxFailure.invalidExternalProof {
+            message = AL("This export proof could not be verified. Unlock the device and use the original export.")
+            return nil
+        } catch {
+            message = AL("This backup cannot be opened as a configuration copy.")
+            return nil
+        }
+    }
+
+    func saveSandboxBackup(_ review: RestoreEngine.SandboxReview, acceptLegacy: Bool,
+                           showAsLocalDocument: Bool = false) async {
+        guard !isBusy, !showAsLocalDocument || (snapshot?.source == .local && changeCount == 0) else { return }
+        isBusy = true; defer { isBusy = false }
+        lastSandboxRestore = nil
+        lastRestoreReport = nil
+        let workspaceRoot = URL.applicationSupportDirectory.appending(path: "LocalPlistWorkspace", directoryHint: .isDirectory)
+        do {
+            let receipt = try await Task.detached(priority: .userInitiated) {
+                let workspace = LocalPlistWorkspace(root: workspaceRoot)
+                return try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: acceptLegacy)
+            }.value
+            lastSandboxRestore = receipt
+            if showAsLocalDocument {
+                let reopened = try await files.loadLocal(data: receipt.copy.working, name: receipt.copy.name)
+                accept(reopened)
+                status = "Local file opened"
+            }
+            message = AL(receipt.changed
+                         ? "Configuration copy restored and read back in the local workspace."
+                         : "The verified workspace copy already matches the backup.")
+        } catch let error as LocalPlistWorkspace.Failure {
+            switch error {
+            case .writeRolledBack:
+                message = AL("The workspace write failed verification. The previous copy was restored and verified.")
+            case .rollbackNotVerified:
+                message = AL("The workspace rollback could not be verified. Stop editing and check the local copy.")
+            case .backupIdentityConflict:
+                message = AL("A different copy uses this backup identifier. Neither copy was replaced.")
+            default:
+                message = AL("This backup cannot be opened as a configuration copy.")
+            }
+        } catch {
+            message = AL("Could not complete the local configuration copy operation.")
+        }
+    }
+
     func restore(_ record: BackupRecord, allowLegacyNoDigest: Bool = false) async {
         guard !isBusy, let snapshot else { return }
         guard changeCount == 0 else {
             message = L("Save or discard your current changes before opening another plist.")
             return
         }
+        if snapshot.source == .local {
+            if let review = await prepareSandboxBackup(record) {
+                await saveSandboxBackup(review, acceptLegacy: allowLegacyNoDigest, showAsLocalDocument: true)
+            }
+            return
+        }
         isBusy = true; defer { isBusy = false }
+        lastSandboxRestore = nil
         var committed: DocumentSnapshot?
         let plan = RestoreEngine.Plan(record: record, allowLegacyNoDigest: allowLegacyNoDigest)
         let currentBuild = SystemDeviceIdentitySource().osBuild

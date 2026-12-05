@@ -91,7 +91,6 @@ actor LaunchArtworkStore {
         defer { close(lease) }
         guard flock(lease, LOCK_EX | LOCK_NB) == 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
         let container: URL
-        var handle: Int64 = -1
         if let resolver { container = try resolver(app) }
         else {
             #if os(iOS) && !targetEnvironment(simulator)
@@ -100,16 +99,10 @@ actor LaunchArtworkStore {
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
             if app.id != Bundle.main.bundleIdentifier {
-                handle = GXCustomizationAccess.acquirePath(path)
-                guard handle >= 0 else { throw CustomizationFailure("These system settings are not accessible on this device.") }
+                guard ContainerAccess.grantAccess(path: path).granted else { throw CustomizationFailure("These system settings are not accessible on this device.") }
             }
             #else
             throw CustomizationFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
-            #endif
-        }
-        defer {
-            #if os(iOS) && !targetEnvironment(simulator)
-            if handle >= 0 { worse_query_release(handle) }
             #endif
         }
         return try operation(container, LaunchArtworkDirectory(container: container, identifier: app.id))

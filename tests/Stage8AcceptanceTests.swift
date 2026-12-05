@@ -167,6 +167,15 @@ final class Stage8AcceptanceTests: XCTestCase {
                           "Recovering must never read as a fresh verifying pass")
     }
 
+    func testStoppedOrDisconnectedSessionDoesNotDisplayEarlierLocationConfirmation() {
+        typealias Phase = DVTLocationViewModel.SessionPhase
+        XCTAssertEqual(Phase.simulating.visibleConfirmation(.confirmed), .confirmed)
+        XCTAssertEqual(Phase.simulating.visibleConfirmation(.pending), .pending)
+        for phase in [Phase.idle, .clearing, .disconnected, .failed, .recovering] {
+            XCTAssertNil(phase.visibleConfirmation(.confirmed), "\(phase) must not show stale confirmation")
+        }
+    }
+
     // MARK: - Pairing diagnostics: name and port (§2.2)
 
     private var pairingStore: DVTPairingStore!

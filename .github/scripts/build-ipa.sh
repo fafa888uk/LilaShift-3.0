@@ -33,7 +33,11 @@ if [[ -z "$build" || "$(wc -l <<< "$build")" -ne 1 ]]; then
   exit 1
 fi
 source_commit="$(git rev-parse HEAD)"
-echo "==> Building LilaShift $version ($build) from $source_commit"
+main_id="$(sed -n 's/^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = \([^;]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u | grep -E '^(com\.huami\.gestultx|com\.fafa\.lilashift\.aurora)$')"
+if [[ "$main_id" == "com.fafa.lilashift.aurora" ]]; then
+  python3 scripts/verify-product-target.py
+fi
+echo "==> Building $main_id $version ($build) from $source_commit"
 
 if [[ -n "${BUILD_DATE:-}" ]]; then
   printf '%s' "$BUILD_DATE" > GestaltX/BuildDate.txt
@@ -67,6 +71,11 @@ cp -R "$root/build/Release-iphoneos/GestaltX.app" "$stage/Payload/"
 app="$stage/Payload/GestaltX.app"
 appex="$app/PlugIns/GestaltXShare.appex"
 
+if [[ "$main_id" == "com.fafa.lilashift.aurora" ]]; then
+  python3 scripts/verify-product-target.py --app "$app"
+  test -d "$appex"
+fi
+
 if [[ -d "$app/PlugIns/LilaShiftPacketTunnel.appex" ]]; then
   rm -rf "$app/PlugIns/LilaShiftPacketTunnel.appex"
   echo "==> Excluded LilaShiftPacketTunnel.appex from the ad-hoc package (requires a profile-signed build)"
@@ -85,20 +94,52 @@ if [[ -d "$appex" ]]; then
   codesign -f -s - --entitlements ShareExtension/GestaltXShare.entitlements "$appex"
   bundles+=("$appex")
 fi
-codesign -f -s - --entitlements GestaltX/GestaltX.entitlements "$app"
+app_entitlements=GestaltX/GestaltX.entitlements
+if [[ "$main_id" == "com.fafa.lilashift.aurora" ]]; then
+  # Only leave the capabilities needed by this share-enabled, relay-only package.
+  app_entitlements="$stage/ad-hoc.entitlements"
+  python3 - "$app_entitlements" <<'ENTITLEMENTS'
+import plistlib
+import sys
+
+with open("GestaltX/GestaltX.entitlements", "rb") as file:
+    entitlements = plistlib.load(file)
+del entitlements["com.apple.developer.networking.networkextension"]
+with open(sys.argv[1], "wb") as file:
+    plistlib.dump(entitlements, file)
+ENTITLEMENTS
+fi
+codesign -f -s - --entitlements "$app_entitlements" "$app"
 bundles+=("$app")
 
 # Check the actual embedded signature, not just the entitlement source files.
-python3 - "${bundles[@]}" <<'VERIFY_ENTITLEMENTS'
+python3 - "$main_id" "${bundles[@]}" <<'VERIFY_ENTITLEMENTS'
 import plistlib, subprocess, sys
 common = None
-for bundle in sys.argv[1:]:
+main_id = sys.argv[1]
+for bundle in sys.argv[2:]:
     subprocess.run(["codesign", "--verify", "--strict", bundle], check=True)
     result = subprocess.run(["codesign", "-d", "--entitlements", "-", "--xml", bundle], capture_output=True, check=True)
     entitlements = plistlib.loads(result.stdout)
     groups = entitlements.get("com.apple.security.application-groups", [])
     if not isinstance(groups, list) or not groups or not all(isinstance(group, str) and group for group in groups):
         raise SystemExit("Missing usable App Group entitlements in a signed bundle")
+    if main_id == "com.fafa.lilashift.aurora":
+        aurora_group = "group." + main_id
+        if bundle.endswith(".appex"):
+            # The share extension keeps exactly its single Aurora group.
+            if groups != [aurora_group]:
+                raise SystemExit("Expected the Aurora App Group in the share extension signature")
+        else:
+            # The main app must carry the Aurora group and may additionally
+            # claim the MobileGestalt cache system group so MG-signed
+            # installs can read the cache directly (Tier C). No other
+            # application groups are allowed in the main app signature.
+            allowed_groups = {aurora_group, "systemgroup.com.apple.mobilegestaltcache"}
+            if aurora_group not in groups or not set(groups) <= allowed_groups:
+                raise SystemExit("Expected the Aurora App Group in the ad-hoc signature")
+        if "com.apple.developer.networking.networkextension" in entitlements:
+            raise SystemExit("Ad-hoc Aurora must not request Packet Tunnel authorization")
     if entitlements.get("com.apple.developer.team-identifier"):
         raise SystemExit("A developer Team ID must not be embedded in the ad-hoc package")
     metadata = subprocess.run(["codesign", "-dvv", bundle], capture_output=True, text=True, check=True).stderr
@@ -110,13 +151,17 @@ if not common:
 print("App and embedded extensions retain common App Groups with ad-hoc signatures.")
 VERIFY_ENTITLEMENTS
 
-ipa="$out/LilaShift_$version.ipa"
+filename="LilaShift_$version.ipa"
+if [[ "$main_id" == "com.fafa.lilashift.aurora" ]]; then
+  filename="LilaShift_Aurora_${version}_${build}_resign.ipa"
+fi
+ipa="$out/$filename"
 checksum="$ipa.sha256"
 manifest="$out/build-manifest.json"
-staged_ipa="$stage/LilaShift_$version.ipa"
+staged_ipa="$stage/$filename"
 # Keep an existing package until the replacement has passed archive and version checks.
 (cd "$stage" && zip -qry "$staged_ipa" Payload)
-python3 - "$staged_ipa" "$version" "$build" "$source_commit" <<'VERIFY_PACKAGE'
+python3 - "$staged_ipa" "$version" "$build" "$source_commit" "$main_id" <<'VERIFY_PACKAGE'
 import datetime
 import hashlib
 import json
@@ -129,7 +174,7 @@ import sys
 import zipfile
 
 ipa = Path(sys.argv[1])
-version, build, source_commit = sys.argv[2:]
+version, build, source_commit, main_id = sys.argv[2:]
 bundles = []
 with zipfile.ZipFile(ipa) as archive:
     invalid_entry = archive.testzip()
@@ -142,10 +187,23 @@ with zipfile.ZipFile(ipa) as archive:
     main_apps = [path for path in info_paths if "/PlugIns/" not in path]
     if len(main_apps) != 1:
         raise SystemExit("Expected exactly one app Info.plist in the IPA")
+    if main_id == "com.fafa.lilashift.aurora" and len(info_paths) != 2:
+        raise SystemExit("Expected one Aurora app and one share extension")
     for path in info_paths:
         info = plistlib.loads(archive.read(path))
         if info.get("CFBundleShortVersionString") != version or str(info.get("CFBundleVersion")) != build:
             raise SystemExit(f"Packaged version/build does not match project: {path}")
+        expected_id = main_id + ".ShareExtension" if "/PlugIns/" in path else main_id
+        if info.get("CFBundleIdentifier") != expected_id:
+            raise SystemExit(f"Unexpected Bundle ID: {path}")
+        if main_id == "com.fafa.lilashift.aurora":
+            if info.get("CFBundleDisplayName") != "紫序 Aurora":
+                raise SystemExit(f"Unexpected Aurora display name: {path}")
+            if "/PlugIns/" not in path:
+                schemes = [scheme for row in info.get("CFBundleURLTypes", [])
+                           for scheme in row.get("CFBundleURLSchemes", [])]
+                if schemes != ["lilashiftaurora"]:
+                    raise SystemExit("Unexpected Aurora URL schemes")
         bundles.append({
             "path": path.rsplit("/", 1)[0],
             "bundle_identifier": info["CFBundleIdentifier"],
@@ -196,7 +254,7 @@ print(f"Verified IPA bundle versions and ZIP integrity; SHA-256 {sha256}")
 VERIFY_PACKAGE
 
 mv -f "$staged_ipa" "$ipa"
-mv -f "$stage/LilaShift_$version.ipa.sha256" "$checksum"
+mv -f "$staged_ipa.sha256" "$checksum"
 mv -f "$stage/build-manifest.json" "$manifest"
 echo "==> Wrote $ipa"
 

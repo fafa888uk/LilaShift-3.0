@@ -92,7 +92,7 @@ struct NetworkHubImportView: View {
 
     private func accept(_ value: String) {
         guard value.utf8.count <= HubSubscriptionParser.byteLimit else {
-            model.error = HubError.tooLarge.localizedDescription
+            model.error = HubError.tooLarge.userFacingMessage
             return
         }
         text = value

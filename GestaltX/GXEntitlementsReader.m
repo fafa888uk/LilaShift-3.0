@@ -135,7 +135,7 @@ static NSArray *GXEffectiveGroups(void) {
         bundle = [NSBundle bundleWithURL:parent] ?: bundle;
     }
     NSString *bundleGroup = [@"group." stringByAppendingString:bundle.bundleIdentifier ?: @""];
-    for (NSString *preferred in @[bundleGroup, @"group.com.huami.gestultx"]) {
+    for (NSString *preferred in @[bundleGroup, @"group.com.fafa.lilashift.aurora"]) {
         if ([groups containsObject:preferred]) [candidates addObject:preferred];
     }
     for (id group in [groups sortedArrayUsingComparator:^NSComparisonResult(id a, id b) {

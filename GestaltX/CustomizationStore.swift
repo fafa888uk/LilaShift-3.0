@@ -25,9 +25,9 @@ actor CustomizationStore {
         guard let path = GXCustomizationAccess.container(for: identifier) else {
             throw CustomizationFailure("The device container could not be located. Read again.")
         }
-        let handle = GXCustomizationAccess.acquirePath(path)
-        guard handle >= 0 else { throw CustomizationFailure("These system settings are not accessible on this device.") }
-        defer { worse_query_release(handle) }
+        guard ContainerAccess.grantAccess(path: path, requireWrite: true).granted else {
+            throw CustomizationFailure("These system settings are not accessible on this device.")
+        }
         return try operation(URL(fileURLWithPath: path, isDirectory: true))
         #else
         throw CustomizationFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
@@ -113,7 +113,8 @@ actor CustomizationStore {
     }
     func wallpaperPreview(_ id: UUID) throws -> Data? {
         guard let name = try loadPack(id).preview else { return nil }
-        return try CustomizationFiles.read(CustomizationFiles.checked(name, in: folder(id)))
+        let data = try CustomizationFiles.read(CustomizationFiles.checked(name, in: folder(id)))
+        return DisplayThumbnail.bytes(data)
     }
     /// The largest real image file inside the pack's descriptor folders, by
     /// magic-byte signature (PNG, JPEG, HEIC/HEIF). This only reads the pack

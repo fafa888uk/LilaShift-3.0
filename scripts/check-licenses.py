@@ -218,22 +218,21 @@ def check_about_view():
         fail("GestaltX/AboutView.swift is missing")
         return
     text = ABOUT_VIEW.read_text(encoding="utf-8")
-    entries = re.findall(r"OpenSourceProject\(", text)
-    if len(entries) != len(PROJECTS):
-        fail(f"AboutView lists {len(entries)} open-source projects, "
-             f"expected {len(PROJECTS)} (one entry per project)")
-    urls = re.findall(r'url: "(https?://[^"]+)"', text)
-    if len(urls) != len(PROJECTS):
-        fail(f"AboutView has {len(urls)} project URLs, expected {len(PROJECTS)}")
-    for name in PROJECTS:
-        if name not in text:
-            fail(f"AboutView does not list {name}")
-    license_files = re.findall(r'licenseFile: "([^"]+)"', text)
-    for name in license_files:
-        path = LICENSES_DIR / f"{name}.txt"
-        if not path.is_file():
-            fail(f"AboutView licenseFile {name!r} is missing from "
-                 f"GestaltX/Licenses/ ({name}.txt)")
+    # D-20 product decision: the About page no longer embeds the
+    # per-project Technical Sources detail list. Statutory attribution and
+    # license access live in OpenSourceLegalView; the notices it presents
+    # stay byte-synced with THIRD_PARTY_NOTICES.md and every project stays
+    # named there with its source URL (check_notices_in_sync,
+    # check_bundled_license_texts and check_notices_carry_sources keep
+    # guarding that substance). This check now guards the new shape:
+    # no detail list in AboutView, legal page still reachable from it.
+    if "OpenSourceProject(" in text:
+        fail("AboutView embeds the Technical Sources project detail list "
+             "again; the D-20 decision removed it (attribution lives in "
+             "OpenSourceLegalView)")
+    if "OpenSourceLegalView()" not in text:
+        fail("AboutView no longer links OpenSourceLegalView; the in-app "
+             "legal and attribution page must stay reachable from About")
     if re.search(r"fafa888uk/LilaShift(?!-3\.0)", text):
         fail("AboutView links the old patch-based repository "
              "(fafa888uk/LilaShift); it must link LilaShift-3.0")
@@ -241,7 +240,8 @@ def check_about_view():
             "fafa888uk/LilaShift-3.0" not in text:
         fail("AboutView does not show the current repository URL "
              "(GestaltBrand.lilashift / fafa888uk/LilaShift-3.0)")
-    ok(f"AboutView lists all {len(PROJECTS)} projects with URLs and bundled license files")
+    ok("AboutView keeps the legal page reachable without the removed "
+       "Technical Sources detail list")
 
 
 def check_reference_docs():

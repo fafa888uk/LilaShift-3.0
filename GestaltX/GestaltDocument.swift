@@ -91,7 +91,7 @@ enum PlistValueKind: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum GestaltKeys {
-    static let group = "group.com.huami.gestultx" // Keep the existing provisioned App Group.
+    static let group = "group.com.fafa.lilashift.aurora" // Keep the existing provisioned App Group.
     static let devicePath = "/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.mobilegestaltcache/Library/Caches/com.apple.MobileGestalt.plist"
     static let artwork = "oPeik/9e8lQWMszEjbPzng"
     static let regionCode = "h63QSdBCiT/z0WU6rdQv6Q"
@@ -890,6 +890,16 @@ actor GestaltFileStore {
         }
         _ = try GestaltDocument(data: data)
         return data
+    }
+
+    /// Reads an app-owned backup for an offline restore. This path
+    /// never acquires device access or resolves a caller-supplied target.
+    func readBackupForSandboxRestore(_ record: BackupRecord) throws -> Data {
+        guard (1...LocalPlistWorkspace.maxBytes).contains(record.byteCount) else {
+            throw LocalPlistWorkspace.Failure.tooLarge
+        }
+        let url = backupDirectory.appendingPathComponent(record.filename, isDirectory: false)
+        return try LocalPlistWorkspace.readAppBackupFile(url)
     }
 
     func backupExportData(_ record: BackupRecord, sealingWith seal: @Sendable (Data) throws -> Data) throws -> Data {

@@ -1208,15 +1208,83 @@ private struct W5ASOverviewPayload: Decodable {
 /// one ASN). No BGP map is built: a full AS-path graph is
 /// ip-tools' BGPFeature scope and is out of scope for this
 /// diagnostics card; the egress ASN and its announced prefix are
-/// the honest, checkable subset. The session is injected so
-/// tests can substitute a stub; production uses `.shared`.
-struct W5RIPEstatClient {
+/// the honest, checkable subset. Default UI callers share W5SharedEgress;
+/// explicitly supplied transports stay isolated for tests.
+struct W5RIPEstatClient: Sendable {
     static let baseURL = URL(string: "https://stat.ripe.net/data")!
 
     let session: URLSession
+    private let usesSharedEgress: Bool
 
-    init(session: URLSession = .shared) {
+    init() {
+        self.session = .shared
+        self.usesSharedEgress = true
+    }
+
+    init(session: URLSession) {
         self.session = session
+        self.usesSharedEgress = false
+    }
+
+    /// Measure the current egress once for either the quick check
+    /// or the full ASN probe. Do not cache across VPN or path changes.
+    func publicIP(delegate: URLSessionTaskDelegate? = nil) async throws -> String {
+        if usesSharedEgress && delegate == nil { return try await W5SharedEgress.shared.publicIP() }
+        let url = Self.baseURL.appendingPathComponent("whats-my-ip/data.json")
+        let data = try await readRIPEstat(url, limit: 16_384, delegate: delegate)
+        return try Self.decodeWhatsMyIP(from: data)
+    }
+
+    /// All RIPEstat responses are small JSON envelopes. Stream within a
+    /// hard cap, including when the server omits Content-Length.
+    private func readRIPEstat(_ url: URL, limit: Int, delegate: URLSessionTaskDelegate? = nil) async throws -> Data {
+        try Task.checkCancellation()
+        let stream: URLSession.AsyncBytes
+        let response: URLResponse
+        do {
+            (stream, response) = try await openRIPEstat(url, delegate: delegate)
+        } catch {
+            try Task.checkCancellation()
+            throw W5NetError.ripeStatOffline(underlying: error.localizedDescription)
+        }
+        var drained = false
+        defer { if !drained { stream.task.cancel() } }
+        guard let http = response as? HTTPURLResponse,
+              http.url?.host == url.host, http.url?.scheme == url.scheme,
+              (http.url?.port ?? 443) == (url.port ?? 443) else {
+            throw W5NetError.ripeStatMalformed
+        }
+        guard http.statusCode == 200 else { throw W5NetError.ripeStatHTTP(status: http.statusCode) }
+        guard response.expectedContentLength <= limit else { throw URLError(.dataLengthExceedsMaximum) }
+        var buffer = Data()
+        buffer.reserveCapacity(Int(max(0, response.expectedContentLength)))
+        do {
+            for try await byte in stream {
+                guard buffer.count < limit else { throw URLError(.dataLengthExceedsMaximum) }
+                buffer.append(byte)
+            }
+        } catch {
+            try Task.checkCancellation()
+            throw error
+        }
+        drained = true
+        try Task.checkCancellation()
+        return buffer
+    }
+
+    private func openRIPEstat(
+        _ url: URL, delegate: URLSessionTaskDelegate?
+    ) async throws -> (URLSession.AsyncBytes, URLResponse) {
+        let started = ContinuousClock.now
+        do {
+            return try await session.bytes(from: url, delegate: delegate)
+        } catch let failure as URLError where failure.code == .networkConnectionLost
+            && started.duration(to: .now) < .seconds(2) {
+            // Retry a quick transient disconnect once, before reading a
+            // response body. Never retry a timeout, auth or TLS failure.
+            try await Task.sleep(for: .milliseconds(250))
+            return try await session.bytes(from: url, delegate: delegate)
+        }
     }
 
     /// The public IP, then its prefix + origin ASNs, then the
@@ -1224,19 +1292,34 @@ struct W5RIPEstatClient {
     /// lookup leaves `holder == nil` for that ASN instead of
     /// failing the whole result).
     func egressInfo() async throws -> W5EgressInfo {
-        let ipPayload: W5WhatsMyIPPayload = try await fetch(endpoint: "whats-my-ip/data.json", resource: nil)
-        let publicIP = ipPayload.ip
-        guard W5IPAddress(publicIP) != nil else { throw W5NetError.ripeStatMalformed }
-        let info = try await networkInfo(for: publicIP)
+        if usesSharedEgress { return try await W5SharedEgress.shared.egressInfo() }
+        return try await Self.assembleEgress(
+            publicIP: { try await publicIP() },
+            networkInfo: { try await networkInfo(for: $0) },
+            asOverview: { try await asOverview(for: $0) })
+    }
+
+    static func assembleEgress(
+        publicIP: () async throws -> String,
+        networkInfo: (String) async throws -> W5NetworkInfo,
+        asOverview: (UInt32) async throws -> W5ASOverview,
+        verifyContext: () throws -> Void = {}
+    ) async throws -> W5EgressInfo {
+        let address = try await publicIP()
+        let info = try await networkInfo(address)
         var origins: [W5ASOverview] = []
         for asn in info.originASNs.prefix(4) {
-            if let overview = try? await asOverview(for: asn) {
-                origins.append(overview)
-            } else {
+            try Task.checkCancellation()
+            do { origins.append(try await asOverview(asn)) }
+            catch {
+                try Task.checkCancellation()
+                try verifyContext()
                 origins.append(W5ASOverview(asn: asn, holder: nil, announced: nil))
             }
         }
-        return W5EgressInfo(publicIP: publicIP, prefix: info.prefix, origins: origins, fetchedAt: Date())
+        try Task.checkCancellation()
+        try verifyContext()
+        return W5EgressInfo(publicIP: address, prefix: info.prefix, origins: origins, fetchedAt: Date())
     }
 
     /// Prefix + origin ASNs for one public IP. Private,
@@ -1278,6 +1361,7 @@ struct W5RIPEstatClient {
     /// access.
     static func decodeWhatsMyIP(from data: Data) throws -> String {
         let payload: W5WhatsMyIPPayload = try decode(W5WhatsMyIPPayload.self, from: data)
+        guard W5IPAddress(payload.ip) != nil else { throw W5NetError.ripeStatMalformed }
         return payload.ip
     }
 
@@ -1311,18 +1395,7 @@ struct W5RIPEstatClient {
             components?.queryItems = [URLQueryItem(name: "resource", value: resource)]
         }
         guard let url = components?.url else { throw W5NetError.ripeStatMalformed }
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(from: url)
-        } catch {
-            if error is CancellationError {
-                throw error
-            }
-            throw W5NetError.ripeStatOffline(underlying: error.localizedDescription)
-        }
-        guard let http = response as? HTTPURLResponse else { throw W5NetError.ripeStatMalformed }
-        guard http.statusCode == 200 else { throw W5NetError.ripeStatHTTP(status: http.statusCode) }
+        let data = try await readRIPEstat(url, limit: 65_536)
         return try Self.decode(Payload.self, from: data)
     }
 }

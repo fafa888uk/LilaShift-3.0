@@ -1,0 +1,343 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 huamidev
+import SwiftUI
+
+/// Only the app's own URL scheme and disk URLs reach the shared import queue.
+/// A callback is a foreground hint; the DVT model still probes the service.
+enum AuroraDocumentURL: Equatable {
+    case file, sharedInbox, dvtReturn, protectedNetwork
+
+    static func resolve(_ url: URL) -> Self? {
+        if url.isFileURL { return .file }
+        if ExternalNetworkRoute.recognizesShareURL(url) { return .protectedNetwork }
+        guard let c = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              c.scheme?.lowercased() == SharedAppGroups.hostURLScheme.lowercased(),
+              c.user == nil, c.password == nil, c.port == nil, c.fragment == nil,
+              c.percentEncodedPath.isEmpty else { return nil }
+        if c.host == nil || c.host?.isEmpty == true {
+            return c.query == nil ? .dvtReturn : nil
+        }
+        guard c.host?.lowercased() == "share" else { return nil }
+        // Current share extensions include the host marker. Older versions
+        // send a bare share URL. Neither form authorizes an import.
+        if c.query == nil { return .sharedInbox }
+        guard let items = c.queryItems, items.count == 1, items[0].name == "from",
+              items[0].value == SharedAppGroups.hostBundleIdentifier else { return nil }
+        return .sharedInbox
+    }
+}
+
+private enum IncomingShareOffer {
+    case plist(PlistImportOffer)
+    case wallpaper(SharedWallpaperOffer)
+}
+
+@MainActor
+struct AuroraDocumentIntake: ViewModifier {
+    @ObservedObject var model: GestaltManager
+    let session: AppDocumentSession
+    let selectHome: () -> Void
+    let selectNetwork: () -> Void
+    @StateObject private var customizations = CustomizationModel()
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("GestaltX.acceptedWelcome.v1") private var acceptedWelcome = false
+    @AppStorage("GestaltX.sharedImportNotice.v1") private var sharedImportNoticeShown = false
+    @State private var importOffer: PlistImportOffer?
+    @State private var wallpaperOffer: SharedWallpaperOffer?
+    @State private var showsImportConfirmation = false
+    @State private var showsWallpaperConfirmation = false
+    @State private var showsSharedWallpapers = false
+    @State private var showsShareNotice = false
+    @State private var showsPreviewReview = false
+    @State private var isCheckingSharedImport = false
+    @State private var pendingSharedImport = false
+    @State private var capturingDirectImports = 0
+    @State private var didAutoRead = false
+
+    init(model: GestaltManager, session: AppDocumentSession,
+         selectHome: @escaping () -> Void, selectNetwork: @escaping () -> Void) {
+        _model = ObservedObject(wrappedValue: model)
+        self.session = session
+        self.selectHome = selectHome
+        self.selectNetwork = selectNetwork
+    }
+
+    func body(content: Content) -> some View {
+        content
+        .sheet(isPresented: Binding(get: { !acceptedWelcome && !isPreviewSession }, set: { _ in })) {
+            WelcomeView { acceptedWelcome = true }
+        }
+        .sheet(isPresented: $showsSharedWallpapers) {
+            NavigationStack {
+                WallpapersView(model: customizations)
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(L("Done")) { showsSharedWallpapers = false } } }
+            }
+        }
+        .sheet(isPresented: $showsPreviewReview) { ChangeReviewView().environmentObject(model) }
+        .alert(L("LilaShift"), isPresented: Binding(
+            get: { model.message != nil && !showsPreviewReview && !showsImportConfirmation && !showsWallpaperConfirmation && !showsSharedWallpapers },
+            set: { if !$0 { model.message = nil } })) {
+            Button(L("OK"), role: .cancel) { model.message = nil }
+        } message: { Text(model.message ?? "") }
+        .alert(L("Import Plist"), isPresented: $showsImportConfirmation) {
+            Button(L("Cancel"), role: .cancel) {
+                if let offer = importOffer { model.discardImport(offer) }
+                importOffer = nil
+                pendingSharedImport = true
+            }
+            Button(L("Import")) {
+                guard let offer = importOffer else { return }
+                isCheckingSharedImport = true
+                importOffer = nil
+                pendingSharedImport = true
+                Task {
+                    await model.acceptImport(offer)
+                    isCheckingSharedImport = false
+                    await resumeSharedImports()
+                }
+            }
+        } message: {
+            Text(verbatim: (importOffer?.name ?? "") + "\n\n" + (importOffer?.verificationText ?? ""))
+        }
+        .alert(L("Import Wallpaper"), isPresented: $showsWallpaperConfirmation) {
+            Button(L("Cancel"), role: .cancel) {
+                if let offer = wallpaperOffer {
+                    do { try offer.inbox.acknowledge(offer.entry) } catch { model.message = error.localizedDescription }
+                    offer.cleanUp()
+                }
+                wallpaperOffer = nil
+                pendingSharedImport = true
+            }
+            Button(L("Import")) {
+                guard let offer = wallpaperOffer else { return }
+                wallpaperOffer = nil
+                isCheckingSharedImport = true
+                Task {
+                    let imported = await customizations.importWallpaper(offer.file, id: offer.id)
+                    if imported {
+                        do {
+                            try offer.inbox.acknowledge(offer.entry)
+                            showsSharedWallpapers = true
+                        } catch { model.message = error.localizedDescription }
+                    } else {
+                        model.message = customizations.message
+                        customizations.message = nil
+                        offer.inbox.reject(offer.entry)
+                    }
+                    offer.cleanUp()
+                    pendingSharedImport = true
+                    isCheckingSharedImport = false
+                    await resumeSharedImports()
+                }
+            }
+        } message: {
+            Text(verbatim: (wallpaperOffer?.name ?? "") + "\n\n" + L("Import this wallpaper pack? It will be added to Wallpaper Settings."))
+        }
+        .alert(L("Import Plist"), isPresented: $showsShareNotice) {
+            Button(L("OK"), role: .cancel) {}
+        } message: {
+            Text(L("Share this device's plist to LilaShift to edit its keys and values or restore a verified backup. Export a copy from LilaShift first to keep a device-bound proof."))
+        }
+        .onOpenURL { url in handle(url) }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, !isPreviewSession else { return }
+            DVTLocationViewModel.shared.noteReturnedToForeground()
+            Task {
+                if !didAutoRead { await autoRead(); showShareNoticeIfNeeded() }
+                else { await resumeSharedImports() }
+            }
+        }
+        .onChange(of: canPresentSharedImport) { _, ready in
+            if ready && pendingSharedImport && !isCheckingSharedImport {
+                Task { await resumeSharedImports() }
+            }
+        }
+        .onChange(of: acceptedWelcome) { _, accepted in
+            if accepted && !isPreviewSession { Task { await autoRead(); showShareNoticeIfNeeded() } }
+        }
+        .task {
+            if await openSimulatorFixture() { return }
+            await session.prepareBackupIndex()
+            guard !Task.isCancelled, acceptedWelcome else { return }
+            await autoRead()
+            showShareNoticeIfNeeded()
+        }
+    }
+
+    private func openSimulatorFixture() async -> Bool {
+        #if targetEnvironment(simulator)
+        let arguments = simulatorArguments
+        guard isPreviewSession else { return false }
+        if let flag = arguments.firstIndex(of: "--preview-document"), arguments.indices.contains(flag + 1) {
+            await model.open(URL(fileURLWithPath: arguments[flag + 1]))
+        }
+        if let flag = arguments.firstIndex(of: "--preview-tab"), arguments.indices.contains(flag + 1),
+           arguments[flag + 1] == "4" {
+            selectNetwork()
+        }
+        if arguments.contains("--preview-cache-option") { model.stageCacheOption(.enable) }
+        if arguments.contains("--preview-review") {
+            if !arguments.contains("--preview-cache-option") { model.choices["pencil"] = .enable }
+            showsPreviewReview = true
+        }
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    private func handle(_ url: URL) {
+        guard let route = AuroraDocumentURL.resolve(url) else { return }
+        switch route {
+        case .protectedNetwork:
+            selectNetwork()
+            NotificationCenter.default.post(name: SharedNetworkInbox.notification, object: nil)
+        case .dvtReturn:
+            DVTLocationViewModel.shared.noteReturnedToForeground()
+        case .sharedInbox:
+            Task { await resumeSharedImports() }
+        case .file:
+            do {
+                // Own the bytes before deferring presentation. The same
+                // durable confirmation queue handles Files and share events.
+                let capture = SharedPlistInbox.isWallpaperName(url.lastPathComponent)
+                    ? SharedWallpaperImports.capture(url, in: try SharedWallpaperImports.inbox())
+                    : DirectFileImports.capture(url, in: try DirectFileImports.inbox())
+                capturingDirectImports += 1
+                pendingSharedImport = true
+                Task {
+                    do {
+                        _ = try await withTaskCancellationHandler {
+                            try await capture.value
+                        } onCancel: { capture.cancel() }
+                        capturingDirectImports -= 1
+                        guard !Task.isCancelled else { return }
+                        await resumeSharedImports()
+                    } catch {
+                        capturingDirectImports -= 1
+                        if !Task.isCancelled && !(error is CancellationError) { model.message = error.localizedDescription }
+                    }
+                }
+            } catch { model.message = error.localizedDescription }
+        }
+    }
+
+    private var simulatorArguments: [String] {
+        #if targetEnvironment(simulator)
+        return ProcessInfo.processInfo.arguments
+        #else
+        return []
+        #endif
+    }
+
+    private var isPreviewSession: Bool {
+        let arguments = simulatorArguments
+        return arguments.contains("--preview-tab") || arguments.contains("--preview-document")
+    }
+
+    private func autoRead() async {
+        guard scenePhase == .active, acceptedWelcome, !didAutoRead else { return }
+        didAutoRead = true
+        if await checkSharedImport() || model.hasDocument || Task.isCancelled { return }
+        await session.readAutomaticallyIfNeeded()
+    }
+
+    private var canPresentSharedImport: Bool {
+        scenePhase == .active && acceptedWelcome && !model.isBusy && model.changeCount == 0
+            && importOffer == nil && wallpaperOffer == nil
+            && !showsImportConfirmation && !showsWallpaperConfirmation && !showsSharedWallpapers
+            && !customizations.busy && !customizations.isPresenting && customizations.message == nil
+            && !showsPreviewReview && !showsShareNotice && model.message == nil
+    }
+
+    private func resumeSharedImports() async {
+        guard scenePhase == .active, acceptedWelcome, !isPreviewSession else { return }
+        if await checkSharedImport() { return }
+        // Initial automatic reading may have yielded to an import that was
+        // subsequently cancelled or rejected. Resume it when the queue empties.
+        if didAutoRead && !model.hasDocument && !model.isBusy {
+            await session.readAutomaticallyIfNeeded()
+        }
+    }
+
+    @discardableResult
+    private func checkSharedImport() async -> Bool {
+        guard acceptedWelcome else { return false }
+        guard !isCheckingSharedImport, importOffer == nil, wallpaperOffer == nil else { return true }
+        do {
+            let inboxes = [try DirectFileImports.inbox(), try SharedWallpaperImports.inbox()]
+                + SharedAppGroups.inboxes + SharedAppGroups.wallpaperInboxes
+            let entries = try SharedImportQueue.snapshot(in: inboxes)
+            guard !entries.isEmpty else {
+                pendingSharedImport = capturingDirectImports > 0
+                return pendingSharedImport
+            }
+            guard canPresentSharedImport else {
+                let firstNotice = !pendingSharedImport
+                pendingSharedImport = true
+                if model.changeCount > 0 && firstNotice && model.message == nil {
+                    model.message = L("A shared file is waiting. Save or discard your current changes, then import it.")
+                }
+                return true
+            }
+            pendingSharedImport = false
+            isCheckingSharedImport = true
+            defer { isCheckingSharedImport = false }
+            selectHome()
+            sharedImportNoticeShown = true
+            let selection: SharedImportQueue.Selection<IncomingShareOffer> = await SharedImportQueue.next(in: entries) { inbox, entry in
+                guard canPresentSharedImport else { return .deferred(nil) }
+                if inbox.kind == .wallpaper {
+                    do { return .ready(.wallpaper(try await SharedWallpaperImports.prepare(entry, from: inbox))) }
+                    catch {
+                        if SharedPlistError.canRetry(error) { return .deferred(error.localizedDescription) }
+                        inbox.reject(entry)
+                        return .rejected(error.localizedDescription)
+                    }
+                }
+                switch await model.prepareSharedPlist(entry, from: inbox) {
+                case .ready(let offer): return .ready(.plist(offer))
+                case .deferred(let message): return .deferred(message)
+                case .rejected(let message): return .rejected(message)
+                }
+            }
+            switch selection {
+            case .ready(let offer):
+                // Verification may suspend while reading the device. Recheck
+                // presentation after that await; the unacknowledged inbox file
+                // remains available when the new modal/busy gate clears.
+                guard canPresentSharedImport else {
+                    if case .wallpaper(let wallpaper) = offer { wallpaper.cleanUp() }
+                    pendingSharedImport = true
+                    return true
+                }
+                pendingSharedImport = true
+                switch offer {
+                case .plist(let plist): importOffer = plist; showsImportConfirmation = true
+                case .wallpaper(let wallpaper): wallpaperOffer = wallpaper; showsWallpaperConfirmation = true
+                }
+            case .deferred(let message):
+                // A UI/busy gate can resume automatically. An unavailable device
+                // identity waits for the next foreground/share event, avoiding
+                // an isBusy -> retry -> isBusy loop on the same retained file.
+                pendingSharedImport = message == nil
+                if let message { model.message = message }
+            case .empty(let lastRejection):
+                pendingSharedImport = false
+                if let lastRejection { model.message = lastRejection }
+            }
+            return selection.blocksAutomaticRead
+        } catch {
+            model.message = error.localizedDescription
+            return true
+        }
+    }
+
+    private func showShareNoticeIfNeeded() {
+        guard !sharedImportNoticeShown, acceptedWelcome, !isPreviewSession,
+              importOffer == nil, model.message == nil, !pendingSharedImport else { return }
+        sharedImportNoticeShown = true
+        showsShareNotice = true
+    }
+
+}

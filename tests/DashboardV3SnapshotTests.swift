@@ -4,47 +4,10 @@
 // tests for the LilaShift home and its secondary navigation
 // destinations (Phase H, gaps 1, 4, 6).
 //
-// What is snapshotted (12 image snapshots, all `record: .missing`
-// for first-run recording on CI — see ViewSnapshotTests for how
-// references are created and committed):
-//   - DashboardV3Home (the 8-section home, summaries only):
-//     unread manager / populated fixture manager, light, 390x844.
-//   - One snapshot per secondary destination, rendered through
-//     the REAL navigation builder (`ContentView.dashboardDestination`,
-//     made internal for this purpose — see its comment): unlock,
-//     AI-only, Siri AI Mode, eSIM & region, diagnostics, restore,
-//     presets, tools. Populated manager, light, 390x844. The
-//     destination views are ScrollViews, so a fixed-size snapshot
-//     captures the top of the page only; that is still a regression
-//     guard for the page's header and first cards.
-//   - Small screen (gap 6): the populated home at 320pt wide —
-//     the home's summary tiles must wrap, not truncate, the status
-//     text at that width.
-//   - Accessibility Dynamic Type (gap 4): the populated home with
-//     an accessibility content-size trait. The home grid collapses
-//     to one column at accessibility sizes (see `DashboardV3Home`);
-//     the recorded reference shows the one-column layout, so a
-//     regression back to two columns changes pixels and fails.
-//
-// These do NOT conflict with the 8 pending re-records in
-// ViewSnapshotTests (Phase C shadow removal, Phase F status badge,
-// Phase E sort/hide section): those are different views with
-// different snapshot names, in a different test class (separate
-// reference directory). Nothing here re-records or weakens them.
-//
-// Determinism: same fixture discipline as ViewSnapshotTests — the
-// fixed CoreModuleFixtures snapshot (iPhone18,1 Air, region LL,
-// eSIM on), an unread manager for the empty states, no live device
-// read, no clock, fixed size and traits, `drawHierarchyInKeyWindow:
-// true` (Liquid Glass needs it — see ViewSnapshotTests).
-// The Restore destination is the one exception to "no clock": its
-// fingerprint card renders a "Recorded" time from the live capture,
-// so that test freezes it with `fingerprintRecordedAt` (below) —
-// without the freeze the reference differs on every run
-// (Tests #196: reference "Nov 14, 2026 at 5:54 PM", re-run ~6:17 PM).
-// The home reads its section order from
-// `LilaShift.v3.dashboardOrder` in UserDefaults; the test host
-// has no value stored, so the default order applies.
+// Snapshot the shipping Aurora home and dashboard destinations. Preserve the
+// existing device-unread, populated, narrow and Dynamic Type scenarios.
+// Previously recorded classic home references remain historical fixtures,
+// not approval for the new UI. Only Aurora names intentionally start fresh.
 import SnapshotTesting
 import SwiftUI
 import XCTest
@@ -55,10 +18,6 @@ import XCTest
 final class DashboardV3SnapshotTests: XCTestCase {
 
     // MARK: - Fixtures (same fixture as ViewSnapshotTests)
-
-    private func unreadManager() -> GestaltManager {
-        GestaltManager()
-    }
 
     private func populatedManager() throws -> GestaltManager {
         let manager = GestaltManager()
@@ -180,33 +139,37 @@ final class DashboardV3SnapshotTests: XCTestCase {
         )
     }
 
-    /// The home in a NavigationStack, with a placeholder
-    /// destination: the home only shows NavigationLinks, so the
-    /// destination content is never rendered here.
-    private func home(_ manager: GestaltManager) -> some View {
-        NavigationStack {
-            DashboardV3Home { _ in Text("Destination") }
-        }
-        .environmentObject(manager)
+    /// The same home as the app. Fix its external readings, not its layout.
+    private func home(populated: Bool) -> some View {
+        let state = AuroraHomeSnapshotInputs(
+            versionLabel: "5.5.0 (55000007)",
+            model: "iPhone 17", system: "iOS 27.2", architecture: "arm64",
+            hardwareID: "iPhone18,3", battery: populated ? "78%" : AL("Not Checked"),
+            storage: populated ? "Free 186 GB / 256 GB" : AL("Not Checked"),
+            network: populated ? "Wi-Fi" : AL("Not Checked"),
+            networkStatus: populated ? .available : .notChecked,
+            pairing: populated ? L("dvt.pairing.success") : AL("Not Checked"),
+            favoriteIDs: populated ? ["classic.fields"] : [],
+            recentIDs: populated ? ["classic.backups"] : []
+        )
+        return NavigationStack { AuroraHomeView(snapshotInputs: state) }
     }
 
     /// One secondary destination, rendered through the real
     /// navigation builder, in a NavigationStack with the manager.
     private func destination(_ section: DashboardV3Destination, _ manager: GestaltManager) -> some View {
-        NavigationStack {
-            ContentView().dashboardDestination(section)
-        }
-        .environmentObject(manager)
+        NavigationStack { AuroraDashboardPage(destination: section) }
+            .environmentObject(manager)
     }
 
     // MARK: - Gap 1: the home
 
     func testV3HomeUnreadSnapshot() {
-        assertV3Snapshot(home(unreadManager()), named: "v3-home-unread")
+        assertV3Snapshot(home(populated: false), named: "aurora-home-unread")
     }
 
     func testV3HomePopulatedSnapshot() throws {
-        assertV3Snapshot(home(try populatedManager()), named: "v3-home-populated")
+        assertV3Snapshot(home(populated: true), named: "aurora-home-populated")
     }
 
     // MARK: - Gap 1: the secondary navigation destinations
@@ -250,42 +213,47 @@ final class DashboardV3SnapshotTests: XCTestCase {
         assertV3Snapshot(
             destination(.restore, try populatedManager())
                 .environment(\.fingerprintRecordedAt, Self.fingerprintRecordedAt),
-            named: "v3-restore-populated")
+            named: "aurora-restore-populated")
     }
 
     func testV3PresetsDestinationSnapshot() throws {
+        let settings = PersonalizationSettings.defaults
+        let defaultRequest = FeatureCatalogProjectionRequest(
+            query: "", category: nil, riskLevel: nil, group: nil,
+            settings: .defaults, sort: settings.catalogSort,
+            favoritesFirst: settings.favoritesFirst, favoriteIDs: [])
+        let projection = try FeatureCatalogProjection.build(defaultRequest)
+        XCTAssertFalse(projection.items.isEmpty)
         assertV3Snapshot(
-            destination(.presets, try populatedManager()),
-            named: "v3-presets-populated")
+            destination(.presets, try populatedManager())
+                .environment(\.featureCatalogSnapshotProjection, projection),
+            named: "aurora-presets-populated")
     }
 
     func testV3ToolsDestinationSnapshot() throws {
         assertV3Snapshot(
             destination(.advanced, try populatedManager()),
-            named: "v3-tools-populated")
+            named: "aurora-tools-populated")
     }
 
     // MARK: - Gap 6: small screen (320pt wide)
 
     func testV3HomePopulatedNarrowSnapshot() throws {
         assertV3Snapshot(
-            home(try populatedManager()),
-            named: "v3-home-populated-narrow-320",
+            home(populated: true),
+            named: "aurora-home-populated-narrow-320",
             width: 320)
     }
 
     // MARK: - Gap 4: accessibility Dynamic Type
     //
-    // .accessibilityExtraLarge is DynamicTypeSize.accessibility3:
-    // the home grid must collapse to one column at this size.
-    // The structural rule itself lives in the private `columns`
-    // of DashboardV3Home, so this snapshot is the guard: a
-    // regression to two columns changes the recorded pixels.
+    // Keep the real system Dynamic Type trait and inspect the production
+    // layout rather than reproducing its columns in the test host.
 
     func testV3HomePopulatedAccessibilitySnapshot() throws {
         assertV3Snapshot(
-            home(try populatedManager()),
-            named: "v3-home-populated-accessibility",
+            home(populated: true),
+            named: "aurora-home-populated-accessibility",
             contentSize: .accessibilityExtraLarge)
     }
 }

@@ -25,13 +25,13 @@ struct StructuredLogView: View {
     @State private var filterDate = Date()
     @State private var export: TemporaryExport? = nil
     @State private var exportError: String? = nil
+    @State private var projection: StructuredLogProjection?
+    @State private var exportRequest: ExportRequest?
 
-    private var snapshot: OperationLogSnapshot {
-        OperationLogSnapshot(events: recordedEvents, freeTextLines: model.logs)
-    }
-
-    private var allEntries: [StructuredLogEntry] {
-        StructuredLog.entries(from: snapshot)
+    private struct ExportRequest: Sendable {
+        let id = UUID()
+        let entries: [StructuredLogEntry]
+        let format: StructuredLogExportFormat
     }
 
     private var filter: StructuredLogFilter {
@@ -51,14 +51,16 @@ struct StructuredLogView: View {
     }
 
     private var visibleEntries: [StructuredLogEntry] {
-        filter.applying(to: allEntries)
+        projection?.visible ?? []
     }
 
     private var counts: [StructuredLogLevel: Int] {
-        StructuredLog.countsByLevel(allEntries)
+        projection?.counts ?? [:]
     }
 
     var body: some View {
+        let request = StructuredLogRequest(
+            snapshot: OperationLogSnapshot(events: recordedEvents, freeTextLines: model.logs), filter: filter)
         VStack(alignment: .leading, spacing: 12) {
             Text(OperationLogSnapshot.writeAndRestoreNote)
                 .font(.caption)
@@ -97,12 +99,12 @@ struct StructuredLogView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Button(L("Export as JSON")) { shareLog(format: .json) }
-                    Button(L("Export as Text")) { shareLog(format: .text) }
+                    Button(L("Export as JSON")) { shareLog(format: .json, matching: request) }
+                    Button(L("Export as Text")) { shareLog(format: .text, matching: request) }
                 } label: {
                     Image(systemName: "square.and.arrow.up")
                 }
-                .disabled(allEntries.isEmpty)
+                .disabled(projection?.total == 0 || projection == nil || exportRequest != nil)
                 .accessibilityLabel(L("Share Log"))
             }
         }
@@ -110,16 +112,44 @@ struct StructuredLogView: View {
         .task {
             recordedEvents = await model.operationEvents.recordedEvents()
         }
+        .task(id: request) {
+            let previous = projection
+            let worker = Task.detached(priority: .userInitiated) {
+                try StructuredLogProjection.build(request, previous: previous)
+            }
+            let next = await withTaskCancellationHandler(operation: {
+                try? await worker.value
+            }, onCancel: { worker.cancel() })
+            if !Task.isCancelled, let next { projection = next }
+        }
+        .task(id: exportRequest?.id) {
+            guard let exportRequest else { return }
+            await prepareExport(exportRequest)
+        }
     }
 
     /// Exports the entries currently shown (after filters), so a
     /// filtered export shares only what the user selected.
-    private func shareLog(format: StructuredLogExportFormat) {
+    private func shareLog(format: StructuredLogExportFormat, matching request: StructuredLogRequest) {
+        guard let projection, projection.matches(request), exportRequest == nil else { return }
+        exportError = nil
+        exportRequest = ExportRequest(entries: projection.visible, format: format)
+    }
+
+    private func prepareExport(_ request: ExportRequest) async {
+        defer { if exportRequest?.id == request.id { exportRequest = nil } }
+        let worker = Task.detached(priority: .userInitiated) {
+            try Task.checkCancellation()
+            return try StructuredLogExporter.temporaryExport(for: request.entries, format: request.format)
+        }
         do {
-            exportError = nil
-            export = try StructuredLogExporter.temporaryExport(for: visibleEntries, format: format)
+            let staged = try await withTaskCancellationHandler(operation: {
+                try await worker.value
+            }, onCancel: { worker.cancel() })
+            guard !Task.isCancelled, exportRequest?.id == request.id else { staged.cleanUp(); return }
+            export = staged
         } catch {
-            exportError = L("The log could not be exported.")
+            if !Task.isCancelled { exportError = L("The log could not be exported.") }
         }
     }
 
@@ -207,14 +237,14 @@ struct StructuredLogView: View {
         let warningCount = counts[.warning] ?? 0
         let infoCount = counts[.info] ?? 0
         return Text(String(format: L("%d entries · %d errors · %d warnings · %d info"),
-                           allEntries.count, errorCount, warningCount, infoCount))
+                           projection?.total ?? 0, errorCount, warningCount, infoCount))
             .font(.caption)
             .foregroundStyle(.secondary)
     }
 
     private var emptyState: some View {
         Group {
-            if allEntries.isEmpty {
+            if (projection?.total ?? 0) == 0 {
                 Text(L("No operation events recorded yet."))
             } else {
                 Text(L("No log entries match the current filters."))

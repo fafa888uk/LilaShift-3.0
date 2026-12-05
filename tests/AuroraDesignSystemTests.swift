@@ -5,11 +5,30 @@
 // page registered exactly once, quick actions resolvable, honest
 // in-development statuses) and the theme tokens' brand values.
 // They never assert a performance claim — only structural facts.
+import Combine
+import Foundation
 import SwiftUI
 import XCTest
 @testable import GestaltX
 
 final class AuroraDesignSystemTests: XCTestCase {
+
+    func testSystemEffectPolicyKeepsNativeGlassForNormalConditions() {
+        XCTAssertFalse(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .nominal))
+        XCTAssertFalse(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .fair))
+        XCTAssertFalse(LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: false, lightweight: false))
+        XCTAssertTrue(LilaEffectsPolicy.animateControls(reduceMotion: false, lightweight: false))
+    }
+
+    func testSystemEffectPolicyHonorsThermalsPowerAndAccessibilityIndependently() {
+        XCTAssertTrue(LilaEffectsPolicy.lightweight(lowPower: true, thermalState: .nominal))
+        XCTAssertTrue(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .serious))
+        XCTAssertTrue(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .critical))
+        XCTAssertTrue(LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: true, lightweight: false))
+        XCTAssertTrue(LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: false, lightweight: true))
+        XCTAssertFalse(LilaEffectsPolicy.animateControls(reduceMotion: true, lightweight: false))
+        XCTAssertFalse(LilaEffectsPolicy.animateControls(reduceMotion: false, lightweight: true))
+    }
 
     // MARK: Registry integrity
 
@@ -54,12 +73,154 @@ final class AuroraDesignSystemTests: XCTestCase {
         }
     }
 
+    // MARK: Destinations and document session
+
+    func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
+        XCTAssertEqual(LilaFeatureRegistry.all.count, 62)
+        XCTAssertEqual(LilaFeatureRegistry.visible.count, 58)
+        XCTAssertEqual(LilaFeatureRegistry.aliases.count, 4)
+        let visible = LilaFeatureRegistry.visible.compactMap(\.auroraDestination).map(\.identifier)
+        XCTAssertEqual(visible.count, LilaFeatureRegistry.visible.count)
+        XCTAssertEqual(Set(visible).count, visible.count)
+        for feature in LilaFeatureRegistry.all {
+            XCTAssertNotNil(feature.auroraDestination, feature.id)
+            XCTAssertEqual(feature.auroraDestination,
+                           LilaFeatureRegistry.feature(id: feature.id)?.auroraDestination, feature.id)
+        }
+    }
+
+    func testNamedToolsOpenTheirLeafInsteadOfTheFormerOverview() {
+        let expected: [(String, AuroraDestination)] = [
+            ("page.networkCheck", .official(.networkCheck)),
+            ("page.liveCharts", .official(.liveCharts)),
+            ("page.camloParallax", .creative(.camloParallax)),
+            ("page.safePatch", .document(.safePatch)),
+            ("page.deviceFingerprint", .document(.deviceFingerprint)),
+            ("page.acceptance", .document(.acceptance)),
+            ("page.ipaAudit", .ipaAudit),
+            ("page.fileBrowser", .document(.fileBrowser)),
+            ("page.launchArtwork", .document(.launchArtwork)),
+            ("dash.advanced", .dashboard(.advanced)),
+            ("extra.otaUpdateCenter", .softwareUpdate),
+            ("extra.networkHub", .networkHub),
+            ("page.appearance", .settings),
+            ("page.backups", .document(.backups)),
+            ("classic.fields", .fields),
+            ("page.restoreIntelligence", .document(.restoreIntelligence)),
+            ("page.reportLens", .diagnostic(.reportLens)),
+            ("page.faultTranslator", .diagnostic(.faultTranslator)),
+            ("page.egressProbe", .diagnostic(.egressProbe)),
+        ]
+        for (id, destination) in expected {
+            XCTAssertEqual(LilaFeatureRegistry.feature(id: id)?.auroraDestination, destination, id)
+        }
+    }
+
+    func testAliasesFindOnlyCanonicalEntryAndMigrateUsageInOrder() {
+        XCTAssertEqual(LilaFeatureRegistry.search("extra.nodeSubscription").map(\.id), ["extra.networkHub"])
+        XCTAssertEqual(LilaFeatureRegistry.search("extra.studio").map(\.id), ["page.wallpaperStudio"])
+        XCTAssertEqual(LilaFeatureRegistry.features(ids: [
+            "classic.backups", "page.safePatch", "page.backups", "unknown",
+        ]).map(\.id), ["page.backups", "page.safePatch"])
+        XCTAssertEqual(LilaUsageStore.recordingUse(of: "classic.backups",
+                                                    in: "page.backups,extra.studio,classic.backups"),
+                       "page.backups,page.wallpaperStudio")
+        XCTAssertEqual(LilaUsageStore.togglingFavorite("page.backups", in: "classic.backups,page.backups"), "")
+        XCTAssertFalse(LilaFeatureRegistry.features(in: .network).contains { $0.id == "extra.nodeSubscription" })
+    }
+
+    @MainActor
+    func testEnteringAnotherDocumentDestinationDoesNotReloadStagedSession() async throws {
+        let document = try CoreModuleFixtures.document(
+            extra: ["productType": "iPhone18,1", "regionCode": "LL"],
+            greenTea: false, notGreenTea: true, wapi: false)
+        let snapshot = CoreModuleFixtures.snapshot(document: document)
+        let manager = GestaltManager()
+        manager.loadSnapshotForTests(snapshot)
+        manager.choices["pencil"] = .enable
+
+        await manager.connectForAuroraIfNeeded()
+
+        XCTAssertTrue(manager.hasDocument)
+        XCTAssertEqual(manager.snapshot?.data, snapshot.data)
+        XCTAssertEqual(manager.choices["pencil"], .enable)
+        XCTAssertNil(manager.lastReadAt)
+    }
+
+    @MainActor
+    func testBothSessionConsumersKeepTheSameStagedDocumentAndDiagnostics() async throws {
+        let session = AppDocumentSession()
+        let classic = session.document
+        let diagnostics = session.diagnostics
+        let snapshot = CoreModuleFixtures.snapshot(document: try CoreModuleFixtures.document())
+        classic.loadSnapshotForTests(snapshot)
+        classic.choices["pencil"] = .enable
+        await session.readAutomaticallyIfNeeded()
+        XCTAssertTrue(classic === session.document)
+        XCTAssertTrue(diagnostics === session.diagnostics)
+        XCTAssertEqual(session.document.snapshot?.data, snapshot.data)
+        XCTAssertEqual(session.document.choices["pencil"], .enable)
+        XCTAssertNil(session.document.lastReadAt)
+    }
+
+    @MainActor
+    func testSharedSessionEnvironmentKeepsTheActualPublishedDocumentAcrossModes() throws {
+        let session = AppDocumentSession()
+        var classic = EnvironmentValues()
+        var aurora = EnvironmentValues()
+        XCTAssertNil(classic.appDocumentSession)
+        classic.appDocumentSession = session
+        aurora.appDocumentSession = session
+        let classicDocument = try XCTUnwrap(classic.appDocumentSession?.document)
+        let auroraDocument = try XCTUnwrap(aurora.appDocumentSession?.document)
+        XCTAssertTrue(classicDocument === auroraDocument)
+        XCTAssertTrue(classic.appDocumentSession?.diagnostics === aurora.appDocumentSession?.diagnostics)
+        classicDocument.loadSnapshotForTests(CoreModuleFixtures.snapshot(document: try CoreModuleFixtures.document()))
+        var publications = 0
+        let observation = auroraDocument.objectWillChange.sink { publications += 1 }
+        classicDocument.choices["pencil"] = .enable
+        withExtendedLifetime(observation) {
+            XCTAssertEqual(publications, 1)
+            XCTAssertEqual(auroraDocument.choices["pencil"], .enable)
+            XCTAssertNil(auroraDocument.lastReadAt)
+        }
+    }
+
+    @MainActor
+    func testDocumentSessionProvidesStableObservableObjectPublisher() {
+        let session = AppDocumentSession()
+        let publisher: ObservableObjectPublisher = session.objectWillChange
+        XCTAssertTrue(publisher === session.objectWillChange)
+    }
+
+    @MainActor
+    func testWarmupRetriesFailedReadOnlyInventoryButOnlyStartsOneAutomaticDocumentRead() async {
+        let preparation = AppDocumentSessionPreparation()
+        var inventoryAttempts = 0
+        await preparation.prepareBackupIndex { inventoryAttempts += 1; return false }
+        await preparation.prepareBackupIndex { inventoryAttempts += 1; return true }
+        await preparation.prepareBackupIndex { inventoryAttempts += 1; return true }
+        XCTAssertEqual(inventoryAttempts, 2)
+        var documentAttempts = 0
+        await preparation.runAutomaticRead { documentAttempts += 1 }
+        await preparation.runAutomaticRead { documentAttempts += 1 }
+        XCTAssertEqual(documentAttempts, 1, "Explicit user retries are outside the automatic gate")
+    }
+
     // MARK: Search
+
+    func testIndexedSearchPreservesCanonicalAliasesAndCategory() {
+        XCTAssertEqual(LilaFeatureRegistry.search(" EXTRA.NODESUBSCRIPTION ", category: .network).map(\.id),
+                       ["extra.networkHub"])
+        XCTAssertTrue(LilaFeatureRegistry.search(" EXTRA.NODESUBSCRIPTION ", category: .tools).isEmpty)
+        XCTAssertEqual(LilaFeatureRegistry.search(" ", category: .profile),
+                       LilaFeatureRegistry.features(in: .profile))
+    }
 
     func testSearchMatchesChineseEnglishAndInitials() {
         XCTAssertTrue(LilaFeatureRegistry.search("IPA").contains { $0.id == "page.ipaAudit" })
         XCTAssertTrue(LilaFeatureRegistry.search("wlzx").contains { $0.id == "extra.networkHub" })
-        XCTAssertTrue(LilaFeatureRegistry.search("").count == LilaFeatureRegistry.all.count)
+        XCTAssertEqual(LilaFeatureRegistry.search("").map(\.id), LilaFeatureRegistry.visible.map(\.id))
         XCTAssertTrue(LilaFeatureRegistry.search("definitely-not-a-feature-zzz").isEmpty)
     }
 
@@ -126,10 +287,14 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     func testStatusVocabularyCoversTaskBookStates() {
         // The nine shared states from the task book §10 plus the
-        // honest not-checked / in-development states.
+        // honest not-checked / in-development states, and the
+        // 5.5.0 acceptance addition: .updateAvailable, the OTA
+        // "a newer version is published" badge used by the home
+        // Smart Status card.
         XCTAssertEqual(Set(LilaFeatureStatus.allCases), [
             .available, .enabled, .notEnabled, .incompatible,
-            .needsVerification, .needsPairing, .failed, .notChecked, .inDevelopment,
+            .needsVerification, .needsPairing, .failed, .notChecked,
+            .updateAvailable, .inDevelopment,
         ])
     }
 }

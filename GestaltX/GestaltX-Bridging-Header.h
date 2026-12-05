@@ -4,9 +4,7 @@
 //  GestaltX
 //
 //  Use this file to import your target's public headers that you would like to expose to Swift.
-//  It re-exports the GPL-licensed Obj-C headers below (worse_query is GPL-3.0-or-later;
-//  the rest are GPL-3.0-only) into Swift.
-//
+//  Product builds import only interfaces used by the sandboxed app.
 
 #include "worse_query.h"
 

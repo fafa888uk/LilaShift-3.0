@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: GPL-3.0-only
+'use strict';
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
+const test = require('node:test');
+const ota = file => readFileSync(resolve(__dirname, '..', 'GestaltX', 'OTA', file), 'utf8');
+
+test('only verified root and matching verified channel manifests advance their replay watermarks', () => {
+  const client = ota('OTAClient.swift');
+  const root = client.split('func fetchRootManifest()')[1].split('func fetchChannelManifest')[0];
+  const channel = client.split('func fetchChannelManifest(')[1].split('func fetchHistory')[0];
+  assert.match(root, /guard OTASignatureVerifier\.verifyRaw[\s\S]*?throw OTAError\.signatureInvalid[\s\S]*?acceptVerifiedSequence\(manifest\.sequence, for: \.root\)/);
+  assert.match(channel, /guard manifest\.channel == channel[\s\S]*?OTASignatureVerifier\.verifyManifest[\s\S]*?throw OTAError\.signatureInvalid[\s\S]*?acceptVerifiedSequence\(manifest\.sequence, for: \.channel\(channel\)\)/);
+  assert.doesNotMatch(client, /checkSequence\(manifest\.sequence\)/);
+  const store = ota('OTAStore.swift');
+  assert.match(store, /"channel\.\\\(channel\.rawValue\)"/);
+  assert.match(store, /return max\(legacy, current\)/);
+  assert.match(store, /lock\.lock\(\); defer \{ lock\.unlock\(\) \}\s*guard sequence >= 0, sequence >= highestSeenSequence\(for: stream\)/);
+});

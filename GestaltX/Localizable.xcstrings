@@ -156736,6 +156736,774 @@
           }
         }
       }
+    },
+    "Open App Language Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open App Language Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开应用语言设置"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes de idioma de la app"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن تنظیمات زبان برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリの言語設定を開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 언어 설정 열기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть настройки языка приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở cài đặt ngôn ngữ ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 App 語言設定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 App 語言設定"
+          }
+        }
+      }
+    },
+    "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序跟随 iOS 的语言设置。如果应用设置显示“首选语言”，可在那里选择简体中文。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift usa el idioma de iOS. Si aparece «Idioma preferido» en los ajustes de la app, selecciona chino simplificado allí."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زبان لیلاشیفت از تنظیمات آی‌اواس پیروی می‌کند. اگر گزینهٔ «زبان ترجیحی» در تنظیمات برنامه نمایش داده شد، چینی ساده‌شده را در همان‌جا انتخاب کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift は iOS の言語設定に従います。アプリの設定に「優先する言語」が表示される場合は、そこで簡体字中国語を選択してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift는 iOS 언어 설정을 따릅니다. 앱 설정에 ‘선호하는 언어’가 표시되면 그곳에서 중국어 간체를 선택하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift использует язык iOS. Если в настройках приложения есть пункт «Предпочитаемый язык», выберите там упрощённый китайский."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift dùng ngôn ngữ của iOS. Nếu mục «Ngôn ngữ ưu tiên» xuất hiện trong cài đặt ứng dụng, hãy chọn tiếng Trung giản thể tại đó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序會跟隨 iOS 的語言設定。如在 App 設定中看到「偏好的語言」，可在該處選擇簡體中文。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序會依照 iOS 的語言設定顯示。若 App 設定中顯示「偏好的語言」，請在該處選擇簡體中文。"
+          }
+        }
+      }
+    },
+    "Import MobileGestalt File": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import MobileGestalt File"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 MobileGestalt 文件"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar archivo MobileGestalt"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وارد کردن پروندهٔ MobileGestalt"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileGestalt ファイルを読み込む"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MobileGestalt 파일 가져오기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортировать файл MobileGestalt"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập tệp MobileGestalt"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入 MobileGestalt 檔案"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入 MobileGestalt 檔案"
+          }
+        }
+      }
+    },
+    "Live probe — AI enabled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live probe — AI enabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时探针——AI 已启用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonda en vivo — IA activada"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کاوش زنده — هوش مصنوعی فعال است"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブプローブ — AI 有効"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실시간 프로브 — AI 활성화됨"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Живой замер — ИИ включён"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đầu dò trực tiếp — AI đã bật"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時探針——AI 已啟用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時探針——AI 已啟用"
+          }
+        }
+      }
+    },
+    "Not enabled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未启用"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No activado"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فعال نیست"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無効"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비활성화됨"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не включено"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa bật"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未啟用"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未啟用"
+          }
+        }
+      }
+    },
+    "Not supported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not supported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No compatible"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبانی نمی‌شود"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非対応"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지원되지 않음"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не поддерживается"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không được hỗ trợ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支援"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支援"
+          }
+        }
+      }
+    },
+    "Update Available": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualización disponible"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی موجود است"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップデートあり"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "업데이트 가능"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступно обновление"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có bản cập nhật"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有可用更新"
+          }
+        }
+      }
+    },
+    "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公开设备信息来自系统 API。文档功能需要本设备的 MobileGestalt plist——可在此导入，或从“文件”分享到 LilaShift。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La información pública del dispositivo procede de las API del sistema. Las funciones de documento necesitan el plist MobileGestalt de este dispositivo: impórtalo aquí o compártelo a LilaShift desde Archivos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اطلاعات عمومی دستگاه از APIهای سیستم گرفته می‌شود. ویژگی‌های سند به plist مربوط به MobileGestalt این دستگاه نیاز دارد — آن را اینجا وارد کنید یا از «فایل‌ها» به LilaShift بفرستید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公開デバイス情報はシステム API から取得します。ドキュメント機能にはこのデバイスの MobileGestalt plist が必要です。ここで読み込むか、ファイルから LilaShift に共有してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공개 기기 정보는 시스템 API에서 가져옵니다. 문서 기능을 사용하려면 이 기기의 MobileGestalt plist가 필요합니다. 여기서 가져오거나 파일 앱에서 LilaShift로 공유하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Публичные сведения об устройстве берутся из системных API. Для работы с документами нужен plist MobileGestalt этого устройства — импортируйте его здесь или отправьте в LilaShift из приложения «Файлы»."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thông tin công khai về thiết bị lấy từ API hệ thống. Các tính năng tài liệu cần tệp plist MobileGestalt của thiết bị này — nhập tại đây hoặc chia sẻ sang LilaShift từ Tệp."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公開裝置資訊來自系統 API。文件功能需要本裝置的 MobileGestalt plist——可在此匯入，或從「檔案」分享至 LilaShift。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公開裝置資訊來自系統 API。文件功能需要本裝置的 MobileGestalt plist——可在此匯入，或從「檔案」分享至 LilaShift。"
+          }
+        }
+      }
+    },
+    "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本安装环境无法实时读取设备：系统 MobileGestalt 缓存不在本应用允许的存储范围内，且当前没有已授权的实时读取服务。此处显示的公开设备信息来自系统 API。如需使用文档功能，请导入本设备的 MobileGestalt plist 文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lectura en vivo del dispositivo no está disponible en esta instalación: la caché MobileGestalt del sistema está fuera del almacenamiento permitido de esta app y no hay ningún servicio de lectura en vivo autorizado. La información pública del dispositivo que se muestra aquí procede de las API del sistema. Para usar las funciones de documento, importa el archivo plist MobileGestalt de este dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن زندهٔ دستگاه در این نصب در دسترس نیست: حافظهٔ نهان MobileGestalt سیستم خارج از فضای ذخیره‌سازی مجاز این برنامه است و هیچ سرویس خواندن زندهٔ مجازی حاضر نیست. اطلاعات عمومی دستگاه که اینجا نمایش داده می‌شود از APIهای سیستم می‌آید. برای استفاده از ویژگی‌های سند، فایل plist مربوط به MobileGestalt این دستگاه را وارد کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このインストールではデバイスのライブ読み取りを利用できません。システムの MobileGestalt キャッシュはこのアプリに許可されたストレージの外にあり、認可されたライブ読み取りサービスも存在しません。ここに表示される公開デバイス情報はシステム API から取得しています。ドキュメント機能を使うには、このデバイスの MobileGestalt plist ファイルを読み込んでください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 설치에서는 기기 실시간 읽기를 사용할 수 없습니다. 시스템 MobileGestalt 캐시가 이 앱에 허용된 저장 공간 밖에 있고, 승인된 실시간 읽기 서비스가 없습니다. 여기에 표시되는 공개 기기 정보는 시스템 API에서 가져옵니다. 문서 기능을 사용하려면 이 기기의 MobileGestalt plist 파일을 가져오세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Живое чтение устройства недоступно в этой установке: системный кэш MobileGestalt находится вне разрешённого хранилища приложения, а авторизованная служба живого чтения отсутствует. Публичные сведения об устройстве, показанные здесь, берутся из системных API. Для работы с документами импортируйте plist-файл MobileGestalt этого устройства."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể đọc trực tiếp thiết bị trên bản cài đặt này: bộ nhớ đệm MobileGestalt của hệ thống nằm ngoài vùng lưu trữ được phép của ứng dụng này và hiện không có dịch vụ đọc trực tiếp được ủy quyền. Thông tin công khai về thiết bị hiển thị ở đây lấy từ API hệ thống. Để dùng các tính năng tài liệu, hãy nhập tệp plist MobileGestalt của thiết bị này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本安裝環境無法即時讀取裝置：系統 MobileGestalt 快取不在本應用允許的儲存範圍內，且目前沒有已授權的即時讀取服務。此處顯示的公開裝置資訊來自系統 API。如需使用文件功能，請匯入本裝置的 MobileGestalt plist 檔案。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本安裝環境無法即時讀取裝置：系統 MobileGestalt 快取不在本應用允許的儲存範圍內，且目前沒有已授權的即時讀取服務。此處顯示的公開裝置資訊來自系統 API。如需使用文件功能，請匯入本裝置的 MobileGestalt plist 檔案。"
+          }
+        }
+      }
+    },
+    "This plist is a device-bound export from LilaShift and its proof verified. Import it?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This plist is a device-bound export from LilaShift and its proof verified. Import it?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 plist 是 LilaShift 导出的设备绑定文件，内置证明已验证。是否导入？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este plist es una exportación vinculada al dispositivo de LilaShift y su prueba está verificada. ¿Importarlo?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این plist خروجی متصل به دستگاه از LilaShift است و مدرک آن تأیید شده است. وارد شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この plist は LilaShift から書き出されたデバイス紐付けファイルで、証明が確認済みです。読み込みますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 plist는 LilaShift에서 내보낸 기기 바인딩 파일이며 증명이 확인되었습니다. 가져오시겠습니까?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот plist — экспорт с привязкой к устройству из LilaShift, и его подтверждение проверено. Импортировать?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tệp plist này là bản xuất gắn với thiết bị từ LilaShift và bằng chứng của nó đã được xác minh. Nhập tệp này?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 plist 是 LilaShift 匯出的裝置綁定檔案，內建證明已驗證。是否匯入？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 plist 是 LilaShift 匯出的裝置綁定檔案，內建證明已驗證。是否匯入？"
+          }
+        }
+      }
+    },
+    "This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证此 plist 属于本设备，因为当前安装环境无法获取可信设备身份。你可以将其作为只读预览导入；从中恢复仍被锁定。是否作为预览导入？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo verificar que este plist pertenezca a este dispositivo, porque en esta instalación no hay una identidad de dispositivo de confianza disponible. Puedes importarlo como vista previa de solo lectura; la restauración desde él seguirá bloqueada. ¿Importarlo como vista previa?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نتوانستیم تأیید کنیم که این plist متعلق به این دستگاه است، زیرا در این نصب هویت قابل اعتماد دستگاه در دسترس نیست. می‌توانید آن را به‌صورت پیش‌نمایش فقط‌خواندنی وارد کنید؛ بازیابی از آن قفل می‌ماند. به‌عنوان پیش‌نمایش وارد شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このインストールでは信頼できるデバイスの身元が取得できないため、この plist がこのデバイスのものか確認できませんでした。読み取り専用プレビューとして読み込むことはできますが、ここからの復元はロックされたままです。プレビューとして読み込みますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 설치에서 신뢰할 수 있는 기기 신원을 얻을 수 없어 이 plist가 이 기기의 것인지 확인할 수 없습니다. 읽기 전용 미리보기로 가져올 수 있으며, 여기서 복원하는 기능은 잠긴 상태로 유지됩니다. 미리보기로 가져오시겠습니까?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось подтвердить, что этот plist принадлежит этому устройству: в этой установке недоступно доверенное удостоверение устройства. Можно импортировать его как предварительный просмотр только для чтения; восстановление из него останется заблокированным. Импортировать как предварительный просмотр?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thể xác minh tệp plist này thuộc về thiết bị này, vì không có danh tính thiết bị đáng tin cậy trên bản cài đặt này. Bạn có thể nhập nó dưới dạng bản xem trước chỉ đọc; việc khôi phục từ nó vẫn bị khóa. Nhập dưới dạng bản xem trước?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法驗證此 plist 屬於本裝置，因為目前的安裝環境無法取得可信裝置身分。你可以將其作為唯讀預覽匯入；從中還原仍會被鎖定。是否作為預覽匯入？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法驗證此 plist 屬於本裝置，因為目前的安裝環境無法取得可信裝置身分。你可以將其作為唯讀預覽匯入；從中還原仍會被鎖定。是否作為預覽匯入？"
+          }
+        }
+      }
+    },
+    "Read Device Status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read Device Status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读取设备状态"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer el estado del dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن وضعیت دستگاه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスの状態を読み取る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 상태 읽기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Читать статус устройства"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc trạng thái thiết bị"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取裝置狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取裝置狀態"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

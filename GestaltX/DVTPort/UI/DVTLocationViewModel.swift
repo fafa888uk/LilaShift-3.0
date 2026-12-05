@@ -131,6 +131,13 @@ final class DVTLocationViewModel: ObservableObject {
         case recovering
 
         var isLive: Bool { self == .simulating }
+
+        // Confirmation is evidence for the live session only.
+        // A late provider callback cannot make an ended session look verified.
+        func visibleConfirmation(_ last: DVTSession.ConfirmationState?) -> DVTSession.ConfirmationState? {
+            isLive ? last : nil
+        }
+
         var isBusy: Bool {
             switch self {
             case .verifying, .connecting, .handshaking, .openingChannel, .clearing, .recovering:
@@ -266,7 +273,7 @@ final class DVTLocationViewModel: ObservableObject {
     /// Called from `ContentView`'s existing `scenePhase →
     /// .active` hook and from the page's own foreground hook:
     /// when the user comes back from LocalDevVPN, re-probe.
-    /// The bare `gestaltx://` callback carries no parameters,
+    /// The bare app URL callback carries no parameters,
     /// so this is driven by the foreground transition, never
     /// by the callback itself. `nonisolated` so the hook can
     /// call it from any context; the work hops to the main

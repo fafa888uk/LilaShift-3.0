@@ -58,28 +58,11 @@ final class ModuleBoundaryTests: XCTestCase {
     }
 
     func testWorseQueryCallSitesAreKnown() {
-        // The sandbox-escape choke point (ADR-2-05): only these files
-        // may call worse_query / worse_query_release. A doc comment
-        // mentioning worse_query does not count — only the call syntax.
-        // Stage 4 adds no call site (the sentinel only names the
-        // mechanism in comments).
-        let knownCallers: Set<String> = [
-            "ContainerAccess.swift", "GestaltManager.swift", "SystemSettingsView.swift",
-            "CustomizationStore.swift", "LaunchArtworkStore.swift", "AppSoundStore.swift",
-        ]
-        // AppSoundStore belongs here: it follows the LaunchArtworkStore
-        // pattern exactly — acquire through GXCustomizationAccess (the
-        // single choke point) and release the lease handle. It adds no
-        // new escape entry point.
-        var callers: Set<String> = []
-        for file in swiftFiles(in: "GestaltX") {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
-            if text.contains("worse_query(") || text.contains("worse_query_release(") {
-                callers.insert(file.lastPathComponent)
-            }
-        }
-        XCTAssertEqual(callers, knownCallers,
-                       "A new worse_query call site appeared — the escape has exactly one choke point")
+        let callers = swiftFiles(in: "GestaltX").filter { file in
+            let text = codeText(readSource("GestaltX/" + file.lastPathComponent))
+            return text.contains("worse_query(") || text.contains("worse_query_release(")
+        }.map(\.lastPathComponent).sorted()
+        XCTAssertTrue(callers.isEmpty, "The product must not call a historical elevation function: \(callers)")
     }
 
     func testViewsDoNotCallWritersOrContainerAccess() {
@@ -171,7 +154,7 @@ final class ModuleBoundaryTests: XCTestCase {
         let center = readSource("GestaltX/PersonalizationCenter.swift")
         XCTAssertTrue(center.contains("homeWallpaperID"),
                       "PersonalizationSettings must carry the home background choice")
-        let dashboard = readSource("GestaltX/DashboardV3.swift")
+        let dashboard = readSource("GestaltX/AuroraHomeView.swift")
         XCTAssertTrue(dashboard.contains("HomeBackgroundView(image: homeBackground.image)"),
                       "The Tools home must render through HomeBackgroundView")
     }
@@ -187,24 +170,34 @@ final class ModuleBoundaryTests: XCTestCase {
     }
 
     func testSafePatchSimulateCallersAreKnown() {
-        // Direct SafePatch.simulate calls are allowed only in the two
-        // engine callers and the three views Stage 6 converges. This
-        // test forbids NEW direct calls; it does not bless the three
-        // views — Stage 6 removes them.
-        let allowed: Set<String> = [
-            "HomeDiagnosticsCache.swift", "PresetCatalog.swift",
-            "SafePatchViews.swift", "SmartFaultDiagnosisViews.swift",
-            "SystemHealthScoreViews.swift",
+        // Build #15: home intentionally uses the shared, read-only
+        // inspection instead of reevaluating eligibility for each proposal.
+        // Keep both entry points on exact allowlists. The three legacy
+        // view callers are not precedent for adding new callers.
+        let expected: [String: Set<String>] = [
+            "simulate": ["PresetCatalog.swift", "SafePatchViews.swift",
+                         "SmartFaultDiagnosisViews.swift", "SystemHealthScoreViews.swift"],
+            "inspectHome": ["HomeDiagnosticsCache.swift"],
         ]
-        var callers: Set<String> = []
-        for file in swiftFiles(in: "GestaltX") {
-            let text = readSource("GestaltX/" + file.lastPathComponent)
-            if text.contains("SafePatch.simulate(") {
-                callers.insert(file.lastPathComponent)
+        let app = Self.repoRoot.appendingPathComponent("GestaltX", isDirectory: true)
+        guard let files = FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil) else {
+            XCTFail("Cannot enumerate GestaltX sources")
+            return
+        }
+        var actual: [String: Set<String>] = [:]
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let name = file.pathComponents.dropFirst(app.pathComponents.count).joined(separator: "/")
+            let text = codeText(readSource("GestaltX/" + name))
+            for method in expected.keys {
+                if text.range(of: "\\bSafePatch\\s*\\.\\s*\(method)\\s*\\(", options: .regularExpression) != nil {
+                    actual[method, default: []].insert(name)
+                }
             }
         }
-        XCTAssertEqual(callers, allowed,
-                       "SafePatch.simulate callers changed: \(callers.sorted())")
+        for (method, allowed) in expected {
+            let callers = actual[method, default: []]
+            XCTAssertEqual(callers, allowed, "SafePatch.\(method) callers changed: \(callers.sorted())")
+        }
     }
 
     func testLayoutCycleIsBroken() {
@@ -242,13 +235,21 @@ final class ModuleBoundaryTests: XCTestCase {
         // literal as an assertion, so it is excluded from its own
         // scan.
         var implementers: Set<String> = []
-        for directory in ["GestaltX", "tests"] {
-            for file in swiftFiles(in: directory) where file.lastPathComponent != "ModuleBoundaryTests.swift" {
-                let text = readSource(directory + "/" + file.lastPathComponent)
-                if text.contains("SHA256.hash(") { implementers.insert(file.lastPathComponent) }
+        let algorithm = #"\bSHA256\s*(?:\.\s*(?:hash|init)\s*)?\("#
+        for directory in ["GestaltX", "Shared", "tests"] {
+            let root = Self.repoRoot.appendingPathComponent(directory)
+            guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else {
+                XCTFail("Cannot enumerate \(directory)")
+                return
+            }
+            for case let file as URL in files where file.pathExtension == "swift" {
+                let relativePath = String(file.path.dropFirst(Self.repoRoot.path.count + 1))
+                guard relativePath != "tests/ModuleBoundaryTests.swift" else { continue }
+                let text = codeText(readSource(relativePath))
+                if text.range(of: algorithm, options: .regularExpression) != nil { implementers.insert(relativePath) }
             }
         }
-        XCTAssertEqual(implementers, ["BackupEngine.swift"],
+        XCTAssertEqual(implementers, ["GestaltX/BackupEngine.swift"],
                        "SHA-256 must be implemented in exactly one place (BackupEngine): \(implementers.sorted())")
     }
 

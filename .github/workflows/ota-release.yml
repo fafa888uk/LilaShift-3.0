@@ -61,6 +61,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: true
 
+      - name: 核对原版 OTA 通道身份
+        run: |
+          if grep -Eq '^[[:space:]]*PRODUCT_BUNDLE_IDENTIFIER = com\.fafa\.lilashift\.aurora;' GestaltX.xcodeproj/project.pbxproj; then
+            echo 'Aurora 的安装包应在该身份完成验收后发布到专属通道。'
+            exit 1
+          fi
+
       - name: 校验工程版本号
         run: |
           v="$(sed -n 's/^[[:space:]]*MARKETING_VERSION = \(.*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"

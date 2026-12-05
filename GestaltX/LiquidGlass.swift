@@ -190,6 +190,7 @@ extension Color {
 /// surface (`Color.lilaOpaqueSurface`).
 struct GlassBackground: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.lilaLightweightEffects) private var lightweight
     @Environment(\.colorScheme) private var colorScheme
 
     private var gradientColors: [Color] {
@@ -204,7 +205,7 @@ struct GlassBackground: View {
     }
 
     var body: some View {
-        if reduceTransparency {
+        if LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight) {
             Color.lilaOpaqueSurface.ignoresSafeArea()
         } else {
             ZStack {
@@ -279,22 +280,22 @@ private struct GlassCardModifier: ViewModifier {
     let reduceTransparency: Bool
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.lilaLightweightEffects) private var lightweight
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if reduceTransparency {
+        let opaque = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        if #available(iOS 26.0, *) {
+            // An identity effect preserves the content's SwiftUI identity
+            // when switching off glass; forms and local view state survive.
+            content
+                .background(opaque ? Color.lilaOpaqueSurface : .clear, in: shape)
+                .glassEffect(opaque ? .identity : glassEffect(), in: shape)
+        } else if opaque {
             content
                 .background(Color.lilaOpaqueSurface,
-                            in: RoundedRectangle(cornerRadius: cornerRadius))
-        } else if #available(iOS 26.0, *) {
-            // No .shadow() here on purpose: on iOS 26+ the glass effect
-            // already gives the card its depth, and a radius-14 shadow on
-            // every card forced an extra offscreen blur per card while
-            // scrolling, which made the Tools tab lag. The pre-iOS 26
-            // fallback below keeps its shadow (no glass there to carry
-            // the depth).
-            content
-                .glassEffect(glassEffect(), in: RoundedRectangle(cornerRadius: cornerRadius))
+                            in: shape)
         } else {
             content
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
@@ -331,9 +332,12 @@ private struct GlassCardModifier: ViewModifier {
 struct GlassPrimaryButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.lilaLightweightEffects) private var lightweight
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let animate = LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion, lightweight: lightweight)
+        let provideFeedback = !lightweight
+        return configuration.label
             .font(.headline)
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
@@ -342,16 +346,19 @@ struct GlassPrimaryButtonStyle: ButtonStyle {
             .clipShape(RoundedRectangle(cornerRadius: GlassTokens.smallRadius))
             .overlay(RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
                 .stroke(.white.opacity(0.4), lineWidth: 0.5))
-            .shadow(color: Color.gestaltAccent.opacity(0.35), radius: 10, y: 4)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? LilaMotion.pressScale : 1)
+            .shadow(color: lightweight ? .clear : Color.gestaltAccent.opacity(0.35),
+                    radius: lightweight ? 0 : 10, y: lightweight ? 0 : 4)
+            .scaleEffect(configuration.isPressed && animate ? LilaMotion.pressScale : 1)
             .opacity(configuration.isPressed ? 0.88 : 1)
-            .animation(reduceMotion ? nil : LilaMotion.quick, value: configuration.isPressed)
-            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in newValue }
+            .animation(animate ? LilaMotion.quick : nil, value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in
+                newValue && provideFeedback
+            }
     }
 
     private var glassBackground: some View {
         Group {
-            if reduceTransparency {
+            if LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight) {
                 Color.lavenderDeep
             } else {
                 LinearGradient(colors: [Color.gestaltAccent, Color.lavenderDeep],
@@ -369,9 +376,12 @@ struct GlassPrimaryButtonStyle: ButtonStyle {
 struct GlassSecondaryButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.lilaLightweightEffects) private var lightweight
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let animate = LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion, lightweight: lightweight)
+        let provideFeedback = !lightweight
+        return configuration.label
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.primary)
             .frame(maxWidth: .infinity)
@@ -380,15 +390,17 @@ struct GlassSecondaryButtonStyle: ButtonStyle {
             .clipShape(RoundedRectangle(cornerRadius: GlassTokens.smallRadius))
             .overlay(RoundedRectangle(cornerRadius: GlassTokens.smallRadius)
                 .stroke(.primary.opacity(0.18), lineWidth: 0.5))
-            .scaleEffect(configuration.isPressed && !reduceMotion ? LilaMotion.pressScale : 1)
+            .scaleEffect(configuration.isPressed && animate ? LilaMotion.pressScale : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(reduceMotion ? nil : LilaMotion.quick, value: configuration.isPressed)
-            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in newValue }
+            .animation(animate ? LilaMotion.quick : nil, value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in
+                newValue && provideFeedback
+            }
     }
 
     private var glassBackground: some View {
         Group {
-            if reduceTransparency {
+            if LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight) {
                 GlassTokens.heroTint
             } else {
                 GlassTokens.heroTint.opacity(0.65)

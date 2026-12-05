@@ -7,6 +7,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface GXCustomizationAccess : NSObject
 + (nullable NSString *)containerForIdentifier:(NSString *)identifier NS_SWIFT_NAME(container(for:));
 + (int64_t)acquirePath:(NSString *)path;
++ (void)releaseHandle:(int64_t)handle;
 + (BOOL)openApplication:(NSString *)identifier;
 + (NSArray<NSDictionary<NSString *, NSString *> *> *)launchApplications;
 + (nullable NSString *)launchContainerForIdentifier:(NSString *)identifier NS_SWIFT_NAME(launchContainer(for:));

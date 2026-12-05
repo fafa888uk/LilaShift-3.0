@@ -308,7 +308,7 @@ struct DVTLocationPage: View {
     }
 
     private var confirmationText: String? {
-        guard let confirmation = viewModel.confirmation else { return nil }
+        guard let confirmation = viewModel.sessionPhase.visibleConfirmation(viewModel.confirmation) else { return nil }
         switch confirmation {
         case .pending: return L(DVTStrings.Status.confirmationPending)
         case .confirmed: return L(DVTStrings.Status.confirmationConfirmed)

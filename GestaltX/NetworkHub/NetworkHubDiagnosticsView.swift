@@ -14,6 +14,7 @@ struct NetworkHubServicesView: View {
                 Button(hubText("检测全部服务", "Check all services"), systemImage: "waveform.path.ecg") {
                     model.checkServices(HubService.catalog)
                 }.disabled(model.busy)
+                .accessibilityIdentifier("network-services-start")
             }
             ForEach(HubService.catalog) { service in
                 Section(service.name) {
@@ -226,7 +227,6 @@ struct NetworkHubBackupView: View {
     let stopTunnel: () -> Void
     @State private var picker = false
     @State private var confirmsClear = false
-    @State private var confirmsRestore = false
     @State private var recoveryKey = ""
 
     var body: some View {
@@ -239,8 +239,35 @@ struct NetworkHubBackupView: View {
                     .disabled(model.busy || !model.loaded)
                 SecureField(hubText("备份恢复密钥", "Backup recovery key"), text: $recoveryKey)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
-                Button(hubText("恢复备份", "Restore backup"), systemImage: "arrow.clockwise") { confirmsRestore = true }
+                Button(hubText("选择并检查备份", "Choose and check backup"), systemImage: "doc.badge.magnifyingglass") { picker = true }
                     .disabled(model.busy || recoveryKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if let preview = model.pendingRestore {
+                    if let metadata = preview.metadata {
+                        LabeledContent(hubText("备份格式 / 数据版本", "Format / schema"),
+                                       value: "\(metadata.formatVersion) / \(metadata.dataSchemaVersion)")
+                        LabeledContent(hubText("创建版本", "Created with"),
+                                       value: "\(metadata.appVersion) (\(metadata.buildNumber))")
+                        LabeledContent(hubText("创建时间", "Created"), value: metadata.createdAt.formatted())
+                        Text(hubText("SHA-256（备份内容）", "SHA-256 (backup contents)"))
+                            .font(.caption)
+                        Text(verbatim: metadata.sha256)
+                            .font(.caption.monospaced())
+                            .textSelection(.enabled)
+                    } else {
+                        Text(hubText("旧格式未记录创建时间或应用版本。", "This legacy format does not record a creation date or app version."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    LabeledContent(hubText("订阅", "Subscriptions"), value: preview.subscriptionCount.formatted())
+                    LabeledContent(hubText("节点", "Nodes", localizationKey: "Network Nodes Label"), value: preview.nodeCount.formatted())
+                    LabeledContent(hubText("记录", "Activity records"), value: preview.eventCount.formatted())
+                    Text(hubText("已用恢复密钥验证此文件。请确认这些数据来自您信任的备份。继续将替换网络资料，并保留当前资料的加密安全副本。", "This file authenticated with the recovery key. Continue only if you trust the backup. Restoring replaces the library after keeping an encrypted safety copy."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Button(hubText("恢复已检查的备份", "Restore checked backup"), role: .destructive) {
+                        model.restorePreparedBackup()
+                    }
+                    .disabled(model.busy)
+                    Button(hubText("取消", "Cancel"), role: .cancel) { model.discardBackupPreview() }
+                }
             }
             Section(hubText("本地隐私", "Local privacy")) {
                 Text(hubText("节点、订阅地址与测速历史使用本地 AES-GCM 加密。设备钥匙串保存加密密钥。日志只保存事件类型、计数和时间。", "AES-GCM encrypts nodes, subscription URLs and measurement history locally. The device Keychain holds the encryption key. Activity stores event types, counts and times."))
@@ -251,12 +278,13 @@ struct NetworkHubBackupView: View {
         .navigationTitle(hubText("备份与隐私", "Backup and privacy"))
         .fileImporter(isPresented: $picker, allowedContentTypes: [.data]) { result in
             if let url = try? result.get() {
-                model.restoreBackup(url, recoveryKey: recoveryKey.trimmingCharacters(in: .whitespacesAndNewlines))
+                model.previewBackup(url, recoveryKey: recoveryKey.trimmingCharacters(in: .whitespacesAndNewlines))
                 recoveryKey = ""
             }
         }
-        .confirmationDialog(hubText("恢复备份将替换当前网络中心数据。", "Restoring replaces current Network Hub data."), isPresented: $confirmsRestore) {
-            Button(hubText("选择备份文件", "Choose backup file")) { picker = true }
+        .onDisappear {
+            model.discardBackupPreview()
+            recoveryKey = ""
         }
         .confirmationDialog(hubText("永久清除网络中心数据？", "Permanently erase Network Hub data?"), isPresented: $confirmsClear) {
             Button(hubText("永久清除", "Erase permanently"), role: .destructive) {

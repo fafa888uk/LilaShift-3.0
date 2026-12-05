@@ -97,15 +97,14 @@ struct HubPublicIP: Sendable {
 }
 
 enum NetworkHubRequests {
-    struct SubscriptionResponse: Sendable {
-        let parsed: HubParsedSubscription?
-        let quota: HubQuota?
-        let validators: HubHTTPValidators?
-    }
+    typealias SubscriptionResponse = HubSubscriptionResponse
 
     static func subscription(
         _ url: URL, userAgent: String?, validators: HubHTTPValidators? = nil
     ) async throws -> SubscriptionResponse {
+        let trace = CorePerformanceTrace.signposter
+        let interval = trace.beginInterval("LoadSubscription", id: trace.makeSignpostID())
+        defer { trace.endInterval("LoadSubscription", interval) }
         let url = try HubSubscriptionParser.subscriptionURL(url.absoluteString)
         let session = session(delegate: HubRequestDelegate())
         defer { session.invalidateAndCancel() }
@@ -310,6 +309,10 @@ enum NetworkHubRequests {
 }
 
 enum HubTCPProbe {
+    // State handlers only map the result and resume a continuation.
+    // Share one queue instead of allocating one for each measured node.
+    private static let callbackQueue = DispatchQueue(label: "LilaShift.NetworkHub.TCP")
+
     static func run(host: String, port: UInt16) async throws -> HubProbeSample {
         guard let port = NWEndpoint.Port(rawValue: port) else { throw HubError.invalidNode }
         let connection = NWConnection(host: NWEndpoint.Host(host), port: port, using: .tcp)
@@ -318,7 +321,6 @@ enum HubTCPProbe {
             group.addTask {
                 try await withTaskCancellationHandler {
                     try await withCheckedThrowingContinuation { continuation in
-                        let queue = DispatchQueue(label: "LilaShift.NetworkHub.TCP")
                         let completed = OSAllocatedUnfairLock(initialState: false)
                         connection.stateUpdateHandler = { state in
                             let result: Result<HubProbeSample, Error>
@@ -339,7 +341,7 @@ enum HubTCPProbe {
                             }
                             if first { continuation.resume(with: result) }
                         }
-                        connection.start(queue: queue)
+                        connection.start(queue: Self.callbackQueue)
                         if Task.isCancelled { connection.cancel() }
                     }
                 } onCancel: { connection.cancel() }
