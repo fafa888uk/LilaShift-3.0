@@ -62,8 +62,27 @@ struct PublicDeviceProfile: Equatable {
 /// app's permitted storage and no authorized live-read service is
 /// present. Tier C fails closed with the true reason.
 enum DeviceAccessProvider {
+    private static var authorizedCache: URL? {
+        guard let group = GXEntitlementsReader.authorizedMobileGestaltContainer() else { return nil }
+        let target = URL(fileURLWithPath: GestaltKeys.devicePath)
+        let expected = group.appending(path: "Library/Caches/com.apple.MobileGestalt.plist")
+        let root = group.resolvingSymlinksInPath().standardizedFileURL.path
+        let resolved = target.resolvingSymlinksInPath().standardizedFileURL.path
+        guard resolved.hasPrefix(root + "/"),
+              expected.resolvingSymlinksInPath().standardizedFileURL.path == resolved,
+              (try? target.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]))
+                .map({ $0.isRegularFile == true && $0.isSymbolicLink != true }) == true else { return nil }
+        return target
+    }
+
     static var liveDocumentReadAvailable: Bool {
-        ContainerAccess.grantAccess(path: GestaltKeys.devicePath).granted
+        guard let target = authorizedCache else { return false }
+        return FileManager.default.isReadableFile(atPath: target.path)
+    }
+
+    static var systemWriteAvailable: Bool {
+        guard let target = authorizedCache else { return false }
+        return FileManager.default.isWritableFile(atPath: target.path)
     }
 
     static let liveReadUnavailableReason = "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file."
@@ -164,21 +183,14 @@ final class GestaltManager: ObservableObject {
             backupDirectory: directory,
             deviceID: deviceID,
             acquire: {
-                // Tier C enforcement point: a real capability probe of
-                // the device path. In a standard installation the grant
-                // is refused because the file is outside the app's
-                // permitted storage, and the thrown error states that
-                // true reason. Protected write-back stays fail-closed.
-                let grant = ContainerAccess.grantAccess(path: GestaltKeys.devicePath)
-                guard grant.granted else {
-                    // The catalog key is an existing entry; the grant
-                    // detail is appended as a runtime value so the
-                    // message stays specific without adding a new key.
-                    throw GestaltFailure([L("Device access unavailable"), grant.error].compactMap { $0 }.joined(separator: " "))
+                guard DeviceAccessProvider.liveDocumentReadAvailable else {
+                    throw GestaltFailure("Device access unavailable")
                 }
-                return grant.handle
+                return 0
             },
-            release: { _ in ContainerAccess.releaseAccess(path: GestaltKeys.devicePath) },
+            release: { _ in },
+            mayWriteDevice: { DeviceAccessProvider.systemWriteAvailable },
+            mirrorsSystemVault: false,
             expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
     }
 
@@ -235,6 +247,7 @@ final class GestaltManager: ObservableObject {
     }
     var hasDocument: Bool { snapshot != nil }
     var sourceIsDevice: Bool { snapshot?.source == .device }
+    var canWriteCurrentDocument: Bool { !sourceIsDevice || DeviceAccessProvider.systemWriteAvailable }
     var artworkEditingError: GestaltFailure? {
         guard let working, !working.canEditArtwork else { return nil }
         return GestaltFailure("The artwork field is not a dictionary. Edit it in MG Control before using these presets.")

@@ -6,6 +6,42 @@ final class UnchangedRestoreTests: XCTestCase {
     struct Failure: Error { let message: String }
     final class Trace: @unchecked Sendable { var writes = 0; var acquisitions = 0; var releases = 0 }
 
+    func testDeviceLeaseReleasesOnFailureAndDoesNotRunWithDeniedHandle() {
+        let trace = Trace()
+        let allowed = DeviceAccessLease(acquire: { 1 }, release: { _ in trace.releases += 1 })
+        XCTAssertThrowsError(try allowed.withAccess { () throws -> Void in throw Failure(message: "fixture operation failed") })
+        XCTAssertEqual(trace.releases, 1)
+
+        let denied = DeviceAccessLease(acquire: { -1 }, release: { _ in trace.releases += 1 })
+        XCTAssertThrowsError(try denied.withAccess { trace.writes += 1 }) { error in
+            XCTAssertEqual(error as? DeviceAccessLease.Failure, .denied)
+        }
+        XCTAssertEqual(trace.releases, 1)
+        XCTAssertEqual(trace.writes, 0)
+    }
+
+    func testInterruptedJournalClassifiesBytesWithoutClaimingSynchronization() throws {
+        let original = Data("before".utf8), intended = Data("after".utf8)
+        let backupID = UUID()
+        var journal = DeviceWriteJournal(backupID: backupID, original: original, intended: intended)
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "journal.json")
+        XCTAssertNil(try DeviceWriteJournal.load(from: url))
+        try journal.save(to: url)
+        journal = try XCTUnwrap(DeviceWriteJournal.load(from: url))
+        XCTAssertEqual(journal.backupID, backupID)
+        XCTAssertTrue(journal.needsInspection)
+        journal.observe(Data("partially written".utf8))
+        XCTAssertEqual(journal.stage, .requiresReview)
+        journal.observe(original)
+        XCTAssertEqual(journal.stage, .originalObserved)
+        journal.observe(intended)
+        XCTAssertEqual(journal.stage, .intendedObserved)
+        XCTAssertFalse(journal.synchronizationVerified)
+    }
+
     func testUnchangedRestore() async throws {
         let fm = FileManager.default
         let directory = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)

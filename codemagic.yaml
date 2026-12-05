@@ -1,17 +1,11 @@
-# Codemagic 备用编译通道 — LilaShift 5.4.0 整合线临时配置
-# 免费锁定：个人免费账户，instance_type 仅 mac_mini_m2（500 分钟/月），
-# 禁止 Billing / 付费 Team / 付费机型。Xcode 固定 26.0（与工程 iOS 26 SDK 对齐）。
-# 正式版配置以多平台系统（PR #35）的 codemagic.yaml 为准，合并时以其替换本文件。
+# 紫序 Aurora 5.5.0。iOS 构建、测试及截图使用个人免费 M2 与 Xcode 27.2。
 workflows:
   lilashift-ios:
-    name: LilaShift iOS (free M2 fallback)
+    name: Aurora iOS validation and signed candidate (free M2)
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      # 与 GitHub 主通道的规范工具链对齐（setup-xcode latest-stable = 27.2，
-      # 快照参考图即在该 runtime 下录制；26.0 的模拟器渲染存在像素级差异）。
       xcode: "27.2"
-      vars: {}
     scripts:
       - name: Record toolchain
         script: |
@@ -20,6 +14,8 @@ workflows:
           git rev-parse HEAD | tee "$CM_BUILD_DIR/ci-evidence/source-commit.txt"
           xcodebuild -version | tee "$CM_BUILD_DIR/ci-evidence/xcode-version.txt"
           swift --version | tee "$CM_BUILD_DIR/ci-evidence/swift-version.txt"
+          grep -Fx 'Xcode 27.2' "$CM_BUILD_DIR/ci-evidence/xcode-version.txt"
+          python3 scripts/verify-product-target.py | tee "$CM_BUILD_DIR/ci-evidence/product-isolation.log"
       - name: Apply the Xcode 27.2 frozen package lock
         script: |
           set -euo pipefail
@@ -60,30 +56,37 @@ workflows:
           swift test --package-path NetworkHubCore --force-resolved-versions 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/network-hub-core-tests.log"
           python3 scripts/check-licenses.py 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/license-check.log"
           python3 -X utf8 -m unittest discover -s tests -p '*Tests.py' 2>&1 | tee "$CM_BUILD_DIR/ci-evidence/repository-tests.log"
-      - name: Run Swift tests (same gate as GitHub Actions)
+      - name: Run iOS XCTest, navigation and screenshots
         script: |
           set -euo pipefail
           bash .github/scripts/resolve-packages.sh
-          # 与 run-swift-tests.yml 完全一致的调用：不加任何禁签覆盖
-          # （CODE_SIGNING_ALLOWED=NO 会破坏模拟器钥匙串，实测导致
-          # DVT 配对/Vault 测试 -34018 失败），并限定 GestaltXTests。
+          # 保留模拟器签名以便测试钥匙串。
           evidence="$CM_BUILD_DIR/ci-evidence"
+          simulator="$(xcrun simctl create 'Aurora Codemagic validation' com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
+          printf '%s\n' "$simulator" > "$evidence/simulator-id.txt"
+          xcrun simctl boot "$simulator"
+          xcrun simctl bootstatus "$simulator" -b
+          xcrun simctl ui "$simulator" appearance light
           result="$evidence/GestaltXTests.xcresult"
           test_exit=0
           xcodebuild test \
             -project GestaltX.xcodeproj \
             -scheme GestaltX \
-            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -destination "platform=iOS Simulator,id=$simulator" \
+            -derivedDataPath "$CM_BUILD_DIR/ci-derived" \
             -disableAutomaticPackageResolution \
             -resultBundlePath "$result" \
-            -only-testing:GestaltXTests 2>&1 | tee "$evidence/xcodebuild-test.log" || test_exit=$?
+            -parallel-testing-enabled NO \
+            -only-testing:GestaltXTests -only-testing:GestaltXUITests 2>&1 | tee "$evidence/xcodebuild-test.log" || test_exit=$?
           if [ -d "$result" ]; then
             xcrun xcresulttool get test-results summary --path "$result" > "$evidence/xctest-summary.json"
+            xcrun xcresulttool get test-results tests --path "$result" > "$evidence/xctest-tests.json"
             ditto -c -k --keepParent "$result" "$evidence/GestaltXTests.xcresult.zip"
           fi
           if [ "$test_exit" -ne 0 ]; then exit "$test_exit"; fi
           python3 - "$evidence/xctest-summary.json" <<'PY'
           import json
+          from pathlib import Path
           import sys
 
           with open(sys.argv[1], encoding="utf-8") as stream:
@@ -92,20 +95,71 @@ workflows:
           print(f"XCTest: {passed} passed, {failed} failed, {skipped} skipped")
           if passed < 1 or failed != 0 or skipped != 0:
               raise SystemExit("XCTest gate requires non-empty results with no failures or skips.")
+
+          def passed_nodes(value):
+              if isinstance(value, dict):
+                  if value.get("result") == "Passed":
+                      yield str(value.get("name", value.get("nodeIdentifier", "")))
+                  for child in value.values():
+                      yield from passed_nodes(child)
+              elif isinstance(value, list):
+                  for child in value:
+                      yield from passed_nodes(child)
+
+          report = Path(sys.argv[1]).with_name("xctest-tests.json")
+          names = list(passed_nodes(json.loads(report.read_text(encoding="utf-8"))))
+          for test in ("testDeviceLeaseReleasesOnFailureAndDoesNotRunWithDeniedHandle",
+                       "testInterruptedJournalClassifiesBytesWithoutClaimingSynchronization",
+                       "testVersion54ExportCanRestoreAReadBackWorkspaceCopy",
+                       "testLegacyLibraryFixturePreviewRestoreAndRepeatAreNonDestructive",
+                       "testFiftyRoundsAcrossFiveTabs", "testESIMOffersOneImportWhenLiveReadingIsBlocked",
+                       "testSwitchDuringActualServiceProbeAndReturnFromChild"):
+              if not any(test in name for name in names):
+                  raise SystemExit("Missing confirmed XCTest pass: " + test)
           PY
-      - name: Build IPA with the shared packaging script
+      - name: Capture all five tabs in dark appearance
         script: |
           set -euo pipefail
-          export BUILD_DATE="$(date -u +%F)"
-          .github/scripts/build-ipa.sh "$CM_BUILD_DIR/ipa"
+          evidence="$CM_BUILD_DIR/ci-evidence"
+          simulator="$(cat "$evidence/simulator-id.txt")"
+          xcrun simctl ui "$simulator" appearance dark
+          xcodebuild test-without-building -project GestaltX.xcodeproj -scheme GestaltX \
+            -destination "platform=iOS Simulator,id=$simulator" -parallel-testing-enabled NO \
+            -derivedDataPath "$CM_BUILD_DIR/ci-derived" \
+            -only-testing:GestaltXUITests/AuroraNavigationUITests/testCaptureFiveTabs \
+            -resultBundlePath "$evidence/Dark.xcresult" 2>&1 | tee "$evidence/dark-test.log"
+          xcrun xcresulttool get test-results tests --path "$evidence/Dark.xcresult" > "$evidence/dark-tests.json"
+          xcrun xcresulttool get test-results summary --path "$evidence/Dark.xcresult" > "$evidence/dark-summary.json"
+          python3 - "$evidence/dark-summary.json" <<'PY'
+          import json
+          import sys
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              result = json.load(stream)
+          if (result["passedTests"], result["failedTests"], result["skippedTests"]) != (1, 0, 0):
+              raise SystemExit("Dark screenshots must execute and pass the five-tab capture test.")
+          PY
+          ditto -c -k --keepParent "$evidence/Dark.xcresult" "$evidence/Dark.xcresult.zip"
+      - name: Export the signed Aurora candidate
+        script: |
+          set -euo pipefail
+          export RUNNER_TEMP="$(mktemp -d)"
+          export SOURCE_SHA="$(git rev-parse HEAD)"
+          export CONFIRMED_BUILD="$(sed -n 's/^[[:space:]]*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' GestaltX.xcodeproj/project.pbxproj | sort -u)"
+          mkdir -p "$CM_BUILD_DIR/ci-evidence/signing"
+          trap 'for report in "$RUNNER_TEMP"/ios-acceptance/*.log; do [[ ! -f "$report" ]] || cp "$report" "$CM_BUILD_DIR/ci-evidence/signing/"; done; rm -rf -- "$RUNNER_TEMP"' EXIT
+          bash .github/scripts/archive-ios-acceptance.sh
+          mkdir -p "$CM_BUILD_DIR/ipa"
+          cp "$RUNNER_TEMP/ios-acceptance/LilaShift_5.5.0.ipa" "$RUNNER_TEMP/ios-acceptance/SHA256SUMS" "$CM_BUILD_DIR/ipa/"
+          cp "$RUNNER_TEMP/ios-acceptance/signing-report.json" "$CM_BUILD_DIR/ipa/"
+          cp "$RUNNER_TEMP/ios-acceptance/build-info.json" "$CM_BUILD_DIR/ipa/build-manifest.json"
+          (cd "$CM_BUILD_DIR/ipa" && shasum -a 256 -c SHA256SUMS)
     artifacts:
       - $CM_BUILD_DIR/ci-evidence/*.txt
       - $CM_BUILD_DIR/ci-evidence/*.log
       - $CM_BUILD_DIR/ci-evidence/*.json
       - $CM_BUILD_DIR/ci-evidence/*.zip
-      - $CM_BUILD_DIR/ipa/*.ipa
-      - $CM_BUILD_DIR/ipa/*.sha256
+      - $CM_BUILD_DIR/ci-evidence/signing/*.log
+      - $CM_BUILD_DIR/ipa/LilaShift_5.5.0.ipa
+      - $CM_BUILD_DIR/ipa/SHA256SUMS
       - $CM_BUILD_DIR/ipa/build-manifest.json
-      # 失败快照留证：测试失败时把 *-failed.png 一并发布，供人工审核
-      # 差异后再决定是否重录，禁止盲目覆盖参考图。
-      - $CM_BUILD_DIR/tests/__Snapshots__/**/*-failed.png
+      - $CM_BUILD_DIR/ipa/signing-report.json

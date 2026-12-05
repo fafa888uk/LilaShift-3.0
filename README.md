@@ -17,7 +17,7 @@
 
 [Compatibility](docs/COMPATIBILITY_ZH-CN.md) · [User guide](docs/USER_GUIDE_ZH-CN.md) · [Backup and restore](docs/BACKUP_RESTORE_ZH-CN.md) · [Report an issue](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
 
-**5.5.0 distribution:** one Aurora Pro app with the existing LilaShift app identity. Check a published prerelease before downloading; the historical Aurora standalone package is not a 5.5.0 build. See the [upgrade and migration notes](docs/AURORA_55_UNIFIED_RELEASE.md).
+**5.5.0 Aurora candidate:** the source retains the 5.4 Aurora bundle identifier `com.fafa.lilashift.aurora`. A same-signer in-place upgrade, device authorization, and the signed package still need acceptance. The Aurora stable channel has yet to publish 5.5.0. [Upgrade and acceptance notes](docs/AURORA_55_FINAL_QUALITY.md)
 
 Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not the app version.
 
