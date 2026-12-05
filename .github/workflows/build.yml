@@ -12,7 +12,7 @@ on:
   release:
     types: [published]
   push:
-    branches: [main, codex/5.5.0-aurora-55000003, feature/lilashift-3.0-dashboard, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
+    branches: [main, codex/5.5.0-aurora-55000003, codex/aurora-55000008, feature/lilashift-3.0-dashboard, feature/lila-siri-ai-mode, feature/lilashift-4.0-quality-upgrade]
     tags:
       - "v*"
   pull_request:
@@ -64,7 +64,7 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: ${{ (inputs.runner == 'macos-26-intel' || github.ref_name == 'codex/5.5.0-aurora-55000003') && '26.6' || 'latest-stable' }}
+          xcode-version: ${{ (inputs.runner == 'macos-26-intel' || (github.ref_name == 'codex/5.5.0-aurora-55000003' || github.ref_name == 'codex/aurora-55000008')) && '26.6' || 'latest-stable' }}
 
       - name: Restore cached IDevice xcframework
         # The DVT engine does `import IDevice`; the xcframework is a
@@ -146,7 +146,7 @@ jobs:
           retention-days: 14
 
       - name: Wait for the uploaded Aurora artifact to appear in the GitHub API
-        if: github.ref_name == 'codex/5.5.0-aurora-55000003'
+        if: (github.ref_name == 'codex/5.5.0-aurora-55000003' || github.ref_name == 'codex/aurora-55000008')
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
@@ -163,7 +163,7 @@ jobs:
           exit 1
 
       - name: Download the Aurora candidate artifact for verification
-        if: github.ref_name == 'codex/5.5.0-aurora-55000003'
+        if: (github.ref_name == 'codex/5.5.0-aurora-55000003' || github.ref_name == 'codex/aurora-55000008')
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           github-token: ${{ github.token }}
@@ -172,7 +172,7 @@ jobs:
           merge-multiple: true
 
       - name: Verify the uploaded Aurora candidate after downloading it
-        if: github.ref_name == 'codex/5.5.0-aurora-55000003'
+        if: (github.ref_name == 'codex/5.5.0-aurora-55000003' || github.ref_name == 'codex/aurora-55000008')
         env:
           CANDIDATE_IPA: ${{ steps.build.outputs.ipa }}
         run: |
