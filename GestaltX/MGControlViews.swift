@@ -112,8 +112,7 @@ private struct PlistReadSummary: View {
             }
         }
         .task {
-            let source = snapshot.data
-            let value = await Task.detached(priority: .utility) { BackupEngine.sha256Hex(of: source) }.value
+            let value = await Task.detached(priority: .utility) { [snapshot] in snapshot.sha256 }.value
             if !Task.isCancelled { digest = value }
         }
     }

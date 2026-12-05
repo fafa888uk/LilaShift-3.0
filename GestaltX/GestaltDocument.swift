@@ -363,6 +363,8 @@ struct DocumentSnapshot: @unchecked Sendable {
     var provenance: BackupProvenance = .unknown
     var writeRequiresReview = false
 
+    var sha256: String { BackupEngine.sha256Hex(of: data) }
+
     func originalWAPI() throws -> Bool {
         if let wapiOriginal { return try wapiOriginal.value(in: document) }
         return try DeviceCacheOptions.wapi(in: document)
