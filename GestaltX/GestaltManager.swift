@@ -66,7 +66,7 @@ struct PublicDeviceProfile: Equatable {
 enum DeviceAccessLease {
     static func acquire() throws -> Int64 {
         #if targetEnvironment(simulator)
-        throw GestaltFailure("Device access is unavailable in the Simulator. Open a plist to explore GestaltX.")
+        throw GestaltFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
         #else
         let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
         let signedGroups = GXEntitlementsReader.usableAppGroups()
