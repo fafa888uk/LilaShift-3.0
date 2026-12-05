@@ -732,9 +732,9 @@ final class NetworkHubModel {
     }
 }
 
-nonisolated func hubText(_ chinese: String, _ english: String) -> String {
+nonisolated func hubText(_ chinese: String, _ english: String, localizationKey: String? = nil) -> String {
     let language = Bundle.main.preferredLocalizations.first ?? "en"
-    if language.hasPrefix("zh-Hant") { return hubLocalized(english) }
+    if language.hasPrefix("zh-Hant") { return hubLocalized(localizationKey ?? english) }
     return language.hasPrefix("zh") ? chinese : english
 }
 

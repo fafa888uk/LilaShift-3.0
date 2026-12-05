@@ -83,7 +83,7 @@ struct NetworkHubNodesView: View {
             latestCompletedText = ""
         }
         .searchable(text: $query, prompt: hubText("搜索名称、协议或服务器", "Search name, protocol, or host"))
-        .navigationTitle(hubText("节点", "Nodes"))
+        .navigationTitle(hubText("节点", "Nodes", localizationKey: "Network Nodes Label"))
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Menu(hubText("筛选", "Filter"), systemImage: "line.3.horizontal.decrease") {
@@ -97,7 +97,7 @@ struct NetworkHubNodesView: View {
                     Picker(hubText("排序", "Sort"), selection: $sort) {
                         Text(hubText("名称", "Name")).tag(HubNodeQuery.Sort.name)
                         Text(hubText("延迟", "Latency")).tag(HubNodeQuery.Sort.latency)
-                        Text(hubText("协议", "Protocol")).tag(HubNodeQuery.Sort.protocolName)
+                        Text(hubText("协议", "Protocol", localizationKey: "Network Protocol Label")).tag(HubNodeQuery.Sort.protocolName)
                     }
                 }
                 EditButton()
@@ -176,7 +176,7 @@ private struct NetworkHubNodeView: View {
                 Section(hubText("服务器", "Server")) {
                     LabeledContent(hubText("地址", "Address"), value: node.host)
                     LabeledContent(hubText("端口", "Port"), value: String(node.port))
-                    LabeledContent(hubText("协议", "Protocol"), value: node.scheme.uppercased())
+                    LabeledContent(hubText("协议", "Protocol", localizationKey: "Network Protocol Label"), value: node.scheme.uppercased())
                     if let group = node.group { LabeledContent(hubText("分组", "Group"), value: group) }
                     Button(hubText("测试 TCP 连接", "Test TCP connection"), systemImage: "timer") { model.probe([node]) }
                         .disabled(model.busy)

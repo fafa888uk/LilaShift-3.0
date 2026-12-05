@@ -258,7 +258,7 @@ struct NetworkHubBackupView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     LabeledContent(hubText("订阅", "Subscriptions"), value: preview.subscriptionCount.formatted())
-                    LabeledContent(hubText("节点", "Nodes"), value: preview.nodeCount.formatted())
+                    LabeledContent(hubText("节点", "Nodes", localizationKey: "Network Nodes Label"), value: preview.nodeCount.formatted())
                     LabeledContent(hubText("记录", "Activity records"), value: preview.eventCount.formatted())
                     Text(hubText("已用恢复密钥验证此文件。请确认这些数据来自您信任的备份。继续将替换网络资料，并保留当前资料的加密安全副本。", "This file authenticated with the recovery key. Continue only if you trust the backup. Restoring replaces the library after keeping an encrypted safety copy."))
                         .font(.footnote).foregroundStyle(.secondary)

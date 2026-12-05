@@ -62,7 +62,7 @@ struct NetworkHubView: View {
                     label(hubText("我的订阅", "Subscriptions"), icon: "tray.full", count: model.library.subscriptions.count)
                 }
                 NavigationLink(value: NetworkHubPage.nodes) {
-                    label(hubText("节点", "Nodes"), icon: "point.3.connected.trianglepath.dotted", count: model.nodes.count)
+                    label(hubText("节点", "Nodes", localizationKey: "Network Nodes Label"), icon: "point.3.connected.trianglepath.dotted", count: model.nodes.count)
                 }
                 Button { showsImport = true } label: {
                     Label(hubText("导入节点或订阅", "Import nodes or subscription"), systemImage: "plus.circle")
@@ -167,7 +167,7 @@ private enum NetworkHubPage: String, Identifiable, Hashable {
     var title: String {
         switch self {
         case .subscriptions: hubText("我的订阅", "Subscriptions")
-        case .nodes: hubText("节点", "Nodes")
+        case .nodes: hubText("节点", "Nodes", localizationKey: "Network Nodes Label")
         case .services: hubText("AI 与服务检测", "AI and service checks")
         case .ip: hubText("公网 IP 与网络", "Public IP and network")
         case .dns: hubText("DNS 解析检测", "DNS resolver checks")

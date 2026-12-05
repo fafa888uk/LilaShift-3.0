@@ -11,7 +11,7 @@ struct NetworkHubManualNodeView: View {
     var body: some View {
         Form {
             Section {
-                Picker(hubText("代理协议", "Protocol"), selection: $draft.kind) {
+                Picker(hubText("代理协议", "Protocol", localizationKey: "Network Protocol Label"), selection: $draft.kind) {
                     ForEach(HubManualProtocol.allCases) { kind in Text(kind.label).tag(kind) }
                 }
                 TextField(hubText("名称", "Name"), text: $draft.name)
@@ -38,7 +38,7 @@ struct NetworkHubManualNodeView: View {
             }
             if draft.kind.supportsTransport {
                 Section(hubText("传输", "Transport")) {
-                    Picker(hubText("类型", "Type"), selection: $draft.transport) {
+                    Picker(hubText("类型", "Type", localizationKey: "Network Type Label"), selection: $draft.transport) {
                         Text("TCP").tag("tcp")
                         Text("WebSocket").tag("ws")
                         Text("gRPC").tag("grpc")

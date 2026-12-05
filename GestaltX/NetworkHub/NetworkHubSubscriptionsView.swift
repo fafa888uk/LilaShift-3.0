@@ -56,7 +56,7 @@ struct NetworkHubSubscriptionsView: View {
     private func row(_ subscription: HubSubscription) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(subscription.name).font(.headline).privacySensitive()
-            Text("\(subscription.nodes.count) " + hubText("个节点", "nodes") + (subscription.enabled ? "" : " · " + hubText("已停用", "Disabled")))
+            Text("\(subscription.nodes.count) " + hubText("个节点", "nodes", localizationKey: "Network Node Count Unit") + (subscription.enabled ? "" : " · " + hubText("已停用", "Disabled")))
                 .foregroundStyle(.secondary)
             if let source = subscription.source {
                 Text(source.host ?? "HTTPS").font(.caption).foregroundStyle(.secondary).privacySensitive()
