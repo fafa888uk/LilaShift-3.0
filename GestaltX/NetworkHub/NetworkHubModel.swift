@@ -159,7 +159,7 @@ final class NetworkHubModel {
     func discardSharedConfiguration() {
         if let entry = sharedConfiguration {
             do { try entry.remove() }
-            catch { self.error = HubError.storageFailure.localizedDescription; return }
+            catch { self.error = HubError.storageFailure.userFacingMessage; return }
         }
         sharedConfiguration = nil
         findSharedConfiguration()
@@ -612,7 +612,7 @@ final class NetworkHubModel {
 
     func exportNode(_ node: HubNode) {
         do { try writeExport(Data(node.export.utf8), filename: "LilaShift-node." + node.format.fileExtension) }
-        catch { self.error = HubError.storageFailure.localizedDescription }
+        catch { self.error = HubError.storageFailure.userFacingMessage }
     }
 
     func exportDiagnostics() {
@@ -620,7 +620,7 @@ final class NetworkHubModel {
             "\($0.date.ISO8601Format())  \($0.kind.rawValue)" + ($0.count.map { "  \($0)" } ?? "")
         }
         do { try writeExport(Data(events.joined(separator: "\n").utf8), filename: "LilaShift-network-diagnostics.txt") }
-        catch { self.error = HubError.storageFailure.localizedDescription }
+        catch { self.error = HubError.storageFailure.userFacingMessage }
     }
 
     func cleanExport() {
@@ -720,10 +720,10 @@ final class NetworkHubModel {
             if error == .invalidBackup {
                 return hubText("备份无法验证：文件可能损坏，或恢复密钥与此备份不匹配。", "Backup verification failed. The file may be corrupt or the recovery key may not match.")
             }
-            return error.localizedDescription
+            return error.userFacingMessage
         }
         if let error = error as? URLError, error.code == .timedOut { return hubText("网络请求超时。", "The network request timed out.") }
-        return error is URLError ? HubError.unavailable.localizedDescription : HubError.storageFailure.localizedDescription
+        return error is URLError ? HubError.unavailable.userFacingMessage : HubError.storageFailure.userFacingMessage
     }
 
     private static func name(_ value: String, fallback: String) -> String {
@@ -733,5 +733,17 @@ final class NetworkHubModel {
 }
 
 nonisolated func hubText(_ chinese: String, _ english: String) -> String {
-    Locale.preferredLanguages.first?.hasPrefix("zh") == true ? chinese : english
+    let language = Bundle.main.preferredLocalizations.first ?? "en"
+    if language.hasPrefix("zh-Hant") { return hubLocalized(english) }
+    return language.hasPrefix("zh") ? chinese : english
+}
+
+private nonisolated func hubLocalized(_ english: String) -> String {
+    String(localized: String.LocalizationValue(english), table: "NetworkHub")
+}
+
+extension HubError {
+    nonisolated var userFacingMessage: String {
+        hubLocalized(localizedDescription)
+    }
 }
