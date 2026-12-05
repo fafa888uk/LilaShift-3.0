@@ -297,7 +297,14 @@ jobs:
 
           expected = {
               "unit": ["testVersion54ExportCanRestoreAReadBackWorkspaceCopy", "testLegacyLibraryFixturePreviewRestoreAndRepeatAreNonDestructive",
-                       "testRestoreReadbackFailureRollsBackExactEncryptedLibrary"],
+                       "testRestoreReadbackFailureRollsBackExactEncryptedLibrary",
+                       "testAuthorizationSeparatesUnreportedEmptyAndUnrelatedAppGroups",
+                       "testProvisionedGroupStillRequiresTheOSContainer",
+                       "testAuthorizedContainerReportsMissingFileThenAReadableRegularFile",
+                       "testForeignPathAndSymlinkCannotBecomeAuthorizedCacheFiles",
+                       "testACompletedReadSurvivesInterruptionAndAnInvalidPlistThenRecovers",
+                       "testDeniedAccessNeverInvokesTheStoreRead",
+                       "testOlderXMLBackupOpensLocallyButForeignCacheUUIDCannotOverwriteDevice"],
               "ui-light": ["testFiftyRoundsAcrossFiveTabs", "testCaptureFiveTabs",
                            "testBackgroundAndForegroundPreserveSelection", "testSwitchDuringActualServiceProbeAndReturnFromChild"],
               "ui-dark": ["testCaptureFiveTabs"],

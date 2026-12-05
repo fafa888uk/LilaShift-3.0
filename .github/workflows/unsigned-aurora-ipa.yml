@@ -116,3 +116,8 @@ jobs:
           cmp "$output/build-manifest.json" "$downloaded/build-manifest.json"
           python3 scripts/verify-aurora-unsigned.py "$downloaded/$package" \
             --version "$AURORA_VERSION" --build "$AURORA_BUILD" --source "$GITHUB_SHA"
+          {
+            printf '## Aurora unsigned IPA\n\nCommit: %s\n\n' "$GITHUB_SHA"
+            printf 'SHA-256:\n\n'
+            cat "$downloaded/SHA256SUMS"
+          } >> "$GITHUB_STEP_SUMMARY"
