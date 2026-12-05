@@ -1,0 +1,25 @@
+{
+  "releases": [
+    {
+      "version": "5.5.0",
+      "buildNumber": 55000012,
+      "channel": "beta",
+      "releaseDate": "2026-12-05T12:52:07Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/5.5.0-aurora-rc.4/LilaShift_Aurora_5.5.0_55000012_resign.ipa",
+      "fileSize": 14753871,
+      "sha256": "132ebb3b8de8874c4e76aa0615a9fff96f6bc55cf6df1a7508fe52e45df45dd6",
+      "changelog": {
+        "zh": [
+          "恢复上游 MobileGestalt 实时访问引擎：读取、写入、还原重新可用（读取已真机验证）",
+          "设备访问改走上游原版获取路径，与上游 GestaltX 一致",
+          "拆除把引擎排除在包外的产品隔离，并删除占位实现"
+        ],
+        "en": [
+          "Restored the upstream MobileGestalt live-access engine: live read, write and restore work again (read verified on a real device)",
+          "Device access now uses upstream GestaltX's exact acquisition path",
+          "Removed the product isolation that kept the engine out of the build, and its placeholder stub"
+        ]
+      }
+    }
+  ]
+}
