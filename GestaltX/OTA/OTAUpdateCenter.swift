@@ -142,9 +142,9 @@ final class OTAUpdateCenter: ObservableObject {
         } catch {
             guard requestedChannel == channel else { return }
             if case .httpStatus(404)? = error as? OTAError {
-                lastError = "此 Aurora 通道尚无已发布的更新。"
+                lastError = AL("No update has been published to this Aurora channel.")
             } else {
-                lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
             }
             return
         }
@@ -229,7 +229,7 @@ final class OTAUpdateCenter: ObservableObject {
                                                      expectedSHA256: manifest.sha256)
             try await acceptDownloadedPackage(file, manifest: manifest)
         } catch {
-            lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
         }
     }
 
@@ -247,7 +247,7 @@ final class OTAUpdateCenter: ObservableObject {
             let file = try await downloader.resume()
             try await acceptDownloadedPackage(file, manifest: manifest)
         } catch {
-            lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
         }
     }
 
@@ -280,7 +280,7 @@ final class OTAUpdateCenter: ObservableObject {
             return downloadedFileURL == file ? file : nil
         } catch {
             if downloadedFileURL == file { downloadedFileURL = nil }
-            lastError = error.localizedDescription
+            lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
             return nil
         }
     }

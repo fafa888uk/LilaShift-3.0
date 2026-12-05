@@ -87,21 +87,25 @@ struct NetworkHubView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(GlassBackground())
+        .background(LilaAuroraBackground())
         .navigationTitle(hubText("网络中心", "Network Hub"))
         .accessibilityIdentifier("network-hub")
         .navigationDestination(for: NetworkHubPage.self) { page in
-            switch page {
-            case .subscriptions: NetworkHubSubscriptionsView(model: model)
-            case .nodes: NetworkHubNodesView(model: model)
-            case .services: NetworkHubServicesView(model: model)
-            case .ip: NetworkHubIPView(model: model)
-            case .dns: NetworkHubDNSView()
-            case .events: NetworkHubEventView(model: model)
-            case .backup: NetworkHubBackupView(model: model, stopTunnel: tunnel.stop)
-            case .tunnel: NetworkHubTunnelView(model: model, tunnel: tunnel)
-            case .bandwidth: NetworkHubBandwidthView()
+            Group {
+                switch page {
+                case .subscriptions: NetworkHubSubscriptionsView(model: model)
+                case .nodes: NetworkHubNodesView(model: model)
+                case .services: NetworkHubServicesView(model: model)
+                case .ip: NetworkHubIPView(model: model)
+                case .dns: NetworkHubDNSView()
+                case .events: NetworkHubEventView(model: model)
+                case .backup: NetworkHubBackupView(model: model, stopTunnel: tunnel.stop)
+                case .tunnel: NetworkHubTunnelView(model: model, tunnel: tunnel)
+                case .bandwidth: NetworkHubBandwidthView()
+                }
             }
+            .scrollContentBackground(.hidden)
+            .background(LilaAuroraBackground())
         }
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
         .task(id: isSelected) {

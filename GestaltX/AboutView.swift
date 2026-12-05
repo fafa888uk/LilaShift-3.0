@@ -6,7 +6,6 @@
 import SwiftUI
 
 struct AboutView: View {
-    private static let channel = URL(string: "https://t.me/LilaShiftUpdates")!
     private static let changelog = GestaltBrand.lilashift.appending(path: "blob/main/CHANGELOG_ZH-CN.md")
     private static let help = GestaltBrand.lilashift.appending(path: "blob/main/docs/FAQ_ZH-CN.md")
     private static let feedback = GestaltBrand.lilashift.appending(path: "issues/new/choose")
@@ -15,14 +14,15 @@ struct AboutView: View {
         List {
             Section {
                 LilaGlassCard {
-                    VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                        BrandMark(size: 64).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                            Text(verbatim: GestaltBrand.displayName).font(LilaTypography.brandTitle)
-                            Text(AL("Device insights, personalization and network diagnostics."))
-                                .font(LilaTypography.body)
-                                .foregroundStyle(.secondary)
-                        }.accessibilityElement(children: .combine)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: LilaSpacing.large) {
+                            BrandMark(size: 60)
+                            brandIdentity.fixedSize(horizontal: true, vertical: false)
+                        }
+                        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                            BrandMark(size: 60)
+                            brandIdentity
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -30,14 +30,26 @@ struct AboutView: View {
                 .listRowInsets(EdgeInsets())
             }
             Section {
+                Link(destination: GestaltBrand.website) {
+                    Label(AL("Official Website"), systemImage: "globe")
+                }
                 Link(destination: GestaltBrand.lilashift) {
                     Label(L("GitHub Repository"), systemImage: "chevron.left.forwardslash.chevron.right")
                 }
-                Link(destination: Self.channel) {
+                Link(destination: GestaltBrand.updates) {
                     Label(L("Telegram Updates Channel"), systemImage: "paperplane")
                 }
-                ShareLink(item: ShareLilaShift.text()) {
-                    Label(L("Share LilaShift"), systemImage: "square.and.arrow.up")
+                if let discussion = GestaltBrand.discussion {
+                    Link(destination: discussion) {
+                        Label(AL("Telegram Discussion Group"), systemImage: "person.2")
+                    }
+                }
+                Link(destination: GestaltBrand.contact) {
+                    Label(AL("Contact Developer"), systemImage: "person.crop.circle")
+                }
+                ShareLink(item: GestaltBrand.website, message: Text(ShareLilaShift.text()),
+                          preview: SharePreview(GestaltBrand.displayName, image: Image(GestaltBrand.markAsset))) {
+                    Label(AL("Share Aurora"), systemImage: "square.and.arrow.up")
                 }
                 Link(destination: Self.changelog) {
                     Label(AL("Version History"), systemImage: "clock.arrow.circlepath")
@@ -51,8 +63,12 @@ struct AboutView: View {
             }
             Section {
                 LabeledContent(AL("Version"), value: GestaltBrand.version)
+                LabeledContent(AL("Release Type"), value: AL(GestaltBrand.releaseType))
                 LabeledContent(L("Build"), value: GestaltBrand.build)
-                LabeledContent(L("Supported OS"), value: VersionSupport.range)
+                LabeledContent(AL("Installation Requirements"), value: "iOS / iPadOS \(GestaltBrand.minimumOS)+")
+                NavigationLink { OTAUpdateView() } label: {
+                    Label(AL("Check for Updates"), systemImage: "arrow.trianglehead.clockwise")
+                }
                 NavigationLink { CompatibilityView() } label: {
                     Label(L("Compatibility"), systemImage: "iphone.badge.checkmark")
                 }
@@ -65,8 +81,20 @@ struct AboutView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .listSectionSpacing(LilaSpacing.large)
+        .labelStyle(.titleAndIcon)
         .background(LilaAuroraBackground())
-        .navigationTitle(AL("About LilaShift"))
+        .navigationTitle(AL("About Aurora"))
+    }
+
+    private var brandIdentity: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+            Text(verbatim: GestaltBrand.displayName).font(LilaTypography.brandTitle)
+            Text(verbatim: "\(GestaltBrand.englishName) · \(GestaltBrand.developer)")
+                .font(LilaTypography.body)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -89,7 +117,7 @@ struct OpenSourceLegalView: View {
             Section(L("Open Source & Acknowledgements")) {
                 LabeledContent(L("Original Project"), value: "GestaltX")
                 LabeledContent(L("Original Author"), value: "huamidev")
-                LabeledContent(L("Enhanced Version Maintainer"), value: "@steam8871")
+                LabeledContent(L("Enhanced Version Maintainer"), value: GestaltBrand.developer)
                 NavigationLink { LicenseTextView(name: "GestaltX-GPL-3.0", title: "GNU GPL v3") } label: {
                     LabeledContent(L("Open Source License"), value: "GNU GPL v3.0")
                 }
@@ -177,8 +205,10 @@ struct CompatibilityView: View {
     var body: some View {
         List {
             Section(L("Compatibility")) {
-                LabeledContent(L("Supported OS"), value: "iOS 26+")
+                LabeledContent(AL("Installation Requirements"), value: "iOS / iPadOS \(GestaltBrand.minimumOS)+")
                 Text(AL("The local workspace and network tools do not require access to protected system files."))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Text(AL("Live MobileGestalt reads depend on the actual system build and authorized file access. Availability is verified on the device."))
                     .font(.subheadline).foregroundStyle(.secondary)
                 Text(AL("Direct system configuration changes are not available in this build."))
                     .font(.subheadline).foregroundStyle(.secondary)

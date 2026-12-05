@@ -32,6 +32,7 @@ struct NetworkHubProtectedRoot: View {
                             .disabled(authentication != nil)
                     }
                     .navigationTitle(hubText("网络中心", "Network Hub"))
+                    .background(LilaAuroraBackground())
                     .toolbar {
                         if showsCatalog {
                             ToolbarItem(placement: .topBarTrailing) {
@@ -51,6 +52,7 @@ struct NetworkHubProtectedRoot: View {
                 if showsCatalog { AuroraCategoryView(category: .network) }
             }
         }
+        .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
         .onChange(of: rootRequest) { _, _ in popToRoot() }
         .onChange(of: required) { _, _ in lock(clearPath: true) }
         .onChange(of: scenePhase) { _, phase in

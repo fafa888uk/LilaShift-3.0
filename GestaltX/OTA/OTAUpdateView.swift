@@ -9,7 +9,7 @@ struct OTAUpdateView: View {
     @ObservedObject private var center = OTAUpdateCenter.shared
 
     /// 更新日志语言：false 显示中文，true 显示英文。
-    @State private var changelogEnglish = false
+    @State private var changelogEnglish = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") != true
     /// 是否呈现系统分享面板（分享已下载的 IPA 文件）。
     private struct InstallerPackage: Identifiable {
         let url: URL
@@ -40,19 +40,15 @@ struct OTAUpdateView: View {
         ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 
-    /// 把预计剩余秒数格式化为简体中文时长文案。
     private static func formatRemaining(_ seconds: Double?) -> String? {
         guard let seconds, seconds.isFinite, seconds >= 0 else { return nil }
-        let total = Int(seconds.rounded())
-        if total < 60 { return "约 \(total) 秒" }
-        let minutes = total / 60
-        let rest = total % 60
-        if minutes < 60 {
-            return rest == 0 ? "约 \(minutes) 分钟" : "约 \(minutes) 分 \(rest) 秒"
-        }
-        let hours = minutes / 60
-        let restMinutes = minutes % 60
-        return restMinutes == 0 ? "约 \(hours) 小时" : "约 \(hours) 小时 \(restMinutes) 分钟"
+        let formatter = DateComponentsFormatter()
+        var calendar = Calendar.current
+        calendar.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        formatter.calendar = calendar
+        formatter.allowedUnits = seconds < 60 ? [.second] : [.hour, .minute]
+        formatter.unitsStyle = .abbreviated
+        return formatter.string(from: seconds.rounded())
     }
 
     /// 清单中的日期为 ISO8601 字符串，解析后按本地格式展示，解析失败时原样显示。
@@ -94,7 +90,7 @@ struct OTAUpdateView: View {
         }
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
-        .navigationTitle("软件更新")
+        .navigationTitle(AL("Software Update"))
         .task { await center.loadHistory() }
         .sheet(item: $installerPackage) { package in
             OTAShareSheet(items: [package.url])
@@ -110,23 +106,18 @@ struct OTAUpdateView: View {
                 Text(verbatim: GestaltBrand.displayName).font(LilaTypography.sectionTitle)
             }
             .padding(.vertical, LilaSpacing.xSmall)
-            LabeledContent("当前版本", value: center.currentVersionString)
-                .accessibilityLabel("当前版本 \(center.currentVersionString)")
-            LabeledContent("构建号", value: "\(center.currentBuild)")
-                .accessibilityLabel("当前构建号 \(center.currentBuild)")
-            LabeledContent("设备系统", value: "iOS \(deviceIOSVersion)")
-                .accessibilityLabel("设备系统版本 iOS \(deviceIOSVersion)")
+            LabeledContent(AL("Current Version"), value: center.currentVersionString)
+            LabeledContent(AL("Build Number"), value: "\(center.currentBuild)")
+            LabeledContent(AL("Device OS"), value: "iOS \(deviceIOSVersion)")
             if let lastCheckDate = center.lastCheckDate {
-                LabeledContent("最后检查") {
+                LabeledContent(AL("Last Checked")) {
                     Text(lastCheckDate, format: .dateTime.year().month().day().hour().minute())
                 }
-                .accessibilityLabel("最后检查时间 \(lastCheckDate.formatted(date: .abbreviated, time: .shortened))")
             } else {
-                LabeledContent("最后检查", value: "尚未检查")
-                    .accessibilityLabel("尚未检查更新")
+                LabeledContent(AL("Last Checked"), value: AL("Never Checked"))
             }
         } header: {
-            Text("当前版本")
+            Text(AL("Current Version"))
         }
     }
 
@@ -142,16 +133,15 @@ struct OTAUpdateView: View {
                         .foregroundStyle(GlassTokens.dangerColor)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("当前版本已被撤回")
+                        Text(AL("This Version Has Been Revoked"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(GlassTokens.dangerColor)
-                        Text("此版本存在已知严重问题，请尽快更新到可用版本或回退到上一个稳定版本。")
+                        Text(AL("This build has a known serious issue. Update to an available version or return to the previous stable version."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("警告：当前版本已被撤回，请尽快处理")
             }
 
             statusContent
@@ -166,10 +156,9 @@ struct OTAUpdateView: View {
                         .foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("检查更新出错：\(error)")
             }
         } header: {
-            Text("更新状态")
+            Text(AL("Update Status"))
         }
     }
 
@@ -177,12 +166,11 @@ struct OTAUpdateView: View {
     private var statusContent: some View {
         switch center.updateStatus {
         case .upToDate:
-            Label("已是最新版本", systemImage: "checkmark.circle.fill")
+            Label(AL("Up to Date"), systemImage: "checkmark.circle.fill")
                 .foregroundStyle(GlassTokens.successColor)
-                .accessibilityLabel("已是最新版本")
         case .updateAvailable(let forced):
             VStack(alignment: .leading, spacing: 6) {
-                Label(forced ? "有必须安装的重要更新" : "有新版本可用",
+                Label(forced ? AL("Important Update Required") : AL("Update Available"),
                       systemImage: "arrow.down.circle.fill")
                     .foregroundStyle(Color.gestaltAccent)
                     .font(.subheadline.weight(.semibold))
@@ -191,7 +179,6 @@ struct OTAUpdateView: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(forced ? "有必须安装的重要更新" : "有新版本可用")
         case .revokedWarning:
             // 警告条已在上方展示，这里补充最新可用版本信息（若有）。
             if let manifest = center.latestManifest {
@@ -199,58 +186,46 @@ struct OTAUpdateView: View {
             }
         case .incompatibleDevice:
             VStack(alignment: .leading, spacing: 4) {
-                Label("新版本与本机不兼容", systemImage: "iphone.slash")
+                Label(AL("Update Is Incompatible"), systemImage: "iphone.slash")
                     .foregroundStyle(GlassTokens.warningColor)
                     .font(.subheadline.weight(.semibold))
-                Text("最新版本要求的系统版本高于本机当前系统，请先升级 iOS 后再检查更新。")
+                Text(AL("Install a newer iOS version before checking again."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if let manifest = center.latestManifest {
-                    LabeledContent("最新版本", value: manifest.version)
-                    LabeledContent("最低系统要求", value: "iOS \(manifest.minimumIOS)")
+                    LabeledContent(AL("Latest Version"), value: manifest.version)
+                    LabeledContent(AL("Minimum OS"), value: "iOS \(manifest.minimumIOS)")
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("新版本与本机不兼容")
         case .ignored:
-            Label("已忽略此版本", systemImage: "eye.slash")
+            Label(AL("Update Ignored"), systemImage: "eye.slash")
                 .foregroundStyle(.secondary)
-                .accessibilityLabel("已忽略此版本，再次手动检查可重新获取")
             if let manifest = center.latestManifest {
-                LabeledContent("被忽略的版本", value: manifest.version)
-                    .accessibilityLabel("被忽略的版本 \(manifest.version)")
+                LabeledContent(AL("Ignored Version"), value: manifest.version)
             }
         case .rolloutExcluded:
-            Label("本次灰度未包含本机", systemImage: "person.crop.circle.badge.clock")
+            Label(AL("Device Outside Current Rollout"), systemImage: "person.crop.circle.badge.clock")
                 .foregroundStyle(.secondary)
-                .accessibilityLabel("本次灰度发布未包含本机，正式推送后将自动获取")
-            Text("新版本正在分批推送，本机暂不在本批次内，正式推送后即可更新。")
+            Text(AL("The update is rolling out in batches. Check again when it is available to more devices."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         case nil:
-            Label("尚未检查更新", systemImage: "questionmark.circle")
+            Label(AL("Updates Have Not Been Checked"), systemImage: "questionmark.circle")
                 .foregroundStyle(.secondary)
-                .accessibilityLabel("尚未检查更新")
         }
     }
 
     /// 有更新时展示的最新版本摘要信息。
     private func manifestSummary(_ manifest: OTAReleaseManifest) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            LabeledContent("最新版本", value: manifest.version)
-                .accessibilityLabel("最新版本 \(manifest.version)")
-            LabeledContent("构建号", value: "\(manifest.buildNumber)")
-                .accessibilityLabel("最新构建号 \(manifest.buildNumber)")
-            LabeledContent("发布通道", value: manifest.channel.displayName)
-                .accessibilityLabel("发布通道 \(manifest.channel.displayName)")
-            LabeledContent("发布时间", value: Self.displayDate(manifest.releaseDate))
-                .accessibilityLabel("发布时间 \(Self.displayDate(manifest.releaseDate))")
-            LabeledContent("安装包大小", value: Self.formatBytes(manifest.fileSize))
-                .accessibilityLabel("安装包大小 \(Self.formatBytes(manifest.fileSize))")
-            LabeledContent("最低系统要求", value: "iOS \(manifest.minimumIOS)")
-                .accessibilityLabel("最低系统要求 iOS \(manifest.minimumIOS)")
-            LabeledContent("灰度比例", value: "\(manifest.rolloutPercentage)%")
-                .accessibilityLabel("灰度推送比例百分之 \(manifest.rolloutPercentage)")
+            LabeledContent(AL("Latest Version"), value: manifest.version)
+            LabeledContent(AL("Build Number"), value: "\(manifest.buildNumber)")
+            LabeledContent(AL("Release Channel"), value: manifest.channel.displayName)
+            LabeledContent(AL("Release Date"), value: Self.displayDate(manifest.releaseDate))
+            LabeledContent(AL("Package Size"), value: Self.formatBytes(manifest.fileSize))
+            LabeledContent(AL("Minimum OS"), value: "iOS \(manifest.minimumIOS)")
+            LabeledContent(AL("Rollout"), value: "\(manifest.rolloutPercentage)%")
         }
         .font(.subheadline)
     }
@@ -259,32 +234,30 @@ struct OTAUpdateView: View {
 
     private func changelogSection(_ manifest: OTAReleaseManifest) -> some View {
         Section {
-            Picker("更新日志语言", selection: $changelogEnglish) {
-                Text("中文").tag(false)
+            Picker(AL("Release Notes Language"), selection: $changelogEnglish) {
+                Text(verbatim: "中文").tag(false)
                 Text("English").tag(true)
             }
             .pickerStyle(.segmented)
-            .accessibilityLabel("切换更新日志语言")
 
             let entries = changelogEnglish ? manifest.changelog.en : manifest.changelog.zh
             if entries.isEmpty {
-                Text("暂无更新日志")
+                Text(AL("No Release Notes"))
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("暂无更新日志")
             } else {
                 ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
                     HStack(alignment: .top, spacing: 8) {
                         Text("•")
                             .foregroundStyle(Color.gestaltAccent)
                             .accessibilityHidden(true)
-                        Text(entry)
+                        Text(verbatim: entry)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(entry)
                 }
             }
         } header: {
-            Text("更新日志")
+            Text(AL("Release Notes"))
         }
     }
 
@@ -292,27 +265,23 @@ struct OTAUpdateView: View {
 
     private var channelSection: some View {
         Section {
-            Picker("更新通道", selection: $center.channel) {
+            Picker(AL("Update Channel"), selection: $center.channel) {
                 ForEach([OTAChannel.stable, .beta, .nightly], id: \.self) { channel in
                     Text(channel.displayName).tag(channel)
                 }
             }
-            .accessibilityLabel("选择更新通道")
             .onChange(of: center.channel) { _, _ in
                 // 切换通道后立即按新通道强制重新检查。
                 Task { await center.checkForUpdates(force: true) }
             }
 
-            Toggle("自动检查更新", isOn: autoCheckBinding)
-                .accessibilityLabel("自动检查更新")
-            Toggle("仅在 Wi-Fi 下下载", isOn: wifiOnlyBinding)
-                .accessibilityLabel("仅在 Wi-Fi 下下载更新")
-            Toggle("匿名使用统计", isOn: statisticsBinding)
-                .accessibilityLabel("匿名使用统计")
+            Toggle(AL("Check Automatically"), isOn: autoCheckBinding)
+            Toggle(AL("Download Only on Wi-Fi"), isOn: wifiOnlyBinding)
+            Toggle(AL("Anonymous Statistics"), isOn: statisticsBinding)
         } header: {
-            Text("通道与偏好")
+            Text(AL("Channel and Preferences"))
         } footer: {
-            Text("匿名统计默认关闭。开启后仅发送匿名的版本计数，不包含任何设备标识或个人信息。")
+            Text(AL("Anonymous statistics are off by default. If enabled, only anonymous version counts are sent, without device identifiers or personal data."))
         }
     }
 
@@ -328,32 +297,29 @@ struct OTAUpdateView: View {
                         ProgressView()
                             .accessibilityHidden(true)
                     }
-                    Text(center.isChecking ? "正在检查…" : "检查更新")
+                    Text(center.isChecking ? AL("Checking…") : AL("Check for Updates"))
                 }
             }
             .disabled(center.isChecking)
-            .accessibilityLabel(center.isChecking ? "正在检查更新" : "检查更新")
 
             if hasUpdate {
                 Button {
                     Task { await center.downloadLatest() }
                 } label: {
-                    Label("下载更新", systemImage: "arrow.down.to.line")
+                    Label(AL("Download Update"), systemImage: "arrow.down.to.line")
                 }
                 .disabled(center.isDownloading)
-                .accessibilityLabel("下载更新")
 
-                Button("忽略此版本") {
+                Button(AL("Ignore This Version")) {
                     center.ignoreLatest()
                 }
-                .accessibilityLabel("忽略此版本，不再提示本次更新")
             }
 
             if let progress = center.downloadProgress {
                 downloadProgressView(progress)
             }
         } header: {
-            Text("操作")
+            Text(AL("Update Actions"))
         }
     }
 
@@ -361,7 +327,6 @@ struct OTAUpdateView: View {
         VStack(alignment: .leading, spacing: 8) {
             ProgressView(value: progress.fraction)
                 .tint(Color.gestaltAccent)
-                .accessibilityLabel("下载进度 \(Int((progress.fraction * 100).rounded()))%")
             HStack {
                 Text("\(Self.formatBytes(progress.bytesWritten)) / \(Self.formatBytes(progress.totalBytes))")
                     .font(.caption)
@@ -372,25 +337,20 @@ struct OTAUpdateView: View {
                     .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("已下载 \(Self.formatBytes(progress.bytesWritten))，共 \(Self.formatBytes(progress.totalBytes))，速度每秒 \(Self.formatBytes(Int64(progress.speedBytesPerSecond)))")
             if let remaining = Self.formatRemaining(progress.estimatedRemainingSeconds) {
-                Text("预计剩余 \(remaining)")
+                Text(AL("Estimated Time Remaining") + " " + remaining)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("预计剩余时间 \(remaining)")
             }
             HStack(spacing: 16) {
                 if center.isDownloading {
-                    Button("暂停") { center.pauseDownload() }
-                        .accessibilityLabel("暂停下载")
+                    Button(AL("Pause")) { center.pauseDownload() }
                 } else {
-                    Button("继续") {
+                    Button(AL("Resume")) {
                         Task { await center.resumeDownload() }
                     }
-                    .accessibilityLabel("继续下载")
                 }
-                Button("取消", role: .destructive) { center.cancelDownload() }
-                    .accessibilityLabel("取消下载")
+                Button(AL("Cancel"), role: .destructive) { center.cancelDownload() }
             }
             .font(.subheadline.weight(.semibold))
         }
@@ -402,8 +362,7 @@ struct OTAUpdateView: View {
     private var downloadedSection: some View {
         Section {
             if let url = center.downloadedFileURL {
-                LabeledContent("已下载文件", value: url.lastPathComponent)
-                    .accessibilityLabel("已下载文件 \(url.lastPathComponent)")
+                LabeledContent(AL("Downloaded File"), value: url.lastPathComponent)
             }
             Button {
                 Task {
@@ -412,17 +371,16 @@ struct OTAUpdateView: View {
                     }
                 }
             } label: {
-                Label("分享安装包", systemImage: "square.and.arrow.up")
+                Label(AL("Share Package"), systemImage: "square.and.arrow.up")
             }
-            .accessibilityLabel("分享已下载的安装包")
-            Text("请将已校验的 IPA 导入签名工具。覆盖升级需要沿用旧版的实际应用身份及兼容的签名权限，并在安装器中确认。")
+            Text(AL("Open the verified IPA in your signing tool. To install it as an upgrade, keep the previous app identity and use compatible signing permissions."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text("可通过上方分享按钮将 IPA 交给安装工具，或先存储到“文件”。")
+            Text(AL("Share the IPA with your installer or save it to Files."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } header: {
-            Text("下载完成")
+            Text(AL("Download Complete"))
         }
     }
 
@@ -431,38 +389,35 @@ struct OTAUpdateView: View {
     private var historySection: some View {
         Section {
             if center.history.isEmpty {
-                Text("暂无历史版本记录")
+                Text(AL("No Version History"))
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("暂无历史版本记录")
             } else {
                 ForEach(Array(center.history.enumerated()), id: \.offset) { _, entry in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
-                            Text("版本 \(entry.version)")
+                            Text(AL("Version") + " " + entry.version)
                                 .font(.subheadline.weight(.semibold))
                             if isRevokedEntry(entry) {
-                                GlassStatusBadge(text: "已撤回", tint: GlassTokens.dangerColor)
+                                GlassStatusBadge(text: AL("Revoked"), tint: GlassTokens.dangerColor)
                             } else if isIncompatibleEntry(entry) {
-                                GlassStatusBadge(text: "不兼容", tint: GlassTokens.warningColor)
+                                GlassStatusBadge(text: AL("Incompatible"), tint: GlassTokens.warningColor)
                             }
                             Spacer()
                             if let downloadURL = URL(string: entry.downloadURL) {
-                                Link("下载", destination: downloadURL)
+                                Link(AL("Download"), destination: downloadURL)
                                     .font(.subheadline.weight(.semibold))
-                                    .accessibilityLabel("下载历史版本 \(entry.version)")
                             }
                         }
-                        Text("构建号 \(entry.buildNumber) · \(Self.displayDate(entry.releaseDate)) · \(Self.formatBytes(entry.fileSize))")
+                        Text(AL("Build Number") + " \(entry.buildNumber) · \(Self.displayDate(entry.releaseDate)) · \(Self.formatBytes(entry.fileSize))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 2)
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("历史版本 \(entry.version)，构建号 \(entry.buildNumber)，大小 \(Self.formatBytes(entry.fileSize))\(isRevokedEntry(entry) ? "，已撤回" : "")")
                 }
             }
         } header: {
-            Text("历史版本")
+            Text(AL("Version History"))
         }
     }
 

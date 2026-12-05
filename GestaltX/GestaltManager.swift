@@ -1372,14 +1372,13 @@ final class GestaltManager: ObservableObject {
         await connect(showErrorAlert: showErrorAlert)
     }
 
-    /// Tier A refresh: public device facts plus the live probe. Never
-    /// touches a document and never fails: values the system does not
-    /// expose stay unknown. Also records why tier C is unavailable.
+    /// Refresh public facts without replacing a loaded document or its read outcome.
     func refreshDeviceAccess() async {
         publicProfile = DeviceAccessProvider.publicProfile()
-        deviceAccessible = false
-        deviceAccessNote = L(DeviceAccessProvider.liveReadUnavailableReason)
-        status = "Live reading unavailable — showing public device info"
+        if !isReading && !deviceAccessible && !DeviceAccessProvider.liveDocumentReadAvailable {
+            deviceAccessNote = L(DeviceAccessProvider.liveReadUnavailableReason)
+            if !hasDocument { status = "Live reading unavailable — showing public device info" }
+        }
         await refreshLiveProbe()
     }
 
@@ -1390,10 +1389,13 @@ final class GestaltManager: ObservableObject {
         // import route instead of attempting a read that can only
         // fail. No alert: the outcome is a state, not an error.
         guard DeviceAccessProvider.liveDocumentReadAvailable else {
+            deviceAccessible = false
             await refreshDeviceAccess()
             await reloadBackups()
             return
         }
+        publicProfile = DeviceAccessProvider.publicProfile()
+        deviceAccessNote = nil
         isBusy = true; isReading = true; status = "Checking device access…"
         log("[read] Starting MobileGestalt access")
         defer { isBusy = false; isReading = false }
@@ -1408,7 +1410,11 @@ final class GestaltManager: ObservableObject {
                 format: L("Read %lld bytes from the device."), result.data.count))
         } catch {
             deviceAccessible = false; status = "Device access unavailable"
-            if showErrorAlert { failed(error) } else { log(error.localizedDescription) }
+            let detail = (error as? GestaltFailure)?.localizedDescription
+                ?? AL("MobileGestalt could not be read. You can import a MobileGestalt plist from Files.")
+            deviceAccessNote = detail
+            if showErrorAlert { message = detail }
+            log(error.localizedDescription)
             recordOperationEvent(.readFailed, detail: error.localizedDescription)
         }
         await reloadBackups()

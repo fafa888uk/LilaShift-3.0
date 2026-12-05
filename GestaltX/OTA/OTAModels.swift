@@ -12,12 +12,12 @@ enum OTAChannel: String, Codable, CaseIterable, Sendable {
     case beta
     case nightly
 
-    /// 通道的简体中文显示名。
+    /// The channel label in the app language.
     var displayName: String {
         switch self {
-        case .stable: return "稳定版"
-        case .beta: return "测试版"
-        case .nightly: return "夜间版"
+        case .stable: return AL("Stable")
+        case .beta: return AL("Beta")
+        case .nightly: return AL("Nightly")
         }
     }
 }
@@ -240,7 +240,7 @@ struct OTARevokedList: Codable {
 
 // MARK: - 错误
 
-/// OTA 子系统统一错误类型，描述均为简体中文。
+/// OTA errors and their localized, user-facing descriptions.
 enum OTAError: Error, LocalizedError {
     case invalidManifest(String)
     case staleManifest
@@ -260,36 +260,36 @@ enum OTAError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidManifest(let reason):
-            return "更新清单无效：\(reason)"
+        case .invalidManifest:
+            return AL("The update manifest is invalid.")
         case .staleManifest:
-            return "服务器返回的清单序号过旧，已拒绝以防重放攻击"
+            return AL("The server returned an older update manifest.")
         case .downgradeBlocked:
-            return "目标版本不高于当前版本，已阻止降级"
+            return AL("The requested build is older than or equal to the installed build.")
         case .unsignedManifest:
-            return "更新清单缺少签名，已拒绝"
+            return AL("The update manifest is unsigned.")
         case .signatureInvalid:
-            return "更新清单签名验证失败，已拒绝"
+            return AL("The update manifest signature could not be verified.")
         case .checksumMismatch:
-            return "下载文件校验值不一致，文件可能已损坏"
+            return AL("The downloaded file could not be verified.")
         case .packageIdentityMismatch:
-            return "安装包中的应用身份、版本或构建号与已签名清单不一致"
+            return AL("The package identity, version, or build does not match the signed manifest.")
         case .httpStatus(let code):
-            return "服务器返回异常状态码：\(code)"
-        case .network(let detail):
-            return "网络请求失败：\(detail)"
+            return String(format: AL("The update server returned HTTP %d."), code)
+        case .network:
+            return AL("The update server could not be reached.")
         case .insufficientStorage:
-            return "设备可用存储空间不足"
+            return AL("There is not enough storage.")
         case .fileTooLarge:
-            return "下载文件超过允许的最大大小"
+            return AL("The download exceeds the size limit.")
         case .cancelled:
-            return "操作已取消"
+            return AL("The operation was cancelled.")
         case .notOnWiFi:
-            return "当前不在 Wi-Fi 网络下，已按设置暂停下载"
-        case .resourceCorrupted(let detail):
-            return "资源文件损坏：\(detail)"
-        case .io(let detail):
-            return "文件读写失败：\(detail)"
+            return AL("Download paused until Wi-Fi is available.")
+        case .resourceCorrupted:
+            return AL("The resource file could not be verified.")
+        case .io:
+            return AL("A file could not be read or written.")
         }
     }
 }

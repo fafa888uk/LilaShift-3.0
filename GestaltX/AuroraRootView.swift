@@ -48,6 +48,7 @@ struct AuroraRootView: View {
             .tabItem { Label(LilaCategory.profile.title, systemImage: LilaCategory.profile.systemImage) }
             .tag(LilaCategory.profile)
         }
+        .tabBarMinimizeBehavior(.never)
         .modifier(AuroraDocumentIntake(model: document, session: session,
                                         selectHome: { navigation.selectedTab = .home },
                                         selectNetwork: {
@@ -89,6 +90,7 @@ struct AuroraRootView: View {
                 destination(for: route)
             }
         }
+        .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
     }
 
     @ViewBuilder
@@ -397,7 +399,7 @@ struct AuroraProfileView: View {
                 Link(destination: GestaltBrand.lilashift) {
                     Label(AL("GitHub Repository"), systemImage: "chevron.left.forwardslash.chevron.right")
                 }
-                Link(destination: URL(string: "https://t.me/LilaShiftUpdates")!) {
+                Link(destination: GestaltBrand.updates) {
                     Label(AL("Telegram Updates Channel"), systemImage: "paperplane.fill")
                 }
             } header: {

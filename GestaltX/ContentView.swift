@@ -1546,7 +1546,7 @@ struct BrandMark: View {
         // so the in-app brand logo and the home-screen icon match.
         // The icon art is a self-contained opaque plate, so no tile
         // background is layered behind it.
-        Image("AppMark").resizable().frame(width: size, height: size)
+        Image(GestaltBrand.markAsset).resizable().frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
                 .stroke(.primary.opacity(0.12), lineWidth: 0.5))
