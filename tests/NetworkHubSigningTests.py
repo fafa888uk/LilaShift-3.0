@@ -1,12 +1,15 @@
 """Fixture tests for the offline signature and profile checks."""
 
 from datetime import datetime, timedelta, timezone
+import hashlib
 import importlib.util
 from pathlib import Path
 import plistlib
+import stat
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "verify-network-hub-signing.py"
 SPEC = importlib.util.spec_from_file_location("network_hub_signing", SCRIPT)
@@ -113,6 +116,37 @@ class NetworkHubSigningTests(unittest.TestCase):
         self.profile["DeveloperCertificates"] = [b"other-certificate"]
         with self.assertRaisesRegex(ValueError, "uses a certificate"):
             self.run_fixture()
+
+    def test_downloaded_ipa_requires_the_recorded_digest(self):
+        ipa = self.bundle.parent / "Aurora.ipa"
+        ipa.write_bytes(b"original fixture")
+        digest = hashlib.sha256(ipa.read_bytes()).hexdigest()
+        SIGNING.verify_digest(ipa, digest)
+        ipa.write_bytes(b"modified fixture")
+        with self.assertRaisesRegex(ValueError, "SHA-256 does not match"):
+            SIGNING.verify_digest(ipa, digest)
+
+    def test_ipa_archive_rejects_traversal_links_and_ambiguous_paths(self):
+        ipa = self.bundle.parent / "Aurora.ipa"
+        valid_file = "Payload/GestaltX.app/Info.plist"
+        with zipfile.ZipFile(ipa, "w") as archive:
+            archive.writestr(valid_file, b"fixture")
+        SIGNING.verify_archive(ipa)
+
+        link = zipfile.ZipInfo("Payload/GestaltX.app/link")
+        link.create_system = 3
+        link.external_attr = (stat.S_IFLNK | 0o777) << 16
+        for bad_entry, message in [
+            ("Payload/../outside", "Unsafe IPA entry"),
+            (link, "Unexpected link or special file"),
+            (valid_file.lower(), "Duplicate IPA entry"),
+        ]:
+            with self.subTest(entry=bad_entry):
+                with zipfile.ZipFile(ipa, "w") as archive:
+                    archive.writestr(valid_file, b"fixture")
+                    archive.writestr(bad_entry, b"invalid fixture")
+                with self.assertRaisesRegex(ValueError, message):
+                    SIGNING.verify_archive(ipa)
 
 
 if __name__ == "__main__":

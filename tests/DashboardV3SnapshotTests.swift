@@ -19,6 +19,13 @@ final class DashboardV3SnapshotTests: XCTestCase {
 
     // MARK: - Fixtures (same fixture as ViewSnapshotTests)
 
+    /// Identity printed in the committed diagnostics reference.
+    private struct DiagnosticsSnapshotIdentity: DeviceIdentitySource {
+        let productType: String? = nil
+        let osVersion: String? = "27.2.0"
+        let osBuild: String? = "24B8117"
+    }
+
     private func populatedManager() throws -> GestaltManager {
         let manager = GestaltManager()
         let document = try CoreModuleFixtures.document(
@@ -205,7 +212,8 @@ final class DashboardV3SnapshotTests: XCTestCase {
 
     func testV3DiagnosticsDestinationSnapshot() throws {
         assertV3Snapshot(
-            destination(.diagnostics, try populatedManager()),
+            destination(.diagnostics, try populatedManager())
+                .environment(\.lilaDeviceIdentity, DiagnosticsSnapshotIdentity()),
             named: "v3-diagnostics-populated")
     }
 

@@ -1378,12 +1378,14 @@ enum LilaIntelligence {
         changeRecordCount: Int = 0,
         regionMode: ChinaUnlockRegionMode = .regionCodeOnly,
         userConfirmedUnverifiedCombination: Bool = false,
-        profile: DeviceProfile? = nil
+        profile: DeviceProfile? = nil,
+        identity: any DeviceIdentitySource = SystemDeviceIdentitySource()
     ) -> LilaDeviceReport {
         struct StaticBackups: BackupInventorySource {
             let records: [BackupRecord]
         }
         let profiler = DeviceProfiler(
+            identity: identity,
             backups: StaticBackups(records: backups),
             changeRecordCount: changeRecordCount)
         let document = snapshot?.document

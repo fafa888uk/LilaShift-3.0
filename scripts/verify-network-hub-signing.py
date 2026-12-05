@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Verify local, signed LilaShift app bundles on macOS before device testing."""
+"""Verify signed LilaShift app bundles or IPA files on macOS before device testing."""
 
 import argparse
+from contextlib import ExitStack
 from datetime import datetime, timezone
 from fnmatch import fnmatchcase
-from pathlib import Path
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
 import plistlib
+import re
+import stat
 import subprocess
 import sys
 import tempfile
+import zipfile
 
 
 CAPABILITY = "com.apple.developer.networking.networkextension"
@@ -16,6 +22,48 @@ GROUPS = "com.apple.security.application-groups"
 KEYCHAIN = "keychain-access-groups"
 PACKET_PROVIDER = "packet-tunnel-provider"
 AURORA_ID = "com.fafa.lilashift.aurora"
+
+
+def verify_digest(ipa, expected):
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
+        raise ValueError("Expected SHA-256 must be a 64-character hex value")
+    with ipa.open("rb") as file:
+        actual = hashlib.file_digest(file, "sha256").hexdigest()
+    if actual != expected.lower():
+        raise ValueError("IPA SHA-256 does not match the supplied release digest")
+
+
+def verify_archive(ipa):
+    with zipfile.ZipFile(ipa) as archive:
+        paths = set()
+        for entry in archive.infolist():
+            path = PurePosixPath(entry.filename)
+            if not path.parts or path.is_absolute() or ".." in path.parts or "\\" in entry.filename:
+                raise ValueError("Unsafe IPA entry")
+            key = str(path).casefold()
+            if key in paths:
+                raise ValueError("Duplicate IPA entry")
+            paths.add(key)
+            mode = stat.S_IFMT(entry.external_attr >> 16)
+            if mode not in (0, stat.S_IFDIR, stat.S_IFREG):
+                raise ValueError("Unexpected link or special file in IPA")
+        if archive.testzip() is not None:
+            raise ValueError("IPA integrity failure")
+
+
+def app_bundle(path, stack):
+    if path.is_dir() and path.suffix.lower() == ".app":
+        return path
+    if path.suffix.lower() != ".ipa":
+        raise ValueError("Expected an IPA archive or .app bundle")
+    verify_archive(path)
+    directory = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="aurora-signing-")))
+    subprocess.run(["ditto", "-x", "-k", str(path), str(directory)], check=True, capture_output=True)
+    payload = directory / "Payload"
+    apps = [bundle for bundle in payload.glob("*.app") if bundle.is_dir() and not bundle.is_symlink()]
+    if len(apps) != 1:
+        raise ValueError("Expected exactly one application in the IPA Payload")
+    return apps[0]
 
 
 def command_plist(*args):
@@ -81,6 +129,12 @@ def inspect_bundle(bundle, require_tunnel, *, allow_expired=False):
         "build": info.get("CFBundleVersion"),
         "version": info.get("CFBundleShortVersionString"),
         "extension_point": info.get("NSExtension", {}).get("NSExtensionPointIdentifier"),
+        "signing_report": {
+            "entitlements": signed,
+            "teamIdentifier": profile["TeamIdentifier"],
+            "appIdPrefix": profile.get("ApplicationIdentifierPrefix", []),
+            "profileExpires": expiration.isoformat(),
+        },
     }
 
 
@@ -149,18 +203,41 @@ def compare_installation_identity(previous, candidate):
 
 def main():
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument("app", type=Path, help="Path to the signed GestaltX.app bundle")
+    args.add_argument("app", type=Path, help="Path to the signed IPA or app bundle")
     args.add_argument("--upgrade-from", type=Path,
-                      help="Compare against an existing signed app bundle; does not install or sign either app")
+                      help="Compare against an existing signed IPA or app bundle")
     args.add_argument("--share-only", action="store_true",
                       help="Verify a profile-signed build with the share extension only")
     args.add_argument("--aurora", action="store_true",
                       help="Require the source Aurora identities and App Group")
+    args.add_argument("--sha256", help="Verify an IPA against the previously recorded release digest")
+    args.add_argument("--version", help="Require the supplied marketing version")
+    args.add_argument("--build", help="Require the supplied Build number")
+    args.add_argument("--team", help="Require the supplied signing Team ID")
+    args.add_argument("--product-isolation", action="store_true",
+                      help="Check the Aurora product and its embedded executables against the current source")
+    args.add_argument("--report", type=Path, help="Write the signed entitlements and profile metadata to JSON")
     options = args.parse_args()
-    app = options.app.resolve()
     try:
-        candidate = inspect_installation(app, require_packet=not options.share_only)
+        with ExitStack() as stack:
+            if options.sha256:
+                verify_digest(options.app, options.sha256)
+            app = app_bundle(options.app.resolve(), stack)
+            if options.app.suffix.lower() == ".ipa":
+                subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)],
+                               check=True, capture_output=True)
+            if options.product_isolation:
+                checker = Path(__file__).with_name("verify-product-target.py")
+                subprocess.run([sys.executable, str(checker), "--app", str(app)], check=True, capture_output=True)
+            candidate = inspect_installation(app, require_packet=not options.share_only)
+            if options.upgrade_from is not None:
+                previous = inspect_installation(app_bundle(options.upgrade_from.resolve(), stack),
+                                                require_packet=False, allow_expired=True)
+                compare_installation_identity(previous, candidate)
         root, extensions = candidate
+        for field, expected_value in (("version", options.version), ("build", options.build), ("team", options.team)):
+            if expected_value is not None and root[field] != expected_value:
+                raise ValueError(f"Signed app {field} differs from the expected value")
         expected = {root["bundle_id"] + ".ShareExtension": "com.apple.share-services"}
         if not options.share_only:
             expected[root["bundle_id"] + ".PacketTunnel"] = "com.apple.networkextension.packet-tunnel"
@@ -173,11 +250,11 @@ def main():
             share = extensions[AURORA_ID + ".ShareExtension"]
             if any("group." + AURORA_ID not in bundle["app_groups"] for bundle in (root, share)):
                 raise ValueError("The app and share extension must retain the Aurora App Group")
-        if options.upgrade_from is not None:
-            previous = inspect_installation(options.upgrade_from.resolve(), require_packet=False,
-                                            allow_expired=True)
-            compare_installation_identity(previous, candidate)
-    except (ValueError, OSError, KeyError, subprocess.CalledProcessError, plistlib.InvalidFileException) as error:
+        if options.report is not None:
+            report = {part["bundle_id"]: part["signing_report"] for part in [root, *extensions.values()]}
+            options.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    except (ValueError, OSError, KeyError, subprocess.CalledProcessError, plistlib.InvalidFileException,
+            zipfile.BadZipFile) as error:
         # Never print subprocess output or provisioning profile data.
         message = str(error) if isinstance(error, ValueError) else type(error).__name__
         print(f"Signing verification failed: {message}", file=sys.stderr)

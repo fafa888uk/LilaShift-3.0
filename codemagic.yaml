@@ -88,9 +88,16 @@ workflows:
             ditto -c -k --keepParent "$result" "$evidence/GestaltXTests.xcresult.zip"
             if [ "$test_exit" -ne 0 ]; then
               mkdir -p "$evidence/failed-test-attachments"
-              if xcrun xcresulttool export attachments --path "$result" --output-path "$evidence/failed-test-attachments" --only-failures; then
-                ditto -c -k --keepParent "$evidence/failed-test-attachments" "$evidence/failed-test-attachments.zip"
+              xcrun xcresulttool export attachments --path "$result" --output-path "$evidence/failed-test-attachments" --only-failures ||
+                echo "Could not export XCTest attachments. The xcresult is available."
+              if container="$(xcrun simctl get_app_container "$simulator" com.fafa.lilashift.aurora data)"; then
+                for suite in DashboardV3SnapshotTests ViewSnapshotTests; do
+                  if [ -d "$container/tmp/$suite" ]; then
+                    cp -R "$container/tmp/$suite" "$evidence/failed-test-attachments/"
+                  fi
+                done
               fi
+              ditto -c -k --keepParent "$evidence/failed-test-attachments" "$evidence/failed-test-attachments.zip"
             fi
           fi
           if [ "$test_exit" -ne 0 ]; then exit "$test_exit"; fi

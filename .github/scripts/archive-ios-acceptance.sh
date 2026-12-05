@@ -41,75 +41,27 @@ ipas=("$RUNNER_TEMP/exported/"*.ipa)
 [[ ${#ipas[@]} -eq 1 && -f "${ipas[0]}" ]] || { echo 'Expected exactly one exported IPA'; exit 1; }
 ipa="$out/LilaShift_5.5.0.ipa"
 cp "${ipas[0]}" "$ipa"
-verified="$RUNNER_TEMP/ipa-inspect"
-mkdir "$verified"
-python3 - "$ipa" "$verified" <<'PY'
-from pathlib import PurePosixPath
-import sys
-import zipfile
-
-with zipfile.ZipFile(sys.argv[1]) as ipa:
-    for entry in ipa.infolist():
-        path = PurePosixPath(entry.filename)
-        if path.is_absolute() or ".." in path.parts or "\\" in entry.filename:
-            raise SystemExit("Unsafe IPA entry")
-        if (entry.external_attr >> 16) & 0o170000 == 0o120000:
-            raise SystemExit("Unexpected link in IPA")
-    if ipa.testzip() is not None:
-        raise SystemExit("IPA integrity failure")
-PY
-ditto -x -k "$ipa" "$verified"
-app="$verified/Payload/GestaltX.app"
-test "$(find "$verified/Payload" -maxdepth 1 -type d -name '*.app' | wc -l | tr -d ' ')" = 1
-python3 scripts/verify-product-target.py --app "$app"
-codesign --verify --deep --strict "$app"
-python3 scripts/verify-network-hub-signing.py --aurora "$app"
-python3 - "$app" "$ipa" "$out/build-info.json" <<'PY'
-import hashlib
+(cd "$out" && shasum -a 256 LilaShift_5.5.0.ipa > SHA256SUMS)
+digest="$(cut -d ' ' -f 1 "$out/SHA256SUMS")"
+python3 scripts/verify-network-hub-signing.py "$ipa" --aurora --product-isolation \
+  --version 5.5.0 --build "$CONFIRMED_BUILD" --team "$APPLE_TEAM_ID" \
+  --sha256 "$digest" --report "$out/signing-report.json"
+python3 - "$ipa" "$digest" "$out/build-info.json" <<'PY'
 import json
 import os
 from pathlib import Path
-import plistlib
 import subprocess
 import sys
 
-app, ipa, report = map(Path, sys.argv[1:])
-with (app / "Info.plist").open("rb") as f:
-    info = plistlib.load(f)
-assert info["CFBundleIdentifier"] == "com.fafa.lilashift.aurora"
-assert info["CFBundleShortVersionString"] == "5.5.0"
-assert info["CFBundleVersion"] == os.environ["CONFIRMED_BUILD"]
-for child in (app / "PlugIns").glob("*.appex"):
-    with (child / "Info.plist").open("rb") as f:
-        ci = plistlib.load(f)
-    assert ci["CFBundleVersion"] == info["CFBundleVersion"]
-    assert ci["CFBundleShortVersionString"] == info["CFBundleShortVersionString"]
-with ipa.open("rb") as f:
-    digest = hashlib.file_digest(f, "sha256").hexdigest()
+ipa = Path(sys.argv[1])
+digest = sys.argv[2]
+report = Path(sys.argv[3])
 report.write_text(json.dumps({
-    "source": os.environ["SOURCE_SHA"], "version": info["CFBundleShortVersionString"],
-    "build": info["CFBundleVersion"], "bundleID": info["CFBundleIdentifier"],
+    "source": os.environ["SOURCE_SHA"], "version": "5.5.0",
+    "build": os.environ["CONFIRMED_BUILD"], "bundleID": "com.fafa.lilashift.aurora",
     "sha256": digest, "bytes": ipa.stat().st_size, "ipa": ipa.name,
     "xcode": subprocess.check_output(["xcodebuild", "-version"], text=True).splitlines(),
     "realDeviceUpgradeVerified": False,
 }, indent=2) + "\n")
-verified_claims = {}
-for bundle in [app, *sorted((app / "PlugIns").glob("*.appex"))]:
-    bundle_id = plistlib.loads((bundle / "Info.plist").read_bytes())["CFBundleIdentifier"]
-    result = subprocess.run(
-        ["codesign", "-d", "--entitlements", "-", "--xml", str(bundle)], check=True, capture_output=True,
-    )
-    entitlements = plistlib.loads(result.stdout)
-    profile = plistlib.loads(subprocess.check_output(
-        ["security", "cms", "-D", "-i", str(bundle / "embedded.mobileprovision")],
-        stderr=subprocess.DEVNULL,
-    ))
-    verified_claims[bundle_id] = {
-        "entitlements": entitlements,
-        "teamIdentifier": profile["TeamIdentifier"],
-        "appIdPrefix": profile["ApplicationIdentifierPrefix"],
-        "profileExpires": profile["ExpirationDate"].isoformat(),
-    }
-report.with_name("signing-report.json").write_text(json.dumps(verified_claims, indent=2) + "\n")
 PY
-(cd "$out" && shasum -a 256 LilaShift_5.5.0.ipa > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+(cd "$out" && shasum -a 256 -c SHA256SUMS)

@@ -11,6 +11,15 @@ Aurora 的正式构建、XCTest 和截图使用 Codemagic 的个人免费 M2 工
 3. 在 ota/aurora/history/releases.json 追加这份产物的记录。正式发布若沿用同一 Build，使用 Aurora 身份检查脚本的 --ipa 参数核对待发布文件与已发布记录的 SHA-256 和大小。正式候选采用相同的 IPA 字节。
 4. Aurora Beta 验收通过后再发布 Aurora Stable。旧应用从 ota/channels/stable.json 获取更新，原稳定版用户继续使用其现有通道。
 
+在 Codemagic 的 macOS 环境重新获取候选 IPA 后，可复用签名检查脚本核对下载文件和本机签名后的 5.4 基线。以下参数分别取自已保存的构建清单、预期 Team ID 和签名基线。签名身份比较通过后，再在真机进行覆盖安装。
+
+~~~bash
+python3 scripts/verify-network-hub-signing.py "$DOWNLOADED_IPA" \
+  --aurora --product-isolation --version 5.5.0 --build "$CONFIRMED_BUILD" \
+  --team "$EXPECTED_TEAM" --sha256 "$RECORDED_IPA_SHA256" \
+  --upgrade-from "$SIGNED_AURORA_54_IPA" --report signing-report.json
+~~~
+
 以下章节记录旧分发通道的发布流程。
 
 ## 1. 发布流水线总览
