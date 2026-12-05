@@ -1,0 +1,133 @@
+name: Build unsigned LilaShift Aurora 55000013 IPA
+
+on:
+  push:
+    branches:
+      - integration/5.5.0-55000013-main
+    paths:
+      - .github/workflows/unsigned-ipa-55000013.yml
+
+permissions:
+  contents: read
+
+jobs:
+  unsigned-ipa:
+    if: github.repository == 'fafa888uk/LilaShift-3.0'
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - name: Checkout approved candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Choose stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Restore pinned IDevice framework
+        uses: actions/cache/restore@v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+
+      - name: Prepare IDevice framework
+        run: bash .github/scripts/build-idevice-xcframework.sh
+
+      - name: Install pinned Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.11'
+          cache: false
+
+      - name: Restore packet flow framework
+        id: packet
+        uses: actions/cache/restore@v4
+        with:
+          path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
+          key: packet-flow-xcode27.2-go1.26.11-${{ hashFiles('NetworkHubTunnelCore/*.go', 'NetworkHubTunnelCore/go.*', 'NetworkHubTunnelCore/third_party/sing-vmess/**', '.github/scripts/build-network-hub-tunnel.sh') }}
+
+      - name: Prepare packet flow framework
+        if: steps.packet.outputs.cache-hit != 'true'
+        run: bash .github/scripts/build-network-hub-tunnel.sh
+
+      - name: Build iOS device application without developer identity
+        env:
+          BUILD_DATE: '2026-12-05'
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-product-target.py
+          bash .github/scripts/build-ipa.sh "$RUNNER_TEMP/intermediate"
+          test -d build/Release-iphoneos/GestaltX.app
+          test -f build/Release-iphoneos/GestaltX.app/Info.plist
+
+      - name: Package true unsigned iPhoneOS IPA from original build
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/unsigned-payload"
+          output="$RUNNER_TEMP/unsigned-output"
+          mkdir -p "$stage/Payload" "$output"
+          cp -R build/Release-iphoneos/GestaltX.app "$stage/Payload/"
+          app="$stage/Payload/GestaltX.app"
+          test -d "$app/PlugIns/GestaltXShare.appex"
+          while IFS= read -r -d '' item; do
+            if /usr/bin/codesign -dv "$item" >/dev/null 2>&1; then
+              /usr/bin/codesign --remove-signature "$item"
+            fi
+          done < <(find "$app" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.appex' -o -name '*.app' \) -print0)
+          find "$app" -type d -name _CodeSignature -prune -exec rm -rf {} +
+          find "$app" -name embedded.mobileprovision -type f -delete
+          if /usr/bin/codesign -dv "$app" >/dev/null 2>&1; then
+            echo "App still has a code signature" >&2
+            exit 1
+          fi
+          (cd "$stage" && zip -qry "$output/LilaShift_Aurora_5.5.0_55000013_unsigned.ipa" Payload)
+          python3 - "$output" "$GITHUB_SHA" <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import plistlib
+          import sys
+          import zipfile
+
+          output = pathlib.Path(sys.argv[1])
+          source = sys.argv[2]
+          ipa = output / "LilaShift_Aurora_5.5.0_55000013_unsigned.ipa"
+          with zipfile.ZipFile(ipa) as archive:
+              assert archive.testzip() is None, "Corrupt ZIP member"
+              names = archive.namelist()
+              info = plistlib.loads(archive.read("Payload/GestaltX.app/Info.plist"))
+              assert info["CFBundleIdentifier"] == "com.fafa.lilashift.aurora"
+              assert info["CFBundleShortVersionString"] == "5.5.0"
+              assert str(info["CFBundleVersion"]) == "55000013"
+              assert "Payload/GestaltX.app/PlugIns/GestaltXShare.appex/Info.plist" in names
+              assert not any("/_CodeSignature/" in n for n in names)
+              assert not any(n.endswith("embedded.mobileprovision") for n in names)
+              extensions = [n for n in names if n.startswith("Payload/GestaltX.app/PlugIns/") and n.endswith("/Info.plist")]
+          sha = hashlib.sha256(ipa.read_bytes()).hexdigest()
+          (output / "SHA256SUMS").write_text(f"{sha}  {ipa.name}\n")
+          (output / "build-manifest.json").write_text(
+              json.dumps({"version":"5.5.0","build":"55000013",
+                          "bundleID":"com.fafa.lilashift.aurora",
+                          "sourceCommit":source,"signature":"unsigned",
+                          "installableWithoutSigning":False,
+                          "extensions":extensions,"sha256":sha,
+                          "file":ipa.name,"sizeBytes":ipa.stat().st_size},
+                         indent=2, ensure_ascii=False) + "\n")
+          print(f"Unsigned IPA: {ipa.name}, SHA256: {sha}")
+          PY
+          (cd "$output" && shasum -a 256 -c SHA256SUMS)
+
+      - name: Upload unsigned IPA for user-side signing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: LilaShift-Aurora-55000013-UNSIGNED
+          path: |
+            ${{ runner.temp }}/unsigned-output/LilaShift_Aurora_5.5.0_55000013_unsigned.ipa
+            ${{ runner.temp }}/unsigned-output/SHA256SUMS
+            ${{ runner.temp }}/unsigned-output/build-manifest.json
+          if-no-files-found: error
+          retention-days: 14
