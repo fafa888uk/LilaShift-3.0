@@ -57,13 +57,20 @@ struct PublicDeviceProfile: Equatable {
 /// layer can impersonate another:
 /// A — public system information (always available, never faked);
 /// B — a user-imported MobileGestalt plist (see `PlistVerification`);
-/// C — a live read of the system MobileGestalt cache, which a
-/// standard installation cannot perform: the file lives outside the
-/// app's permitted storage and no authorized live-read service is
-/// present. Tier C fails closed with the true reason.
+/// C — a live read of the system MobileGestalt cache through the
+/// worse_query lease engine (`ContainerAccess`), the same
+/// acquisition upstream GestaltX performs: each usable App Group is
+/// tried until one grants access to the cache directory. Tier C
+/// fails closed with the true reason when no group grants a lease.
 enum DeviceAccessProvider {
     static var liveDocumentReadAvailable: Bool {
-        ContainerAccess.grantAccess(path: GestaltKeys.devicePath).granted
+        // A real capability probe: take the same lease a read would
+        // take, then balance it. Leases are reference-counted, so the
+        // probe cannot drop a lease a live read is holding.
+        let probe = ContainerAccess.grantAccess(path: GestaltKeys.devicePath)
+        guard probe.granted else { return false }
+        ContainerAccess.releaseAccess(path: GestaltKeys.devicePath)
+        return true
     }
 
     static let liveReadUnavailableReason = "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file."
@@ -164,11 +171,12 @@ final class GestaltManager: ObservableObject {
             backupDirectory: directory,
             deviceID: deviceID,
             acquire: {
-                // Tier C enforcement point: a real capability probe of
-                // the device path. In a standard installation the grant
-                // is refused because the file is outside the app's
-                // permitted storage, and the thrown error states that
-                // true reason. Protected write-back stays fail-closed.
+                // Tier C acquisition point: ContainerAccess takes a
+                // worse_query lease on the device path, the upstream
+                // GestaltX behaviour. When no usable App Group grants
+                // a lease the grant is refused, and the thrown error
+                // states that true reason. Protected write-back stays
+                // fail-closed.
                 let grant = ContainerAccess.grantAccess(path: GestaltKeys.devicePath)
                 guard grant.granted else {
                     // The catalog key is an existing entry; the grant
