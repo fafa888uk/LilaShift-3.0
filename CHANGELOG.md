@@ -2,6 +2,10 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.5.0 Build 55000018] - Candidate
+
+- Fixed third-party container access being refused after it had already been proven. Launch Artwork, App Sounds and PosterBoard customization resolved another app's container through the device-access lease and an identity check, then rejected it with a lexical path check that only allows this app's own home and group containers — a shape no third-party data container can ever have, so every third-party app was turned away. The file work now runs while holding the access lease, the same shape as app enumeration, so opening a third-party app reads, applies and restores as designed. The version sentinel and the lease group fallback are unchanged.
+
 ## [5.5.0 Build 55000017] - Candidate
 
 - Launch artwork is a real feature again: pick an app to read its current launch image, save it, apply a replacement and restore the original, through the same device-access channel as the other tools. The local-preview-only page and its "system launch screen unavailable" banner are removed; existing launch-image backups keep working.
