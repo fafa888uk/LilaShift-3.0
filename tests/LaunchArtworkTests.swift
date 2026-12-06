@@ -222,20 +222,53 @@ final class LeaseHeldAccessTests: XCTestCase {
             XCTAssertTrue(acquire.lowerBound < release.lowerBound,
                           "The lease must be acquired before it is released")
         }
+        // Fail-closed pin: the entry must check the handle before it
+        // runs the operation, so a failed acquire never runs it.
+        let guardCheck = body.range(of: "handle < 0")
+        let run = body.range(of: "operation()")
+        XCTAssertNotNil(guardCheck, "The lease entry must refuse when acquirePath returns no handle")
+        if let guardCheck, let run {
+            XCTAssertTrue(guardCheck.lowerBound < run.lowerBound,
+                          "The lease entry must check the handle before running the operation")
+        }
     }
 
-    func testLeaseEntryDoesNotRunOperationWithoutALease() {
-        // In the test environment no signed App Group resolves a
-        // container, so no lease can be acquired for a fabricated
-        // third-party data-container path: the entry must refuse and
-        // must not run the operation. (The positive branch — the
-        // operation running while the lease is held — needs a real
-        // device group and is covered on device, not here.)
+    func testLeaseEntryRunsOperationUnderGroupLease() {
+        // The lease is keyed to the App Group, not to the target path:
+        // acquirePath calls worse_query(path, group, false, true),
+        // which skips the target-existence preflight and queries the
+        // group's own container (class 7 / part 3) via the Caches
+        // symlink. The test host is signed with the app's own group
+        // (group.com.fafa.lilashift.aurora resolves in the simulator),
+        // so a lease IS granted even for a fabricated third-party
+        // path, and the operation runs under it. Verified in CI run
+        // 47680441644: handle=0, "Extension consumed". A nonexistent
+        // target fails later, at the file-operation layer — that is
+        // the operation's responsibility, not the lease's. The old
+        // version of this test asserted the opposite premise ("no
+        // group resolves in the test environment") and failed on
+        // both assertions in that run; this test pins the true
+        // engine contract instead.
         var ran = false
         let acquired = GXCustomizationAccess.withLease(
             for: "/private/var/mobile/Containers/Data/Application/00000000-0000-0000-0000-000000000000"
         ) { ran = true }
-        XCTAssertFalse(acquired, "A lease must not be granted when no App Group can acquire one")
-        XCTAssertFalse(ran, "The operation must not run without a held lease")
+        XCTAssertTrue(acquired, "A lease must be granted when the app's own App Group resolves")
+        XCTAssertTrue(ran, "The operation must run while the lease is held")
+    }
+
+    func testEngineRefusesWhenNoGroupResolves() {
+        // The negative branch of the lease entry is reachable only
+        // when no candidate group can acquire one. That condition is
+        // exercised at the engine level: worse_query with a group
+        // identifier that resolves to no container must refuse with
+        // a negative handle, for any target path.
+        let handle = worse_query(
+            "/private/var/mobile/Containers/Data/Application/00000000-0000-0000-0000-000000000000",
+            "group.com.fafa.does-not-exist",
+            false,
+            true
+        )
+        XCTAssertLessThan(handle, 0, "The engine must refuse when the group resolves to no container")
     }
 }
