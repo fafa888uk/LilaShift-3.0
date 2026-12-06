@@ -25,10 +25,21 @@ actor CustomizationStore {
         guard let path = GXCustomizationAccess.container(for: identifier) else {
             throw CustomizationFailure("The device container could not be located. Read again.")
         }
-        guard ContainerAccess.grantAccess(path: path, requireWrite: true).granted else {
-            throw CustomizationFailure("These system settings are not accessible on this device.")
+        let container = URL(fileURLWithPath: path, isDirectory: true)
+        // container(for:) returns another app's data container, already
+        // proven by a lease and an xattr identity check inside
+        // GXCustomizationAccess. It is never under this app's home or
+        // group containers, so the old lexical path gate rejected every
+        // target; run the operation while holding a fresh lease
+        // instead. Our own home directory needs no lease.
+        if path == NSHomeDirectory() {
+            return try operation(container)
         }
-        return try operation(URL(fileURLWithPath: path, isDirectory: true))
+        var outcome: Result<T, Error>!
+        guard GXCustomizationAccess.withLease(for: path, { outcome = Result { try operation(container) } }) else {
+            throw CustomizationFailure("The device container could not be located. Read again.")
+        }
+        return try outcome.get()
         #else
         throw CustomizationFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
         #endif

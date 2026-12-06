@@ -98,9 +98,22 @@ actor LaunchArtworkStore {
                 throw CustomizationFailure("The device container could not be located. Read again.")
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
-            if app.id != Bundle.main.bundleIdentifier {
-                guard ContainerAccess.grantAccess(path: path).granted else { throw CustomizationFailure("These system settings are not accessible on this device.") }
+            let directory = LaunchArtworkDirectory(container: container, identifier: app.id)
+            // launchContainer has already proven this path with a lease
+            // and an xattr identity check. Another app's data container
+            // is never under this app's home or group containers, so the
+            // old lexical path gate rejected every third-party target
+            // deterministically; run the operation while holding a
+            // fresh lease instead, the same shape as the enumeration
+            // path. Our own home directory needs no lease.
+            if app.id == Bundle.main.bundleIdentifier {
+                return try operation(container, directory)
             }
+            var outcome: Result<T, Error>!
+            guard GXCustomizationAccess.withLease(for: path, { outcome = Result { try operation(container, directory) } }) else {
+                throw CustomizationFailure("The device container could not be located. Read again.")
+            }
+            return try outcome.get()
             #else
             throw CustomizationFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
             #endif

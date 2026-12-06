@@ -447,6 +447,16 @@ static void GXDiscoverLaunchPaths(void) {
     }
     return -1;
 }
++ (BOOL)performWithLeaseForPath:(NSString *)path operation:(void (^)(void))operation {
+    int64_t handle = [self acquirePath:path];
+    if (handle < 0) {
+        GXAccessLog(@"withLease: acquirePath failed for %@", path);
+        return NO;
+    }
+    @try { operation(); }
+    @finally { worse_query_release(handle); }
+    return YES;
+}
 + (NSString *)containerForIdentifier:(NSString *)identifier {
     if (![GXAllowedApplications() containsObject:identifier]) return nil;
     @synchronized (self) {
