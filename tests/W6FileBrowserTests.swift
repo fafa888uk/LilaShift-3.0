@@ -388,6 +388,23 @@ final class W6FileBrowserTests: XCTestCase {
         XCTAssertTrue(W6CrossAppCacheStats.measureAll(apps: [], osBuild: "24C5037i").isEmpty)
     }
 
+    /// Fail-open (P1-1): an unparsable build string must not gate
+    /// the cache measure — the real access probe decides, and a
+    /// readable container measures for real.
+    func testCrossAppCacheStatsFailOpenOnUnparsableBuild() throws {
+        let container = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: container) }
+        let caches = container.appendingPathComponent("Library/Caches", isDirectory: true)
+        try FileManager.default.createDirectory(at: caches, withIntermediateDirectories: true)
+        try write("cache", to: caches.appendingPathComponent("a.bin"))
+        let app = W6CrossAppTarget(
+            id: "com.example.app", bundleID: "com.example.app",
+            name: "Example", containerPath: container.path)
+        let stat = W6CrossAppCacheStats.measure(app: app, osBuild: "not-a-build")
+        XCTAssertTrue(stat.reachable, "An unparsable build fails open: the real probe decides")
+        XCTAssertEqual(stat.cachesBytes, 5)
+    }
+
     // MARK: - Registration
 
     func testRegistrationCoversFiveFeatures() {

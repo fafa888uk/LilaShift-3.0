@@ -1060,17 +1060,16 @@ enum W6CrossAppBrowser {
     }
 
     /// Lists one directory inside `app`'s container, read-only.
-    /// On a blocked or unknown build the listing is empty and the
-    /// note carries the sentinel guidance; on a supported build a
-    /// container that cannot be opened is reported unreachable
-    /// with the grant error, never as an empty folder.
+    /// On a gated build (blocked, or no build readable at all) the
+    /// listing is empty and the note carries the sentinel guidance;
+    /// an unparsable build string fails open (P1-1) and the real
+    /// access probe decides. On a passing build a container that
+    /// cannot be opened is reported unreachable with the grant
+    /// error, never as an empty folder.
     static func list(app: W6CrossAppTarget, relativePath: String = "",
                      osBuild: String?) -> W6CrossAppListing {
         let sentinel = sentinelState(osBuild: osBuild)
-        switch sentinel {
-        case .supported:
-            break
-        case .blocked, .unknownBuild:
+        if VersionSentinel.gatesFunction(sentinel) {
             return W6CrossAppListing(
                 app: app, entries: [], reachable: false, sentinel: sentinel,
                 note: VersionSentinel.supportedRangeDescription(for: sentinel))
@@ -1138,7 +1137,9 @@ struct W6AppCacheStat: Equatable, Sendable {
 /// here deletes anything, and the view offers no clear button.
 enum W6CrossAppCacheStats {
     /// Measures one app's cache usage. Sentinel-gated like the
-    /// browser: blocked or unknown builds measure as unreachable.
+    /// browser, through the sentinel's one predicate (P1-1):
+    /// gated builds (blocked, or no build readable) measure as
+    /// unreachable; an unparsable build fails open to the probe.
     static func measure(app: W6CrossAppTarget, osBuild: String?) -> W6AppCacheStat {
         let sentinel = VersionSentinel.state(forBuild: osBuild)
         let empty = W6AppCacheStat(
@@ -1147,7 +1148,7 @@ enum W6CrossAppCacheStats {
             splashAdBytes: 0, splashAdPathsFound: 0,
             splashAdPathsChecked: W6SplashAdPathTable.entries(for: app.bundleID).count,
             reachable: false, measuredAt: Date())
-        guard sentinel == .supported, let container = app.containerURL else {
+        guard !VersionSentinel.gatesFunction(sentinel), let container = app.containerURL else {
             return empty
         }
         let grant = ContainerAccess.grantAccess(path: container.path, requireWrite: false)

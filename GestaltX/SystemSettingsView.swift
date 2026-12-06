@@ -12,9 +12,10 @@ final class SystemSettingsModel: ObservableObject {
     private let store: SystemSettingsStore
     /// The device's iOS build string, injected for tests. Production
     /// reads it from the device; the version-sentinel gate in
-    /// `load()` uses it to refuse blocked builds with
-    /// stay/downgrade guidance instead of a misleading
-    /// "not accessible" error.
+    /// `load()` uses it to refuse gated builds (blocked, or no
+    /// build readable at all) with stay/downgrade guidance instead
+    /// of a misleading "not accessible" error. An unparsable build
+    /// string fails open and proceeds to the store's lease probe.
     private let osBuild: String?
 
     init(osBuild: String? = SystemDeviceIdentitySource().osBuild) {
@@ -45,12 +46,16 @@ final class SystemSettingsModel: ObservableObject {
     func load() async {
         guard !isBusy, !hasChanges else { return }
         // Version sentinel (Stage 13): on builds where Apple blocked
-        // the mechanism (27.3 beta 2 and later), report the
-        // stay/downgrade guidance and do not attempt worse_query at
-        // all — the acquire closure's generic "not accessible" error
-        // would mislead the user about the real cause.
-        if let guidance = VersionSentinel.guidance(for: VersionSentinel.state(forBuild: osBuild)) {
-            message = guidance
+        // the mechanism (27.3 beta 2 and later) — or when no build
+        // can be read at all — report the stay/downgrade guidance
+        // and do not attempt worse_query: the acquire closure's
+        // generic "not accessible" error would mislead the user
+        // about the real cause. The gate is the sentinel's one
+        // predicate; an unparsable build string fails open and the
+        // store's lease probe decides (P1-1).
+        let sentinel = VersionSentinel.state(forBuild: osBuild)
+        if VersionSentinel.gatesFunction(sentinel) {
+            message = VersionSentinel.guidance(for: sentinel)
             return
         }
         isBusy = true; defer { isBusy = false }

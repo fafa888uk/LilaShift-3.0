@@ -51,6 +51,26 @@ enum VersionSentinel {
         }
     }
 
+    /// Whether a feature surface must refuse up front for this
+    /// state: a build confirmed blocked, or a build that could not
+    /// be read at all (`.unknownBuild` arises only from a nil or
+    /// empty build string — see `state(forBuild:)`). An unparsable
+    /// build string classifies as `.supported` (fail-open), so it
+    /// never gates here: the feature's real access probe (the
+    /// device-access lease) decides on the device. Feature surfaces
+    /// must gate on this one predicate — never on
+    /// `state != .supported` re-derived per call site, and never on
+    /// `guidance(for:) != nil` — so the rule cannot drift between
+    /// surfaces (P0-3/P1-1).
+    static func gatesFunction(_ state: VersionSentinelState) -> Bool {
+        state != .supported
+    }
+
+    /// `gatesFunction` for a build string.
+    static func gatesFunction(forBuild build: String?) -> Bool {
+        gatesFunction(state(forBuild: build))
+    }
+
     /// The highest iOS version the mechanism is known to work on:
     /// 27.3 beta 1 — the build just before `blockedFromBuild`.
     static let supportedThroughLabel = "iOS 27.3 beta 1"
