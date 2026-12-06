@@ -2,6 +2,13 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.5.0 Build 55000019] - Candidate
+
+- Completed the container-access fix that 55000018 started. The same lexical path check still guarded the remaining features whose targets live outside this app's own containers, and each was refused on every device: the dialer skin (the Phone app's data container) and proxy module injection (a proxy client's AppGroup container) now run their file work while holding the device-access lease, like the three stores fixed in 55000018; the four SystemGroup features — asset tag writes and fake-supervision cleanup now write under the lease, while crash-report scanning and powerlog telemetry read directly and report the real error instead of a gate's invented one, and report cleaning keeps a reachability check before deleting; the shared AppGroup full scan now enumerates the parent directory under a GX lease instead of coming back empty.
+- The version sentinel's gate is now one predicate, `VersionSentinel.gatesFunction`, used by the App Sounds tile, System Settings, the restore engine and the cross-app browser/stats: a confirmed blocked build and a build that cannot be read at all still refuse up front with guidance, and an unparsable build string fails open to the on-device lease probe, exactly as classified since 55000017.
+- The GX lease path (`acquirePath`) now shares the Tier C fallback: lease candidates come from one rule in `GXEntitlementsReader` — the usable App Groups, or the first signed group when none resolves a container — so a re-signed build whose groups do not resolve no longer fails every GX lease before it starts.
+- `worse_query` is serialized behind a global mutex, aligned with Erosion-CN: concurrent acquisitions can no longer interleave the Library/Caches symlink swap the exploit performs around each query.
+
 ## [5.5.0 Build 55000018] - Candidate
 
 - Fixed third-party container access being refused after it had already been proven. Launch Artwork, App Sounds and PosterBoard customization resolved another app's container through the device-access lease and an identity check, then rejected it with a lexical path check that only allows this app's own home and group containers — a shape no third-party data container can ever have, so every third-party app was turned away. The file work now runs while holding the access lease, the same shape as app enumeration, so opening a third-party app reads, applies and restores as designed. The version sentinel and the lease group fallback are unchanged.
