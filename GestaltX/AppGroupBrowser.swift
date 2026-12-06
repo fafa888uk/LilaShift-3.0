@@ -58,17 +58,23 @@ enum AppGroupDiscovery {
     /// All shared AppGroup containers whose group ID could be read
     /// from the container xattr or metadata plist. Containers with
     /// an unreadable identity are skipped, never guessed.
+    /// The parent directory is enumerated under a device-access
+    /// lease (`GXCustomizationAccess.sharedAppGroupEntryNames`,
+    /// P1-5): it belongs to no app, so the old lexical "grant"
+    /// never authorized the listing and the scan always came back
+    /// empty on device. Off-device there is no lease mechanism and
+    /// the listing is attempted directly (and honestly fails where
+    /// the directory does not exist).
     static func scanSharedGroups() -> [AppGroupContainer] {
         let fm = FileManager.default
-        let wasActive = ContainerAccess.hasActiveAccess(path: sharedAppGroupDirectory)
-        let grant = ContainerAccess.grantAccess(path: sharedAppGroupDirectory, requireWrite: false)
-        guard grant.granted else { return [] }
-        defer {
-            if !wasActive {
-                ContainerAccess.releaseAccess(path: sharedAppGroupDirectory)
-            }
-        }
-        guard let entries = try? fm.contentsOfDirectory(atPath: sharedAppGroupDirectory) else { return [] }
+        let entries: [String]
+        #if os(iOS) && !targetEnvironment(simulator)
+        guard let names = GXCustomizationAccess.sharedAppGroupEntryNames() else { return [] }
+        entries = names
+        #else
+        guard let names = try? fm.contentsOfDirectory(atPath: sharedAppGroupDirectory) else { return [] }
+        entries = names
+        #endif
         var found: [AppGroupContainer] = []
         for entry in entries {
             let path = sharedAppGroupDirectory + "/" + entry

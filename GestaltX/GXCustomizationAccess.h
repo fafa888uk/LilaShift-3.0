@@ -20,6 +20,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSString *)launchContainerForIdentifier:(NSString *)identifier NS_SWIFT_NAME(launchContainer(for:));
 + (nullable NSString *)applicationContainerForIdentifier:(NSString *)identifier hint:(nullable NSString *)hint NS_SWIFT_NAME(applicationContainer(for:hint:));
 + (NSDictionary<NSString *,NSString *> *)applicationGroupContainersForIdentifier:(NSString *)identifier NS_SWIFT_NAME(applicationGroupContainers(for:));
+/// Names of the entries inside the shared AppGroup parent
+/// directory, enumerated while holding a lease for it; nil when
+/// no lease could be acquired. The parent directory belongs to no
+/// app, so a plain listing is denied on device and a lexical
+/// path check could never authorize it (P1-5).
++ (nullable NSArray<NSString *> *)sharedAppGroupEntryNames NS_SWIFT_NAME(sharedAppGroupEntryNames());
 + (NSDictionary<NSString *, id> *)launchApplicationInventory:(BOOL)discover;
 + (NSDictionary<NSString *, id> *)verifyLaunchApplication:(NSDictionary<NSString *, id> *)metadata;
 @end

@@ -88,3 +88,60 @@ final class AppGroupBrowserTests: XCTestCase {
         XCTAssertTrue(SafariBookmarks.read(at: "/tmp/definitely-not-a-database.db").isEmpty)
     }
 }
+
+/// Source contract for the shared-group scan (P1-5): the parent
+/// directory must be enumerated under a GX lease, not behind the
+/// lexical path check that always refused it. The contract is
+/// scoped to `scanSharedGroups` — `AppGroupBrowser.list` keeps its
+/// own grant until the P1-6 batch — and to the new GX entry, which
+/// must acquire before it releases.
+final class AppGroupScanLeaseContractTests: XCTestCase {
+    private func repoText(_ relativePath: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        return try String(contentsOf: root.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    private func codeOnly(_ text: String) -> String {
+        text.components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+    }
+
+    func testScanSharedGroupsEnumeratesUnderGXLease() throws {
+        let text = try repoText("GestaltX/AppGroupBrowser.swift")
+        guard let start = text.range(of: "static func scanSharedGroups"),
+              let end = text.range(of: "static func scanProxyGroups") else {
+            XCTFail("scanSharedGroups not found")
+            return
+        }
+        let code = codeOnly(String(text[start.lowerBound..<end.lowerBound]))
+        XCTAssertFalse(code.contains("ContainerAccess.grantAccess"),
+                       "scanSharedGroups must not gate on the lexical path check")
+        XCTAssertFalse(code.contains("ContainerAccess.hasActiveAccess"))
+        XCTAssertTrue(code.contains("GXCustomizationAccess.sharedAppGroupEntryNames()"),
+                      "scanSharedGroups must enumerate through the GX lease entry")
+    }
+
+    func testGXEntryEnumeratesWhileHoldingTheLease() throws {
+        let header = try repoText("GestaltX/GXCustomizationAccess.h")
+        XCTAssertTrue(header.contains("sharedAppGroupEntryNames"),
+                      "GXCustomizationAccess must declare the lease-held enumeration")
+        let impl = try repoText("GestaltX/GXCustomizationAccess.m")
+        guard let start = impl.range(of: "+ (NSArray<NSString *> *)sharedAppGroupEntryNames") else {
+            XCTFail("sharedAppGroupEntryNames implementation not found")
+            return
+        }
+        let body = String(impl[start.lowerBound...])
+        guard let acquire = body.range(of: "acquirePath"),
+              let release = body.range(of: "worse_query_release") else {
+            XCTFail("The enumeration must acquire and release a lease")
+            return
+        }
+        XCTAssertTrue(acquire.lowerBound < release.lowerBound,
+                      "The lease must be acquired before it is released")
+        XCTAssertTrue(body[..<release.lowerBound].contains("contentsOfDirectoryAtPath"),
+                      "The directory listing must happen while the lease is held")
+    }
+}
