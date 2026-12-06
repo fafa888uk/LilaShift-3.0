@@ -98,6 +98,10 @@ final class AuroraNavigationUITests: XCTestCase {
         add(attachment)
     }
 
+    // The name is historical: this test covers the restored real
+    // launch artwork view (per-app list, read/apply/restore), not
+    // the preview-only page it once asserted. The name is kept so
+    // the workflow's confirmed-pass gate (ios-ci.yml) still finds it.
     func testLaunchArtworkShowsSystemLimitAndLocalPreview() {
         let app = launch()
         open(3, in: app, round: 1)
@@ -109,15 +113,39 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(feature.waitForExistence(timeout: 10))
         feature.tap()
 
-        let limit = app.descendants(matching: .any)["aurora-launch-system-unavailable"].firstMatch
-        XCTAssertTrue(limit.waitForExistence(timeout: 8))
-        let apply = app.buttons["aurora-launch-apply-local"]
-        for _ in 0..<3 where !apply.isHittable { app.swipeUp() }
-        XCTAssertTrue(apply.exists)
-        XCTAssertFalse(apply.isEnabled)
-        XCTAssertFalse(app.buttons["应用更改"].exists)
+        // The real applications page: title plus the toolbar
+        // re-read action once the scan settles.
+        let title = app.navigationBars["应用启动图"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        let reread = app.buttons["重新读取"].firstMatch
+        XCTAssertTrue(reread.waitForExistence(timeout: 15))
+
+        // The preview-only page is gone: no system-limit banner
+        // and no local-preview apply button anywhere.
+        XCTAssertFalse(app.descendants(matching: .any)["aurora-launch-system-unavailable"].exists)
+        XCTAssertFalse(app.buttons["aurora-launch-apply-local"].exists)
+
+        // The simulator lists no apps, so the page shows its empty
+        // state; on a device with apps, the first row opens the
+        // editor with the real apply/restore flow.
+        let empty = app.staticTexts["暂无启动图"].firstMatch
+        if empty.waitForExistence(timeout: 3) {
+            XCTAssertTrue(app.staticTexts["仅显示能读取启动图的 App。iOS 可能会重新生成这些图片。"].exists)
+        } else {
+            let row = app.cells.firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            row.tap()
+            XCTAssertTrue(app.buttons["选择照片"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["保存当前启动图"].exists)
+            XCTAssertTrue(app.buttons["应用更改"].exists)
+            XCTAssertFalse(app.buttons["应用更改"].isEnabled, "Apply needs a draft photo first")
+            XCTAssertTrue(app.buttons["恢复原值"].exists)
+            XCTAssertFalse(app.buttons["恢复原值"].isEnabled, "Restore needs a readable launch image first")
+            XCTAssertFalse(app.buttons["放弃更改"].exists, "Discard only appears once a draft exists")
+            XCTAssertTrue(app.buttons["重新读取"].exists)
+        }
         let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "aurora-launch-local-preview"
+        attachment.name = "aurora-launch-real-view"
         attachment.lifetime = .keepAlways
         add(attachment)
     }
