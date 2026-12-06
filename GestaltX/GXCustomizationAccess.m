@@ -222,6 +222,14 @@ static void GXDiscoverLaunchPaths(void) {
     }
     return verified;
 }
++ (NSArray<NSString *> *)sharedAppGroupEntryNames {
+    NSString *root=@"/var/mobile/Containers/Shared/AppGroup";
+    int64_t handle=[self acquirePath:root];
+    if(handle<0)return nil;
+    @try {
+        return [[NSFileManager defaultManager]contentsOfDirectoryAtPath:root error:nil];
+    } @finally {worse_query_release(handle);}
+}
 + (NSString *)applicationContainerForIdentifier:(NSString *)identifier hint:(NSString *)hint {
     if (!GXLaunchIdentifier(identifier)) return nil;
     if ([identifier isEqualToString:NSBundle.mainBundle.bundleIdentifier]) return NSHomeDirectory();
