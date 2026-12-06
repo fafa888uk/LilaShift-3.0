@@ -201,3 +201,36 @@ final class DialerSkinTests: XCTestCase {
         }
     }
 }
+
+/// Source contract for the dialer access path (P0-1): the Phone
+/// container is another app's data container, so it can never pass
+/// the lexical home/group path check — the gate must be gone from
+/// the code (not merely bypassed), and the read/apply/restore work
+/// must run while holding the device-access lease, the same shape
+/// as `LeaseHeldAccessTests` for the three stores fixed in 55000018.
+final class DialerSkinAccessContractTests: XCTestCase {
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private func codeText(_ relativePath: String) -> String {
+        let url = Self.repoRoot.appendingPathComponent(relativePath)
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            XCTFail("Cannot read \(relativePath)")
+            return ""
+        }
+        return text.components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+    }
+
+    func testDialerSkinDoesNotGateOnLexicalPath() {
+        let code = codeText("GestaltX/DialerSkin.swift")
+        XCTAssertFalse(code.contains("ContainerAccess.grantAccess"),
+                       "DialerSkin must not gate the Phone container on the lexical path check")
+        XCTAssertTrue(code.contains("GXCustomizationAccess.withLease(for:"),
+                      "DialerSkin must run its container work while holding a lease")
+    }
+}

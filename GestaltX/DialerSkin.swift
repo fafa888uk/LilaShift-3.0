@@ -332,6 +332,30 @@ enum DialerSkin {
         }
     }
 
+    /// Runs `body` against the resolved Phone container while
+    /// holding the device-access lease for it. The container was
+    /// proven by a lease and an identity check inside
+    /// `GXCustomizationAccess` when it was resolved; it is another
+    /// app's data container, so it can never sit under this app's
+    /// home or group containers — the old lexical path gate
+    /// (`ContainerAccess.grantAccess`) rejected it deterministically,
+    /// and the file work itself must equally run under a lease, not
+    /// on the bare path after the resolution lease was released.
+    /// Off-device (simulator, tests) there is no lease mechanism and
+    /// the injected container is a plain directory, so the body runs
+    /// directly.
+    private static func leased<T>(_ container: URL, _ body: () throws -> T) throws -> T {
+        #if os(iOS) && !targetEnvironment(simulator)
+        var outcome: Result<T, Error>!
+        guard GXCustomizationAccess.withLease(for: container.path, { outcome = Result { try body() } }) else {
+            throw DialerSkinError.containerNotFound
+        }
+        return try outcome.get()
+        #else
+        return try body()
+        #endif
+    }
+
     /// Applies custom images for the given keys into the Phone
     /// container. Keys with empty or invalid data are skipped and
     /// counted as failures. Every overwritten file is backed up
@@ -340,6 +364,11 @@ enum DialerSkin {
     /// tests (a temp directory standing in for the Phone container).
     @discardableResult
     static func apply(images: [KeypadID: Data], container: URL) throws -> (applied: Int, failed: Int) {
+        try leased(container) { try applyInContainer(images: images, container: container) }
+    }
+
+    @discardableResult
+    private static func applyInContainer(images: [KeypadID: Data], container: URL) throws -> (applied: Int, failed: Int) {
         let directory = try Directory(container: container)
         let prefix = regCode(from: (try? directory.names()) ?? [])
         var applied = 0
@@ -381,6 +410,11 @@ enum DialerSkin {
     /// as with launch images, so a restore can be re-applied.
     @discardableResult
     static func restore(container: URL) throws -> Int {
+        try leased(container) { try restoreInContainer(container: container) }
+    }
+
+    @discardableResult
+    private static func restoreInContainer(container: URL) throws -> Int {
         let directory = try Directory(container: container)
         var restored = 0
         for name in try directory.names() where name.hasSuffix(".png") {
@@ -401,6 +435,10 @@ enum DialerSkin {
     /// Reads the current keypad artwork for every key (light/dark
     /// file per the given appearance). Missing files read as `nil`.
     static func currentKeypads(container: URL, dark: Bool) throws -> [KeypadID: Data] {
+        try leased(container) { try currentKeypadsInContainer(container: container, dark: dark) }
+    }
+
+    private static func currentKeypadsInContainer(container: URL, dark: Bool) throws -> [KeypadID: Data] {
         let directory = try Directory(container: container)
         let prefix = regCode(from: (try? directory.names()) ?? [])
         var out: [KeypadID: Data] = [:]
@@ -414,14 +452,16 @@ enum DialerSkin {
     }
 
     /// Locates the Phone app container (device-only; `nil` on the
-    /// simulator) and grants read access to it.
+    /// simulator). Resolution inside `GXCustomizationAccess` already
+    /// proves the path with a lease and an xattr identity check, so
+    /// no further path-shape check applies here — another app's data
+    /// container is never under this app's home or group containers,
+    /// and the old lexical gate therefore refused every device.
     static func phoneContainer() -> URL? {
         #if os(iOS) && !targetEnvironment(simulator)
         guard let path = GXCustomizationAccess.applicationContainer(for: mobilePhoneBundleID, hint: nil),
               !path.isEmpty else { return nil }
-        let url = URL(fileURLWithPath: path, isDirectory: true)
-        guard ContainerAccess.grantAccess(path: url.path, requireWrite: false).granted else { return nil }
-        return url
+        return URL(fileURLWithPath: path, isDirectory: true)
         #else
         return nil
         #endif
