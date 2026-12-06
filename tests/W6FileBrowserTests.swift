@@ -350,7 +350,8 @@ final class W6FileBrowserTests: XCTestCase {
         XCTAssertEqual(W6CrossAppBrowser.sentinelState(osBuild: "24C5049d"),
                        .blocked(build: "24C5049d"))
         XCTAssertEqual(W6CrossAppBrowser.sentinelState(osBuild: nil), .unknownBuild(build: ""))
-        XCTAssertEqual(W6CrossAppBrowser.sentinelState(osBuild: "garbage"), .unknownBuild(build: "garbage"))
+        XCTAssertEqual(W6CrossAppBrowser.sentinelState(osBuild: "garbage"), .supported,
+                       "An unparsable build is fail-open (P0-3); only an unreadable one stays unknown")
     }
 
     func testCrossAppListRefusesBlockedBuild() {

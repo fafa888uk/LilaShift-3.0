@@ -84,7 +84,7 @@ final class SystemSettingsTests: XCTestCase {
         XCTAssert(!FileManager.default.fileExists(atPath: failedFile.path), "Failed writes roll back")
     }
 
-    /// Version-sentinel gate (Stage 13): on a blocked or unknown
+    /// Version-sentinel gate (Stage 13): on a blocked or unreadable
     /// build the model reports the stay/downgrade guidance and
     /// never attempts a write. No device is needed: the build is
     /// injected and only the message is asserted.
@@ -100,14 +100,18 @@ final class SystemSettingsTests: XCTestCase {
                        VersionSentinel.guidance(for: VersionSentinel.state(forBuild: "24C5049d")),
                        "Blocked build must report the sentinel guidance, not the generic error")
         XCTAssertNil(blockedSnapshot, "Blocked build must not load a snapshot")
-        let unknown = await SystemSettingsModel(osBuild: "not-a-build")
-        await unknown.load()
-        let unknownMessage = await unknown.message
-        let unknownSnapshot = await unknown.snapshot
-        XCTAssertEqual(unknownMessage,
-                       VersionSentinel.guidance(for: VersionSentinel.state(forBuild: "not-a-build")),
-                       "Unknown build must fail closed with the sentinel guidance")
-        XCTAssertNil(unknownSnapshot, "Unknown build must not load a snapshot")
+        // Fail-open (P0-3): an unparsable build no longer fails
+        // closed — the model proceeds like a supported build and the
+        // acquire attempt decides, so the message must not be the
+        // unknown-build sentinel guidance. (Whether the snapshot
+        // then loads is device-dependent, as in the supported case
+        // below, so only the message is asserted.)
+        let unparseable = await SystemSettingsModel(osBuild: "not-a-build")
+        await unparseable.load()
+        let unparseableMessage = await unparseable.message
+        XCTAssertNotEqual(unparseableMessage,
+                          VersionSentinel.guidance(for: .unknownBuild(build: "not-a-build")),
+                          "An unparsable build must not report the unknown-build guidance")
         // Supported build (27.3 beta 1): no sentinel message. On the
         // simulator load then fails at acquire with the simulator
         // error; on a device it would load. Either way the message

@@ -12,6 +12,10 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSArray<NSString *> *)usableAppGroups;
 /// App Groups reported by iOS for this process. No embedded-signature fallback.
 + (nullable NSArray<NSString *> *)effectiveAppGroups;
+/// Every App Group in the signature, in signature order, whether or
+/// not its container resolves. The lease path uses the first entry as
+/// its fallback candidate when no signed group resolves a container.
++ (NSArray<NSString *> *)signedAppGroups;
 /// Bounded Mach-O/XML-signature parser, also usable with fixture data.
 + (nullable NSDictionary *)entitlementsInMachOData:(NSData *)data;
 @end

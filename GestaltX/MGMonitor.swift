@@ -11,7 +11,7 @@ enum VersionSentinelState: Equatable, Sendable {
     case supported
     /// This build blocks the mechanism.
     case blocked(build: String)
-    /// The build could not be classified (unparsable, or unreadable).
+    /// No build could be read at all, so nothing can be classified.
     /// Unknown is never assumed supported.
     case unknownBuild(build: String)
 }
@@ -22,14 +22,18 @@ enum VersionSentinel {
     static let blockedFromBuild = "24C5049d"
 
     /// Classifies a build string such as "24C5049d". `nil` (no build
-    /// readable) is `.unknownBuild` — never assumed supported. Other
-    /// trains fall through the same total order: an older train is
-    /// supported, a newer train is blocked fail-closed until the
-    /// threshold is reviewed (Stage 6 combines this with the
-    /// version-based support ranges).
+    /// readable) is `.unknownBuild` — never assumed supported. A
+    /// build string that does not parse is fail-open (`.supported`):
+    /// an unrecognised format is not evidence of a block, so it must
+    /// not gate the mechanism — the lease attempt on the device is
+    /// the real check (upstream's "access is checked on the device").
+    /// Other trains fall through the same total order: an older
+    /// train is supported, a newer train is blocked fail-closed
+    /// until the threshold is reviewed (Stage 6 combines this with
+    /// the version-based support ranges).
     static func state(forBuild build: String?) -> VersionSentinelState {
         guard let build, !build.isEmpty else { return .unknownBuild(build: "") }
-        guard let parsed = parse(build) else { return .unknownBuild(build: build) }
+        guard let parsed = parse(build) else { return .supported }
         return parsed >= blockedFrom ? .blocked(build: build) : .supported
     }
 

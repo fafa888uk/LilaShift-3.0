@@ -47,7 +47,11 @@ final class MGMonitorTests: XCTestCase {
     }
 
     func testSentinelUnknownBuilds() {
-        XCTAssertEqual(VersionSentinel.state(forBuild: "abc"), .unknownBuild(build: "abc"))
+        // Fail-open (P0-3): a build string that does not parse is not
+        // evidence of a block, so it no longer classifies unknown —
+        // the lease attempt on the device decides. Only a build that
+        // cannot be read at all stays unknown.
+        XCTAssertEqual(VersionSentinel.state(forBuild: "abc"), .supported)
         XCTAssertEqual(VersionSentinel.state(forBuild: ""), .unknownBuild(build: ""))
         XCTAssertEqual(VersionSentinel.state(forBuild: nil), .unknownBuild(build: ""))
     }

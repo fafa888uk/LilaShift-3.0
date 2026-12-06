@@ -132,10 +132,15 @@ enum FeatureCardDetailBuilder {
         "page.devicePairingGuide", "page.notificationSoundCaptureGuide",
     ]
 
-    /// Screen brightness writes with read-back, and DVT sets a simulated location.
-    /// The local plist and launch preview pages keep changes inside the app.
+    /// Pages that truly modify something: brightness writes the
+    /// screen brightness (verified by a read-back), launch artwork
+    /// applies a launch image (backed up first), DVT sets a
+    /// developer-simulated location. Every other page is read-only
+    /// or preview/export-only. The local plist workspace is
+    /// deliberately absent: it edits copies inside the app and
+    /// never changes the source file.
     static let systemWritingPageIDs: Set<String> = [
-        "page.brightnessWrite", "page.dvtLocation",
+        "page.brightnessWrite", "page.launchArtwork", "page.dvtLocation",
     ]
 
     /// Pages that need a device condition before they can do
@@ -269,9 +274,6 @@ enum FeatureCardDetailBuilder {
     private static func pageChanges(
         for item: FeatureCatalogItem, previewOnly: Bool, modifiesSystem: Bool
     ) -> String {
-        if item.id == "page.launchArtwork" {
-            return AL("Stores the applied preview in Aurora.")
-        }
         if previewOnly {
             return L("Preview and export only — nothing is changed.")
         }
@@ -279,6 +281,8 @@ enum FeatureCardDetailBuilder {
             switch item.id {
             case "page.brightnessWrite":
                 return L("屏幕亮度写入")
+            case "page.launchArtwork":
+                return L("App Launch Images")
             case "page.dvtLocation":
                 return L("dvt.page.title")
             default:
@@ -298,10 +302,14 @@ enum FeatureCardDetailBuilder {
         return L("None")
     }
 
-    /// System brightness, DVT and the local launch preview update immediately.
+    /// Whether a page needs a restart. Only the writing pages
+    /// have a known answer (brightness and DVT apply immediately;
+    /// launch artwork needs the target app restarted, which is a
+    /// different restart — the page itself says so). Everything
+    /// else is unknown statically, and the card says so.
     private static func pageNeedsRestart(for item: FeatureCatalogItem) -> Bool? {
         switch item.id {
-        case "page.brightnessWrite", "page.dvtLocation", "page.launchArtwork":
+        case "page.brightnessWrite", "page.dvtLocation":
             return false
         default:
             return nil
@@ -315,9 +323,6 @@ enum FeatureCardDetailBuilder {
     private static func pageRecovery(
         for item: FeatureCatalogItem, previewOnly: Bool, modifiesSystem: Bool
     ) -> String {
-        if item.id == "page.launchArtwork" {
-            return AL("Restore Local Preview")
-        }
         if previewOnly {
             return L("No recovery needed")
         }
@@ -337,9 +342,6 @@ enum FeatureCardDetailBuilder {
     private static func pageStatusNote(
         for item: FeatureCatalogItem, status: FeatureAvailabilityStatus
     ) -> String? {
-        if item.id == "page.launchArtwork" {
-            return AL("iOS does not allow Aurora to read or change another app’s launch screen.")
-        }
         switch status {
         case .needsDeviceCondition:
             return L("dvt.catalog.subtitle")

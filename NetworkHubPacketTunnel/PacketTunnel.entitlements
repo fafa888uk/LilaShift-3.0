@@ -4,5 +4,10 @@
 <dict>
     <key>com.apple.developer.networking.networkextension</key>
     <array><string>packet-tunnel-provider</string></array>
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.com.fafa.lilashift.aurora</string>
+        <string>systemgroup.com.apple.mobilegestaltcache</string>
+    </array>
 </dict>
 </plist>

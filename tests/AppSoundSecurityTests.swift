@@ -15,16 +15,19 @@ import XCTest
 final class AppSoundSecurityTests: XCTestCase {
     let fm = FileManager.default
 
-    func testSentinelGateBlocksOnBlockedAndUnknownBuilds() {
+    func testSentinelGateBlocksOnBlockedAndUnreadableBuilds() {
         // 27.3 beta 1 is the last supported build: the tile is enabled.
         XCTAssertNil(AppSoundAvailability.unavailableReason(forBuild: "24C5037i"),
                      "A supported build must not be gated")
         // 27.3 beta 2 blocked worse_query: the tile is disabled with guidance.
         XCTAssertNotNil(AppSoundAvailability.unavailableReason(forBuild: "24C5049d"),
                         "A blocked build must be gated")
-        // Unknown builds are never assumed supported.
-        XCTAssertNotNil(AppSoundAvailability.unavailableReason(forBuild: "not-a-build"),
-                        "An unparsable build must be gated")
+        // Fail-open (P0-3): an unparsable build is not evidence of a
+        // block, so the tile is not gated on the build string alone —
+        // the lease attempt decides. A build that cannot be read at
+        // all is still never assumed supported.
+        XCTAssertNil(AppSoundAvailability.unavailableReason(forBuild: "not-a-build"),
+                     "An unparsable build must not be gated")
         XCTAssertNotNil(AppSoundAvailability.unavailableReason(forBuild: nil),
                         "An unreadable build must be gated")
     }

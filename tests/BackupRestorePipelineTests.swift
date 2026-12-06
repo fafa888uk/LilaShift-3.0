@@ -323,9 +323,14 @@ final class BackupRestorePipelineTests: XCTestCase {
         XCTAssertEqual(blocked.outcomes[2].step, .verifyVersionCompatibility)
         XCTAssertFalse(blocked.outcomes[2].passed)
 
-        let unknownBuild = await engineReport(for: record, snapshot: snapshot, directory: directory,
-                                              currentBuild: "not-a-build")
-        XCTAssertFalse(unknownBuild.succeeded, "An unparseable build fails the version gate")
+        // Fail-open (P0-3): an unparseable build no longer fails the
+        // version gate — it is not evidence of a block, so the gate
+        // passes and the lease attempt decides.
+        let unparseableBuild = await engineReport(for: record, snapshot: snapshot, directory: directory,
+                                                  currentBuild: "not-a-build")
+        XCTAssertEqual(unparseableBuild.outcomes[2].step, .verifyVersionCompatibility)
+        XCTAssertTrue(unparseableBuild.outcomes[2].passed,
+                      "An unparseable build passes the version gate (fail-open)")
 
         let executeFailed = await engineReport(for: record, snapshot: snapshot, directory: directory,
                                                execute: { _, _ in throw GestaltFailure("write failed") })

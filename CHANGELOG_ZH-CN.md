@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) | 简体中文
 
+## [5.5.0 Build 55000017] - 验收候选
+
+- 启动画面恢复真功能：可选应用读取当前启动图、保存、套用新图与还原原图，与其他工具共用同一设备访问通道。移除只能本地预览的页面与「无法存取系统启动画面」横幅；既有启动图备份保持可用。
+- 设备访问租约的组发现对齐 Erosion 的回退策略：没有任何签名 App Group 能解析出容器时，改用签名中的第一个 App Group 继续尝试租约，不再在开始前直接失败。
+- 版本哨兵不再因 build 号解析不出而拦截：解析失败改为 fail-open，由真机租约实测决定；24C5049d 拦截阈值不变。设备 build 号现写入设备访问诊断日志。
+- Packet Tunnel 扩展的源码 entitlements 补齐与签名成品相同的两个 application-groups（group.com.fafa.lilashift.aurora 与 systemgroup.com.apple.mobilegestaltcache），源码直出构建与手工补签成品一致。
+
 ## [5.5.0 Build 55000016] - 验收候选
 
 - 恢复 55000012 路线的上游实时租约设备访问：设备访问引擎重新链接进主程序，拆除产品隔离排除集与恒失败的占位实现，系统 MobileGestalt 缓存的读取、写入与恢复重新走实时访问通道。

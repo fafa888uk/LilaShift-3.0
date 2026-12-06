@@ -81,12 +81,26 @@ enum DeviceAccessProvider {
     /// lease granted and a lease denied (verified against upstream
     /// GestaltX 1.1.1 and Build 55000012 reading successfully on the
     /// same device and signing where an indirect path failed).
+    /// The App Groups the lease tries, in order. The usable groups
+    /// (signed groups whose container resolves) keep their existing
+    /// behaviour and order. When no signed group resolves a
+    /// container, fall back to the first signed group — Erosion's
+    /// strategy — so the lease still gets its attempt instead of
+    /// failing before it starts: container resolution failing is not
+    /// proof the lease itself would be denied. Pure and static so
+    /// the fallback is testable without a signed device binary.
+    static func leaseCandidateGroups(usable: [String], signed: [String]) -> [String] {
+        if !usable.isEmpty { return usable }
+        return signed.first.map { [$0] } ?? []
+    }
+
     static func acquireLiveAccess() throws -> Int64 {
         #if targetEnvironment(simulator)
         throw GestaltFailure("Device access unavailable")
         #else
         let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
-        let signedGroups = GXEntitlementsReader.usableAppGroups()
+        let signedGroups = leaseCandidateGroups(usable: GXEntitlementsReader.usableAppGroups(),
+                                                signed: GXEntitlementsReader.signedAppGroups())
         guard !signedGroups.isEmpty else {
             throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
         }
@@ -1441,6 +1455,12 @@ final class GestaltManager: ObservableObject {
     /// Refresh public facts without replacing a loaded document or its read outcome.
     func refreshDeviceAccess() async {
         publicProfile = DeviceAccessProvider.publicProfile()
+        // The device build decides the version sentinel's verdict, so
+        // it belongs in the access diagnostics: a failure report
+        // without it cannot be checked against the blocked threshold.
+        if let build = publicProfile?.systemBuild {
+            log("[access] Device build: \(build)")
+        }
         refreshMobileGestaltAuthorization()
         await refreshLiveProbe()
     }

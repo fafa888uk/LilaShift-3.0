@@ -160,6 +160,29 @@ final class MobileGestaltAccessTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: device), original)
     }
 
+    /// Lease group selection (P0-2): usable groups pass through
+    /// unchanged; an empty usable set falls back to the first signed
+    /// group so the lease is attempted instead of hard-failing; with
+    /// no signed group at all there is nothing to try.
+    func testLeaseCandidateGroupsFallBackToFirstSignedGroup() {
+        XCTAssertEqual(
+            DeviceAccessProvider.leaseCandidateGroups(
+                usable: ["group.com.fafa.lilashift.aurora"],
+                signed: ["group.com.fafa.lilashift.aurora", "systemgroup.com.apple.mobilegestaltcache"]),
+            ["group.com.fafa.lilashift.aurora"],
+            "Usable groups keep the existing selection")
+        XCTAssertEqual(
+            DeviceAccessProvider.leaseCandidateGroups(
+                usable: [],
+                signed: ["group.com.fafa.lilashift.aurora", "systemgroup.com.apple.mobilegestaltcache"]),
+            ["group.com.fafa.lilashift.aurora"],
+            "No resolvable container must fall back to the first signed group")
+        XCTAssertEqual(
+            DeviceAccessProvider.leaseCandidateGroups(usable: [], signed: []),
+            [],
+            "No signed group at all leaves no lease candidate")
+    }
+
     private final class ReadGate: @unchecked Sendable {
         private let lock = NSLock()
         private var interrupted = false

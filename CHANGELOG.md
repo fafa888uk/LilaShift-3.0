@@ -2,6 +2,13 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.5.0 Build 55000017] - Candidate
+
+- Launch artwork is a real feature again: pick an app to read its current launch image, save it, apply a replacement and restore the original, through the same device-access channel as the other tools. The local-preview-only page and its "system launch screen unavailable" banner are removed; existing launch-image backups keep working.
+- Device-access lease group discovery now falls back the way Erosion does: when no signed App Group resolves a container, the lease is attempted with the first signed App Group instead of failing before it starts.
+- The version sentinel no longer blocks on a build number it cannot parse: an unparsable build is fail-open and the on-device lease attempt decides. The blocked threshold (24C5049d) is unchanged, and the device build is now recorded in the access diagnostics log.
+- The Packet Tunnel extension's source entitlements now carry the same application groups as the signed build (group.com.fafa.lilashift.aurora and systemgroup.com.apple.mobilegestaltcache), so a source-built package matches the hand-signed one.
+
 ## [5.5.0 Build 55000016] - Candidate
 
 - Restored the upstream live-lease device access (the Build 55000012 route): the device-access engine is linked into the app again, and the product-isolation exclusion plus the always-failing placeholder are removed, so reading, writing and restoring the system MobileGestalt cache go through the live access channel.

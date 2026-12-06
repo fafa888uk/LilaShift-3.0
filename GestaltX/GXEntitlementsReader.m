@@ -122,19 +122,30 @@ static NSArray *GXEffectiveGroups(void) {
     }
     return groups;
 }
-+ (NSArray<NSString *> *)usableAppGroups {
+static NSArray *GXRawSignedGroups(void) {
     NSArray *groups = GXEffectiveGroups();
     if (groups) {
         GXLog([NSString stringWithFormat:@"effective signature contains %lu group(s)", (unsigned long)groups.count]);
-    } else {
-        const char *mainImage = _dyld_get_image_name(0);
-        NSString *path = mainImage ? [NSString stringWithUTF8String:mainImage] : NSBundle.mainBundle.executablePath;
-        NSData *binary = path ? [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil] : nil;
-        NSDictionary *entitlements = binary ? [self entitlementsInMachOData:binary] : nil;
-        id value = entitlements[@"com.apple.security.application-groups"];
-        if ([value isKindOfClass:NSArray.class]) groups = value;
-        GXLog([NSString stringWithFormat:@"dyld main-image signature contains %lu group(s)", (unsigned long)groups.count]);
+        return groups;
     }
+    const char *mainImage = _dyld_get_image_name(0);
+    NSString *path = mainImage ? [NSString stringWithUTF8String:mainImage] : NSBundle.mainBundle.executablePath;
+    NSData *binary = path ? [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil] : nil;
+    NSDictionary *entitlements = binary ? [GXEntitlementsReader entitlementsInMachOData:binary] : nil;
+    id value = entitlements[@"com.apple.security.application-groups"];
+    if ([value isKindOfClass:NSArray.class]) groups = value;
+    GXLog([NSString stringWithFormat:@"dyld main-image signature contains %lu group(s)", (unsigned long)groups.count]);
+    return groups;
+}
++ (NSArray<NSString *> *)signedAppGroups {
+    NSMutableArray<NSString *> *signed = [NSMutableArray array];
+    for (id group in GXRawSignedGroups()) {
+        if ([group isKindOfClass:NSString.class]) [signed addObject:group];
+    }
+    return signed;
+}
++ (NSArray<NSString *> *)usableAppGroups {
+    NSArray *groups = GXRawSignedGroups();
     NSMutableOrderedSet<NSString *> *candidates = [NSMutableOrderedSet orderedSet];
     NSBundle *bundle = NSBundle.mainBundle;
     if ([bundle.bundleURL.pathExtension isEqualToString:@"appex"]) {

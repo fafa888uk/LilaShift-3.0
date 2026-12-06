@@ -1,73 +1,83 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import Combine
-import Photos
-import PhotosUI
 import SwiftUI
+import Combine
+import PhotosUI
+import Photos
+
+@MainActor
+final class LaunchArtworkCatalogModel: ObservableObject {
+    @Published private(set) var applications: [LaunchArtworkApp] = []
+    @Published private(set) var scanning = false
+    private let catalog: LaunchArtworkCatalogStore
+    private var scan: Task<Void, Never>?
+    private var loaded = false
+    private var pending = false
+    private var pendingForce = false
+    init() {
+        catalog = LaunchArtworkCatalogStore(storage: AppDirectories.launchImagesCatalogStorage, device: UIDevice.current.identifierForVendor?.uuidString ?? "")
+    }
+    func refreshIfLoaded() { if loaded { refresh() } }
+    func migrateBackups() async {
+        let store = LaunchArtworkStore(storage: AppDirectories.launchImagesStorage, device: UIDevice.current.identifierForVendor?.uuidString ?? "")
+        await store.migrateLegacyBackups()
+    }
+    func refresh(force: Bool = false) {
+        loaded = true
+        if scan != nil { pending = true; pendingForce = pendingForce || force; return }
+        scanning = true
+        scan = Task {
+            for await event in catalog.events(force: force) {
+                if Task.isCancelled { break }
+                switch event {
+                case .snapshot(let apps): applications = apps
+                case .upsert(let app): LaunchArtworkAppOrder.upsert(app, in: &applications)
+                case .remove(let id): applications.removeAll { $0.id == id }
+                }
+            }
+            scanning = false; scan = nil
+            if pending { let force = pendingForce; pending = false; pendingForce = false; refresh(force: force) }
+        }
+    }
+}
 
 @MainActor
 final class LaunchArtworkModel: ObservableObject {
-    @Published private(set) var draft: Data?
-    @Published private(set) var saved: Data?
-    @Published private(set) var savedPreviewUnreadable = false
+    @Published private(set) var state: LaunchArtworkState?
     @Published private(set) var busy = false
-    @Published private(set) var feedback: String?
-    @Published private(set) var failed = false
-    private let store = LaunchArtworkPreviewStore(storage: AppDirectories.launchImagesStorage)
-
-    var visible: Data? { draft ?? saved }
-
-    func load() async {
-        await perform(AL("The saved launch preview could not be read.")) {
-            do {
-                saved = try await store.read()
-                savedPreviewUnreadable = false
-            } catch {
-                savedPreviewUnreadable = true
-                throw error
-            }
-        }
+    @Published private(set) var draft: Data?
+    @Published private(set) var preview: Data?
+    @Published var message: String?
+    private let store: LaunchArtworkStore
+    init() {
+        store = LaunchArtworkStore(storage: AppDirectories.launchImagesStorage, device: UIDevice.current.identifierForVendor?.uuidString ?? "")
     }
-
+    func load(_ app: LaunchArtworkApp) async {
+        guard !busy else { return }
+        busy = true; defer { busy = false }
+        do { state = try await store.state(app); if draft == nil { preview = state?.preview } }
+        catch { message = error.localizedDescription }
+    }
     func choose(_ item: PhotosPickerItem) async {
-        await perform(L("This image could not be used. Choose another image.")) {
-            guard let data = try await item.loadTransferable(type: Data.self) else {
+        guard !busy, let state else { return }
+        busy = true; defer { busy = false }
+        do {
+            guard let data = try await item.loadTransferable(type: Data.self), data.count <= LaunchArtworkImages.maximumPhoto else {
                 throw CustomizationFailure("This image could not be used. Choose another image.")
             }
-            let preview = try await store.prepare(data)
-            guard !Task.isCancelled else { return }
-            draft = preview
-        }
+            let width = state.width, height = state.height
+            let thumbnail = try await Task.detached(priority: .userInitiated) {
+                let ratio = min(1.0, 900.0 / Double(max(width, height)))
+                return try LaunchArtworkImages.render(data, width: max(1, Int(Double(width) * ratio)), height: max(1, Int(Double(height) * ratio)))
+            }.value
+            draft = data; preview = thumbnail
+        } catch { message = error.localizedDescription }
     }
-
-    func discard() {
-        draft = nil
-        feedback = nil
-    }
-
-    func apply() async {
-        guard let draft else { return }
-        await perform(AL("The launch preview could not be saved locally.")) {
-            try await store.apply(draft)
-            saved = draft
-            self.draft = nil
-            savedPreviewUnreadable = false
-            feedback = AL("Launch preview applied in Aurora.")
-        }
-    }
-
-    func restore() async {
-        await perform(AL("The local launch preview could not be restored.")) {
-            try await store.restore()
-            saved = nil
-            draft = nil
-            savedPreviewUnreadable = false
-            feedback = AL("Aurora’s default preview was restored.")
-        }
-    }
-
-    func saveToPhotos() async {
-        guard let visible else { return }
-        await perform(AL("The launch preview could not be saved to Photos.")) {
+    func discard() { draft = nil; preview = state?.preview }
+    func saveCurrent(_ app: LaunchArtworkApp) async {
+        guard !busy else { return }
+        busy = true; defer { busy = false }
+        do {
+            let png = try await store.currentImage(app)
             var authorization = PHPhotoLibrary.authorizationStatus(for: .addOnly)
             if authorization == .notDetermined { authorization = await PHPhotoLibrary.requestAuthorization(for: .addOnly) }
             guard authorization == .authorized || authorization == .limited else {
@@ -76,157 +86,156 @@ final class LaunchArtworkModel: ObservableObject {
             try await PHPhotoLibrary.shared().performChanges {
                 let request = PHAssetCreationRequest.forAsset()
                 let options = PHAssetResourceCreationOptions()
-                options.originalFilename = "Aurora-launch-preview.png"
-                request.addResource(with: .photo, data: visible, options: options)
+                options.originalFilename = "\(app.id.prefix(120))-launch.png"
+                request.addResource(with: .photo, data: png, options: options)
             }
-            feedback = AL("Launch preview saved to Photos.")
-        }
+            message = L("The launch image was saved to Photos.")
+        } catch { message = error.localizedDescription }
     }
-
-    private func perform(_ failure: String, operation: () async throws -> Void) async {
-        guard !busy else { return }
-        busy = true
-        feedback = nil
-        failed = false
-        defer { busy = false }
+    func apply(_ app: LaunchArtworkApp) async {
+        guard !busy, let draft else { return }
+        busy = true; defer { busy = false }
         do {
-            try await operation()
-        } catch is CancellationError {
-            return
-        } catch let error as LaunchArtworkError {
-            failed = true
-            feedback = error.errorDescription
-        } catch let error as CustomizationFailure {
-            failed = true
-            feedback = error.errorDescription
-        } catch {
-            failed = true
-            feedback = failure
-        }
+            _ = try await store.apply(draft, to: app)
+            self.draft = nil
+            state = try await store.state(app); preview = state?.preview
+            message = L("Launch image saved. Close and reopen the app to see it.")
+        } catch { message = error.localizedDescription }
+    }
+    func restore(_ app: LaunchArtworkApp) async {
+        guard !busy else { return }
+        busy = true; defer { busy = false }
+        do {
+            _ = try await store.restore(app)
+            draft = nil; state = try await store.state(app); preview = state?.preview
+            message = L("Restored. Launch images refreshed by iOS were left unchanged.")
+        } catch { message = error.localizedDescription }
     }
 }
 
-struct LaunchArtworkView: View {
-    @StateObject private var model = LaunchArtworkModel()
-    @State private var selectedPhoto: PhotosPickerItem?
-    @State private var image: UIImage?
-    @State private var asksRestore = false
-
+struct LaunchArtworkApplicationsView: View {
+    @ObservedObject var customizations: CustomizationModel
+    @ObservedObject var catalog: LaunchArtworkCatalogModel
+    @State private var search = ""
+    private var apps: [LaunchArtworkApp] {
+        catalog.applications.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) || $0.id.localizedCaseInsensitiveContains(search) }
+    }
     var body: some View {
-        ScrollView {
-            VStack(spacing: LilaSpacing.medium) {
-                LilaGlassCard(tint: LilaColors.brand) {
-                    VStack(alignment: .leading, spacing: LilaSpacing.small) {
-                        Label(AL("System launch screen unavailable"), systemImage: "lock.shield")
-                            .font(.headline)
-                            .accessibilityIdentifier("aurora-launch-system-unavailable")
-                        Text(AL("iOS does not allow Aurora to read or change another app’s launch screen."))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                LilaGlassCard {
-                    VStack(spacing: LilaSpacing.medium) {
-                        Text(AL("Local launch preview")).font(.headline)
-                        preview
-                        Text(AL("This preview is stored in Aurora and does not change any app’s launch screen."))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if model.busy {
-                            ProgressView().accessibilityLabel(L("Reading…"))
+        List {
+            if catalog.scanning { HStack(spacing: GlassTokens.rowSpacing) { ProgressView(); Text(L("Reading…")) }.foregroundStyle(.secondary) }
+            else if apps.isEmpty { ContentUnavailableView(L("No Launch Images"), systemImage: "app.badge") }
+            ForEach(apps) { app in
+                NavigationLink { LaunchArtworkEditor(app: app, customizations: customizations) } label: {
+                    HStack(spacing: GlassTokens.rowSpacing) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(app.name).lineLimit(1)
+                            Text(app.id).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
-                        if let feedback = model.feedback {
-                            Label(feedback, systemImage: model.failed ? "exclamationmark.circle" : "checkmark.circle")
-                                .font(.footnote)
-                                .foregroundStyle(model.failed ? Color.orange : Color.secondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .accessibilityAddTraits(.updatesFrequently)
-                        }
+                        Spacer(minLength: 4)
                     }
                 }
-                actions
             }
-            .padding(LilaSpacing.large)
+            Section {} footer: { Text(L("Only apps with readable launch images are listed. iOS may refresh these images.")) }
         }
-        .background(LilaAuroraBackground())
         .navigationTitle(L("App Launch Images"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await model.load() }
-        .task(id: model.visible) {
-            let data = model.visible
-            let decoded = await Task.detached(priority: .userInitiated) {
-                data.flatMap { UIImage(data: $0) }
-            }.value
-            guard !Task.isCancelled else { return }
-            image = decoded
+        .searchable(text: $search)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if catalog.scanning { ProgressView().accessibilityLabel(L("Reading…")) }
+                else {
+                    Button { catalog.refresh(force: true) } label: { Image(systemName: "arrow.clockwise") }
+                        .accessibilityLabel(L("Read Again"))
+                }
+            }
         }
+        .task {
+            await catalog.migrateBackups()
+            catalog.refresh()
+        }
+        .transaction { $0.animation = nil }
+    }
+}
+
+private struct LaunchArtworkEditor: View {
+    let app: LaunchArtworkApp
+    @ObservedObject var customizations: CustomizationModel
+    @StateObject private var model = LaunchArtworkModel()
+    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var showsPhotos = false
+    /// The decoded preview image (Stage 9, TASKBOOK §8.2): decoded
+    /// once per preview change, off the main thread — the body used
+    /// to call `UIImage(data:)` on every render.
+    @State private var previewImage: UIImage?
+    @State private var asksApply = false
+    @State private var asksRestore = false
+    @State private var presentationOwner = UUID()
+    private var blocksImport: Bool { model.busy || model.draft != nil || showsPhotos || asksApply || asksRestore || model.message != nil }
+    var body: some View {
+        List {
+            Section {
+                HStack {
+                    Spacer()
+                    Group {
+                        if let image = previewImage {
+                            Image(uiImage: image).resizable().scaledToFill()
+                        } else { Rectangle().fill(Color(uiColor: .tertiarySystemFill)).overlay { Image(systemName: "photo").foregroundStyle(.secondary) } }
+                    }
+                    .task(id: model.preview) {
+                        let data = model.preview
+                        previewImage = await Task.detached(priority: .userInitiated) {
+                            data.flatMap { UIImage(data: $0) }
+                        }.value
+                    }
+                    .frame(width: 180, height: min(420, max(100, 180 * CGFloat(model.state?.height ?? 2) / CGFloat(model.state?.width ?? 1))))
+                    .clipped().clipShape(RoundedRectangle(cornerRadius: 14))
+                    Spacer()
+                }.listRowBackground(Color.clear)
+            }
+            Section {
+                Button { showsPhotos = true } label: { Label(L("Choose Photo"), systemImage: "photo") }
+                    .disabled(model.state?.count == 0 || model.state == nil)
+                Button { Task { await model.saveCurrent(app) } } label: { Label(L("Save Current Launch Image"), systemImage: "square.and.arrow.down") }
+                    .disabled(model.state?.count == 0 || model.state == nil)
+                if model.draft != nil {
+                    Button(L("Discard Changes"), role: .destructive) { model.discard() }
+                }
+            } footer: { Text(L("Shown briefly while the app opens. Close the selected app before applying.")) }
+            Section {
+                Button { asksApply = true } label: { Label(L("Apply Changes"), systemImage: "checkmark") }
+                    .disabled(model.draft == nil)
+                Button { asksRestore = true } label: { Label(L("Restore Original"), systemImage: "arrow.uturn.backward") }
+                    .disabled(model.state?.canRestore != true)
+                Button { Task { await model.load(app) } } label: { Label(L("Read Again"), systemImage: "arrow.clockwise") }
+            }
+            AppAppearancePreviewView(app: app)
+            if model.state?.count == 0 {
+                Section { Text(L("No launch images found. Open the app once, close it, then read again.")).foregroundStyle(.secondary) }
+            }
+        }
+        .disabled(model.busy)
+        .navigationTitle(app.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { if model.busy { ProgressView() } } }
+        .task { await model.load(app) }
+        .onChange(of: blocksImport, initial: true) { _, presenting in customizations.setPresenting(presenting, owner: presentationOwner) }
+        .onDisappear { if !showsPhotos { customizations.setPresenting(false, owner: presentationOwner) } }
+        .photosPicker(isPresented: $showsPhotos, selection: $selectedPhoto, matching: .images, preferredItemEncoding: .compatible)
         .onChange(of: selectedPhoto) { _, item in
             guard let item else { return }
             selectedPhoto = nil
             Task { await model.choose(item) }
         }
-        .confirmationDialog(AL("Restore Aurora’s default preview?"), isPresented: $asksRestore, titleVisibility: .visible) {
-            Button(AL("Restore Local Preview"), role: .destructive) { Task { await model.restore() } }
-        }
-    }
-
-    private var preview: some View {
-        Group {
-            if let image {
-                Image(uiImage: image).resizable().scaledToFit()
-            } else {
-                Image(GestaltBrand.markAsset)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 54, height: 54)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
-            }
-        }
-        .frame(width: 144, height: 312)
-        .background(Color.lilaOpaqueSurface, in: .rect(cornerRadius: 19))
-        .clipShape(.rect(cornerRadius: 19))
-        .accessibilityLabel(AL("Local launch preview"))
-    }
-
-    private var actions: some View {
-        LilaGlassCard {
-            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                PhotosPicker(selection: $selectedPhoto, matching: .images, preferredItemEncoding: .compatible) {
-                    Label(L("Choose Photo"), systemImage: "photo")
-                }
-                Button { Task { await model.apply() } } label: {
-                    Label(AL("Apply Local Preview"), systemImage: "checkmark")
-                }
-                .disabled(model.draft == nil)
-                .accessibilityIdentifier("aurora-launch-apply-local")
-                Button { Task { await model.saveToPhotos() } } label: {
-                    Label(AL("Save Preview to Photos"), systemImage: "square.and.arrow.down")
-                }
-                .disabled(model.visible == nil)
-                if model.draft != nil {
-                    Button(L("Discard Changes"), role: .destructive) { model.discard() }
-                }
-                Button { asksRestore = true } label: {
-                    Label(AL("Restore Local Preview"), systemImage: "arrow.uturn.backward")
-                }
-                .disabled(model.saved == nil && !model.savedPreviewUnreadable)
-                NavigationLink {
-                    List {
-                        AppAppearancePreviewView(app: .init(id: Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora",
-                                                            name: GestaltBrand.displayName))
-                    }
-                    .scrollContentBackground(.hidden)
-                    .background(LilaAuroraBackground())
-                    .navigationTitle(AL("App Appearance Preview"))
-                    .navigationBarTitleDisplayMode(.inline)
-                } label: {
-                    Label(AL("App Appearance Preview"), systemImage: "app.badge")
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .disabled(model.busy)
+        .alert(L("Apply these changes?"), isPresented: $asksApply) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Apply")) { Task { await model.apply(app) } }
+        } message: { Text(L("The original launch images will be backed up before applying.")) }
+        .alert(L("Restore Original"), isPresented: $asksRestore) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Restore")) { Task { await model.restore(app) } }
+        } message: { Text(L("Only launch images changed by LilaShift will be restored.")) }
+        .alert(L("LilaShift"), isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
+            Button(L("OK"), role: .cancel) { model.message = nil }
+        } message: { Text(model.message ?? "") }
     }
 }
