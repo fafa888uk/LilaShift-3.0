@@ -16,6 +16,13 @@ import Foundation
 /// still enable the module inside the proxy app itself, and
 /// removing the file (or the module) fully reverses it. The
 /// injector never writes outside the detected AppGroup container.
+///
+/// Access is the device-access lease, not a path-shape check: the
+/// target is another app's group container, so it can never sit
+/// under this app's home or its own group containers, and the old
+/// lexical gate (`ContainerAccess.grantAccess`) refused every
+/// injection deterministically. The known-client identity check
+/// above is unchanged — the lease only replaces the fake gate.
 enum ProxyRuleInjector {
     enum InjectionError: LocalizedError {
         case accessDenied(String)
@@ -37,6 +44,23 @@ enum ProxyRuleInjector {
         "Documents",
     ]
 
+    /// Runs `body` with write access to the proxy client's group
+    /// container: on a device, while holding the device-access
+    /// lease for the container path; off-device (simulator, tests)
+    /// there is no lease mechanism and the container is a plain
+    /// directory, so the body runs directly.
+    private static func leased<T>(_ group: AppGroupContainer, _ body: () throws -> T) throws -> T {
+        #if os(iOS) && !targetEnvironment(simulator)
+        var outcome: Result<T, Error>!
+        guard GXCustomizationAccess.withLease(for: group.path, { outcome = Result { try body() } }) else {
+            throw InjectionError.accessDenied(L("Could not get write access to the proxy client's shared container."))
+        }
+        return try outcome.get()
+        #else
+        return try body()
+        #endif
+    }
+
     /// Writes the generated module into a detected proxy client's
     /// AppGroup container. Returns the file URL written. Throws when
     /// access cannot be granted or the write fails; the container is
@@ -48,13 +72,11 @@ enum ProxyRuleInjector {
         guard AppGroupDiscovery.knownProxyGroups[group.groupID] != nil else {
             throw InjectionError.accessDenied(L("This AppGroup does not belong to a known proxy client."))
         }
-        let fm = FileManager.default
-        let grant = ContainerAccess.grantAccess(path: group.path, requireWrite: true)
-        guard grant.granted else {
-            throw InjectionError.accessDenied(grant.error ?? L("Could not get write access to the proxy client's shared container."))
-        }
-        defer { ContainerAccess.releaseAccess(path: group.path) }
+        return try leased(group) { try writeModule(data: data, into: group) }
+    }
 
+    private static func writeModule(data: Data, into group: AppGroupContainer) throws -> URL {
+        let fm = FileManager.default
         var targetDir = group.url.appendingPathComponent("Documents")
         for sub in moduleSubpaths {
             let candidate = group.url.appendingPathComponent(sub)
@@ -66,11 +88,6 @@ enum ProxyRuleInjector {
         }
         do {
             try fm.createDirectory(at: targetDir, withIntermediateDirectories: true)
-            let dirGrant = ContainerAccess.grantAccess(path: targetDir.path, requireWrite: true)
-            defer { ContainerAccess.releaseAccess(path: targetDir.path) }
-            guard dirGrant.granted else {
-                throw InjectionError.accessDenied(dirGrant.error ?? L("Could not get write access to the module directory."))
-            }
             let targetFile = targetDir.appendingPathComponent(ProxyRuleFormat.surgeModule.fileName)
             try data.write(to: targetFile, options: .atomic)
             return targetFile
@@ -84,12 +101,11 @@ enum ProxyRuleInjector {
     /// Removes a previously injected module file. Returns `true`
     /// when a file was removed, `false` when none existed.
     static func removeInjectedModule(from group: AppGroupContainer) throws -> Bool {
+        try leased(group) { try removeModule(from: group) }
+    }
+
+    private static func removeModule(from group: AppGroupContainer) throws -> Bool {
         let fm = FileManager.default
-        let grant = ContainerAccess.grantAccess(path: group.path, requireWrite: true)
-        guard grant.granted else {
-            throw InjectionError.accessDenied(grant.error ?? L("Could not get write access to the proxy client's shared container."))
-        }
-        defer { ContainerAccess.releaseAccess(path: group.path) }
         for sub in moduleSubpaths {
             let candidate = group.url.appendingPathComponent(sub)
                 .appendingPathComponent(ProxyRuleFormat.surgeModule.fileName)
