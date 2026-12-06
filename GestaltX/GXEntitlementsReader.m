@@ -138,11 +138,11 @@ static NSArray *GXRawSignedGroups(void) {
     return groups;
 }
 + (NSArray<NSString *> *)signedAppGroups {
-    NSMutableArray<NSString *> *signed = [NSMutableArray array];
+    NSMutableArray<NSString *> *signedGroups = [NSMutableArray array];
     for (id group in GXRawSignedGroups()) {
-        if ([group isKindOfClass:NSString.class]) [signed addObject:group];
+        if ([group isKindOfClass:NSString.class]) [signedGroups addObject:group];
     }
-    return signed;
+    return signedGroups;
 }
 + (NSArray<NSString *> *)usableAppGroups {
     NSArray *groups = GXRawSignedGroups();
