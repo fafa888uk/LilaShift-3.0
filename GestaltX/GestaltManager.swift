@@ -57,15 +57,75 @@ struct PublicDeviceProfile: Equatable {
 /// layer can impersonate another:
 /// A — public system information (always available, never faked);
 /// B — a user-imported MobileGestalt plist (see `PlistVerification`);
-/// C — a live read of the system MobileGestalt cache, which a
-/// standard installation cannot perform: the file lives outside the
-/// app's permitted storage and no authorized live-read service is
-/// present. Tier C fails closed with the true reason.
+/// C — a live read of the system MobileGestalt cache through the
+/// worse_query lease (`acquireLiveAccess`), upstream GestaltX's own
+/// acquisition: each usable App Group is tried until one grants
+/// access to the cache directory. Tier C fails closed with the true
+/// reason when no group grants a lease. The `MobileGestaltAccess`
+/// inspection above remains as the direct-container diagnostic; it
+/// never substitutes for the lease.
 enum DeviceAccessProvider {
     static func access() -> MobileGestaltAccess {
         MobileGestaltAccess.inspect(groups: GXEntitlementsReader.effectiveAppGroups(), container: {
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: MobileGestaltAccess.group)
         }, target: URL(fileURLWithPath: GestaltKeys.devicePath))
+    }
+
+    /// Upstream GestaltX's own acquisition for the system MobileGestalt
+    /// cache, replicated exactly: a worse_query lease on the cache
+    /// directory, trying each usable App Group in turn, with the -4
+    /// (cache-link setup) result retried after creating the group
+    /// container's Library/Caches. No intermediate layer may substitute
+    /// a different target, different flags or a canonicalised path: on
+    /// a real device those substitutions are the difference between a
+    /// lease granted and a lease denied (verified against upstream
+    /// GestaltX 1.1.1 and Build 55000012 reading successfully on the
+    /// same device and signing where an indirect path failed).
+    static func acquireLiveAccess() throws -> Int64 {
+        #if targetEnvironment(simulator)
+        throw GestaltFailure("Device access unavailable")
+        #else
+        let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
+        let signedGroups = GXEntitlementsReader.usableAppGroups()
+        guard !signedGroups.isEmpty else {
+            throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
+        }
+        // Re-signed certificates often carry several App Groups and only some of
+        // them hold a usable container, so try each one instead of trusting one.
+        var rejection: Int64 = -1
+        for signedGroup in signedGroups {
+            var handle = worse_query(target, signedGroup, false, false)
+            if handle == -4, let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: signedGroup) {
+                // The exploit swaps Library/Caches for a symlink, so a container
+                // without Library fails until the directory exists.
+                try? FileManager.default.createDirectory(at: root.appendingPathComponent("Library/Caches"),
+                                                         withIntermediateDirectories: true)
+                handle = worse_query(target, signedGroup, false, false)
+            }
+            if handle >= 0 { return handle }
+            rejection = handle
+        }
+        if rejection == -1 {
+            throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
+        }
+        throw GestaltFailure("MobileGestalt access was denied. Check the OS version and App Group signing.")
+        #endif
+    }
+
+    static func releaseLiveAccess(_ handle: Int64) {
+        #if !targetEnvironment(simulator)
+        worse_query_release(handle)
+        #endif
+    }
+
+    /// A real capability probe: take the same lease a read would
+    /// take, then release it. The probe and the read share the one
+    /// upstream acquisition path, so the probe cannot disagree with
+    /// the read it stands for.
+    static var liveAccessAvailable: Bool {
+        guard let handle = try? acquireLiveAccess() else { return false }
+        releaseLiveAccess(handle)
+        return true
     }
 
     static func publicProfile(now: Date = Date()) -> PublicDeviceProfile {
@@ -170,13 +230,15 @@ final class GestaltManager: ObservableObject {
             backupDirectory: directory,
             deviceID: deviceID,
             acquire: {
-                guard DeviceAccessProvider.access().canRead else {
-                    throw GestaltFailure("Device access unavailable")
-                }
-                return 0
+                // Tier C acquisition point: the upstream GestaltX
+                // lease, taken by DeviceAccessProvider exactly as
+                // upstream takes it. When no usable App Group grants
+                // a lease the acquisition throws the true reason.
+                // Protected write-back stays fail-closed.
+                try DeviceAccessProvider.acquireLiveAccess()
             },
-            release: { _ in },
-            mayWriteDevice: { DeviceAccessProvider.access().canWrite },
+            release: { handle in DeviceAccessProvider.releaseLiveAccess(handle) },
+            mayWriteDevice: { DeviceAccessProvider.liveAccessAvailable },
             mirrorsSystemVault: false,
             expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
     }
@@ -235,7 +297,8 @@ final class GestaltManager: ObservableObject {
     var hasDocument: Bool { snapshot != nil }
     var sourceIsDevice: Bool { snapshot?.source == .device }
     var canWriteCurrentDocument: Bool {
-        !sourceIsDevice || (snapshot?.writeRequiresReview == false && inspectMobileGestaltAccess().canWrite)
+        !sourceIsDevice || (snapshot?.writeRequiresReview == false
+            && (inspectMobileGestaltAccess().canWrite || DeviceAccessProvider.liveAccessAvailable))
     }
     var artworkEditingError: GestaltFailure? {
         guard let working, !working.canEditArtwork else { return nil }
@@ -1388,12 +1451,15 @@ final class GestaltManager: ObservableObject {
 
     private func updateMobileGestaltAccess(_ access: MobileGestaltAccess) {
         if mobileGestaltAccess != access { mobileGestaltAccess = access }
-        let blocked = !access.canRead
-        if let issue = access.unavailableKey {
+        // The inspection describes the direct-container route; the
+        // upstream lease is the other live route, so the installation
+        // is only blocked when neither route can read.
+        let blocked = !access.canRead && !DeviceAccessProvider.liveAccessAvailable
+        if blocked, let issue = access.unavailableKey {
             deviceAccessNote = AL(issue)
             deviceAccessible = false
             if !hasDocument { status = "Live reading unavailable — showing public device info" }
-        } else if liveReadBlocked {
+        } else if !blocked {
             deviceAccessNote = nil
         }
         if liveReadBlocked != blocked { liveReadBlocked = blocked }
@@ -1408,7 +1474,7 @@ final class GestaltManager: ObservableObject {
         let access = inspectMobileGestaltAccess()
         updateMobileGestaltAccess(access)
         publicProfile = DeviceAccessProvider.publicProfile()
-        guard access.canRead else {
+        guard access.canRead || DeviceAccessProvider.liveAccessAvailable else {
             lastLiveReadError = deviceAccessNote
             await refreshLiveProbe()
             await reloadBackups()

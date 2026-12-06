@@ -382,25 +382,9 @@
 		EA42494581CE49F09906B493 /* DVTDarkContrastTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DVTDarkContrastTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		F482B1A0FFE244E397BB0A51 /* Non-product device access sources */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				GXCustomizationAccess.m,
-				GXLaunchServicesDatabase.m,
-				worse_query.h,
-				worse_query.m,
-			);
-			target = 3657C2D8303730E800908AE2 /* GestaltX */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		3657C2DB303730E800908AE2 /* GestaltX */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				F482B1A0FFE244E397BB0A51 /* Non-product device access sources */,
-			);
 			path = GestaltX;
 			sourceTree = "<group>";
 		};

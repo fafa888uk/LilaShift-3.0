@@ -4,6 +4,7 @@ English | [简体中文](CHANGELOG_ZH-CN.md)
 
 ## [5.5.0 Build 55000016] - Candidate
 
+- Restored the upstream live-lease device access (the Build 55000012 route): the device-access engine is linked into the app again, and the product-isolation exclusion plus the always-failing placeholder are removed, so reading, writing and restoring the system MobileGestalt cache go through the live access channel.
 - Launch artwork explains the iOS access limit and supports a persistent local preview, Photos export and reset. Existing backups stay in their original location.
 - The app icon, in-app mark and launch screen use matching light and dark Aurora artwork.
 - MobileGestalt system access uses only the authorization actually granted to the running app. AI and eSIM retain their existing preset behavior and now have a joint plist round-trip test.
