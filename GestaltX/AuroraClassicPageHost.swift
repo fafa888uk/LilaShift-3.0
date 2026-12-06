@@ -106,7 +106,7 @@ struct AuroraFeatureRouteView: View {
             }
             .navigationTitle(feature.displayName)
         case .launchArtwork:
-            AuroraLaunchArtworkPage()
+            LaunchArtworkView()
         default:
             AuroraDocumentSessionPage(usesDiagnostics: true) { _ in
                 card {
@@ -164,15 +164,6 @@ struct AuroraFeatureRouteView: View {
         }
         .background(GlassBackground())
         .navigationTitle(feature.displayName)
-    }
-}
-
-private struct AuroraLaunchArtworkPage: View {
-    @StateObject private var customizations = CustomizationModel()
-    @StateObject private var catalog = LaunchArtworkCatalogModel()
-
-    var body: some View {
-        LaunchArtworkApplicationsView(customizations: customizations, catalog: catalog)
     }
 }
 

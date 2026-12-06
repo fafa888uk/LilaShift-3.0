@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.5.0 Build 55000016] - Candidate
+
+- Launch artwork explains the iOS access limit and supports a persistent local preview, Photos export and reset. Existing backups stay in their original location.
+- The app icon, in-app mark and launch screen use matching light and dark Aurora artwork.
+- MobileGestalt system access uses only the authorization actually granted to the running app. AI and eSIM retain their existing preset behavior and now have a joint plist round-trip test.
+
 ## [5.5.0 Build 55000015] - Candidate
 
 - Live MobileGestalt reading, writing and restoring now take the upstream GestaltX device-access route verified in Build 55000012: the worse_query engine is linked into the app again, the product stub that shadowed it is removed, and the file store acquires the upstream lease (each usable App Group tried in turn, the -4 setup retried after creating Library/Caches). The direct-container inspection remains as a diagnostic and no longer gates the live route on its own.

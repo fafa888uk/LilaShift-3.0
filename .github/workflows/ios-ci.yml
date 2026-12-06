@@ -304,9 +304,16 @@ jobs:
                        "testForeignPathAndSymlinkCannotBecomeAuthorizedCacheFiles",
                        "testACompletedReadSurvivesInterruptionAndAnInvalidPlistThenRecovers",
                        "testDeniedAccessNeverInvokesTheStoreRead",
-                       "testOlderXMLBackupOpensLocallyButForeignCacheUUIDCannotOverwriteDevice"],
+                       "testOlderXMLBackupOpensLocallyButForeignCacheUUIDCannotOverwriteDevice",
+                       "testSystemLaunchAccessStopsBeforeStorageOrDiscovery",
+                       "testLocalLaunchPreviewPersistsAndRestoresWithoutTouchingLegacyBackups",
+                       "testLocalLaunchPreviewRejectsCorruptionAndCanReset",
+                       "testLaunchArtworkCatalogDescribesLocalApplyAndRestore",
+                       "testAIAndESIMSurviveAPlistRoundTripAndRestoreIndependently",
+                       "testLaunchBrandUsesAdaptiveAssets"],
               "ui-light": ["testFiftyRoundsAcrossFiveTabs", "testCaptureFiveTabs",
-                           "testBackgroundAndForegroundPreserveSelection", "testSwitchDuringActualServiceProbeAndReturnFromChild"],
+                           "testBackgroundAndForegroundPreserveSelection", "testSwitchDuringActualServiceProbeAndReturnFromChild",
+                           "testLaunchArtworkShowsSystemLimitAndLocalPreview"],
               "ui-dark": ["testCaptureFiveTabs"],
           }
           for suite, names in expected.items():

@@ -166,6 +166,7 @@ struct AuroraCategoryView: View {
                             }
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("aurora-catalog-feature.\(feature.id)")
                     }
                 }
             }

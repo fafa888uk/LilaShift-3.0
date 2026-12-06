@@ -3,6 +3,16 @@
     {
       "filename": "AppMark.png",
       "idiom": "universal"
+    },
+    {
+      "filename": "AppMark-dark.png",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
     }
   ],
   "info": {

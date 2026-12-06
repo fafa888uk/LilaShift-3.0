@@ -6,6 +6,8 @@
 	<string>Validation Build</string>
 	<key>UILaunchScreen</key>
 	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBrandBackground</string>
 		<key>UIImageName</key>
 		<string>LaunchBrandMark</string>
 		<key>UIImageRespectsSafeAreaInsets</key>

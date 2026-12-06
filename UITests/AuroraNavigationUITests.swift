@@ -98,6 +98,30 @@ final class AuroraNavigationUITests: XCTestCase {
         add(attachment)
     }
 
+    func testLaunchArtworkShowsSystemLimitAndLocalPreview() {
+        let app = launch()
+        open(3, in: app, round: 1)
+        let search = app.textFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("page.launchArtwork")
+        let feature = app.descendants(matching: .any)["aurora-catalog-feature.page.launchArtwork"].firstMatch
+        XCTAssertTrue(feature.waitForExistence(timeout: 10))
+        feature.tap()
+
+        let limit = app.descendants(matching: .any)["aurora-launch-system-unavailable"].firstMatch
+        XCTAssertTrue(limit.waitForExistence(timeout: 8))
+        let apply = app.buttons["aurora-launch-apply-local"]
+        for _ in 0..<3 where !apply.isHittable { app.swipeUp() }
+        XCTAssertTrue(apply.exists)
+        XCTAssertFalse(apply.isEnabled)
+        XCTAssertFalse(app.buttons["应用更改"].exists)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "aurora-launch-local-preview"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     func testCaptureFiveTabs() {
         let app = launch()
         for index in roots.indices {

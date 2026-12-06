@@ -3,7 +3,7 @@
 //
 // One place for the Application Support paths the models build
 // inline with FileManager today (CustomizationModel,
-// LaunchArtworkCatalogModel, LaunchArtworkModel). The paths are
+// LaunchArtworkModel). The paths are
 // byte-identical to the inline ones they replace; the views and
 // models are wired to these in the commit-5 move-out, and this file
 // exists now so its locations are tested before that move.
@@ -20,7 +20,7 @@ enum AppDirectories {
         applicationSupport.appendingPathComponent("GestaltX/Customization", isDirectory: true)
     }
 
-    /// Launch artwork (per-app launch images and their backups).
+    /// Local launch preview and historical launch-image backups.
     static var launchImagesStorage: URL {
         applicationSupport.appendingPathComponent("GestaltX/LaunchImages", isDirectory: true)
     }

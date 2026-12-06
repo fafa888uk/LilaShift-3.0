@@ -376,7 +376,7 @@ enum FeatureCatalog {
              destination: .presets, symbol: "paintpalette"),
         page(id: "page.launchArtwork", category: .launchArtwork,
              title: "App Launch Images",
-             subtitle: "Wallpapers, Lock Screen text and app launch images.",
+             subtitle: "Create and save a local launch preview.",
              destination: .advanced, symbol: "photo"),
         page(id: "page.fileBrowser", category: .advancedTools,
              title: "文件浏览器",
@@ -523,7 +523,7 @@ enum FeatureCatalog {
         FeatureCatalogItem(
             id: id, kind: .page, category: category,
             chineseName: L(title), englishTitle: title,
-            chineseDescription: L(subtitle), riskLevel: nil,
+            chineseDescription: id == "page.launchArtwork" ? AL(subtitle) : L(subtitle), riskLevel: nil,
             destination: destination, symbol: symbol,
             categorySortRank: category.pageSortRank)
     }

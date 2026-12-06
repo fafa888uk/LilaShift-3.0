@@ -30,7 +30,7 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       AURORA_VERSION: '5.5.0'
-      AURORA_BUILD: '55000015'
+      AURORA_BUILD: '55000016'
     steps:
       - name: Checkout the tested source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

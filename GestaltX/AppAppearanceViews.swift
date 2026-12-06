@@ -78,7 +78,13 @@ final class AppAppearancePreviewModel: ObservableObject {
     /// a history entry per keystroke.
     func setName(_ newName: String) {
         name = newName
-        history.updateCurrent { $0.name = newName }
+        if history.current == .empty && !newName.isEmpty {
+            var initial = history.current
+            initial.name = newName
+            history.push(initial)
+        } else {
+            history.updateCurrent { $0.name = newName }
+        }
     }
 
     func setCropMode(_ mode: AppAppearanceCrop.Mode) {
@@ -127,6 +133,7 @@ final class AppAppearancePreviewModel: ObservableObject {
             draftStatus = L("Draft saved.")
             errorMessage = nil
         } catch {
+            draftStatus = nil
             errorMessage = error.localizedDescription
         }
     }
@@ -144,6 +151,7 @@ final class AppAppearancePreviewModel: ObservableObject {
             draftStatus = L("Draft loaded.")
             errorMessage = nil
         } catch {
+            draftStatus = nil
             errorMessage = error.localizedDescription
         }
     }
@@ -198,7 +206,7 @@ struct AppAppearancePreviewView: View {
 
     var body: some View {
         Section {
-            Text(L("Native write capability: Unknown — not verified"))
+            Text(AL("Home Screen icon and name changes are unavailable. Save a draft to keep your preview."))
                 .font(.caption).foregroundStyle(.secondary)
             TextField(L("Custom Home Screen Name"), text: Binding(get: { model.name }, set: { model.setName($0) }))
                 .textInputAutocapitalization(.never)
@@ -260,8 +268,7 @@ struct AppAppearancePreviewView: View {
                     if let icon = model.displayImage {
                         Image(uiImage: icon).resizable().scaledToFill()
                     } else {
-                        Rectangle().fill(Color(uiColor: .tertiarySystemFill))
-                            .overlay(Image(systemName: "app").foregroundStyle(.secondary))
+                        Image(GestaltBrand.markAsset).resizable().scaledToFit()
                     }
                 }
                 .frame(width: 54, height: 54)

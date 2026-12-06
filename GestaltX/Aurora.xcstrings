@@ -1,6 +1,326 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Create and save a local launch preview.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建并保存本地启动预览。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建立並儲存本機啟動預覽。"
+          }
+        }
+      }
+    },
+    "Stores the applied preview in Aurora.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将应用后的预览保存在紫序内。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將套用後的預覽儲存在紫序內。"
+          }
+        }
+      }
+    },
+    "iOS does not allow Aurora to read or change another app’s launch screen.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 不允许紫序读取或更改其他应用的启动画面。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 不允許紫序讀取或更改其他 App 的啟動畫面。"
+          }
+        }
+      }
+    },
+    "The saved launch preview could not be verified.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法验证已保存的启动预览。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法驗證已儲存的啟動預覽。"
+          }
+        }
+      }
+    },
+    "The saved launch preview could not be read.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取已保存的启动预览。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取已儲存的啟動預覽。"
+          }
+        }
+      }
+    },
+    "The launch preview could not be saved locally.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存本地启动预览。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存本機啟動預覽。"
+          }
+        }
+      }
+    },
+    "The local launch preview could not be restored.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法还原本地启动预览。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法還原本機啟動預覽。"
+          }
+        }
+      }
+    },
+    "The launch preview could not be saved to Photos.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将启动预览保存到相册。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法將啟動預覽儲存到「照片」。"
+          }
+        }
+      }
+    },
+    "Launch preview applied in Aurora.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在紫序内应用启动预览。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在紫序內套用啟動預覽。"
+          }
+        }
+      }
+    },
+    "Aurora’s default preview was restored.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已还原紫序默认预览。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已還原紫序預設預覽。"
+          }
+        }
+      }
+    },
+    "Launch preview saved to Photos.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动预览已保存到相册。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動預覽已儲存到「照片」。"
+          }
+        }
+      }
+    },
+    "System launch screen unavailable": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法访问系统启动画面"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法存取系統啟動畫面"
+          }
+        }
+      }
+    },
+    "Local launch preview": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地启动预览"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機啟動預覽"
+          }
+        }
+      }
+    },
+    "This preview is stored in Aurora and does not change any app’s launch screen.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览保存在紫序内，不会更改任何应用的启动画面。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預覽儲存在紫序內，不會更改任何 App 的啟動畫面。"
+          }
+        }
+      }
+    },
+    "Restore Aurora’s default preview?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还原紫序默认预览？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原紫序預設預覽？"
+          }
+        }
+      }
+    },
+    "Restore Local Preview": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还原本地预览"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原本機預覽"
+          }
+        }
+      }
+    },
+    "Apply Local Preview": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用到本地预览"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用到本機預覽"
+          }
+        }
+      }
+    },
+    "Save Preview to Photos": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把预览保存到相册"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將預覽儲存到「照片」"
+          }
+        }
+      }
+    },
+    "App Appearance Preview": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用外观预览"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 外觀預覽"
+          }
+        }
+      }
+    },
+    "Home Screen icon and name changes are unavailable. Save a draft to keep your preview.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主屏幕图标和名称无法更改。可保存草稿以保留预览。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法更改主畫面圖像和名稱。可儲存草稿以保留預覽。"
+          }
+        }
+      }
+    },
     "The local workspace and network tools do not require access to protected system files.": {
       "extractionState": "manual",
       "localizations": {

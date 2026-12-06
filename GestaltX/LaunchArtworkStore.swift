@@ -72,39 +72,18 @@ actor LaunchArtworkStore {
          beforeWrite: (@Sendable () throws -> Void)? = nil) {
         self.storage = storage; self.device = device; self.resolver = resolver; self.beforeWrite = beforeWrite
     }
-    func applications() -> [LaunchArtworkApp] {
-        #if os(iOS) && !targetEnvironment(simulator)
-        return GXCustomizationAccess.launchApplications().compactMap {
-            guard let identifier = $0["identifier"], let name = $0["name"] else { return nil }
-            return LaunchArtworkApp(id: identifier, name: name)
-        }
-        #else
-        return []
-        #endif
-    }
     private func access<T>(_ app: LaunchArtworkApp, _ operation: (URL, LaunchArtworkDirectory) throws -> T) throws -> T {
+        guard let resolver else {
+            throw LaunchArtworkError.systemUnavailable
+        }
         guard !device.isEmpty, LaunchArtworkDirectory.validIdentifier(app.id) else { throw changed }
+        let container = try resolver(app)
         let folder = storage.appendingPathComponent(app.id, isDirectory: true)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
         let lease = open(folder.appendingPathComponent(".writer.lock").path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard lease >= 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
         defer { close(lease) }
         guard flock(lease, LOCK_EX | LOCK_NB) == 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
-        let container: URL
-        if let resolver { container = try resolver(app) }
-        else {
-            #if os(iOS) && !targetEnvironment(simulator)
-            guard let path = GXCustomizationAccess.launchContainer(for: app.id) else {
-                throw CustomizationFailure("The device container could not be located. Read again.")
-            }
-            container = URL(fileURLWithPath: path, isDirectory: true)
-            if app.id != Bundle.main.bundleIdentifier {
-                guard ContainerAccess.grantAccess(path: path).granted else { throw CustomizationFailure("These system settings are not accessible on this device.") }
-            }
-            #else
-            throw CustomizationFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
-            #endif
-        }
         return try operation(container, LaunchArtworkDirectory(container: container, identifier: app.id))
     }
     private func recordURL(_ app: LaunchArtworkApp) -> URL { storage.appendingPathComponent(app.id).appendingPathComponent("Originals.plist") }
@@ -153,6 +132,7 @@ actor LaunchArtworkStore {
     /// Run on upgrade and retry when the relevant app is opened. Failed items
     /// remain in the old location; an unrelated app cannot receive their bytes.
     func migrateLegacyBackups() {
+        guard resolver != nil else { return }
         guard let folders = try? fm.contentsOfDirectory(at: storage, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else { return }
         for folder in folders where LaunchArtworkDirectory.validIdentifier(folder.lastPathComponent) {
             do {
@@ -160,13 +140,6 @@ actor LaunchArtworkStore {
                 let values = try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
                 guard values.isDirectory == true, values.isSymbolicLink != true else { continue }
                 let app = LaunchArtworkApp(id: folder.lastPathComponent, name: folder.lastPathComponent)
-                let legacy = try load(app)
-                #if os(iOS) && !targetEnvironment(simulator)
-                if resolver == nil {
-                    let hint = legacy.map { "/private/var/mobile/Containers/Data/Application/" + $0.container }
-                    guard GXCustomizationAccess.applicationContainer(for: app.id, hint: hint) != nil else { continue }
-                }
-                #endif
                 try access(app) { container, directory in try migrateLegacy(app, container: container, directory: directory) }
             } catch { log("Launch images: backup migration deferred for \(folder.lastPathComponent): \(error.localizedDescription)") }
         }

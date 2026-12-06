@@ -124,7 +124,7 @@ final class FeatureCardDetailTests: XCTestCase {
     func testSystemWritingPages() throws {
         XCTAssertEqual(
             FeatureCardDetailBuilder.systemWritingPageIDs,
-            ["page.brightnessWrite", "page.launchArtwork", "page.dvtLocation"])
+            ["page.brightnessWrite", "page.dvtLocation"])
         for id in FeatureCardDetailBuilder.systemWritingPageIDs {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
                 XCTFail("System-writing page \(id) is not in the catalog")
@@ -148,6 +148,17 @@ final class FeatureCardDetailTests: XCTestCase {
         XCTAssertEqual(dvt.status, .needsDeviceCondition)
         XCTAssertEqual(dvt.needsRestart, false)
         XCTAssertEqual(dvt.deviceRequirements, L("dvt.catalog.subtitle"))
+    }
+
+    func testLaunchArtworkCatalogDescribesLocalApplyAndRestore() throws {
+        let item = try XCTUnwrap(FeatureCatalog.pageItems.first { $0.id == "page.launchArtwork" })
+        let detail = unreadDetail(for: item)
+        XCTAssertTrue(detail.previewOnly)
+        XCTAssertFalse(detail.modifiesSystem)
+        XCTAssertEqual(detail.status, .previewOnly)
+        XCTAssertEqual(detail.changes, AL("Stores the applied preview in Aurora."))
+        XCTAssertEqual(detail.recovery, AL("Restore Local Preview"))
+        XCTAssertEqual(detail.needsRestart, false)
     }
 
     func testPlistWorkspaceIsNotASystemWriter() {

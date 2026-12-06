@@ -328,6 +328,29 @@ final class StandalonePresetsTests: XCTestCase {
         XCTAssert(restored.matches(original), "One-tap restore returns the original document")
     }
 
+    @MainActor
+    func testAIAndESIMSurviveAPlistRoundTripAndRestoreIndependently() throws {
+        let savedMode = ChinaUnlockRegionMode.stored
+        defer { ChinaUnlockRegionMode.stored = savedMode }
+        ChinaUnlockRegionMode.stored = .regionCodeOnly
+        let original = try Self.fixture(productType: "iPhone14,7")
+        let editing = try manager(for: original)
+        XCTAssertTrue(editing.stageChinaAIOnly())
+        XCTAssertTrue(editing.stageChinaESIMRegion())
+
+        let appliedCopy = try GestaltDocument(data: XCTUnwrap(editing.preview).encoded())
+        let reopened = try manager(for: appliedCopy)
+        XCTAssertTrue(reopened.isChinaAIOnlyApplied)
+        XCTAssertTrue(reopened.isChinaESIMRegionApplied)
+        XCTAssertFalse(reopened.isChinaAIOnlyStaged || reopened.isChinaESIMRegionStaged)
+
+        XCTAssertTrue(editing.restoreChinaESIMRegion())
+        XCTAssertTrue(editing.isChinaAIOnlyStaged)
+        XCTAssertFalse(editing.isChinaESIMRegionApplied)
+        XCTAssertTrue(editing.restoreChinaAIOnly())
+        XCTAssertTrue(try XCTUnwrap(editing.preview).matches(original))
+    }
+
     // MARK: - Standalone Siri AI Mode preset
 
     /// The SiriMode key, for asserting the single-item staging.

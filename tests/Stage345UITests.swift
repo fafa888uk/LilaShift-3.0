@@ -38,6 +38,20 @@ final class Stage345UITests: XCTestCase {
         XCTAssertEqual(blue, 0.13, accuracy: 0.01)
     }
 
+    func testLaunchBrandUsesAdaptiveAssets() throws {
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        for name in ["AppMark", "LaunchBrandMark"] {
+            let day = try XCTUnwrap(UIImage(named: name, in: .main, compatibleWith: light)?.pngData())
+            let night = try XCTUnwrap(UIImage(named: name, in: .main, compatibleWith: dark)?.pngData())
+            XCTAssertNotEqual(day, night, "\(name) must resolve to separate artwork in dark mode")
+        }
+        let launch = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "UILaunchScreen") as? [String: Any])
+        XCTAssertEqual(launch["UIColorName"] as? String, "LaunchBrandBackground")
+        let background = try XCTUnwrap(UIColor(named: "LaunchBrandBackground"))
+        XCTAssertNotEqual(background.resolvedColor(with: light), background.resolvedColor(with: dark))
+    }
+
     func testAppMarkMatchesDesktopIcon() throws {
         let image = try XCTUnwrap(
             UIImage(named: "AppMark", in: .main, compatibleWith: nil),

@@ -1196,7 +1196,7 @@ struct ToolGroupView: View {
                         NavigationLink(value: AuroraCatalogRoute(featureID: "page.launchArtwork")) {
                             GlassCategoryTile(
                                 title: L("App Launch Images"),
-                                detail: L("Change the image shown when an app opens."),
+                                detail: AL("Create and save a local launch preview."),
                                 symbol: "app.badge",
                                 tint: .pink
                             )
