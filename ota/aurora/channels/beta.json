@@ -1,27 +1,27 @@
 {
   "schemaVersion": 2,
-  "sequence": 4,
+  "sequence": 5,
   "version": "5.5.0",
-  "buildNumber": 55000015,
+  "buildNumber": 55000016,
   "channel": "beta",
-  "releaseDate": "2026-12-06T08:01:59Z",
+  "releaseDate": "2026-12-06T10:32:20Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/5.5.0-aurora-rc.5/LilaShift_Aurora_5.5.0_55000015_resign.ipa",
-  "fileSize": 23942154,
-  "sha256": "da8fd2ce74151f6d138d78314919db7fb9828ee9d73aba96ca7a476e81bfcd6d",
-  "signature": "15l5v5aN3RNBIwMi1TztVtSnY5atJjzWprJDvUIEFxo+CjHjiQMCEqbqkmyxJHJAYM8Ne0AWdU84+TP9ql9hCA==",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/5.5.0-aurora-rc.6/LilaShift_Aurora_5.5.0_55000016_resign.ipa",
+  "fileSize": 28554521,
+  "sha256": "3a98863a15cfd0f9ecdc0915f77c9ba63ba9760fa619a724c24507b62ea48e01",
+  "signature": "NZzYme7d0FNSgtYoddY6Nu/cLx6U5jCqCo8ukZ+EZ7g4HfM0LNqED2g3KpGKzZcbI4CPnypEcV5npdJaukWlDw==",
   "keyID": "ota-2026-01",
   "changelog": {
     "en": [
-      "The new line now uses the device-access route proven by 55000012: the upstream live-lease engine is linked back into the app",
-      "Removed the product isolation that kept the engine out of the build, and the always-failing placeholder stub",
-      "Read and write both go through the live access channel, pending real-device acceptance"
+      "Restored the upstream live-lease device access: product isolation and the always-failing placeholder removed, the engine linked back into the app, reads and writes go through the live access channel",
+      "Launch artwork explains the iOS access limit, with a persistent local preview, Photos export and reset",
+      "Matching light and dark Aurora artwork for the app icon, in-app mark and launch screen"
     ],
     "zh": [
-      "新版线改走 55000012 已验通的设备访问路线：上游实时租约引擎重新链接进主程序",
-      "拆除把引擎排除在包外的产品隔离，删除恒失败的占位实现",
-      "读取与写入均走实时访问通道，待真机验收"
+      "恢复上游实时租约设备访问：拆除产品隔离与恒失败占位，引擎重新链接进主程序，读取与写入走实时访问通道",
+      "启动画面说明 iOS 访问限制，支持本地预览、保存到相册与恢复默认",
+      "桌面图标、应用内标识与启动页换上配套的浅色与深色 Aurora 图案"
     ]
   },
   "rolloutPercentage": 100,
