@@ -54,7 +54,7 @@ def check_bundle(app):
     result = subprocess.run(
         ["xcrun", "nm", str(binary)], check=True, capture_output=True, text=True,
     )
-    require(re.search(r"\b_worse_query\b", result.stdout),
+    require(re.search(r"(?<![A-Za-z0-9_])_worse_query(?![A-Za-z0-9_])", result.stdout),
             "Device-access engine (worse_query) is not linked into the executable")
 
 
