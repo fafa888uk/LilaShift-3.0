@@ -51,10 +51,22 @@ def check_bundle(app):
     # The device-access engine must actually be linked: without it the
     # app cannot read, write or restore on a real device (the failure
     # the old isolation enforced). Fail closed if it goes missing again.
-    result = subprocess.run(
-        ["xcrun", "nm", str(binary)], check=True, capture_output=True, text=True,
-    )
-    require(re.search(r"(?<![A-Za-z0-9_])_worse_query(?![A-Za-z0-9_])", result.stdout),
+    # Debug products are a launcher stub plus <name>.debug.dylib holding
+    # the real code, so scan both; release products carry the symbol in
+    # the main executable itself.
+    candidates = [binary, app / "GestaltX.debug.dylib"]
+    linked = False
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        result = subprocess.run(
+            ["xcrun", "nm", str(candidate)], check=False, capture_output=True, text=True,
+        )
+        if result.returncode == 0 and re.search(
+                r"(?<![A-Za-z0-9_])_worse_query(?![A-Za-z0-9_])", result.stdout):
+            linked = True
+            break
+    require(linked,
             "Device-access engine (worse_query) is not linked into the executable")
 
 
