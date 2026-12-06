@@ -7,6 +7,14 @@ NS_ASSUME_NONNULL_BEGIN
 @interface GXCustomizationAccess : NSObject
 + (nullable NSString *)containerForIdentifier:(NSString *)identifier NS_SWIFT_NAME(container(for:));
 + (int64_t)acquirePath:(NSString *)path;
+/// Acquires a lease for `path`, runs `operation` while the lease is
+/// held, then releases it. Returns NO without running `operation` when
+/// no lease could be acquired. Callers that resolved a third-party
+/// container through the lease + identity checks above must run their
+/// file work through this entry: the path itself is never inside this
+/// app's home or group containers, so access is proven by the lease,
+/// not by the path's shape.
++ (BOOL)performWithLeaseForPath:(NSString *)path operation:(void (NS_NOESCAPE ^)(void))operation NS_SWIFT_NAME(withLease(for:_:));
 + (BOOL)openApplication:(NSString *)identifier;
 + (NSArray<NSDictionary<NSString *, NSString *> *> *)launchApplications;
 + (nullable NSString *)launchContainerForIdentifier:(NSString *)identifier NS_SWIFT_NAME(launchContainer(for:));

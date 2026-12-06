@@ -52,9 +52,23 @@ actor AppSoundStore {
                 throw CustomizationFailure("The device container could not be located. Read again.")
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
-            if group != nil || app.id != Bundle.main.bundleIdentifier {
-                guard ContainerAccess.grantAccess(path: path).granted else { throw CustomizationFailure("The device container could not be located. Read again.") }
+            let directory = AppSoundDirectory(container: container)
+            // Both resolution routes return another app's containers —
+            // its data container, or its own App Group containers under
+            // Containers/Shared/AppGroup — already proven by a lease and
+            // an identity check inside GXCustomizationAccess. Neither
+            // sits under this app's home or group containers, so the old
+            // lexical path gate rejected every third-party target; run
+            // the body while holding a fresh lease instead. Our own
+            // home directory needs no lease.
+            if path == NSHomeDirectory() {
+                return try body(container, directory)
             }
+            var outcome: Result<T, Error>!
+            guard GXCustomizationAccess.withLease(for: path, { outcome = Result { try body(container, directory) } }) else {
+                throw CustomizationFailure("The device container could not be located. Read again.")
+            }
+            return try outcome.get()
             #else
             throw CustomizationFailure("Device access is unavailable in the Simulator. Open a plist to explore LilaShift.")
             #endif
