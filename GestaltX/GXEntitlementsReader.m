@@ -168,4 +168,13 @@ static NSArray *GXRawSignedGroups(void) {
     GXLog(usable.count ? @"selected accessible signed App Groups" : @"no signed App Group has an accessible container");
     return usable;
 }
++ (NSArray<NSString *> *)leaseCandidatesForUsableGroups:(NSArray<NSString *> *)usableGroups
+                                           signedGroups:(NSArray<NSString *> *)signedGroups {
+    if (usableGroups.count) return usableGroups;
+    NSString *first = signedGroups.firstObject;
+    return first ? @[first] : @[];
+}
++ (NSArray<NSString *> *)leaseCandidateGroups {
+    return [self leaseCandidatesForUsableGroups:self.usableAppGroups signedGroups:self.signedAppGroups];
+}
 @end
