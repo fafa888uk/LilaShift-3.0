@@ -241,19 +241,26 @@ enum RestoreEngine {
         record(.verifyDeviceIdentity, true, L("This device."))
 
         // 3. Verify version compatibility: the iOS build must still
-        // grant the mechanism. Unknown and blocked builds fail.
-        switch VersionSentinel.state(forBuild: currentBuild) {
-        case .supported:
-            record(.verifyVersionCompatibility, true, L("Verified. Cache layout matches this device."))
-        case .blocked(let build):
-            record(.verifyVersionCompatibility, false,
-                   L("This iOS version blocks the mechanism.") + " (\(build))")
-            return abort(L("iOS version blocks the mechanism"))
-        case .unknownBuild:
-            record(.verifyVersionCompatibility, false,
-                   L("The iOS build could not be confirmed, so the monitor cannot tell whether the mechanism is granted on this version."))
-            return abort(L("iOS build could not be confirmed"))
+        // grant the mechanism. The gate is the sentinel's one
+        // predicate (P1-1): blocked builds fail, and so does a
+        // build that cannot be read at all. An unparsable build
+        // string classifies as supported (fail-open, P0-3) — it is
+        // not evidence of a block — and the later lease steps
+        // decide on the device.
+        let sentinel = VersionSentinel.state(forBuild: currentBuild)
+        if VersionSentinel.gatesFunction(sentinel) {
+            switch sentinel {
+            case .blocked(let build):
+                record(.verifyVersionCompatibility, false,
+                       L("This iOS version blocks the mechanism.") + " (\(build))")
+                return abort(L("iOS version blocks the mechanism"))
+            default:
+                record(.verifyVersionCompatibility, false,
+                       L("The iOS build could not be confirmed, so the monitor cannot tell whether the mechanism is granted on this version."))
+                return abort(L("iOS build could not be confirmed"))
+            }
         }
+        record(.verifyVersionCompatibility, true, L("Verified. Cache layout matches this device."))
 
         // 4. Preview: the restore checklist must have no failed
         // check (unknown checks are shown, not passed silently).

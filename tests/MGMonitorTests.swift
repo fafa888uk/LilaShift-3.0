@@ -62,6 +62,22 @@ final class MGMonitorTests: XCTestCase {
         XCTAssertNotNil(VersionSentinel.guidance(for: .unknownBuild(build: "abc")))
     }
 
+    /// The one gate predicate every feature surface must use
+    /// (P0-3/P1-1): blocked builds gate, a build that cannot be
+    /// read at all gates, and an unparsable build string fails
+    /// open — it classifies as `.supported`, so it never gates.
+    func testSentinelGatesFunction() {
+        XCTAssertFalse(VersionSentinel.gatesFunction(.supported))
+        XCTAssertTrue(VersionSentinel.gatesFunction(.blocked(build: "24C5049d")))
+        XCTAssertTrue(VersionSentinel.gatesFunction(.unknownBuild(build: "")))
+        XCTAssertTrue(VersionSentinel.gatesFunction(forBuild: "24C5049d"))
+        XCTAssertTrue(VersionSentinel.gatesFunction(forBuild: nil),
+                      "An unreadable build must gate")
+        XCTAssertFalse(VersionSentinel.gatesFunction(forBuild: "24C5037i"))
+        XCTAssertFalse(VersionSentinel.gatesFunction(forBuild: "not-a-build"),
+                       "An unparsable build fails open and must not gate")
+    }
+
     func testSentinelBlockedNeverProducesAnEmptyList() {
         let rows = MGMonitor.rows(for: MGDatabase.all.map { record in
             input(record: record, original: nil, staged: nil, live: nil,

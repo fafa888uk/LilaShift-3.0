@@ -21,14 +21,17 @@ import AVFAudio
 
 /// Whether the audio library can replace sounds on this iOS build.
 /// Replacement goes through the sandbox-escape lease, so it is
-/// blocked wherever the version sentinel says the mechanism is
-/// blocked. Returns the sentinel guidance for blocked/unknown
-/// builds, `nil` when replacement is available. The Tools-page tile
-/// uses this to show disabled-with-guidance instead of an empty
-/// list or a silent failure.
+/// unavailable wherever the version sentinel gates the function
+/// (a confirmed blocked build, or no build readable at all).
+/// Returns the sentinel guidance for gated builds, `nil` when
+/// replacement is available — an unparsable build string fails
+/// open and the store's lease probe decides on the device. The
+/// Tools-page tile uses this to show disabled-with-guidance
+/// instead of an empty list or a silent failure.
 enum AppSoundAvailability {
     static func unavailableReason(forBuild build: String?) -> String? {
-        VersionSentinel.guidance(for: VersionSentinel.state(forBuild: build))
+        guard VersionSentinel.gatesFunction(forBuild: build) else { return nil }
+        return VersionSentinel.guidance(for: VersionSentinel.state(forBuild: build))
     }
 }
 
