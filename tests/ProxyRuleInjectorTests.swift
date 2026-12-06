@@ -16,7 +16,7 @@ final class ProxyRuleInjectorTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("ProxyRuleInjectorTests_\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let group = AppGroupContainer(groupID: groupID, path: root.path, clientName: "Surge")
+        let group = AppGroupContainer(id: root.path, groupID: groupID, path: root.path, clientName: "Surge")
         return (group, root)
     }
 
