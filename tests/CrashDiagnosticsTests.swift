@@ -96,3 +96,44 @@ final class CrashDiagnosticsTests: XCTestCase {
         XCTAssertEqual(CrashDiagnostics.cleanAllReports([dir]), 0)
     }
 }
+
+/// Direct-read behavior and source contract (P1-4): the scanner
+/// previously gated on a lexical path check a SystemGroup path can
+/// never pass, so it was unreachable on every device. Now it reads
+/// directly and reports the real error; the delete keeps a
+/// reachability premise so removing the gate never leaves a bare
+/// delete behind it.
+final class CrashDiagnosticsAccessTests: XCTestCase {
+    func testScanReportsRealErrorWhenDirectoryMissing() {
+        // No reports directory exists in the test environment: the
+        // scan must say so honestly, with a real error message.
+        let result = CrashDiagnostics.scan()
+        XCTAssertFalse(result.readable)
+        XCTAssertTrue(result.reports.isEmpty)
+        XCTAssertNotNil(result.message)
+    }
+
+    func testCleanDeletesNothingWhenDirectoryUnreachable() {
+        let item = DiagnosticReportItem(
+            id: "x",
+            fileURL: URL(fileURLWithPath: CrashDiagnostics.diagnosticReportsDirectory + "/x.ips"),
+            fileName: "x.ips", kind: .crash, bugType: "309", processName: "x",
+            subtitle: "", modifiedDate: Date(), fileSize: 0)
+        XCTAssertEqual(CrashDiagnostics.cleanAllReports([item]), 0,
+                       "An unlistable reports directory must delete nothing")
+    }
+
+    func testScanAndCleanHaveNoLexicalGate() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/CrashDiagnostics.swift"),
+                              encoding: .utf8)
+        let code = text.components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+        XCTAssertFalse(code.contains("ContainerAccess.grantAccess"),
+                       "CrashDiagnostics must not gate on the lexical path check")
+        XCTAssertFalse(code.contains("ContainerAccess.hasActiveAccess"))
+    }
+}

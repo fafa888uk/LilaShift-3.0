@@ -18,10 +18,13 @@ import Foundation
 /// confirmation must say the deletion is permanent and cannot be
 /// undone.
 ///
-/// A normal sandboxed app cannot open the osanalytics container, so
-/// access is granted through `ContainerAccess` (the bundled
-/// `worse_query` escape). When the firmware does not grant the token
-/// the scanner reports `.unavailable` instead of pretending to work.
+/// A normal sandboxed app cannot open the osanalytics container;
+/// on a device the read relies on the app's SystemGroup access to
+/// it. The scan reads directly and reports the real error when the
+/// directory cannot be opened — it previously gated on a lexical
+/// path check (`ContainerAccess.grantAccess`) that a SystemGroup
+/// path can never pass, so the scanner was unreachable on every
+/// device (P1-4).
 enum DiagnosticEventKind: String, CaseIterable, Equatable {
     case all
     case jetsam
@@ -57,16 +60,15 @@ enum CrashDiagnostics {
     /// Scans the osanalytics DiagnosticReports directory (and its
     /// `Retired` subdirectory) for `.ips`, `.crash` and `.panic`
     /// files, parses each, and returns them newest first. Returns
-    /// `readable: false` when the container cannot be opened.
+    /// `readable: false` — with the real error, never a gate's
+    /// invented one — when the directory cannot be opened.
     static func scan() -> ScanResult {
         let fm = FileManager.default
-        let grant = ContainerAccess.grantAccess(path: diagnosticReportsDirectory, requireWrite: true)
-        let readGrant = grant.granted
-            ? grant
-            : ContainerAccess.grantAccess(path: diagnosticReportsDirectory, requireWrite: false)
-        guard readGrant.granted, fm.isReadableFile(atPath: diagnosticReportsDirectory) else {
+        do {
+            _ = try fm.contentsOfDirectory(atPath: diagnosticReportsDirectory)
+        } catch {
             return ScanResult(readable: false, writable: false, reports: [],
-                              message: readGrant.error ?? L("The diagnostic reports container could not be opened on this system version."))
+                              message: error.localizedDescription)
         }
         let writable = fm.isWritableFile(atPath: diagnosticReportsDirectory)
         var urls: [URL] = []
@@ -96,9 +98,16 @@ enum CrashDiagnostics {
     /// Deletes the given report files. Only regular files under the
     /// DiagnosticReports directory (or its Retired subdirectory) are
     /// removed; anything else is refused. Returns the number deleted.
+    /// The directory must pass the same reachability check `scan()`
+    /// applies — it can actually be listed — before anything is
+    /// deleted: opening the read gate must never leave a bare,
+    /// unconditioned delete behind it (P1-4).
     @discardableResult
     static func cleanAllReports(_ reports: [DiagnosticReportItem]) -> Int {
         let fm = FileManager.default
+        guard (try? fm.contentsOfDirectory(atPath: diagnosticReportsDirectory)) != nil else {
+            return 0
+        }
         let root = (diagnosticReportsDirectory as NSString).standardizingPath
         var deleted = 0
         for report in reports {

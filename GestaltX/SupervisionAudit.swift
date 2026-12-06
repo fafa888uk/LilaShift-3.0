@@ -96,21 +96,26 @@ enum SupervisionAudit {
     /// Genuine MDM configurations are refused. The lock screen
     /// footnote and asset tag live in SharedDeviceConfiguration.plist
     /// and are untouched. Returns `true` when a fake file was removed.
+    /// The deletion runs while holding the device-access lease for
+    /// the directory (P1-4): the path is a SystemGroup path the old
+    /// lexical gate could never pass, so the cleanup previously
+    /// always failed on device. The fake-only proof runs first and
+    /// is unchanged — the lease replaces the fake gate, never the
+    /// genuineness check.
     @discardableResult
     static func cleanFakeResidue() -> Bool {
         let fm = FileManager.default
-        let grant = ContainerAccess.grantAccess(path: configurationProfilesDirectory, requireWrite: true)
-        guard grant.granted else { return false }
         guard fm.fileExists(atPath: cloudConfigurationURL.path),
               let dict = NSDictionary(contentsOf: cloudConfigurationURL),
               !isGenuineMDMCloudConfiguration(dict) else {
             return false
         }
-        do {
-            try fm.removeItem(at: cloudConfigurationURL)
-            return true
-        } catch {
+        var removed = false
+        guard GXCustomizationAccess.withLease(for: configurationProfilesDirectory, {
+            removed = (try? fm.removeItem(at: cloudConfigurationURL)) != nil
+        }) else {
             return false
         }
+        return removed
     }
 }

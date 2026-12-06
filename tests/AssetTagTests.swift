@@ -56,3 +56,33 @@ final class AssetTagTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
     }
 }
+
+/// Source contract for the asset-tag write (P1-4): the apply path
+/// must not gate on the lexical path check — the real directory is
+/// a SystemGroup path that can never pass it — and must run the
+/// write while holding the device-access lease when the directory
+/// is not directly writable. `read(at:)` keeps its discarded
+/// best-effort grant (that is P2-2, out of this batch), so the
+/// contract is scoped to the `apply` function body, the last
+/// function in the file.
+final class AssetTagAccessContractTests: XCTestCase {
+    func testApplyWritesUnderLeaseWithoutLexicalGate() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/AssetTag.swift"),
+                              encoding: .utf8)
+        guard let start = text.range(of: "static func apply") else {
+            XCTFail("AssetTag.apply not found")
+            return
+        }
+        let code = String(text[start.lowerBound...])
+            .components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+        XCTAssertFalse(code.contains("ContainerAccess.grantAccess"),
+                       "AssetTag.apply must not gate on the lexical path check")
+        XCTAssertTrue(code.contains("GXCustomizationAccess.withLease(for:"),
+                      "AssetTag.apply must write while holding a lease")
+    }
+}
