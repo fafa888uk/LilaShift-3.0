@@ -29,6 +29,7 @@
 
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
+#include <pthread.h>
 #include <stdlib.h>
 #include <xpc/xpc.h>
 #include <sys/stat.h>
@@ -61,8 +62,21 @@ static void wq_log(NSString *format, ...) {
                                                       object:nil userInfo:@{@"message": message}];
 }
 
+// GestaltX modification (P1-3): serialize the whole call behind
+// one global mutex, aligned with Erosion-CN's worse_query. The
+// implementation swaps the group container's Library/Caches for a
+// symlink and restores it around the query; two overlapping calls
+// interleave that swap and can restore the wrong item or consume
+// each other's extension. The bundled body below has many early
+// returns, so it is kept verbatim as a static implementation and
+// the public entry point locks around it — the same serialization
+// Erosion gets from its single-exit shape. `worse_query_release`
+// deliberately does not take the mutex (Erosion's does not
+// either): it only releases a consumed extension handle.
+static pthread_mutex_t g_worse_query_mutex = PTHREAD_MUTEX_INITIALIZER;
+
 // So, who's ready for round two?
-int64_t worse_query(NSString *target, NSString *group, bool alt_flags, bool create_dir) {
+static int64_t worse_query_impl(NSString *target, NSString *group, bool alt_flags, bool create_dir) {
     wq_log(@"Begin: target=%@ group=%@ alt_flags=%d create_dir=%d", target, group, alt_flags, create_dir);
     // Check if the target exists
     if (!create_dir) {
@@ -160,6 +174,13 @@ int64_t worse_query(NSString *target, NSString *group, bool alt_flags, bool crea
     wq_log(@"Cleanup: original Caches item restored");
 
     wq_log(@"End: return=%lld", (long long)handle);
+    return handle;
+}
+
+int64_t worse_query(NSString *target, NSString *group, bool alt_flags, bool create_dir) {
+    pthread_mutex_lock(&g_worse_query_mutex);
+    int64_t handle = worse_query_impl(target, group, alt_flags, create_dir);
+    pthread_mutex_unlock(&g_worse_query_mutex);
     return handle;
 }
 
