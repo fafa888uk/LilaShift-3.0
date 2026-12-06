@@ -1,27 +1,27 @@
 {
   "schemaVersion": 2,
-  "sequence": 3,
+  "sequence": 4,
   "version": "5.5.0",
-  "buildNumber": 55000012,
+  "buildNumber": 55000015,
   "channel": "beta",
-  "releaseDate": "2026-12-05T12:52:07Z",
+  "releaseDate": "2026-12-06T08:01:59Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/5.5.0-aurora-rc.4/LilaShift_Aurora_5.5.0_55000012_resign.ipa",
-  "fileSize": 14753871,
-  "sha256": "132ebb3b8de8874c4e76aa0615a9fff96f6bc55cf6df1a7508fe52e45df45dd6",
-  "signature": "w5WlXUH7oFqe+aqaVc4YdqXFhMprmqsVlqJkSqMjT7dcPtB7Kek/b2LKP9A60oU057L29gObfYId5vnu0dBNDw==",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/5.5.0-aurora-rc.5/LilaShift_Aurora_5.5.0_55000015_resign.ipa",
+  "fileSize": 23942154,
+  "sha256": "da8fd2ce74151f6d138d78314919db7fb9828ee9d73aba96ca7a476e81bfcd6d",
+  "signature": "15l5v5aN3RNBIwMi1TztVtSnY5atJjzWprJDvUIEFxo+CjHjiQMCEqbqkmyxJHJAYM8Ne0AWdU84+TP9ql9hCA==",
   "keyID": "ota-2026-01",
   "changelog": {
-    "zh": [
-      "恢复上游 MobileGestalt 实时访问引擎：读取、写入、还原重新可用（读取已真机验证）",
-      "设备访问改走上游原版获取路径，与上游 GestaltX 一致",
-      "拆除把引擎排除在包外的产品隔离，并删除占位实现"
-    ],
     "en": [
-      "Restored the upstream MobileGestalt live-access engine: live read, write and restore work again (read verified on a real device)",
-      "Device access now uses upstream GestaltX's exact acquisition path",
-      "Removed the product isolation that kept the engine out of the build, and its placeholder stub"
+      "The new line now uses the device-access route proven by 55000012: the upstream live-lease engine is linked back into the app",
+      "Removed the product isolation that kept the engine out of the build, and the always-failing placeholder stub",
+      "Read and write both go through the live access channel, pending real-device acceptance"
+    ],
+    "zh": [
+      "新版线改走 55000012 已验通的设备访问路线：上游实时租约引擎重新链接进主程序",
+      "拆除把引擎排除在包外的产品隔离，删除恒失败的占位实现",
+      "读取与写入均走实时访问通道，待真机验收"
     ]
   },
   "rolloutPercentage": 100,
