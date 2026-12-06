@@ -73,7 +73,7 @@ enum DeviceAccessProvider {
 
     /// Upstream GestaltX's own acquisition for the system MobileGestalt
     /// cache, replicated exactly: a worse_query lease on the cache
-    /// directory, trying each usable App Group in turn, with the -4
+    /// directory, trying each candidate App Group in turn, with the -4
     /// (cache-link setup) result retried after creating the group
     /// container's Library/Caches. No intermediate layer may substitute
     /// a different target, different flags or a canonicalised path: on
@@ -81,26 +81,19 @@ enum DeviceAccessProvider {
     /// lease granted and a lease denied (verified against upstream
     /// GestaltX 1.1.1 and Build 55000012 reading successfully on the
     /// same device and signing where an indirect path failed).
-    /// The App Groups the lease tries, in order. The usable groups
-    /// (signed groups whose container resolves) keep their existing
-    /// behaviour and order. When no signed group resolves a
-    /// container, fall back to the first signed group — Erosion's
-    /// strategy — so the lease still gets its attempt instead of
-    /// failing before it starts: container resolution failing is not
-    /// proof the lease itself would be denied. Pure and static so
-    /// the fallback is testable without a signed device binary.
-    static func leaseCandidateGroups(usable: [String], signed: [String]) -> [String] {
-        if !usable.isEmpty { return usable }
-        return signed.first.map { [$0] } ?? []
-    }
-
+    /// The candidate groups come from
+    /// `GXEntitlementsReader.leaseCandidateGroups()` — the one rule
+    /// shared with the GX lease path (`acquirePath:`): the usable
+    /// groups, or the first signed group when none resolves a
+    /// container (P1-2). The Swift copy of that rule that used to
+    /// live here was removed so the two paths cannot diverge again;
+    /// the rule itself is tested through the reader's pure entry.
     static func acquireLiveAccess() throws -> Int64 {
         #if targetEnvironment(simulator)
         throw GestaltFailure("Device access unavailable")
         #else
         let target = (GestaltKeys.devicePath as NSString).deletingLastPathComponent
-        let signedGroups = leaseCandidateGroups(usable: GXEntitlementsReader.usableAppGroups(),
-                                                signed: GXEntitlementsReader.signedAppGroups())
+        let signedGroups = GXEntitlementsReader.leaseCandidateGroups()
         guard !signedGroups.isEmpty else {
             throw GestaltFailure("The signed app has no usable App Group. Enable its App Group capability and sign it again.")
         }

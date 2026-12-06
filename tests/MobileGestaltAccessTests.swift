@@ -160,27 +160,51 @@ final class MobileGestaltAccessTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: device), original)
     }
 
-    /// Lease group selection (P0-2): usable groups pass through
-    /// unchanged; an empty usable set falls back to the first signed
-    /// group so the lease is attempted instead of hard-failing; with
-    /// no signed group at all there is nothing to try.
+    /// Lease group selection (P0-2, unified P1-2): the rule lives
+    /// once in `GXEntitlementsReader` and both lease paths — the GX
+    /// `acquirePath:` and the Tier C acquisition above — take their
+    /// candidates from it. Usable groups pass through unchanged; an
+    /// empty usable set falls back to the first signed group so the
+    /// lease is attempted instead of hard-failing; with no signed
+    /// group at all there is nothing to try.
     func testLeaseCandidateGroupsFallBackToFirstSignedGroup() {
         XCTAssertEqual(
-            DeviceAccessProvider.leaseCandidateGroups(
+            GXEntitlementsReader.leaseCandidates(
                 usable: ["group.com.fafa.lilashift.aurora"],
                 signed: ["group.com.fafa.lilashift.aurora", "systemgroup.com.apple.mobilegestaltcache"]),
             ["group.com.fafa.lilashift.aurora"],
             "Usable groups keep the existing selection")
         XCTAssertEqual(
-            DeviceAccessProvider.leaseCandidateGroups(
+            GXEntitlementsReader.leaseCandidates(
                 usable: [],
                 signed: ["group.com.fafa.lilashift.aurora", "systemgroup.com.apple.mobilegestaltcache"]),
             ["group.com.fafa.lilashift.aurora"],
             "No resolvable container must fall back to the first signed group")
         XCTAssertEqual(
-            DeviceAccessProvider.leaseCandidateGroups(usable: [], signed: []),
+            GXEntitlementsReader.leaseCandidates(usable: [], signed: []),
             [],
             "No signed group at all leaves no lease candidate")
+    }
+
+    /// Source contract (P1-2): both runtime lease paths must draw
+    /// their candidates from the shared reader entry — the GX
+    /// `acquirePath:` must not iterate the usable set directly
+    /// again, and the Swift acquisition must not re-implement the
+    /// rule.
+    func testLeaseCandidatesComeFromTheSharedReaderEntry() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let gx = try String(contentsOf: root.appendingPathComponent("GestaltX/GXCustomizationAccess.m"),
+                            encoding: .utf8)
+        XCTAssertTrue(gx.contains("GXEntitlementsReader.leaseCandidateGroups"),
+                      "acquirePath: must iterate the shared lease candidates")
+        let manager = try String(contentsOf: root.appendingPathComponent("GestaltX/GestaltManager.swift"),
+                                 encoding: .utf8)
+        XCTAssertTrue(manager.contains("GXEntitlementsReader.leaseCandidateGroups()"),
+                      "The Tier C acquisition must use the shared lease candidates")
+        XCTAssertFalse(manager.contains("static func leaseCandidateGroups"),
+                       "The Swift copy of the rule must stay deleted")
     }
 
     private final class ReadGate: @unchecked Sendable {

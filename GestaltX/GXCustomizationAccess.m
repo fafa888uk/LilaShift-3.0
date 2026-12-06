@@ -440,7 +440,12 @@ static void GXDiscoverLaunchPaths(void) {
     }
 }
 + (int64_t)acquirePath:(NSString *)path {
-    for (NSString *group in GXEntitlementsReader.usableAppGroups) {
+    // Lease candidates come from GXEntitlementsReader: the usable
+    // groups, or — when no signed group resolves a container — the
+    // first signed group as a fallback (P1-2). Iterating only the
+    // usable set hard-failed the lease before it was attempted
+    // whenever container resolution failed on a re-signed build.
+    for (NSString *group in GXEntitlementsReader.leaseCandidateGroups) {
         // The final flag skips an unprivileged preflight stat; no target is created.
         int64_t handle = worse_query(path, group, false, true);
         if (handle >= 0) return handle;
