@@ -133,14 +133,15 @@ enum FeatureCardDetailBuilder {
     ]
 
     /// Pages that truly modify something: brightness writes the
-    /// screen brightness (verified by a read-back), launch artwork
-    /// applies a launch image (backed up first), DVT sets a
-    /// developer-simulated location. Every other page is read-only
-    /// or preview/export-only. The local plist workspace is
+    /// screen brightness (verified by a read-back) and DVT sets a
+    /// developer-simulated location. Launch artwork is a persistent
+    /// local edit — it stores the applied preview in Aurora — so it
+    /// is not in this set. Every other page is read-only or
+    /// preview/export-only. The local plist workspace is
     /// deliberately absent: it edits copies inside the app and
     /// never changes the source file.
     static let systemWritingPageIDs: Set<String> = [
-        "page.brightnessWrite", "page.launchArtwork", "page.dvtLocation",
+        "page.brightnessWrite", "page.dvtLocation",
     ]
 
     /// Pages that need a device condition before they can do
@@ -274,6 +275,9 @@ enum FeatureCardDetailBuilder {
     private static func pageChanges(
         for item: FeatureCatalogItem, previewOnly: Bool, modifiesSystem: Bool
     ) -> String {
+        if item.id == "page.launchArtwork" {
+            return AL("Stores the applied preview in Aurora.")
+        }
         if previewOnly {
             return L("Preview and export only — nothing is changed.")
         }
@@ -309,7 +313,7 @@ enum FeatureCardDetailBuilder {
     /// else is unknown statically, and the card says so.
     private static func pageNeedsRestart(for item: FeatureCatalogItem) -> Bool? {
         switch item.id {
-        case "page.brightnessWrite", "page.dvtLocation":
+        case "page.brightnessWrite", "page.dvtLocation", "page.launchArtwork":
             return false
         default:
             return nil
@@ -329,6 +333,8 @@ enum FeatureCardDetailBuilder {
         switch item.id {
         case "page.dvtLocation":
             return L("Stop the simulation on the DVT page.")
+        case "page.launchArtwork":
+            return AL("Restore Local Preview")
         case "page.plistWorkspace":
             return L("Restore Original")
         default:
@@ -348,6 +354,9 @@ enum FeatureCardDetailBuilder {
         case .previewOnly:
             return item.chineseDescription
         default:
+            if item.id == "page.launchArtwork" {
+                return AL("iOS does not allow Aurora to read or change another app’s launch screen.")
+            }
             return nil
         }
     }

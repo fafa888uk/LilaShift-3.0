@@ -147,11 +147,26 @@ final class DiagnosticsEngineTests: XCTestCase {
     }
 
     func testSentinelUnknownBuildProducesWarningFinding() {
+        // Unknown means no build could be read at all: an empty
+        // build string still classifies `.unknownBuild` and the
+        // engine warns. An unparsable build string is fail-open
+        // (see the test below) and must not reach this path.
         let report = DiagnosticsEngine.report(input(
-            device: device(build: nil), monitorSentinel: .unknownBuild(build: "abc")))
+            device: device(build: nil), monitorSentinel: .unknownBuild(build: "")))
         let found = finding(report, "sentinel-unknown-build")
         XCTAssertNotNil(found)
         XCTAssertEqual(found?.severity, .warning)
+    }
+
+    func testSentinelUnparsableBuildIsFailOpen() {
+        // P0-3: a build string that does not parse is not evidence
+        // of a block, so it classifies supported and produces no
+        // sentinel finding — the on-device lease attempt decides.
+        XCTAssertEqual(VersionSentinel.state(forBuild: "abc"), .supported)
+        let report = DiagnosticsEngine.report(input(
+            device: device(build: "abc"), monitorSentinel: .supported))
+        XCTAssertNil(finding(report, "sentinel-unknown-build"))
+        XCTAssertNil(finding(report, "sentinel-blocked"))
     }
 
     func testSentinelBlockReasons() {
