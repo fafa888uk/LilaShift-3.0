@@ -124,7 +124,7 @@ enum FeatureCardDetailBuilder {
     /// already states the limit — a page joins this set only when
     /// its subtitle says so.
     static let previewOnlyPageIDs: Set<String> = [
-        "page.wallpaperStudio", "page.launchArtwork",
+        "page.wallpaperStudio",
         "page.camloMorph", "page.camloParallax", "page.camloCutout",
         "page.camloParticles", "page.camloVideo", "page.camloDayNight",
         "page.camloPreview", "page.camloInstalled", "page.camloXray",
@@ -337,6 +337,9 @@ enum FeatureCardDetailBuilder {
     private static func pageStatusNote(
         for item: FeatureCatalogItem, status: FeatureAvailabilityStatus
     ) -> String? {
+        if item.id == "page.launchArtwork" {
+            return AL("iOS does not allow Aurora to read or change another app’s launch screen.")
+        }
         switch status {
         case .needsDeviceCondition:
             return L("dvt.catalog.subtitle")

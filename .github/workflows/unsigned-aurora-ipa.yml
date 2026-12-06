@@ -4,7 +4,9 @@ on:
   workflow_dispatch:
   push:
     branches: [integration/5.5.0-55000013-main]
-    paths: [.github/workflows/unsigned-aurora-ipa.yml]
+    paths:
+      - .github/workflows/unsigned-aurora-ipa.yml
+      - .github/workflows/ios-ci.yml
 
 permissions:
   contents: read

@@ -153,9 +153,10 @@ final class FeatureCardDetailTests: XCTestCase {
     func testLaunchArtworkCatalogDescribesLocalApplyAndRestore() throws {
         let item = try XCTUnwrap(FeatureCatalog.pageItems.first { $0.id == "page.launchArtwork" })
         let detail = unreadDetail(for: item)
-        XCTAssertTrue(detail.previewOnly)
         XCTAssertFalse(detail.modifiesSystem)
-        XCTAssertEqual(detail.status, .previewOnly)
+        XCTAssertFalse(detail.previewOnly, "Applying a local preview persists its file")
+        XCTAssertEqual(detail.status, .available)
+        XCTAssertEqual(detail.statusNote, AL("iOS does not allow Aurora to read or change another app’s launch screen."))
         XCTAssertEqual(detail.changes, AL("Stores the applied preview in Aurora."))
         XCTAssertEqual(detail.recovery, AL("Restore Local Preview"))
         XCTAssertEqual(detail.needsRestart, false)
