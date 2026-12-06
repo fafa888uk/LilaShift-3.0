@@ -135,6 +135,7 @@
 		9B1917A29C133AB69297CDF6 /* AssetTagTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC90950613C8B7A704294990 /* AssetTagTests.swift */; };
 		BBA05970E2FF2F8E76001184 /* CompatibilityMatrixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29037E985797841221573173 /* CompatibilityMatrixTests.swift */; };
 		8CD35CF6D39FBACD8631455F /* DialerSkinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE575E43ADBB37C57699B4C3 /* DialerSkinTests.swift */; };
+		ED7BD374ED8D4860B7B2E1B1 /* ProxyRuleInjectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AE408A86EAD4DD49E418D64 /* ProxyRuleInjectorTests.swift */; };
 		0091B93AE1073B147BC12351 /* MGKeysTableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DDC0AE147A66774543D706C /* MGKeysTableTests.swift */; };
 		9A09104DF12E9F6F9B3D51CE /* AppDirectoriesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEC75FB35CDF6D8327E921AA /* AppDirectoriesTests.swift */; };
 		83A8821963DDE3A3544422C7 /* AppSoundSecurityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4438CA53F2BF20CC13797C /* AppSoundSecurityTests.swift */; };
@@ -340,6 +341,7 @@
 		BC90950613C8B7A704294990 /* AssetTagTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AssetTagTests.swift; sourceTree = "<group>"; };
 		29037E985797841221573173 /* CompatibilityMatrixTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompatibilityMatrixTests.swift; sourceTree = "<group>"; };
 		EE575E43ADBB37C57699B4C3 /* DialerSkinTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DialerSkinTests.swift; sourceTree = "<group>"; };
+		0AE408A86EAD4DD49E418D64 /* ProxyRuleInjectorTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProxyRuleInjectorTests.swift; sourceTree = "<group>"; };
 		5DDC0AE147A66774543D706C /* MGKeysTableTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MGKeysTableTests.swift; sourceTree = "<group>"; };
 		AEC75FB35CDF6D8327E921AA /* AppDirectoriesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppDirectoriesTests.swift; sourceTree = "<group>"; };
 		6C4438CA53F2BF20CC13797C /* AppSoundSecurityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppSoundSecurityTests.swift; sourceTree = "<group>"; };
@@ -532,6 +534,7 @@
 				6AA1658490349A8D3A8040EC /* CrashDiagnosticsTests.swift */,
 				9D45B8CC3FAB98AFD50787FD /* DeidentifiedExportTests.swift */,
 				EE575E43ADBB37C57699B4C3 /* DialerSkinTests.swift */,
+				0AE408A86EAD4DD49E418D64 /* ProxyRuleInjectorTests.swift */,
 				E22BB7CCC0D3E07AF74B9167 /* FaceIDRecoveryTests.swift */,
 				0E8016D5B0D4921E64D7BC2F /* ChinaUnlockTests.swift */,
 				86F5431B26DFF0D1FA085404 /* CompatibilityStatusTests.swift */,
@@ -879,6 +882,7 @@
 				CE535AB5A74C2589694F9003 /* DevicePlistWriterTests.swift in Sources */,
 				D8C8C3E66A40EE88C05C80CD /* DiagnosticsExpansionTests.swift in Sources */,
 				8CD35CF6D39FBACD8631455F /* DialerSkinTests.swift in Sources */,
+				ED7BD374ED8D4860B7B2E1B1 /* ProxyRuleInjectorTests.swift in Sources */,
 				D1332AA5CE785D36063A2482 /* DirectFileImportTests.swift in Sources */,
 				1F793972E2C9050A1241AAAF /* DocumentTests.swift in Sources */,
 				ED1B043BC1BE14427177BDB4 /* DynamicIslandRestorationTests.swift in Sources */,
