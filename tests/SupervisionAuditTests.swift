@@ -74,3 +74,30 @@ final class SupervisionAuditTests: XCTestCase {
         ])))
     }
 }
+
+/// Source contract for the residue cleanup (P1-4): the deletion
+/// must run while holding the device-access lease, not behind the
+/// lexical path check a SystemGroup path can never pass. The
+/// contract is scoped to `cleanFakeResidue`, the last function in
+/// the file; `audit()`'s discarded best-effort grant is P2 scope.
+final class SupervisionAuditAccessContractTests: XCTestCase {
+    func testCleanFakeResidueDeletesUnderLeaseWithoutLexicalGate() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/SupervisionAudit.swift"),
+                              encoding: .utf8)
+        guard let start = text.range(of: "static func cleanFakeResidue") else {
+            XCTFail("SupervisionAudit.cleanFakeResidue not found")
+            return
+        }
+        let code = String(text[start.lowerBound...])
+            .components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+        XCTAssertFalse(code.contains("ContainerAccess.grantAccess"),
+                       "cleanFakeResidue must not gate on the lexical path check")
+        XCTAssertTrue(code.contains("GXCustomizationAccess.withLease(for:"),
+                      "cleanFakeResidue must delete while holding a lease")
+    }
+}

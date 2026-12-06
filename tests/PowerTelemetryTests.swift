@@ -118,3 +118,32 @@ final class PowerTelemetryTests: XCTestCase {
         XCTAssertTrue(PowerTelemetry.queryThermalEvents(db: try XCTUnwrap(empty)).isEmpty)
     }
 }
+
+/// Direct-read behavior and source contract (P1-4): the reader
+/// previously gated on a lexical path check a SystemGroup path can
+/// never pass, so it always reported inaccessible on device. Now
+/// it reads directly and reports the real state.
+final class PowerTelemetryAccessTests: XCTestCase {
+    func testReadReportsInaccessibleWhenDatabaseMissing() {
+        // No powerlog database exists in the test environment.
+        let result = PowerTelemetry.read()
+        XCTAssertFalse(result.accessible)
+        XCTAssertTrue(result.batterySamples.isEmpty)
+        XCTAssertNotNil(result.message)
+    }
+
+    func testReadHasNoLexicalGate() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/PowerTelemetry.swift"),
+                              encoding: .utf8)
+        let code = text.components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+        XCTAssertFalse(code.contains("ContainerAccess.grantAccess"),
+                       "PowerTelemetry must not gate on the lexical path check")
+        XCTAssertFalse(code.contains("ContainerAccess.hasActiveAccess"))
+        XCTAssertFalse(code.contains("ContainerAccess.releaseAccess"))
+    }
+}

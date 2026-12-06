@@ -12,10 +12,10 @@ import SQLite3
 /// written, and the existing `UIDevice` battery display (level and
 /// state) is untouched. Battery health, cycle count and capacity are
 /// not available through public iOS APIs; this reads the hardware
-/// powerlog the system itself maintains, which is why it needs the
-/// container access grant. When the firmware does not grant the
-/// powerlog token the reader reports `.unavailable` instead of
-/// inventing numbers.
+/// powerlog the system itself maintains, which is why it needs
+/// SystemGroup access to the powerlog container. When the database
+/// cannot be read the reader reports `.unavailable` with the real
+/// error instead of inventing numbers.
 struct BatteryTelemetrySample: Identifiable, Equatable, Codable {
     let id: UUID
     let timestamp: Date
@@ -62,21 +62,17 @@ enum PowerTelemetry {
         let message: String?
     }
 
-    /// Reads the powerlog snapshot. Grants read-only container access
-    /// first; returns `accessible: false` when the firmware does not
-    /// grant the powerlog token.
+    /// Reads the powerlog snapshot directly. Returns
+    /// `accessible: false` — with the real error — when the
+    /// database cannot be read. It previously gated on a lexical
+    /// path check (`ContainerAccess.grantAccess`) that a
+    /// SystemGroup path can never pass, so the read always failed
+    /// on device (P1-4).
     static func read() -> ReadResult {
         let fm = FileManager.default
-        let wasActive = ContainerAccess.hasActiveAccess(path: powerlogDirectory)
-        let grant = ContainerAccess.grantAccess(path: powerlogDirectory, requireWrite: false)
-        defer {
-            if !wasActive {
-                ContainerAccess.releaseAccess(path: powerlogDirectory)
-            }
-        }
-        guard grant.granted, fm.isReadableFile(atPath: powerlogDatabasePath) else {
+        guard fm.isReadableFile(atPath: powerlogDatabasePath) else {
             return ReadResult(accessible: false, batterySamples: [], thermalEvents: [],
-                              message: grant.error ?? L("The powerlog container could not be opened on this firmware."))
+                              message: L("The powerlog container could not be opened on this firmware."))
         }
         do {
             let parsed = try SQLiteSnapshotHelper.withClonedDatabase(at: powerlogDatabasePath) { db in
