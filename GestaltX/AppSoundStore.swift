@@ -52,7 +52,7 @@ actor AppSoundStore {
                 throw CustomizationFailure("The device container could not be located. Read again.")
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
-            let directory = AppSoundDirectory(container: container)
+            let directory = try AppSoundDirectory(container: container)
             // Both resolution routes return another app's containers —
             // its data container, or its own App Group containers under
             // Containers/Shared/AppGroup — already proven by a lease and

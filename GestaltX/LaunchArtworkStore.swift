@@ -98,7 +98,7 @@ actor LaunchArtworkStore {
                 throw CustomizationFailure("The device container could not be located. Read again.")
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
-            let directory = LaunchArtworkDirectory(container: container, identifier: app.id)
+            let directory = try LaunchArtworkDirectory(container: container, identifier: app.id)
             // launchContainer has already proven this path with a lease
             // and an xattr identity check. Another app's data container
             // is never under this app's home or group containers, so the
