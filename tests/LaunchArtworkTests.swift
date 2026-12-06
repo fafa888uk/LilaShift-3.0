@@ -152,3 +152,90 @@ final class LaunchArtworkTests: XCTestCase {
         XCTAssert(exportedSize.width == 1200 && exportedSize.height == 2400 && thumbnailSize.height <= 900, "Saving used a preview instead of the full-resolution current image")
     }
 }
+
+/// Regression coverage for the 55000017 real-device failure: opening a
+/// third-party app in Launch Artwork (and the two sibling stores) was
+/// refused by a lexical path gate after the container had already been
+/// proven by a lease + identity check. The gate only allowed paths
+/// under this app's home or group containers, and another app's data
+/// container is never under either, so every third-party target was
+/// rejected deterministically. The stores must run their file work
+/// through the lease-holding entry instead.
+final class LeaseHeldAccessTests: XCTestCase {
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private func readSource(_ relativePath: String, file: StaticString = #filePath, line: UInt = #line) -> String {
+        let url = Self.repoRoot.appendingPathComponent(relativePath)
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            XCTFail("Cannot read \(relativePath)", file: file, line: line)
+            return ""
+        }
+        return text
+    }
+
+    /// Source with full-line comments removed: only code counts, the
+    /// same rule ModuleBoundaryTests applies.
+    private func codeText(_ text: String) -> String {
+        text.components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+    }
+
+    func testThirdPartyContainerStoresDoNotGateOnLexicalPath() {
+        // The targets of all three stores are other apps' containers:
+        // LaunchArtworkStore and CustomizationStore resolve a data
+        // container, AppSoundStore additionally resolves the other
+        // app's own App Group containers. None of those paths can pass
+        // a home/group prefix check, so the gate must be gone from the
+        // code (not merely bypassed) and the lease entry must be the
+        // route in.
+        for file in ["GestaltX/LaunchArtworkStore.swift",
+                     "GestaltX/AppSoundStore.swift",
+                     "GestaltX/CustomizationStore.swift"] {
+            let code = codeText(readSource(file))
+            XCTAssertFalse(code.contains("ContainerAccess.grantAccess"),
+                           "\(file) must not gate a third-party container on the lexical path check")
+            XCTAssertTrue(code.contains("GXCustomizationAccess.withLease(for:"),
+                          "\(file) must run its container operation while holding a lease")
+        }
+    }
+
+    func testLeaseEntryAcquiresRunsAndReleases() {
+        let header = readSource("GestaltX/GXCustomizationAccess.h")
+        XCTAssertTrue(header.contains("performWithLeaseForPath"),
+                      "GXCustomizationAccess must declare the lease-holding entry")
+        let code = codeText(readSource("GestaltX/GXCustomizationAccess.m"))
+        guard let start = code.range(of: "performWithLeaseForPath") else {
+            XCTFail("GXCustomizationAccess must implement the lease-holding entry")
+            return
+        }
+        let body = String(code[start.lowerBound...])
+        let acquire = body.range(of: "acquirePath")
+        let release = body.range(of: "worse_query_release(handle)")
+        XCTAssertNotNil(acquire, "The lease entry must acquire the lease for the path")
+        XCTAssertNotNil(release, "The lease entry must release the lease after the operation")
+        if let acquire, let release {
+            XCTAssertTrue(acquire.lowerBound < release.lowerBound,
+                          "The lease must be acquired before it is released")
+        }
+    }
+
+    func testLeaseEntryDoesNotRunOperationWithoutALease() {
+        // In the test environment no signed App Group resolves a
+        // container, so no lease can be acquired for a fabricated
+        // third-party data-container path: the entry must refuse and
+        // must not run the operation. (The positive branch — the
+        // operation running while the lease is held — needs a real
+        // device group and is covered on device, not here.)
+        var ran = false
+        let acquired = GXCustomizationAccess.withLease(
+            for: "/private/var/mobile/Containers/Data/Application/00000000-0000-0000-0000-000000000000"
+        ) { ran = true }
+        XCTAssertFalse(acquired, "A lease must not be granted when no App Group can acquire one")
+        XCTAssertFalse(ran, "The operation must not run without a held lease")
+    }
+}
