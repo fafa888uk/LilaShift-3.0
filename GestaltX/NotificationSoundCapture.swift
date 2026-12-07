@@ -120,16 +120,20 @@ enum NotificationSoundCaptureLogParser {
     /// known-id pass. Pending real-device calibration.
     private static let bundleIDPatterns: [String] = [
         #"(?:bundleID|bundleId|bundleIdentifier)\s*[:=]\s*([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)"#,
-        #"\bfor\s+([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+){2,})\b"#,
+        #"\bfor\s+([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+){3,})\b"#,
     ]
 
-    private static let soundPathRegex = try! NSRegularExpression(
+    // Compiled with `try?`, never force-try (ModuleBoundaryTests
+    // bans it): a pattern that fails to compile yields
+    // nil / an empty list and the parser fails closed (no
+    // match, no crash) instead of trapping at launch.
+    private static let soundPathRegex: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"(/[^\s\"'\[\]<>]+\.(?:caf|aiff|aif|wav|m4a|mp3|aac|flac))"#,
         options: [.caseInsensitive])
-    private static let bundleIDRegexes = bundleIDPatterns.map {
-        try! NSRegularExpression(pattern: $0)
+    private static let bundleIDRegexes: [NSRegularExpression] = bundleIDPatterns.compactMap {
+        try? NSRegularExpression(pattern: $0)
     }
-    private static let bundleIDShape = try! NSRegularExpression(
+    private static let bundleIDShape: NSRegularExpression? = try? NSRegularExpression(
         pattern: #"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"#)
 
     static func parse(
@@ -138,7 +142,9 @@ enum NotificationSoundCaptureLogParser {
         // Hint words are checked on the line with sound paths
         // stripped: a path under Library/Sounds/ itself
         // contains "sound", and must not supply the playback
-        // evidence on its own.
+        // evidence on its own. If the path regex failed to
+        // compile, fail closed: no parse, no crash.
+        guard let soundPathRegex else { return nil }
         let hintText = soundPathRegex.stringByReplacingMatches(
             in: line,
             range: NSRange(line.startIndex..., in: line),
@@ -160,6 +166,7 @@ enum NotificationSoundCaptureLogParser {
     /// reduced (loose files outside any container or bundle)
     /// are skipped, not guessed at.
     private static func firstReducibleSoundPath(in line: String) -> String? {
+        guard let soundPathRegex else { return nil }
         let range = NSRange(line.startIndex..., in: line)
         for match in soundPathRegex.matches(in: line, range: range) {
             guard let swiftRange = Range(match.range(at: 1), in: line) else { continue }
@@ -208,6 +215,7 @@ enum NotificationSoundCaptureLogParser {
         guard candidate.count <= 255 else { return false }
         let ext = (candidate as NSString).pathExtension.lowercased()
         guard !AppSoundDirectory.extensions.contains(ext) else { return false }
+        guard let bundleIDShape else { return false }
         let range = NSRange(candidate.startIndex..., in: candidate)
         return bundleIDShape.firstMatch(in: candidate, range: range) != nil
     }
@@ -254,8 +262,11 @@ final class CapturedSoundStore: @unchecked Sendable {
         return entry
     }
 
+    /// Capture order: earliest capture first, so `.first` is
+    /// the first time this app was observed playing a sound.
     func sounds(for bundleID: String) -> [CapturedNotificationSound] {
         load().filter { $0.bundleID == bundleID }
+            .sorted { $0.capturedAt < $1.capturedAt }
     }
 
     func observedBundleIDs() -> Set<String> {
