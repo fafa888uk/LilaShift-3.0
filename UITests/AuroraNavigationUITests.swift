@@ -81,10 +81,17 @@ final class AuroraNavigationUITests: XCTestCase {
 
     func testESIMOffersOneImportWhenLiveReadingIsBlocked() {
         let app = launch()
-        let quickAction = app.descendants(matching: .any)["aurora-quick-action.dash.esimRegion"].firstMatch
-        for _ in 0..<3 where !quickAction.isHittable { app.swipeUp() }
-        XCTAssertTrue(quickAction.isHittable)
-        quickAction.tap()
+        // The home quick-action strip was removed by the 5.5.0
+        // design-plan home reorder (B batch): eSIM is reached
+        // through the Tools tab catalog search instead.
+        open(1, in: app, round: 1)
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("dash.esimRegion")
+        let feature = app.descendants(matching: .any)["aurora-catalog-feature.dash.esimRegion"].firstMatch
+        XCTAssertTrue(feature.waitForExistence(timeout: 10))
+        feature.tap()
 
         XCTAssertTrue(app.staticTexts["aurora-esim-read-blocked"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["aurora-esim-read"].exists)
@@ -105,7 +112,9 @@ final class AuroraNavigationUITests: XCTestCase {
     func testLaunchArtworkShowsSystemLimitAndLocalPreview() {
         let app = launch()
         open(3, in: app, round: 1)
-        let search = app.textFields.firstMatch
+        // `.searchable` (design plan 3.2) exposes a search
+        // field, not a text field, to XCUI.
+        let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("page.launchArtwork")
