@@ -31,16 +31,21 @@ import Foundation
 /// `subtitle` reuse existing localized strings wherever one already
 /// says the same thing, so no duplicate keys were added for them.
 enum FeatureCatalogCategory: String, CaseIterable, Identifiable, Sendable {
+    // Display order (design plan 3.2): the enjoyable, visual
+    // categories first, diagnostics and advanced tools last.
+    // This declaration order drives the category filter, the
+    // grouped search headers and the home sections; the separate
+    // `.byCategory` rank scale (`categorySortRank`) is untouched.
+    case personalization
+    case launchArtwork
+    case screenLock
+    case systemSettings
     case smartUnlock
     case appleIntelligence
     case esimRegion
-    case screenLock
-    case systemSettings
-    case personalization
-    case launchArtwork
-    case deviceDiagnostics
-    case modifiedRecords
     case backupRestore
+    case modifiedRecords
+    case deviceDiagnostics
     case advancedTools
 
     var id: String { rawValue }
@@ -580,6 +585,25 @@ enum FeatureCatalog {
         return FeatureCatalogCategory.allCases.compactMap { category in
             grouped[category].map { SearchGroup(category: category, items: $0) }
         }
+    }
+
+    /// Stable recent-use float (design plan 3.2): items whose id
+    /// appears in `recentIDs` (most-recent first) move to the
+    /// front in recent order; every other item keeps its relative
+    /// order, so the list never reshuffles between visits.
+    static func floatingRecent(
+        _ items: [FeatureCatalogItem], recentIDs: [String]
+    ) -> [FeatureCatalogItem] {
+        guard !recentIDs.isEmpty else { return items }
+        let rank = Dictionary(uniqueKeysWithValues: recentIDs.enumerated().map { ($0.element, $0.offset) })
+        return items.enumerated()
+            .sorted { left, right in
+                let leftRank = rank[left.element.id] ?? Int.max
+                let rightRank = rank[right.element.id] ?? Int.max
+                if leftRank != rightRank { return leftRank < rightRank }
+                return left.offset < right.offset
+            }
+            .map(\.element)
     }
 
     /// Filters by category and risk level. Page items carry no risk
