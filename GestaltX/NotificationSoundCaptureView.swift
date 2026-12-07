@@ -7,6 +7,7 @@
 // the log channel is not yet available in the bundled device
 // library and that nothing was recorded; it never shows a
 // captured sound that did not come out of the parser + store.
+import Combine
 import SwiftUI
 
 @MainActor
