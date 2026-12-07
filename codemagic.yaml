@@ -183,3 +183,117 @@ workflows:
       - $CM_BUILD_DIR/ipa/SHA256SUMS
       - $CM_BUILD_DIR/ipa/build-manifest.json
       - $CM_BUILD_DIR/ipa/signing-report.json
+  lilashift-snapshot-record:
+    name: LilaShift snapshot re-record for 55000020 (one-off, free M2)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: "27.2"
+    scripts:
+      - name: Record toolchain and apply the Xcode 27.2 frozen package lock
+        script: |
+          set -euo pipefail
+          mkdir -p "$CM_BUILD_DIR/ci-evidence"
+          git rev-parse HEAD | tee "$CM_BUILD_DIR/ci-evidence/source-commit.txt"
+          xcodebuild -version | tee "$CM_BUILD_DIR/ci-evidence/xcode-version.txt"
+          grep -Fx 'Xcode 27.2' "$CM_BUILD_DIR/ci-evidence/xcode-version.txt"
+          lock='GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+          cp .github/locks/xcode-27.2-Package.resolved "$lock"
+      - name: Build IDevice xcframework
+        script: |
+          set -euo pipefail
+          bash .github/scripts/build-idevice-xcframework.sh
+      - name: Build the native Packet Flow core (HubPacketFlow.xcframework)
+        script: |
+          set -euo pipefail
+          if [ "$(go env GOVERSION 2>/dev/null)" != "go1.26.11" ]; then
+            curl -fsSL https://go.dev/dl/go1.26.11.darwin-arm64.tar.gz -o /tmp/go1.26.11.tar.gz
+            printf '%s  %s\n' 'e3a42e67a7a8acf450ebada2b074c7ca863000ca514907b7185b45e8f5cdff57' /tmp/go1.26.11.tar.gz | shasum -a 256 -c -
+            mkdir -p "$HOME/go1.26.11"
+            tar -C "$HOME/go1.26.11" --strip-components=1 -xzf /tmp/go1.26.11.tar.gz
+            export PATH="$HOME/go1.26.11/bin:$PATH"
+          fi
+          go version
+          bash .github/scripts/build-network-hub-tunnel.sh
+      - name: Run XCTest once and harvest the 20 re-recorded snapshot references
+        script: |
+          set -euo pipefail
+          bash .github/scripts/resolve-packages.sh
+          evidence="$CM_BUILD_DIR/ci-evidence"
+          xcrun simctl list -j runtimes > "$evidence/simulator-runtimes.json"
+          simulator="$(xcrun simctl create 'Aurora Codemagic record' com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
+          printf '%s\n' "$simulator" > "$evidence/simulator-id.txt"
+          xcrun simctl boot "$simulator"
+          xcrun simctl bootstatus "$simulator" -b
+          xcrun simctl ui "$simulator" appearance light
+          result="$evidence/GestaltXTests.xcresult"
+          test_exit=0
+          xcodebuild test \
+            -project GestaltX.xcodeproj \
+            -scheme GestaltX \
+            -destination "platform=iOS Simulator,id=$simulator" \
+            -derivedDataPath "$CM_BUILD_DIR/ci-derived" \
+            -disableAutomaticPackageResolution \
+            -resultBundlePath "$result" \
+            -parallel-testing-enabled NO \
+            -only-testing:GestaltXTests -only-testing:GestaltXUITests 2>&1 | tee "$evidence/xcodebuild-test.log" || test_exit=$?
+          echo "xcodebuild test exit: $test_exit" | tee "$evidence/test-exit.txt"
+          xcrun xcresulttool get test-results summary --path "$result" > "$evidence/xctest-summary.json"
+          xcrun xcresulttool get test-results tests --path "$result" > "$evidence/xctest-tests.json"
+          ditto -c -k --keepParent "$result" "$evidence/GestaltXTests.xcresult.zip" || true
+          mkdir -p "$CM_BUILD_DIR/snapshot-references/DashboardV3SnapshotTests" "$CM_BUILD_DIR/snapshot-references/ViewSnapshotTests"
+          cp -R tests/__Snapshots__/DashboardV3SnapshotTests/. "$CM_BUILD_DIR/snapshot-references/DashboardV3SnapshotTests/"
+          cp -R tests/__Snapshots__/ViewSnapshotTests/. "$CM_BUILD_DIR/snapshot-references/ViewSnapshotTests/"
+          python3 - "$evidence/xctest-tests.json" "$CM_BUILD_DIR/snapshot-references" <<'PY'
+          import json, sys
+          from pathlib import Path
+          expected = {
+              "testV3AIOnlyDestinationSnapshot": "DashboardV3SnapshotTests/testV3AIOnlyDestinationSnapshot.v3-aionly-populated.png",
+              "testV3DiagnosticsDestinationSnapshot": "DashboardV3SnapshotTests/testV3DiagnosticsDestinationSnapshot.v3-diagnostics-populated.png",
+              "testV3ESIMRegionDestinationSnapshot": "DashboardV3SnapshotTests/testV3ESIMRegionDestinationSnapshot.v3-esimregion-populated.png",
+              "testV3HomePopulatedAccessibilitySnapshot": "DashboardV3SnapshotTests/testV3HomePopulatedAccessibilitySnapshot.aurora-home-populated-accessibility.png",
+              "testV3HomePopulatedNarrowSnapshot": "DashboardV3SnapshotTests/testV3HomePopulatedNarrowSnapshot.aurora-home-populated-narrow-320.png",
+              "testV3HomePopulatedSnapshot": "DashboardV3SnapshotTests/testV3HomePopulatedSnapshot.aurora-home-populated.png",
+              "testV3HomeUnreadSnapshot": "DashboardV3SnapshotTests/testV3HomeUnreadSnapshot.aurora-home-unread.png",
+              "testV3PresetsDestinationSnapshot": "DashboardV3SnapshotTests/testV3PresetsDestinationSnapshot.aurora-presets-populated.png",
+              "testV3RestoreDestinationSnapshot": "DashboardV3SnapshotTests/testV3RestoreDestinationSnapshot.aurora-restore-populated.png",
+              "testV3SiriAIModeDestinationSnapshot": "DashboardV3SnapshotTests/testV3SiriAIModeDestinationSnapshot.v3-siriaimode-populated.png",
+              "testV3ToolsDestinationSnapshot": "DashboardV3SnapshotTests/testV3ToolsDestinationSnapshot.aurora-tools-populated.png",
+              "testV3UnlockDestinationSnapshot": "DashboardV3SnapshotTests/testV3UnlockDestinationSnapshot.v3-unlock-populated.png",
+              "testPersonalizationCenterCardPopulatedSnapshot": "ViewSnapshotTests/testPersonalizationCenterCardPopulatedSnapshot.personalization-center-populated.png",
+              "testPersonalizationCenterCardUnreadSnapshot": "ViewSnapshotTests/testPersonalizationCenterCardUnreadSnapshot.personalization-center-unread.png",
+              "testPresetCatalogCardPopulatedSnapshot": "ViewSnapshotTests/testPresetCatalogCardPopulatedSnapshot.preset-catalog-populated.png",
+              "testPresetCatalogCardUnreadSnapshot": "ViewSnapshotTests/testPresetCatalogCardUnreadSnapshot.preset-catalog-unread.png",
+              "testSmartFaultDiagnosisCardPopulatedSnapshot": "ViewSnapshotTests/testSmartFaultDiagnosisCardPopulatedSnapshot.smart-fault-diagnosis-populated.png",
+              "testSmartFaultDiagnosisCardUnreadSnapshot": "ViewSnapshotTests/testSmartFaultDiagnosisCardUnreadSnapshot.smart-fault-diagnosis-unread.png",
+              "testSystemHealthScoreCardPopulatedSnapshot": "ViewSnapshotTests/testSystemHealthScoreCardPopulatedSnapshot.system-health-score-populated.png",
+              "testSystemHealthScoreCardUnreadSnapshot": "ViewSnapshotTests/testSystemHealthScoreCardUnreadSnapshot.system-health-score-unread.png",
+          }
+          def failed_nodes(value):
+              if isinstance(value, dict):
+                  if value.get("result") == "Failed":
+                      yield str(value.get("name", value.get("nodeIdentifier", "")))
+                  for child in value.values():
+                      yield from failed_nodes(child)
+              elif isinstance(value, list):
+                  for child in value:
+                      yield from failed_nodes(child)
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          failed = list(failed_nodes(report))
+          unexpected = [name for name in failed if not any(test in name for test in expected)]
+          if unexpected:
+              raise SystemExit("Unexpected non-snapshot test failures: " + "; ".join(sorted(set(unexpected))))
+          if len(failed) != len(expected):
+              raise SystemExit(f"Expected exactly {len(expected)} snapshot record failures, saw {len(failed)}: " + "; ".join(sorted(set(failed))))
+          harvest = Path(sys.argv[2])
+          missing = [rel for rel in expected.values() if not (harvest / rel).is_file() or (harvest / rel).stat().st_size == 0]
+          if missing:
+              raise SystemExit("Missing harvested references: " + "; ".join(missing))
+          print(f"Record gate OK: {len(failed)} snapshot tests recorded, {len(expected)} reference PNGs harvested, no other failures.")
+          PY
+    artifacts:
+      - $CM_BUILD_DIR/snapshot-references/**/*.png
+      - $CM_BUILD_DIR/ci-evidence/*.txt
+      - $CM_BUILD_DIR/ci-evidence/*.log
+      - $CM_BUILD_DIR/ci-evidence/*.json
+      - $CM_BUILD_DIR/ci-evidence/*.zip
