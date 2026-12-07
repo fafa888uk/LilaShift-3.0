@@ -6,8 +6,6 @@
 #import <Foundation/Foundation.h>
 NS_ASSUME_NONNULL_BEGIN
 @interface GXEntitlementsReader : NSObject
-/// Resolves a usable container from this process's actual signed App Groups.
-+ (nullable NSString *)usableAppGroup;
 /// All accessible signed groups, so the app can find files sent by its extension.
 + (NSArray<NSString *> *)usableAppGroups;
 /// App Groups reported by iOS for this process. No embedded-signature fallback.

@@ -114,7 +114,6 @@ static NSArray *GXEffectiveGroups(void) {
     }
     return nil;
 }
-+ (NSString *)usableAppGroup { return [self usableAppGroups].firstObject; }
 + (NSArray<NSString *> *)effectiveAppGroups {
     NSArray *groups = GXEffectiveGroups();
     for (id group in groups) {
