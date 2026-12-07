@@ -204,6 +204,41 @@ final class LeaseHeldAccessTests: XCTestCase {
         }
     }
 
+    /// The segment of `code` between two markers, or `nil` when
+    /// either marker is missing (the caller fails on `nil`).
+    private func segment(_ code: String, from startMarker: String, to endMarker: String) -> String? {
+        guard let start = code.range(of: startMarker),
+              let end = code.range(of: endMarker, range: start.upperBound..<code.endIndex) else { return nil }
+        return String(code[start.lowerBound..<end.lowerBound])
+    }
+
+    func testLaunchArtworkDirectoryIsConstructedInsideTheLease() {
+        // Regression pin for the 55000019 on-device EPERM: the
+        // directory initializer opens the target container root, so
+        // hoisting its construction above `withLease` — into a `let`
+        // binding evaluated before the lease is taken — makes every
+        // third-party operation fail before the lease ever runs.
+        let code = codeText(readSource("GestaltX/LaunchArtworkStore.swift"))
+        XCTAssertFalse(code.contains("let directory = try LaunchArtworkDirectory("),
+                       "The directory must not be bound before the lease is taken")
+        guard let preLease = segment(code,
+                                     from: "GXCustomizationAccess.launchContainer(for: app.id)",
+                                     to: "if app.id == Bundle.main.bundleIdentifier") else {
+            XCTFail("LaunchArtworkStore.access device branch not found")
+            return
+        }
+        XCTAssertFalse(preLease.contains("LaunchArtworkDirectory(container:"),
+                       "No directory may be constructed between container resolution and the lease")
+        guard let leaseBody = segment(code,
+                                      from: "GXCustomizationAccess.withLease(for: path",
+                                      to: "else {") else {
+            XCTFail("LaunchArtworkStore.access lease call not found")
+            return
+        }
+        XCTAssertTrue(leaseBody.contains("LaunchArtworkDirectory(container:"),
+                      "The directory must be constructed inside the withLease closure")
+    }
+
     func testLeaseEntryAcquiresRunsAndReleases() {
         let header = readSource("GestaltX/GXCustomizationAccess.h")
         XCTAssertTrue(header.contains("performWithLeaseForPath"),

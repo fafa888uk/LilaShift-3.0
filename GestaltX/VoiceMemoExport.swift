@@ -50,11 +50,9 @@ enum VoiceMemoExport {
         if let container = GXCustomizationAccess.applicationContainer(for: voiceMemosBundleID, hint: nil),
            !container.isEmpty {
             let url = URL(fileURLWithPath: container, isDirectory: true)
-            _ = ContainerAccess.grantAccess(path: url.path, requireWrite: false)
             roots.append(url)
         }
         for group in AppGroupDiscovery.groups(for: voiceMemosBundleID) {
-            _ = ContainerAccess.grantAccess(path: group.path, requireWrite: false)
             roots.append(group.url)
         }
         #endif
@@ -74,7 +72,6 @@ enum VoiceMemoExport {
         var seenCanonicalPaths = Set<String>()
         for root in roots {
             for dir in candidateDirectories(under: root) {
-                _ = ContainerAccess.grantAccess(path: dir.path, requireWrite: false)
                 guard let names = try? fm.contentsOfDirectory(atPath: dir.path) else { continue }
                 for name in names {
                     let fullURL = dir.appendingPathComponent(name)
@@ -205,10 +202,50 @@ enum VoiceMemoExport {
         return String(format: "%02d:%02d", mins, secs)
     }
 
+    /// The container root a recording file lives under: its parent
+    /// directory, minus the known candidate-directory suffix when the
+    /// file sits in one of the subdirectories `candidateDirectories`
+    /// enumerates. Pure over the path, so tests can pin it.
+    static func containerRoot(for fileURL: URL) -> URL {
+        let parent = fileURL.deletingLastPathComponent()
+        // Longest suffix first, so "Documents/Recordings" wins over
+        // its own "Recordings" tail.
+        let suffixes = ["Library/Application Support/com.apple.voicememos/Recordings",
+                        "Documents/Recordings", "Recordings", "Documents"]
+        for suffix in suffixes where parent.path.hasSuffix("/" + suffix) {
+            return URL(fileURLWithPath: String(parent.path.dropLast(suffix.count + 1)), isDirectory: true)
+        }
+        return parent
+    }
+
+    /// Copies one recording into the staging directory while holding
+    /// the device-access lease for its container root: the recording
+    /// lives in another app's container, whose resolution lease was
+    /// released before the path returned, so the bare-path copy the
+    /// export used before ran with no sandbox extension held. A
+    /// recording whose lease cannot be taken is skipped, like a copy
+    /// failure. Off-device (simulator, tests) there is no lease
+    /// mechanism and the source is a plain directory, so the copy
+    /// runs directly.
+    private static func copyUnderLease(_ rec: Recording, to destination: URL) -> Bool {
+        let fm = FileManager.default
+        #if os(iOS) && !targetEnvironment(simulator)
+        var copied = false
+        guard GXCustomizationAccess.withLease(for: containerRoot(for: rec.fileURL).path,
+                                              { copied = (try? fm.copyItem(at: rec.fileURL, to: destination)) != nil }) else {
+            return false
+        }
+        return copied
+        #else
+        return (try? fm.copyItem(at: rec.fileURL, to: destination)) != nil
+        #endif
+    }
+
     /// Copies the recordings into a staging directory and zips them.
-    /// Returns the `.zip` URL (in the temporary directory); the
-    /// caller shares it and removes it afterwards. Throws when no
-    /// recording could be read.
+    /// Each copy runs under the lease for the recording's container
+    /// root (see `copyUnderLease`). Returns the `.zip` URL (in the
+    /// temporary directory); the caller shares it and removes it
+    /// afterwards. Throws when no recording could be read.
     static func zipRecordings(_ recordings: [Recording]) throws -> URL {
         let fm = FileManager.default
         let staging = fm.temporaryDirectory.appendingPathComponent("VoiceMemosExport_\(UUID().uuidString)", isDirectory: true)
@@ -217,7 +254,6 @@ enum VoiceMemoExport {
         var usedNames = Set<String>()
         var copied = 0
         for rec in recordings {
-            _ = ContainerAccess.grantAccess(path: rec.fileURL.deletingLastPathComponent().path, requireWrite: false)
             let ext = rec.fileURL.pathExtension.isEmpty ? "m4a" : rec.fileURL.pathExtension
             let base = sanitizeFileName(rec.displayTitle)
             var candidate = "\(base).\(ext)"
@@ -227,7 +263,7 @@ enum VoiceMemoExport {
                 suffix += 1
             }
             usedNames.insert(candidate.lowercased())
-            if (try? fm.copyItem(at: rec.fileURL, to: staging.appendingPathComponent(candidate))) != nil {
+            if copyUnderLease(rec, to: staging.appendingPathComponent(candidate)) {
                 copied += 1
             }
         }

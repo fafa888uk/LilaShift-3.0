@@ -8,6 +8,18 @@ final class DashboardV3Tests: XCTestCase {
         XCTAssertEqual(DashboardV3Destination.resolvedOrder(""), DashboardV3Destination.allCases)
     }
 
+    func testRestoreDestinationIsNotTitledBackups() {
+        // The restore hub and the configuration Backups page are
+        // different pages; sharing the "Backups" title put two
+        // identically named rows on the profile page. "Backups"
+        // belongs to the backups page alone, and the restore hub
+        // takes its own name (its subtitle: "Restore pre-unlock
+        // state"). The "Restore" key already exists in
+        // Localizable.xcstrings and is reused as-is.
+        XCTAssertEqual(DashboardV3Destination.restore.title, L("Restore"))
+        XCTAssertNotEqual(DashboardV3Destination.restore.title, L("Backups"))
+    }
+
     func testCustomOrderingSurvivesReload() {
         // Merge (LilaShift 5.0.0): nine destinations; Reloc
         // port: ten; DVT port (5.1.0): eleven — then the Reloc

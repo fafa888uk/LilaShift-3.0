@@ -65,9 +65,8 @@ enum PowerTelemetry {
     /// Reads the powerlog snapshot directly. Returns
     /// `accessible: false` — with the real error — when the
     /// database cannot be read. It previously gated on a lexical
-    /// path check (`ContainerAccess.grantAccess`) that a
-    /// SystemGroup path can never pass, so the read always failed
-    /// on device (P1-4).
+    /// path check that a SystemGroup path can never pass, so the
+    /// read always failed on device (P1-4).
     static func read() -> ReadResult {
         let fm = FileManager.default
         guard fm.isReadableFile(atPath: powerlogDatabasePath) else {

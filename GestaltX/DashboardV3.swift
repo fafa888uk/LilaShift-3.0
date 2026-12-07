@@ -42,7 +42,7 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
         case .siriAIMode: return L("Siri AI Mode")
         case .esimRegion: return L("eSIM & Region")
         case .diagnostics: return L("Advanced & Diagnostics")
-        case .restore: return L("Backups")
+        case .restore: return L("Restore")
         case .presets: return L("Feature Categories")
         case .advanced: return L("Tools")
         case .officialTools: return L("Official API Tools")
