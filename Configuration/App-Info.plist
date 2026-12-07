@@ -8,10 +8,6 @@
 	<dict>
 		<key>UIColorName</key>
 		<string>LaunchBrandBackground</string>
-		<key>UIImageName</key>
-		<string>LaunchBrandMark</string>
-		<key>UIImageRespectsSafeAreaInsets</key>
-		<true/>
 	</dict>
 	<key>CFBundleDocumentTypes</key>
 	<array>
