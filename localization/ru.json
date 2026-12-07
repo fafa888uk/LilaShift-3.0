@@ -2459,5 +2459,7 @@
   "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": "Публичные сведения об устройстве берутся из системных API. Для работы с документами нужен plist MobileGestalt этого устройства — импортируйте его здесь или отправьте в LilaShift из приложения «Файлы».",
   "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": "Живое чтение устройства недоступно в этой установке: системный кэш MobileGestalt находится вне разрешённого хранилища приложения, а авторизованная служба живого чтения отсутствует. Публичные сведения об устройстве, показанные здесь, берутся из системных API. Для работы с документами импортируйте plist-файл MobileGestalt этого устройства.",
   "Update Available": "Доступно обновление",
-  "Read Device Status": "Читать статус устройства"
+  "Read Device Status": "Читать статус устройства",
+  "I Understand, Get Started": "Понятно, начать",
+  "Just Look Around First": "Сначала просто посмотреть"
 }

@@ -2459,5 +2459,7 @@
   "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": "اطلاعات عمومی دستگاه از APIهای سیستم گرفته می‌شود. ویژگی‌های سند به plist مربوط به MobileGestalt این دستگاه نیاز دارد — آن را اینجا وارد کنید یا از «فایل‌ها» به LilaShift بفرستید.",
   "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": "خواندن زندهٔ دستگاه در این نصب در دسترس نیست: حافظهٔ نهان MobileGestalt سیستم خارج از فضای ذخیره‌سازی مجاز این برنامه است و هیچ سرویس خواندن زندهٔ مجازی حاضر نیست. اطلاعات عمومی دستگاه که اینجا نمایش داده می‌شود از APIهای سیستم می‌آید. برای استفاده از ویژگی‌های سند، فایل plist مربوط به MobileGestalt این دستگاه را وارد کنید.",
   "Update Available": "به‌روزرسانی موجود است",
-  "Read Device Status": "خواندن وضعیت دستگاه"
+  "Read Device Status": "خواندن وضعیت دستگاه",
+  "I Understand, Get Started": "متوجه شدم، شروع می‌کنم",
+  "Just Look Around First": "اول فقط نگاهی می‌اندازم"
 }

@@ -2459,5 +2459,7 @@
   "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": "公開デバイス情報はシステム API から取得します。ドキュメント機能にはこのデバイスの MobileGestalt plist が必要です。ここで読み込むか、ファイルから LilaShift に共有してください。",
   "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": "このインストールではデバイスのライブ読み取りを利用できません。システムの MobileGestalt キャッシュはこのアプリに許可されたストレージの外にあり、認可されたライブ読み取りサービスも存在しません。ここに表示される公開デバイス情報はシステム API から取得しています。ドキュメント機能を使うには、このデバイスの MobileGestalt plist ファイルを読み込んでください。",
   "Update Available": "アップデートあり",
-  "Read Device Status": "デバイスの状態を読み取る"
+  "Read Device Status": "デバイスの状態を読み取る",
+  "I Understand, Get Started": "理解しました。始めます",
+  "Just Look Around First": "まずは見て回ります"
 }

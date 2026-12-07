@@ -2459,5 +2459,7 @@
   "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": "공개 기기 정보는 시스템 API에서 가져옵니다. 문서 기능을 사용하려면 이 기기의 MobileGestalt plist가 필요합니다. 여기서 가져오거나 파일 앱에서 LilaShift로 공유하세요.",
   "Live device reading is unavailable on this installation: the system MobileGestalt cache is outside the app's permitted storage and no authorized live-read service is present. The public device information shown here comes from system APIs. To use document features, import this device's MobileGestalt plist file.": "이 설치에서는 기기 실시간 읽기를 사용할 수 없습니다. 시스템 MobileGestalt 캐시가 이 앱에 허용된 저장 공간 밖에 있고, 승인된 실시간 읽기 서비스가 없습니다. 여기에 표시되는 공개 기기 정보는 시스템 API에서 가져옵니다. 문서 기능을 사용하려면 이 기기의 MobileGestalt plist 파일을 가져오세요.",
   "Update Available": "업데이트 가능",
-  "Read Device Status": "기기 상태 읽기"
+  "Read Device Status": "기기 상태 읽기",
+  "I Understand, Get Started": "이해했습니다. 시작하기",
+  "Just Look Around First": "먼저 둘러보기"
 }
