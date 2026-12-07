@@ -49,7 +49,11 @@ test('dashboard snapshots use the Aurora route owner and preserve the advanced s
 test('Aurora retains consent, same physical inboxes and confirmation before writes', () => {
   const intake = source('GestaltX/AuroraDocumentIntake.swift');
   assert.match(intake, /@AppStorage\("GestaltX\.acceptedWelcome\.v1"\)/);
-  assert.match(intake, /WelcomeView \{ acceptedWelcome = true \}/);
+  // Design plan (first-run rework): the welcome sheet is no longer a
+  // forced gate — it has a browse exit. Consent is still granted only
+  // on Continue; Browse merely dismisses the notice.
+  assert.match(intake, /WelcomeView\(onContinue: \{ acceptedWelcome = true; showsBrowseNotice = false \},/);
+  assert.match(intake, /onBrowse: \{ showsBrowseNotice = false \}\)/);
   assert.match(intake, /DirectFileImports\.inbox\(\), try SharedWallpaperImports\.inbox\(\)/);
   assert.match(intake, /SharedAppGroups\.inboxes \+ SharedAppGroups\.wallpaperInboxes/);
   assert.match(intake, /model\.changeCount == 0/);

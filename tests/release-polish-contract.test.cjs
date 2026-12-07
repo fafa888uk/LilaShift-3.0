@@ -6,16 +6,23 @@ const { resolve } = require('node:path');
 const test = require('node:test');
 const source = file => readFileSync(resolve(__dirname, '..', file), 'utf8');
 
-test('both card systems retain native glass and use a stable identity effect in lightweight mode', () => {
+test('content cards stay opaque while functional-layer glass keeps the stable identity effect in lightweight mode', () => {
   const app = source('GestaltX/GestaltXApp.swift');
   assert.equal([...app.matchAll(/\.modifier\(LilaSystemEffects\(\)\)/g)].length, 1);
   const policy = source('GestaltX/LilaSystemEffects.swift');
   assert.match(policy, /lowPower \|\| thermalState == \.serious \|\| thermalState == \.critical/);
   assert.match(policy, /NSProcessInfoPowerStateDidChange/);
-  for (const file of ['GestaltX/LiquidGlass.swift', 'GestaltX/AuroraDesignSystem.swift']) {
-    assert.match(source(file), /\.glassEffect\(opaque \? \.identity : glass/);
-    assert.match(source(file), /opaqueSurfaces\(reduceTransparency: reduceTransparency, lightweight: lightweight\)/);
-  }
+  // Design plan 3.3: glass was removed from the content layer — both
+  // card systems converge on the opaque surface token with a hairline
+  // stroke. Native glass stays only on the functional layer, with the
+  // stable `.identity` effect when surfaces are opaque (Reduce
+  // Transparency / lightweight mode).
+  const legacy = source('GestaltX/LiquidGlass.swift');
+  assert.match(legacy, /\.glassEffect\(opaque \? \.identity : \.regular, in: shape\)/);
+  assert.match(legacy, /opaqueSurfaces\(reduceTransparency: reduceTransparency, lightweight: lightweight\)/);
+  const aurora = source('GestaltX/AuroraDesignSystem.swift');
+  assert.doesNotMatch(aurora, /\.glassEffect\(/);
+  assert.match(aurora, /opaqueSurfaces\(reduceTransparency: reduceTransparency, lightweight: lightweight\)/);
 });
 
 test('system language settings are real, have both Chinese localizations, and do not override application bundles', () => {
