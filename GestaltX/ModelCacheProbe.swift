@@ -89,37 +89,24 @@ enum ModelCacheProbe {
                          deniedNote: "Protected by the system sandbox (daemon-readable only)")
     }
 
-    /// Probes one readable directory path. A directory the app can
-    /// already read (tests, or a container the app owns) needs no
-    /// worse_query grant — the direct read is tried first, and the
-    /// grant is only attempted when it fails (the AppGroupBrowser
-    /// pattern). On the simulator the grant cannot succeed
-    /// (`worse_query` needs iOS-only libraries), so the direct-read
-    /// path is what makes this testable.
+    /// Probes one readable directory path by reading it directly.
+    /// The probe has no lease mechanism of its own, so a directory
+    /// the direct read cannot open is reported as denied — that is
+    /// the real result. (An earlier version fell back to a lexical
+    /// path check when the direct read failed; the check could never
+    /// pass for these SystemGroup targets and granted nothing, so
+    /// the fallback was removed in P2-6.)
     /// Exported for tests: pass any temp directory as `path`.
     static func probePath(title: String, id: String, path: String,
                           notFoundNote: String, deniedNote: String) -> Item {
-        func count() -> (Int, Int64) {
-            countFilesAndSize(at: URL(fileURLWithPath: path, isDirectory: true), maxDepth: maxDepth)
-        }
-        func okItem(_ count: Int, _ bytes: Int64) -> Item {
-            Item(id: id, title: title, identifier: id, accessible: true,
-                 fileCount: count, totalBytes: bytes,
-                 statusNote: "Read-only probe OK · \(count) cached files")
-        }
-        if (try? FileManager.default.contentsOfDirectory(atPath: path)) != nil {
-            let (count, bytes) = count()
-            return okItem(count, bytes)
-        }
-        let grant = ContainerAccess.grantAccess(path: path, requireWrite: false)
-        guard grant.granted,
-              (try? FileManager.default.contentsOfDirectory(atPath: path)) != nil else {
+        guard (try? FileManager.default.contentsOfDirectory(atPath: path)) != nil else {
             return Item(id: id, title: title, identifier: id, accessible: false,
                         fileCount: 0, totalBytes: 0, statusNote: deniedNote)
         }
-        defer { ContainerAccess.releaseAccess(path: path) }
-        let (count, bytes) = count()
-        return okItem(count, bytes)
+        let (count, bytes) = countFilesAndSize(at: URL(fileURLWithPath: path, isDirectory: true), maxDepth: maxDepth)
+        return Item(id: id, title: title, identifier: id, accessible: true,
+                    fileCount: count, totalBytes: bytes,
+                    statusNote: "Read-only probe OK · \(count) cached files")
     }
 
     /// Counts regular files and their total bytes under `url`, to
