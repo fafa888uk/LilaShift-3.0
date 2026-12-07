@@ -186,6 +186,31 @@ final class MobileGestaltAccessTests: XCTestCase {
             "No signed group at all leaves no lease candidate")
     }
 
+    /// Usable-candidate ordering (P2-1): the bundle's own group
+    /// and the Aurora group keep their existing preference, and
+    /// every remaining signed group follows in signature order —
+    /// not alphabetical order.
+    func testUsableCandidatesKeepSignatureOrder() {
+        XCTAssertEqual(
+            GXEntitlementsReader.usableCandidates(
+                signed: ["group.zzz.last", "group.aaa.first",
+                         "group.com.example.app", "group.com.fafa.lilashift.aurora",
+                         "systemgroup.com.apple.shared"],
+                bundleGroup: "group.com.example.app"),
+            ["group.com.example.app", "group.com.fafa.lilashift.aurora",
+             "group.zzz.last", "group.aaa.first"],
+            "Own group first, Aurora second, the rest in signature order (zzz before aaa)")
+        XCTAssertEqual(
+            GXEntitlementsReader.usableCandidates(
+                signed: ["group.b", "group.a"], bundleGroup: "group.not.signed"),
+            ["group.b", "group.a"],
+            "No preferred group signed: pure signature order, no alphabetical re-sort")
+        XCTAssertEqual(
+            GXEntitlementsReader.usableCandidates(signed: [], bundleGroup: "group.com.example.app"),
+            [],
+            "No signed groups leaves no candidates")
+    }
+
     /// Source contract (P1-2): both runtime lease paths must draw
     /// their candidates from the shared reader entry — the GX
     /// `acquirePath:` must not iterate the usable set directly

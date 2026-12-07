@@ -143,23 +143,29 @@ static NSArray *GXRawSignedGroups(void) {
     }
     return signedGroups;
 }
++ (NSArray<NSString *> *)usableCandidateGroupsForSignedGroups:(NSArray<NSString *> *)signedGroups
+                                                  bundleGroup:(NSString *)bundleGroup {
+    NSMutableOrderedSet<NSString *> *candidates = [NSMutableOrderedSet orderedSet];
+    for (NSString *preferred in @[bundleGroup, @"group.com.fafa.lilashift.aurora"]) {
+        if (preferred.length && [signedGroups containsObject:preferred]) [candidates addObject:preferred];
+    }
+    // Remaining groups keep signature order (P2-1): the order the
+    // signature lists them in is the only ordering evidence there
+    // is, so they are no longer re-sorted alphabetically.
+    for (id group in signedGroups) {
+        if ([group isKindOfClass:NSString.class] && [group hasPrefix:@"group."]) [candidates addObject:group];
+    }
+    return candidates.array;
+}
 + (NSArray<NSString *> *)usableAppGroups {
     NSArray *groups = GXRawSignedGroups();
-    NSMutableOrderedSet<NSString *> *candidates = [NSMutableOrderedSet orderedSet];
     NSBundle *bundle = NSBundle.mainBundle;
     if ([bundle.bundleURL.pathExtension isEqualToString:@"appex"]) {
         NSURL *parent = bundle.bundleURL.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent;
         bundle = [NSBundle bundleWithURL:parent] ?: bundle;
     }
     NSString *bundleGroup = [@"group." stringByAppendingString:bundle.bundleIdentifier ?: @""];
-    for (NSString *preferred in @[bundleGroup, @"group.com.fafa.lilashift.aurora"]) {
-        if ([groups containsObject:preferred]) [candidates addObject:preferred];
-    }
-    for (id group in [groups sortedArrayUsingComparator:^NSComparisonResult(id a, id b) {
-        return [[a description] compare:[b description]];
-    }]) {
-        if ([group isKindOfClass:NSString.class] && [group hasPrefix:@"group."]) [candidates addObject:group];
-    }
+    NSArray<NSString *> *candidates = [self usableCandidateGroupsForSignedGroups:groups bundleGroup:bundleGroup];
     NSMutableArray<NSString *> *usable = [NSMutableArray array];
     for (NSString *candidate in candidates) {
         if ([[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:candidate]) [usable addObject:candidate];

@@ -14,6 +14,16 @@ NS_ASSUME_NONNULL_BEGIN
 /// not its container resolves. The lease path uses the first entry as
 /// its fallback candidate when no signed group resolves a container.
 + (NSArray<NSString *> *)signedAppGroups;
+/// The usable-candidate ordering rule, pure over its inputs so
+/// it is testable without a signed device binary: the bundle's
+/// own group and the Aurora group first when signed (the
+/// existing own-group preference), then every remaining signed
+/// `group.` group in signature order (P2-1 — the signature's own
+/// order is preserved; the rest are no longer re-sorted
+/// alphabetically).
++ (NSArray<NSString *> *)usableCandidateGroupsForSignedGroups:(NSArray<NSString *> *)signedGroups
+                                                  bundleGroup:(NSString *)bundleGroup
+    NS_SWIFT_NAME(usableCandidates(signed:bundleGroup:));
 /// The candidate rule for a device-access lease, pure over its
 /// inputs so it is testable without a signed device binary: the
 /// usable groups when any signed group resolves a container,
