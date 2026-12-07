@@ -431,6 +431,15 @@ struct AuroraSettingsView: View {
                     TextField(AL("Custom Accent Color"), text: $customAccentHex)
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
+                    if LilaTheme(mode: .custom, customAccentHex: customAccentHex).customAccentRejected {
+                        // Contrast guardrail (design plan 3.6): the
+                        // entered accent is below 3:1 against a page
+                        // background, so the brand color stays in
+                        // force — say so instead of failing silently.
+                        Text(AL("That accent is too low in contrast against the page background, so the brand color is used instead."))
+                            .font(LilaTypography.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Toggle(AL("Professional Mode"), isOn: $professionalMode)
             } header: {

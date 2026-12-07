@@ -4957,6 +4957,16 @@
           }
         }
       }
+    },
+    "That accent is too low in contrast against the page background, so the brand color is used instead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该强调色与页面背景的对比度过低，已改用品牌色。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
