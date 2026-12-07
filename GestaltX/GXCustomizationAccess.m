@@ -267,7 +267,7 @@ static void GXDiscoverLaunchPaths(void) {
         BOOL truncated=NO;
         for(NSURL *fileURL in enumerator) {
             NSDictionary *values=[fileURL resourceValuesForKeys:@[NSURLIsRegularFileKey,NSURLIsSymbolicLinkKey,NSURLFileSizeKey] error:nil];
-            if(values[NSURLIsSymbolicLinkKey].boolValue||!values[NSURLIsRegularFileKey].boolValue)continue;
+            if([values[NSURLIsSymbolicLinkKey] boolValue]||![values[NSURLIsRegularFileKey] boolValue])continue;
             count+=1;
             bytes+=[values[NSURLFileSizeKey] longLongValue];
             if(count>=maximumFiles){truncated=YES;break;}
