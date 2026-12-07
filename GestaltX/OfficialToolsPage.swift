@@ -99,7 +99,7 @@ struct OfficialToolsPage: View {
             } header: {
                 Text(L("Device Pairing & Sound Capture"))
             } footer: {
-                Text(L("Guides only: LilaShift does not pair devices or capture sounds."))
+                Text(L("Pairing runs in LilaShift; capture checks report their result on the capture page."))
             }
 
             Section {

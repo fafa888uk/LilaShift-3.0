@@ -496,18 +496,19 @@ enum FeatureCatalog {
              title: "应用外观",
              subtitle: "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。",
              destination: .officialTools, symbol: "circle.lefthalf.filled"),
-        // W12 upstream pairing guides (LilaShift 5.0.0): guidance
-        // only, mirroring upstream GestaltX v1.1.1 (DeviceConnectionView
-        // and NotificationCaptureView). Both point at .officialTools,
-        // where OfficialToolsPage links the guide views. Neither
-        // guide performs pairing or capture in this app.
+        // W12 pairing & capture guides (LilaShift 5.0.0;
+        // rewritten 55000020): guidance pages — both now describe
+        // LilaShift's own flows — pairing runs in the DVTPort
+        // subsystem, capture runs from the App Audio Library.
+        // Both point at .officialTools, where OfficialToolsPage
+        // links the guide views.
         page(id: "page.devicePairingGuide", category: .deviceDiagnostics,
              title: "设备配对指引",
-             subtitle: "按上游 GestaltX v1.1.1 的配对流程操作：先在上游 App 里开始配对，再到开发者模式输入 6 位配对码；本页只给指引，不替你配对。",
+             subtitle: "在紫序内完成本机配对：先在 DVT 虚拟定位页开始配对，再到开发者模式选择紫序并输入 6 位配对码，配对记录保存在钥匙串。",
              destination: .officialTools, symbol: "link"),
         page(id: "page.notificationSoundCaptureGuide", category: .deviceDiagnostics,
              title: "通知声音捕获指引",
-             subtitle: "按上游 GestaltX v1.1.1 的采集流程操作：先配对、再接通 LocalDevVPN 回路，最后开始采集；本页只给指引，不替你采集。",
+             subtitle: "在紫序 App 声音库内采集通知音：先配对、再接通 LocalDevVPN 回环隧道；采集页会依次检测配对、隧道与日志服务，日志通道未就绪时会在页面明示，不会假装已采集。",
              destination: .officialTools, symbol: "dot.radiowaves.left.and.right"),
         // DVT port (5.1.0): one page for developer simulation
         // over the LocalDevVPN loopback. Fixed pin only in v1.

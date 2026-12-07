@@ -2,16 +2,17 @@
 // App Audio Library views (Stage 13): ported 1:1 from upstream
 // GestaltX v1.1.1 (GPL-3.0), with attribution in THIRD_PARTY_NOTICES.md,
 // adapted for LilaShift Phase 1 only:
-// - The capture guide (CapturedSoundStore, NotificationCaptureView,
-//   AppSoundCapturedEditor, the "Captured Apps" section, and the
-//   capture toolbar button) is NOT in this stage — it needs Pairing
-//   & Device Connection, which is deferred (see the Stage 13 record).
-//   The store-level named-override API (`createNamed`,
-//   `prepareNamed`) IS ported and tested; the UI that feeds it
-//   filenames arrives with capture.
-// - The catalog therefore lists only apps whose Sound/Sounds
-//   directories already hold audio (`existing`); the `observed`
-//   (captured) signal is re-added with capture.
+// - Capture (55000020): NotificationSoundCaptureView +
+//   CapturedSoundStore are LilaShift's own — pairing reuses the
+//   DVTPort pairing record, and the session checks the tunnel
+//   and the device log service before the log channel. The
+//   channel itself is not yet available in the bundled idevice
+//   FFI, so the capture page reports that blocked state instead
+//   of recording nothing silently (see the header of
+//   NotificationSoundCapture.swift). The catalog's `observed`
+//   signal is back: an app with a captured sound is listed
+//   even before its container scan finds files. The upstream
+//   AppSoundCapturedEditor remains unported.
 // - List styling follows the launch-image pages (the pattern twin);
 //   the Glass entry point is the Tools-page tile in ContentView.
 // - User-visible "GestaltX" strings are "LilaShift" here.
@@ -47,11 +48,13 @@ final class AppSoundCatalogModel: ObservableObject {
     // Metadata and the availability signal are kept separate, per the plan:
     //   installed  — the shared app roster (name + bundle id, cache-first)
     //   existing    — bundle ids whose Sound/Sounds directories already hold audio
-    //   visible     = installed ∩ existing
-    // (Upstream also has an `observed` signal from capture; it returns
-    // with the capture guide in a later stage.)
+    //   observed    — bundle ids with a captured notification sound
+    //                 (CapturedSoundStore, 55000020)
+    //   visible     = installed ∩ (existing ∪ observed)
     private var installed: [String: LaunchArtworkApp] = [:]
     private var existing: Set<String> = []
+    private var observed: Set<String> = []
+    private let capturedSounds = CapturedSoundStore(storage: AppDirectories.captureStorage)
     private var scannedExisting: Set<String> = []
     private let defaults = UserDefaults.standard
     private var existingCacheKey: String { "GestaltX.audioLibrary.existing.\(DeviceConsolePaths.deviceIdentifier)" }
@@ -78,6 +81,7 @@ final class AppSoundCatalogModel: ObservableObject {
 
     func refresh(force: Bool = false) {
         guard catalogTask == nil else { return }
+        observed = capturedSounds.observedBundleIDs()
         if force { scannedExisting.removeAll() }
         scanning = true
         catalogTask = Task {
@@ -121,7 +125,7 @@ final class AppSoundCatalogModel: ObservableObject {
     }
 
     private func recompute() {
-        let visible = installed.keys.filter { existing.contains($0) }
+        let visible = installed.keys.filter { existing.contains($0) || observed.contains($0) }
         applications = visible.compactMap { installed[$0] }.sorted(by: LaunchArtworkAppOrder.before)
     }
 
@@ -132,6 +136,11 @@ final class AppSoundCatalogModel: ObservableObject {
 
     var existingApps: [LaunchArtworkApp] {
         applications.filter { existing.contains($0.id) }
+    }
+
+    /// Apps known only through capture (no scanned audio yet).
+    var capturedApps: [LaunchArtworkApp] {
+        applications.filter { !existing.contains($0.id) && observed.contains($0.id) }
     }
 }
 
@@ -225,12 +234,21 @@ struct AppSoundApplicationsView: View {
                     ForEach(filteredExisting) { app in appRow(app) }
                 }
             }
+            if !filteredCaptured.isEmpty {
+                Section(L("Captured Apps")) {
+                    ForEach(filteredCaptured) { app in appRow(app) }
+                }
+            }
             if !catalog.scanning && catalog.applications.isEmpty { ContentUnavailableView(L("No Notification Sounds"), systemImage: "bell") }
         }
         .navigationTitle(L("App Audio Library"))
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $search)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink { NotificationSoundCaptureView() } label: { Image(systemName: "dot.radiowaves.left.and.right") }
+                    .accessibilityLabel(L("Capture Notification Sounds"))
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { catalog.refresh(force: true) } label: { Image(systemName: "arrow.clockwise") }.disabled(catalog.scanning)
                     .accessibilityLabel(L("Read Again"))
@@ -242,6 +260,7 @@ struct AppSoundApplicationsView: View {
     }
 
     private var filteredExisting: [LaunchArtworkApp] { filtered(catalog.existingApps) }
+    private var filteredCaptured: [LaunchArtworkApp] { filtered(catalog.capturedApps) }
 
     private func filtered(_ apps: [LaunchArtworkApp]) -> [LaunchArtworkApp] {
         guard !search.isEmpty else { return apps }
@@ -265,9 +284,20 @@ private struct AppSoundFilesView: View {
     @ObservedObject var customizations: CustomizationModel
     @StateObject private var model = AppSoundModel()
     @State private var search = ""
+    @State private var captured: [CapturedNotificationSound] = []
     var body: some View {
         List {
             if model.busy { HStack { ProgressView(); Text(L("Reading…")) }.foregroundStyle(.secondary) }
+            if !captured.isEmpty {
+                Section(L("Captured Notification Sounds")) {
+                    ForEach(captured) { entry in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(entry.fileName).lineLimit(1)
+                            Text(entry.soundPath).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                    }
+                }
+            }
             ForEach(model.files.filter { search.isEmpty || $0.path.localizedCaseInsensitiveContains(search) }) { entry in
                 NavigationLink { AppSoundEditor(app: app, entry: entry, customizations: customizations) } label: {
                     VStack(alignment: .leading, spacing: 4) {
@@ -290,10 +320,10 @@ private struct AppSoundFilesView: View {
             Button { Task { await model.scan(app) } } label: { Image(systemName: "arrow.clockwise") }.disabled(model.busy)
                 .accessibilityLabel(L("Read Again"))
         } }
-        .task { await model.scan(app) }
+        .task { await model.scan(app); captured = CapturedSoundStore(storage: AppDirectories.captureStorage).sounds(for: app.id) }
         // Returning from an editor must show a newly replaced sound
         // and the refreshed restore state immediately.
-        .onAppear { Task { await model.scan(app) } }
+        .onAppear { Task { await model.scan(app) }; captured = CapturedSoundStore(storage: AppDirectories.captureStorage).sounds(for: app.id) }
         .lilaMessageToast(message: $model.message)
     }
 }
