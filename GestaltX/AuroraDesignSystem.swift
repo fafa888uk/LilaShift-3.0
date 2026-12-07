@@ -285,12 +285,20 @@ extension Color {
 /// Semantic fonts for Aurora surfaces. Everything is a Dynamic Type
 /// style so large-text accessibility settings keep working.
 enum LilaTypography {
+    /// Brand moments only (first-launch brand page, About brand
+    /// header): .largeTitle Bold per design plan 3.1.
+    static let brandDisplay: Font = .largeTitle.weight(.bold)
     static let brandTitle: Font = .title2.weight(.bold)
     static let sectionTitle: Font = .headline
-    static let cardTitle: Font = .subheadline.weight(.semibold)
-    static let body: Font = .subheadline
+    /// Feature-card titles step UP one rung to .headline (design
+    /// plan 3.1; was .subheadline).
+    static let cardTitle: Font = .headline.weight(.semibold)
+    /// Primary reading text is .body (design plan 3.1; was
+    /// .subheadline, one rung smaller than system apps).
+    static let body: Font = .body
     static let caption: Font = .caption
-    static let metric: Font = .title3.weight(.semibold).monospacedDigit()
+    /// Data numbers: SF Mono + monospaced digits.
+    static let metric: Font = .system(.title3, design: .monospaced).weight(.semibold).monospacedDigit()
 }
 
 /// The single spacing scale for Aurora surfaces.
@@ -660,14 +668,44 @@ struct LilaFeatureCard: View {
     /// 2026-12-02).
     var compact = false
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) {
             if compact {
                 compactBody
+            } else if dynamicTypeSize.isAccessibilitySize {
+                stackedBody
             } else {
                 rowBody
             }
         }
+    }
+
+    /// Accessibility-size layout (design plan 3.1): the row stacks
+    /// vertically — icon + badge on top, title allowed two lines,
+    /// summary below — instead of squeezing the horizontal row.
+    private var stackedBody: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+            HStack {
+                Image(systemName: feature.systemImage)
+                    .font(.title3)
+                    .foregroundStyle(LilaColors.brand)
+                    .frame(width: 40, height: 40)
+                    .background(LilaColors.brand.opacity(0.12),
+                                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Spacer()
+                LilaStatusBadge(status: feature.status)
+            }
+            Text(feature.displayName)
+                .font(LilaTypography.cardTitle)
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+            Text(feature.summary)
+                .font(LilaTypography.body)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var rowBody: some View {
