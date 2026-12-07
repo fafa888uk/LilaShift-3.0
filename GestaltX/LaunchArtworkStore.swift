@@ -98,19 +98,25 @@ actor LaunchArtworkStore {
                 throw CustomizationFailure("The device container could not be located. Read again.")
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
-            let directory = try LaunchArtworkDirectory(container: container, identifier: app.id)
             // launchContainer has already proven this path with a lease
-            // and an xattr identity check. Another app's data container
-            // is never under this app's home or group containers, so the
-            // old lexical path gate rejected every third-party target
-            // deterministically; run the operation while holding a
-            // fresh lease instead, the same shape as the enumeration
-            // path. Our own home directory needs no lease.
+            // and an xattr identity check, but that lease was released
+            // before it returned. Constructing the directory is itself
+            // a file operation — its initializer opens the container
+            // root — so for a third-party target it must happen inside
+            // the fresh lease's closure, after the sandbox extension
+            // has been consumed, or the open is refused with EPERM.
+            // Another app's data container is never under this app's
+            // home or group containers, so the old lexical path gate
+            // rejected every third-party target deterministically; run
+            // the operation while holding a fresh lease instead, the
+            // same shape as the enumeration path. Our own home
+            // directory needs no lease, so its directory is built
+            // outside the lease.
             if app.id == Bundle.main.bundleIdentifier {
-                return try operation(container, directory)
+                return try operation(container, LaunchArtworkDirectory(container: container, identifier: app.id))
             }
             var outcome: Result<T, Error>!
-            guard GXCustomizationAccess.withLease(for: path, { outcome = Result { try operation(container, directory) } }) else {
+            guard GXCustomizationAccess.withLease(for: path, { outcome = Result { try operation(container, LaunchArtworkDirectory(container: container, identifier: app.id)) } }) else {
                 throw CustomizationFailure("The device container could not be located. Read again.")
             }
             return try outcome.get()
