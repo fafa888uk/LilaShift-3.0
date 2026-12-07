@@ -230,6 +230,9 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
     @Environment(\.homeDiagnosticsCache) private var diagnostics
     @Environment(\.appDocumentSession) private var appSession
     @State private var showsChanges = false
+    @State private var showsBrowseNotice = false
+    @AppStorage(LilaBrandIntro.acceptedKey) private var acceptedWelcome = false
+    @AppStorage(LilaBrandIntro.browseModeKey) private var browseMode = false
     @State private var sharesFile: TemporaryExport?
     @State private var activeExport: TemporaryExport?
     @State private var attemptedRead = false
@@ -321,8 +324,25 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
             activeExport?.cleanUp()
             activeExport = nil
         }) { ShareSheet(export: $0) }
-        .sheet(isPresented: $showsChanges) {
+        .sheet(isPresented: Binding(
+            get: { showsChanges },
+            set: { newValue in
+                // Browse-mode write gate (apply side): in
+                // read-only browsing the change-review (apply)
+                // sheet is a write surface, so the safety notice
+                // is presented first; accepting it lets the review
+                // open on the next attempt.
+                if newValue, browseMode, !acceptedWelcome {
+                    showsBrowseNotice = true
+                } else {
+                    showsChanges = newValue
+                }
+            })) {
             ChangeReviewView().environmentObject(model)
+        }
+        .sheet(isPresented: $showsBrowseNotice) {
+            WelcomeView(onContinue: { acceptedWelcome = true; showsBrowseNotice = false },
+                        onBrowse: { showsBrowseNotice = false })
         }
         .alert(L("LilaShift"), isPresented: Binding(
             get: { appSession == nil && model.message != nil && !showsChanges },

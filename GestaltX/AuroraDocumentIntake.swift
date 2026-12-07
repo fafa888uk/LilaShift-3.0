@@ -41,6 +41,10 @@ struct AuroraDocumentIntake: ViewModifier {
     @StateObject private var customizations = CustomizationModel()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("GestaltX.acceptedWelcome.v1") private var acceptedWelcome = false
+    @AppStorage(LilaBrandIntro.seenKey) private var hasSeenBrandIntro = false
+    @AppStorage(LilaBrandIntro.browseModeKey) private var browseMode = false
+    @State private var splashDone = false
+    @State private var showsBrowseNotice = false
     @AppStorage("GestaltX.sharedImportNotice.v1") private var sharedImportNoticeShown = false
     @State private var importOffer: PlistImportOffer?
     @State private var wallpaperOffer: SharedWallpaperOffer?
@@ -64,8 +68,36 @@ struct AuroraDocumentIntake: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-        .sheet(isPresented: Binding(get: { !acceptedWelcome && !isPreviewSession }, set: { _ in })) {
-            WelcomeView { acceptedWelcome = true }
+        // First launch (design plan §2): brand splash once, then
+        // the intro pager whose last page is the safety notice.
+        // The notice has two exits — accept, or browse read-only
+        // (`browseMode`), in which case the first write intent
+        // re-presents it (below and in AuroraClassicPageHost).
+        .fullScreenCover(isPresented: Binding(
+            get: { !hasSeenBrandIntro && !splashDone && !isPreviewSession },
+            set: { _ in })) {
+            BrandSplashView { splashDone = true }
+        }
+        .sheet(isPresented: Binding(
+            get: { splashDone && !acceptedWelcome && !browseMode && !isPreviewSession },
+            set: { _ in })) {
+            LilaIntroView(
+                onAccept: { acceptedWelcome = true; hasSeenBrandIntro = true },
+                onBrowse: { browseMode = true; hasSeenBrandIntro = true })
+        }
+        .sheet(isPresented: $showsBrowseNotice) {
+            WelcomeView(onContinue: { acceptedWelcome = true; showsBrowseNotice = false },
+                        onBrowse: { showsBrowseNotice = false })
+        }
+        .onChange(of: model.changeCount) { _, count in
+            // Browse-mode write interception (intake side): the
+            // first staged change is the first write intent, so
+            // the safety notice comes back before anything can be
+            // applied. The apply-side gate lives in
+            // AuroraClassicPageHost's change-review presentation.
+            if count > 0, browseMode, !acceptedWelcome, !isPreviewSession {
+                showsBrowseNotice = true
+            }
         }
         .sheet(isPresented: $showsSharedWallpapers) {
             NavigationStack {
@@ -155,10 +187,13 @@ struct AuroraDocumentIntake: ViewModifier {
         .onChange(of: acceptedWelcome) { _, accepted in
             if accepted && !isPreviewSession { Task { await autoRead(); showShareNoticeIfNeeded() } }
         }
+        .onChange(of: browseMode) { _, browsing in
+            if browsing && !isPreviewSession { Task { await autoRead() } }
+        }
         .task {
             if await openSimulatorFixture() { return }
             await session.prepareBackupIndex()
-            guard !Task.isCancelled, acceptedWelcome else { return }
+            guard !Task.isCancelled, acceptedWelcome || browseMode else { return }
             await autoRead()
             showShareNoticeIfNeeded()
         }
@@ -236,7 +271,7 @@ struct AuroraDocumentIntake: ViewModifier {
     }
 
     private func autoRead() async {
-        guard scenePhase == .active, acceptedWelcome, !didAutoRead else { return }
+        guard scenePhase == .active, acceptedWelcome || browseMode, !didAutoRead else { return }
         didAutoRead = true
         if await checkSharedImport() || model.hasDocument || Task.isCancelled { return }
         await session.readAutomaticallyIfNeeded()

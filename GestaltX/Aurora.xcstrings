@@ -4967,6 +4967,86 @@
           }
         }
       }
+    },
+    "Your iPhone, styled your way.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 iPhone 的样子，还给你做主。"
+          }
+        }
+      }
+    },
+    "Unlocks, personalization, and system tweaks — all in one place.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁、个性化与系统微调，一个应用全部搞定。"
+          }
+        }
+      }
+    },
+    "Smart Unlock, Apple Intelligence, eSIM & region": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁更多可能：智能解锁、Apple Intelligence、eSIM 与地区"
+          }
+        }
+      }
+    },
+    "Launch images, sounds, icons, and appearance": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "个性化外观：启动图、铃声、图标与界面"
+          }
+        }
+      }
+    },
+    "System settings, tuned your way": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统设置微调：把藏起来的开关找回来"
+          }
+        }
+      }
+    },
+    "Backed up before every change": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改之前，先备份"
+          }
+        }
+      }
+    },
+    "Every change is backed up first and can be restored in one tap. Everything happens on your device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次修改前自动备份原值，随时一键还原；所有处理都在你的设备上完成。"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

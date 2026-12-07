@@ -157504,6 +157504,38 @@
           }
         }
       }
+    },
+    "I Understand, Get Started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I Understand, Get Started"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我已了解，开始使用"
+          }
+        }
+      }
+    },
+    "Just Look Around First": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just Look Around First"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先随便看看"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
