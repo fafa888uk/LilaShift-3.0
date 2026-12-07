@@ -230,6 +230,51 @@ static void GXDiscoverLaunchPaths(void) {
         return [[NSFileManager defaultManager]contentsOfDirectoryAtPath:root error:nil];
     } @finally {worse_query_release(handle);}
 }
++ (NSArray<NSDictionary<NSString *, id> *> *)leasedEntryInfosAtPath:(NSString *)path {
+    int64_t handle=[self acquirePath:path];
+    if(handle<0)return nil;
+    @try {
+        NSArray<NSString *> *names=[[NSFileManager defaultManager]contentsOfDirectoryAtPath:path error:nil];
+        if(!names)return nil;
+        NSMutableArray<NSDictionary<NSString *, id> *> *infos=[NSMutableArray arrayWithCapacity:names.count];
+        for(NSString *name in [names sortedArrayUsingSelector:@selector(compare:)]) {
+            NSString *itemPath=[path stringByAppendingPathComponent:name];
+            BOOL isDirectory=NO;
+            if(![[NSFileManager defaultManager]fileExistsAtPath:itemPath isDirectory:&isDirectory])continue;
+            NSDictionary *attributes=[[NSFileManager defaultManager]attributesOfItemAtPath:itemPath error:nil];
+            [infos addObject:@{
+                @"name": name,
+                @"isDirectory": @(isDirectory),
+                @"size": @((long long)(isDirectory ? 0 : [attributes[NSFileSize] longLongValue])),
+                @"modificationDate": attributes[NSFileModificationDate] ?: NSNull.null,
+            }];
+        }
+        return infos;
+    } @finally {worse_query_release(handle);}
+}
++ (NSDictionary<NSString *, NSNumber *> *)leasedDirectoryMeasurementAtPath:(NSString *)path maximumFiles:(NSInteger)maximumFiles {
+    int64_t handle=[self acquirePath:path];
+    if(handle<0)return nil;
+    @try {
+        BOOL isDirectory=NO;
+        if(![[NSFileManager defaultManager]fileExistsAtPath:path isDirectory:&isDirectory]||!isDirectory)return nil;
+        NSDirectoryEnumerator<NSURL *> *enumerator=[[NSFileManager defaultManager]enumeratorAtURL:[NSURL fileURLWithPath:path isDirectory:YES]
+            includingPropertiesForKeys:@[NSURLIsRegularFileKey,NSURLIsSymbolicLinkKey,NSURLFileSizeKey]
+            options:NSDirectoryEnumerationSkipsHiddenFiles errorHandler:nil];
+        if(!enumerator)return nil;
+        long long bytes=0;
+        NSInteger count=0;
+        BOOL truncated=NO;
+        for(NSURL *fileURL in enumerator) {
+            NSDictionary *values=[fileURL resourceValuesForKeys:@[NSURLIsRegularFileKey,NSURLIsSymbolicLinkKey,NSURLFileSizeKey] error:nil];
+            if(values[NSURLIsSymbolicLinkKey].boolValue||!values[NSURLIsRegularFileKey].boolValue)continue;
+            count+=1;
+            bytes+=[values[NSURLFileSizeKey] longLongValue];
+            if(count>=maximumFiles){truncated=YES;break;}
+        }
+        return @{@"byteCount": @(bytes), @"fileCount": @(count), @"truncated": @(truncated)};
+    } @finally {worse_query_release(handle);}
+}
 + (NSString *)applicationContainerForIdentifier:(NSString *)identifier hint:(NSString *)hint {
     if (!GXLaunchIdentifier(identifier)) return nil;
     if ([identifier isEqualToString:NSBundle.mainBundle.bundleIdentifier]) return NSHomeDirectory();
@@ -454,7 +499,18 @@ static void GXDiscoverLaunchPaths(void) {
     // usable set hard-failed the lease before it was attempted
     // whenever container resolution failed on a re-signed build.
     for (NSString *group in GXEntitlementsReader.leaseCandidateGroups) {
-        // The final flag skips an unprivileged preflight stat; no target is created.
+        // Flags (P2-4, recorded — not unified): alt_flags=false,
+        // create_dir=true. This path leases arbitrary target
+        // containers it cannot create directories in itself, so
+        // directory creation is left to the query
+        // (create_dir=true) and there is no -4 retry here. The
+        // Tier C MobileGestalt acquisition in GestaltManager.swift
+        // deliberately uses the opposite create_dir=false plus its
+        // own -4 create-and-retry, because its target is this
+        // app's own group container whose Library/Caches it can
+        // create directly. The read/write audit found no evidence
+        // either flag set is wrong; do not "align" them without
+        // device evidence.
         int64_t handle = worse_query(path, group, false, true);
         if (handle >= 0) return handle;
     }

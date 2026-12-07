@@ -101,6 +101,17 @@ enum DeviceAccessProvider {
         // them hold a usable container, so try each one instead of trusting one.
         var rejection: Int64 = -1
         for signedGroup in signedGroups {
+            // Flags (P2-4, recorded — not unified): alt_flags=false,
+            // create_dir=false, with the -4 create-and-retry below.
+            // This target is this app's own group container, so the
+            // missing-directory case (-4) is handled here by creating
+            // Library/Caches directly and retrying, instead of asking
+            // the query to create directories. `GXCustomizationAccess
+            // acquirePath:` deliberately uses create_dir=true with no
+            // retry, because it leases foreign containers it cannot
+            // create directories in. The read/write audit found no
+            // evidence either flag set is wrong; do not "align" them
+            // without device evidence.
             var handle = worse_query(target, signedGroup, false, false)
             if handle == -4, let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: signedGroup) {
                 // The exploit swaps Library/Caches for a symlink, so a container

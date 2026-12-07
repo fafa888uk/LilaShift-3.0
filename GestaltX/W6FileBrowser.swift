@@ -14,9 +14,9 @@
 //      path is marked pending verification until it is confirmed on
 //      a real device; nothing here claims a path is verified.
 //   4. Read-only cross-app file browsing (WQFiles), reusing
-//      LilaShift's existing container-access choke point
-//      (`ContainerAccess`, itself the worse_query grant used by
-//      `GestaltManager`) and gated by the existing `VersionSentinel`
+//      LilaShift's held-lease entry points
+//      (`GXCustomizationAccess` leased enumeration/measurement,
+//      P1-6) and gated by the existing `VersionSentinel`
 //      (blocked from 24C5049d, iOS 27.3 beta 2).
 //   5. Read-only cross-app cache usage statistics (WQFiles cache
 //      cleaner, statistics only). This workflow deliberately has NO
@@ -28,8 +28,8 @@
 //   • A listing comes from a real container read. When a container
 //     cannot be read the result is empty with `reachable == false`
 //     and a reason — never a fabricated entry, never a silent zero.
-//   • Cross-app access is read-only: this file grants read access
-//     only (`requireWrite: false`) and never writes, deletes or
+//   • Cross-app access is read-only: the leased entries are
+//     read-only and this file never writes, deletes or
 //     moves anything inside another app's container. Folder import
 //     writes only into the destination the caller passes in (the
 //     app's own container or a directory the user picked).
@@ -39,9 +39,10 @@
 //     importing a folder into itself, and keeps SQLite `-wal` /
 //     `-shm` / `-journal` companions with their database file
 //     (Erosion-CN v1.0.8).
-//   • This file never calls worse_query directly: the only call
-//     sites stay the ones `ModuleBoundaryTests` knows
-//     (`ContainerAccess` is the choke point).
+//   • This file never calls worse_query directly: cross-app
+//     reads go through the `GXCustomizationAccess` held-lease
+//     entry points (P1-6), the choke point `ModuleBoundaryTests`
+//     knows.
 import Foundation
 import ZIPFoundation
 
@@ -72,8 +73,8 @@ struct W6BrowserRoot: Identifiable, Equatable, Sendable {
 
 /// The read-only directory browser. Listing mirrors
 /// `AppGroupBrowser.list`: a direct read first, and only when the
-/// direct read actually fails is read access granted through
-/// `ContainerAccess` (read-only) and released afterwards. A
+/// direct read actually fails is the directory enumerated inside
+/// a held lease through `GXCustomizationAccess` (P1-6). A
 /// directory that cannot be read yields an empty list, never an
 /// invented one.
 enum W6FileBrowser {
@@ -115,10 +116,30 @@ enum W6FileBrowser {
         if FileManager.default.isReadableFile(atPath: resolvedTarget) {
             return entries
         }
-        let grant = ContainerAccess.grantAccess(path: resolvedTarget, requireWrite: false)
-        guard grant.granted else { return [] }
-        defer { ContainerAccess.releaseAccess(path: resolvedTarget) }
-        return tryList(resolvedTarget)
+        // Not directly readable: the directory lives outside this
+        // app's own containers, so a lexical path check can never
+        // authorize it. Enumerate it through the held-lease entry
+        // (P1-6) — the listing happens inside the lease in
+        // `GXCustomizationAccess` and only the entry values come
+        // back; the bare path is never operated on lease-free.
+        return leasedEntries(atPath: resolvedTarget) ?? []
+    }
+
+    /// One directory listing taken inside a held worse_query
+    /// lease (P1-6), or `nil` when no lease could be acquired.
+    /// `nil` (unreachable) stays distinct from an empty array
+    /// (a leased, genuinely empty directory) for callers that
+    /// report reachability.
+    static func leasedEntries(atPath path: String) -> [W6FileEntry]? {
+        guard let infos = GXCustomizationAccess.leasedEntryInfos(atPath: path) else { return nil }
+        return infos.compactMap { info in
+            guard let name = info["name"] as? String,
+                  let isDirectory = (info["isDirectory"] as? NSNumber)?.boolValue else { return nil }
+            let size = (info["size"] as? NSNumber)?.int64Value ?? 0
+            return W6FileEntry(id: path + "/" + name, name: name, isDirectory: isDirectory,
+                               byteCount: isDirectory ? 0 : size,
+                               modifiedAt: info["modificationDate"] as? Date)
+        }
     }
 
     /// The temporary directory batch ZIP archives are written to.
@@ -141,6 +162,18 @@ enum W6FileBrowser {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
               isDirectory.boolValue else {
+            // Not directly reachable: measure inside a held lease
+            // (P1-6) — the whole recursive walk runs in
+            // `GXCustomizationAccess` while the lease is held and
+            // only the totals come back.
+            if let leased = GXCustomizationAccess.leasedDirectoryMeasurement(
+                atPath: root.path, maximumFiles: maximumFiles) {
+                return W6DirectoryMeasurement(
+                    byteCount: leased["byteCount"]?.int64Value ?? 0,
+                    fileCount: leased["fileCount"]?.intValue ?? 0,
+                    truncated: leased["truncated"]?.boolValue ?? false,
+                    reachable: true)
+            }
             return W6DirectoryMeasurement(byteCount: 0, fileCount: 0, truncated: false, reachable: false)
         }
         let keys: [URLResourceKey] = [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]
@@ -965,21 +998,35 @@ enum W6SplashAdPathTable {
         return found
     }
 
-    /// Checks the table against one real container: grants
-    /// read-only access, runs the per-app matches and the generic
-    /// hint scan, then releases the grant. The view calls this —
-    /// it never grants access itself. `containerReachable` is
-    /// false when the container could not be opened at all.
+    /// Checks the table against one real container: runs the
+    /// per-app matches and the generic hint scan, inside a held
+    /// lease when the container is not directly readable (P1-6).
+    /// The view calls this — it never takes a lease itself.
+    /// `containerReachable` is false when the container could not
+    /// be opened at all.
     static func check(in containerRoot: URL, bundleID: String) -> W6SplashAdCheck {
-        let grant = ContainerAccess.grantAccess(path: containerRoot.path, requireWrite: false)
-        guard grant.granted else {
+        if FileManager.default.isReadableFile(atPath: containerRoot.path) {
+            return W6SplashAdCheck(
+                matches: matches(in: containerRoot, bundleID: bundleID),
+                genericMatches: genericMatches(in: containerRoot),
+                containerReachable: true)
+        }
+        // Another app's container: every read below must run
+        // while the lease is held (P1-6), so the whole check —
+        // per-app matches and the generic hint scan — runs inside
+        // `withLease`, never on the bare path after a lexical
+        // grant check.
+        var result: W6SplashAdCheck?
+        let leased = GXCustomizationAccess.withLease(for: containerRoot.path) {
+            result = W6SplashAdCheck(
+                matches: matches(in: containerRoot, bundleID: bundleID),
+                genericMatches: genericMatches(in: containerRoot),
+                containerReachable: true)
+        }
+        guard leased, let result else {
             return W6SplashAdCheck(matches: [], genericMatches: [], containerReachable: false)
         }
-        defer { ContainerAccess.releaseAccess(path: containerRoot.path) }
-        return W6SplashAdCheck(
-            matches: matches(in: containerRoot, bundleID: bundleID),
-            genericMatches: genericMatches(in: containerRoot),
-            containerReachable: true)
+        return result
     }
 }
 
@@ -1028,8 +1075,8 @@ struct W6CrossAppListing: Equatable, Sendable {
 /// Read-only cross-app file browsing (WQFiles, via LilaShift's
 /// own container-access choke point). The app list comes from
 /// LaunchServices (`GXCustomizationAccess`, the same source the
-/// launch-image store uses); each container is opened read-only
-/// through `ContainerAccess` and the grant is released afterwards.
+/// launch-image store uses); each container is read read-only
+/// inside a held lease (P1-6) when it is not directly readable.
 /// Nothing here writes, deletes, moves or renames inside another
 /// app's container — there is no write API on this type at all.
 enum W6CrossAppBrowser {
@@ -1064,8 +1111,8 @@ enum W6CrossAppBrowser {
     /// listing is empty and the note carries the sentinel guidance;
     /// an unparsable build string fails open (P1-1) and the real
     /// access probe decides. On a passing build a container that
-    /// cannot be opened is reported unreachable with the grant
-    /// error, never as an empty folder.
+    /// cannot be opened is reported unreachable, never as an
+    /// empty folder.
     static func list(app: W6CrossAppTarget, relativePath: String = "",
                      osBuild: String?) -> W6CrossAppListing {
         let sentinel = sentinelState(osBuild: osBuild)
@@ -1090,14 +1137,10 @@ enum W6CrossAppBrowser {
                 ? container
                 : container.appendingPathComponent(relativePath)
             let readable = FileManager.default.isReadableFile(atPath: target.path)
-            if !readable {
-                let grant = ContainerAccess.grantAccess(path: target.path, requireWrite: false)
-                if !grant.granted {
-                    return W6CrossAppListing(
-                        app: app, entries: [], reachable: false, sentinel: sentinel,
-                        note: grant.error ?? L("The app container could not be opened."))
-                }
-                ContainerAccess.releaseAccess(path: target.path)
+            if !readable, W6FileBrowser.leasedEntries(atPath: target.path) == nil {
+                return W6CrossAppListing(
+                    app: app, entries: [], reachable: false, sentinel: sentinel,
+                    note: L("The app container could not be opened."))
             }
         }
         return W6CrossAppListing(
@@ -1131,7 +1174,7 @@ struct W6AppCacheStat: Equatable, Sendable {
 }
 
 /// Read-only cross-app cache statistics (WQFiles cache cleaner,
-/// statistics only). Sizes come from a real walk of the granted
+/// statistics only). Sizes come from a real walk of the leased
 /// container; an unreachable container measures as unreachable,
 /// not as zero. Cleanup is not in this workflow: no function
 /// here deletes anything, and the view offers no clear button.
@@ -1151,11 +1194,22 @@ enum W6CrossAppCacheStats {
         guard !VersionSentinel.gatesFunction(sentinel), let container = app.containerURL else {
             return empty
         }
-        let grant = ContainerAccess.grantAccess(path: container.path, requireWrite: false)
-        guard grant.granted else {
-            return empty
+        if FileManager.default.isReadableFile(atPath: container.path) {
+            return measureContents(of: container, app: app)
         }
-        defer { ContainerAccess.releaseAccess(path: container.path) }
+        // Another app's container: the whole measurement runs
+        // inside the held lease (P1-6) — caches, tmp and the
+        // splash-ad walk all read while the lease is held, never
+        // on the bare path after a lexical grant check.
+        var stat: W6AppCacheStat?
+        let leased = GXCustomizationAccess.withLease(for: container.path) {
+            stat = measureContents(of: container, app: app)
+        }
+        guard leased, let stat else { return empty }
+        return stat
+    }
+
+    private static func measureContents(of container: URL, app: W6CrossAppTarget) -> W6AppCacheStat {
         let caches = W6FileBrowser.measureDirectory(container.appendingPathComponent("Library/Caches"))
         let tmp = W6FileBrowser.measureDirectory(container.appendingPathComponent("tmp"))
         let matches = W6SplashAdPathTable.matches(in: container, bundleID: app.bundleID)
