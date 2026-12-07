@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// W12 upstream pairing guide tests (LilaShift 5.0.0).
+// W12 pairing & capture guide tests (LilaShift 5.0.0;
+// rewritten 55000020 for LilaShift's own flows).
 //
 // Content checks run against the guide keys (English sentences),
 // not localized output, so they hold in any locale. The keys
@@ -13,11 +14,28 @@ final class W12PairingGuideTests: XCTestCase {
 
     // MARK: - Honesty invariants
 
-    func testGuidesDoNotClaimToPerformPairingOrCapture() {
-        XCTAssertFalse(W12PairingGuide.performsPairing, "LilaShift has no pairing backend")
-        XCTAssertFalse(W12PairingGuide.performsCapture, "LilaShift has no capture backend")
-        XCTAssertEqual(W12PairingGuide.upstreamVersion, "1.1.1")
-        XCTAssertEqual(W12PairingGuide.upstreamAuthor, "huamidev")
+    func testGuidesMatchWhatLilaShiftActuallyPerforms() {
+        // Pairing is LilaShift's own (DVTPort pairable host +
+        // DVTPairingStore); capture's log channel is not yet
+        // available in the bundled FFI, so performsCapture
+        // stays false until openLogStream really opens it.
+        XCTAssertTrue(W12PairingGuide.performsPairing, "LilaShift pairs this device itself (DVTPort)")
+        XCTAssertFalse(W12PairingGuide.performsCapture, "The device log channel is not available in the bundled FFI yet")
+    }
+
+    func testGuidesNeverSendTheUserToUpstreamGestaltX() {
+        // Brand audit A-1/A-2 closure: no guide string may
+        // direct the user to the upstream app or claim the
+        // flow runs outside LilaShift.
+        for guide in W12PairingGuide.all {
+            let keys = [guide.titleKey, guide.introKey, guide.footerKey]
+                + guide.steps.flatMap { [$0.titleKey, $0.bodyKey] }
+            for key in keys {
+                XCTAssertFalse(key.contains("GestaltX"), "Guide \(guide.id) still names the upstream app: \(key)")
+                XCTAssertFalse(key.contains("upstream"), "Guide \(guide.id) still points upstream: \(key)")
+                XCTAssertFalse(key.contains("not in LilaShift"), "Guide \(guide.id) still disclaims its own flow: \(key)")
+            }
+        }
     }
 
     func testBothGuidesExistWithFiveStepsEach() {
@@ -38,80 +56,82 @@ final class W12PairingGuideTests: XCTestCase {
         }
     }
 
-    // MARK: - Pairing guide matches GestaltX v1.1.1
+    // MARK: - Pairing guide matches LilaShift's DVTPort flow
 
-    func testPairingGuideFollowsUpstreamV111Flow() {
+    func testPairingGuideFollowsLilaShiftFlow() {
         let steps = W12PairingGuide.pairing.steps
-        // Upstream DeviceConnectionView: Start Pairing first, then
-        // Developer Mode, then Pair with GestaltX, then the
-        // 6-digit code, then the saved pairing record.
-        XCTAssertTrue(steps[0].titleKey.contains("Start pairing"))
-        XCTAssertTrue(steps[0].bodyKey.contains("Tools"))
-        XCTAssertTrue(steps[0].bodyKey.contains("Device Pairing"))
-        XCTAssertTrue(steps[0].bodyKey.contains("Start Pairing"))
-        XCTAssertTrue(steps[0].bodyKey.contains("GestaltX"))
+        // DVTPort flow: start on the DVT Virtual Location page,
+        // then Developer Mode, then Pair with App → LilaShift,
+        // then the 6-digit code, then the Keychain record.
+        XCTAssertTrue(steps[0].titleKey.contains("Start pairing in LilaShift"))
+        XCTAssertTrue(steps[0].bodyKey.contains("DVT Virtual Location"))
+        XCTAssertTrue(steps[0].bodyKey.contains("Pair with This Device"))
         XCTAssertEqual(steps[1].titleKey, "Privacy & Security → Developer Mode")
         XCTAssertTrue(steps[1].bodyKey.contains("Settings"))
-        XCTAssertTrue(steps[2].titleKey.contains("Pair with GestaltX"))
+        XCTAssertTrue(steps[2].titleKey.contains("Pair with App"))
+        XCTAssertTrue(steps[2].bodyKey.contains("choose LilaShift"))
         XCTAssertTrue(steps[3].bodyKey.contains("6-digit"))
         XCTAssertTrue(steps[3].bodyKey.contains("Dynamic Island"))
         XCTAssertTrue(steps[4].bodyKey.contains("pairing record"))
-        XCTAssertTrue(steps[4].bodyKey.contains("missing"))
-        // The intro names the upstream release and states plainly
-        // that pairing runs there, not in LilaShift.
-        XCTAssertTrue(W12PairingGuide.pairing.introKey.contains("v1.1.1"))
-        XCTAssertTrue(W12PairingGuide.pairing.introKey.contains("not in LilaShift"))
+        XCTAssertTrue(steps[4].bodyKey.contains("Keychain"))
+        XCTAssertTrue(W12PairingGuide.pairing.introKey.contains("Pairing runs in LilaShift"))
+        XCTAssertTrue(W12PairingGuide.pairing.footerKey.contains("Forget Pairing"))
     }
 
     func testPairingGuideFlagsExternalToolSteps() {
-        let steps = W12PairingGuide.pairing.steps
-        // Only the first step needs another app (upstream
-        // GestaltX); the rest are hand steps on this iPhone or
-        // checks in the upstream app.
-        XCTAssertTrue(steps[0].needsExternalTool)
-        XCTAssertFalse(steps[1].needsExternalTool)
-        XCTAssertFalse(steps[2].needsExternalTool)
-        XCTAssertFalse(steps[3].needsExternalTool)
-        XCTAssertFalse(steps[4].needsExternalTool)
+        // No step needs another app: pairing runs in LilaShift
+        // and Settings; the LocalDevVPN tunnel matters for the
+        // device services afterwards, not for pairing itself.
+        for step in W12PairingGuide.pairing.steps {
+            XCTAssertFalse(step.needsExternalTool, "\(step.id) must not need an external tool")
+        }
     }
 
-    // MARK: - Capture guide matches GestaltX v1.1.1
+    // MARK: - Capture guide matches LilaShift's capture flow
 
-    func testCaptureGuideFollowsUpstreamV111Flow() {
+    func testCaptureGuideFollowsLilaShiftFlow() {
         let steps = W12PairingGuide.capture.steps
-        // Upstream NotificationCaptureView: pair first, then the
-        // LocalDevVPN loopback tunnel, then Start Capture, trigger
-        // a notification while capturing, then stop and review.
+        // Capture flow: pair first, then the LocalDevVPN
+        // loopback tunnel, then open the capture page from the
+        // App Audio Library, start capture, then stop and
+        // review.
         XCTAssertEqual(steps[0].titleKey, "Pair this iPhone once")
         XCTAssertTrue(steps[0].bodyKey.contains("pairing record"))
         XCTAssertEqual(steps[1].titleKey, "Open LocalDevVPN")
         XCTAssertTrue(steps[1].bodyKey.contains("loopback"))
         XCTAssertTrue(steps[1].bodyKey.contains("49152"))
         XCTAssertTrue(steps[1].bodyKey.contains("proxy VPN"))
-        XCTAssertEqual(steps[2].titleKey, "Start Capture")
+        XCTAssertEqual(steps[2].titleKey, "Open Capture Notification Sounds")
         XCTAssertTrue(steps[2].bodyKey.contains("App Audio Library"))
-        XCTAssertTrue(steps[2].bodyKey.contains("Capture Notification Sounds"))
-        XCTAssertTrue(steps[3].bodyKey.contains("notification"))
-        XCTAssertTrue(steps[3].bodyKey.contains("while capturing"))
+        XCTAssertEqual(steps[3].titleKey, "Start Capture")
+        XCTAssertTrue(steps[3].bodyKey.contains("device log service"))
         XCTAssertEqual(steps[4].titleKey, "Stop Capture")
+        XCTAssertTrue(steps[4].bodyKey.contains("while capture is running") || steps[4].bodyKey.contains("While capture is running"))
         XCTAssertTrue(steps[4].bodyKey.contains("Library/Sounds"))
         XCTAssertTrue(steps[4].bodyKey.contains("system default"))
-        // Release notes: apps missing from the audio library use
-        // the capture to obtain their notification-sound paths.
         XCTAssertTrue(W12PairingGuide.capture.footerKey.contains("audio library"))
         XCTAssertTrue(W12PairingGuide.capture.footerKey.contains("notification-sound paths"))
         XCTAssertTrue(W12PairingGuide.capture.introKey.contains("system log"))
-        XCTAssertTrue(W12PairingGuide.capture.introKey.contains("not in LilaShift"))
+    }
+
+    func testCaptureGuideStatesTheLogChannelLimit() {
+        // The guide must not promise end-to-end capture while
+        // the FFI log channel is missing: the intro and the
+        // Start Capture step both state the limit.
+        XCTAssertTrue(W12PairingGuide.capture.introKey.contains("log channel is not yet available"))
+        XCTAssertTrue(W12PairingGuide.capture.steps[3].bodyKey.contains("records nothing"))
+        XCTAssertTrue(W12PairingGuide.capture.footerKey.contains("once the log channel is available"))
     }
 
     func testCaptureGuideFlagsExternalToolSteps() {
         let steps = W12PairingGuide.capture.steps
-        // LocalDevVPN (step 2) and the upstream app's capture
-        // screen (step 3) need another app; pairing first,
-        // triggering a notification and reviewing are not tools.
+        // Only LocalDevVPN (step 2) is another app; pairing,
+        // opening the capture page, starting/stopping and
+        // triggering a notification all happen in LilaShift
+        // or by hand.
         XCTAssertFalse(steps[0].needsExternalTool)
         XCTAssertTrue(steps[1].needsExternalTool)
-        XCTAssertTrue(steps[2].needsExternalTool)
+        XCTAssertFalse(steps[2].needsExternalTool)
         XCTAssertFalse(steps[3].needsExternalTool)
         XCTAssertFalse(steps[4].needsExternalTool)
     }

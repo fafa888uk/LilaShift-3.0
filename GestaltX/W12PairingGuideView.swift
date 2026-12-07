@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// W12 upstream pairing guides view (LilaShift 5.0.0). Renders one
-// W12Guide: intro, numbered steps, footer. Steps flagged
-// needsExternalTool carry a "Needs another app" badge. No button
-// here starts pairing or capture: there is nothing to start in
-// this app.
+// W12 pairing & capture guides view (LilaShift 5.0.0; guides
+// rewritten 55000020). Renders one W12Guide: intro, numbered
+// steps, footer. Steps flagged needsExternalTool carry a
+// "Needs another app" badge. The guides describe LilaShift's
+// own flows: pairing starts on the DVT Virtual Location page
+// and capture starts from the App Audio Library — this view
+// is guidance only and starts neither itself.
 import SwiftUI
 
 struct W12PairingGuideView: View {
