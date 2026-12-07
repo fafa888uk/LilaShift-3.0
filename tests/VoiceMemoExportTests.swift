@@ -86,6 +86,51 @@ final class VoiceMemoExportTests: XCTestCase {
         XCTAssertEqual(list[0].fileSizeBytes, Int64(audio.count))
     }
 
+    func testContainerRootStripsCandidateSuffixes() {
+        // A file directly in the container root: the root is its parent.
+        XCTAssertEqual(VoiceMemoExport.containerRoot(for: URL(fileURLWithPath: "/c/abc/memo.m4a")).path, "/c/abc")
+        // Files in each enumerated candidate subdirectory resolve to
+        // the same container root.
+        XCTAssertEqual(VoiceMemoExport.containerRoot(for: URL(fileURLWithPath: "/c/abc/Recordings/memo.m4a")).path, "/c/abc")
+        XCTAssertEqual(VoiceMemoExport.containerRoot(for: URL(fileURLWithPath: "/c/abc/Documents/memo.m4a")).path, "/c/abc")
+        XCTAssertEqual(VoiceMemoExport.containerRoot(for: URL(fileURLWithPath: "/c/abc/Documents/Recordings/memo.m4a")).path, "/c/abc")
+        XCTAssertEqual(VoiceMemoExport.containerRoot(
+            for: URL(fileURLWithPath: "/c/abc/Library/Application Support/com.apple.voicememos/Recordings/memo.m4a")).path, "/c/abc")
+        // A directory that merely ends in a similar name is not a
+        // candidate suffix and stays the root itself.
+        XCTAssertEqual(VoiceMemoExport.containerRoot(for: URL(fileURLWithPath: "/c/abc/MyRecordings/memo.m4a")).path,
+                       "/c/abc/MyRecordings")
+    }
+
+    func testZipCopyRunsUnderLeaseForContainerRoot() throws {
+        // Contract pin (P2-3): the zip copy must run while holding a
+        // lease for the recording's container root — the bare-path
+        // copy it replaced held no sandbox extension. Only code
+        // counts: full-line comments are removed first.
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/VoiceMemoExport.swift"),
+                              encoding: .utf8)
+        let code = text.components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+        XCTAssertFalse(code.contains("ContainerAccess"),
+                       "VoiceMemoExport must not reference the lexical gate at all")
+        guard let helper = code.range(of: "copyUnderLease"),
+              let lease = code.range(of: "GXCustomizationAccess.withLease(for: containerRoot(for: rec.fileURL).path",
+                                     range: helper.lowerBound..<code.endIndex),
+              let copy = code.range(of: "fm.copyItem(at: rec.fileURL",
+                                    range: lease.lowerBound..<code.endIndex) else {
+            XCTFail("The zip copy must run inside a withLease for the container root")
+            return
+        }
+        XCTAssertTrue(lease.lowerBound < copy.lowerBound,
+                      "The lease must be taken before the copy runs")
+        XCTAssertTrue(code.contains("copyUnderLease(rec, to:"),
+                      "zipRecordings must copy through the leased helper")
+    }
+
     func testZipRecordingsKeepsOriginalBytes() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("VoiceMemoZipTests_\(UUID().uuidString)", isDirectory: true)
