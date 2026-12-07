@@ -321,10 +321,10 @@ enum LilaAnimation {
 
 // MARK: - Glass card (low cost)
 
-/// The Aurora card: regular glass on iOS 26 (never `.interactive()`),
-/// ultra-thin material semantics via the glass tint, an opaque
-/// surface under Reduce Transparency. No shadow stacking, no blur,
-/// no nested glass containers.
+/// The Aurora card: an opaque content surface (design plan 3.3 —
+/// glass was removed from the content layer), converged with the
+/// legacy `GlassCard` on the same surface token and hairline
+/// stroke. No shadow stacking, no blur, no nested glass.
 struct LilaGlassCard<Content: View>: View {
     let cornerRadius: CGFloat
     let tint: Color?
@@ -341,17 +341,22 @@ struct LilaGlassCard<Content: View>: View {
     }
 
     var body: some View {
+        // Design plan 3.3 (High fix): content cards are opaque —
+        // the shared surface token (dark #1B1A28 / light #FFFFFF,
+        // `LilaColors.surface`, identical to
+        // `Color.lilaOpaqueSurface`) plus a hairline separator
+        // stroke. No glass on the content layer; glass stays on
+        // the functional layer only (tab bar, toolbars, bottom
+        // action bars, sheets / popovers / alerts, clear glass over
+        // media). The `tint` parameter is kept for source
+        // compatibility and no longer tints anything.
+        _ = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight)
+        _ = tint
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let opaque = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight)
-        content
+        return content
             .padding(LilaSpacing.large)
-            .background(opaque ? Color.lilaOpaqueSurface : .clear, in: shape)
-            .glassEffect(opaque ? .identity : glass, in: shape)
-    }
-
-    private var glass: Glass {
-        if let tint { return .regular.tint(tint.opacity(0.25)) }
-        return .regular
+            .background(LilaColors.surface, in: shape)
+            .overlay(shape.stroke(Color(uiColor: .separator), lineWidth: 1))
     }
 }
 
