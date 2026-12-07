@@ -294,9 +294,7 @@ private struct AppSoundFilesView: View {
         // Returning from an editor must show a newly replaced sound
         // and the refreshed restore state immediately.
         .onAppear { Task { await model.scan(app) } }
-        .alert(L("LilaShift"), isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button(L("OK"), role: .cancel) { model.message = nil }
-        } message: { Text(model.message ?? "") }
+        .lilaMessageToast(message: $model.message)
     }
 }
 
@@ -356,8 +354,6 @@ private struct AppSoundEditor: View {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Restore Audio")) { Task { await model.apply(app, restore: true) } }
         }
-        .alert(L("LilaShift"), isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button(L("OK"), role: .cancel) { model.message = nil }
-        } message: { Text(model.message ?? "") }
+        .lilaMessageToast(message: $model.message)
     }
 }

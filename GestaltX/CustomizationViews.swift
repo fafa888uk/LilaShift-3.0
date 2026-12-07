@@ -196,9 +196,7 @@ struct WallpapersView: View {
             Button(L("Cancel"), role: .cancel) { pendingDelete = nil }
             Button(L("Delete"), role: .destructive) { if let pack = pendingDelete { Task { await model.deleteImportedWallpaper(pack) } }; pendingDelete = nil }
         } message: { Text(L("This only deletes the imported pack from LilaShift. Applied wallpapers will be kept.")) }
-        .alert(L("LilaShift"), isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button(L("OK"), role: .cancel) { model.message = nil }
-        } message: { Text(model.message ?? "") }
+        .lilaMessageToast(message: $model.message)
     }
     @ViewBuilder private func preview(_ pack: WallpaperPack) -> some View {
         // The decoded image comes from the cache (Stage 9): decoding

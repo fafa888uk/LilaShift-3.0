@@ -34,11 +34,16 @@ enum LilaCategory: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    // Tab icons are all filled symbols at matching weight (design
+    // plan 3.4). Exception on record: SF Symbols has no filled
+    // `network` variant, so the network tab uses the filled globe
+    // (`globe.americas.fill`), whose visual weight matches the
+    // neighbouring filled symbols.
     var systemImage: String {
         switch self {
         case .home: return "house.fill"
         case .tools: return "wrench.and.screwdriver.fill"
-        case .network: return "network"
+        case .network: return "globe.americas.fill"
         case .studio: return "paintpalette.fill"
         case .profile: return "person.crop.circle.fill"
         }

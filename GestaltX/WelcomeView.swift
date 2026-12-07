@@ -6,6 +6,10 @@ import SwiftUI
 
 struct WelcomeView: View {
     let onContinue: () -> Void
+    /// The second exit (design plan §2, page 4): browse read-only
+    /// first; the notice returns at the first write intent. Nil in
+    /// contexts where browsing without accepting is not offered.
+    var onBrowse: (() -> Void)? = nil
 
     var body: some View {
         NavigationStack {
@@ -38,10 +42,18 @@ struct WelcomeView: View {
             .navigationTitle(L("Welcome"))
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
-                Button(action: onContinue) {
-                    Text(L("I Understand, Continue")).fontWeight(.semibold).frame(maxWidth: .infinity)
+                VStack(spacing: LilaSpacing.small) {
+                    Button(action: onContinue) {
+                        Text(L("I Understand, Get Started")).fontWeight(.semibold).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    if let onBrowse {
+                        Button(action: onBrowse) {
+                            Text(L("Just Look Around First")).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered).controlSize(.large)
+                    }
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large)
                 .padding().background(.regularMaterial)
             }
         }

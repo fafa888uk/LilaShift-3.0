@@ -32,10 +32,12 @@ final class Stage345UITests: XCTestCase {
         let dark = UIColor(Color.lilaOpaqueSurface).resolvedColor(
             with: UITraitCollection(userInterfaceStyle: .dark))
         XCTAssertTrue(dark.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
-        // #1C1C21: the BrandMark tile in dark mode.
+        // #1B1A28: the shared opaque surface token (design plan
+        // 3.3 convergence — was #1C1C21 before the two design
+        // systems were unified on one surface token).
         XCTAssertEqual(red, 0.11, accuracy: 0.01)
-        XCTAssertEqual(green, 0.11, accuracy: 0.01)
-        XCTAssertEqual(blue, 0.13, accuracy: 0.01)
+        XCTAssertEqual(green, 0.10, accuracy: 0.01)
+        XCTAssertEqual(blue, 0.16, accuracy: 0.01)
     }
 
     func testLaunchBrandUsesAdaptiveAssets() throws {
@@ -60,30 +62,31 @@ final class Stage345UITests: XCTestCase {
             XCTFail("AppMark has no CGImage")
             return
         }
-        // 5.5.0 acceptance: the in-app mark is the same artwork as
-        // the desktop AppIcon (byte-identical assets), so it is a
-        // self-contained opaque glass plate — not the old
-        // transparent-corner double-L mark. The 5.1.0 white-square
-        // rule is superseded by this owner requirement: BrandMark
-        // renders the plate itself, with no tile behind it.
+        // Owner decision 2026-12-07 (overriding the 5.5.0
+        // byte-identical plate rule): the in-app mark is the
+        // ORIGINAL logo made transparent — corners are fully
+        // transparent and the artwork itself carries the alpha.
+        // The desktop AppIcon is the same artwork composited onto
+        // #101018 (iOS icons may not be transparent), so the two
+        // are no longer byte-identical assets.
         XCTAssertEqual(cgImage.width, 1024)
         XCTAssertEqual(cgImage.height, 1024)
         for corner in [CGPoint(x: 0, y: 0), CGPoint(x: 1023, y: 0),
                        CGPoint(x: 0, y: 1023), CGPoint(x: 1023, y: 1023)] {
             XCTAssertEqual(
-                alpha(of: image, at: corner), 255,
-                "AppMark corner \(corner) must be opaque (icon plate)")
+                alpha(of: image, at: corner), 0,
+                "AppMark corner \(corner) must be transparent (original logo)")
         }
-        // The star art: a pink star pixel at (600, 600) and the
-        // light glass centre at (512, 512) must both be opaque.
-        XCTAssertEqual(alpha(of: image, at: CGPoint(x: 600, y: 600)), 255)
-        XCTAssertEqual(alpha(of: image, at: CGPoint(x: 512, y: 512)), 255)
-        let star = color(of: image, at: CGPoint(x: 600, y: 600))
-        XCTAssertNotNil(star, "star pixel must be readable")
+        // A known opaque artwork pixel near the top of the mark
+        // (504, 112 in the shipped transparent originals): pink —
+        // bright red and blue, green held back.
+        XCTAssertEqual(alpha(of: image, at: CGPoint(x: 504, y: 112)), 255)
+        let star = color(of: image, at: CGPoint(x: 504, y: 112))
+        XCTAssertNotNil(star, "artwork pixel must be readable")
         if let star {
-            XCTAssertGreaterThan(star.red, 0.8, "star pixel must be bright red")
-            XCTAssertLessThan(star.green, 0.8, "star pixel must be pink, not white")
-            XCTAssertGreaterThan(star.blue, 0.8, "star pixel must be bright blue")
+            XCTAssertGreaterThan(star.red, 0.8, "artwork pixel must be bright red")
+            XCTAssertLessThan(star.green, 0.8, "artwork pixel must be pink, not white")
+            XCTAssertGreaterThan(star.blue, 0.8, "artwork pixel must be bright blue")
         }
     }
 

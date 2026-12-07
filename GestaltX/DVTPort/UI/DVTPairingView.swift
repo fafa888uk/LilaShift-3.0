@@ -20,6 +20,9 @@ import SwiftUI
 
 /// The pairing sheet, driven by `DVTLocationViewModel`.
 struct DVTPairingView: View {
+    /// The pairing code scales with Dynamic Type (design plan
+    /// 3.1; was a fixed 44pt).
+    @ScaledMetric(relativeTo: .largeTitle) private var codePointSize: CGFloat = 44
     @ObservedObject var viewModel: DVTLocationViewModel
     @Environment(\.dismiss) private var dismiss
 
@@ -46,7 +49,7 @@ struct DVTPairingView: View {
                                 Text(L(DVTStrings.Pairing.codeTitle))
                                     .font(GlassTokens.cardTitleFont)
                                 Text(viewModel.pairingCode ?? L("dvt.pairing.no_code_yet"))
-                                    .font(.system(size: 44, weight: .bold, design: .monospaced))
+                                    .font(.system(size: codePointSize, weight: .bold, design: .monospaced).monospacedDigit())
                                     .foregroundStyle(Color.gestaltAccent)
                                 // fix14 (5.1.1), F: the four phases
                                 // each render their own line — the

@@ -1558,15 +1558,16 @@ struct WAPIPresetRow: View {
 struct BrandMark: View {
     var size: CGFloat = 44
     var body: some View {
-        // One mark everywhere: AppMark carries the same artwork as
-        // the desktop AppIcon (owner requirement, 5.5.0 acceptance),
-        // so the in-app brand logo and the home-screen icon match.
-        // The icon art is a self-contained opaque plate, so no tile
-        // background is layered behind it.
-        Image(GestaltBrand.markAsset).resizable().frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-                .stroke(.primary.opacity(0.12), lineWidth: 0.5))
+        // Brand mark (owner decision 2026-12-07, overriding the
+        // design plan's direction 1): the ORIGINAL logo, made
+        // transparent. AppMark carries the transparent original —
+        // the light variant in light appearance, the dark variant
+        // in dark appearance (trait-adaptive imageset) — so the
+        // mark is shown as-is: no plate, no tile, no rounded clip.
+        // The desktop AppIcon is the same artwork composited onto
+        // the #101018 night background, because iOS icons may not
+        // be transparent.
+        Image(GestaltBrand.markAsset).resizable().scaledToFit().frame(width: size, height: size)
             .accessibilityHidden(true)
     }
 }

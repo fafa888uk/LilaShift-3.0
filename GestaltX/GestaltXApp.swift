@@ -52,7 +52,10 @@ struct GestaltXApp: App {
                 .environmentObject(operationLog)
                 .environmentObject(dvtViewModel)
                 .environment(\.w8LiveChartsStore, liveChartsStore)
-                .environment(\.layoutDirection, Bundle.main.preferredLocalizations.first?.hasPrefix("fa") == true ? .rightToLeft : .leftToRight)
+                // Design plan P3: no global layout-direction force —
+                // SwiftUI follows the locale's natural direction, so
+                // RTL languages mirror correctly. (License text keeps
+                // its own explicit LTR scope in LicenseTextView.)
                 .modifier(LilaSystemEffects())
         }
     }

@@ -102,7 +102,23 @@ struct LilaTheme: Equatable, Sendable {
     /// The accent color in force: the custom accent in custom mode,
     /// the brand purple otherwise.
     var accent: Color {
-        mode == .custom ? Color(lilaHex: customAccentHex) ?? LilaColors.brand : LilaColors.brand
+        guard mode == .custom, !customAccentRejected,
+              let color = Color(lilaHex: customAccentHex) else { return LilaColors.brand }
+        return color
+    }
+
+    /// Contrast guardrail for the custom accent (design plan 3.6 /
+    /// P3, landed with the P0 palette): a custom hex whose contrast
+    /// against either page background (light #F7F5FF, dark #101018)
+    /// falls below 3:1 is rejected and the accent falls back to the
+    /// brand color. The settings page surfaces this state so the
+    /// rejection is never silent.
+    var customAccentRejected: Bool {
+        guard mode == .custom, let rgb = LilaColors.parseHex(customAccentHex) else { return false }
+        let luminance = LilaColors.relativeLuminance(red: rgb.red, green: rgb.green, blue: rgb.blue)
+        let light = LilaColors.contrastRatio(luminance, LilaColors.relativeLuminance(red: 0.969, green: 0.961, blue: 1.000))
+        let dark = LilaColors.contrastRatio(luminance, LilaColors.relativeLuminance(red: 0.063, green: 0.063, blue: 0.094))
+        return min(light, dark) < 3.0
     }
 
     /// The page background for a scheme. OLED is true black; Aurora
@@ -116,7 +132,11 @@ struct LilaTheme: Equatable, Sendable {
         case .light: return LilaColors.lightBackground
         case .dark: return LilaColors.night
         case .system, .custom:
-            return scheme == .dark ? LilaColors.night : LilaColors.lightBackground
+            // Design plan 3.6 (Medium fix): the system-following
+            // modes use the system grouped-background family instead
+            // of a hard-coded brand page color, so native lists keep
+            // their system feel in both schemes.
+            return Color(uiColor: .systemGroupedBackground)
         }
     }
 }
@@ -138,29 +158,91 @@ extension EnvironmentValues {
 /// brand hexes; trait-adaptive variants are only used where contrast
 /// requires it (the accent on dark surfaces).
 enum LilaColors {
-    /// Brand purple #A78BFA.
-    static let brand = Color(red: 0.655, green: 0.545, blue: 0.980)
-    /// Lavender #C4B5FD.
+    /// Trait-adaptive color factory (design plan 3.6): every token
+    /// below resolves per user-interface style and per the system
+    /// Increased Contrast setting. RULE (restored from the legacy
+    /// LiquidGlass discipline — the root fix for the 3.6 Critical):
+    /// any hex change MUST carry its measured WCAG contrast ratio
+    /// in the comment, against the page background it sits on
+    /// (light #F7F5FF, dark #101018).
+    private static func adaptive(dark: (Double, Double, Double), light: (Double, Double, Double),
+                                 darkHighContrast: (Double, Double, Double)? = nil,
+                                 lightHighContrast: (Double, Double, Double)? = nil) -> Color {
+        Color(uiColor: UIColor { traits in
+            let highContrast = traits.accessibilityContrast == .high
+            let rgb: (Double, Double, Double)
+            if traits.userInterfaceStyle == .dark {
+                rgb = highContrast ? (darkHighContrast ?? dark) : dark
+            } else {
+                rgb = highContrast ? (lightHighContrast ?? light) : light
+            }
+            return UIColor(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: 1)
+        })
+    }
+
+    private static func rgb(_ hex: UInt32) -> (Double, Double, Double) {
+        (Double((hex >> 16) & 0xFF) / 255, Double((hex >> 8) & 0xFF) / 255, Double(hex & 0xFF) / 255)
+    }
+
+    /// Brand purple. Dark #A78BFA = 6.96:1 on #101018; light
+    /// #7C3AED = 5.28:1 on #F7F5FF (was a fixed #A78BFA, ~2.2:1 in
+    /// light mode). Increased Contrast: light #6D28D9 = 6.58:1,
+    /// dark #C4B5FD = 10.25:1.
+    static let brand = adaptive(dark: rgb(0xA78BFA), light: rgb(0x7C3AED),
+                                darkHighContrast: rgb(0xC4B5FD), lightHighContrast: rgb(0x6D28D9))
+    /// Brand purple for large graphics only (never small text).
+    /// Dark #A78BFA = 6.96:1; light #874FDB = 4.66:1 on #F7F5FF.
+    static let brandLarge = adaptive(dark: rgb(0xA78BFA), light: rgb(0x874FDB),
+                                     darkHighContrast: rgb(0xC4B5FD), lightHighContrast: rgb(0x7C3AED))
+    /// Lavender #C4B5FD (decorative tint, unchanged).
     static let lavender = Color(red: 0.769, green: 0.710, blue: 0.992)
-    /// Tech indigo #6366F1.
-    static let indigo = Color(red: 0.388, green: 0.400, blue: 0.945)
-    /// Aurora pink #EC4899.
+    /// Indigo (the in-development status color). Dark #818CF8 =
+    /// 6.35:1 on #101018; light #4F46E5 = 5.83:1 on #F7F5FF (was
+    /// #6366F1, only 4.14:1 in light mode). Increased Contrast:
+    /// light #4338CA = 7.32:1, dark #A5B4FC = 9.50:1.
+    static let indigo = adaptive(dark: rgb(0x818CF8), light: rgb(0x4F46E5),
+                                 darkHighContrast: rgb(0xA5B4FC), lightHighContrast: rgb(0x4338CA))
+    /// Aurora pink #EC4899 (decorative gradient accent, unchanged).
     static let auroraPink = Color(red: 0.925, green: 0.282, blue: 0.600)
     /// Deep night #101018.
     static let night = Color(red: 0.063, green: 0.063, blue: 0.094)
     /// Light background #F7F5FF.
     static let lightBackground = Color(red: 0.969, green: 0.961, blue: 1.000)
-    /// Success #34D399.
-    static let success = Color(red: 0.204, green: 0.827, blue: 0.600)
-    /// Warning #FBBF24.
-    static let warning = Color(red: 0.984, green: 0.749, blue: 0.141)
-    /// Error #FB7185.
-    static let error = Color(red: 0.984, green: 0.443, blue: 0.522)
+    /// Success. Dark #34D399 = 9.85:1 on #101018; light #0E7A34 =
+    /// 5.05:1 on #F7F5FF (was #34D399, only 1.78:1 in light mode).
+    /// Increased Contrast: light #0A5C26 = 7.57:1, dark #6EE7B7 = 12.42:1.
+    static let success = adaptive(dark: rgb(0x34D399), light: rgb(0x0E7A34),
+                                  darkHighContrast: rgb(0x6EE7B7), lightHighContrast: rgb(0x0A5C26))
+    /// Warning. Dark #FBBF24 = 11.34:1 on #101018; light #B45309 =
+    /// 4.65:1 on #F7F5FF (was #FBBF24, only 1.55:1 in light mode).
+    /// Increased Contrast: light #92400E = 6.57:1, dark #FCD34D = 13.13:1.
+    static let warning = adaptive(dark: rgb(0xFBBF24), light: rgb(0xB45309),
+                                  darkHighContrast: rgb(0xFCD34D), lightHighContrast: rgb(0x92400E))
+    /// Error. Dark #FB7185 = 7.03:1 on #101018; light #D70015 =
+    /// 4.99:1 on #F7F5FF (was #FB7185, only 2.50:1 in light mode).
+    /// Increased Contrast: light #A50011 = 7.46:1, dark #FDA4AF = 10.01:1.
+    static let error = adaptive(dark: rgb(0xFB7185), light: rgb(0xD70015),
+                                darkHighContrast: rgb(0xFDA4AF), lightHighContrast: rgb(0xA50011))
+    /// The opaque content surface (design plan 3.3): dark #1B1A28
+    /// on the #101018 page, light #FFFFFF on the #F7F5FF page.
+    /// `Color.lilaOpaqueSurface` in LiquidGlass.swift resolves to
+    /// the same values — one surface token for both design systems.
+    static let surface = adaptive(dark: rgb(0x1B1A28), light: rgb(0xFFFFFF))
 
-    /// The Aurora gradient (indigo → brand → pink), used sparingly:
+    /// Deepened primary-button gradient stops (design plan 3.6,
+    /// High fix): white label text measures 7.90 / 7.10 / 6.04:1
+    /// across the three stops — every stop ≥ 4.5:1 (the old
+    /// mid-stop measured only 2.72:1). The indigo → violet → pink
+    /// aurora direction is unchanged.
+    static let primaryGradientStart = Color(red: 0.263, green: 0.220, blue: 0.792) // #4338CA
+    static let primaryGradientMid = Color(red: 0.427, green: 0.157, blue: 0.851)   // #6D28D9
+    static let primaryGradientEnd = Color(red: 0.745, green: 0.094, blue: 0.365)   // #BE185D
+
+    /// The Aurora gradient, used sparingly: the primary button,
     /// the home brand header and the Aurora theme background wash.
+    /// Stops are the deepened primary-gradient stops above.
     static let auroraGradient = LinearGradient(
-        colors: [indigo, brand, auroraPink],
+        colors: [primaryGradientStart, primaryGradientMid, primaryGradientEnd],
         startPoint: .topLeading, endPoint: .bottomTrailing)
 
     /// Parses "#RRGGBB" (the stored custom-accent format). Returns
@@ -174,6 +256,19 @@ enum LilaColors {
         return (Double((value >> 16) & 0xFF) / 255,
                 Double((value >> 8) & 0xFF) / 255,
                 Double(value & 0xFF) / 255)
+    }
+
+    /// WCAG relative luminance of an sRGB color.
+    static func relativeLuminance(red: Double, green: Double, blue: Double) -> Double {
+        func linearized(_ channel: Double) -> Double {
+            channel <= 0.03928 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linearized(red) + 0.7152 * linearized(green) + 0.0722 * linearized(blue)
+    }
+
+    /// WCAG contrast ratio between two relative luminances.
+    static func contrastRatio(_ first: Double, _ second: Double) -> Double {
+        (max(first, second) + 0.05) / (min(first, second) + 0.05)
     }
 }
 
@@ -190,12 +285,20 @@ extension Color {
 /// Semantic fonts for Aurora surfaces. Everything is a Dynamic Type
 /// style so large-text accessibility settings keep working.
 enum LilaTypography {
+    /// Brand moments only (first-launch brand page, About brand
+    /// header): .largeTitle Bold per design plan 3.1.
+    static let brandDisplay: Font = .largeTitle.weight(.bold)
     static let brandTitle: Font = .title2.weight(.bold)
     static let sectionTitle: Font = .headline
-    static let cardTitle: Font = .subheadline.weight(.semibold)
-    static let body: Font = .subheadline
+    /// Feature-card titles step UP one rung to .headline (design
+    /// plan 3.1; was .subheadline).
+    static let cardTitle: Font = .headline.weight(.semibold)
+    /// Primary reading text is .body (design plan 3.1; was
+    /// .subheadline, one rung smaller than system apps).
+    static let body: Font = .body
     static let caption: Font = .caption
-    static let metric: Font = .title3.weight(.semibold).monospacedDigit()
+    /// Data numbers: SF Mono + monospaced digits.
+    static let metric: Font = .system(.title3, design: .monospaced).weight(.semibold).monospacedDigit()
 }
 
 /// The single spacing scale for Aurora surfaces.
@@ -226,10 +329,10 @@ enum LilaAnimation {
 
 // MARK: - Glass card (low cost)
 
-/// The Aurora card: regular glass on iOS 26 (never `.interactive()`),
-/// ultra-thin material semantics via the glass tint, an opaque
-/// surface under Reduce Transparency. No shadow stacking, no blur,
-/// no nested glass containers.
+/// The Aurora card: an opaque content surface (design plan 3.3 —
+/// glass was removed from the content layer), converged with the
+/// legacy `GlassCard` on the same surface token and hairline
+/// stroke. No shadow stacking, no blur, no nested glass.
 struct LilaGlassCard<Content: View>: View {
     let cornerRadius: CGFloat
     let tint: Color?
@@ -246,17 +349,22 @@ struct LilaGlassCard<Content: View>: View {
     }
 
     var body: some View {
+        // Design plan 3.3 (High fix): content cards are opaque —
+        // the shared surface token (dark #1B1A28 / light #FFFFFF,
+        // `LilaColors.surface`, identical to
+        // `Color.lilaOpaqueSurface`) plus a hairline separator
+        // stroke. No glass on the content layer; glass stays on
+        // the functional layer only (tab bar, toolbars, bottom
+        // action bars, sheets / popovers / alerts, clear glass over
+        // media). The `tint` parameter is kept for source
+        // compatibility and no longer tints anything.
+        _ = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight)
+        _ = tint
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let opaque = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight)
-        content
+        return content
             .padding(LilaSpacing.large)
-            .background(opaque ? Color.lilaOpaqueSurface : .clear, in: shape)
-            .glassEffect(opaque ? .identity : glass, in: shape)
-    }
-
-    private var glass: Glass {
-        if let tint { return .regular.tint(tint.opacity(0.25)) }
-        return .regular
+            .background(LilaColors.surface, in: shape)
+            .overlay(shape.stroke(Color(uiColor: .separator), lineWidth: 1))
     }
 }
 
@@ -389,7 +497,13 @@ enum LilaFeatureStatus: String, CaseIterable, Sendable {
 struct LilaStatusBadge: View {
     let status: LilaFeatureStatus
 
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+
     var body: some View {
+        // Design plan 3.6: the status colors are trait-adaptive and
+        // deepen again under Increased Contrast (see LilaColors);
+        // the badge additionally gains a hairline border in that
+        // mode so the pill edge survives on any surface.
         Label(status.title, systemImage: status.systemImage)
             .font(LilaTypography.caption.weight(.semibold))
             .foregroundStyle(status.color)
@@ -397,6 +511,12 @@ struct LilaStatusBadge: View {
             .padding(.vertical, LilaSpacing.xSmall)
             .background(status.color.opacity(0.12),
                         in: RoundedRectangle(cornerRadius: LilaSpacing.badgeRadius, style: .continuous))
+            .overlay {
+                if colorSchemeContrast == .increased {
+                    RoundedRectangle(cornerRadius: LilaSpacing.badgeRadius, style: .continuous)
+                        .stroke(status.color, lineWidth: 1)
+                }
+            }
             .accessibilityLabel(status.title)
     }
 }
@@ -505,6 +625,43 @@ struct LilaToast: Equatable, Sendable {
     }
 }
 
+/// Pure-notification presentation (design plan P3): a message
+/// that needs no decision — the old single-OK `model.message`
+/// alerts — is shown as an auto-dismissing toast instead of a
+/// modal alert. Confirmation and destructive alerts keep their
+/// alert presentation; only the message bindings routed through
+/// this modifier changed. `blocked` suppresses the toast while a
+/// real modal (sheet / confirmation alert) owns the screen, the
+/// same gate the replaced alerts used.
+struct LilaMessageToastModifier: ViewModifier {
+    @Binding var message: String?
+    var blocked = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if let message, !blocked {
+                    LilaToastView(toast: LilaToast(message: message, systemImage: "info.circle.fill"))
+                        .padding(.horizontal, LilaSpacing.medium)
+                        .padding(.bottom, LilaSpacing.small)
+                        .transition(LilaAnimation.fade)
+                }
+            }
+            .task(id: message) {
+                guard message != nil else { return }
+                try? await Task.sleep(for: .seconds(3.5))
+                guard !Task.isCancelled else { return }
+                message = nil
+            }
+    }
+}
+
+extension View {
+    func lilaMessageToast(message: Binding<String?>, blocked: Bool = false) -> some View {
+        modifier(LilaMessageToastModifier(message: message, blocked: blocked))
+    }
+}
+
 struct LilaToastView: View {
     let toast: LilaToast
 
@@ -548,14 +705,44 @@ struct LilaFeatureCard: View {
     /// 2026-12-02).
     var compact = false
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) {
             if compact {
                 compactBody
+            } else if dynamicTypeSize.isAccessibilitySize {
+                stackedBody
             } else {
                 rowBody
             }
         }
+    }
+
+    /// Accessibility-size layout (design plan 3.1): the row stacks
+    /// vertically — icon + badge on top, title allowed two lines,
+    /// summary below — instead of squeezing the horizontal row.
+    private var stackedBody: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+            HStack {
+                Image(systemName: feature.systemImage)
+                    .font(.title3)
+                    .foregroundStyle(LilaColors.brand)
+                    .frame(width: 40, height: 40)
+                    .background(LilaColors.brand.opacity(0.12),
+                                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Spacer()
+                LilaStatusBadge(status: feature.status)
+            }
+            Text(feature.displayName)
+                .font(LilaTypography.cardTitle)
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+            Text(feature.summary)
+                .font(LilaTypography.body)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var rowBody: some View {

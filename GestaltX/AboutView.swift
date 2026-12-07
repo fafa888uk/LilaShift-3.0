@@ -4,23 +4,34 @@
 // Maintainer: @steam8871. Upstream GestaltX code remains huamidev's.
 // See THIRD_PARTY_NOTICES.md and docs/OPEN_SOURCE_REFERENCES.md.
 import SwiftUI
+import UIKit
 
 struct AboutView: View {
     private static let changelog = GestaltBrand.lilashift.appending(path: "blob/main/CHANGELOG_ZH-CN.md")
     private static let help = GestaltBrand.lilashift.appending(path: "blob/main/docs/FAQ_ZH-CN.md")
     private static let feedback = GestaltBrand.lilashift.appending(path: "issues/new/choose")
+    /// Pre-filled feedback subject (design plan §4.2), URL-encoded
+    /// once here: 「紫序 LilaShift 用户反馈」.
+    private static let mailSubject = "%E7%B4%AB%E5%BA%8F%20LilaShift%20%E7%94%A8%E6%88%B7%E5%8F%8D%E9%A6%88"
+
+    @State private var mailFallbackAddress: String?
+    @State private var showsSafetyNotice = false
+    @State private var copiedAddress = false
 
     var body: some View {
         List {
+            // 1. Brand header (design plan §4.1): the transparent
+            // original logo at 64pt, name, version, slogan. This
+            // is the ONLY place the logo is displayed in-app.
             Section {
                 LilaGlassCard {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: LilaSpacing.large) {
-                            BrandMark(size: 60)
+                            BrandMark(size: 64)
                             brandIdentity.fixedSize(horizontal: true, vertical: false)
                         }
                         VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                            BrandMark(size: 60)
+                            BrandMark(size: 64)
                             brandIdentity
                         }
                     }
@@ -29,23 +40,33 @@ struct AboutView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
+            // 2. Contact the author (§4.2), directly under the
+            // brand header: reaching a human outranks every other
+            // resource when something is wrong.
+            Section {
+                contactRow(address: "fa@fafa888.uk", title: AL("Business Email"),
+                           systemImage: "envelope.fill")
+                contactRow(address: "fafa5@muse.ai", title: AL("Backup Email"),
+                           systemImage: "envelope")
+            } header: {
+                Text(AL("Contact the Author"))
+            } footer: {
+                Text(AL("Tap to reach us through the Mail app — the subject is prefilled for you."))
+            }
+            // 3. Resources (§4.3). LilaShift has NO official
+            // discussion group — none is listed here, on purpose.
             Section {
                 Link(destination: GestaltBrand.website) {
                     Label(AL("Official Website"), systemImage: "globe")
                 }
-                Link(destination: GestaltBrand.lilashift) {
-                    Label(L("GitHub Repository"), systemImage: "chevron.left.forwardslash.chevron.right")
-                }
                 Link(destination: GestaltBrand.updates) {
                     Label(L("Telegram Updates Channel"), systemImage: "paperplane")
                 }
-                if let discussion = GestaltBrand.discussion {
-                    Link(destination: discussion) {
-                        Label(AL("Telegram Discussion Group"), systemImage: "person.2")
-                    }
+                Link(destination: Self.feedback) {
+                    Label(AL("Report an Issue"), systemImage: "exclamationmark.bubble")
                 }
-                Link(destination: GestaltBrand.contact) {
-                    Label(AL("Contact Developer"), systemImage: "person.crop.circle")
+                Link(destination: GestaltBrand.lilashift) {
+                    Label(L("GitHub Repository"), systemImage: "chevron.left.forwardslash.chevron.right")
                 }
                 ShareLink(item: ShareLilaShift.releaseURL, message: Text(ShareLilaShift.text()),
                           preview: SharePreview(GestaltBrand.displayName, image: Image(GestaltBrand.markAsset))) {
@@ -57,9 +78,8 @@ struct AboutView: View {
                 Link(destination: Self.help) {
                     Label(AL("Help Center"), systemImage: "questionmark.circle")
                 }
-                Link(destination: Self.feedback) {
-                    Label(AL("Report an Issue"), systemImage: "exclamationmark.bubble")
-                }
+            } header: {
+                Text(AL("Resources"))
             }
             Section {
                 LabeledContent(AL("Version"), value: GestaltBrand.version)
@@ -72,12 +92,38 @@ struct AboutView: View {
                 NavigationLink { CompatibilityView() } label: {
                     Label(L("Compatibility"), systemImage: "iphone.badge.checkmark")
                 }
+            }
+            // 4. Legal & licenses (§4.4): the safety notice and
+            // the intro are re-readable at any time, not only
+            // forced at first launch. The license page's content
+            // and attribution text are untouched — only the
+            // entry points and grouping changed.
+            Section {
+                Button {
+                    showsSafetyNotice = true
+                } label: {
+                    Label(AL("Safety Notice"), systemImage: "exclamationmark.shield")
+                }
+                NavigationLink { LilaIntroView(onAccept: {}, onBrowse: {}, isReview: true) } label: {
+                    Label(AL("Usage Guide"), systemImage: "book")
+                }
                 NavigationLink { LilaShiftPrivacyView() } label: {
                     Label(AL("Privacy Notice"), systemImage: "hand.raised")
                 }
                 NavigationLink { OpenSourceLegalView() } label: {
                     Label(AL("Open Source & Legal"), systemImage: "doc.text")
                 }
+            } header: {
+                Text(AL("Legal & Licenses"))
+            }
+            // 5. Footer (§4.5): one quiet line.
+            Section {
+            } footer: {
+                Text(verbatim: "\(GestaltBrand.displayName) \(GestaltBrand.version) (\(GestaltBrand.build)) · © \(String(Calendar.current.component(.year, from: .now))) LilaShift · \(AL("All Rights Reserved"))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
             }
         }
         .scrollContentBackground(.hidden)
@@ -85,16 +131,98 @@ struct AboutView: View {
         .labelStyle(.titleAndIcon)
         .background(LilaAuroraBackground())
         .navigationTitle(AL("About Aurora"))
+        .sheet(isPresented: $showsSafetyNotice) {
+            WelcomeView { showsSafetyNotice = false }
+        }
+        .alert(AL("Mail could not be opened on this device."), isPresented: Binding(
+            get: { mailFallbackAddress != nil }, set: { if !$0 { mailFallbackAddress = nil } })) {
+            Button(AL("Copy Address")) {
+                if let mailFallbackAddress { copy(mailFallbackAddress) }
+                mailFallbackAddress = nil
+            }
+            Button(AL("Cancel"), role: .cancel) { mailFallbackAddress = nil }
+        }
+        .overlay(alignment: .bottom) {
+            if copiedAddress {
+                LilaToastView(toast: LilaToast(message: AL("Address Copied"), systemImage: "doc.on.doc.fill"))
+                    .padding(.bottom, LilaSpacing.large)
+            }
+        }
+        .task(id: copiedAddress) {
+            guard copiedAddress else { return }
+            try? await Task.sleep(for: .seconds(2))
+            copiedAddress = false
+        }
     }
 
     private var brandIdentity: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-            Text(verbatim: GestaltBrand.displayName).font(LilaTypography.brandTitle)
-            Text(verbatim: "\(GestaltBrand.englishName) · \(GestaltBrand.developer)")
+            Text(verbatim: GestaltBrand.displayName)
+                .font(.title.weight(.bold))
+            Text(AL("Version") + " \(GestaltBrand.version) (\(GestaltBrand.build))")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Text(AL("Your iPhone, styled your way."))
                 .font(LilaTypography.body)
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// One contact row (§4.2): 32pt pedestal + brand icon, title
+    /// and address, trailing jump-out glyph. Tap opens Mail with
+    /// the subject prefilled; if no mail account is configured
+    /// the open fails and the fallback alert offers copying the
+    /// address. Long-press copies the address directly.
+    private func contactRow(address: String, title: String, systemImage: String) -> some View {
+        Button {
+            openMail(to: address)
+        } label: {
+            HStack(spacing: LilaSpacing.medium) {
+                Image(systemName: systemImage)
+                    .font(.body)
+                    .foregroundStyle(LilaColors.brand)
+                    .frame(width: 32, height: 32)
+                    .background(LilaColors.brand.opacity(0.12),
+                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).foregroundStyle(.primary)
+                    Text(verbatim: address)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "arrow.up.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title), \(address), \(AL("Tap to send an email"))")
+        .contextMenu {
+            Button {
+                copy(address)
+            } label: {
+                Label(AL("Copy Address"), systemImage: "doc.on.doc")
+            }
+        }
+    }
+
+    private func openMail(to address: String) {
+        guard let url = URL(string: "mailto:\(address)?subject=\(Self.mailSubject)") else {
+            mailFallbackAddress = address
+            return
+        }
+        UIApplication.shared.open(url) { success in
+            if !success { mailFallbackAddress = address }
+        }
+    }
+
+    private func copy(_ address: String) {
+        UIPasteboard.general.string = address
+        copiedAddress = true
     }
 }
 

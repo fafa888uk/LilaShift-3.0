@@ -157,8 +157,6 @@ struct SystemSettingsView: View {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Restore"), role: .destructive) { Task { await model.restore(.lockScreenText) } }
         } message: { Text(L("Restore the original lock screen text here, from the value recorded before LilaShift changed it. The Backups page does not cover lock screen text.")) }
-        .alert(L("System Settings"), isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button(L("OK"), role: .cancel) { model.message = nil }
-        } message: { Text(model.message ?? "") }
+        .lilaMessageToast(message: $model.message)
     }
 }

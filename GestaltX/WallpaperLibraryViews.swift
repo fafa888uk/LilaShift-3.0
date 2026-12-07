@@ -510,9 +510,7 @@ struct WallpaperLibraryView: View {
             selectedPhoto = nil
             Task { await model.importPhoto(item, category: importCategory) }
         }
-        .alert(L("LilaShift"), isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button(L("OK"), role: .cancel) { model.message = nil }
-        } message: { Text(model.message ?? "") }
+        .lilaMessageToast(message: $model.message)
     }
 
     private func thumbnail(_ entry: WallpaperLibraryEntry) -> some View {
@@ -708,9 +706,7 @@ struct WallpaperEntryDetailView: View {
         } message: {
             Text(L("This only deletes the image from the LilaShift library."))
         }
-        .alert(L("LilaShift"), isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button(L("OK"), role: .cancel) { model.message = nil }
-        } message: { Text(model.message ?? "") }
+        .lilaMessageToast(message: $model.message)
     }
 
     private func preview(_ entry: WallpaperLibraryEntry) -> some View {
