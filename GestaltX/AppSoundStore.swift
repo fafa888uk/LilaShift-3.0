@@ -52,20 +52,25 @@ actor AppSoundStore {
                 throw CustomizationFailure("The device container could not be located. Read again.")
             }
             container = URL(fileURLWithPath: path, isDirectory: true)
-            let directory = try AppSoundDirectory(container: container)
             // Both resolution routes return another app's containers —
             // its data container, or its own App Group containers under
             // Containers/Shared/AppGroup — already proven by a lease and
-            // an identity check inside GXCustomizationAccess. Neither
-            // sits under this app's home or group containers, so the old
+            // an identity check inside GXCustomizationAccess, but that
+            // lease was released before the path returned. The directory
+            // initializer opens the container root, so for a third-party
+            // target it must be constructed inside the fresh lease's
+            // closure, after the sandbox extension has been consumed,
+            // or the open is refused with EPERM. Neither container sits
+            // under this app's home or group containers, so the old
             // lexical path gate rejected every third-party target; run
             // the body while holding a fresh lease instead. Our own
-            // home directory needs no lease.
+            // home directory needs no lease, so its directory is built
+            // outside the lease.
             if path == NSHomeDirectory() {
-                return try body(container, directory)
+                return try body(container, AppSoundDirectory(container: container))
             }
             var outcome: Result<T, Error>!
-            guard GXCustomizationAccess.withLease(for: path, { outcome = Result { try body(container, directory) } }) else {
+            guard GXCustomizationAccess.withLease(for: path, { outcome = Result { try body(container, AppSoundDirectory(container: container)) } }) else {
                 throw CustomizationFailure("The device container could not be located. Read again.")
             }
             return try outcome.get()

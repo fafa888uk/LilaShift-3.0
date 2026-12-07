@@ -139,4 +139,43 @@ final class AppSoundSecurityTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: fixture.target.appendingPathExtension("bak")), fixture.input,
                        "A foreign .bak was overwritten")
     }
+
+    func testAppSoundDirectoryIsConstructedInsideTheLease() throws {
+        // Regression pin for the same EPERM ordering bug as
+        // LaunchArtworkStore (55000019): AppSoundDirectory's
+        // initializer opens the target container root, so hoisting
+        // its construction above `withLease` — into a `let` binding
+        // evaluated before the lease is taken — makes every
+        // third-party operation fail before the lease ever runs.
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let text = try String(contentsOf: root.appendingPathComponent("GestaltX/AppSoundStore.swift"),
+                              encoding: .utf8)
+        // Only code counts: full-line comments are removed, the same
+        // rule the other source pins in this suite apply.
+        let code = text.components(separatedBy: .newlines)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+        XCTAssertFalse(code.contains("let directory = try AppSoundDirectory("),
+                       "The directory must not be bound before the lease is taken")
+        guard let resolved = code.range(of: "guard let path = resolved"),
+              let homeBranch = code.range(of: "if path == NSHomeDirectory()",
+                                          range: resolved.upperBound..<code.endIndex) else {
+            XCTFail("AppSoundStore.access device branch not found")
+            return
+        }
+        let preLease = String(code[resolved.lowerBound..<homeBranch.lowerBound])
+        XCTAssertFalse(preLease.contains("AppSoundDirectory(container:"),
+                       "No directory may be constructed between container resolution and the lease")
+        guard let lease = code.range(of: "GXCustomizationAccess.withLease(for: path",
+                                     range: homeBranch.upperBound..<code.endIndex),
+              let leaseElse = code.range(of: "else {", range: lease.upperBound..<code.endIndex) else {
+            XCTFail("AppSoundStore.access lease call not found")
+            return
+        }
+        let leaseBody = String(code[lease.lowerBound..<leaseElse.lowerBound])
+        XCTAssertTrue(leaseBody.contains("AppSoundDirectory(container:"),
+                      "The directory must be constructed inside the withLease closure")
+    }
 }
