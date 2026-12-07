@@ -26,6 +26,24 @@ NS_ASSUME_NONNULL_BEGIN
 /// app, so a plain listing is denied on device and a lexical
 /// path check could never authorize it (P1-5).
 + (nullable NSArray<NSString *> *)sharedAppGroupEntryNames NS_SWIFT_NAME(sharedAppGroupEntryNames());
+/// Entry infos for one directory, enumerated while holding a
+/// lease for `path` (P1-6): each entry is a dictionary with
+/// `name` (NSString), `isDirectory` (NSNumber BOOL), `size`
+/// (NSNumber, the file's own size; 0 for directories) and
+/// `modificationDate` (NSDate or NSNull). Nil when no lease
+/// could be acquired or the directory could not be listed while
+/// leased. The listing happens entirely inside the lease: only
+/// the resulting values cross back to the caller, never a path
+/// to be operated on after the lease is released.
++ (nullable NSArray<NSDictionary<NSString *, id> *> *)leasedEntryInfosAtPath:(NSString *)path NS_SWIFT_NAME(leasedEntryInfos(atPath:));
+/// Recursive size measurement of one directory while holding a
+/// lease for it (P1-6): total bytes and count of regular files
+/// (symlinks never followed, hidden files skipped), stopping at
+/// `maximumFiles` and reporting `truncated`. Returns a
+/// dictionary with `byteCount`, `fileCount` and `truncated`
+/// NSNumbers, or nil when no lease could be acquired or the
+/// path is not a readable directory while leased.
++ (nullable NSDictionary<NSString *, NSNumber *> *)leasedDirectoryMeasurementAtPath:(NSString *)path maximumFiles:(NSInteger)maximumFiles NS_SWIFT_NAME(leasedDirectoryMeasurement(atPath:maximumFiles:));
 + (NSDictionary<NSString *, id> *)launchApplicationInventory:(BOOL)discover;
 + (NSDictionary<NSString *, id> *)verifyLaunchApplication:(NSDictionary<NSString *, id> *)metadata;
 @end

@@ -425,6 +425,88 @@ final class W6FileBrowserTests: XCTestCase {
         XCTAssertNil(W6Registration.registration(for: "w6-does-not-exist"))
     }
 
+    // MARK: - Held-lease enumeration / measurement (P1-6)
+
+    private func repoText(_ relativePath: String) throws -> String {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        return try String(contentsOf: root.appendingPathComponent(relativePath), encoding: .utf8)
+    }
+
+    /// The lexical gate is gone from W6: no `grantAccess` (and no
+    /// `ContainerAccess` at all) may reappear in the browser —
+    /// cross-app reads go through the held-lease GX entries.
+    func testW6HasNoLexicalGrantGate() throws {
+        let code = try repoText("GestaltX/W6FileBrowser.swift")
+        XCTAssertFalse(code.contains("grantAccess"),
+                       "W6FileBrowser must not gate on the lexical ContainerAccess grant (P1-6)")
+        XCTAssertFalse(code.contains("ContainerAccess"),
+                       "W6FileBrowser must not reference the lexical ContainerAccess at all (P1-6)")
+        XCTAssertTrue(code.contains("GXCustomizationAccess.leasedEntryInfos(atPath:"),
+                      "Listing must fall back to the held-lease enumeration entry")
+        XCTAssertTrue(code.contains("GXCustomizationAccess.leasedDirectoryMeasurement("),
+                      "Measurement must fall back to the held-lease measurement entry")
+        XCTAssertTrue(code.contains("GXCustomizationAccess.withLease(for:"),
+                      "The splash check and cache measure must run inside a held lease")
+    }
+
+    /// The GX entries themselves must do the file work while the
+    /// lease is held: acquire first, enumerate/measure, release
+    /// last — never return a path for lease-free use.
+    func testGXLeasedEntriesWorkInsideTheLease() throws {
+        let header = try repoText("GestaltX/GXCustomizationAccess.h")
+        XCTAssertTrue(header.contains("leasedEntryInfosAtPath"))
+        XCTAssertTrue(header.contains("leasedDirectoryMeasurementAtPath"))
+        let impl = try repoText("GestaltX/GXCustomizationAccess.m")
+        for entry in ["leasedEntryInfosAtPath", "leasedDirectoryMeasurementAtPath"] {
+            guard let start = impl.range(of: entry) else {
+                XCTFail("\(entry) implementation not found")
+                continue
+            }
+            let body = String(impl[start.lowerBound...])
+            guard let acquire = body.range(of: "acquirePath"),
+                  let release = body.range(of: "worse_query_release") else {
+                XCTFail("\(entry) must acquire and release a lease")
+                continue
+            }
+            XCTAssertTrue(acquire.lowerBound < release.lowerBound,
+                          "\(entry) must acquire the lease before releasing it")
+        }
+        guard let listStart = impl.range(of: "leasedEntryInfosAtPath") else { return }
+        let listBody = String(impl[listStart.lowerBound...])
+        guard let listRelease = listBody.range(of: "worse_query_release") else {
+            XCTFail("leasedEntryInfosAtPath must release its lease")
+            return
+        }
+        XCTAssertTrue(listBody[..<listRelease.lowerBound].contains("contentsOfDirectoryAtPath"),
+                      "The directory listing must happen while the lease is held")
+        guard let measureStart = impl.range(of: "leasedDirectoryMeasurementAtPath") else { return }
+        let measureBody = String(impl[measureStart.lowerBound...])
+        guard let measureRelease = measureBody.range(of: "worse_query_release") else {
+            XCTFail("leasedDirectoryMeasurementAtPath must release its lease")
+            return
+        }
+        XCTAssertTrue(measureBody[..<measureRelease.lowerBound].contains("enumeratorAtURL"),
+                      "The recursive walk must happen while the lease is held")
+    }
+
+    /// Behaviour regression: a directly readable container still
+    /// checks and measures for real (the direct path is tried
+    /// first; the lease is only the fallback).
+    func testSplashCheckAgainstReadableContainer() throws {
+        let container = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: container) }
+        let adDir = container.appendingPathComponent("Library/Caches/startADImage", isDirectory: true)
+        try FileManager.default.createDirectory(at: adDir, withIntermediateDirectories: true)
+        try write("ad", to: adDir.appendingPathComponent("splash.png"))
+        let check = W6SplashAdPathTable.check(in: container, bundleID: "com.360buy.jdmobile")
+        XCTAssertTrue(check.containerReachable)
+        XCTAssertEqual(check.matches.count, 1)
+        XCTAssertTrue(check.matches[0].exists)
+        XCTAssertEqual(check.matches[0].byteCount, 2)
+    }
+
     func testFormatBytesIsNonEmpty() {
         XCTAssertFalse(W6Format.bytes(0).isEmpty)
         XCTAssertFalse(W6Format.bytes(1_500_000).isEmpty)
