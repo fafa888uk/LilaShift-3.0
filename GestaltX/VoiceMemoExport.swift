@@ -50,11 +50,9 @@ enum VoiceMemoExport {
         if let container = GXCustomizationAccess.applicationContainer(for: voiceMemosBundleID, hint: nil),
            !container.isEmpty {
             let url = URL(fileURLWithPath: container, isDirectory: true)
-            _ = ContainerAccess.grantAccess(path: url.path, requireWrite: false)
             roots.append(url)
         }
         for group in AppGroupDiscovery.groups(for: voiceMemosBundleID) {
-            _ = ContainerAccess.grantAccess(path: group.path, requireWrite: false)
             roots.append(group.url)
         }
         #endif
@@ -74,7 +72,6 @@ enum VoiceMemoExport {
         var seenCanonicalPaths = Set<String>()
         for root in roots {
             for dir in candidateDirectories(under: root) {
-                _ = ContainerAccess.grantAccess(path: dir.path, requireWrite: false)
                 guard let names = try? fm.contentsOfDirectory(atPath: dir.path) else { continue }
                 for name in names {
                     let fullURL = dir.appendingPathComponent(name)
@@ -217,7 +214,6 @@ enum VoiceMemoExport {
         var usedNames = Set<String>()
         var copied = 0
         for rec in recordings {
-            _ = ContainerAccess.grantAccess(path: rec.fileURL.deletingLastPathComponent().path, requireWrite: false)
             let ext = rec.fileURL.pathExtension.isEmpty ? "m4a" : rec.fileURL.pathExtension
             let base = sanitizeFileName(rec.displayTitle)
             var candidate = "\(base).\(ext)"

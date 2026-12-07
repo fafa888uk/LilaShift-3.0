@@ -25,7 +25,6 @@ enum AssetTag {
     /// The current asset tag, or `nil` when the file or the field
     /// does not exist. `url` is injectable for tests.
     static func read(at url: URL = SupervisionAudit.sharedDeviceConfigurationURL) -> String? {
-        _ = ContainerAccess.grantAccess(path: SupervisionAudit.configurationProfilesDirectory, requireWrite: false)
         guard let dict = NSDictionary(contentsOf: url) else { return nil }
         return dict[key] as? String
     }

@@ -74,11 +74,10 @@ enum SupervisionAudit {
     }
 
     /// Reads the current CloudConfigurationDetails.plist (if any) and
-    /// classifies it. Grants container access first; returns `.clean`
-    /// when the file does not exist or cannot be read.
+    /// classifies it. Returns `.clean` when the file does not exist
+    /// or cannot be read.
     static func audit() -> SupervisionAuditState {
         let fm = FileManager.default
-        _ = ContainerAccess.grantAccess(path: configurationProfilesDirectory, requireWrite: false)
         guard fm.fileExists(atPath: cloudConfigurationURL.path),
               let dict = NSDictionary(contentsOf: cloudConfigurationURL) else {
             return .clean
