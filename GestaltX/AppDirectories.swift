@@ -60,4 +60,11 @@ enum AppDirectories {
     static var audioCatalogStorage: URL {
         applicationSupport.appendingPathComponent("GestaltX/NotificationSoundCatalog-v2", isDirectory: true)
     }
+
+    /// Notification-sound capture results (55000020): the
+    /// App → sound-file mapping recorded by the capture page,
+    /// stored next to the audio library it feeds.
+    static var captureStorage: URL {
+        applicationSupport.appendingPathComponent("GestaltX/Audio/Captured", isDirectory: true)
+    }
 }

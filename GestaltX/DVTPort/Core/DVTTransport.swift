@@ -157,13 +157,25 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
     // MARK: - M10 service-table check
 
     func checkDVTServiceAvailable() async throws -> Bool {
+        try await checkServiceAvailable(named: "com.apple.instruments.dtservicehub")
+    }
+
+    /// M10 generalised: is an arbitrary named service present in
+    /// the RSD service table of the live tunnel? Used by the
+    /// notification-sound capture probe for
+    /// `com.apple.os_trace_relay`. Presence in the table only
+    /// proves the device offers the service — this FFI exposes
+    /// no function to open a data channel to an arbitrary RSD
+    /// service (see the header of NotificationSoundCapture.swift
+    /// for the full capability audit).
+    func checkServiceAvailable(named serviceName: String) async throws -> Bool {
         guard let handshake = lock.withLock({ self.handshake }) else {
             throw DVTError.invalidArgument
         }
         return try await withDVTTimeout(stage: .rsdHandshake) {
             try await DVTFFIRunner.run {
                 var available = false
-                let err = "com.apple.instruments.dtservicehub".withCString { name in
+                let err = serviceName.withCString { name in
                     rsd_service_available(handshake.raw, name, &available)
                 }
                 try dvtThrowIfFFIError(err, stage: .rsdHandshake)
