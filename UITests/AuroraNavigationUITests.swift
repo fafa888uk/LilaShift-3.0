@@ -35,6 +35,22 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(screen.isHittable, "Root is hidden or blocked, tab \(index + 1), round \(round)")
     }
 
+    /// Reveal the `.searchable` search field. With a large title the field
+    /// sits collapsed inside the navigation bar and is absent from the
+    /// accessibility tree until the content is pulled down, so a bare
+    /// `searchFields.firstMatch` wait can never succeed. Swipe down up to
+    /// 3 times (checking after each swipe); if it still never appears,
+    /// fail with the original assertion and a clear message.
+    private func revealSearchField(in app: XCUIApplication) -> XCUIElement {
+        let search = app.searchFields.firstMatch
+        for _ in 0..<3 {
+            if search.waitForExistence(timeout: 5) { return search }
+            app.swipeDown()
+        }
+        XCTAssertTrue(search.exists, "Search field never appeared after revealing swipes")
+        return search
+    }
+
     func testFiftyRoundsAcrossFiveTabs() {
         let app = launch()
         for round in 1...50 {
@@ -85,8 +101,7 @@ final class AuroraNavigationUITests: XCTestCase {
         // design-plan home reorder (B batch): eSIM is reached
         // through the Tools tab catalog search instead.
         open(1, in: app, round: 1)
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        let search = revealSearchField(in: app)
         search.tap()
         search.typeText("dash.esimRegion")
         let feature = app.descendants(matching: .any)["aurora-catalog-feature.dash.esimRegion"].firstMatch
@@ -113,9 +128,10 @@ final class AuroraNavigationUITests: XCTestCase {
         let app = launch()
         open(3, in: app, round: 1)
         // `.searchable` (design plan 3.2) exposes a search
-        // field, not a text field, to XCUI.
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        // field, not a text field, to XCUI — and it stays
+        // collapsed inside the navigation bar until the
+        // content is pulled down.
+        let search = revealSearchField(in: app)
         search.tap()
         search.typeText("page.launchArtwork")
         let feature = app.descendants(matching: .any)["aurora-catalog-feature.page.launchArtwork"].firstMatch
