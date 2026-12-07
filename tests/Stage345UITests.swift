@@ -108,24 +108,22 @@ final class Stage345UITests: XCTestCase {
 
     /// The alpha of one pixel, in top-left-origin image
     /// coordinates (the same origin the pixel probes use).
+    /// Reads the CGImage data provider directly, like
+    /// `color(of:at:)` — the CGContext-draw probe returned 0
+    /// for the provably opaque (504, 112) artwork pixel in CI
+    /// while the raw-bytes probe read it correctly, so the
+    /// draw probe is not trusted here. The asset is 8-bit RGBA
+    /// in the standard byte order.
     private func alpha(of image: UIImage, at point: CGPoint) -> UInt8? {
-        guard let cgImage = image.cgImage else { return nil }
-        let width = cgImage.width
-        let height = cgImage.height
-        guard Int(point.x) < width, Int(point.y) < height else { return nil }
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        guard let context = CGContext(
-            data: &pixels, width: width, height: height,
-            bitsPerComponent: 8, bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { return nil }
-        // Flip so buffer row 0 is the top of the image.
-        context.translateBy(x: 0, y: CGFloat(height))
-        context.scaleBy(x: 1, y: -1)
-        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-        let offset = (Int(point.y) * width + Int(point.x)) * 4
-        return pixels[offset + 3]
+        guard let cgImage = image.cgImage,
+              Int(point.x) < cgImage.width, Int(point.y) < cgImage.height,
+              let data = cgImage.dataProvider?.data,
+              let bytes = CFDataGetBytePtr(data) else { return nil }
+        let bytesPerPixel = cgImage.bitsPerPixel / 8
+        let bytesPerRow = cgImage.bytesPerRow
+        let offset = Int(point.y) * bytesPerRow + Int(point.x) * bytesPerPixel
+        guard offset + 3 < CFDataGetLength(data) else { return nil }
+        return bytes[offset + 3]
     }
 
     // MARK: - Reduce Motion (shared motion tokens)
