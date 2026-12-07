@@ -74,9 +74,14 @@ struct AuroraDocumentIntake: ViewModifier {
         // (`browseMode`), in which case the first write intent
         // re-presents it (below and in AuroraClassicPageHost).
         .fullScreenCover(isPresented: Binding(
-            get: { !hasSeenBrandIntro && !splashDone && !isPreviewSession },
+            get: { !hasSeenBrandIntro && !acceptedWelcome && !splashDone && !isPreviewSession },
             set: { _ in })) {
-            BrandSplashView { splashDone = true }
+            // Finishing the splash records the brand intro as
+            // seen, so it can never replay; the intro pager that
+            // follows is gated on `splashDone`, not on this flag.
+            // Users who accepted the notice in an older build
+            // (acceptedWelcome already true) skip the whole flow.
+            BrandSplashView { splashDone = true; hasSeenBrandIntro = true }
         }
         .sheet(isPresented: Binding(
             get: { splashDone && !acceptedWelcome && !browseMode && !isPreviewSession },
