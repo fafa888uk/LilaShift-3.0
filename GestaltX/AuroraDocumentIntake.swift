@@ -104,13 +104,16 @@ struct AuroraDocumentIntake: ViewModifier {
                 WallpapersView(model: customizations)
                     .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(L("Done")) { showsSharedWallpapers = false } } }
             }
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $showsPreviewReview) { ChangeReviewView().environmentObject(model) }
-        .alert(L("LilaShift"), isPresented: Binding(
-            get: { model.message != nil && !showsPreviewReview && !showsImportConfirmation && !showsWallpaperConfirmation && !showsSharedWallpapers },
-            set: { if !$0 { model.message = nil } })) {
-            Button(L("OK"), role: .cancel) { model.message = nil }
-        } message: { Text(model.message ?? "") }
+        .sheet(isPresented: $showsPreviewReview) {
+            ChangeReviewView().environmentObject(model)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .lilaMessageToast(message: $model.message,
+                            blocked: showsPreviewReview || showsImportConfirmation || showsWallpaperConfirmation || showsSharedWallpapers)
         .alert(L("Import Plist"), isPresented: $showsImportConfirmation) {
             Button(L("Cancel"), role: .cancel) {
                 if let offer = importOffer { model.discardImport(offer) }

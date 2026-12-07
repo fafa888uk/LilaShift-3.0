@@ -234,8 +234,6 @@ private struct LaunchArtworkEditor: View {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Restore")) { Task { await model.restore(app) } }
         } message: { Text(L("Only launch images changed by LilaShift will be restored.")) }
-        .alert(L("LilaShift"), isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button(L("OK"), role: .cancel) { model.message = nil }
-        } message: { Text(model.message ?? "") }
+        .lilaMessageToast(message: $model.message)
     }
 }

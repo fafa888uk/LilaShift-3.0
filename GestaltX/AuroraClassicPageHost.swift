@@ -339,19 +339,15 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
                 }
             })) {
             ChangeReviewView().environmentObject(model)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showsBrowseNotice) {
             WelcomeView(onContinue: { acceptedWelcome = true; showsBrowseNotice = false },
                         onBrowse: { showsBrowseNotice = false })
         }
-        .alert(L("LilaShift"), isPresented: Binding(
-            get: { appSession == nil && model.message != nil && !showsChanges },
-            set: { if !$0 { model.message = nil } })
-        ) {
-            Button(L("OK"), role: .cancel) { model.message = nil }
-        } message: {
-            Text(model.message ?? "")
-        }
+        .lilaMessageToast(message: $model.message,
+                            blocked: appSession != nil || showsChanges)
         .task {
             // The production root owns automatic reads; fixture hosts can
             // still load a standalone model if they don't inject a session.

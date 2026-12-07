@@ -625,6 +625,43 @@ struct LilaToast: Equatable, Sendable {
     }
 }
 
+/// Pure-notification presentation (design plan P3): a message
+/// that needs no decision — the old single-OK `model.message`
+/// alerts — is shown as an auto-dismissing toast instead of a
+/// modal alert. Confirmation and destructive alerts keep their
+/// alert presentation; only the message bindings routed through
+/// this modifier changed. `blocked` suppresses the toast while a
+/// real modal (sheet / confirmation alert) owns the screen, the
+/// same gate the replaced alerts used.
+struct LilaMessageToastModifier: ViewModifier {
+    @Binding var message: String?
+    var blocked = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if let message, !blocked {
+                    LilaToastView(toast: LilaToast(message: message, systemImage: "info.circle.fill"))
+                        .padding(.horizontal, LilaSpacing.medium)
+                        .padding(.bottom, LilaSpacing.small)
+                        .transition(LilaAnimation.fade)
+                }
+            }
+            .task(id: message) {
+                guard message != nil else { return }
+                try? await Task.sleep(for: .seconds(3.5))
+                guard !Task.isCancelled else { return }
+                message = nil
+            }
+    }
+}
+
+extension View {
+    func lilaMessageToast(message: Binding<String?>, blocked: Bool = false) -> some View {
+        modifier(LilaMessageToastModifier(message: message, blocked: blocked))
+    }
+}
+
 struct LilaToastView: View {
     let toast: LilaToast
 
