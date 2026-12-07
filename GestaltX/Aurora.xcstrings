@@ -5047,6 +5047,136 @@
           }
         }
       }
+    },
+    "Contact the Author": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "联系作者"
+          }
+        }
+      }
+    },
+    "Business Email": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "企业邮箱"
+          }
+        }
+      }
+    },
+    "Backup Email": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备用邮箱"
+          }
+        }
+      }
+    },
+    "Tap to reach us through the Mail app — the subject is prefilled for you.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按即可通过系统邮件联系我们，主题已为你预填。"
+          }
+        }
+      }
+    },
+    "Mail could not be opened on this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备无法调起系统邮件。"
+          }
+        }
+      }
+    },
+    "Copy Address": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝地址"
+          }
+        }
+      }
+    },
+    "Safety Notice": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全须知"
+          }
+        }
+      }
+    },
+    "Usage Guide": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用指南"
+          }
+        }
+      }
+    },
+    "Resources": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资源"
+          }
+        }
+      }
+    },
+    "Legal & Licenses": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "法律与许可"
+          }
+        }
+      }
+    },
+    "All Rights Reserved": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留所有权利"
+          }
+        }
+      }
+    },
+    "Tap to send an email": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按发送邮件"
+          }
+        }
+      }
+    },
+    "Address Copied": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地址已拷贝"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
