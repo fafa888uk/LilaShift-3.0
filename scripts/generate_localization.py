@@ -2447,6 +2447,48 @@ Live device reading is unavailable on this installation: the system MobileGestal
 This plist is a device-bound export from LilaShift and its proof verified. Import it?	此 plist 是 LilaShift 导出的设备绑定文件，内置证明已验证。是否导入？
 This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?	无法验证此 plist 属于本设备，因为当前安装环境无法获取可信设备身份。你可以将其作为只读预览导入；从中恢复仍被锁定。是否作为预览导入？
 Read Device Status	读取设备状态
+Apps that are not shown in the audio library can use this capture to obtain their notification-sound paths once the log channel is available.	未出现在声音库中的 App，可以在日志通道就绪后通过这项采集获得它们的通知音路径。
+Capture Notification Sounds	采集通知音
+Capture Status	采集状态
+Capture checks the pairing record, the LocalDevVPN tunnel and the device log service in order, then listens to the device log while notification sounds play.	采集会依次检测配对记录、LocalDevVPN 隧道与设备日志服务，然后在通知音播放时监听设备日志。
+Capture failed.	采集失败。
+Capture listens to the device system log while a notification sound plays, and records which app played which sound file for the App Audio Library. The checks run in LilaShift; on this build the device log channel is not yet available, so the capture page runs the pairing, tunnel and service checks and then stops with that reason shown — it never pretends a sound was captured.	采集会在通知音播放时监听设备系统日志，记录哪个 App 播放了哪个声音文件，供 App 声音库使用。各项检测在紫序内运行；当前版本尚无法打开设备日志通道，因此采集页会依次完成配对、隧道与日志服务检测，然后停下并显示原因——绝不假装已采集到声音。
+Capture stopped.	采集已停止。
+Captured Apps	已采集的 App
+Captured Notification Sounds	已采集的通知音
+Capturing — let a notification play its sound now.	正在采集——现在让一条通知播放它的声音。
+Checking the LocalDevVPN tunnel…	正在检测 LocalDevVPN 隧道…
+Checking the device log service…	正在检测设备日志服务…
+Checking the pairing record…	正在检测配对记录…
+Enter the 6-digit code shown in LilaShift, in the Dynamic Island, or in the notification.	输入紫序中、灵动岛上或通知里显示的 6 位配对码。
+I Understand, Get Started	我已了解，开始使用
+In Developer Mode, tap Pair with App and choose LilaShift.	在开发者模式中，点「与 App 配对」并选择紫序。
+In LilaShift, open the App Audio Library and tap the capture button in the toolbar to open Capture Notification Sounds.	在紫序中打开 App 声音库，点工具栏中的采集按钮，打开「采集通知音」。
+In LilaShift, open the DVT Virtual Location page and tap Pair with This Device. LilaShift broadcasts as the pairing host and waits for this iPhone to connect.	在紫序中打开 DVT 虚拟定位页，点「与此设备配对」。紫序会以配对主机身份广播，等待这台 iPhone 连接。
+Just Look Around First	先随便看看
+No pairing record is saved. Pair this iPhone on the DVT Virtual Location page first — see the Device Pairing Guide.	尚未保存配对记录。请先在 DVT 虚拟定位页配对这台 iPhone——见设备配对指引。
+No sounds captured yet.	尚未采集到任何声音。
+Not Saved	未保存
+Open Capture Notification Sounds	打开采集通知音
+Opening the device log channel…	正在打开设备日志通道…
+Pair once: LilaShift reuses the saved record whenever a device service needs the tunnel, including notification-sound capture. To remove it, use Forget Pairing on the DVT Virtual Location page.	只需配对一次：每当设备服务需要隧道时，紫序都会复用已保存的记录，通知音采集也不例外。如需移除，请在 DVT 虚拟定位页使用「忘记配对」。
+Pair this iPhone in LilaShift first (see the Device Pairing Guide). Capture reads the saved pairing record, and it cannot start without it.	先在紫序中配对这台 iPhone（见设备配对指引）。采集会读取已保存的配对记录，没有它无法开始。
+Pairing Record	配对记录
+Pairing connects this iPhone to LilaShift itself, so LilaShift can open the device services it needs over the LocalDevVPN loopback tunnel. Pairing runs in LilaShift: start it on the DVT Virtual Location page, finish it in Settings, and the record is saved in the Keychain.	配对是把这台 iPhone 与紫序本身连接起来，让紫序能经 LocalDevVPN 回环隧道打开所需的设备服务。配对在紫序内进行：在 DVT 虚拟定位页开始，在系统设置里完成，配对记录保存在钥匙串中。
+Pairing runs in LilaShift; capture checks report their result on the capture page.	配对在紫序内运行；采集检测的结果会在采集页上报告。
+Ready.	已就绪。
+Saved	已保存
+Start pairing in LilaShift	在紫序中开始配对
+Stopped — see below.	已停止——见下方说明。
+Tap Pair with App and choose LilaShift	点「与 App 配对」并选择紫序
+Tap Start Capture. The page checks the pairing record, the tunnel and the device log service in order; if the log channel is not available it stops and shows why, and records nothing.	点「开始采集」。页面会依次检测配对记录、隧道与设备日志服务；如果日志通道不可用，就会停下并显示原因，不记录任何内容。
+The LocalDevVPN tunnel did not answer on its RSD port (49152). Open LocalDevVPN, connect the loopback tunnel, then try again.	LocalDevVPN 隧道在其 RSD 端口（49152）上没有响应。请打开 LocalDevVPN，接通回环隧道后重试。
+The device log channel is not yet available in LilaShift's device library, so capture stops here and records nothing. The pairing, tunnel and service checks above all passed.	设备日志通道在紫序的设备库中尚不可用，因此采集到此停止，不记录任何内容。上方的配对、隧道与服务检测均已通过。
+The saved pairing record could not be verified. Pair this iPhone again on the DVT Virtual Location page.	已保存的配对记录无法通过验证。请在 DVT 虚拟定位页重新配对这台 iPhone。
+This device does not offer the log service (com.apple.os_trace_relay) over the tunnel, so there is no log stream to capture from.	这台设备没有经隧道提供日志服务（com.apple.os_trace_relay），因此没有可采集的日志流。
+Verifying the pairing record…	正在验证配对记录…
+When pairing finishes, the DVT page shows this device's name and model and saves the pairing record in the Keychain. If the saved pairing record is missing, pair this iPhone again.	配对完成后，DVT 页会显示这台设备的名称与型号，并把配对记录存入钥匙串。如果已保存的配对记录丢失，请重新配对这台 iPhone。
+While capture is running, let the app send you a notification so its sound plays, then tap Stop Capture and review the list. Each entry shows the app and the sound file name with its location, such as Library/Sounds. A system default tone has no file to replace.	采集运行期间，让目标 App 给你发一条通知，使它的声音播放出来，然后点「停止采集」并查看列表。每条记录都会显示 App 与声音文件名及其位置，例如 Library/Sounds。系统默认提示音没有可替换的文件。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
@@ -2468,5 +2510,7 @@ for translation_file in sorted((ROOT / 'localization').glob('*.json')):
         raise ValueError(f'{locale}: missing {len(missing)} translations')
     for key in entries:
         entries[key]['localizations'][locale] = {'stringUnit': {'state': 'translated', 'value': translations[key]}}
-(ROOT / 'GestaltX/Localizable.xcstrings').write_text(json.dumps({'sourceLanguage': 'en', 'strings': entries, 'version': '1.0'}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
+# The committed catalog keeps keys in sorted order (Xcode convention);
+# emit sorted so a regeneration is byte-identical (see D-35).
+(ROOT / 'GestaltX/Localizable.xcstrings').write_text(json.dumps({'sourceLanguage': 'en', 'strings': dict(sorted(entries.items())), 'version': '1.0'}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
 print(f'Generated {len(entries)} strings in {len(next(iter(entries.values()))["localizations"])} locales.')

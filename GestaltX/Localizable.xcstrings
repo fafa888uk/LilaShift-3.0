@@ -13583,18 +13583,6 @@
             "value": "未出现在声音库中的 App，可以在日志通道就绪后通过这项采集获得它们的通知音路径。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未出現在聲音庫中的 App，可以在日誌通道就緒後通過這項採集獲得它們的通知音路徑。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未出現在聲音庫中的 App，可以在日誌通道就緒後通過這項採集獲得它們的通知音路徑。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -13629,6 +13617,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Các ứng dụng không xuất hiện trong thư viện âm thanh có thể dùng tính năng ghi này để lấy đường dẫn âm thanh thông báo của chúng khi kênh nhật ký khả dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未出現在聲音庫中的 App，可以在日誌通道就緒後通過這項採集獲得它們的通知音路徑。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未出現在聲音庫中的 App，可以在日誌通道就緒後通過這項採集獲得它們的通知音路徑。"
           }
         }
       }
@@ -21839,18 +21839,6 @@
             "value": "采集通知音"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集通知音"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集通知音"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -21886,6 +21874,18 @@
             "state": "translated",
             "value": "Ghi lại âm thanh thông báo"
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集通知音"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集通知音"
+          }
         }
       }
     },
@@ -21901,18 +21901,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "采集状态"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集狀態"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集狀態"
           }
         },
         "es": {
@@ -21950,6 +21938,18 @@
             "state": "translated",
             "value": "Trạng thái ghi"
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集狀態"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集狀態"
+          }
         }
       }
     },
@@ -21965,18 +21965,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "采集会依次检测配对记录、LocalDevVPN 隧道与设备日志服务，然后在通知音播放时监听设备日志。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集會依次檢測配對記錄、LocalDevVPN 隧道與裝置日誌服務，然後在通知音播放時監聽裝置日誌。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集會依次檢測配對記錄、LocalDevVPN 隧道與裝置日誌服務，然後在通知音播放時監聽裝置日誌。"
           }
         },
         "es": {
@@ -22014,6 +22002,18 @@
             "state": "translated",
             "value": "Tính năng ghi lại kiểm tra lần lượt bản ghi ghép nối, đường hầm LocalDevVPN và dịch vụ nhật ký thiết bị, rồi lắng nghe nhật ký thiết bị trong khi âm thanh thông báo phát."
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集會依次檢測配對記錄、LocalDevVPN 隧道與裝置日誌服務，然後在通知音播放時監聽裝置日誌。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集會依次檢測配對記錄、LocalDevVPN 隧道與裝置日誌服務，然後在通知音播放時監聽裝置日誌。"
+          }
         }
       }
     },
@@ -22029,18 +22029,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "采集失败。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集失敗。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集失敗。"
           }
         },
         "es": {
@@ -22078,6 +22066,18 @@
             "state": "translated",
             "value": "Ghi lại thất bại."
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集失敗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集失敗。"
+          }
         }
       }
     },
@@ -22093,18 +22093,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "采集会在通知音播放时监听设备系统日志，记录哪个 App 播放了哪个声音文件，供 App 声音库使用。各项检测在紫序内运行；当前版本尚无法打开设备日志通道，因此采集页会依次完成配对、隧道与日志服务检测，然后停下并显示原因——绝不假装已采集到声音。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集會在通知音播放時監聽裝置系統日誌，記錄哪個 App 播放了哪個聲音檔案，供 App 聲音庫使用。各項檢測在紫序內運行；當前版本尚無法打開裝置日誌通道，因此採集頁會依次完成配對、隧道與日誌服務檢測，然後停下並顯示原因——絕不假裝已採集到聲音。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集會在通知音播放時監聽裝置系統日誌，記錄哪個 App 播放了哪個聲音檔案，供 App 聲音庫使用。各項檢測在紫序內運行；當前版本尚無法打開裝置日誌通道，因此採集頁會依次完成配對、隧道與日誌服務檢測，然後停下並顯示原因——絕不假裝已採集到聲音。"
           }
         },
         "es": {
@@ -22142,6 +22130,18 @@
             "state": "translated",
             "value": "Tính năng ghi lại lắng nghe nhật ký hệ thống của thiết bị trong khi âm thanh thông báo phát, và ghi lại ứng dụng nào đã phát tệp âm thanh nào cho Thư viện âm thanh ứng dụng. Các bước kiểm tra chạy trong LilaShift; ở bản dựng này kênh nhật ký thiết bị chưa khả dụng, nên trang ghi lại sẽ chạy các bước kiểm tra ghép nối, đường hầm và dịch vụ rồi dừng lại và hiển thị lý do đó — không bao giờ giả vờ đã ghi được âm thanh."
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集會在通知音播放時監聽裝置系統日誌，記錄哪個 App 播放了哪個聲音檔案，供 App 聲音庫使用。各項檢測在紫序內運行；當前版本尚無法打開裝置日誌通道，因此採集頁會依次完成配對、隧道與日誌服務檢測，然後停下並顯示原因——絕不假裝已採集到聲音。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集會在通知音播放時監聽裝置系統日誌，記錄哪個 App 播放了哪個聲音檔案，供 App 聲音庫使用。各項檢測在紫序內運行；當前版本尚無法打開裝置日誌通道，因此採集頁會依次完成配對、隧道與日誌服務檢測，然後停下並顯示原因——絕不假裝已採集到聲音。"
+          }
         }
       }
     },
@@ -22157,18 +22157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "采集已停止。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集已停止。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集已停止。"
           }
         },
         "es": {
@@ -22206,6 +22194,18 @@
             "state": "translated",
             "value": "Đã dừng ghi."
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集已停止。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集已停止。"
+          }
         }
       }
     },
@@ -22221,18 +22221,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已采集的 App"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已採集的 App"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已採集的 App"
           }
         },
         "es": {
@@ -22270,6 +22258,18 @@
             "state": "translated",
             "value": "Ứng dụng đã ghi"
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已採集的 App"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已採集的 App"
+          }
         }
       }
     },
@@ -22285,18 +22285,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已采集的通知音"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已採集的通知音"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已採集的通知音"
           }
         },
         "es": {
@@ -22334,6 +22322,18 @@
             "state": "translated",
             "value": "Âm thanh thông báo đã ghi"
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已採集的通知音"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已採集的通知音"
+          }
         }
       }
     },
@@ -22349,18 +22349,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在采集——现在让一条通知播放它的声音。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在採集——現在讓一條通知播放它的聲音。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在採集——現在讓一條通知播放它的聲音。"
           }
         },
         "es": {
@@ -22397,6 +22385,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang ghi — hãy để một thông báo phát âm thanh của nó ngay bây giờ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在採集——現在讓一條通知播放它的聲音。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在採集——現在讓一條通知播放它的聲音。"
           }
         }
       }
@@ -24527,18 +24527,6 @@
             "value": "正在检测 LocalDevVPN 隧道…"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在檢測 LocalDevVPN 隧道…"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在檢測 LocalDevVPN 隧道…"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -24574,6 +24562,18 @@
             "state": "translated",
             "value": "Đang kiểm tra đường hầm LocalDevVPN…"
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢測 LocalDevVPN 隧道…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢測 LocalDevVPN 隧道…"
+          }
         }
       }
     },
@@ -24589,18 +24589,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在检测设备日志服务…"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在檢測裝置日誌服務…"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在檢測裝置日誌服務…"
           }
         },
         "es": {
@@ -24638,6 +24626,18 @@
             "state": "translated",
             "value": "Đang kiểm tra dịch vụ nhật ký thiết bị…"
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢測裝置日誌服務…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢測裝置日誌服務…"
+          }
         }
       }
     },
@@ -24653,18 +24653,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在检测配对记录…"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在檢測配對記錄…"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在檢測配對記錄…"
           }
         },
         "es": {
@@ -24701,6 +24689,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang kiểm tra bản ghi ghép nối…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢測配對記錄…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在檢測配對記錄…"
           }
         }
       }
@@ -43279,18 +43279,6 @@
             "value": "输入紫序中、灵动岛上或通知里显示的 6 位配对码。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "輸入紫序中、動態島上或通知裡顯示的 6 位配對碼。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "輸入紫序中、動態島上或通知裡顯示的 6 位配對碼。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -43325,6 +43313,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nhập mã 6 chữ số hiển thị trong LilaShift, trên Dynamic Island hoặc trong thông báo."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入紫序中、動態島上或通知裡顯示的 6 位配對碼。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入紫序中、動態島上或通知裡顯示的 6 位配對碼。"
           }
         }
       }
@@ -52787,13 +52787,13 @@
             "value": "Tôi đã hiểu, bắt đầu"
           }
         },
-        "zh-Hant-TW": {
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "我已了解，開始使用"
           }
         },
-        "zh-Hant-HK": {
+        "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
             "value": "我已了解，開始使用"
@@ -54607,18 +54607,6 @@
             "value": "在开发者模式中，点「与 App 配对」并选择紫序。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在開發者模式中，點「與 App 配對」並選擇紫序。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在開發者模式中，點「與 App 配對」並選擇紫序。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -54654,6 +54642,18 @@
             "state": "translated",
             "value": "Trong Chế độ nhà phát triển, chạm vào «Ghép nối với ứng dụng» và chọn LilaShift."
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在開發者模式中，點「與 App 配對」並選擇紫序。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在開發者模式中，點「與 App 配對」並選擇紫序。"
+          }
         }
       }
     },
@@ -54669,18 +54669,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在紫序中打开 App 声音库，点工具栏中的采集按钮，打开「采集通知音」。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在紫序中打開 App 聲音庫，點工具列中的採集按鈕，打開「採集通知音」。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在紫序中打開 App 聲音庫，點工具列中的採集按鈕，打開「採集通知音」。"
           }
         },
         "es": {
@@ -54718,6 +54706,18 @@
             "state": "translated",
             "value": "Trong LilaShift, mở Thư viện âm thanh ứng dụng và chạm vào nút ghi lại trên thanh công cụ để mở «Ghi lại âm thanh thông báo»."
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在紫序中打開 App 聲音庫，點工具列中的採集按鈕，打開「採集通知音」。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在紫序中打開 App 聲音庫，點工具列中的採集按鈕，打開「採集通知音」。"
+          }
         }
       }
     },
@@ -54733,18 +54733,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在紫序中打开 DVT 虚拟定位页，点「与此设备配对」。紫序会以配对主机身份广播，等待这台 iPhone 连接。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在紫序中打開 DVT 虛擬定位頁，點「與此裝置配對」。紫序會以配對主機身份廣播，等待這台 iPhone 連接。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在紫序中打開 DVT 虛擬定位頁，點「與此裝置配對」。紫序會以配對主機身份廣播，等待這台 iPhone 連接。"
           }
         },
         "es": {
@@ -54781,6 +54769,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trong LilaShift, mở trang Vị trí ảo DVT và chạm vào «Ghép nối với thiết bị này». LilaShift phát sóng với vai trò máy chủ ghép nối và chờ iPhone này kết nối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在紫序中打開 DVT 虛擬定位頁，點「與此裝置配對」。紫序會以配對主機身份廣播，等待這台 iPhone 連接。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在紫序中打開 DVT 虛擬定位頁，點「與此裝置配對」。紫序會以配對主機身份廣播，等待這台 iPhone 連接。"
           }
         }
       }
@@ -56627,13 +56627,13 @@
             "value": "Trước tiên chỉ xem qua"
           }
         },
-        "zh-Hant-TW": {
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "先隨便看看"
           }
         },
-        "zh-Hant-HK": {
+        "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
             "value": "先隨便看看"
@@ -72527,18 +72527,6 @@
             "value": "尚未保存配对记录。请先在 DVT 虚拟定位页配对这台 iPhone——见设备配对指引。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未保存配對記錄。請先在 DVT 虛擬定位頁配對這台 iPhone——見裝置配對指引。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未保存配對記錄。請先在 DVT 虛擬定位頁配對這台 iPhone——見裝置配對指引。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -72573,6 +72561,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa có bản ghi ghép nối nào được lưu. Hãy ghép nối iPhone này trên trang Vị trí ảo DVT trước — xem Hướng dẫn ghép nối thiết bị."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未保存配對記錄。請先在 DVT 虛擬定位頁配對這台 iPhone——見裝置配對指引。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未保存配對記錄。請先在 DVT 虛擬定位頁配對這台 iPhone——見裝置配對指引。"
           }
         }
       }
@@ -73871,18 +73871,6 @@
             "value": "尚未采集到任何声音。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未採集到任何聲音。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "尚未採集到任何聲音。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -73917,6 +73905,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa ghi được âm thanh nào."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未採集到任何聲音。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未採集到任何聲音。"
           }
         }
       }
@@ -74831,18 +74831,6 @@
             "value": "未保存"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未保存"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未保存"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -74877,6 +74865,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chưa lưu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存"
           }
         }
       }
@@ -78735,18 +78735,6 @@
             "value": "打开采集通知音"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打開採集通知音"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打開採集通知音"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -78781,6 +78769,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mở Ghi lại âm thanh thông báo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開採集通知音"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開採集通知音"
           }
         }
       }
@@ -79567,18 +79567,6 @@
             "value": "正在打开设备日志通道…"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在打開裝置日誌通道…"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在打開裝置日誌通道…"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -79613,6 +79601,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang mở kênh nhật ký thiết bị…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在打開裝置日誌通道…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在打開裝置日誌通道…"
           }
         }
       }
@@ -81871,18 +81871,6 @@
             "value": "只需配对一次：每当设备服务需要隧道时，紫序都会复用已保存的记录，通知音采集也不例外。如需移除，请在 DVT 虚拟定位页使用「忘记配对」。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只需配對一次：每當裝置服務需要隧道時，紫序都會複用已保存的記錄，通知音採集也不例外。如需移除，請在 DVT 虛擬定位頁使用「忘記配對」。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只需配對一次：每當裝置服務需要隧道時，紫序都會複用已保存的記錄，通知音採集也不例外。如需移除，請在 DVT 虛擬定位頁使用「忘記配對」。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -81918,6 +81906,18 @@
             "state": "translated",
             "value": "Chỉ cần ghép nối một lần: LilaShift tái sử dụng bản ghi đã lưu mỗi khi một dịch vụ thiết bị cần đường hầm, bao gồm cả việc ghi lại âm thanh thông báo. Để xóa, hãy dùng «Quên ghép nối» trên trang Vị trí ảo DVT."
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只需配對一次：每當裝置服務需要隧道時，紫序都會複用已保存的記錄，通知音採集也不例外。如需移除，請在 DVT 虛擬定位頁使用「忘記配對」。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只需配對一次：每當裝置服務需要隧道時，紫序都會複用已保存的記錄，通知音採集也不例外。如需移除，請在 DVT 虛擬定位頁使用「忘記配對」。"
+          }
         }
       }
     },
@@ -81933,18 +81933,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "先在紫序中配对这台 iPhone（见设备配对指引）。采集会读取已保存的配对记录，没有它无法开始。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "先在紫序中配對這台 iPhone（見裝置配對指引）。採集會讀取已保存的配對記錄，沒有它無法開始。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "先在紫序中配對這台 iPhone（見裝置配對指引）。採集會讀取已保存的配對記錄，沒有它無法開始。"
           }
         },
         "es": {
@@ -81981,6 +81969,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hãy ghép nối iPhone này trong LilaShift trước (xem Hướng dẫn ghép nối thiết bị). Tính năng ghi lại đọc bản ghi ghép nối đã lưu và không thể bắt đầu nếu thiếu nó."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先在紫序中配對這台 iPhone（見裝置配對指引）。採集會讀取已保存的配對記錄，沒有它無法開始。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先在紫序中配對這台 iPhone（見裝置配對指引）。採集會讀取已保存的配對記錄，沒有它無法開始。"
           }
         }
       }
@@ -82127,18 +82127,6 @@
             "value": "配对记录"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配對記錄"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配對記錄"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -82174,6 +82162,18 @@
             "state": "translated",
             "value": "Bản ghi ghép nối"
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對記錄"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對記錄"
+          }
         }
       }
     },
@@ -82189,18 +82189,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "配对是把这台 iPhone 与紫序本身连接起来，让紫序能经 LocalDevVPN 回环隧道打开所需的设备服务。配对在紫序内进行：在 DVT 虚拟定位页开始，在系统设置里完成，配对记录保存在钥匙串中。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配對是把這台 iPhone 與紫序本身連接起來，讓紫序能經 LocalDevVPN 回環隧道打開所需的裝置服務。配對在紫序內進行：在 DVT 虛擬定位頁開始，在系統設定裡完成，配對記錄保存在鑰匙串中。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配對是把這台 iPhone 與紫序本身連接起來，讓紫序能經 LocalDevVPN 回環隧道打開所需的裝置服務。配對在紫序內進行：在 DVT 虛擬定位頁開始，在系統設定裡完成，配對記錄保存在鑰匙串中。"
           }
         },
         "es": {
@@ -82237,6 +82225,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ghép nối kết nối iPhone này với chính LilaShift, để LilaShift có thể mở các dịch vụ thiết bị cần thiết qua đường hầm vòng lặp LocalDevVPN. Việc ghép nối chạy trong LilaShift: bắt đầu tại trang Vị trí ảo DVT, hoàn tất trong Cài đặt, và bản ghi được lưu trong Keychain."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對是把這台 iPhone 與紫序本身連接起來，讓紫序能經 LocalDevVPN 回環隧道打開所需的裝置服務。配對在紫序內進行：在 DVT 虛擬定位頁開始，在系統設定裡完成，配對記錄保存在鑰匙串中。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對是把這台 iPhone 與紫序本身連接起來，讓紫序能經 LocalDevVPN 回環隧道打開所需的裝置服務。配對在紫序內進行：在 DVT 虛擬定位頁開始，在系統設定裡完成，配對記錄保存在鑰匙串中。"
           }
         }
       }
@@ -82383,18 +82383,6 @@
             "value": "配对在紫序内运行；采集检测的结果会在采集页上报告。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配對在紫序內運行；採集檢測的結果會在採集頁上報告。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配對在紫序內運行；採集檢測的結果會在採集頁上報告。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -82429,6 +82417,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ghép nối chạy trong LilaShift; các bước kiểm tra ghi lại báo cáo kết quả trên trang ghi lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對在紫序內運行；採集檢測的結果會在採集頁上報告。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對在紫序內運行；採集檢測的結果會在採集頁上報告。"
           }
         }
       }
@@ -90895,18 +90895,6 @@
             "value": "已就绪。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已就緒。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已就緒。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -90941,6 +90929,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sẵn sàng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已就緒。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已就緒。"
           }
         }
       }
@@ -100175,18 +100175,6 @@
             "value": "已保存"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已保存"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已保存"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -100221,6 +100209,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đã lưu"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存"
           }
         }
       }
@@ -108687,18 +108687,6 @@
             "value": "在紫序中开始配对"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在紫序中開始配對"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在紫序中開始配對"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -108733,6 +108721,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bắt đầu ghép nối trong LilaShift"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在紫序中開始配對"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在紫序中開始配對"
           }
         }
       }
@@ -109519,18 +109519,6 @@
             "value": "已停止——见下方说明。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已停止——見下方說明。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已停止——見下方說明。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -109565,6 +109553,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đã dừng — xem bên dưới."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停止——見下方說明。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停止——見下方說明。"
           }
         }
       }
@@ -111823,18 +111823,6 @@
             "value": "点「与 App 配对」并选择紫序"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "點「與 App 配對」並選擇紫序"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "點「與 App 配對」並選擇紫序"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -111870,6 +111858,18 @@
             "state": "translated",
             "value": "Chạm vào «Ghép nối với ứng dụng» và chọn LilaShift"
           }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點「與 App 配對」並選擇紫序"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點「與 App 配對」並選擇紫序"
+          }
         }
       }
     },
@@ -111885,18 +111885,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "点「开始采集」。页面会依次检测配对记录、隧道与设备日志服务；如果日志通道不可用，就会停下并显示原因，不记录任何内容。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "點「開始採集」。頁面會依次檢測配對記錄、隧道與裝置日誌服務；如果日誌通道不可用，就會停下並顯示原因，不記錄任何內容。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "點「開始採集」。頁面會依次檢測配對記錄、隧道與裝置日誌服務；如果日誌通道不可用，就會停下並顯示原因，不記錄任何內容。"
           }
         },
         "es": {
@@ -111933,6 +111921,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chạm vào «Bắt đầu ghi». Trang sẽ kiểm tra lần lượt bản ghi ghép nối, đường hầm và dịch vụ nhật ký thiết bị; nếu kênh nhật ký không khả dụng, trang sẽ dừng lại, hiển thị lý do và không ghi lại gì."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點「開始採集」。頁面會依次檢測配對記錄、隧道與裝置日誌服務；如果日誌通道不可用，就會停下並顯示原因，不記錄任何內容。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點「開始採集」。頁面會依次檢測配對記錄、隧道與裝置日誌服務；如果日誌通道不可用，就會停下並顯示原因，不記錄任何內容。"
           }
         }
       }
@@ -114191,18 +114191,6 @@
             "value": "LocalDevVPN 隧道在其 RSD 端口（49152）上没有响应。请打开 LocalDevVPN，接通回环隧道后重试。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LocalDevVPN 隧道在其 RSD 連接埠（49152）上沒有回應。請打開 LocalDevVPN，接通回環隧道後重試。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LocalDevVPN 隧道在其 RSD 連接埠（49152）上沒有回應。請打開 LocalDevVPN，接通回環隧道後重試。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -114237,6 +114225,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đường hầm LocalDevVPN không phản hồi trên cổng RSD của nó (49152). Hãy mở LocalDevVPN, kết nối đường hầm vòng lặp rồi thử lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN 隧道在其 RSD 連接埠（49152）上沒有回應。請打開 LocalDevVPN，接通回環隧道後重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LocalDevVPN 隧道在其 RSD 連接埠（49152）上沒有回應。請打開 LocalDevVPN，接通回環隧道後重試。"
           }
         }
       }
@@ -118607,18 +118607,6 @@
             "value": "设备日志通道在紫序的设备库中尚不可用，因此采集到此停止，不记录任何内容。上方的配对、隧道与服务检测均已通过。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "裝置日誌通道在紫序的裝置庫中尚不可用，因此採集到此停止，不記錄任何內容。上方的配對、隧道與服務檢測均已通過。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "裝置日誌通道在紫序的裝置庫中尚不可用，因此採集到此停止，不記錄任何內容。上方的配對、隧道與服務檢測均已通過。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -118653,6 +118641,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kênh nhật ký thiết bị chưa khả dụng trong thư viện thiết bị của LilaShift, nên quá trình ghi dừng tại đây và không ghi lại gì. Các bước kiểm tra ghép nối, đường hầm và dịch vụ ở trên đều đã hoàn thành."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置日誌通道在紫序的裝置庫中尚不可用，因此採集到此停止，不記錄任何內容。上方的配對、隧道與服務檢測均已通過。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置日誌通道在紫序的裝置庫中尚不可用，因此採集到此停止，不記錄任何內容。上方的配對、隧道與服務檢測均已通過。"
           }
         }
       }
@@ -123535,18 +123535,6 @@
             "value": "已保存的配对记录无法通过验证。请在 DVT 虚拟定位页重新配对这台 iPhone。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已保存的配對記錄無法通過驗證。請在 DVT 虛擬定位頁重新配對這台 iPhone。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已保存的配對記錄無法通過驗證。請在 DVT 虛擬定位頁重新配對這台 iPhone。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -123581,6 +123569,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không thể xác minh bản ghi ghép nối đã lưu. Hãy ghép nối lại iPhone này trên trang Vị trí ảo DVT."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的配對記錄無法通過驗證。請在 DVT 虛擬定位頁重新配對這台 iPhone。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存的配對記錄無法通過驗證。請在 DVT 虛擬定位頁重新配對這台 iPhone。"
           }
         }
       }
@@ -127887,18 +127887,6 @@
             "value": "这台设备没有经隧道提供日志服务（com.apple.os_trace_relay），因此没有可采集的日志流。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這台裝置沒有經隧道提供日誌服務（com.apple.os_trace_relay），因此沒有可採集的日誌流。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這台裝置沒有經隧道提供日誌服務（com.apple.os_trace_relay），因此沒有可採集的日誌流。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -127933,6 +127921,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Thiết bị này không cung cấp dịch vụ nhật ký (com.apple.os_trace_relay) qua đường hầm, nên không có luồng nhật ký nào để ghi lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置沒有經隧道提供日誌服務（com.apple.os_trace_relay），因此沒有可採集的日誌流。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這台裝置沒有經隧道提供日誌服務（com.apple.os_trace_relay），因此沒有可採集的日誌流。"
           }
         }
       }
@@ -137103,18 +137103,6 @@
             "value": "正在验证配对记录…"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在驗證配對記錄…"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在驗證配對記錄…"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -137149,6 +137137,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang xác minh bản ghi ghép nối…"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在驗證配對記錄…"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在驗證配對記錄…"
           }
         }
       }
@@ -138831,18 +138831,6 @@
             "value": "配对完成后，DVT 页会显示这台设备的名称与型号，并把配对记录存入钥匙串。如果已保存的配对记录丢失，请重新配对这台 iPhone。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配對完成後，DVT 頁會顯示這台裝置的名稱與型號，並把配對記錄存入鑰匙串。如果已保存的配對記錄遺失，請重新配對這台 iPhone。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配對完成後，DVT 頁會顯示這台裝置的名稱與型號，並把配對記錄存入鑰匙串。如果已保存的配對記錄遺失，請重新配對這台 iPhone。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -138877,6 +138865,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Khi ghép nối hoàn tất, trang DVT hiển thị tên và kiểu máy của thiết bị này và lưu bản ghi ghép nối vào Keychain. Nếu bản ghi đã lưu bị thiếu, hãy ghép nối lại iPhone này."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對完成後，DVT 頁會顯示這台裝置的名稱與型號，並把配對記錄存入鑰匙串。如果已保存的配對記錄遺失，請重新配對這台 iPhone。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配對完成後，DVT 頁會顯示這台裝置的名稱與型號，並把配對記錄存入鑰匙串。如果已保存的配對記錄遺失，請重新配對這台 iPhone。"
           }
         }
       }
@@ -138959,18 +138959,6 @@
             "value": "采集运行期间，让目标 App 给你发一条通知，使它的声音播放出来，然后点「停止采集」并查看列表。每条记录都会显示 App 与声音文件名及其位置，例如 Library/Sounds。系统默认提示音没有可替换的文件。"
           }
         },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集運行期間，讓目標 App 給你發一條通知，使它的聲音播放出來，然後點「停止採集」並查看列表。每條記錄都會顯示 App 與聲音檔案名及其位置，例如 Library/Sounds。系統預設提示音沒有可替換的檔案。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "採集運行期間，讓目標 App 給你發一條通知，使它的聲音播放出來，然後點「停止採集」並查看列表。每條記錄都會顯示 App 與聲音檔案名及其位置，例如 Library/Sounds。系統預設提示音沒有可替換的檔案。"
-          }
-        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -139005,6 +138993,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trong khi quá trình ghi đang chạy, hãy để ứng dụng gửi cho bạn một thông báo để âm thanh của nó phát ra, sau đó chạm vào «Dừng ghi» và xem danh sách. Mỗi mục hiển thị ứng dụng và tên tệp âm thanh cùng vị trí của nó, chẳng hạn Library/Sounds. Âm mặc định của hệ thống không có tệp nào để thay thế."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集運行期間，讓目標 App 給你發一條通知，使它的聲音播放出來，然後點「停止採集」並查看列表。每條記錄都會顯示 App 與聲音檔案名及其位置，例如 Library/Sounds。系統預設提示音沒有可替換的檔案。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "採集運行期間，讓目標 App 給你發一條通知，使它的聲音播放出來，然後點「停止採集」並查看列表。每條記錄都會顯示 App 與聲音檔案名及其位置，例如 Library/Sounds。系統預設提示音沒有可替換的檔案。"
           }
         }
       }
