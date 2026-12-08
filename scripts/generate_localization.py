@@ -2236,26 +2236,10 @@ Notification Sound Capture Guide	通知声音捕获指引
 Steps	步骤
 Needs another app	需要其他 App
 Device Pairing & Sound Capture	设备配对与声音捕获
-Guides only: LilaShift does not pair devices or capture sounds.	仅作指引：紫序不会替你配对设备或捕获声音。
-Pairing connects this iPhone to the upstream app so it can obtain the paths it needs. LilaShift only explains the steps: pairing itself runs in upstream GestaltX v1.1.1, not in LilaShift.	配对把这台 iPhone 与上游 App 连接起来，让它能拿到所需的路径。紫序只讲步骤：配对本身在上游 GestaltX v1.1.1 里完成，不在紫序里完成。
-Start pairing in GestaltX	在 GestaltX 里开始配对
-In GestaltX v1.1.1, open Tools → Device Pairing and tap Start Pairing. The app broadcasts as GestaltX and waits for this iPhone to connect.	在 GestaltX v1.1.1 里，打开“工具 → 设备配对”，点“开始配对”。App 会以 GestaltX 的名义广播，等待这台 iPhone 连接。
 On this iPhone, go to Settings, then Privacy & Security → Developer Mode.	在这台 iPhone 上，打开“设置”，再进“隐私与安全性 → 开发者模式”。
-Tap Pair with GestaltX	点“与 GestaltX 配对”
-In Developer Mode, tap Pair with GestaltX.	在开发者模式里，点“与 GestaltX 配对”。
 Enter the 6-digit code	输入 6 位配对码
-Enter the 6-digit code shown in the app, in the Dynamic Island, or in the notification.	输入 App 里、灵动岛上或通知里显示的 6 位配对码。
 Check the pairing record	核对配对记录
-When pairing finishes, the app shows this device's name and model and saves the pairing record. If the saved pairing file is missing, pair this iPhone again.	配对完成后，App 会显示这台设备的名称和型号，并保存配对记录。如果保存的配对文件不见了，请重新配对这台 iPhone。
-Pair once: the saved record is reused whenever the app needs the device console, including notification-sound capture. To remove it, use Forget Pairing in the upstream app.	只需配对一次：之后每次用到设备控制台（包括采集通知声音）都会复用这条记录。要删除它，请在上游 App 里使用“忘记配对”。
-Capture listens to the device system log while a notification sound plays, and records which app played which sound file. LilaShift only explains the steps: capture itself runs in upstream GestaltX v1.1.1, not in LilaShift.	采集会在通知声音播放时读取设备系统日志，记录是哪个 App 播放了哪个声音文件。紫序只讲步骤：采集本身在上游 GestaltX v1.1.1 里完成，不在紫序里完成。
-Pair this iPhone first. Capture reads the saved pairing record, and it cannot start without it.	先配对这台 iPhone。采集要读取保存的配对记录，没有它就无法开始。
 Open LocalDevVPN and wait until the loopback VPN tunnel connects. Capture checks the tunnel's RSD port (49152); an ordinary proxy VPN is not enough, and capture stops if the tunnel does not connect.	打开 LocalDevVPN，等回路 VPN 隧道接通。采集会检查隧道的 RSD 端口（49152）；普通的代理 VPN 不够用，隧道不通采集就会停止。
-In the upstream app, open Capture Notification Sounds from the App Audio Library, then tap Start Capture.	在上游 App 里，从“应用音频库”打开“采集通知音”，再点“开始采集”。
-Trigger the notification	触发那条通知
-While capture is running, let the app send you a notification so its sound plays. Only sounds that play while capturing are recorded.	采集进行时，让那个 App 给你发一条通知，让它的提示音响起来。只有在采集时实际响起的声音才会被记录。
-Tap Stop Capture and review the list. Each entry shows the app and the sound file name with its location, such as Library/Sounds. A system default tone has no file to replace.	点“停止采集”，查看列表。每条记录会显示 App、声音文件名和它的位置，例如 Library/Sounds。系统默认提示音没有可替换的文件。
-Apps that are not shown in the audio library can use this capture to obtain their notification-sound paths.	音频库里没有列出的 App，也可以用这次采集拿到它的通知声音路径。
 Privacy & Security → Developer Mode	隐私与安全性 → 开发者模式
 Pair this iPhone once	这台 iPhone 只需配对一次
 Open LocalDevVPN	打开 LocalDevVPN
