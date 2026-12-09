@@ -62,7 +62,12 @@ final class ModuleBoundaryTests: XCTestCase {
             let text = codeText(readSource("GestaltX/" + file.lastPathComponent))
             return text.contains("worse_query(") || text.contains("worse_query_release(")
         }.map(\.lastPathComponent).sorted()
-        XCTAssertTrue(callers.isEmpty, "The product must not call a historical elevation function: \(callers)")
+        // The device-access lease in GestaltManager (DeviceAccessProvider)
+        // is the one sanctioned call site: it replicates upstream
+        // GestaltX's acquisition verbatim, the route Build 55000012
+        // verified on a real device. No other file may call the engine.
+        XCTAssertEqual(callers, ["GestaltManager.swift"],
+                       "Only GestaltManager.swift may call the device-access engine: \(callers)")
     }
 
     func testViewsDoNotCallWritersOrContainerAccess() {

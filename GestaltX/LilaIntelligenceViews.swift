@@ -10,9 +10,21 @@
 // fabricated.
 import SwiftUI
 
+private struct LilaDeviceIdentityKey: EnvironmentKey {
+    static let defaultValue: any DeviceIdentitySource = SystemDeviceIdentitySource()
+}
+
+extension EnvironmentValues {
+    var lilaDeviceIdentity: any DeviceIdentitySource {
+        get { self[LilaDeviceIdentityKey.self] }
+        set { self[LilaDeviceIdentityKey.self] = newValue }
+    }
+}
+
 struct LilaIntelligenceCard: View {
     @EnvironmentObject private var model: GestaltManager
     @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
+    @Environment(\.lilaDeviceIdentity) private var identity
     @State private var recordCount = 0
     @State private var records: [RecordedChange] = []
     @State private var showingDetails = false
@@ -29,7 +41,7 @@ struct LilaIntelligenceCard: View {
         guard model.snapshot != nil else { return nil }
         return LilaIntelligence.report(
             snapshot: model.snapshot, backups: model.backups,
-            changeRecordCount: recordCount)
+            changeRecordCount: recordCount, identity: identity)
     }
 
     var body: some View {
