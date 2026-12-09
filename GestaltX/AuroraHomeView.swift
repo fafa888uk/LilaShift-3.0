@@ -110,10 +110,15 @@ struct AuroraHomeView: View {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.xLarge) {
                 brandHeader
                 if LilaFeatureRegistry.searchKey(searchText).isEmpty {
+                    // Four-section home (design plan 3.2): device
+                    // status overview → featured features →
+                    // recent modifications → all categories.
                     deviceOverviewCard
-                    quickActionsSection
                     smartStatusSection
+                    featuredSection
+                    recentModificationsSection
                     recentSection
+                    allCategoriesSection
                 } else {
                     searchResultsSection
                 }
@@ -144,11 +149,7 @@ struct AuroraHomeView: View {
                 .accessibilityLabel(AL("Settings"))
             }
         }
-        .safeAreaInset(edge: .top) {
-            LilaSearchBar(text: $searchText, prompt: AL("Search Features"))
-                .padding(.horizontal, LilaSpacing.large)
-                .padding(.vertical, LilaSpacing.small)
-        }
+        .searchable(text: $searchText, prompt: AL("Search Features"))
         .onChange(of: searchText) { _, value in
             searchDebouncer.submit(LilaFeatureRegistry.searchKey(value))
         }
@@ -372,6 +373,104 @@ struct AuroraHomeView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("aurora-quick-action.\(feature.id)")
                 }
+            }
+        }
+    }
+
+    // MARK: Featured features
+
+    /// The four featured features (design plan 3.2): Smart Unlock,
+    /// Apple Intelligence, Launch Images, Backup & Restore — the
+    /// highest-frequency, most-tried-first surfaces, as large
+    /// full-width cards directly under the status overview.
+    private var featuredFeatures: [LilaFeature] {
+        LilaFeatureRegistry.features(ids: ["dash.unlock", "dash.aiOnly",
+                                           "page.launchArtwork", "dash.restore"])
+    }
+
+    private var featuredSection: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            LilaSectionHeader(title: AL("Featured"))
+            ForEach(featuredFeatures) { feature in
+                AuroraFeatureLink(feature: feature) {
+                    LilaFeatureCard(feature: feature)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("aurora-featured.\(feature.id)")
+            }
+        }
+    }
+
+    // MARK: Recent modifications
+
+    /// Rows straight from `GestaltManager.modifiedValuesReport`
+    /// (design plan 3.2): what was changed most recently, with the
+    /// current value — the "I can undo this" reassurance. Live
+    /// path only; the fixed snapshot inputs render no section.
+    @ViewBuilder
+    private var recentModificationsSection: some View {
+        if snapshotInputs == nil {
+            let rows = model.modifiedValuesReport.rows
+            if !rows.isEmpty {
+                VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                    LilaSectionHeader(title: AL("Recent Modifications"))
+                    LilaGlassCard {
+                        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                            ForEach(rows.prefix(5), id: \.key) { row in
+                                HStack {
+                                    Text(row.title)
+                                        .font(LilaTypography.body)
+                                    Spacer()
+                                    Text(row.currentText)
+                                        .font(LilaTypography.body.weight(.medium))
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                            }
+                        }
+                    }
+                    if let feature = LilaFeatureRegistry.feature(id: "page.modifiedValues") {
+                        AuroraFeatureLink(feature: feature) {
+                            Label(AL("View All Modified Values"), systemImage: "list.bullet")
+                                .font(LilaTypography.body)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: All categories
+
+    /// Every top-level category stays one tap from home (design
+    /// plan 3.2, section 4). Network is a separate protected root
+    /// and is reached through its tab, so it is not pushed here.
+    private var allCategoriesSection: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            LilaSectionHeader(title: AL("All Categories"))
+            ForEach([LilaCategory.tools, .studio, .profile], id: \.self) { category in
+                NavigationLink {
+                    AuroraCategoryView(category: category)
+                } label: {
+                    LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) {
+                        HStack(spacing: LilaSpacing.medium) {
+                            Image(systemName: category.systemImage)
+                                .font(.title3)
+                                .foregroundStyle(LilaColors.brand)
+                                .accessibilityHidden(true)
+                            Text(category.title)
+                                .font(LilaTypography.cardTitle)
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
             }
         }
     }

@@ -11,6 +11,9 @@
 import SwiftUI
 
 struct SystemHealthScoreCard: View {
+    /// The big score numeral scales with Dynamic Type (design
+    /// plan 3.1; was a fixed 44pt).
+    @ScaledMetric(relativeTo: .largeTitle) private var scorePointSize: CGFloat = 44
     @EnvironmentObject private var model: GestaltManager
     @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
     @State private var records: [RecordedChange] = []
@@ -92,7 +95,7 @@ struct SystemHealthScoreCard: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         if let overall = healthScore.overallScore {
                             Text("\(overall)")
-                                .font(.system(size: 44, weight: .bold, design: .rounded))
+                                .font(.system(size: scorePointSize, weight: .bold, design: .rounded).monospacedDigit())
                                 .foregroundStyle(.primary)
                             Text("/ 100 · \(healthScore.overallLevel.title)")
                                 .font(.headline)

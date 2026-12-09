@@ -165,8 +165,11 @@ extension Color {
     /// W11: white in light mode, dark gray in dark mode — the old
     /// fixed white made those surfaces glare in dark mode.
     static let lilaOpaqueSurface = Color(uiColor: UIColor { traits in
+        // Design plan 3.3: converged with `LilaColors.surface` —
+        // dark #1B1A28, light #FFFFFF. One opaque surface token
+        // for both design systems.
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.11, green: 0.11, blue: 0.13, alpha: 1.0)
+            ? UIColor(red: 0.106, green: 0.102, blue: 0.157, alpha: 1.0)
             : UIColor.white
     })
 
@@ -249,10 +252,11 @@ struct GlassBackground: View {
     }
 }
 
-/// A translucent frosted-glass card. On iOS 26+ this is a real glass
-/// surface (regular glass with an optional tint); otherwise it falls back
-/// to ultra-thin material with a hairline highlight border and a soft
-/// shadow. Reduce Transparency forces an opaque system background.
+/// A content-layer card. Design plan 3.3: no longer glass — it
+/// renders the shared opaque surface token with a hairline stroke,
+/// converged with the Aurora `LilaGlassCard`. (The type name is
+/// kept: dozens of call sites wrap content in `GlassCard`, and the
+/// rename is not worth the churn.)
 struct GlassCard<Content: View>: View {
     let cornerRadius: CGFloat
     let tint: Color?
@@ -279,50 +283,51 @@ private struct GlassCardModifier: ViewModifier {
     let tint: Color?
     let reduceTransparency: Bool
 
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.lilaLightweightEffects) private var lightweight
+
+    func body(content: Content) -> some View {
+        // Design plan 3.3 (High fix): content-layer cards are NOT
+        // glass. `GlassCard` and the Aurora `LilaGlassCard` converge
+        // on the one opaque surface token (dark #1B1A28 / light
+        // #FFFFFF) with a hairline separator stroke. Glass remains
+        // only on the functional layer — tab bar, toolbars, bottom
+        // action bars (`GlassBottomBar`), sheets / popovers /
+        // alerts, and clear glass over media. The `tint` parameter
+        // is kept for source compatibility; it no longer tints a
+        // glass surface. Reduce Transparency needs no special case
+        // here any more: the surface is always opaque.
+        _ = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return content
+            .background(Color.lilaOpaqueSurface, in: shape)
+            .overlay(shape.stroke(Color(uiColor: .separator), lineWidth: 1))
+    }
+}
+
+/// Functional-layer glass (design plan 3.3): the ONLY glass left in
+/// the legacy system, for floating action bars. Reduce
+/// Transparency (or the lightweight-effects policy) falls back to
+/// the opaque surface token, so every retained glass surface is
+/// covered by `LilaEffectsPolicy`.
+private struct FunctionalGlassModifier: ViewModifier {
+    let cornerRadius: CGFloat
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.lilaLightweightEffects) private var lightweight
 
     @ViewBuilder
     func body(content: Content) -> some View {
         let opaque = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight)
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if #available(iOS 26.0, *) {
-            // An identity effect preserves the content's SwiftUI identity
-            // when switching off glass; forms and local view state survive.
             content
                 .background(opaque ? Color.lilaOpaqueSurface : .clear, in: shape)
-                .glassEffect(opaque ? .identity : glassEffect(), in: shape)
+                .glassEffect(opaque ? .identity : .regular, in: shape)
         } else if opaque {
-            content
-                .background(Color.lilaOpaqueSurface,
-                            in: shape)
+            content.background(Color.lilaOpaqueSurface, in: shape)
         } else {
-            content
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
-                .overlay(RoundedRectangle(cornerRadius: cornerRadius)
-                    // DVT (5.1.0, R8): the pre-iOS 26 fallback
-                    // stroke stays white 0.35 in light mode
-                    // (frozen) and goes to 0.5 in dark mode, where
-                    // the darker material needs a stronger hairline.
-                    .stroke(.white.opacity(colorScheme == .dark ? 0.5 : GlassTokens.borderOpacity), lineWidth: 0.5))
-                .shadow(color: .black.opacity(GlassTokens.shadowOpacity), radius: 14, y: 5)
+            content.background(.ultraThinMaterial, in: shape)
         }
-    }
-
-    @available(iOS 26.0, *)
-    private func glassEffect() -> Glass {
-        // 5.1.3 scroll-performance fix: content cards are not
-        // interactive controls, so they must not use `.interactive()`
-        // glass — that variant recomputes refraction and specular
-        // highlights continuously and, with a dozen-plus glass cards
-        // on screen, was the prime suspect for the real-device
-        // scroll frame drops reported on 5.1.2. Static rendering is
-        // unchanged (regular glass, same tint); genuinely tappable
-        // glass controls keep their own interactive styles.
-        if let tint {
-            return .regular.tint(tint)
-        }
-        return .regular
     }
 }
 
@@ -498,13 +503,16 @@ struct GlassBottomBar<Content: View>: View {
     }
 
     var body: some View {
-        GlassCard(cornerRadius: GlassTokens.barRadius) {
-            content
-                .padding(.horizontal, GlassTokens.pageMargin)
-                .padding(.vertical, 12)
-        }
-        .padding(.horizontal, GlassTokens.pageMargin)
-        .padding(.bottom, 8)
+        // Bottom action bars are functional-layer glass (design
+        // plan 3.3) — they do NOT route through the de-glassed
+        // content `GlassCard`; `FunctionalGlassModifier` keeps the
+        // glass and the Reduce Transparency opaque fallback.
+        content
+            .padding(.horizontal, GlassTokens.pageMargin)
+            .padding(.vertical, 12)
+            .modifier(FunctionalGlassModifier(cornerRadius: GlassTokens.barRadius))
+            .padding(.horizontal, GlassTokens.pageMargin)
+            .padding(.bottom, 8)
     }
 }
 
