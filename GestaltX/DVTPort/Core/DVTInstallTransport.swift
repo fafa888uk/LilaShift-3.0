@@ -39,6 +39,21 @@ final class DVTFFIInstallationProxyClient: @unchecked Sendable {
     deinit { if let raw { installation_proxy_client_free(raw) } }
 }
 
+/// An open AFC file. `afc_file_close` CONSUMES the handle
+/// (the Rust side reclaims it with Box::from_raw), so close
+/// runs at most once and also serves as the deinit path.
+final class DVTFFIAFCFile: @unchecked Sendable {
+    var raw: OpaquePointer?
+    init(raw: OpaquePointer?) { self.raw = raw }
+    func close() {
+        guard let raw else { return }
+        self.raw = nil
+        let err = afc_file_close(raw)
+        if let err { idevice_error_free(err) }
+    }
+    deinit { close() }
+}
+
 /// Progress sink for the install callback: the C callback is
 /// a plain function pointer, so state crosses through an
 /// unretained box pointer (the box outlives the call because
@@ -147,11 +162,13 @@ final class DVTFFIInstallTransport: DVTInstallTransport, @unchecked Sendable {
             let handle = try FileHandle(forReadingFrom: fileURL)
             defer { try? handle.close() }
             let client = try Self.connectAFC(adapter: adapter, handshake: handshake)
-            var remoteHandle: UInt64 = 0
+            var fileRaw: OpaquePointer?
             let openErr = stagingPath.withCString { path in
-                afc_file_open(client.raw, path, AfcFopenMode.AfcWrOnly, &remoteHandle)
+                afc_file_open(client.raw, path, AfcWrOnly, &fileRaw)
             }
             try dvtThrowIfFFIError(openErr, stage: .rsdHandshake)
+            guard let fileRaw else { throw DVTError.invalidArgument }
+            let file = DVTFFIAFCFile(raw: fileRaw)
             var written = 0
             var failure: Error?
             while written < total {
@@ -164,7 +181,7 @@ final class DVTFFIInstallTransport: DVTInstallTransport, @unchecked Sendable {
                 let writeErr = chunk.withUnsafeBytes { raw -> UnsafeMutablePointer<IdeviceFfiError>? in
                     guard let base = raw.baseAddress else { return nil }
                     return afc_file_write(
-                        client.raw, remoteHandle,
+                        file.raw,
                         base.assumingMemoryBound(to: UInt8.self), UInt(raw.count))
                 }
                 do {
@@ -176,8 +193,7 @@ final class DVTFFIInstallTransport: DVTInstallTransport, @unchecked Sendable {
                 written += chunk.count
                 progress(Double(written) / Double(total))
             }
-            let closeErr = afc_file_close(client.raw, remoteHandle)
-            if let closeErr { idevice_error_free(closeErr) }
+            file.close()
             if let failure {
                 // Never leave a partial package staged.
                 let removeErr = stagingPath.withCString { path in
