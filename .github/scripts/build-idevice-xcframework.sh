@@ -72,6 +72,14 @@ verify_xcframework() {
     # forgets a bump.)
     if ! grep -q "pairable_host_prepare" "$(dirname "$map")/IDeviceFFI.h"; then return 1; fi
     if ! grep -q "pairable_host_set_setup_code" "$(dirname "$map")/IDeviceFFI.h"; then return 1; fi
+    # NOTE (install pipeline, 2026-12-10): same backstop for the
+    # afc + installation_proxy subset added to the checked-in
+    # header by task 20261210-1536. The cache key is pin-only, so
+    # a framework built before those features were enabled passes
+    # every check above yet lacks the symbols; reject it here so
+    # it is rebuilt instead of silently reused.
+    if ! grep -q "afc_client_connect_rsd" "$(dirname "$map")/IDeviceFFI.h"; then return 1; fi
+    if ! grep -q "installation_proxy_connect_rsd" "$(dirname "$map")/IDeviceFFI.h"; then return 1; fi
   done < <(find "$XCFRAMEWORK" -name module.modulemap)
   [ "$found_map" -eq 1 ] || return 1
   return 0

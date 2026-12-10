@@ -23,8 +23,12 @@ layer, which is unit-testable without hardware.
   the per-function source locations).
 - Features: `remote_pairing`, `rsd`, `xpc`, `dvt`,
   `location_simulation`, `core_device_proxy`,
-  `tunnel_tcp_stack`, `tcp`, `ring`, `obfuscate`.
+  `tunnel_tcp_stack`, `tcp`, `ring`, `obfuscate`,
+  `afc`, `installation_proxy`.
   (`aws-lc` excluded: iOS build problem, audit §2.4.)
+  `afc` + `installation_proxy` were added 2026-12-10 (task
+  20261210-1536) for the on-device install pipeline; see
+  "Install path" below.
 - Do NOT float the pin: pre-0.2.0 every minor version may
   break the FFI surface.
 
@@ -146,6 +150,34 @@ logger at error level with file logging disabled, and never
 passes Debug/Trace. If a future pin adds more such sites, the
 printed report makes it visible during review; the level
 itself is what keeps secrets out of logs.
+
+
+## Install path (AFC + InstallationProxy, added 2026-12-10)
+
+Task 20261210-1536 enabled the `afc` and `installation_proxy`
+features and declared a reviewed subset in `IDeviceFFI.h`:
+`afc_client_connect_rsd`, `afc_client_free`,
+`afc_make_directory`, `afc_remove_path`, `afc_file_open`,
+`afc_file_write`, `afc_file_close`,
+`installation_proxy_connect_rsd`,
+`installation_proxy_client_free`,
+`installation_proxy_get_apps`,
+`installation_proxy_install_with_callback`,
+`installation_proxy_upgrade_with_callback`, plus
+`idevice_plist_array_free` and the `plist_ffi` accessors
+`plist_dict_get_item` / `plist_get_string_ptr` (exported by the
+bundled `plist_ffi` crate, not by idevice-ffi, so the cbindgen
+subset diff does not cover them). The subset-diff name pattern
+in `build-xcframework.sh` now includes `afc_*` and
+`installation_proxy_*`, and the CI entry script rejects a
+cached xcframework whose header lacks the new subset (the
+cache key is pin-only; see the fix16 note there).
+
+Enabling the features is NOT the install feature: no Swift
+caller exists yet. The pipeline itself is task 20261210-1537.
+Still deliberately not enabled or declared: AFC2, house_arrest,
+uninstall, browse and the rest of the InstallationProxy
+surface.
 
 ## Known FFI gaps (recorded, not worked around silently)
 
