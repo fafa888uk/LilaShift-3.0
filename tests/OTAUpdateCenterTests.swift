@@ -709,3 +709,93 @@ final class DiagnosticDisciplineTests: XCTestCase {
         XCTAssertFalse(line.contains("http://"))
     }
 }
+
+// MARK: - resumeData 会话标识兼容校验（任务 20261210-1541）
+
+final class OTAResumeDataCompatibilityTests: XCTestCase {
+    private var defaultsSuiteName: String!
+    private var defaults: UserDefaults!
+    private var tempDirectory: URL!
+
+    override func setUp() {
+        super.setUp()
+        defaultsSuiteName = "OTAResumeDataCompatibilityTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: defaultsSuiteName)
+        tempDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OTAResumeDataCompatibilityTests-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        defaults?.removePersistentDomain(forName: defaultsSuiteName)
+        if let tempDirectory { try? FileManager.default.removeItem(at: tempDirectory) }
+        defaults = nil
+        tempDirectory = nil
+        super.tearDown()
+    }
+
+    /// 构造测试用 resumeData：只放判定需要的键，不依赖真实网络与会话。
+    private func makeResumeData(identifier: String?) throws -> Data {
+        var dictionary: [String: Any] = [
+            "NSURLSessionResumeInfoTempFileName": "CFNetworkDownload_test.tmp",
+        ]
+        if let identifier {
+            dictionary[OTADownloader.resumeInfoBackgroundIdentifierKey] = identifier
+        }
+        return try PropertyListSerialization.data(
+            fromPropertyList: dictionary, format: .binary, options: 0)
+    }
+
+    func testCompatibleWhenIdentifierMatches() throws {
+        let data = try makeResumeData(identifier: OTADownloader.backgroundSessionIdentifier)
+        XCTAssertEqual(OTADownloader.resumeDataCompatibility(data), .compatible)
+    }
+
+    func testIncompatibleWhenIdentifierDiffers() throws {
+        let data = try makeResumeData(identifier: "com.example.other.session")
+        XCTAssertEqual(OTADownloader.resumeDataCompatibility(data), .incompatibleDiscarded)
+    }
+
+    func testIncompatibleWhenKeyMissing() throws {
+        let data = try makeResumeData(identifier: nil)
+        XCTAssertEqual(OTADownloader.resumeDataCompatibility(data), .incompatibleDiscarded)
+    }
+
+    func testIncompatibleWhenDataCorrupt() {
+        XCTAssertEqual(
+            OTADownloader.resumeDataCompatibility(Data([0x00, 0xFF, 0x10, 0x42])),
+            .incompatibleDiscarded)
+        XCTAssertEqual(
+            OTADownloader.resumeDataCompatibility(Data()),
+            .incompatibleDiscarded)
+    }
+
+    func testResumeDiscardsIncompatibleOnDiskData() async throws {
+        let store = OTAStore(defaults: defaults, baseDirectory: tempDirectory)
+        let resumeFile = store.downloadsDirectory.appendingPathComponent("resume.dat")
+        try makeResumeData(identifier: "com.example.other.session").write(to: resumeFile)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: resumeFile.path))
+
+        let downloader = OTADownloader(store: store)
+        do {
+            _ = try await downloader.resume()
+            XCTFail("不兼容的续传数据不得被使用")
+        } catch is OTAError {
+            // 进程内没有整包重下地址时，丢弃后以 OTAError 结束。
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: resumeFile.path))
+    }
+
+    func testResumeThrowsWhenNoResumeData() async {
+        let store = OTAStore(defaults: defaults, baseDirectory: tempDirectory)
+        let downloader = OTADownloader(store: store)
+        do {
+            _ = try await downloader.resume()
+            XCTFail("没有续传数据时必须抛错")
+        } catch is OTAError {
+            // 预期路径。
+        } catch {
+            XCTFail("应抛出 OTAError，实际为 \(error)")
+        }
+    }
+}
