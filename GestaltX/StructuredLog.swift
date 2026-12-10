@@ -100,8 +100,13 @@ struct StructuredLogEntry: Equatable, Identifiable, Codable, Sendable {
         level = StructuredLogLevel.level(for: event.kind)
         source = .operationEvent
         kind = event.kind
-        key = event.key
-        featureID = event.featureID
+        // Whitelist pilot (LogFieldWhitelist): the two
+        // identifier-shaped fields must pass their token rules
+        // at construction; a value that fails is dropped to
+        // nil rather than carried along. `LilaLog.redact`
+        // below remains the second line of defence for text.
+        key = LogFieldWhitelist.sanitizedKey(event.key)
+        featureID = LogFieldWhitelist.sanitizedFeatureID(event.featureID)
         title = event.kind.title
         detail = LilaLog.redact(event.detail)
     }
@@ -119,6 +124,26 @@ struct StructuredLogEntry: Equatable, Identifiable, Codable, Sendable {
         featureID = nil
         title = L("Session log")
         detail = LilaLog.redact(sessionLine)
+    }
+
+    /// Rebuilds an entry with every field passed through the
+    /// export whitelist (`LogFieldWhitelist`): identifier-shaped
+    /// fields must pass their token rules, text fields go
+    /// through the free-text rule and `LilaLog.redact`. Fields
+    /// that are value types or enums (id, date, level, source,
+    /// kind) are safe by construction and pass unchanged. Used
+    /// by the exporter so nothing leaves the app unfiltered,
+    /// even for entries built before the whitelist existed.
+    init(whitelisting entry: StructuredLogEntry) {
+        id = entry.id
+        date = entry.date
+        level = entry.level
+        source = entry.source
+        kind = entry.kind
+        key = LogFieldWhitelist.sanitizedKey(entry.key)
+        featureID = LogFieldWhitelist.sanitizedFeatureID(entry.featureID)
+        title = LogFieldWhitelist.sanitizedTitle(entry.title)
+        detail = LogFieldWhitelist.sanitizedDetail(entry.detail)
     }
 
     /// The text keyword search matches against: title, detail, key,
@@ -283,6 +308,7 @@ enum StructuredLogExporter {
     /// The JSON document for these entries. Throws only when
     /// encoding fails.
     static func jsonData(for entries: [StructuredLogEntry], exportedAt: Date = Date()) throws -> Data {
+        let entries = entries.map { StructuredLogEntry(whitelisting: $0) }
         let document = StructuredLogExportDocument(
             formatVersion: formatVersion,
             exportedAt: exportedAt,
@@ -300,6 +326,7 @@ enum StructuredLogExporter {
     /// entry. The header states explicitly that the log holds no
     /// network request records.
     static func text(for entries: [StructuredLogEntry], exportedAt: Date = Date()) -> String {
+        let entries = entries.map { StructuredLogEntry(whitelisting: $0) }
         var lines: [String] = []
         lines.append(L("LilaShift operation log"))
         lines.append(String(format: L("Exported at: %@"), iso8601String(exportedAt)))
