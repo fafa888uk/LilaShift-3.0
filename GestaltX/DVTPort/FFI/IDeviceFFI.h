@@ -11,9 +11,15 @@
 //  for the per-function source locations). Only the DVT path is
 //  declared here: pairing-file bytes, pairable-host accept, RPPairing
 //  tunnel, RSD handshake, DVT remote server, LocationSimulation, logger
-//  and error plumbing. USB / lockdown / AFC / restore and the rest of
+//  and error plumbing. USB / lockdown / restore and the rest of
 //  the FFI surface are intentionally NOT declared: the iOS sandbox has
 //  no USB host stack and LilaShift must not use them.
+//  The AFC + InstallationProxy subset at the end of this file was
+//  added 2026-12-10 (task 20261210-1536) for the on-device install
+//  pipeline: AFC staging upload and InstallationProxy
+//  install/upgrade/lookup over the same RSD adapter. Only the
+//  declarations below may be called; the rest of the AFC and
+//  InstallationProxy surface stays undeclared on purpose.
 //
 //  HOW IT IS PRODUCED
 //  ------------------
@@ -444,6 +450,124 @@ IdeviceFfiError *location_simulation_clear(
     LocationSimulationHandle *handle);
 
 void location_simulation_free(LocationSimulationHandle *handle);
+
+// MARK: - AFC + InstallationProxy (install pipeline subset, 2026-12-10)
+//
+// Verified against the pinned commit's `ffi/src/afc.rs` and
+// `ffi/src/installation_proxy.rs`. Both `*_connect_rsd` entry
+// points are gated upstream on `core_device_proxy` + `rsd`,
+// which the feature set already enables. The two `plist_*`
+// accessors are NOT part of idevice-ffi: they are exported by
+// the bundled `plist_ffi` crate (also in the static library)
+// and exist so Swift can read `installation_proxy_get_apps`
+// results; they are therefore not covered by the cbindgen
+// subset diff in build-xcframework.sh.
+
+typedef struct AfcClientHandle AfcClientHandle;
+typedef struct AfcFileHandle AfcFileHandle;
+typedef struct InstallationProxyClientHandle InstallationProxyClientHandle;
+
+/// Opaque plist node (from the bundled `plist_ffi` crate).
+typedef void *plist_t;
+
+/// AFC file-open modes (`AfcFopenMode` in `ffi/src/afc.rs`).
+typedef enum AfcFopenMode {
+    AfcRdOnly = 1,
+    AfcRw = 2,
+    AfcWrOnly = 3,
+    AfcWr = 4,
+    AfcAppend = 5,
+    AfcRdAppend = 6,
+} AfcFopenMode;
+
+/// Creates an AFC client over an existing RSD adapter +
+/// handshake (the same pair the DVT path uses).
+IdeviceFfiError *afc_client_connect_rsd(
+    AdapterHandle *provider,
+    RsdHandshakeHandle *handshake,
+    AfcClientHandle **client);
+
+void afc_client_free(AfcClientHandle *handle);
+
+/// Creates a directory in the AFC jail (the staging area is
+/// `PublicStaging` under the AFC root).
+IdeviceFfiError *afc_make_directory(AfcClientHandle *client, const char *path);
+
+/// Removes a file or empty directory from the AFC jail. Used to
+/// clean up staging after install, and to remove a partial
+/// upload after a failed or cancelled transfer.
+IdeviceFfiError *afc_remove_path(AfcClientHandle *client, const char *path);
+
+/// Opens a file in the AFC jail. The file handle is tied to the
+/// client that created it and must be closed with
+/// `afc_file_close` before the client is freed.
+IdeviceFfiError *afc_file_open(
+    AfcClientHandle *client,
+    const char *path,
+    AfcFopenMode mode,
+    AfcFileHandle **handle);
+
+/// Writes the entire buffer to the open file.
+IdeviceFfiError *afc_file_write(AfcFileHandle *handle, const uint8_t *data, uintptr_t length);
+
+IdeviceFfiError *afc_file_close(AfcFileHandle *handle);
+
+/// Installation progress callback: `progress` is a percentage
+/// (0-100); `context` is the opaque pointer passed to the call.
+typedef void (*IDeviceInstallProgressCallback)(uint64_t progress, void *context);
+
+/// Creates an InstallationProxy client over an existing RSD
+/// adapter + handshake.
+IdeviceFfiError *installation_proxy_connect_rsd(
+    AdapterHandle *provider,
+    RsdHandshakeHandle *handshake,
+    InstallationProxyClientHandle **client);
+
+void installation_proxy_client_free(InstallationProxyClientHandle *handle);
+
+/// Looks up installed applications. `application_type` may be
+/// NULL (any); `bundle_identifiers` may be NULL (all). On
+/// success `out_result` holds an array of `plist_t` app
+/// dictionaries (free with `idevice_plist_array_free`).
+IdeviceFfiError *installation_proxy_get_apps(
+    InstallationProxyClientHandle *client,
+    const char *application_type,
+    const char *const *bundle_identifiers,
+    uintptr_t bundle_identifiers_len,
+    void **out_result,
+    uintptr_t *out_result_len);
+
+/// Installs a package that already sits in the AFC jail at
+/// `package_path`. `options` may be NULL. The callback reports
+/// progress percentages on an arbitrary thread.
+IdeviceFfiError *installation_proxy_install_with_callback(
+    InstallationProxyClientHandle *client,
+    const char *package_path,
+    plist_t options,
+    IDeviceInstallProgressCallback callback,
+    void *context);
+
+/// Upgrades an already-installed application from a package in
+/// the AFC jail, preserving its data. Same contract as install.
+IdeviceFfiError *installation_proxy_upgrade_with_callback(
+    InstallationProxyClientHandle *client,
+    const char *package_path,
+    plist_t options,
+    IDeviceInstallProgressCallback callback,
+    void *context);
+
+/// Frees an array of plists allocated by this library (the
+/// `installation_proxy_get_apps` result).
+void idevice_plist_array_free(plist_t *plists, uintptr_t len);
+
+/// Returns the child node for `key` in a plist dictionary, or
+/// NULL. The returned node is borrowed: do not free it.
+plist_t plist_dict_get_item(plist_t node, const char *key);
+
+/// Borrows the string value of a plist node: returns a pointer
+/// to the node's internal C string and stores its length. The
+/// pointer is owned by the node; copy it, never free it.
+const char *plist_get_string_ptr(plist_t node, uint64_t *length);
 
 #ifdef __cplusplus
 }

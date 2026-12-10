@@ -51,7 +51,12 @@ CRATE_VERSION="0.1.68"
 # explicitly so a future feature-graph change cannot silently
 # drop a path LilaShift depends on. `ring` (not `aws-lc`) avoids
 # the AWS-LC iOS/macabi build problem.
-FEATURES="remote_pairing,rsd,xpc,dvt,location_simulation,core_device_proxy,tunnel_tcp_stack,tcp,ring,obfuscate"
+# `afc` + `installation_proxy` were added 2026-12-10 for the
+# on-device install pipeline (task 20261210-1536): AFC staging
+# upload plus InstallationProxy install/upgrade/lookup over the
+# same RSD adapter. Only the reviewed subset in IDeviceFFI.h may
+# be called from Swift.
+FEATURES="remote_pairing,rsd,xpc,dvt,location_simulation,core_device_proxy,tunnel_tcp_stack,tcp,ring,obfuscate,afc,installation_proxy"
 IPHONEOS_DEPLOYMENT_TARGET="17.0"
 # LilaShift is iOS-only: device + simulator slices. Upstream's
 # own recipe builds six targets (adding macOS / Mac Catalyst);
@@ -182,7 +187,7 @@ echo "== diffing generated header against the checked-in subset =="
 # the generated header lacks. A full textual diff would always
 # fail (superset), so the check is name-by-name.
 FAIL=0
-for name in $(grep -oE '(rp_pairing_file_[a-z_]+|rppairing_[a-z_]+|pairable_host_[a-z_]+|tunnel_create_rppairing|remote_server_[a-z_]+|location_simulation_[a-z_]+|rsd_[a-z_]+|adapter_free|idevice_[a-z_]+)' "$CHECKED_IN_HEADER" | sort -u); do
+for name in $(grep -oE '(rp_pairing_file_[a-z_]+|rppairing_[a-z_]+|pairable_host_[a-z_]+|tunnel_create_rppairing|remote_server_[a-z_]+|location_simulation_[a-z_]+|rsd_[a-z_]+|adapter_free|idevice_[a-z_]+|afc_[a-z_]+|installation_proxy_[a-z_]+)' "$CHECKED_IN_HEADER" | sort -u); do
     if ! grep -q "$name" "$SCRATCH/idevice-ffi-generated.h"; then
         echo "error: checked-in declaration '$name' is missing from the regenerated header" >&2
         FAIL=1

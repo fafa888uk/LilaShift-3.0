@@ -160,6 +160,28 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
         try await checkServiceAvailable(named: "com.apple.instruments.dtservicehub")
     }
 
+    // MARK: - Install pipeline handles (task 20261210-1537)
+
+    /// Borrows the live tunnel's adapter + RSD handshake
+    /// wrappers for an install run. The wrappers are returned
+    /// (not raw pointers) so the caller keeps them alive for
+    /// the duration of the operation; ownership and teardown
+    /// stay with this transport. Nil when no tunnel is live.
+    func liveInstallHandles() -> (adapter: DVTFFIAdapter, handshake: DVTFFIRSDHandshake)? {
+        lock.withLock {
+            guard let adapter, let handshake else { return nil }
+            return (adapter, handshake)
+        }
+    }
+
+    /// Builds the production install transport on top of this
+    /// transport's tunnel (see `DVTInstallTransport.swift`).
+    func makeInstallTransport() -> DVTFFIInstallTransport {
+        DVTFFIInstallTransport(handlesProvider: { [weak self] in
+            self?.liveInstallHandles()
+        })
+    }
+
     /// M10 generalised: is an arbitrary named service present in
     /// the RSD service table of the live tunnel? Used by the
     /// notification-sound capture probe for
