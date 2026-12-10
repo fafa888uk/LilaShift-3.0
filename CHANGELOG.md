@@ -2,6 +2,13 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.5.1 Build 55010001] - Release candidate (pending device acceptance)
+
+- Fix DVT virtual location "VPN interface detected, developer service unresponsive": RemotePairing port is no longer hardcoded to 49152; on silence the app discovers `_remotepairing._tcp` candidates via Bonjour and verifies each through the tunnel. Pairing button becomes secondary once paired.
+- New install pipeline (AFC upload + installation_proxy) with FFI features enabled; unit-tested, device install pending acceptance.
+- Diagnostic discipline rollout, log-field whitelist export, OTA resumeData session-identifier compatibility check.
+- Localization governance batch 1: equivalent-key call-site convergence, key set unchanged.
+
 ## [5.5.0 Build 55000020] - Official Release
 
 - Fixed the on-device launch-artwork failure that 55000019's real-device test exposed: the store opened the target app's data container to build its directory handle before acquiring the device-access lease, so the sandbox refused every operation with EPERM ("Operation not permitted") even though the page itself now opened. The directory is now constructed inside the lease, matching the customization and dialer-skin stores, and the App Sounds store — which had the identical ordering bug — is fixed the same way. New source-order regression pins keep the directory construction inside the lease closure in both stores.
