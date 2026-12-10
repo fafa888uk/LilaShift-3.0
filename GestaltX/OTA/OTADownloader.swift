@@ -6,6 +6,7 @@
 import Foundation
 import Network
 import ZIPFoundation
+import os
 
 // MARK: - 下载进度
 
@@ -192,10 +193,15 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         case incompatibleDiscarded = "incompatible-discarded"
     }
 
+    /// resumeData 内后台会话标识的键名：即 Foundation 常量
+    /// `NSURLSessionResumeInfoBackgroundIdentifier` 的字符串值
+    /// （该常量未向 Swift 暴露，故写明字面量）。
+    static let resumeInfoBackgroundIdentifierKey = "NSURLSessionResumeInfoBackgroundIdentifier"
+
     static func resumeDataCompatibility(_ data: Data) -> ResumeDataCompatibility {
         guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
               let dictionary = plist as? [String: Any],
-              let identifier = dictionary[NSURLSessionResumeInfoBackgroundIdentifier] as? String,
+              let identifier = dictionary[resumeInfoBackgroundIdentifierKey] as? String,
               identifier == backgroundSessionIdentifier else {
             return .incompatibleDiscarded
         }

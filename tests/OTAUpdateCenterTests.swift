@@ -645,7 +645,7 @@ final class OTAResumeDataCompatibilityTests: XCTestCase {
             "NSURLSessionResumeInfoTempFileName": "CFNetworkDownload_test.tmp",
         ]
         if let identifier {
-            dictionary[NSURLSessionResumeInfoBackgroundIdentifier] = identifier
+            dictionary[OTADownloader.resumeInfoBackgroundIdentifierKey] = identifier
         }
         return try PropertyListSerialization.data(
             fromPropertyList: dictionary, format: .binary, options: 0)
