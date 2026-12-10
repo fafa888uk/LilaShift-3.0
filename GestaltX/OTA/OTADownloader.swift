@@ -6,6 +6,7 @@
 import Foundation
 import Network
 import ZIPFoundation
+import os
 
 // MARK: - 下载进度
 
@@ -75,6 +76,10 @@ final class OTANetworkMonitor {
 /// 真正的继续下载走 `resume()`，它用保存的续传数据新建任务并重新校验。
 /// 这样设计避免了 continuation 在暂停期间被无限期挂起。
 final class OTADownloader: NSObject, URLSessionDownloadDelegate {
+    /// 后台会话固定标识：写死常量、跨启动不变。
+    /// resumeData 兼容校验（任务 20261210-1541）与它比对，值本身不得更改。
+    static let backgroundSessionIdentifier = "com.fafa.lilashift.aurora.ota.download"
+
     /// 进度回调（在会话委托队列上触发，订阅方需自行切回主线程更新界面）。
     var onProgress: ((OTADownloadProgress) -> Void)?
 
@@ -97,6 +102,9 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     private var finishError: Error?
     private var startDate: Date?
     private var resumeData: Data?
+    /// 最近一次 download() 的地址：resumeData 不兼容被丢弃后，
+    /// resume() 用它整包重下（见 resumeDataCompatibility）。
+    private var lastDownloadURL: URL?
     private var pauseRequested = false
     private var cancelRequested = false
 
@@ -111,7 +119,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     }
 
     private func makeSession() -> URLSession {
-        let configuration = URLSessionConfiguration.background(withIdentifier: "com.fafa.lilashift.aurora.ota.download")
+        let configuration = URLSessionConfiguration.background(withIdentifier: Self.backgroundSessionIdentifier)
         configuration.timeoutIntervalForRequest = OTAConfig.requestTimeout
         configuration.isDiscretionary = false
         configuration.sessionSendsLaunchEvents = true
@@ -153,6 +161,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         }
         self.expectedSize = expectedSize
         self.expectedSHA256 = expectedSHA256
+        self.lastDownloadURL = url
         let fileURL: URL = try await withCheckedThrowingContinuation { continuation in
             beginContinuation(continuation)
             let task = session.downloadTask(with: url)
@@ -176,12 +185,53 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         })
     }
 
+    /// resumeData 兼容判定（任务 20261210-1541）：解析其中的后台
+    /// 会话标识，与当前固定标识一致才允许续传；不一致、键缺失、
+    /// 数据损坏或解析失败一律不兼容。不尝试修补或迁移不兼容数据。
+    enum ResumeDataCompatibility: String, Sendable {
+        case compatible
+        case incompatibleDiscarded = "incompatible-discarded"
+    }
+
+    /// resumeData 内后台会话标识的键名：即 Foundation 常量
+    /// `NSURLSessionResumeInfoBackgroundIdentifier` 的字符串值
+    /// （该常量未向 Swift 暴露，故写明字面量）。
+    static let resumeInfoBackgroundIdentifierKey = "NSURLSessionResumeInfoBackgroundIdentifier"
+
+    static func resumeDataCompatibility(_ data: Data) -> ResumeDataCompatibility {
+        guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
+              let dictionary = plist as? [String: Any],
+              let identifier = dictionary[resumeInfoBackgroundIdentifierKey] as? String,
+              identifier == backgroundSessionIdentifier else {
+            return .incompatibleDiscarded
+        }
+        return .compatible
+    }
+
+    /// 丢弃续传数据：删除落盘 resume.dat 并清掉内存副本。
+    private func discardResumeData() {
+        try? FileManager.default.removeItem(at: resumeFileURL)
+        locked { resumeData = nil }
+    }
+
     /// 用此前保存的续传数据继续下载，校验标准沿用 download() 时设定的期望值。
+    /// 续传数据先过会话标识兼容校验：不兼容时丢弃并整包重新下载。
     func resume() async throws -> URL {
         let inMemory = locked { resumeData }
         let data = inMemory ?? (try? Data(contentsOf: resumeFileURL))
         guard let data else {
             throw OTAError.io("没有可继续的下载数据")
+        }
+        // 日志只记阶段与判定结果，不记 resumeData 内容与地址细节。
+        let compatibility = Self.resumeDataCompatibility(data)
+        LilaLog.io.info("ota resume stage=resume verdict=\(compatibility.rawValue, privacy: .public)")
+        if compatibility == .incompatibleDiscarded {
+            discardResumeData()
+            guard let url = locked({ lastDownloadURL }) else {
+                // 进程重启后地址不在内存：数据已丢弃，交由上层重新发起下载。
+                throw OTAError.io("没有可继续的下载数据")
+            }
+            return try await download(url: url, expectedSize: expectedSize, expectedSHA256: expectedSHA256)
         }
         if expectedSize > 0, !Self.hasSpace(for: expectedSize) {
             throw OTAError.insufficientStorage
