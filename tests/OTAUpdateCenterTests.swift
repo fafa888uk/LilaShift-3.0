@@ -614,3 +614,98 @@ final class OTAUpdateCenterTests: XCTestCase {
         XCTAssertTrue(OTAFeatureFlagEvaluator.isEnabled(flag, deviceIOS: OTASemanticVersion("26.0")!, clientVersion: OTASemanticVersion("5.3.0")!, installID: "install-001"))
     }
 }
+
+
+// MARK: - Diagnostic discipline (stage + mapping + raw-code rules)
+
+final class DiagnosticDisciplineTests: XCTestCase {
+    func testRawCodeValidationAcceptsPlainIntegers() {
+        XCTAssertEqual(LilaRawCode.validated("404"), 404)
+        XCTAssertEqual(LilaRawCode.validated("-128"), -128)
+        XCTAssertEqual(LilaRawCode.validated(" 500 "), 500)
+        XCTAssertEqual(LilaRawCode.validated("0"), 0)
+    }
+
+    func testRawCodeValidationRejectsNonNumericText() {
+        XCTAssertNil(LilaRawCode.validated(""))
+        XCTAssertNil(LilaRawCode.validated("abc"))
+        XCTAssertNil(LilaRawCode.validated("404 Not Found"))
+        XCTAssertNil(LilaRawCode.validated("-"))
+        XCTAssertNil(LilaRawCode.validated("+12"))
+        XCTAssertNil(LilaRawCode.validated("12.5"))
+        XCTAssertNil(LilaRawCode.validated("https://example.com/?token=1"))
+    }
+
+    func testRawCodeValidationRejectsOverlongTokens() {
+        XCTAssertNil(LilaRawCode.validated("1234567890123"))
+        XCTAssertNil(LilaRawCode.validated("-123456789012"))
+    }
+
+    func testOTAHTTPStatusCarriesValidatedRawCode() {
+        let diagnostic = OTAError.httpStatus(503).diagnostic
+        XCTAssertEqual(diagnostic.rawCode, 503)
+        XCTAssertEqual(diagnostic.stage, OTAStage.manifestFetch.rawValue)
+        XCTAssertEqual(diagnostic.category, "httpStatus")
+        XCTAssertTrue(diagnostic.isMapped)
+        XCTAssertEqual(diagnostic.outcome, .failed)
+        XCTAssertEqual(diagnostic.recoveryAction, "retry")
+    }
+
+    func testOTAFreeTextPayloadsNeverReachDiagnostic() {
+        let secret = "https://example.com/manifest.json?token=SECRET"
+        for error in [OTAError.network(secret), OTAError.io(secret),
+                      OTAError.invalidManifest(secret), OTAError.resourceCorrupted(secret)] {
+            let diagnostic = error.diagnostic
+            XCTAssertNil(diagnostic.rawCode)
+            XCTAssertFalse(diagnostic.logLine.contains("SECRET"))
+            XCTAssertNil(diagnostic.messageKey)
+        }
+    }
+
+    func testOTACancelledMapsToCancelledOutcome() {
+        let diagnostic = OTAError.cancelled.diagnostic
+        XCTAssertEqual(diagnostic.outcome, .cancelled)
+        XCTAssertEqual(diagnostic.stage, OTAStage.download.rawValue)
+    }
+
+    func testOTARecoveryActions() {
+        XCTAssertEqual(OTAError.network("x").diagnostic.recoveryAction, "checkNetwork")
+        XCTAssertEqual(OTAError.notOnWiFi.diagnostic.recoveryAction, "connectWiFi")
+        XCTAssertEqual(OTAError.insufficientStorage.diagnostic.recoveryAction, "freeStorage")
+        XCTAssertEqual(OTAError.insufficientStorage.diagnostic.stage,
+                       OTAStage.installPrepare.rawValue)
+        XCTAssertEqual(OTAError.signatureInvalid.diagnostic.recoveryAction, "none")
+    }
+
+    func testEveryOTAErrorCaseProducesCompleteDiagnostic() {
+        let errors: [OTAError] = [
+            .invalidManifest("x"), .staleManifest, .downgradeBlocked,
+            .unsignedManifest, .signatureInvalid, .checksumMismatch,
+            .packageIdentityMismatch, .httpStatus(404), .network("x"),
+            .insufficientStorage, .fileTooLarge, .cancelled, .notOnWiFi,
+            .resourceCorrupted("x"), .io("x")
+        ]
+        for error in errors {
+            let diagnostic = error.diagnostic
+            XCTAssertFalse(diagnostic.stage.isEmpty, "\(error)")
+            XCTAssertFalse(diagnostic.category.isEmpty, "\(error)")
+            XCTAssertTrue(diagnostic.isMapped, "\(error)")
+        }
+    }
+
+    func testGestaltFailureDiagnosticIsUnmappedAndKeepsOnlyKey() {
+        let diagnostic = GestaltFailure("Some failure").diagnostic(stage: .liveRead)
+        XCTAssertFalse(diagnostic.isMapped)
+        XCTAssertEqual(diagnostic.category, "gestaltFailure")
+        XCTAssertEqual(diagnostic.messageKey, "Some failure")
+        XCTAssertEqual(diagnostic.stage, GestaltStage.liveRead.rawValue)
+        XCTAssertNil(diagnostic.rawCode)
+    }
+
+    func testDiagnosticLogLineContainsTokensOnly() {
+        let line = OTAError.httpStatus(404).diagnostic.logLine
+        XCTAssertTrue(line.contains("stage=manifestFetch"))
+        XCTAssertTrue(line.contains("code=404"))
+        XCTAssertFalse(line.contains("http://"))
+    }
+}
