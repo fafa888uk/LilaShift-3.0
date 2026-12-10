@@ -359,7 +359,15 @@ final class GestaltManager: ObservableObject {
         let event = OperationEvent(kind: kind, detail: detail)
         Task { await operationEvents.record(event) }
     }
-    private func failed(_ error: Error) { message = error.localizedDescription; log(error.localizedDescription) }
+    private func failed(_ error: Error) {
+        message = error.localizedDescription
+        log(error.localizedDescription)
+        if let failure = error as? GestaltFailure {
+            // Stage-tagged diagnostic record (DiagnosticDiscipline):
+            // tokens and codes only, never the rendered message.
+            log(failure.diagnostic(stage: .operation).logLine)
+        }
+    }
     private func accept(_ loaded: DocumentSnapshot) {
         snapshot = loaded; working = loaded.document
         choices = [:]; regionID = "keep"; regionCodeID = "keep"; modelID = "keep"; changesName = false; subtype = 0
