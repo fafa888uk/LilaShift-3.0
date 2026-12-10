@@ -975,6 +975,115 @@ final class DVTPortCoreTests: XCTestCase {
             "probe must return near its 2 s timeout, not hang")
     }
 
+    // MARK: - Pairing-port discovery fallback
+
+    /// Fake discoverer: returns a fixed candidate list, no mDNS.
+    private struct FakePairingPortDiscoverer: DVTPairingPortDiscovering {
+        let ports: [UInt16]
+        func discoverCandidatePorts(timeout: TimeInterval) async -> [UInt16] { ports }
+    }
+
+    func testPairingPortCandidatesNormalization() {
+        // Invalid values dropped, duplicates removed, the
+        // default port excluded, order preserved.
+        let normalized = DVTPairingPortCandidates.normalized(
+            [-1, 0, 49152, 49153, 49153, 70000, 49154],
+            excluding: DVTLoopbackEndpoint.port)
+        XCTAssertEqual(normalized, [49153, 49154])
+        XCTAssertEqual(
+            DVTPairingPortCandidates.normalized([], excluding: 49152), [])
+    }
+
+    func testLoopbackEndpointDiscoveredPortOverride() {
+        DVTLoopbackEndpoint.resetDiscoveredPort()
+        defer { DVTLoopbackEndpoint.resetDiscoveredPort() }
+        XCTAssertEqual(
+            DVTLoopbackEndpoint.effectivePort, DVTLoopbackEndpoint.port)
+        // Recording the default port itself is a no-op.
+        DVTLoopbackEndpoint.noteDiscoveredPort(DVTLoopbackEndpoint.port)
+        XCTAssertEqual(
+            DVTLoopbackEndpoint.effectivePort, DVTLoopbackEndpoint.port)
+        DVTLoopbackEndpoint.noteDiscoveredPort(49160)
+        XCTAssertEqual(DVTLoopbackEndpoint.effectivePort, 49160)
+        DVTLoopbackEndpoint.resetDiscoveredPort()
+        XCTAssertEqual(
+            DVTLoopbackEndpoint.effectivePort, DVTLoopbackEndpoint.port)
+    }
+
+    func testProbeDiscoveredEndpointSelectsAnsweringPort() async {
+        DVTLoopbackEndpoint.resetDiscoveredPort()
+        defer { DVTLoopbackEndpoint.resetDiscoveredPort() }
+        let discoverer = FakePairingPortDiscoverer(ports: [49153, 49154])
+        let found = await DVTVPNProbe.probeDiscoveredEndpoint(
+            discoverer: discoverer,
+            probe: { port in port == 49154 })
+        XCTAssertEqual(found, 49154)
+        // The validated port becomes the endpoint's effective
+        // port, so pair-verify / tunnel create dial it too.
+        XCTAssertEqual(DVTLoopbackEndpoint.effectivePort, 49154)
+    }
+
+    func testProbeDiscoveredEndpointReturnsNilWhenNothingAnswers() async {
+        DVTLoopbackEndpoint.resetDiscoveredPort()
+        defer { DVTLoopbackEndpoint.resetDiscoveredPort() }
+        let discoverer = FakePairingPortDiscoverer(ports: [49153])
+        let found = await DVTVPNProbe.probeDiscoveredEndpoint(
+            discoverer: discoverer,
+            probe: { _ in false })
+        XCTAssertNil(found)
+        XCTAssertEqual(
+            DVTLoopbackEndpoint.effectivePort, DVTLoopbackEndpoint.port)
+        let empty = await DVTVPNProbe.probeDiscoveredEndpoint(
+            discoverer: FakePairingPortDiscoverer(ports: []),
+            probe: { _ in true })
+        XCTAssertNil(empty, "no candidates must mean no fallback hit")
+    }
+
+    func testProbeDiscoveredEndpointAgainstRealListener() async throws {
+        // End-to-end with the real probe: a POSIX listener on
+        // an ephemeral port stands in for a listener that
+        // started on a non-default port; the fake discoverer
+        // "advertises" that port.
+        DVTLoopbackEndpoint.resetDiscoveredPort()
+        defer { DVTLoopbackEndpoint.resetDiscoveredPort() }
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        XCTAssertGreaterThanOrEqual(fd, 0)
+        guard fd >= 0 else { return }
+        defer { close(fd) }
+        var addr = sockaddr_in()
+        addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
+        addr.sin_port = 0
+        let bound = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        XCTAssertEqual(bound, 0)
+        guard bound == 0 else { return }
+        XCTAssertEqual(listen(fd, 1), 0)
+        var boundAddr = sockaddr_in()
+        var boundLen = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let named = withUnsafeMutablePointer(to: &boundAddr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                getsockname(fd, $0, &boundLen)
+            }
+        }
+        XCTAssertEqual(named, 0)
+        guard named == 0 else { return }
+        let port = UInt16(bigEndian: boundAddr.sin_port)
+        XCTAssertGreaterThan(port, 0)
+        let found = await DVTVPNProbe.probeDiscoveredEndpoint(
+            discoverer: FakePairingPortDiscoverer(ports: [port]),
+            probe: { candidate in
+                await DVTLoopbackProbe.probe(
+                    host: "127.0.0.1", port: candidate, timeout: 2)
+            })
+        XCTAssertEqual(found, port)
+        XCTAssertEqual(DVTLoopbackEndpoint.effectivePort, port)
+    }
+
     // MARK: - `dvt.*` key contract
 
     func testAllEngineErrorKeysAreDVTKeys() {

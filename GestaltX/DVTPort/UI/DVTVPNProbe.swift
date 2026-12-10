@@ -19,6 +19,20 @@
 // services are reachable"; it does not prove simulation works
 // (that needs the session confirmation, U-14).
 //
+// PORT FALLBACK — 49152 is only the DEFAULT RemotePairing
+// port: remotepairingd takes whatever ephemeral port iOS
+// hands it at listener start (ports are handed out in order
+// from 49152), so on some devices the listener answers on a
+// later port and 49152 stays silent while the tunnel is
+// healthy. When Layer A passes but the default port never
+// answers, the combined probe therefore runs ONE Bonjour
+// discovery round (`DVTPairingPortDiscovery`) and probes
+// each candidate port through the tunnel; a candidate that
+// answers becomes the endpoint's effective port for the
+// session (`DVTLoopbackEndpoint.noteDiscoveredPort`). Only
+// if no candidate answers either does the probe report
+// `.interfaceOnly`.
+//
 // `canOpenURL("localdevvpn://")` is only a weak "is it
 // installed" hint (audit U-12: third-party reports of it
 // always returning false are unverified) — never a connection
@@ -50,6 +64,17 @@ enum DVTVPNProbe {
     static let layerBAttemptTimeout: TimeInterval = 2
     /// Delay between poll rounds.
     static let pollInterval: TimeInterval = 0.5
+    /// Browse budget for the one Bonjour discovery round that
+    /// runs when the interface is up but the default port is
+    /// silent. Only paid on that failure path.
+    static let discoveryTimeout: TimeInterval = 4
+    /// Per-attempt timeout when probing a discovered candidate
+    /// port: a listener on the loopback answers or refuses
+    /// fast, so this only bounds a blackholed candidate.
+    static let discoveredPortAttemptTimeout: TimeInterval = 1.5
+    /// Cap on discovered candidates probed per check, so a
+    /// crowded LAN cannot stretch the gate.
+    static let maxDiscoveredCandidates = 3
 
     enum Result: Sendable, Equatable {
         /// Both layers pass: the tunnel is up and RSD answers.
@@ -57,9 +82,11 @@ enum DVTVPNProbe {
         /// No utun interface in 10.7.x.x: the VPN is not up
         /// (or the interface has not appeared yet).
         case noInterface
-        /// The interface is up but the RSD port never answered:
-        /// the tunnel is up yet routed wrong, or the service
-        /// is not listening. Not a pairing failure.
+        /// The interface is up but the RemotePairing port never
+        /// answered — neither the default port nor any port
+        /// Bonjour discovery produced: the tunnel is up yet
+        /// routed wrong, or the service is not listening.
+        /// Not a pairing failure.
         case interfaceOnly
     }
 
@@ -93,8 +120,14 @@ enum DVTVPNProbe {
     /// Polls Layers A + B until both pass or the budget is
     /// spent. A Layer B attempt only starts once Layer A has
     /// passed, and each attempt is bounded so the 6 s budget
-    /// holds.
-    static func probeCombined(budget: TimeInterval = probeBudget) async -> Result {
+    /// holds. When the poll ends with the interface up but the
+    /// default port silent, one Bonjour discovery round runs
+    /// (see the file header): a discovered port that answers
+    /// through the tunnel also counts as `.connected`.
+    static func probeCombined(
+        budget: TimeInterval = probeBudget,
+        discoverer: DVTPairingPortDiscovering = DVTPairingPortDiscovery()
+    ) async -> Result {
         let deadline = Date().addingTimeInterval(budget)
         var sawInterface = false
         while Date() < deadline {
@@ -107,7 +140,36 @@ enum DVTVPNProbe {
             }
             try? await Task.sleep(nanoseconds: UInt64(pollInterval * 1_000_000_000))
         }
+        if sawInterface, !Task.isCancelled,
+           await probeDiscoveredEndpoint(discoverer: discoverer) != nil {
+            return .connected
+        }
         return sawInterface ? .interfaceOnly : .noInterface
+    }
+
+    /// The port-discovery fallback: asks `discoverer` for
+    /// candidate ports, probes each at 10.7.0.1 through the
+    /// tunnel, and records + returns the first that answers.
+    /// Returns nil when discovery finds nothing or no
+    /// candidate answers. Split out from `probeCombined` so
+    /// the selection logic is unit-testable with fakes.
+    static func probeDiscoveredEndpoint(
+        discoverer: DVTPairingPortDiscovering,
+        probe: (UInt16) async -> Bool = { port in
+            await DVTLoopbackProbe.probe(
+                port: port, timeout: DVTVPNProbe.discoveredPortAttemptTimeout)
+        }
+    ) async -> UInt16? {
+        let candidates = await discoverer.discoverCandidatePorts(
+            timeout: discoveryTimeout)
+        for candidate in candidates.prefix(maxDiscoveredCandidates) {
+            if Task.isCancelled { return nil }
+            if await probe(candidate) {
+                DVTLoopbackEndpoint.noteDiscoveredPort(candidate)
+                return candidate
+            }
+        }
+        return nil
     }
 
     // MARK: - Opening LocalDevVPN

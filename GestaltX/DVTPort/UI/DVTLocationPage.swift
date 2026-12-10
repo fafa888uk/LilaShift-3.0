@@ -258,10 +258,24 @@ struct DVTLocationPage: View {
                         .foregroundStyle(.secondary)
                 }
                 HStack(spacing: 8) {
-                    Button(L("dvt.pairing.start_button")) {
-                        viewModel.pairingSheetShown = true
+                    // Re-pairing stays available in the paired
+                    // state (G-1: a fresh host identity is the
+                    // recovery for a stale record), but it is no
+                    // longer the primary action once pairing has
+                    // succeeded — the primary styling moves off
+                    // it so the card does not read as "pairing
+                    // still to do" next to the success label.
+                    if viewModel.pairingState == .paired {
+                        Button(L("dvt.pairing.start_button")) {
+                            viewModel.pairingSheetShown = true
+                        }
+                        .buttonStyle(GlassSecondaryButtonStyle())
+                    } else {
+                        Button(L("dvt.pairing.start_button")) {
+                            viewModel.pairingSheetShown = true
+                        }
+                        .buttonStyle(GlassPrimaryButtonStyle())
                     }
-                    .buttonStyle(GlassPrimaryButtonStyle())
                     if viewModel.pairingState != .none {
                         Button(L("dvt.pairing.forget")) {
                             showForgetConfirm = true
