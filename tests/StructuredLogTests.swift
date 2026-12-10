@@ -394,5 +394,3 @@ final class StructuredLogTests: XCTestCase {
         XCTAssertEqual(rebuilt, entry)
     }
 }
-
-}
