@@ -102,7 +102,7 @@ struct LilaIntroView: View {
         .background(LilaAuroraBackground())
         .overlay(alignment: .topTrailing) {
             if page == 1 || page == 2 {
-                Button(AL("Skip")) { page = 3 }
+                Button(L("Skip")) { page = 3 }
                     .padding(LilaSpacing.large)
             }
         }
