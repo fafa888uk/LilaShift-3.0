@@ -40,6 +40,7 @@ import Darwin
 import Foundation
 import Network
 import XCTest
+import ZIPFoundation
 @testable import GestaltX
 
 // MARK: - Fakes
@@ -1603,5 +1604,227 @@ final class DVTPortCoreTests: XCTestCase {
             try? await Task.sleep(nanoseconds: 50_000_000)
         }
         return await condition()
+    }
+}
+
+// MARK: - Install pipeline (task 20261210-1537)
+
+/// Scriptable install transport: records every call, fails
+/// where told, never touches the FFI.
+final class DVTInstallTransportFake: DVTInstallTransport, @unchecked Sendable {
+    var installed: DVTInstalledAppInfo?
+    /// What a successful install leaves on the device.
+    var afterInstallEntry: DVTInstalledAppInfo?
+    var calls: [String] = []
+    var onUpload: (@Sendable () -> Void)?
+    var lookupSleepNanoseconds: UInt64 = 0
+
+    func lookupInstalledApp(bundleID: String) async throws -> DVTInstalledAppInfo? {
+        calls.append("lookup")
+        if lookupSleepNanoseconds > 0 {
+            try await Task.sleep(nanoseconds: lookupSleepNanoseconds)
+        }
+        return installed
+    }
+
+    func ensureStagingDirectory() async throws {
+        calls.append("mkdir")
+    }
+
+    func uploadPackage(
+        from fileURL: URL, to stagingPath: String,
+        shouldContinue: @escaping @Sendable () -> Bool,
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws {
+        calls.append("upload")
+        onUpload?()
+        if !shouldContinue() { throw DVTInstallError.cancelled }
+        progress(1)
+    }
+
+    func installPackage(
+        at stagingPath: String, upgrade: Bool,
+        progress: @escaping @Sendable (Int) -> Void
+    ) async throws {
+        calls.append(upgrade ? "upgrade" : "install")
+        progress(100)
+        installed = afterInstallEntry
+    }
+
+    func removeStagedItem(at path: String) async throws {
+        calls.append("remove")
+    }
+}
+
+final class DVTInstallPipelineTests: XCTestCase {
+    /// Builds a minimal IPA in a temp directory: an XML
+    /// Info.plist and a thin Mach-O 64 whose only load command
+    /// is LC_ENCRYPTION_INFO_64 with the given cryptid.
+    private func makeIPA(
+        bundleID: String = "com.example.testapp",
+        version: String? = "1.2.3",
+        build: String? = "100",
+        cryptid: UInt32 = 0
+    ) throws -> URL {
+        var machO = Data()
+        func appendLE(_ value: UInt32) {
+            var v = value.littleEndian
+            withUnsafeBytes(of: &v) { machO.append(contentsOf: $0) }
+        }
+        appendLE(0xfeed_facf) // MH_MAGIC_64
+        appendLE(0x0100_000c) // CPU_TYPE_ARM64
+        appendLE(0)
+        appendLE(2) // MH_EXECUTE
+        appendLE(1) // ncmds
+        appendLE(24) // sizeofcmds
+        appendLE(0)
+        appendLE(0) // reserved
+        appendLE(0x2c) // LC_ENCRYPTION_INFO_64
+        appendLE(24)
+        appendLE(0) // cryptoff
+        appendLE(16) // cryptsize
+        appendLE(cryptid)
+        appendLE(0) // pad
+
+        var info: [String: Any] = [
+            "CFBundleIdentifier": bundleID,
+            "CFBundleExecutable": "TestApp",
+        ]
+        if let version { info["CFBundleShortVersionString"] = version }
+        if let build { info["CFBundleVersion"] = build }
+        let infoData = try PropertyListSerialization.data(
+            fromPropertyList: info, format: .xml, options: 0)
+
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lilashift-test-\(UUID().uuidString).ipa")
+        let archive = try Archive(url: url, accessMode: .create)
+        for (path, data) in [
+            ("Payload/TestApp.app/Info.plist", infoData),
+            ("Payload/TestApp.app/TestApp", machO),
+        ] {
+            try archive.addEntry(
+                with: path, type: .file, uncompressedSize: Int64(data.count)
+            ) { position, size in
+                data.subdata(in: Int(position)..<Int(position) + size)
+            }
+        }
+        return url
+    }
+
+    func testInspectorReadsPlainPackage() throws {
+        let url = try makeIPA(cryptid: 0)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let info = try DVTIPAPackageInspector.inspect(url)
+        XCTAssertEqual(info.bundleID, "com.example.testapp")
+        XCTAssertEqual(info.version, "1.2.3")
+        XCTAssertEqual(info.build, "100")
+        XCTAssertFalse(info.isFairPlayEncrypted)
+    }
+
+    func testInspectorFlagsFairPlayEncryption() throws {
+        let url = try makeIPA(cryptid: 1)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let info = try DVTIPAPackageInspector.inspect(url)
+        XCTAssertTrue(info.isFairPlayEncrypted)
+    }
+
+    func testPipelineInstallsFreshPackage() async throws {
+        let url = try makeIPA()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let fake = DVTInstallTransportFake()
+        fake.afterInstallEntry = DVTInstalledAppInfo(
+            bundleID: "com.example.testapp", version: "1.2.3", build: "100")
+        let pipeline = DVTInstallPipeline(transport: fake)
+        let result = try await pipeline.install(packageAt: url)
+        XCTAssertEqual(result.bundleID, "com.example.testapp")
+        XCTAssertEqual(
+            fake.calls,
+            ["lookup", "mkdir", "upload", "install", "lookup", "remove"])
+    }
+
+    func testPipelineUpgradesExistingPackage() async throws {
+        let url = try makeIPA()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let fake = DVTInstallTransportFake()
+        fake.installed = DVTInstalledAppInfo(
+            bundleID: "com.example.testapp", version: "1.2.2", build: "99")
+        fake.afterInstallEntry = DVTInstalledAppInfo(
+            bundleID: "com.example.testapp", version: "1.2.3", build: "100")
+        let pipeline = DVTInstallPipeline(transport: fake)
+        _ = try await pipeline.install(packageAt: url)
+        XCTAssertTrue(fake.calls.contains("upgrade"))
+        XCTAssertFalse(fake.calls.contains("install"))
+    }
+
+    func testPipelineRejectsEncryptedPackageBeforeUpload() async throws {
+        let url = try makeIPA(cryptid: 7)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let fake = DVTInstallTransportFake()
+        let pipeline = DVTInstallPipeline(transport: fake)
+        do {
+            _ = try await pipeline.install(packageAt: url)
+            XCTFail("encrypted package must be rejected")
+        } catch let error as DVTInstallError {
+            guard case .fairPlayEncrypted = error else {
+                return XCTFail("unexpected error: \(error)")
+            }
+        }
+        XCTAssertTrue(fake.calls.isEmpty)
+    }
+
+    func testPipelineFailsOnPostInstallMismatchAndCleansUp() async throws {
+        let url = try makeIPA()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let fake = DVTInstallTransportFake()
+        fake.afterInstallEntry = DVTInstalledAppInfo(
+            bundleID: "com.example.testapp", version: "1.2.3", build: "999")
+        let pipeline = DVTInstallPipeline(transport: fake)
+        do {
+            _ = try await pipeline.install(packageAt: url)
+            XCTFail("mismatched build must fail verification")
+        } catch let error as DVTInstallError {
+            guard case .lookupMismatch = error else {
+                return XCTFail("unexpected error: \(error)")
+            }
+        }
+        XCTAssertEqual(fake.calls.last, "remove")
+    }
+
+    func testPipelineCancellationDuringUploadCleansUp() async throws {
+        let url = try makeIPA()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let fake = DVTInstallTransportFake()
+        let pipeline = DVTInstallPipeline(transport: fake)
+        fake.onUpload = { pipeline.cancel() }
+        do {
+            _ = try await pipeline.install(packageAt: url)
+            XCTFail("cancelled upload must fail the install")
+        } catch let error as DVTInstallError {
+            guard case .cancelled = error else {
+                return XCTFail("unexpected error: \(error)")
+            }
+        }
+        XCTAssertEqual(fake.calls, ["lookup", "mkdir", "upload", "remove"])
+    }
+
+    func testPipelineRejectsConcurrentInstall() async throws {
+        let url = try makeIPA()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let fake = DVTInstallTransportFake()
+        fake.lookupSleepNanoseconds = 1_000_000_000
+        fake.afterInstallEntry = DVTInstalledAppInfo(
+            bundleID: "com.example.testapp", version: "1.2.3", build: "100")
+        let pipeline = DVTInstallPipeline(transport: fake)
+        let first = Task { try await pipeline.install(packageAt: url) }
+        try await Task.sleep(nanoseconds: 200_000_000)
+        do {
+            _ = try await pipeline.install(packageAt: url)
+            XCTFail("concurrent install must be rejected")
+        } catch let error as DVTInstallError {
+            guard case .alreadyInProgress = error else {
+                return XCTFail("unexpected error: \(error)")
+            }
+        }
+        _ = try await first.value
     }
 }
