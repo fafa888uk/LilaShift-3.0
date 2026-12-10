@@ -88,13 +88,16 @@ enum LogToken {
         result.reserveCapacity(min(value.count, maxLength))
         var pendingSpace = false
         for scalar in value.unicodeScalars {
-            if CharacterSet.controlCharacters.contains(scalar) {
-                // Control characters are removed outright; they
-                // do not become spaces.
-                continue
-            }
+            // Whitespace first: \n and \t are also in
+            // controlCharacters, but they are word separators
+            // and must collapse to a space, not vanish.
             if CharacterSet.whitespacesAndNewlines.contains(scalar) {
                 pendingSpace = !result.isEmpty
+                continue
+            }
+            if CharacterSet.controlCharacters.contains(scalar) {
+                // Other control characters are removed outright;
+                // they do not become spaces.
                 continue
             }
             if pendingSpace {
