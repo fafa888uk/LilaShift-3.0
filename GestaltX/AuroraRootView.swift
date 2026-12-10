@@ -98,7 +98,7 @@ struct AuroraRootView: View {
         if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
             AuroraFeatureRouteView(feature: feature)
         } else {
-            ContentUnavailableView(AL("Not Available"), systemImage: "rectangle.slash")
+            ContentUnavailableView(L("Not Available"), systemImage: "rectangle.slash")
         }
     }
 }
@@ -318,7 +318,7 @@ struct AuroraFeatureDetailView: View {
                     }
                     .buttonStyle(LilaAuroraPrimaryButtonStyle())
                 } else {
-                    LilaEmptyState(title: AL("Not Available"), message: feature.summary,
+                    LilaEmptyState(title: L("Not Available"), message: feature.summary,
                                    systemImage: "rectangle.slash")
                 }
 

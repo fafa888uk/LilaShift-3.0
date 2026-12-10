@@ -22,7 +22,7 @@ struct AuroraFeatureRouteView: View {
                     if updated != recentRaw { recentRaw = updated }
                 }
         } else {
-            LilaEmptyState(title: AL("Not Available"), message: feature.summary,
+            LilaEmptyState(title: L("Not Available"), message: feature.summary,
                            systemImage: "rectangle.slash")
         }
     }

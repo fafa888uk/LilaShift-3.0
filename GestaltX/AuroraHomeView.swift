@@ -448,7 +448,7 @@ struct AuroraHomeView: View {
     /// and is reached through its tab, so it is not pushed here.
     private var allCategoriesSection: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-            LilaSectionHeader(title: AL("All Categories"))
+            LilaSectionHeader(title: L("All Categories"))
             ForEach([LilaCategory.tools, .studio, .profile], id: \.self) { category in
                 NavigationLink {
                     AuroraCategoryView(category: category)
