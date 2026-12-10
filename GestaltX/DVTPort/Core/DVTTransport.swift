@@ -312,7 +312,7 @@ final class DVTFFITransport: DVTTransport, @unchecked Sendable {
 enum DVTLoopbackProbe {
     static func probe(
         host: String = DVTLoopbackEndpoint.host,
-        port: UInt16 = DVTLoopbackEndpoint.port,
+        port: UInt16 = DVTLoopbackEndpoint.effectivePort,
         timeout: TimeInterval = DVTTimeouts.loopbackProbe
     ) async -> Bool {
         await Self.connectOnce(host: host, port: port, timeout: timeout)

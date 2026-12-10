@@ -96,6 +96,7 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_remotepairing-pairable-host._tcp</string>
+		<string>_remotepairing._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>LilaShift 使用本地网络广播本机配对服务，让 iOS 开发者模式发现并连接 LilaShift；配对验证和开发者模拟定位也使用 LocalDevVPN 回环连接本机开发者服务（10.7.0.1）。</string>

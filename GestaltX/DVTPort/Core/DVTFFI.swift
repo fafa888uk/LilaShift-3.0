@@ -35,12 +35,18 @@ import IDevice
 
 /// The RemotePairing service address on the LocalDevVPN
 /// loopback (audit §3.5 / §4.3 Layer B). The default port is
-/// 49152; if it is unreachable the implementation must NOT
-/// immediately fail — StikJIT's precedent is to fall back to
-/// Bonjour service discovery for the real port. That fallback
-/// is NOT implemented in this engine (it needs a Bonjour
-/// lookup the FFI does not provide); the session reports
-/// `vpnUnreachable` and the UI says so honestly.
+/// 49152, but that port is NOT guaranteed: remotepairingd
+/// takes whatever ephemeral port iOS hands it at listener
+/// start (ports are handed out in order from 49152), so on a
+/// device where the listener started late it answers on a
+/// later port and 49152 stays silent. The ecosystem precedent
+/// (StikJIT, LocSim, siboot) is to fall back to Bonjour
+/// discovery of `_remotepairing._tcp` for the real port;
+/// `DVTPairingPortDiscovery` implements that fallback, and a
+/// port it validates is recorded here so the probe, the
+/// pair-verify and the tunnel create all dial the same
+/// endpoint. The override is in-memory only: every app
+/// launch starts from the default port again.
 enum DVTLoopbackEndpoint {
     static let host = "10.7.0.1"
     static let port: UInt16 = 49152
@@ -48,6 +54,32 @@ enum DVTLoopbackEndpoint {
     /// (used when generating a pairing file and in the
     /// RemotePairing client hello).
     static let hostname = "LilaShift"
+
+    private static let discoveredPortLock = NSLock()
+    private static var discoveredPort: UInt16?
+
+    /// The port the engine actually dials: the discovered
+    /// port once discovery has validated one, else the
+    /// default. Never persisted — a stale override must not
+    /// survive a reboot that may hand the listener 49152
+    /// again.
+    static var effectivePort: UInt16 {
+        discoveredPortLock.withLock { discoveredPort ?? port }
+    }
+
+    /// Records a port that discovery found AND the loopback
+    /// probe validated (something answered there through the
+    /// tunnel). Callers must not record an unprobed port.
+    static func noteDiscoveredPort(_ candidate: UInt16) {
+        guard candidate != port else { return }
+        discoveredPortLock.withLock { discoveredPort = candidate }
+    }
+
+    /// Drops the override (tests, and any future "forget"
+    /// flow that must return the engine to first principles).
+    static func resetDiscoveredPort() {
+        discoveredPortLock.withLock { discoveredPort = nil }
+    }
 }
 
 /// One-time FFI setup: logger (error level in production) +
@@ -245,8 +277,10 @@ struct DVTFFIPeerDevice: Sendable {
 
 // MARK: - Loopback sockaddr
 
-/// Builds a `sockaddr_in` for 10.7.0.1:49152 and calls `body`
-/// with its address as an opaque pointer. `idevice_sockaddr`
+/// Builds a `sockaddr_in` for 10.7.0.1 on the endpoint's
+/// effective port (49152, or the discovered port once
+/// `DVTPairingPortDiscovery` has validated one) and calls
+/// `body` with its address as an opaque pointer. `idevice_sockaddr`
 /// is an opaque struct in the FFI header (`typedef struct
 /// idevice_sockaddr idevice_sockaddr;`, header line 123), so
 /// Swift sees it as `OpaquePointer`, not as a rebindable
@@ -261,7 +295,7 @@ func dvtWithLoopbackSockaddr<T>(
     var sin = sockaddr_in()
     sin.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
     sin.sin_family = sa_family_t(AF_INET)
-    sin.sin_port = DVTLoopbackEndpoint.port.bigEndian
+    sin.sin_port = DVTLoopbackEndpoint.effectivePort.bigEndian
     sin.sin_addr = in_addr(s_addr: inet_addr(DVTLoopbackEndpoint.host))
     return try withUnsafePointer(to: &sin) { pointer in
         try body(OpaquePointer(pointer), idevice_socklen_t(MemoryLayout<sockaddr_in>.size))
