@@ -315,4 +315,82 @@ final class StructuredLogTests: XCTestCase {
         XCTAssertEqual(export?.viewType, "StructuredLogView")
         XCTAssertNil(W2Registration.feature(id: "w2.no-such-feature"))
     }
+
+    // MARK: - Whitelist pilot (1535)
+
+    func testSafeTokenAcceptsSlugsAndRejectsShapes() {
+        XCTAssertEqual(LogToken.safeToken("regionCode"), "regionCode")
+        XCTAssertEqual(LogToken.safeToken("manifest-fetch_1.2"), "manifest-fetch_1.2")
+        XCTAssertNil(LogToken.safeToken(""))
+        XCTAssertNil(LogToken.safeToken("has space"))
+        XCTAssertNil(LogToken.safeToken("https://example.com"))
+        XCTAssertNil(LogToken.safeToken("a/b"))
+        XCTAssertNil(LogToken.safeToken("quote\"x"))
+        XCTAssertNil(LogToken.safeToken(String(repeating: "a", count: 65)))
+        XCTAssertNil(LogToken.safeToken("caf\u{00E9}"))
+    }
+
+    func testKeyTokenAcceptsQuestionHashesAndDisplayNames() {
+        XCTAssertEqual(LogToken.keyToken("A62OafQ85EJAiiqKn4agtg"), "A62OafQ85EJAiiqKn4agtg")
+        XCTAssertEqual(LogToken.keyToken("re6Zb+zwFKJNlkQTUeT+/w"), "re6Zb+zwFKJNlkQTUeT+/w")
+        XCTAssertEqual(LogToken.keyToken("UniqueDeviceID"), "UniqueDeviceID")
+        XCTAssertNil(LogToken.keyToken("key with spaces"))
+        XCTAssertNil(LogToken.keyToken("key=value; DROP"))
+    }
+
+    func testFreeTextCollapsesWhitespaceAndStripsControls() {
+        XCTAssertEqual(LogToken.freeText("a\n\tb", maxLength: 100), "a b")
+        XCTAssertEqual(LogToken.freeText("  padded  ", maxLength: 100), "padded")
+        XCTAssertEqual(LogToken.freeText("bell\u{0007}ring", maxLength: 100), "bellring")
+        XCTAssertEqual(LogToken.freeText("abcdef", maxLength: 3), "abc")
+        XCTAssertEqual(LogToken.freeText("", maxLength: 3), "")
+    }
+
+    func testConstructionDropsInvalidKeyAndFeatureID() {
+        let bad = StructuredLogEntry(event: event(
+            kind: .readFailed, key: "bad key with spaces", detail: "x",
+            featureID: "https://evil.example/id"))
+        XCTAssertNil(bad.key)
+        XCTAssertNil(bad.featureID)
+        let good = StructuredLogEntry(event: event(
+            kind: .readFailed, key: "A62OafQ85EJAiiqKn4agtg", detail: "x",
+            featureID: "regionCode"))
+        XCTAssertEqual(good.key, "A62OafQ85EJAiiqKn4agtg")
+        XCTAssertEqual(good.featureID, "regionCode")
+    }
+
+    func testExportContainsNoFixtureSecrets() throws {
+        // All values below are invented fixtures, never a real
+        // device's: a UDID-shaped string, a serial, a pairing
+        // dictionary fragment, a token, a private-key banner and
+        // a URL with a query parameter.
+        let detail = "UniqueDeviceID=00008150-000C0C5A14D2401C "
+            + "serial ab12cd34ef56 token=FIXTURETOKEN123 "
+            + "https://example.com/x?session=FIXTURESECRET "
+            + "{\"host\": \"pairing-fixture\"} BEGIN FIXTURE PRIVATE KEY"
+        let entry = StructuredLogEntry(event: event(kind: .readFailed, detail: detail))
+        let json = String(decoding: try StructuredLogExporter.jsonData(
+            for: [entry], exportedAt: exportAt), as: UTF8.self)
+        let text = StructuredLogExporter.text(for: [entry], exportedAt: exportAt)
+        for secret in ["00008150-000C0C5A14D2401C", "ab12cd34ef56"] {
+            XCTAssertFalse(json.contains(secret), secret)
+            XCTAssertFalse(text.contains(secret), secret)
+        }
+        // Free text still passes the shape rules at export: a
+        // newline embedded in a session line's detail collapses
+        // to a space instead of breaking the one-line-per-entry
+        // export format.
+        let line = StructuredLogEntry(sessionLine: "see https://example.com/a\nb")
+        let lineText = StructuredLogExporter.text(for: [line], exportedAt: exportAt)
+        XCTAssertTrue(lineText.contains("example.com/a b"))
+        XCTAssertFalse(lineText.contains("example.com/a\nb"))
+    }
+
+    func testWhitelistingKeepsLegitimateDiagnosticFields() throws {
+        let entry = StructuredLogEntry(event: event(
+            kind: .readFailed, key: "A62OafQ85EJAiiqKn4agtg",
+            detail: "read timed out", featureID: "regionCode"))
+        let rebuilt = StructuredLogEntry(whitelisting: entry)
+        XCTAssertEqual(rebuilt, entry)
+    }
 }
