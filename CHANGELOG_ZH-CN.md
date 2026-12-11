@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) | 简体中文
 
-## [5.5.1 Build 55010001] - 正式版候选（待真机验收）
+## [5.5.1] - Build 55010001 正式版候选（待真机验收）
 
 - 修复 DVT 虚拟定位「已侦测到 VPN 介面，但开发者服务无回应」：RemotePairing 端口不再写死 49152，默认端口沉默时经 Bonjour 发现 `_remotepairing._tcp` 候选端口并逐个经隧道验证，配对与建隧道随有效端口；已配对时「开始配对」降为次级按钮样式。
 - 新增装包管线（AFC 上传 + installation_proxy 安装，FFI 开 afc/installation_proxy），单元测试覆盖管线逻辑，真机装包待验收。

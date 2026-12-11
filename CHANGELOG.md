@@ -2,7 +2,7 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [5.5.1 Build 55010001] - Release candidate (pending device acceptance)
+## [5.5.1] - Build 55010001 Release candidate (pending device acceptance)
 
 - Fix DVT virtual location "VPN interface detected, developer service unresponsive": RemotePairing port is no longer hardcoded to 49152; on silence the app discovers `_remotepairing._tcp` candidates via Bonjour and verifies each through the tunnel. Pairing button becomes secondary once paired.
 - New install pipeline (AFC upload + installation_proxy) with FFI features enabled; unit-tested, device install pending acceptance.
