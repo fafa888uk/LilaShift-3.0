@@ -777,6 +777,22 @@ final class OTAResumeDataCompatibilityTests: XCTestCase {
             fromPropertyList: dictionary, format: .binary, options: 0)
     }
 
+    func testBackgroundPolicyAndResumeDataStayTogether() throws {
+        let restricted = OTADownloader.configuration(wifiOnly: true)
+        let standard = OTADownloader.configuration(wifiOnly: false)
+        XCTAssertFalse(restricted.allowsCellularAccess)
+        XCTAssertTrue(standard.allowsCellularAccess)
+        XCTAssertNotEqual(restricted.identifier, standard.identifier)
+        let data = try makeResumeData(identifier: standard.identifier)
+        XCTAssertEqual(OTADownloader.resumeDataCompatibility(data, wifiOnly: true), .incompatibleDiscarded)
+        let wifi = try makeResumeData(identifier: restricted.identifier)
+        XCTAssertEqual(OTADownloader.resumeDataCompatibility(wifi, wifiOnly: true), .compatible)
+        XCTAssertFalse(OTATransferPhase.completed.canResume)
+        XCTAssertFalse(OTATransferPhase.completed.allowsStart)
+        XCTAssertTrue(OTATransferPhase.paused.canResume)
+        XCTAssertTrue(OTATransferPhase.failed.allowsStart)
+    }
+
     func testCompatibleWhenIdentifierMatches() throws {
         let data = try makeResumeData(identifier: OTADownloader.backgroundSessionIdentifier)
         XCTAssertEqual(OTADownloader.resumeDataCompatibility(data), .compatible)

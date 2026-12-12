@@ -26,7 +26,7 @@ struct OTAUpdateView: View {
 
     private var wifiOnlyBinding: Binding<Bool> {
         Binding(get: { center.store.wifiOnlyDownloads },
-                set: { center.store.wifiOnlyDownloads = $0 })
+                set: { center.setWiFiOnly($0) })
     }
 
     private var statisticsBinding: Binding<Bool> {
@@ -310,7 +310,7 @@ struct OTAUpdateView: View {
             }
             .disabled(center.isChecking)
 
-            if hasUpdate {
+            if hasUpdate && center.transferPhase.allowsStart {
                 Button {
                     Task { await center.downloadLatest() }
                 } label: {
@@ -323,8 +323,23 @@ struct OTAUpdateView: View {
                 }
             }
 
-            if let progress = center.downloadProgress {
+            if let progress = center.downloadProgress, center.transferPhase == .downloading {
                 downloadProgressView(progress)
+            }
+            if center.transferPhase == .waitingForWiFi {
+                Text(AL("Download paused until Wi-Fi is available."))
+            } else if center.transferPhase == .verifying {
+                ProgressView(AL("Verifying Package…"))
+            } else if center.transferPhase == .paused {
+                Text(AL("Download Paused"))
+            }
+            if center.transferPhase == .downloading {
+                Button(AL("Pause")) { center.pauseDownload() }
+            } else if center.transferPhase.canResume {
+                Button(AL("Resume")) { Task { await center.resumeDownload() } }
+            }
+            if center.transferPhase.canResume || center.transferPhase == .downloading {
+                Button(AL("Cancel"), role: .destructive) { center.cancelDownload() }
             }
         } header: {
             Text(AL("Update Actions"))
@@ -350,17 +365,6 @@ struct OTAUpdateView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            HStack(spacing: 16) {
-                if center.isDownloading {
-                    Button(AL("Pause")) { center.pauseDownload() }
-                } else {
-                    Button(AL("Resume")) {
-                        Task { await center.resumeDownload() }
-                    }
-                }
-                Button(AL("Cancel"), role: .destructive) { center.cancelDownload() }
-            }
-            .font(.subheadline.weight(.semibold))
         }
         .padding(.vertical, 4)
     }
@@ -384,7 +388,7 @@ struct OTAUpdateView: View {
             Text(AL("Open the verified IPA in your signing tool. To install it as an upgrade, keep the previous app identity and use compatible signing permissions."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text(AL("Share the IPA with your installer or save it to Files."))
+            Text(AL("The download is verified. Installation is separate. Sign unsigned packages with a compatible certificate."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } header: {

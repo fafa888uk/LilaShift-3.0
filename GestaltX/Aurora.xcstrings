@@ -5233,6 +5233,54 @@
           }
         }
       }
+    },
+    "Verifying Package…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在校验安装包…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在驗證安裝套件…"
+          }
+        }
+      }
+    },
+    "Download Paused": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载已暂停"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載已暫停"
+          }
+        }
+      }
+    },
+    "The download is verified. Installation is separate. Sign unsigned packages with a compatible certificate.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装包已校验，尚未安装。未签名的 IPA 需要使用兼容证书重签。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝套件已驗證，尚未安裝。未簽署的 IPA 需使用相容憑證重新簽署。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

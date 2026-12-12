@@ -85,6 +85,8 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
 
     private let store: OTAStore
     private var session: URLSession!
+    private var resumedBytes: Int64 = 0
+    private var generation = UUID()
 
     private let lock = NSLock()
 
@@ -118,12 +120,26 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         session = makeSession()
     }
 
-    private func makeSession() -> URLSession {
-        let configuration = URLSessionConfiguration.background(withIdentifier: Self.backgroundSessionIdentifier)
+    static func configuration(wifiOnly: Bool) -> URLSessionConfiguration {
+        // A daemon-owned transfer must never inherit the other policy on reconnect.
+        let id = backgroundSessionIdentifier + (wifiOnly ? ".wifi" : "")
+        let configuration = URLSessionConfiguration.background(withIdentifier: id)
+        configuration.allowsCellularAccess = !wifiOnly
         configuration.timeoutIntervalForRequest = OTAConfig.requestTimeout
         configuration.isDiscretionary = false
         configuration.sessionSendsLaunchEvents = true
-        return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+        return configuration
+    }
+
+    private func makeSession() -> URLSession {
+        URLSession(configuration: Self.configuration(wifiOnly: store.wifiOnlyDownloads),
+                   delegate: self, delegateQueue: nil)
+    }
+
+    func applyPolicyChange() {
+        cancel()
+        session.invalidateAndCancel()
+        session = makeSession()
     }
 
     /// 续传数据文件地址。
@@ -159,12 +175,15 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         guard Self.hasSpace(for: expectedSize) else {
             throw OTAError.insufficientStorage
         }
+        discardResumeData()
         self.expectedSize = expectedSize
         self.expectedSHA256 = expectedSHA256
         self.lastDownloadURL = url
         let fileURL: URL = try await withCheckedThrowingContinuation { continuation in
             beginContinuation(continuation)
-            let task = session.downloadTask(with: url)
+            var request = URLRequest(url: url)
+            request.allowsCellularAccess = !store.wifiOnlyDownloads
+            let task = session.downloadTask(with: request)
             locked { currentTask = task }
             task.resume()
         }
@@ -175,13 +194,17 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     /// 等待中的 download() 将以 OTAError.cancelled 结束，继续下载请调用 resume()。
     func pause() {
         lock.lock()
+        let token = generation
         pauseRequested = true
         let task = currentTask
         lock.unlock()
         task?.cancel(byProducingResumeData: { [weak self] data in
             guard let self, let data else { return }
-            self.lock.lock(); self.resumeData = data; self.lock.unlock()
-            try? data.write(to: self.resumeFileURL, options: [.atomic])
+            self.locked {
+                guard self.generation == token, !self.cancelRequested else { return }
+                self.resumeData = data
+                try? data.write(to: self.resumeFileURL, options: [.atomic])
+            }
         })
     }
 
@@ -198,11 +221,11 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     /// （该常量未向 Swift 暴露，故写明字面量）。
     static let resumeInfoBackgroundIdentifierKey = "NSURLSessionResumeInfoBackgroundIdentifier"
 
-    static func resumeDataCompatibility(_ data: Data) -> ResumeDataCompatibility {
+    static func resumeDataCompatibility(_ data: Data, wifiOnly: Bool = false) -> ResumeDataCompatibility {
         guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
               let dictionary = plist as? [String: Any],
               let identifier = dictionary[resumeInfoBackgroundIdentifierKey] as? String,
-              identifier == backgroundSessionIdentifier else {
+              identifier == backgroundSessionIdentifier + (wifiOnly ? ".wifi" : "") else {
             return .incompatibleDiscarded
         }
         return .compatible
@@ -223,7 +246,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
             throw OTAError.io("没有可继续的下载数据")
         }
         // 日志只记阶段与判定结果，不记 resumeData 内容与地址细节。
-        let compatibility = Self.resumeDataCompatibility(data)
+        let compatibility = Self.resumeDataCompatibility(data, wifiOnly: store.wifiOnlyDownloads)
         LilaLog.io.info("ota resume stage=resume verdict=\(compatibility.rawValue, privacy: .public)")
         if compatibility == .incompatibleDiscarded {
             discardResumeData()
@@ -250,11 +273,10 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     func cancel() {
         lock.lock()
         cancelRequested = true
+        generation = UUID()
         let task = currentTask
         lock.unlock()
         task?.cancel()
-        session.invalidateAndCancel()
-        session = makeSession()
         try? FileManager.default.removeItem(at: resumeFileURL)
         lock.lock(); resumeData = nil; lock.unlock()
         completeContinuation(throwing: OTAError.cancelled)
@@ -265,6 +287,8 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     /// 登记一次新的下载等待，并重置本次下载的临时状态。
     private func beginContinuation(_ continuation: CheckedContinuation<URL, Error>) {
         lock.lock()
+        generation = UUID()
+        resumedBytes = 0
         self.continuation = continuation
         finishedFileURL = nil
         finishError = nil
@@ -357,6 +381,15 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     // MARK: - URLSessionDownloadDelegate
 
     /// 写入进度回调：计算速度与预计剩余时间后转发给订阅方。
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask,
+                    didResumeAtOffset fileOffset: Int64, expectedTotalBytes: Int64) {
+        locked {
+            guard currentTask === downloadTask else { return }
+            resumedBytes = max(0, fileOffset)
+            startDate = Date()
+        }
+    }
+
     func urlSession(_ session: URLSession,
                     downloadTask: URLSessionDownloadTask,
                     didWriteData bytesWritten: Int64,
@@ -367,11 +400,11 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         let fraction = total > 0 ? min(1.0, Double(totalBytesWritten) / Double(total)) : 0
         var speed: Double = 0
         var remaining: Double? = nil
-        lock.lock(); let start = startDate; lock.unlock()
+        let (start, offset) = locked { (startDate, resumedBytes) }
         if let start {
             let elapsed = Date().timeIntervalSince(start)
             if elapsed > 0.1 {
-                speed = Double(totalBytesWritten) / elapsed
+                speed = Double(max(0, totalBytesWritten - offset)) / elapsed
                 if speed > 0, total > totalBytesWritten {
                     remaining = Double(total - totalBytesWritten) / speed
                 }

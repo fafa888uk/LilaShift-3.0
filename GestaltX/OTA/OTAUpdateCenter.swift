@@ -7,6 +7,14 @@ import Foundation
 import Combine
 import BackgroundTasks
 
+enum OTATransferPhase: Equatable {
+    case idle, checkingNetwork, waitingForWiFi, downloading, pausing, paused
+    case verifying, completed, failed, cancelled
+
+    var canResume: Bool { self == .paused || self == .waitingForWiFi }
+    var allowsStart: Bool { self == .idle || self == .cancelled || self == .failed }
+}
+
 /// OTA 更新中心（单例，全部状态在主线程发布）。
 @MainActor
 final class OTAUpdateCenter: ObservableObject {
@@ -61,6 +69,9 @@ final class OTAUpdateCenter: ObservableObject {
     @Published private(set) var downloadedFileURL: URL?
     /// 是否正在下载。
     @Published private(set) var isDownloading = false
+    @Published private(set) var transferPhase: OTATransferPhase = .idle
+    private var transferID = UUID()
+    private var hasPausedTransfer = false
     /// 当前可见公告列表（已按规则过滤排序）。
     @Published private(set) var announcements: [OTAAnnouncement] = []
     /// 历史发布条目。
@@ -113,7 +124,7 @@ final class OTAUpdateCenter: ObservableObject {
         // 下载进度转发到发布属性；弱引用避免循环持有。
         downloader.onProgress = { [weak self] progress in
             Task { @MainActor [weak self] in
-                guard let self, let manifest = self.downloadManifest, manifest.channel == self.channel else { return }
+                guard let self, self.transferPhase == .downloading, let manifest = self.downloadManifest, manifest.channel == self.channel else { return }
                 self.downloadProgress = progress
             }
         }
@@ -157,6 +168,7 @@ final class OTAUpdateCenter: ObservableObject {
             manifest = try await client.fetchChannelManifest(requestedChannel)
         } catch {
             guard requestedChannel == channel else { return }
+            cancelDownload()
             latestManifest = nil
             updateStatus = nil
             if case .httpStatus(404)? = error as? OTAError {
@@ -244,62 +256,88 @@ final class OTAUpdateCenter: ObservableObject {
 
     // MARK: - 下载
 
-    /// 下载最新版本安装包：受“仅 Wi-Fi 下载”设置约束，
-    /// 成功后记录文件地址，失败记录错误说明。
+    func setWiFiOnly(_ enabled: Bool) {
+        guard enabled != store.wifiOnlyDownloads else { return }
+        objectWillChange.send()
+        store.wifiOnlyDownloads = enabled
+        if isDownloading || transferPhase.canResume { cancelDownload() }
+        downloader.applyPolicyChange()
+    }
+
     func downloadLatest() async {
-        guard case .updateAvailable? = updateStatus,
-              let manifest = latestManifest, !isDownloading else { return }
-        guard let url = URL(string: manifest.downloadURL) else {
-            lastError = OTAError.invalidManifest("下载地址无效").errorDescription
-            return
-        }
+        guard transferPhase.allowsStart else { return }
+        await transfer(resuming: false)
+    }
+
+    func resumeDownload() async {
+        guard transferPhase.canResume else { return }
+        await transfer(resuming: hasPausedTransfer)
+    }
+
+    private func transfer(resuming: Bool) async {
+        guard case .updateAvailable? = updateStatus, !isDownloading,
+              let manifest = latestManifest, let url = URL(string: manifest.downloadURL),
+              !resuming || downloadManifest == manifest else { return }
+        let token = UUID()
+        transferID = token
+        isDownloading = true
+        defer { if token == transferID { isDownloading = false } }
+        lastError = nil
+        downloadManifest = manifest
+        transferPhase = .checkingNetwork
         if store.wifiOnlyDownloads {
-            let monitor = OTANetworkMonitor()
-            let onWiFi = await monitor.isWiFiAvailable()
-            guard latestManifest == manifest else { return }
-            if !onWiFi {
-                lastError = OTAError.notOnWiFi.errorDescription
+            let available = await OTANetworkMonitor().isWiFiAvailable()
+            guard token == transferID else { return }
+            guard available else {
+                transferPhase = .waitingForWiFi
                 return
             }
         }
-        guard !isDownloading, latestManifest == manifest else { return }
-        isDownloading = true
-        downloadedFileURL = nil
-        downloadManifest = manifest
-        downloadProgress = nil
-        defer { isDownloading = false }
+        guard latestManifest == manifest, !Task.isCancelled else { cancelDownload(); return }
+        if !resuming { downloadProgress = nil }
+        transferPhase = .downloading
+        hasPausedTransfer = false
         do {
-            let file = try await downloader.download(url: url,
-                                                     expectedSize: manifest.fileSize,
-                                                     expectedSHA256: manifest.sha256)
+            let file: URL
+            if resuming {
+                file = try await downloader.resume()
+            } else {
+                file = try await downloader.download(url: url, expectedSize: manifest.fileSize,
+                                                      expectedSHA256: manifest.sha256)
+            }
+            guard token == transferID else {
+                try? FileManager.default.removeItem(at: file)
+                return
+            }
+            transferPhase = .verifying
             try await acceptDownloadedPackage(file, manifest: manifest)
+            guard token == transferID else { return }
+            downloadProgress = nil
+            transferPhase = .completed
         } catch {
-            guard downloadManifest == manifest, manifest.channel == channel else { return }
+            guard token == transferID else { return }
+            if transferPhase == .pausing, case .cancelled? = error as? OTAError {
+                hasPausedTransfer = true
+                transferPhase = .paused
+                return
+            }
+            downloadProgress = nil
+            transferPhase = .failed
             lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
         }
     }
 
-    /// 暂停当前下载（继续下载走 resumeDownload）。
     func pauseDownload() {
+        guard transferPhase == .downloading else { return }
+        transferPhase = .pausing
         downloader.pause()
     }
 
-    /// 继续此前暂停的下载。
-    func resumeDownload() async {
-        guard !isDownloading, let manifest = downloadManifest, manifest == latestManifest else { return }
-        isDownloading = true
-        defer { isDownloading = false }
-        do {
-            let file = try await downloader.resume()
-            try await acceptDownloadedPackage(file, manifest: manifest)
-        } catch {
-            guard downloadManifest == manifest, manifest.channel == channel else { return }
-            lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
-        }
-    }
-
-    /// 取消当前下载并清理进度状态。
     func cancelDownload() {
+        transferID = UUID()
+        isDownloading = false
+        hasPausedTransfer = false
+        transferPhase = .cancelled
         downloadManifest = nil
         downloadedFileURL = nil
         downloader.cancel()
@@ -326,7 +364,7 @@ final class OTAUpdateCenter: ObservableObject {
             try await validatePackage(file, manifest: manifest)
             return downloadedFileURL == file ? file : nil
         } catch {
-            if downloadedFileURL == file { downloadedFileURL = nil }
+            if downloadedFileURL == file { downloadedFileURL = nil; transferPhase = .failed }
             lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
             return nil
         }
