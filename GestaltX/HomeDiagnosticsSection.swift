@@ -125,7 +125,7 @@ enum HomeDiagnosticsSectionID: String, CaseIterable, Identifiable, Sendable {
         case .restore: return "clock.arrow.circlepath"
         case .healthScore: return "heart.text.square"
         case .dependencyAnalyzer: return "point.3.connected.trianglepath.dotted"
-        case .deviceFingerprint: return "fingerprint"
+        case .deviceFingerprint: return "cpu"
         case .acceptance: return "checkmark.seal"
         case .faultDiagnosis: return "stethoscope"
         case .presetCatalog: return "books.vertical"

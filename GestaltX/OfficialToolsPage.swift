@@ -41,7 +41,7 @@ struct OfficialToolsPage: View {
                 NavigationLink {
                     W8LiveChartsView()
                 } label: {
-                    Label(W8LiveChartsView.title, systemImage: "chart.xyaxis")
+                    Label(W8LiveChartsView.title, systemImage: "chart.line.uptrend.xyaxis")
                 }
                 NavigationLink {
                     NetworkCheckView()

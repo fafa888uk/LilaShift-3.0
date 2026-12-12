@@ -59,7 +59,7 @@ struct DeviceFingerprintCard: View {
         GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
             VStack(alignment: .leading, spacing: GlassTokens.cardSpacing) {
                 HStack(spacing: GlassTokens.rowSpacing) {
-                    GlassIconPedestal(systemImage: "fingerprint", tint: .gestaltAccent, size: GlassTokens.iconSize)
+                    GlassIconPedestal(systemImage: "cpu", tint: .gestaltAccent, size: GlassTokens.iconSize)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L("Device Capability Fingerprint"))
                             .font(.headline)
