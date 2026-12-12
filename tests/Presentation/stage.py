@@ -50,6 +50,7 @@ def stage(dest):
                     ignore=shutil.ignore_patterns(".build", ".swiftpm"))
     for name in (
         "AboutView", "BrandSplashView", "WelcomeView", "ShareLilaShift",
+        "CorePerformanceTrace", "DiagnosticDiscipline", "LoggingEngine",
         "AppDirectories", "AuroraDesignSystem", "AuroraDestination", "AuroraFeatureRegistry",
         "AuroraToolDirectory", "AuroraProductNavigation", "AuroraHomeView", "DeviceDiagnostics",
         "DeviceDiagnosticsViews", "W1Registration", "LilaMotion", "LilaSystemEffects",
@@ -78,6 +79,7 @@ def stage(dest):
         return block(APP / (file + ".swift"), name, "    ")
     def write(path, content):
         path.write_text(content, encoding="utf-8")
+
     # The wallpaper migration test uses the actual app-local settings store
     # and its verified JSON envelope, with a temporary test-owned directory.
     customization = (APP / "PersonalizationCenter.swift").read_text(encoding="utf-8")
