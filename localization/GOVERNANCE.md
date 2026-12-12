@@ -23,7 +23,7 @@ _第一批（任务 20261210-1542）：`AL(...)` → `L(...)` 等价收敛 + 全
 
 | 目录 | 键数 | 实际语言 | 缺口 |
 | --- | --- | --- | --- |
-| Localizable.xcstrings（主目录） | 2487 | 10（全量） | — |
+| Localizable.xcstrings（主目录） | 2488 | 10（全量） | — |
 | InfoPlist.xcstrings | 1 | 10（全量） | — |
 | Aurora.xcstrings | 286 | 3（en / zh-Hans / zh-Hant） | 缺 es / fa / ja / ko / ru / vi；zh-Hant 未拆分 HK/TW |
 | NetworkHub.xcstrings | 317 | 3（en / zh-Hans / zh-Hant） | 同上 |
@@ -44,7 +44,7 @@ _第一批（任务 20261210-1542）：`AL(...)` → `L(...)` 等价收敛 + 全
 | --- | --- | --- |
 | `Skip` | BrandSplashView.swift ×1 | 两表 en/zh-Hans 值完全一致（跳过），主目录为超集（多 8 种语言译文，只增覆盖不改既有渲染） |
 | `All Categories` | AuroraHomeView.swift ×1 | 同上（全部分类） |
-| `Not Available` | AuroraRootView.swift ×2、AuroraClassicPageHost.swift ×1 | 两表均无此键，`AL` 与 `L` 都回退显示键原文，逐语言行为完全一致 |
+| `Not Available` | AuroraRootView.swift ×2、AuroraClassicPageHost.swift ×1 | 第一批时两表均无此键；2026-12-12 已按源表流程补入主目录（10 语言），修复 portable 本地化阻塞 |
 
 保留未收敛（231 个键），分两类：
 

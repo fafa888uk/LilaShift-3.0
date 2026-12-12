@@ -1165,6 +1165,7 @@
   "None of the 7 AI keys is staged, and the live answers show them off.": "Ninguna de las 7 claves de IA está preparada y las respuestas actuales del dispositivo indican que están desactivadas.",
   "None of the 7 table apps are installed, or their containers could not be listed on this device.": "Ninguna de las 7 apps de tabla está instalada, o no se pudieron enumerar sus contenedores en este dispositivo.",
   "Normal": "Normal",
+  "Not Available": "No disponible",
   "Not Configured": "Sin configurar",
   "Not Connected": "No conectado",
   "Not Loaded": "No cargado",

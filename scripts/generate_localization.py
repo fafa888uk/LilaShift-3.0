@@ -394,6 +394,7 @@ System Default	系统默认
 Empty	空
 Current Value	当前值
 Unavailable	无法访问
+Not Available	不可用
 Your lock screen text	输入锁屏文字
 Original values are saved before writing. Revert removes keys that were originally absent.	写入前会保存原值，原本不存在的键会在还原时移除。
 The affected settings files will be backed up before writing. You can restore each option afterward.	写入前会备份相关设置文件，之后可逐项还原。

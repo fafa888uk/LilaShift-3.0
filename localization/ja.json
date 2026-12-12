@@ -1165,6 +1165,7 @@
   "None of the 7 AI keys is staged, and the live answers show them off.": "7 個の AI キーはどれもステージングされておらず、デバイスの現在の応答でも無効になっています。",
   "None of the 7 table apps are installed, or their containers could not be listed on this device.": "7 個の表 App はいずれもインストールされていないか、このデバイスでコンテナを一覧表示できませんでした。",
   "Normal": "正常",
+  "Not Available": "利用不可",
   "Not Configured": "未設定",
   "Not Connected": "未接続",
   "Not Loaded": "未読み込み",

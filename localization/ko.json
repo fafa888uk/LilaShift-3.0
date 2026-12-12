@@ -1165,6 +1165,7 @@
   "None of the 7 AI keys is staged, and the live answers show them off.": "AI 키 7개가 모두 준비되지 않았으며, 기기의 현재 응답에서도 꺼진 상태로 표시됩니다.",
   "None of the 7 table apps are installed, or their containers could not be listed on this device.": "7개 표 앱이 모두 설치되어 있지 않거나, 이 기기에서 해당 컨테이너를 나열할 수 없습니다.",
   "Normal": "정상",
+  "Not Available": "사용할 수 없음",
   "Not Configured": "미설정",
   "Not Connected": "연결되지 않음",
   "Not Loaded": "로드되지 않음",

@@ -1165,6 +1165,7 @@
   "None of the 7 AI keys is staged, and the live answers show them off.": "7 個 AI 鍵均未暫存，裝置的即時回報也顯示它們處於關閉狀態。",
   "None of the 7 table apps are installed, or their containers could not be listed on this device.": "7 個表 App 均未安裝，或無法列出它們在此裝置上的容器。",
   "Normal": "正常",
+  "Not Available": "無法使用",
   "Not Configured": "未設定",
   "Not Connected": "未連線",
   "Not Loaded": "未讀取",
