@@ -84,6 +84,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     var onProgress: ((OTADownloadProgress) -> Void)?
 
     private let store: OTAStore
+    private let channel: OTAChannel
     private var session: URLSession!
     private var resumedBytes: Int64 = 0
     private var generation = UUID()
@@ -114,15 +115,25 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     private var expectedSize: Int64 = 0
     private var expectedSHA256: String = ""
 
-    init(store: OTAStore) {
+    init(store: OTAStore, channel: OTAChannel = .stable) {
         self.store = store
+        self.channel = channel
         super.init()
         session = makeSession()
     }
 
-    static func configuration(wifiOnly: Bool) -> URLSessionConfiguration {
+    static func sessionID(channel: OTAChannel, wifiOnly: Bool) -> String {
+        backgroundSessionIdentifier + (channel == .stable ? "" : "." + channel.rawValue)
+            + (wifiOnly ? ".wifi" : "")
+    }
+
+    static func resumeName(for channel: OTAChannel) -> String {
+        channel == .stable ? "resume.dat" : "resume-" + channel.rawValue + ".dat"
+    }
+
+    static func configuration(wifiOnly: Bool, channel: OTAChannel = .stable) -> URLSessionConfiguration {
         // A daemon-owned transfer must never inherit the other policy on reconnect.
-        let id = backgroundSessionIdentifier + (wifiOnly ? ".wifi" : "")
+        let id = sessionID(channel: channel, wifiOnly: wifiOnly)
         let configuration = URLSessionConfiguration.background(withIdentifier: id)
         configuration.allowsCellularAccess = !wifiOnly
         configuration.timeoutIntervalForRequest = OTAConfig.requestTimeout
@@ -132,7 +143,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     }
 
     private func makeSession() -> URLSession {
-        URLSession(configuration: Self.configuration(wifiOnly: store.wifiOnlyDownloads),
+        URLSession(configuration: Self.configuration(wifiOnly: store.wifiOnlyDownloads, channel: channel),
                    delegate: self, delegateQueue: nil)
     }
 
@@ -144,7 +155,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
 
     /// 续传数据文件地址。
     private var resumeFileURL: URL {
-        store.downloadsDirectory.appendingPathComponent("resume.dat")
+        store.downloadsDirectory.appendingPathComponent(Self.resumeName(for: channel))
     }
 
     // MARK: - 空间预检
@@ -221,11 +232,11 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     /// （该常量未向 Swift 暴露，故写明字面量）。
     static let resumeInfoBackgroundIdentifierKey = "NSURLSessionResumeInfoBackgroundIdentifier"
 
-    static func resumeDataCompatibility(_ data: Data, wifiOnly: Bool = false) -> ResumeDataCompatibility {
+    static func resumeDataCompatibility(_ data: Data, wifiOnly: Bool = false, channel: OTAChannel = .stable) -> ResumeDataCompatibility {
         guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
               let dictionary = plist as? [String: Any],
               let identifier = dictionary[resumeInfoBackgroundIdentifierKey] as? String,
-              identifier == backgroundSessionIdentifier + (wifiOnly ? ".wifi" : "") else {
+              identifier == sessionID(channel: channel, wifiOnly: wifiOnly) else {
             return .incompatibleDiscarded
         }
         return .compatible
@@ -243,10 +254,12 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         let inMemory = locked { resumeData }
         let data = inMemory ?? (try? Data(contentsOf: resumeFileURL))
         guard let data else {
-            throw OTAError.io("没有可继续的下载数据")
+            // Some responses provide no range support. Restart only from the original checked URL.
+            guard let url = locked({ lastDownloadURL }) else { throw OTAError.io("没有可继续的下载数据") }
+            return try await download(url: url, expectedSize: expectedSize, expectedSHA256: expectedSHA256)
         }
         // 日志只记阶段与判定结果，不记 resumeData 内容与地址细节。
-        let compatibility = Self.resumeDataCompatibility(data, wifiOnly: store.wifiOnlyDownloads)
+        let compatibility = Self.resumeDataCompatibility(data, wifiOnly: store.wifiOnlyDownloads, channel: channel)
         LilaLog.io.info("ota resume stage=resume verdict=\(compatibility.rawValue, privacy: .public)")
         if compatibility == .incompatibleDiscarded {
             discardResumeData()

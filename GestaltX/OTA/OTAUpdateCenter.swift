@@ -9,9 +9,9 @@ import BackgroundTasks
 
 enum OTATransferPhase: Equatable {
     case idle, checkingNetwork, waitingForWiFi, downloading, pausing, paused
-    case verifying, completed, failed, cancelled
+    case verifying, completed, failed, cancelled, interrupted, reconnecting
 
-    var canResume: Bool { self == .paused || self == .waitingForWiFi }
+    var canResume: Bool { self == .paused || self == .waitingForWiFi || self == .interrupted }
     var allowsStart: Bool { self == .idle || self == .cancelled || self == .failed }
 }
 
@@ -25,7 +25,39 @@ final class OTAUpdateCenter: ObservableObject {
     let store: OTAStore
     private let client: OTAClient
     /// 安装包下载器。
-    let downloader: OTADownloader
+    private var transfers: [OTAChannel: OTADownloader] = [:]
+    private var checkpoints: [OTAChannel: Checkpoint] = [:]
+
+    struct Checkpoint {
+        let manifest: OTAReleaseManifest
+        let phase: OTATransferPhase
+        let file: URL?
+        let paused: Bool
+
+        func matches(_ release: OTAReleaseManifest) -> Bool {
+            guard release == manifest, !release.revoked else { return false }
+            if phase == .completed {
+                guard let file else { return false }
+                return FileManager.default.fileExists(atPath: file.path)
+            }
+            return phase.canResume || phase == .failed
+        }
+    }
+
+    var downloader: OTADownloader {
+        if let existing = transfers[channel] { return existing }
+        let lane = channel
+        let instance = OTADownloader(store: store, channel: lane)
+        instance.onProgress = { [weak self] progress in
+            Task { @MainActor [weak self] in
+                guard let self, self.channel == lane, self.transferPhase == .downloading,
+                      self.downloadManifest?.channel == lane else { return }
+                self.downloadProgress = progress
+            }
+        }
+        transfers[lane] = instance
+        return instance
+    }
     private let resourceEngine: OTAResourceEngine
 
     /// 公告全量列表（未过滤），供标记已读/关闭后重算可见列表。
@@ -50,7 +82,13 @@ final class OTAUpdateCenter: ObservableObject {
             history = historyCache?.document.entries(for: channel) ?? []
             lastCheckDate = store.lastCheckDate
             ignoredBuilds = store.ignoredBuilds
-            cancelDownload()
+            if isDownloading {
+                transfers[oldValue]?.cancel()
+            } else if let manifest = downloadManifest, manifest.channel == oldValue {
+                checkpoints[oldValue] = Checkpoint(manifest: manifest, phase: transferPhase,
+                                                   file: downloadedFileURL, paused: hasPausedTransfer)
+            }
+            resetTransfer(to: .idle)
         }
     }
     /// 最近一次检查得到的最新版本清单。
@@ -116,18 +154,10 @@ final class OTAUpdateCenter: ObservableObject {
         let store = OTAStore()
         self.store = store
         self.client = OTAClient(store: store)
-        self.downloader = OTADownloader(store: store)
         self.resourceEngine = OTAResourceEngine(store: store, client: client)
         self.channel = store.channel
         self.lastCheckDate = store.lastCheckDate
         self.ignoredBuilds = store.ignoredBuilds
-        // 下载进度转发到发布属性；弱引用避免循环持有。
-        downloader.onProgress = { [weak self] progress in
-            Task { @MainActor [weak self] in
-                guard let self, self.transferPhase == .downloading, let manifest = self.downloadManifest, manifest.channel == self.channel else { return }
-                self.downloadProgress = progress
-            }
-        }
     }
 
     // MARK: - 检查更新
@@ -185,6 +215,16 @@ final class OTAUpdateCenter: ObservableObject {
         latestManifest = manifest
         lastError = nil
         reevaluate()
+        if let saved = checkpoints.removeValue(forKey: channel) {
+            if case .updateAvailable? = updateStatus, saved.matches(manifest) {
+                downloadManifest = manifest
+                hasPausedTransfer = saved.paused
+                transferPhase = saved.phase
+                downloadedFileURL = saved.file
+            } else {
+                transfers[channel]?.cancel()
+            }
+        }
         store.recordCheckNow()
         lastCheckDate = store.lastCheckDate
 
@@ -261,7 +301,8 @@ final class OTAUpdateCenter: ObservableObject {
         objectWillChange.send()
         store.wifiOnlyDownloads = enabled
         if isDownloading || transferPhase.canResume { cancelDownload() }
-        downloader.applyPolicyChange()
+        checkpoints = checkpoints.filter { $0.value.phase == .completed }
+        for instance in transfers.values { instance.applyPolicyChange() }
     }
 
     func downloadLatest() async {
@@ -284,7 +325,7 @@ final class OTAUpdateCenter: ObservableObject {
         defer { if token == transferID { isDownloading = false } }
         lastError = nil
         downloadManifest = manifest
-        transferPhase = .checkingNetwork
+        transferPhase = transferPhase == .interrupted ? .reconnecting : .checkingNetwork
         if store.wifiOnlyDownloads {
             let available = await OTANetworkMonitor().isWiFiAvailable()
             guard token == transferID else { return }
@@ -322,6 +363,11 @@ final class OTAUpdateCenter: ObservableObject {
                 return
             }
             downloadProgress = nil
+            if case .network(_)? = error as? OTAError {
+                transferPhase = .interrupted
+                lastError = AL("Download interrupted. Check your connection and try again.")
+                return
+            }
             transferPhase = .failed
             lastError = (error as? OTAError)?.errorDescription ?? AL("The update operation could not be completed.")
         }
@@ -334,13 +380,18 @@ final class OTAUpdateCenter: ObservableObject {
     }
 
     func cancelDownload() {
+        checkpoints[channel] = nil
+        transfers[channel]?.cancel()
+        resetTransfer(to: downloadManifest == nil ? .idle : .cancelled)
+    }
+
+    private func resetTransfer(to phase: OTATransferPhase) {
         transferID = UUID()
         isDownloading = false
         hasPausedTransfer = false
-        transferPhase = .cancelled
+        transferPhase = phase
         downloadManifest = nil
         downloadedFileURL = nil
-        downloader.cancel()
         downloadProgress = nil
     }
 

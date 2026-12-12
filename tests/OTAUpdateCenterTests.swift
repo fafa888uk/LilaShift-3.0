@@ -296,6 +296,22 @@ final class OTAUpdateCenterTests: XCTestCase {
         XCTAssertTrue(store.ignoredBuilds.isEmpty)
     }
 
+    func testChannelCheckpointRejectsBuildDigestAndRevocationChanges() {
+        let release = makeManifest()
+        let saved = OTAUpdateCenter.Checkpoint(manifest: release, phase: .paused, file: nil, paused: true)
+        XCTAssertTrue(saved.matches(release))
+        var other = release
+        other.channel = .beta
+        XCTAssertFalse(saved.matches(other))
+        XCTAssertFalse(saved.matches(makeManifest(buildNumber: 53000002)))
+        XCTAssertFalse(saved.matches(makeManifest(sha256: String(repeating: "a", count: 64))))
+        XCTAssertFalse(saved.matches(makeManifest(revoked: true)))
+        XCTAssertFalse(OTAUpdateCenter.Checkpoint(manifest: release, phase: .completed, file: nil,
+                                                  paused: false).matches(release))
+        XCTAssertTrue(OTATransferPhase.interrupted.canResume)
+        XCTAssertFalse(OTATransferPhase.reconnecting.canResume)
+    }
+
     func testStoreIgnoreVersionRoundTrip() {
         let store = makeStore()
         XCTAssertTrue(store.ignoredVersions.isEmpty)
@@ -791,6 +807,23 @@ final class OTAResumeDataCompatibilityTests: XCTestCase {
         XCTAssertFalse(OTATransferPhase.completed.allowsStart)
         XCTAssertTrue(OTATransferPhase.paused.canResume)
         XCTAssertTrue(OTATransferPhase.failed.allowsStart)
+    }
+
+    func testEveryChannelOwnsItsResumeDataAndPolicy() throws {
+        let channels = OTAChannel.allCases
+        XCTAssertEqual(Set(channels.map { OTADownloader.resumeName(for: $0) }).count, channels.count)
+        for lane in channels {
+            for restricted in [false, true] {
+                let id = OTADownloader.configuration(wifiOnly: restricted, channel: lane).identifier
+                let data = try makeResumeData(identifier: id)
+                for target in channels {
+                    let verdict = OTADownloader.resumeDataCompatibility(data, wifiOnly: restricted, channel: target)
+                    XCTAssertEqual(verdict, lane == target ? .compatible : .incompatibleDiscarded)
+                }
+                XCTAssertEqual(OTADownloader.resumeDataCompatibility(data, wifiOnly: !restricted, channel: lane),
+                               .incompatibleDiscarded)
+            }
+        }
     }
 
     func testCompatibleWhenIdentifierMatches() throws {

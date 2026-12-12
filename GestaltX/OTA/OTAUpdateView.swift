@@ -270,11 +270,15 @@ struct OTAUpdateView: View {
                     Text(channel.displayName).tag(channel)
                 }
             }
+            .disabled(center.isDownloading)
             .onChange(of: center.channel) { _, _ in
                 // 切换通道后立即按新通道强制重新检查。
                 Task { await center.checkForUpdates(force: true) }
             }
 
+            if center.isDownloading {
+                Text(AL("Pause or cancel the current download before changing channels."))
+            }
             if center.channel == .nightly {
                 Text(AL("No update has been published to this Aurora channel."))
             }
@@ -326,7 +330,15 @@ struct OTAUpdateView: View {
             if let progress = center.downloadProgress, center.transferPhase == .downloading {
                 downloadProgressView(progress)
             }
-            if center.transferPhase == .waitingForWiFi {
+            if center.transferPhase == .checkingNetwork {
+                ProgressView(AL("Checking the connection…"))
+            } else if center.transferPhase == .reconnecting {
+                ProgressView(AL("Reconnecting…"))
+            } else if center.transferPhase == .pausing {
+                ProgressView(AL("Pausing…"))
+            } else if center.transferPhase == .cancelled {
+                Text(AL("Download Canceled"))
+            } else if center.transferPhase == .waitingForWiFi {
                 Text(AL("Download paused until Wi-Fi is available."))
             } else if center.transferPhase == .verifying {
                 ProgressView(AL("Verifying Package…"))
@@ -336,7 +348,9 @@ struct OTAUpdateView: View {
             if center.transferPhase == .downloading {
                 Button(AL("Pause")) { center.pauseDownload() }
             } else if center.transferPhase.canResume {
-                Button(AL("Resume")) { Task { await center.resumeDownload() } }
+                Button(center.transferPhase == .interrupted ? AL("Retry Download") : AL("Resume")) {
+                    Task { await center.resumeDownload() }
+                }
             }
             if center.transferPhase.canResume || center.transferPhase == .downloading {
                 Button(AL("Cancel"), role: .destructive) { center.cancelDownload() }
