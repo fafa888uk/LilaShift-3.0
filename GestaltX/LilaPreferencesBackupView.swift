@@ -1,0 +1,338 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import SwiftUI
+import UniformTypeIdentifiers
+
+private struct LilaPreferenceDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    let data: Data
+
+    init(data: Data) { self.data = data }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let bytes = configuration.file.regularFileContents else { throw LilaPreferenceError.unreadable }
+        _ = try LilaPreferenceBackup.decode(bytes)
+        data = bytes
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
+    }
+}
+
+@MainActor
+struct LilaPreferencesBackupView: View {
+    private typealias Copy = LilaPreferenceFiles.LocalCopy
+    private typealias Field = LilaPreferenceField
+    private enum Action {
+        case refresh, save, export(Copy?), review(Copy), pick, open(URL), recheck(Data), restore, remove(Copy)
+    }
+
+    private let store = LilaPreferenceStore.shared
+    @State private var copies: [Copy] = []
+    @State private var loaded = false
+    @State private var preview: LilaPreferencePreview?
+    @State private var source: Data?
+    @State private var task: Task<Void, Never>?
+    @State private var retry: Action?
+    @State private var notice: String?
+    @State private var confirmRestore = false
+    @State private var deleting: Copy?
+    @State private var picking = false
+    @State private var exporting = false
+    @State private var document: LilaPreferenceDocument?
+
+    var body: some View {
+        List {
+            if let notice {
+                Section {
+                    Text(notice).foregroundStyle(retry == nil ? LilaColors.ink : LilaColors.error)
+                        .accessibilityAddTraits(.isStaticText)
+                    if let retry {
+                        actionRow(LilaCopy.localized("重试", "Try again"), "arrow.clockwise") { start(retry) }
+                    }
+                }
+                .listRowBackground(Color.white)
+            }
+            if let preview { review(preview) } else { library }
+        }
+        .id(preview == nil)
+        .disabled(task != nil)
+        .overlay { if task != nil { ProgressView().padding().background(.regularMaterial, in: Capsule()) } }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(LilaColors.lightBackground.ignoresSafeArea())
+        .foregroundStyle(LilaColors.ink)
+        .tint(LilaColors.brand)
+        .navigationTitle(preview == nil
+                         ? LilaCopy.localized("偏好备份", "Preferences backup")
+                         : LilaCopy.localized("恢复预览", "Restore preview"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { if !loaded { loaded = true; start(.refresh) } }
+        .onDisappear { task?.cancel() }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.json]) { result in
+            switch result {
+            case .success(let url): start(.open(url))
+            case .failure(let error): fail(error, with: .pick)
+            }
+        }
+        .fileExporter(isPresented: $exporting, document: document, contentType: .json,
+                      defaultFilename: "LilaShift-Preferences") { result in
+            switch result {
+            case .success: notice = LilaCopy.localized("偏好已导出。", "Preferences exported.")
+            case .failure(let error): fail(error, with: nil)
+            }
+            document = nil
+        }
+        .confirmationDialog(LilaCopy.localized("要替换预览中列出的偏好吗？", "Replace the listed preferences?"),
+                            isPresented: $confirmRestore, titleVisibility: .visible) {
+            Button(LilaCopy.localized("备份当前偏好并恢复", "Back up and restore"), role: .destructive) {
+                start(.restore)
+            }
+        } message: {
+            Text(LilaCopy.localized("恢复前会自动保存一份本机备份。请只使用可信来源的文件。",
+                                    "A local copy will be saved first. Only restore files you trust."))
+        }
+        .confirmationDialog(LilaCopy.localized("永久删除这份本机备份？", "Permanently delete this backup?"),
+                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            titleVisibility: .visible, presenting: deleting) { copy in
+            Button(LilaCopy.localized("删除", "Delete"), role: .destructive) { start(.remove(copy)) }
+        }
+    }
+
+    @ViewBuilder private var library: some View {
+        Section {
+            actionRow(LilaCopy.localized("备份到本机", "Back up locally"), "tray.and.arrow.down") { start(.save) }
+            actionRow(LilaCopy.localized("导出当前偏好", "Export preferences"), "square.and.arrow.up") { start(.export(nil)) }
+            actionRow(LilaCopy.localized("从文件导入", "Import from Files"), "doc.badge.plus") { start(.pick) }
+        } header: {
+            Text(LilaCopy.localized("收藏、最近、快捷操作、工具布局与偏好、流量提醒和更新设置",
+                                    "Favorites, recents, shortcuts, tool layout and preferences, quota reminders and updates"))
+                .textCase(nil)
+        } footer: {
+            Text(LilaCopy.localized("JSON 文件未加密，会包含最近使用的功能。不会导出订阅地址、节点、账号、凭据、应用锁或设备信息。",
+                                    "JSON files are unencrypted and include recent tools. Subscription URLs, nodes, accounts, credentials, app lock and device information are excluded."))
+        }
+        .listRowBackground(Color.white)
+
+        Section {
+            if copies.isEmpty {
+                Text(LilaCopy.localized("暂无本机备份", "No local backups")).foregroundStyle(LilaColors.muted)
+            }
+            ForEach(copies) { copy in
+                HStack {
+                    Button { start(.review(copy)) } label: {
+                        Label(copy.date.formatted(date: .abbreviated, time: .standard), systemImage: "clock.arrow.circlepath")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityHint(LilaCopy.localized("预览这份备份", "Preview this backup"))
+                    Menu {
+                        Button(LilaCopy.localized("导出", "Export")) { start(.export(copy)) }
+                        Button(LilaCopy.localized("删除", "Delete"), role: .destructive) { deleting = copy }
+                    } label: {
+                        Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel(LilaCopy.localized("管理备份", "Manage backup"))
+                    .accessibilityValue(copy.date.formatted(date: .abbreviated, time: .standard))
+                }
+            }
+        } header: {
+            Text(LilaCopy.localized("本机备份", "Local backups"))
+        } footer: {
+            Text(LilaCopy.localized("点按日期预览差异。卸载或更换安装环境前，请将需要保留的备份导出到“文件”。",
+                                    "Tap a date to preview changes. Export copies to Files before deleting the app or changing installations."))
+        }
+        .listRowBackground(Color.white)
+    }
+
+    private func actionRow(_ title: String, _ symbol: String, perform: @escaping () -> Void) -> some View {
+        Button(action: perform) {
+            Label(title, systemImage: symbol).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private func review(_ plan: LilaPreferencePreview) -> some View {
+        let payload = plan.archive.payload
+        let target = plan.after
+        let changes = plan.changes
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("LilaShift \(payload.appVersion) (\(payload.build)) · JSON v\(payload.version)")
+                Text(Date(timeIntervalSince1970: TimeInterval(payload.created)).formatted(date: .abbreviated, time: .standard))
+                DisclosureGroup(LilaCopy.localized("摘要校验通过", "Checksum verified")) {
+                    Text("SHA-256 · \(plan.archive.sha256)").font(.caption.monospaced()).textSelection(.enabled)
+                }
+            }
+        } footer: {
+            Text(LilaCopy.localized("仅支持紫序偏好格式 v1。校验通过不能证明文件来源可信。",
+                                    "Supports LilaShift Preferences v1. A matching checksum does not authenticate the source."))
+        }
+        .listRowBackground(Color.white)
+        Section {
+            if changes.isEmpty {
+                Text(LilaCopy.localized("偏好相同，无需恢复。", "Preferences match. No changes needed."))
+            }
+            ForEach(changes, id: \.rawValue) { field in
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title(field)).font(.headline)
+                    Text(LilaCopy.localized("当前 · ", "Current · ") + describe(plan.before[field], field))
+                        .foregroundStyle(LilaColors.muted)
+                    Text(LilaCopy.localized("恢复后 · ", "After · ") + describe(target[field], field))
+                }
+                .accessibilityElement(children: .combine)
+            }
+            DisclosureGroup(LilaCopy.localized("保持不变", "Unchanged")) {
+                ForEach(Field.allCases.filter { !changes.contains($0) }, id: \.rawValue) { field in
+                    Text(title(field) + " · " + describe(target[field], field))
+                }
+            }
+        } header: {
+            Text(LilaCopy.localized("将替换的偏好", "Preferences to replace") + " · \(changes.count)")
+        }
+        .listRowBackground(Color.white)
+        Section {
+            if !changes.isEmpty {
+                actionRow(LilaCopy.localized("恢复这些偏好", "Restore preferences"), "arrow.counterclockwise") {
+                    confirmRestore = true
+                }
+            }
+            actionRow(LilaCopy.localized("返回备份列表", "Back to backups"), "chevron.backward") {
+                preview = nil
+                source = nil
+                start(.refresh)
+            }
+        }
+        .listRowBackground(Color.white)
+    }
+
+    private func title(_ field: Field) -> String {
+        switch field {
+        case .favorites: return LilaCopy.localized("收藏", "Favorites")
+        case .recent: return LilaCopy.localized("最近使用", "Recents")
+        case .shortcuts: return LilaCopy.localized("快捷操作", "Quick actions")
+        case .grid: return LilaCopy.localized("快捷网格", "Shortcut grid")
+        case .professional: return LilaCopy.localized("专业模式", "Professional mode")
+        case .toolOrder: return LilaCopy.localized("工具排序", "Tool order")
+        case .hiddenTools: return LilaCopy.localized("隐藏工具", "Hidden tools")
+        case .quotaReminders: return LilaCopy.localized("订阅流量提醒", "Subscription quota reminders")
+        case .automaticUpdates: return LilaCopy.localized("自动检查更新", "Automatically check for updates")
+        case .wifiOnly: return LilaCopy.localized("仅用 Wi-Fi 下载", "Download on Wi-Fi only")
+        }
+    }
+
+    private func describe(_ value: LilaPreferenceValue, _ field: Field) -> String {
+        switch value {
+        case .unset: return LilaCopy.localized("默认 · ", "Default · ") + describe(field.fallback, field)
+        case .toggle(let enabled): return enabled ? LilaCopy.localized("开", "On") : LilaCopy.localized("关", "Off")
+        case .ids(let ids):
+            guard !ids.isEmpty else { return LilaCopy.localized("空列表", "Empty list") }
+            return LilaFeatureRegistry.features(ids: ids)
+                .map(\.displayName)
+                .joined(separator: LilaCopy.localized("、", ", "))
+        }
+    }
+
+    private func start(_ action: Action) {
+        guard task == nil else { return }
+        notice = nil
+        retry = nil
+        task = Task { @MainActor in
+            defer { task = nil }
+            do {
+                switch action {
+                case .save:
+                    try await store.files.save(store.snapshot())
+                    notice = LilaCopy.localized("本机备份已保存并校验。", "Local backup saved and verified.")
+                case .export(let copy):
+                    let data: Data
+                    if let copy { data = try await store.files.data(copy) }
+                    else { data = try LilaPreferenceBackup.data(for: store.snapshot()) }
+                    try Task.checkCancellation()
+                    document = LilaPreferenceDocument(data: data)
+                    exporting = true
+                    return
+                case .pick:
+                    picking = true
+                    return
+                case .open(let url):
+                    try present(await store.files.importedData(url))
+                    return
+                case .review(let copy):
+                    try present(await store.files.data(copy))
+                    return
+                case .recheck(let data):
+                    try present(data)
+                    return
+                case .restore:
+                    guard let preview else { return }
+                    try await store.restore(preview)
+                    self.preview = nil
+                    source = nil
+                    notice = LilaCopy.localized("已恢复并读回校验。", "Preferences restored and verified.")
+                    if preview.changes.contains(.quotaReminders), preview.after.enabled(.quotaReminders) {
+                        notice = (notice ?? "") + LilaCopy.localized("流量提醒将在下次刷新订阅时同步。",
+                                                                    " Quota reminders sync on the next subscription refresh.")
+                    }
+                case .remove(let copy):
+                    try await store.files.remove(copy)
+                    notice = LilaCopy.localized("本机备份已删除。", "Local backup deleted.")
+                case .refresh: break
+                }
+            } catch {
+                if error is CancellationError { return }
+                switch action {
+                case .restore:
+                    preview = nil
+                    fail(error, with: source.map { .recheck($0) })
+                case .open, .recheck: fail(error, with: .pick)
+                case .remove: fail(error, with: .refresh)
+                default: fail(error, with: action)
+                }
+            }
+            do { copies = try await store.files.list() }
+            catch {
+                if retry == nil {
+                    notice = (notice ?? "") + LilaCopy.localized(" 无法刷新本机备份列表。", " Cannot refresh local backups.")
+                    retry = .refresh
+                }
+            }
+        }
+    }
+
+    private func present(_ data: Data) throws {
+        try Task.checkCancellation()
+        preview = try store.preview(data)
+        source = data
+    }
+
+    private func fail(_ error: Error, with action: Action?) {
+        if (error as? CocoaError)?.code == .userCancelled { return }
+        retry = action
+        switch error as? LilaPreferenceError {
+        case .empty: notice = LilaCopy.localized("文件为空，请重新选择备份。", "The file is empty. Choose another backup.")
+        case .oversized: notice = LilaCopy.localized("偏好文件不能超过 128 KB。", "Preference files must be 128 KB or smaller.")
+        case .invalid: notice = LilaCopy.localized("文件格式不正确或包含不支持的偏好。", "Invalid file or unsupported preferences.")
+        case .incompatible: notice = LilaCopy.localized("不支持此格式版本。请选择紫序偏好 v1 文件。", "Unsupported format. Choose a LilaShift Preferences v1 file.")
+        case .invalidCurrent(let field):
+            notice = title(field) + LilaCopy.localized("含无效数据，请先检查此项设置。", " contains invalid data. Check this setting first.")
+        case .checksum: notice = LilaCopy.localized("文件摘要不匹配，未恢复。", "Checksum mismatch. Nothing was restored.")
+        case .stale: notice = LilaCopy.localized("预览后数据已变化，请重新核对。", "Data changed. Review a fresh preview.")
+        case .busy: notice = LilaCopy.localized("正在恢复另一份备份，请稍后重试。", "A restore is in progress. Try again shortly.")
+        case .notificationsUnavailable:
+            notice = LilaCopy.localized("恢复流量提醒需要通知权限。请先在网络中心开启提醒。", "Enable notifications for quota reminders in Network before restoring.")
+        case .updateInProgress:
+            notice = LilaCopy.localized("下载结束后才能恢复 Wi-Fi 偏好。", "Finish the current download before restoring Wi-Fi preferences.")
+        case .couldNotSave:
+            notice = LilaCopy.localized("本机备份保存或校验失败。偏好未更改，请检查可用空间。", "Local backup failed. Preferences are unchanged. Check available space.")
+        case .rolledBack:
+            notice = LilaCopy.localized("恢复失败，已回滚并校验。", "Restore failed. Previous preferences were restored and verified.")
+        case .externalChange:
+            notice = LilaCopy.localized("检测到其他修改，已保留这些修改并回滚其余写入。", "Other changes were preserved. Other writes from this restore were rolled back.")
+        case .recoveryRequired:
+            notice = LilaCopy.localized("回滚未能完整校验。已保留恢复前的本机备份，请逐项核对。", "Rollback could not be verified. Review the saved pre-restore backup.")
+            retry = .refresh
+        case .unreadable, nil:
+            notice = LilaCopy.localized("无法访问文件，请检查文件权限与可用空间。", "Cannot access the file. Check access and available storage.")
+        }
+    }
+}
