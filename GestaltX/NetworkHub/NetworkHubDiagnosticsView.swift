@@ -241,6 +241,11 @@ struct NetworkHubBackupView: View {
     @State private var picker = false
     @State private var confirmsClear = false
     @State private var recoveryKey = ""
+    @State private var confirmsRestore = false
+    @State private var removing: NetworkHubVault.SafetyCopy?
+    @State private var copies: [NetworkHubVault.SafetyCopy]?
+    @State private var listFailed = false
+    @State private var retryList = 0
 
     var body: some View {
         Form {
@@ -252,9 +257,15 @@ struct NetworkHubBackupView: View {
                     .disabled(model.busy || !model.loaded)
                 SecureField(hubText("备份恢复密钥", "Backup recovery key"), text: $recoveryKey)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
-                Button(hubText("选择并检查备份", "Choose and check backup"), systemImage: "doc.badge.magnifyingglass") { picker = true }
-                    .disabled(model.busy || recoveryKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                if let preview = model.pendingRestore {
+                    .disabled(model.busy || model.pendingRestore != nil)
+                Button(hubText("选择并检查备份", "Choose and check backup"), systemImage: "doc.badge.magnifyingglass") {
+                    picker = true
+                }
+                    .disabled(model.busy || model.pendingRestore != nil ||
+                              recoveryKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+            if let preview = model.pendingRestore {
+                Section(LilaCopy.localized("恢复预览", "Restore preview")) {
                     if let metadata = preview.metadata {
                         LabeledContent(hubText("备份格式 / 数据版本", "Format / schema"),
                                        value: "\(metadata.formatVersion) / \(metadata.dataSchemaVersion)")
@@ -266,6 +277,9 @@ struct NetworkHubBackupView: View {
                         Text(verbatim: metadata.sha256)
                             .font(.caption.monospaced())
                             .textSelection(.enabled)
+                    } else if let copy = preview.safetyCopy {
+                        LabeledContent(LilaCopy.localized("本机安全副本", "Local safety copy"),
+                                       value: copy.date.formatted(date: .abbreviated, time: .standard))
                     } else {
                         Text(hubText("旧格式未记录创建时间或应用版本。", "This legacy format does not record a creation date or app version."))
                             .font(.footnote).foregroundStyle(.secondary)
@@ -276,15 +290,17 @@ struct NetworkHubBackupView: View {
                     change(hubText("节点", "Nodes", localizationKey: "Network Nodes Label"),
                            preview.before.nodes, preview.nodeCount)
                     change(hubText("记录", "Activity records"), preview.before.events, preview.eventCount)
-                    Text(hubText("已用恢复密钥验证此文件。请确认这些数据来自您信任的备份。继续将替换网络资料，并保留当前资料的加密安全副本。", "This file authenticated with the recovery key. Continue only if you trust the backup. Restoring replaces the library after keeping an encrypted safety copy."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                    Text(LilaCopy.localized("核对后再确认。恢复会替换网络资料，并在内容变化前保留一份加密副本。",
+                                            "Review before confirming. Restoring replaces your network library and saves an encrypted copy before changes."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                     Button(hubText("恢复已检查的备份", "Restore checked backup"), role: .destructive) {
-                        model.restorePreparedBackup()
+                        confirmsRestore = true
                     }
                     .disabled(model.busy)
                     Button(hubText("取消", "Cancel"), role: .cancel) { model.discardBackupPreview() }
                 }
             }
+            if model.pendingRestore == nil { safetyCopiesSection }
             Section(hubText("本地隐私", "Local privacy")) {
                 Text(hubText("节点、订阅地址与测速历史使用本地 AES-GCM 加密。设备钥匙串保存加密密钥。日志只保存事件类型、计数和时间。", "AES-GCM encrypts nodes, subscription URLs and measurement history locally. The device Keychain holds the encryption key. Activity stores event types, counts and times."))
                 Button(hubText("清除全部网络中心数据", "Erase all Network Hub data"), role: .destructive) { confirmsClear = true }
@@ -294,6 +310,30 @@ struct NetworkHubBackupView: View {
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
         .navigationTitle(hubText("备份与隐私", "Backup and privacy"))
+        .task(id: ListRefresh(change: model.changeToken, retry: retryList, busy: model.busy)) {
+            guard !model.busy else { return }
+            do {
+                let result = try await model.safetyCopies()
+                try Task.checkCancellation()
+                copies = result
+                listFailed = false
+            } catch {
+                if Task.isCancelled { return }
+                listFailed = true
+                copies = nil
+            }
+        }
+        .confirmationDialog(LilaCopy.localized("替换当前网络资料？", "Replace the current network library?"),
+                            isPresented: $confirmsRestore, titleVisibility: .visible) {
+            Button(LilaCopy.localized("确认恢复", "Restore"), role: .destructive) { model.restorePreparedBackup() }
+        }
+        .confirmationDialog(LilaCopy.localized("永久删除这份安全副本？", "Permanently delete this safety copy?"),
+                            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                            titleVisibility: .visible, presenting: removing) { copy in
+            Button(LilaCopy.localized("永久删除", "Delete permanently"), role: .destructive) {
+                model.removeSafetyCopy(copy)
+            }
+        }
         .fileImporter(isPresented: $picker, allowedContentTypes: [.data]) { result in
             switch result {
             case .success(let url):
@@ -315,9 +355,65 @@ struct NetworkHubBackupView: View {
                 stopTunnel()
                 model.clearLibrary()
             }
+        } message: {
+            Text(LilaCopy.localized("本机网络资料及恢复前的安全副本都会删除。已导出到“文件”的备份将保留。",
+                                    "The on-device network library and its safety copies will be deleted. Backups exported to Files will remain."))
         }
         .modifier(HubExportSheet(model: model))
         .modifier(HubFeedback(model: model))
+    }
+
+    private struct ListRefresh: Equatable {
+        let change: Int
+        let retry: Int
+        let busy: Bool
+    }
+
+    private var safetyCopiesSection: some View {
+        Section {
+            if listFailed {
+                Text(LilaCopy.localized("无法读取本机安全副本。", "Could not load local safety copies."))
+                    .foregroundStyle(LilaColors.error)
+                Button(LilaCopy.localized("重试", "Try again")) { retryList &+= 1 }
+            } else if let copies {
+                if copies.isEmpty {
+                    Text(LilaCopy.localized("暂无安全副本", "No safety copies yet"))
+                        .foregroundStyle(LilaColors.muted)
+                }
+                ForEach(copies) { copy in
+                    HStack {
+                        Button {
+                            recoveryKey = ""
+                            model.previewSafetyCopy(copy)
+                        } label: {
+                            VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                                Text(copy.date.formatted(date: .abbreviated, time: .standard))
+                                Text(ByteCountFormatter.string(fromByteCount: Int64(copy.size), countStyle: .file))
+                                    .font(.footnote).foregroundStyle(LilaColors.muted)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityHint(LilaCopy.localized("核对这份副本与当前资料", "Compare this copy to the current library"))
+                        Button(role: .destructive) { removing = copy } label: {
+                            Image(systemName: "trash")
+                                .frame(width: LilaSpacing.minTapTarget, height: LilaSpacing.minTapTarget)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(LilaCopy.localized("删除安全副本", "Delete safety copy"))
+                        .accessibilityValue(copy.date.formatted(date: .abbreviated, time: .standard))
+                    }
+                }
+            } else {
+                ProgressView(LilaCopy.localized("读取安全副本", "Loading safety copies"))
+            }
+        } header: {
+            Text(LilaCopy.localized("恢复前的本机安全副本", "Local copies saved before restore"))
+        } footer: {
+            Text(LilaCopy.localized("点按日期可预览。副本依赖当前安装环境的本机密钥。卸载或更换签名前，请导出加密备份并另存恢复密钥。",
+                                    "Tap a date to preview. Local copies depend on this installation’s key. Export an encrypted backup and keep its recovery key separately before uninstalling or changing signing identity."))
+        }
+        .disabled(model.busy)
     }
 
     private func change(_ title: String, _ current: Int, _ incoming: Int) -> some View {

@@ -261,6 +261,77 @@ final class NetworkHubPlatformTests: XCTestCase {
         XCTAssertTrue(actual.subscriptions.isEmpty)
     }
 
+    @MainActor
+    func testOnDeviceSafetyCopiesCanBeReviewedRestoredAndRemovedWithoutAffectingExports() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let vault = NetworkHubVault(root: root, service: "LilaShift.NetworkHub.tests." + UUID().uuidString)
+        addTeardownBlock {
+            _ = try? await vault.clear(discardSharedInbox: false)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let initial = try await vault.safetyCopies()
+        XCTAssertTrue(initial.isEmpty)
+        let item = HubSubscription(name: "Keep", source: nil, nodes: [])
+        try await vault.update { $0.subscriptions = [item] }
+        let export = root.appending(path: "my-export.lilanetbackup")
+        let untouched = root.appending(path: "pre-restore-not-a-uuid.v1")
+        let encrypted = try await vault.backup()
+        try encrypted.data.write(to: export)
+        try Data("other".utf8).write(to: untouched)
+        let empty = try makeLegacyFixture(JSONEncoder().encode(HubLibrary()))
+        _ = try await vault.restore(empty.data, recoveryKey: empty.key)
+        let model = NetworkHubModel(vault: vault, syncReminders: { _ in })
+        try await model.loadLocalLibrary()
+        XCTAssertTrue(model.library.subscriptions.isEmpty)
+        let copies = try await model.safetyCopies()
+        XCTAssertEqual(copies.count, 1)
+        let selected = try XCTUnwrap(copies.first)
+        model.previewSafetyCopy(selected)
+        await model.waitForCurrentOperation()
+        let plan = try XCTUnwrap(model.pendingRestore)
+        XCTAssertEqual(plan.safetyCopy, selected)
+        XCTAssertNil(plan.metadata)
+        XCTAssertEqual(plan.before.subscriptions, 0)
+        XCTAssertEqual(plan.subscriptionCount, 1)
+        model.restorePreparedBackup()
+        await model.waitForCurrentOperation()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.library.subscriptions.map(\.id), [item.id])
+        let after = try await vault.safetyCopies()
+        XCTAssertEqual(after.count, 2)
+        let previous = try XCTUnwrap(after.first { $0.id != selected.id })
+        let invalidated = try await vault.prepareRestore(previous)
+        model.removeSafetyCopy(previous)
+        await model.waitForCurrentOperation()
+        XCTAssertNil(model.error)
+        do { _ = try await vault.restore(invalidated); XCTFail("Applied a deleted local copy") }
+        catch { XCTAssertEqual(error as? NetworkHubVault.RestoreFailure, .stalePreview) }
+        let current = try await vault.snapshot()
+        XCTAssertEqual(current.subscriptions.map(\.id), [item.id])
+        _ = try await vault.clear(discardSharedInbox: false)
+        let none = try await vault.safetyCopies()
+        XCTAssertTrue(none.isEmpty)
+        XCTAssertEqual(try Data(contentsOf: export), encrypted.data)
+        XCTAssertEqual(try Data(contentsOf: untouched), Data("other".utf8))
+    }
+
+    func testNetworkSafetyListRejectsLinkedDirectoriesAndDoesNotEraseTheirContents() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let original = folder.appending(path: "local")
+        let link = folder.appending(path: "linked")
+        try FileManager.default.createDirectory(at: original, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let unrelated = original.appending(path: "pre-restore-\(UUID().uuidString).v1")
+        try Data("keep".utf8).write(to: unrelated)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: original)
+        let vault = NetworkHubVault(root: link, service: "LilaShift.NetworkHub.tests." + UUID().uuidString)
+        do { _ = try await vault.safetyCopies(); XCTFail("A linked folder must not be listed") }
+        catch { XCTAssertEqual(error as? HubError, .storageFailure) }
+        do { _ = try await vault.clear(discardSharedInbox: false); XCTFail("Linked content was removed") }
+        catch { XCTAssertEqual(error as? HubError, .storageFailure) }
+        XCTAssertEqual(try Data(contentsOf: unrelated), Data("keep".utf8))
+    }
+
     func testCancelledRestoreDoesNotChangeTheVault() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

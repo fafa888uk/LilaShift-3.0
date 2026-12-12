@@ -786,6 +786,7 @@ final class NetworkHubModel {
 
     func clearLibrary() {
         perform(hubText("清除网络资料", "Erasing Network Hub data")) {
+            self.discardBackupPreview()
             self.changingInbox = true
             self.stopInboxScan()
             defer { self.changingInbox = false }
@@ -810,25 +811,51 @@ final class NetworkHubModel {
     func exportBackup() {
         perform(hubText("生成加密备份", "Creating encrypted backup")) {
             let backup = try await self.vault.backup()
-            self.backupKey = backup.recoveryKey
             try self.writeExport(backup.data, filename: "LilaShift.lilanetbackup", kind: .encryptedBackup)
+            self.backupKey = backup.recoveryKey
         }
     }
 
+    func safetyCopies() async throws -> [NetworkHubVault.SafetyCopy] {
+        try await vault.safetyCopies()
+    }
+
+    func removeSafetyCopy(_ copy: NetworkHubVault.SafetyCopy) {
+        guard !busy else { return }
+        if pendingRestore?.safetyCopy == copy { discardBackupPreview() }
+        perform(LilaCopy.localized("删除本机安全副本", "Deleting local safety copy"), canCancel: false) {
+            try await self.vault.deleteSafetyCopy(copy)
+            self.notice = LilaCopy.localized("已删除所选安全副本。", "The selected safety copy was deleted.")
+        }
+    }
+
+    func previewSafetyCopy(_ copy: NetworkHubVault.SafetyCopy) {
+        beginPreview { vault in try await vault.prepareRestore(copy) }
+    }
+
     func previewBackup(_ url: URL, recoveryKey: String) {
+        beginPreview { vault in
+            guard url.isFileURL else { throw HubError.invalidFormat }
+            let reader = Task.detached(priority: .userInitiated) {
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                return try NetworkHubVault.read(url, limit: NetworkHubVault.maxBackupBytes, cancellable: true)
+            }
+            let data = try await withTaskCancellationHandler(operation: { try await reader.value },
+                                                            onCancel: { reader.cancel() })
+            try Task.checkCancellation()
+            return try await vault.prepareRestore(data, recoveryKey: recoveryKey)
+        }
+    }
+
+    private func beginPreview(_ prepare: @escaping @MainActor (NetworkHubVault) async throws -> NetworkHubVault.PreparedRestore) {
         guard !busy else { return }
         pendingRestore = nil
         let ticket = UUID()
         restorePreviewTicket = ticket
         perform(hubText("检查加密备份", "Checking encrypted backup")) {
             defer { if self.restorePreviewTicket == ticket { self.restorePreviewTicket = nil } }
-            let data = try await Task.detached {
-                let access = url.startAccessingSecurityScopedResource()
-                defer { if access { url.stopAccessingSecurityScopedResource() } }
-                return try NetworkHubVault.read(url, limit: NetworkHubVault.maxBackupBytes)
-            }.value
-            try Task.checkCancellation()
-            let prepared = try await self.vault.prepareRestore(data, recoveryKey: recoveryKey)
+            let prepared = try await prepare(self.vault)
             try Task.checkCancellation()
             guard self.restorePreviewTicket == ticket else { return }
             self.pendingRestore = prepared
@@ -836,6 +863,7 @@ final class NetworkHubModel {
     }
 
     func discardBackupPreview() {
+        if restorePreviewTicket != nil { cancel() }
         restorePreviewTicket = nil
         pendingRestore = nil
     }

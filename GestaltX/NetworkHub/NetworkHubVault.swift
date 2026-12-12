@@ -36,10 +36,7 @@ actor NetworkHubVault {
 
     func snapshot() throws -> HubLibrary {
         if let loaded { return loaded }
-        let data: Data
-        do {
-            data = try Self.read(file)
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+        guard let data = try storedBytes() else {
             let empty = HubLibrary()
             loaded = empty
             return empty
@@ -93,14 +90,18 @@ actor NetworkHubVault {
         let before: Counts
         let incoming: Counts
         let metadata: BackupMetadata?
+        let safetyCopy: SafetyCopy?
         var subscriptionCount: Int { incoming.subscriptions }
         var nodeCount: Int { incoming.nodes }
         var eventCount: Int { incoming.events }
     }
 
     private func storedBytes() throws -> Data? {
-        do { return try Self.read(file) }
-        catch let error as CocoaError where error.code == .fileReadNoSuchFile { return nil }
+        do {
+            try validateDirectory()
+            return try Self.read(file)
+        }
+        catch let error as CocoaError where [.fileReadNoSuchFile, .fileNoSuchFile].contains(error.code) { return nil }
     }
 
     private func existingLibrary(_ bytes: Data?) throws -> HubLibrary {
@@ -117,11 +118,66 @@ actor NetworkHubVault {
         return try makePreview(candidate.library, metadata: candidate.metadata)
     }
 
-    private func makePreview(_ library: HubLibrary, metadata: BackupMetadata?) throws -> PreparedRestore {
+    private func makePreview(_ library: HubLibrary, metadata: BackupMetadata?, safetyCopy: SafetyCopy? = nil) throws -> PreparedRestore {
         let bytes = try storedBytes()
         let before = try existingLibrary(bytes)
         return PreparedRestore(library: library, previousDigest: bytes.map { BackupEngine.sha256Hex(of: $0) },
-                               before: Counts(before), incoming: Counts(library), metadata: metadata)
+                               before: Counts(before), incoming: Counts(library), metadata: metadata, safetyCopy: safetyCopy)
+    }
+
+    // These encrypted snapshots are local to this app installation. No
+    // restore operation accepts a destination or a path supplied by an archive.
+    struct SafetyCopy: Identifiable, Sendable, Equatable {
+        let id: UUID
+        let date: Date
+        let size: Int
+        fileprivate let modified: Date
+    }
+
+    private func safetyURL(_ id: UUID) -> URL {
+        file.deletingLastPathComponent().appendingPathComponent("pre-restore-\(id.uuidString).v1")
+    }
+
+    private func descriptor(_ id: UUID) throws -> SafetyCopy {
+        try validateDirectory()
+        let info = try safetyURL(id).resourceValues(forKeys: [
+            .isRegularFileKey, .isSymbolicLinkKey, .creationDateKey, .contentModificationDateKey, .fileSizeKey
+        ])
+        guard info.isRegularFile == true, info.isSymbolicLink != true,
+              let date = info.creationDate, let modified = info.contentModificationDate,
+              let size = info.fileSize else { throw HubError.storageFailure }
+        return SafetyCopy(id: id, date: date, size: size, modified: modified)
+    }
+
+    func safetyCopies() throws -> [SafetyCopy] {
+        let folder = file.deletingLastPathComponent()
+        let names: [String]
+        do {
+            try validateDirectory()
+            names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        }
+        catch let error as CocoaError where [.fileReadNoSuchFile, .fileNoSuchFile].contains(error.code) { return [] }
+        return try names.compactMap { name -> SafetyCopy? in
+            guard name.hasPrefix("pre-restore-"), name.hasSuffix(".v1"),
+                  let id = UUID(uuidString: String(name.dropFirst("pre-restore-".count).dropLast(3))),
+                  name == safetyURL(id).lastPathComponent else { return nil }
+            return try descriptor(id)
+        }.sorted { $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date > $1.date }
+    }
+
+    func prepareRestore(_ copy: SafetyCopy) throws -> PreparedRestore {
+        try Task.checkCancellation()
+        guard try descriptor(copy.id) == copy else { throw RestoreFailure.stalePreview }
+        let bytes = try Self.read(safetyURL(copy.id))
+        guard try descriptor(copy.id) == copy else { throw RestoreFailure.stalePreview }
+        guard let existingKey = try key(create: false) else { throw RecoveryError.missingLibraryKey }
+        let candidate = try Self.open(bytes, key: existingKey, validatingImport: true)
+        return try makePreview(candidate, metadata: nil, safetyCopy: copy)
+    }
+
+    func deleteSafetyCopy(_ copy: SafetyCopy) throws {
+        guard try descriptor(copy.id) == copy else { throw RestoreFailure.stalePreview }
+        try FileManager.default.removeItem(at: safetyURL(copy.id))
     }
 
     func restore(_ data: Data, recoveryKey: String) throws -> HubLibrary {
@@ -130,6 +186,10 @@ actor NetworkHubVault {
 
     func restore(_ prepared: PreparedRestore) throws -> HubLibrary {
         try Task.checkCancellation()
+        loaded = nil
+        if let source = prepared.safetyCopy, (try? descriptor(source.id)) != source {
+            throw RestoreFailure.stalePreview
+        }
         // Bind the confirmation to the exact app-owned file shown in the preview.
         // A newly created or removed file also invalidates the preview.
         let oldBytes = try storedBytes()
@@ -164,7 +224,7 @@ actor NetworkHubVault {
         let previousBytes: Data
         if let oldBytes { previousBytes = oldBytes }
         else { previousBytes = try Self.seal(previous, key: key) }
-        let safetyCopy = file.deletingLastPathComponent().appending(path: "pre-restore-\(UUID().uuidString).v1")
+        let safetyCopy = safetyURL(UUID())
         try previousBytes.write(to: safetyCopy, options: options)
         guard try Self.read(safetyCopy) == previousBytes else { throw HubError.storageFailure }
 
@@ -235,6 +295,9 @@ actor NetworkHubVault {
     }
 
     func clear(discardSharedInbox: Bool = true) throws -> HubLibrary {
+        // An explicit erase must remove these copies before discarding the
+        // local key. Leave unrelated files and exported backups untouched.
+        for copy in try safetyCopies() { try deleteSafetyCopy(copy) }
         do { try FileManager.default.removeItem(at: file) }
         catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {}
         let status = SecItemDelete(query as CFDictionary)
@@ -254,9 +317,16 @@ actor NetworkHubVault {
         return library
     }
 
+    private func validateDirectory() throws {
+        let folder = file.deletingLastPathComponent()
+        let info = try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard info.isDirectory == true, info.isSymbolicLink != true else { throw HubError.storageFailure }
+    }
+
     private func prepareDirectory() throws {
         var directory = file.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try validateDirectory()
         var options = URLResourceValues()
         options.isExcludedFromBackup = true
         try directory.setResourceValues(options)
@@ -393,7 +463,8 @@ actor NetworkHubVault {
         catch { throw HubError.invalidBackup }
     }
 
-    nonisolated static func read(_ url: URL, limit: Int = HubLibrary.maxStoredBytes + 28) throws -> Data {
+    nonisolated static func read(_ url: URL, limit: Int = HubLibrary.maxStoredBytes + 28,
+                                 cancellable: Bool = false) throws -> Data {
         let descriptor = url.withUnsafeFileSystemRepresentation { path in
             path.map { Darwin.open($0, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC) } ?? -1
         }
@@ -410,6 +481,7 @@ actor NetworkHubVault {
         guard metadata.st_size <= limit else { throw HubError.tooLarge }
         var data = Data()
         while let chunk = try handle.read(upToCount: 65_536), !chunk.isEmpty {
+            if cancellable { try Task.checkCancellation() }
             guard data.count <= limit - chunk.count else { throw HubError.tooLarge }
             data.append(chunk)
         }
