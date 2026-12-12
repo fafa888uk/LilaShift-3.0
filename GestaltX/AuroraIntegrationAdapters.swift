@@ -106,5 +106,6 @@ final class AppDocumentSessionPreparation {
         guard !Task.isCancelled, !automaticReadStarted else { return }
         automaticReadStarted = true
         await read()
+        if Task.isCancelled { automaticReadStarted = false }
     }
 }

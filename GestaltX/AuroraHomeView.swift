@@ -118,6 +118,7 @@ struct AuroraHomeView: View {
                     // status overview → featured features →
                     // recent modifications → all categories.
                     deviceOverviewCard
+                    readRecovery
                     smartStatusSection
                     featuredSection
                     recentModificationsSection
@@ -201,6 +202,20 @@ struct AuroraHomeView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+        }
+    }
+
+    @ViewBuilder
+    private var readRecovery: some View {
+        if snapshotInputs == nil, !model.hasDocument, let error = model.lastLiveReadError {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(error).font(.subheadline).foregroundStyle(.secondary)
+                Button(AL("Read Again"), systemImage: "arrow.clockwise") {
+                    Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
+                }
+                .disabled(model.isBusy || model.changeCount != 0)
+                .frame(minHeight: 44)
+            }
         }
     }
 

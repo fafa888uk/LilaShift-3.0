@@ -63,6 +63,8 @@ struct AuroraDocumentIntake: ViewModifier {
     @State private var pendingSharedImport = false
     @State private var capturingDirectImports = 0
     @State private var didAutoRead = false
+    @State private var automaticRead: Task<Void, Never>?
+    @State private var retryWhenActive = false
 
     init(model: GestaltManager, session: AppDocumentSession,
          selectHome: @escaping () -> Void, selectNetwork: @escaping () -> Void) {
@@ -175,7 +177,22 @@ struct AuroraDocumentIntake: ViewModifier {
             Text(L("Share this device's plist to LilaShift to edit its keys and values or restore a verified backup. Export a copy from LilaShift first to keep a device-bound proof."))
         }
         .onOpenURL { url in handle(url) }
+        .safeAreaInset(edge: .bottom) {
+            if automaticRead != nil && model.isReading {
+                HStack {
+                    ProgressView()
+                    Text(AL("Cache Read In Progress")).font(.subheadline)
+                    Spacer()
+                    Button(AL("Cancel")) { automaticRead?.cancel() }
+                        .frame(minHeight: 44)
+                }.padding(.horizontal).background(.regularMaterial)
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background, automaticRead != nil {
+                retryWhenActive = true
+                automaticRead?.cancel()
+            }
             guard phase == .active, !isPreviewSession else { return }
             DVTLocationViewModel.shared.noteReturnedToForeground()
             Task {
@@ -284,7 +301,20 @@ struct AuroraDocumentIntake: ViewModifier {
         guard scenePhase == .active, acceptedWelcome || browseMode, !didAutoRead else { return }
         didAutoRead = true
         if await checkSharedImport() || model.hasDocument || Task.isCancelled { return }
-        await session.readAutomaticallyIfNeeded()
+        guard scenePhase == .active, !model.isBusy else {
+            didAutoRead = false
+            return
+        }
+        let read = Task { await session.readAutomaticallyIfNeeded() }
+        automaticRead = read
+        await read.value
+        automaticRead = nil
+        if retryWhenActive {
+            retryWhenActive = false
+            guard !model.hasDocument else { return }
+            didAutoRead = false
+            if scenePhase == .active { Task { await autoRead() } }
+        }
     }
 
     private var canPresentSharedImport: Bool {

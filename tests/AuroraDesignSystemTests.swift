@@ -227,6 +227,21 @@ final class AuroraDesignSystemTests: XCTestCase {
     }
 
     @MainActor
+    func testInterruptedAutomaticReadCanRecoverOnce() async {
+        let preparation = AppDocumentSessionPreparation()
+        let first = Task { @MainActor in
+            await preparation.runAutomaticRead {
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+        }
+        await first.value
+        var attempts = 0
+        await preparation.runAutomaticRead { attempts += 1 }
+        await preparation.runAutomaticRead { attempts += 1 }
+        XCTAssertEqual(attempts, 1)
+    }
+
+    @MainActor
     func testWarmupRetriesFailedReadOnlyInventoryButOnlyStartsOneAutomaticDocumentRead() async {
         let preparation = AppDocumentSessionPreparation()
         var inventoryAttempts = 0
