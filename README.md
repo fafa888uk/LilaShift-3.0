@@ -8,20 +8,21 @@
 
 | Channel | Version | Download |
 | --- | --- | --- |
-| Latest release | **5.3.0** · `53000001` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.3.0) |
-| Network Hub development | **5.2.0 beta** · `52000001` | [Prerelease builds](https://github.com/fafa888uk/LilaShift-3.0/releases) |
+| Latest release | **5.5.1** · `55010001` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.1/LilaShift_Aurora_5.5.1_55010001_unsigned.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) |
 
-**7 groups · 45 tool pages · 46 feature presets · 91 catalog entries in total.** All four release CI workflows passed; 1,183 tests passed, zero failures or skips. On 2026-12-01, the user confirmed real-device installation, eSIM activation, Apple Intelligence availability, restoration of tested configuration and DVT pairing. Scrolling stutter was previously reported; broader device compatibility, actual map movement and reconnection remain unverified.
+Unsigned IPA for iOS 26.0 or later. Sign with a compatible certificate before installing. Back up your data before changing signing identities.
+
+SHA-256 · `dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac`
 
 [Full feature and usage guide (Chinese)](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram updates](https://t.me/LilaShiftUpdates)
 
 [Compatibility](docs/COMPATIBILITY_ZH-CN.md) · [User guide](docs/USER_GUIDE_ZH-CN.md) · [Backup and restore](docs/BACKUP_RESTORE_ZH-CN.md) · [Report an issue](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) · [GPLv3](LICENSE)
 
-**5.5.0 Aurora candidate:** the source retains the 5.4 Aurora bundle identifier `com.fafa.lilashift.aurora`. The signed package, device authorization and a same-signer in-place upgrade still need acceptance. Official Aurora iOS validation uses Codemagic. [Aurora release requirements](docs/OTA-RELEASE.md#aurora-550)
+[Aurora · iOS 26.0+](https://fafa888.uk/downloads/) · `com.fafa.lilashift.aurora`
 
 Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not the app version.
 
-[![Version](https://img.shields.io/badge/version-5.5.1-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
+[![Source](https://img.shields.io/badge/version-5.5.2-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
 
 ---
 
@@ -72,9 +73,9 @@ Minimum iOS/iPadOS 26.0, arm64. On 2026-12-01 the user confirmed, on the tested 
 - **How do I restore the original configuration?** Use the in-app backup restore and each feature's own restore entry — see [Backup and restore](docs/BACKUP_RESTORE_ZH-CN.md).
 - **Where do updates appear?** [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) and the [official Telegram channel](https://t.me/LilaShiftUpdates).
 
-## Release 5.1.2
+## Historical release · 5.1.2
 
-GitHub Latest · Build 51000003 · 10,365,119 bytes · [Release](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2). Four CI jobs passed for the original release source; user-confirmed hardware results are limited to tested devices. Scrolling stutter remains a known issue. **Known issue: the IPA security audit page renders blank on a real device in 5.1.2** (root cause located — it is the only List-rooted diagnostics page embedded in a ScrollView host; a later hotfix will address it). It is not fixed until a later version verifies it. DVT map movement and reconnect have not been separately confirmed. Wallet and passcode designs are preview/export only; creative wallpapers export static images; resource charts monitor this app, not the entire system.
+Build 51000003 · 10,365,119 bytes · [Release](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2). Four CI jobs passed for the original release source; user-confirmed hardware results are limited to tested devices. Scrolling stutter remains a known issue. **Known issue: the IPA security audit page renders blank on a real device in 5.1.2** (root cause located — it is the only List-rooted diagnostics page embedded in a ScrollView host; a later hotfix will address it). It is not fixed until a later version verifies it. DVT map movement and reconnect have not been separately confirmed. Wallet and passcode designs are preview/export only; creative wallpapers export static images; resource charts monitor this app, not the entire system.
 
 SHA-256: `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 
@@ -97,7 +98,6 @@ SHA-256: `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 | Restore returning a device to its exact prior state | ✅ **Passed (user-reported)** — tested device/configuration only. |
 
 Changing a MobileGestalt flag is **not** the same as the feature working: a flag can read as "on" while the hardware, OS version, or Apple services still say no. Nothing in this README claims every device can unlock everything.
-
 
 ## Build it yourself
 

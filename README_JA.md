@@ -8,9 +8,11 @@
 
 | チャネル | バージョン | ダウンロード |
 | --- | --- | --- |
-| 最新正式リリース | **5.1.2** · `51000003` | [IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) |
+| 最新の正式版 | **5.5.1** · `55010001` | [IPA をダウンロード](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.1/LilaShift_Aurora_5.5.1_55010001_unsigned.ipa) · [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) |
 
-**7 グループ · 45 ツールページ · 46 機能プリセット · 合計 91 カタログ項目。** 対象リリースの CI 4 件成功、テスト 1,183 件成功、失敗・スキップ 0 件。2026-12-01、ユーザーが実機インストール、eSIM 有効化、Apple Intelligence の動作、テスト対象設定の復元、DVT ペアリングの成功を確認しました。スクロールの引っかかりの報告があり、位置の実移動・再接続・幅広い機種の互換性は未検証です。
+iOS 26.0 以降が対象です。未署名の IPA は対応する証明書で再署名してください。署名変更の前にバックアップを作成してください。
+
+SHA-256 · `dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac`
 
 [機能・利用ガイド（中国語）](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram 更新通知](https://t.me/LilaShiftUpdates)
 
@@ -18,7 +20,7 @@
 
 GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` はアプリのバージョンではありません。
 
-[![Version](https://img.shields.io/badge/version-5.5.1-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
+[![Source](https://img.shields.io/badge/version-5.5.2-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
 
 ---
 
@@ -68,7 +70,7 @@ GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` は
 - **元の設定に戻すには？** アプリ内のバックアップ復元と各機能の復元入口を使ってください — [バックアップと復元](docs/BACKUP_RESTORE_ZH-CN.md)。
 - **更新情報はどこで？** [GitHub Releases](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) と [Telegram 公式チャンネル](https://t.me/LilaShiftUpdates)。
 
-## 5.1.2 正式リリース
+## 過去のバージョン · 5.1.2
 
 Build 51000003 · 10,365,119 bytes · [リリース](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2)。Reloc/MFi は廃止。DVT ペアリングはユーザー実機報告で成功。地図上の実移動と再接続は未確認、スクロールの引っかかりは既知の問題です。**既知の問題：5.1.2 では IPA セキュリティ監査ページが実機で空白に表示されます**（原因は特定済み：List をルートとする唯一の診断ページが ScrollView ホスト内に埋め込まれているため。後続のホットフィックスで対応予定）。修正が検証されるまでは解決済みとは主張しません。Wallet とパスコードテーマはプレビュー・書き出しのみ。壁紙は主に静止画像、リソースグラフは本アプリのみを対象にします。
 
@@ -93,7 +95,6 @@ SHA-256: `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
 | 復元でデバイスが完全に以前の状態に戻ること | ✅ **成功（ユーザー実機確認）** — テスト対象の機器・設定に限ります。 |
 
 MobileGestalt のフラグを変更することと、その機能が実際に動作することは**同じではありません**。フラグが「オン」と表示されていても、ハードウェア、OS バージョン、Apple のサービスが「不可」と言う場合があります。この README は、すべてのデバイスですべてをアンロックできると主張するものではありません。
-
 
 ## 自分でビルドする
 
@@ -158,7 +159,7 @@ GestaltX は iOS の言語設定に従い、英語をデフォルトおよびフ
 
 ## 問題の報告
 
-不具合、ドキュメントの誤り、互換性の問題は [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) から報告してください。バージョン（5.1.2 / Build 51000003）、機種、OS バージョンを添えてください。公開 Issue にシリアル番号、UDID、Apple ID、ペアリングファイルを投稿しないでください。更新通知は [Telegram 公式チャンネル](https://t.me/LilaShiftUpdates) です。
+不具合、ドキュメントの誤り、互換性の問題は [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose) から報告してください。バージョン（インストール済みのバージョンとビルド番号）、機種、OS バージョンを添えてください。公開 Issue にシリアル番号、UDID、Apple ID、ペアリングファイルを投稿しないでください。更新通知は [Telegram 公式チャンネル](https://t.me/LilaShiftUpdates) です。
 
 ## 免責事項
 
