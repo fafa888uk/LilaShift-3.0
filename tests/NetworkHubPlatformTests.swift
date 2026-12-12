@@ -221,6 +221,17 @@ final class NetworkHubPlatformTests: XCTestCase {
     }
 
     @MainActor
+    func testPullToRefreshJoinsTheRunningSubscriptionCommit() async {
+        let model = NetworkHubModel()
+        let before = model.changeToken
+        model.updateAll()
+        XCTAssertTrue(model.busy)
+        await model.refreshAndWait()
+        XCTAssertFalse(model.busy)
+        XCTAssertEqual(model.changeToken, before + 1)
+    }
+
+    @MainActor
     func testNetworkHubRendersBasicModeHome() throws {
         let host = UIHostingController(rootView: NavigationStack { NetworkHubView(model: NetworkHubModel()) })
         host.view.frame = CGRect(x: 0, y: 0, width: 402, height: 874)

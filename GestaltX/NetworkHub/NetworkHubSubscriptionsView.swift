@@ -31,7 +31,7 @@ struct NetworkHubSubscriptionsView: View {
             }
         }
         .navigationTitle(hubText("我的订阅", "Subscriptions"))
-        .refreshable { model.updateAll() }
+        .refreshable { await model.refreshAndWait() }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button(hubText("全部更新", "Refresh all"), systemImage: "arrow.clockwise") { model.updateAll() }

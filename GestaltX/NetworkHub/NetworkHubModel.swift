@@ -255,6 +255,13 @@ final class NetworkHubModel {
         announce(parsed)
     }
 
+    /// Retain the operation while awaiting it. The model clears task in defer.
+    func refreshAndWait() async {
+        if task == nil { updateAll() }
+        let operation = task
+        await operation?.value
+    }
+
     func updateAll(dueOnly: Bool = false) {
         perform(hubText("更新订阅", "Refreshing subscriptions")) { try await self.refreshSubscriptions(dueOnly: dueOnly) }
     }

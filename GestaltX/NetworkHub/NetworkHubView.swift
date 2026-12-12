@@ -131,7 +131,7 @@ struct NetworkHubView: View {
         .onReceive(NotificationCenter.default.publisher(for: SharedNetworkInbox.notification)) { _ in
             model.findSharedConfiguration()
         }
-        .refreshable { model.updateAll() }
+        .refreshable { await model.refreshAndWait() }
         .modifier(HubFeedback(model: model))
     }
 
