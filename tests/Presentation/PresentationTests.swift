@@ -242,14 +242,43 @@ final class PresentationTests: XCTestCase {
         // Allow initial tasks, navigation layout and asynchronous List cell presentation.
         try await Task.sleep(for: .milliseconds(720))
         controller.view.layoutIfNeeded()
+        if ["studio", "ipad-studio", "tablet-width-studio", "device", "ipad-device"].contains(name) {
+            // Empty libraries and completed device reports are separate states
+            // from the initial read. Give the running view time to settle.
+            let deadline = ContinuousClock.now.advanced(by: .seconds(12))
+            var settled = 0
+            while settled < 3, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(350))
+                controller.view.layoutIfNeeded()
+                settled = hasVisibleSpinner(controller.view) ? 0 : settled + 1
+            }
+            XCTAssertEqual(settled, 3, "The initial read has not finished for \(name)")
+        }
         let bounds = controller.view.bounds
         XCTAssertEqual(bounds.size.width, size.width, accuracy: 1)
         XCTAssertEqual(bounds.size.height, size.height, accuracy: 1)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
-        let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
-            let drew = controller.view.drawHierarchy(in: bounds, afterScreenUpdates: true)
-            XCTAssertTrue(drew, name)
+        let renderer = UIGraphicsImageRenderer(bounds: bounds, format: format)
+        @MainActor func renderWindow() -> UIImage {
+            controller.view.layoutIfNeeded()
+            return renderer.image { _ in
+                let drew = controller.view.drawHierarchy(in: bounds, afterScreenUpdates: true)
+                XCTAssertTrue(drew, name)
+            }
+        }
+        var image = renderWindow()
+        if name == "artwork-detail" {
+            // Use the real image store, queue and view. The form alone can be
+            // visible while the artwork is still loading or has disappeared.
+            let deadline = ContinuousClock.now.advanced(by: .seconds(12))
+            var matched = try showsImportedMark(image) ? 1 : 0
+            while matched < 2, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(300))
+                image = renderWindow()
+                matched = try showsImportedMark(image) ? matched + 1 : 0
+            }
+            XCTAssertEqual(matched, 2, "The imported artwork must remain visible in its preview")
         }
         let data = try XCTUnwrap(image.pngData())
         let item = XCTAttachment(data: data, uniformTypeIdentifier: "public.png")
@@ -264,6 +293,44 @@ final class PresentationTests: XCTestCase {
         if name == "tools" {
             try measureDirectoryScroll(in: controller.view)
         }
+    }
+
+    @MainActor
+    private func hasVisibleSpinner(_ view: UIView) -> Bool {
+        guard !view.isHidden, view.alpha > 0.01 else { return false }
+        if let spinner = view as? UIActivityIndicatorView, spinner.isAnimating,
+           let window = spinner.window, spinner.convert(spinner.bounds, to: window).intersects(window.bounds) {
+            return true
+        }
+        for child in view.subviews where hasVisibleSpinner(child) { return true }
+        return false
+    }
+
+    /// This test imports the bundled purple mark into an otherwise empty
+    /// gallery. Sample only the inside of its image card at the fixed 402 pt
+    /// viewport. The toolbar, filenames and controls cannot satisfy this test.
+    private func showsImportedMark(_ image: UIImage) throws -> Bool {
+        let bitmap = try XCTUnwrap(image.cgImage)
+        let width = CGFloat(bitmap.width), height = CGFloat(bitmap.height)
+        let area = CGRect(x: width * 0.10, y: height * 0.18,
+                          width: width * 0.80, height: height * 0.22).integral
+        let card = try XCTUnwrap(bitmap.cropping(to: area))
+        let side = 64
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        try pixels.withUnsafeMutableBytes { storage in
+            let context = try XCTUnwrap(CGContext(
+                data: storage.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+            context.interpolationQuality = .medium
+            context.draw(card, in: CGRect(x: 0, y: 0, width: side, height: side))
+        }
+        let purple = stride(from: 0, to: pixels.count, by: 4).filter {
+            Int(pixels[$0 + 2]) - Int(pixels[$0 + 1]) > 30 && pixels[$0 + 3] > 240
+        }
+        // A small indeterminate spinner covers less than one percent of
+        // this region. A rendered mark covers several times that area.
+        return purple.count > side * side / 50
     }
 
     /// File size alone does not exclude transparent or entirely uniform frames.

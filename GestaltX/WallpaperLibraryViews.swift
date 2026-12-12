@@ -805,16 +805,22 @@ private struct WallpaperLibraryPreviewImage<Content: View>: View {
 
     var body: some View {
         let key = WallpaperLibraryPreviewRequest(id: entry.id, digest: entry.sha256, quality: quality)
-        content(loaded?.0 == key ? loaded?.1 : model.cachedPreview(for: key), failed == key)
-            .task(id: key) {
-                loaded = nil
-                failed = nil
-                let image = await model.loadPreview(key)
-                guard !Task.isCancelled else { return }
-                if let image { loaded = (key, image) }
-                else { failed = key }
-            }
-            .onDisappear { loaded = nil }
+        // A loading indicator and a decoded image have different SwiftUI
+        // identities. Keep the reader and its lifetime on a stable parent so
+        // replacing the indicator cannot clear the newly retained detail image.
+        ZStack {
+            content(loaded?.0 == key ? loaded?.1 : model.cachedPreview(for: key), failed == key)
+        }
+        .task(id: key) {
+            guard loaded?.0 != key else { return }
+            loaded = nil
+            failed = nil
+            let image = await model.loadPreview(key)
+            guard !Task.isCancelled else { return }
+            if let image { loaded = (key, image) }
+            else { failed = key }
+        }
+        .onDisappear { loaded = nil }
     }
 }
 

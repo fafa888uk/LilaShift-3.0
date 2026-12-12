@@ -93,7 +93,11 @@ final class InterfaceJourneyTests: XCTestCase {
             tab("工具", app: app, title: "工具")
             if pass == 0 { capture("tools") }
             tab("创作", app: app, title: "创作")
-            if pass == 0 { capture("studio") }
+            if pass == 0 {
+                let firstUse = app.staticTexts.matching(NSPredicate(format: "label == %@", "从一张图片开始")).firstMatch
+                visible(firstUse, in: app)
+                capture("studio")
+            }
             tab("我的", app: app, title: "我的")
             if pass == 0 { capture("profile") }
             tab("网络", app: app, title: "网络中心")
