@@ -1,8 +1,8 @@
-name: Aurora interface checks
+name: Aurora interface checks on Intel
 on:
   workflow_dispatch:
   push:
-    branches: [codex/5.6.0-lavender-redesign]
+    branches: [codex/5.6.0-interface-intel-627007b0]
     paths:
       - '.github/workflows/aurora-interface-checks.yml'
       - 'GestaltX/**/*.swift'
@@ -24,11 +24,12 @@ concurrency:
 
 jobs:
   interface:
-    if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private && github.ref == 'refs/heads/codex/5.6.0-lavender-redesign'
-    runs-on: macos-26
+    if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private && github.ref == 'refs/heads/codex/5.6.0-interface-intel-627007b0'
+    runs-on: macos-26-intel
     timeout-minutes: 55
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      SOURCE_SHA: 627007b0a18c3f3a7cb36d0a5617e3857d9d5be1
       BASELINE: 07af0c975b10c408a148dde4648e97e5a65abb4b
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -39,6 +40,10 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$SOURCE_SHA"
+          test "$(git diff --name-only "$SOURCE_SHA" "$GITHUB_SHA")" = '.github/workflows/aurora-interface-checks.yml'
+          git switch --detach "$SOURCE_SHA"
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           test "$(git rev-parse 'refs/tags/v5.5.2^{commit}')" = "$BASELINE"
           git merge-base --is-ancestor "$BASELINE" HEAD
           mkdir -p "$RUNNER_TEMP/evidence"
@@ -93,7 +98,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: interface-evidence-${{ github.sha }}-${{ github.run_id }}
+          name: interface-evidence-${{ env.SOURCE_SHA }}-${{ github.run_id }}
           path: ${{ runner.temp }}/evidence/
           if-no-files-found: error
           retention-days: 14
