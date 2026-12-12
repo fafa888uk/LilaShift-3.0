@@ -1005,13 +1005,13 @@ final class NetworkHubModel {
 }
 
 nonisolated func hubText(_ chinese: String, _ english: String, localizationKey: String? = nil) -> String {
-    let language = Bundle.main.preferredLocalizations.first ?? "en"
+    let language = LilaResources.bundle.preferredLocalizations.first ?? "en"
     if language.hasPrefix("zh-Hant") { return hubLocalized(localizationKey ?? english) }
     return language.hasPrefix("zh") ? chinese : english
 }
 
 private nonisolated func hubLocalized(_ english: String) -> String {
-    String(localized: String.LocalizationValue(english), table: "NetworkHub")
+    String(localized: String.LocalizationValue(english), table: "NetworkHub", bundle: LilaResources.bundle)
 }
 
 extension HubError {

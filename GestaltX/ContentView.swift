@@ -1567,7 +1567,8 @@ struct BrandMark: View {
         // The desktop AppIcon is the same artwork composited onto
         // the #101018 night background, because iOS icons may not
         // be transparent.
-        Image(GestaltBrand.markAsset).resizable().scaledToFit().frame(width: size, height: size)
+        Image(GestaltBrand.markAsset, bundle: LilaResources.bundle)
+            .resizable().interpolation(.high).scaledToFit().frame(width: size, height: size)
             .accessibilityHidden(true)
     }
 }

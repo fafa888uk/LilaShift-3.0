@@ -11,7 +11,7 @@ import UIKit
 /// locales fall back to the English source, the same pattern as the
 /// W11Appearance / W7Report / W9Studio tables).
 func AL(_ key: String) -> String {
-    String(localized: String.LocalizationValue(key), table: "Aurora")
+    String(localized: String.LocalizationValue(key), table: "Aurora", bundle: LilaResources.bundle)
 }
 
 // MARK: - Theme

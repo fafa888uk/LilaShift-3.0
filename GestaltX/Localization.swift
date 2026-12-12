@@ -1,12 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
-func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+/// Swift packages own their resource bundle. The application continues
+/// to use the main bundle, including the user's per-app language.
+enum LilaResources {
+    static var bundle: Bundle {
+        #if SWIFT_PACKAGE
+        return .module
+        #else
+        return .main
+        #endif
+    }
+    static func info(_ key: String) -> String? {
+        #if SWIFT_PACKAGE
+        guard let url = bundle.url(forResource: "Version", withExtension: "plist"),
+              let data = try? Data(contentsOf: url),
+              let info = try? PropertyListDecoder().decode([String: String].self, from: data) else { return nil }
+        return info[key]
+        #else
+        return Bundle.main.object(forInfoDictionaryKey: key) as? String
+        #endif
+    }
+}
+func L(_ key: String) -> String { NSLocalizedString(key, bundle: LilaResources.bundle, comment: "") }
 
 /// Product copy that is new in 5.6. For migrated strings, continue
 /// to use the existing localization tables. Resolve the language from
 /// the app's chosen localization, including per-app language settings.
 enum LilaCopy {
-    private static let language = Bundle.main.preferredLocalizations.first ?? "en"
+    private static let language = LilaResources.bundle.preferredLocalizations.first ?? "en"
 
     static func localized(_ chinese: String, _ english: String) -> String {
         guard language.hasPrefix("zh") else { return english }
@@ -18,7 +39,7 @@ enum LilaCopy {
 }
 
 enum GestaltBrand {
-    static let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+    static let displayName = LilaResources.info("CFBundleDisplayName")
         ?? "紫序 Aurora"
     static let productTitle = LilaCopy.localized("紫序 LilaShift", "LilaShift")
     static let help = URL(string: "https://fafa888.uk/help/")!
@@ -38,10 +59,10 @@ enum GestaltBrand {
               let date = try? String(contentsOf: url, encoding: .utf8) else { return "2026-11-09" }
         return date.trimmingCharacters(in: .whitespacesAndNewlines)
     }()
-    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-    static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+    static let version = LilaResources.info("CFBundleShortVersionString") ?? "—"
+    static let build = LilaResources.info("CFBundleVersion") ?? "—"
     static var versionLabel: String { "\(version) (\(build))" }
-    static let minimumOS = Bundle.main.object(forInfoDictionaryKey: "MinimumOSVersion") as? String ?? "26.0"
+    static let minimumOS = LilaResources.info("MinimumOSVersion") ?? "26.0"
     static func releaseLabel(_ value: String?) -> String {
         switch value {
         case "stable", "Stable": return "Stable"
@@ -49,5 +70,5 @@ enum GestaltBrand {
         default: return "Validation Build"
         }
     }
-    static let releaseType = releaseLabel(Bundle.main.object(forInfoDictionaryKey: "LilaReleaseType") as? String)
+    static let releaseType = releaseLabel(LilaResources.info("LilaReleaseType"))
 }
