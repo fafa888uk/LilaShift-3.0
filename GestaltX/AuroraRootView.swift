@@ -393,8 +393,11 @@ struct AuroraSettingsView: View {
         List {
             Section {
                 LabeledContent(AL("Theme")) {
-                    Label(AL("Lavender"), systemImage: "circle.fill")
-                        .foregroundStyle(LilaColors.brand)
+                    HStack(spacing: LilaSpacing.small) {
+                        Circle().fill(LilaColors.brand).frame(width: 14, height: 14).accessibilityHidden(true)
+                        Text(AL("Lavender")).foregroundStyle(LilaColors.selectedInk)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Toggle(AL("Professional Mode"), isOn: $professionalMode)
             } header: {

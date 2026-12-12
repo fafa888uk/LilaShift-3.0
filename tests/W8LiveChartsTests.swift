@@ -145,7 +145,7 @@ final class W8LiveChartsTests: XCTestCase {
         XCTAssertEqual(item.destination, .officialTools)
         XCTAssertFalse(item.chineseName.isEmpty, "Missing title for page.liveCharts")
         XCTAssertFalse(item.chineseDescription.isEmpty, "Missing subtitle for page.liveCharts")
-        XCTAssertEqual(item.symbol, "chart.xyaxis")
+        XCTAssertEqual(item.symbol, "chart.line.uptrend.xyaxis")
         XCTAssertNil(item.riskLevel, "Page item page.liveCharts must not carry a risk level")
     }
 }

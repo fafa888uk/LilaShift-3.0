@@ -48,6 +48,10 @@ def stage(dest):
     shutil.copy2(BASE / "Package.swift", dest)
     shutil.copy2(BASE / "Boundaries.swift", src)
     shutil.copy2(BASE / "JourneyContent.swift", src)
+    # The system negotiates package languages against the application's
+    # supported locales. Both hosts declare the real Aurora string catalog.
+    for target in ("App", "JourneyApp"):
+        shutil.copy2(APP / "Aurora.xcstrings", host / target)
     shutil.copy2(BASE / "PresentationTests.swift", tests)
     shutil.copytree(ROOT / "NetworkHubCore", dest.parent / "NetworkHubCore",
                     ignore=shutil.ignore_patterns(".build", ".swiftpm"))

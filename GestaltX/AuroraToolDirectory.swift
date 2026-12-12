@@ -179,7 +179,11 @@ struct AuroraToolsView: View {
     }
 
     private var groupPicker: some View {
-        HStack(spacing: LilaSpacing.medium) {
+        let stacked = textSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.xSmall))
+            : AnyLayout(HStackLayout(spacing: LilaSpacing.medium))
+        return layout {
             Menu {
                 Picker(AL("All Categories"), selection: $selectedGroup) {
                     Text(AL("All Categories")).tag(nil as LilaToolGroup?)
@@ -190,13 +194,15 @@ struct AuroraToolsView: View {
             } label: {
                 Label(selectedGroup?.title ?? AL("All Categories"), systemImage: "line.3.horizontal.decrease.circle")
                     .font(.subheadline.weight(.medium))
-                    .frame(minHeight: 44)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: LilaSpacing.minTapTarget)
             }
-            Spacer(minLength: 0)
+            if !stacked { Spacer(minLength: 0) }
             Text(LilaCopy.localized("长按收藏或查看详情", "Hold for favorites or details"))
                 .font(.footnote)
                 .foregroundStyle(LilaColors.muted)
-                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(stacked ? .leading : .trailing)
         }
     }
 

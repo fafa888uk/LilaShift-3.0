@@ -9,6 +9,16 @@ import XCTest
 /// No shipping executable, simulated success, or device session is involved.
 final class PresentationTests: XCTestCase {
     @MainActor
+    func testSimulatorUsesChineseAndEveryCatalogIconRenders() {
+        XCTAssertEqual(AL("Home"), "首页")
+        XCTAssertEqual(LilaCopy.localized("创作", "Create"), "创作")
+        XCTAssertEqual(GestaltBrand.productTitle, "紫序 LilaShift")
+        for entry in LilaFeatureRegistry.visible {
+            XCTAssertNotNil(UIImage(systemName: entry.systemImage), "Missing SF Symbol for \(entry.id): \(entry.systemImage)")
+        }
+    }
+
+    @MainActor
     func testContrastOfTextOnProductionSurfaces() throws {
         let traits = UITraitCollection(userInterfaceStyle: .light)
         func luma(_ color: Color) throws -> Double {
