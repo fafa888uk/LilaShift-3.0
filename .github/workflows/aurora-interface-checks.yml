@@ -84,6 +84,8 @@ jobs:
               xcrun xcresulttool export attachments --path "$result" --output-path "$root/attachments"
             fi
           done
+      - name: Require real phone journeys and tablet captures
+        run: python3 tests/Presentation/verify_screens.py "$RUNNER_TEMP/evidence"
       - name: Check localized text in Xcode-compiled string tables
         if: ${{ !cancelled() }}
         run: |
