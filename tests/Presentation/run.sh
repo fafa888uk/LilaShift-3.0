@@ -38,11 +38,17 @@ options=(-quiet -project PresentationRunner.xcodeproj -scheme PresentationRunner
 if xcodebuild -help 2>&1 | grep -F -- '-continueBuildingAfterErrors' >/dev/null; then
   options+=(-continueBuildingAfterErrors)
 fi
+phone_status=0
 xcodebuild test "${options[@]}" \
   -destination "platform=iOS Simulator,id=$device" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
   -testLanguage zh-Hans -testRegion CN \
-  -resultBundlePath "$RUNNER_TEMP/presentation.xcresult"
+  -resultBundlePath "$RUNNER_TEMP/presentation.xcresult" || phone_status=$?
+# Continue independent layout checks when the build completed but a
+# phone assertion failed. The original failure still fails the job.
+if [[ "$phone_status" != 0 ]] && ! compgen -G "$RUNNER_TEMP/SwiftUI/Build/Products/*.xctestrun" >/dev/null; then
+  exit "$phone_status"
+fi
 
 # Reuse this exact simulator build for the same eight screens on iPad.
 # This second run has an independent result bundle and attachment manifest.
@@ -67,3 +73,4 @@ xcodebuild test-without-building "${options[@]}" \
   -only-testing:PresentationTests/PresentationTests/testFiveTabScreensAndPreferenceDetails \
   -testLanguage zh-Hans -testRegion CN \
   -resultBundlePath "$RUNNER_TEMP/ipad.xcresult"
+exit "$phone_status"

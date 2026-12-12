@@ -320,7 +320,7 @@ final class PresentationTests: XCTestCase {
         let inputs = await readings()
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first { $0.activationState == .foregroundActive || $0.activationState == .foregroundInactive })
-        let size = scene.keyWindow?.bounds.size ?? scene.coordinateSpace.bounds.size
+        let size = try XCTUnwrap(scene.keyWindow ?? scene.windows.first(where: { !$0.isHidden })).bounds.size
         let tablet = scene.traitCollection.userInterfaceIdiom == .pad
         if tablet { XCTAssertGreaterThan(size.width, 600) }
         let prefix = tablet ? "ipad-" : ""
