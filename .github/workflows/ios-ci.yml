@@ -70,6 +70,7 @@ jobs:
           python3 scripts/verify-product-target.py | tee "$RUNNER_TEMP/portable/isolation.log"
           # A manual retry runs the workflow at its branch head while testing the checked-out build commit.
           GITHUB_SHA="$SOURCE_SHA" python3 scripts/check-licenses.py | tee "$RUNNER_TEMP/portable/licenses.log"
+          python3 scripts/sync-aurora-public.py
           python3 -m unittest discover -s tests -p '*Tests.py' 2>&1 | tee "$RUNNER_TEMP/portable/repository.log"
           swift test --package-path NetworkHubCore --force-resolved-versions 2>&1 | tee "$RUNNER_TEMP/portable/network-core.log"
       - name: Restore the pinned IDevice framework
@@ -146,7 +147,7 @@ jobs:
        ((github.ref == 'refs/heads/integration/5.5.0-55000013-main' || github.ref == 'refs/heads/integration/aurora-5.5.2') &&
         (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && inputs.source_sha == github.sha))))
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 100
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha || github.sha }}
@@ -339,7 +340,13 @@ jobs:
                        "testCategorySelectionKeepsIndependentTrailsForOneHundredRounds",
                        "testRecentOperationsSortByOperationTimeAndExcludeUntrustedDates",
                        "testHomeUsesTheSameDeviceNamesAsDiagnostics",
-                       "testFourHomeTilesUseCanonicalRoutesAndRespectHiddenItems"],
+                       "testFourHomeTilesUseCanonicalRoutesAndRespectHiddenItems",
+                       "testChannelCheckpointRejectsBuildDigestAndRevocationChanges",
+                       "testEveryChannelOwnsItsResumeDataAndPolicy",
+                       "testBackupOrganizationRequiresDistinctVerifiedCopiesAndBoundsUntrustedSizes",
+                       "testBatchExportVerifiesEveryMemberAndLeavesSourcesUntouched",
+                       "testHomeStatusRowsUseTheCanonicalDestinations",
+                       "testViewsDoNotCallStage5Engines"],
               "ui-light": ["testFiftyRoundsAcrossFiveTabs", "testCaptureFiveTabs",
                            "testBackgroundAndForegroundPreserveSelection", "testSwitchDuringActualServiceProbeAndReturnFromChild",
                            "testLaunchArtworkShowsSystemLimitAndLocalPreview", "testCaptureDetails"],
