@@ -78,6 +78,23 @@ def stage(dest):
         return block(APP / (file + ".swift"), name, "    ")
     def write(path, content):
         path.write_text(content, encoding="utf-8")
+    # The wallpaper migration test uses the actual app-local settings store
+    # and its verified JSON envelope, with a temporary test-owned directory.
+    customization = (APP / "PersonalizationCenter.swift").read_text(encoding="utf-8")
+    first = customization.index("    static let allToolCardIDs: [String] = [")
+    last = customization.index("\n    ]", first) + len("\n    ]")
+    write(src / "LegacyAppPreferences.swift", imports +
+          declaration("GestaltDocument", "struct GestaltFailure: LocalizedError") +
+          declaration("RestoreIntelligence", "enum HistoryJournalError:") +
+          declaration("RestoreIntelligence", "struct HistoryEnvelope<") +
+          declaration("RestoreIntelligence", "enum HistoryJournal {") +
+          declaration("PersonalizationCenter", "enum CatalogSort:") +
+          declaration("PersonalizationCenter", "struct PersonalizationSettings:") +
+          declaration("PersonalizationCenter", "struct PersonalizationSettingsLoad:") +
+          declaration("PersonalizationCenter", "extension Notification.Name {") +
+          declaration("PersonalizationCenter", "struct PersonalizationSettingsStore:") +
+          "extension PersonalizationCenter {\n" + customization[first:last] + "\n}\n")
+
 
     catalog = APP / "FeatureCatalog.swift"
     data = catalog.read_text(encoding="utf-8")
