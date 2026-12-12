@@ -5809,6 +5809,118 @@
           }
         }
       }
+    },
+    "Same content as another verified backup": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与另一份已验证备份的内容相同"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與另一份已驗證備份的內容相同"
+          }
+        }
+      }
+    },
+    "Backup Note": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份备注"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份備註"
+          }
+        }
+      }
+    },
+    "Favorite Backups Only": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅显示收藏的备份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只顯示已收藏的備份"
+          }
+        }
+      }
+    },
+    "Verified Duplicates Only": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅显示已验证的重复备份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只顯示已驗證的重複備份"
+          }
+        }
+      }
+    },
+    "Last Backup Check": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次检查备份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次檢查備份"
+          }
+        }
+      }
+    },
+    "Review each copy before deleting it. Remove a backup from favorites before deleting it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请逐份确认后再删除。已收藏的备份需先取消收藏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請逐份確認後再刪除。已收藏的備份需先取消收藏。"
+          }
+        }
+      }
+    },
+    "Up to 160 characters. Notes stay on this device and are excluded from exports.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多 160 字。备注保存在本机，导出时不包含备注。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多 160 字。備註儲存在本機，匯出時不包含備註。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

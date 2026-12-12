@@ -3,6 +3,36 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+struct BackupLabels: Codable, Equatable {
+    var favorites = Set<UUID>()
+    var notes = [UUID: String]()
+
+    mutating func setNote(_ text: String, for id: UUID) {
+        let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        notes[id] = note.isEmpty ? nil : String(note.prefix(160))
+    }
+
+    static func duplicates(_ checks: [BackupVerification]) -> Set<UUID> {
+        var groups: [String: Set<UUID>] = [:]
+        for check in checks where check.status == .verified {
+            guard let digest = check.record.sha256, !digest.isEmpty else { continue }
+            groups[digest, default: []].insert(check.record.id)
+        }
+        return Set(groups.values.filter { $0.count > 1 }.flatMap { $0 })
+    }
+
+    static func totalBytes(_ records: [BackupRecord]) -> Int64? {
+        var total: Int64 = 0
+        for record in records {
+            guard record.byteCount >= 0 else { return nil }
+            let (sum, overflow) = total.addingReportingOverflow(Int64(record.byteCount))
+            guard !overflow else { return nil }
+            total = sum
+        }
+        return total
+    }
+}
+
 struct BackupsView: View {
     let share: (TemporaryExport) -> Void
     @EnvironmentObject private var model: GestaltManager
@@ -22,14 +52,66 @@ struct BackupsView: View {
     @State private var query = ""
     @State private var filter: DocumentSource?
 
-    private var filtered: [BackupRecord] {
+    @AppStorage("LilaShift.backup.labels.v1") private var labelData = Data()
+    @State private var favoritesOnly = false
+    @State private var duplicatesOnly = false
+    @State private var noteRecord: BackupRecord?
+    @State private var draft = ""
+
+    private var labels: BackupLabels {
+        (try? JSONDecoder().decode(BackupLabels.self, from: labelData)) ?? BackupLabels()
+    }
+
+    private func updateLabels(_ change: (inout BackupLabels) -> Void) {
+        var edited = labels
+        change(&edited)
+        if let encoded = try? JSONEncoder().encode(edited) { labelData = encoded }
+    }
+
+    private func matches(_ info: BackupLabels, duplicates: Set<UUID>) -> [BackupRecord] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         return model.backups.filter { record in
-            guard filter == nil || filter == record.source else { return false }
+            guard filter == nil || filter == record.source,
+                  !favoritesOnly || info.favorites.contains(record.id),
+                  !duplicatesOnly || duplicates.contains(record.id) else { return false }
             guard !term.isEmpty else { return true }
-            return [L(record.reason), record.provenanceLabel, record.appVersion ?? "", record.appBuild ?? "",
-                    record.systemVersion ?? "", record.date.formatted(), record.date.ISO8601Format()]
-                .contains { $0.localizedCaseInsensitiveContains(term) }
+            let fields = [L(record.reason), record.provenanceLabel, record.appVersion ?? "",
+                          record.appBuild ?? "", record.systemVersion ?? "", record.date.formatted(),
+                          record.date.ISO8601Format(), info.notes[record.id] ?? ""]
+            return fields.contains { $0.localizedCaseInsensitiveContains(term) }
+        }
+    }
+
+    private func controls(for record: BackupRecord, info: BackupLabels, duplicate: Bool) -> some View {
+        let favorite = info.favorites.contains(record.id)
+        return VStack(alignment: .leading, spacing: 8) {
+            if duplicate {
+                Label(AL("Same content as another verified backup"), systemImage: "doc.on.doc")
+                    .foregroundStyle(.secondary).font(.caption)
+            }
+            if let note = info.notes[record.id] { Text(note).font(.subheadline) }
+            HStack {
+                Button {
+                    updateLabels {
+                        if favorite { $0.favorites.remove(record.id) }
+                        else { $0.favorites.insert(record.id) }
+                    }
+                } label: {
+                    Image(systemName: favorite ? "star.fill" : "star").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(favorite ? AL("Remove from Favorites") : AL("Add to Favorites"))
+                Button(AL("Backup Note"), systemImage: "square.and.pencil") {
+                    draft = info.notes[record.id] ?? ""
+                    noteRecord = record
+                }
+                Spacer()
+                Button(role: .destructive) { deletes = record } label: {
+                    Image(systemName: "trash").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(L("Delete"))
+                .disabled(favorite)
+            }
+            .buttonStyle(.borderless)
         }
     }
 
@@ -51,19 +133,31 @@ struct BackupsView: View {
         }
     }
 
-    private var filters: some View {
+    private func filters(_ records: [BackupRecord]) -> some View {
         Section {
             Picker(AL("Backup Source"), selection: $filter) {
                 Text(AL("All Backups")).tag(nil as DocumentSource?)
                 Text(L("Device Backup")).tag(Optional(DocumentSource.device))
                 Text(L("Local File Backup")).tag(Optional(DocumentSource.local))
             }
-            let total = filtered.reduce(Int64(0)) { $0 + Int64(max(0, $1.byteCount)) }
+            Toggle(AL("Favorite Backups Only"), isOn: $favoritesOnly)
+            Toggle(AL("Verified Duplicates Only"), isOn: $duplicatesOnly)
+            let total = BackupLabels.totalBytes(records)
             LabeledContent(AL("Selected Backup Size"),
-                           value: ByteCountFormatter.string(fromByteCount: total, countStyle: .file))
+                           value: total.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? AL("Unavailable"))
+            if let checked = diagnostics?.lastBackupCheck {
+                LabeledContent(AL("Last Backup Check"), value: checked.formatted())
+            }
+            if duplicatesOnly {
+                Text(AL("Review each copy before deleting it. Remove a backup from favorites before deleting it."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
     var body: some View {
+        let info = labels
+        let duplicates = BackupLabels.duplicates(diagnostics?.backupVerifications ?? [])
+        let records = matches(info, duplicates: duplicates)
         List {
             // Backup coverage (stage 7, §8.9): a backup covers
             // only the MobileGestalt document being edited. The
@@ -99,8 +193,13 @@ struct BackupsView: View {
             if model.backups.isEmpty {
                 ContentUnavailableView(L("No Backups"), systemImage: "externaldrive.badge.timemachine", description: Text(L("A backup is created before each write.")))
             }
-            if !model.backups.isEmpty { filters }
-            ForEach(filtered) { record in
+            if !model.backups.isEmpty {
+                filters(records)
+                if records.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                }
+            }
+            ForEach(records) { record in
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
@@ -113,6 +212,7 @@ struct BackupsView: View {
                             Text("LilaShift " + version + " (" + build + ") · " + (record.systemVersion ?? ""))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
+                        controls(for: record, info: info, duplicate: duplicates.contains(record.id))
                         Text(verificationLabel(record)).font(.caption).foregroundStyle(.secondary)
                         Text(record.provenanceLabel).font(.caption).foregroundStyle(.secondary)
                         Text(L(record.source == .device ? "Device Backup" : "Local File Backup") + " · " + ByteCountFormatter.string(fromByteCount: Int64(record.byteCount), countStyle: .file))
@@ -157,7 +257,11 @@ struct BackupsView: View {
                                 .font(.subheadline).buttonStyle(.borderless).padding(.top, 2)
                         }
                     }.padding(.vertical, 6)
-                }.swipeActions(allowsFullSwipe: false) { Button(L("Delete")) { deletes = record }.tint(.red) }
+                }.swipeActions(allowsFullSwipe: false) {
+                    if !info.favorites.contains(record.id) {
+                        Button(L("Delete")) { deletes = record }.tint(.red)
+                    }
+                }
             }
             if let receipt = model.lastSandboxRestore {
                 Section(AL("Local configuration copy")) {
@@ -272,9 +376,29 @@ struct BackupsView: View {
                 Text(L("The current document is backed up first. Device restores are verified after writing."))
             }
         }
+        .alert(AL("Backup Note"), isPresented: Binding(get: { noteRecord != nil }, set: { if !$0 { noteRecord = nil } })) {
+            TextField(AL("Backup Note"), text: $draft)
+            Button(L("Save")) {
+                if let record = noteRecord { updateLabels { $0.setNote(draft, for: record.id) } }
+                noteRecord = nil
+            }
+            Button(L("Cancel"), role: .cancel) { noteRecord = nil }
+        } message: {
+            Text(AL("Up to 160 characters. Notes stay on this device and are excluded from exports."))
+        }
         .alert(L("Delete this backup?"), isPresented: Binding(get: { deletes != nil }, set: { if !$0 { deletes = nil } })) {
             Button(L("Cancel"), role: .cancel) { deletes = nil }
-            Button(L("Delete"), role: .destructive) { if let record = deletes { Task { await model.deleteBackup(record) } }; deletes = nil }
+            Button(L("Delete"), role: .destructive) {
+                if let record = deletes, !labels.favorites.contains(record.id) {
+                    Task {
+                        await model.deleteBackup(record)
+                        if !model.backups.contains(where: { $0.id == record.id }) {
+                            updateLabels { $0.notes[record.id] = nil }
+                        }
+                    }
+                }
+                deletes = nil
+            }
         } message: { Text(L("This removes the local backup permanently. It does not change the device file.")) }
         // Export warning (Stage 6, audit R-3): the full backup
         // contains this device's UDID and serial number. The

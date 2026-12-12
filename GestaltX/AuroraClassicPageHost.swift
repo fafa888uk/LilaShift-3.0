@@ -99,7 +99,7 @@ struct AuroraFeatureRouteView: View {
     private func document(_ tool: AuroraDocumentPageID) -> some View {
         switch tool {
         case .backups:
-            AuroraDocumentSessionPage { actions in BackupsView(share: actions.share) }
+            AuroraDocumentSessionPage(usesDiagnostics: true) { actions in BackupsView(share: actions.share) }
         case .fileBrowser:
             AuroraDocumentSessionPage(requiresDocument: true) { _ in
                 W6FileBrowserHomeView(osBuild: SystemDeviceIdentitySource().osBuild)

@@ -113,6 +113,7 @@ func deduplicated(_ values: [String]) -> [String] {
 final class HomeDiagnosticsCache: ObservableObject {
     // Publish one coherent refresh instead of one event per changed field.
     @Published private var result: HomeDiagnosticsResult?
+    private(set) var lastBackupCheck: Date?
 
     /// The per-device report (profile + eligibility evaluations), or
     /// `nil` when the device has not been read yet.
@@ -259,7 +260,10 @@ final class HomeDiagnosticsCache: ObservableObject {
 
     private func didFinishRefresh(_ next: HomeDiagnosticsResult?) {
         worker = nil
-        if pending == nil, let next, result != next { result = next }
+        if pending == nil, let next {
+            lastBackupCheck = Date()
+            if result != next { result = next }
+        }
     }
 
     /// One background pass over the shared inputs. Pure: reads only

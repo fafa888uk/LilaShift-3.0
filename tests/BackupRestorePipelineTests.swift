@@ -66,6 +66,29 @@ final class BackupRestorePipelineTests: XCTestCase {
         XCTAssertEqual(old.id, record.id)
     }
 
+    func testBackupOrganizationRequiresDistinctVerifiedCopiesAndBoundsUntrustedSizes() throws {
+        func item(_ count: Int = 25) -> BackupRecord {
+            BackupRecord(id: UUID(), date: Date(), reason: "Manual backup", source: .local,
+                         deviceID: "test", byteCount: count, sha256: String(repeating: "a", count: 64))
+        }
+        let one = item(), two = item()
+        let first = BackupVerification(record: one, status: .verified, layoutMatchesCurrent: nil)
+        let second = BackupVerification(record: two, status: .verified, layoutMatchesCurrent: nil)
+        let missing = BackupVerification(record: two, status: .notFound, layoutMatchesCurrent: nil)
+        XCTAssertTrue(BackupLabels.duplicates([first, first, missing]).isEmpty)
+        XCTAssertEqual(BackupLabels.duplicates([first, second]), Set([one.id, two.id]))
+        XCTAssertEqual(BackupLabels.totalBytes([one, two]), 50)
+        XCTAssertNil(BackupLabels.totalBytes([item(-1)]))
+        XCTAssertNil(BackupLabels.totalBytes([item(Int.max), two]))
+        var labels = BackupLabels()
+        labels.favorites.insert(one.id)
+        labels.setNote(String(repeating: "字", count: 190), for: one.id)
+        XCTAssertEqual(labels.notes[one.id]?.count, 160)
+        XCTAssertEqual(try JSONDecoder().decode(BackupLabels.self, from: JSONEncoder().encode(labels)), labels)
+        labels.setNote("   ", for: one.id)
+        XCTAssertNil(labels.notes[one.id])
+    }
+
     func testLegacyBackupReportsLegacyNoDigest() throws {
         let directory = try tempDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
