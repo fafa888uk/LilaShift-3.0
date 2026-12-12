@@ -17,8 +17,11 @@ final class AuroraNavigationUITests: XCTestCase {
                                 "-AppleLanguages", "(zh-Hans)"]
         if grid { app.launchArguments += ["-LilaShift.aurora.home.grid.v1", "YES"] }
         continueAfterFailure = false
+        let start = ProcessInfo.processInfo.systemUptime
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 12))
+        let elapsed = ProcessInfo.processInfo.systemUptime - start
+        print("Aurora XCTest launch to tab bar (ms) \(elapsed * 1000)")
         return app
     }
 
@@ -54,9 +57,12 @@ final class AuroraNavigationUITests: XCTestCase {
 
     func testFiftyRoundsAcrossFiveTabs() {
         let app = launch()
+        let start = ProcessInfo.processInfo.systemUptime
         for round in 1...50 {
             for index in roots.indices { open(index, in: app, round: round) }
         }
+        let elapsed = ProcessInfo.processInfo.systemUptime - start
+        print("Aurora XCTest 250 tab selections with accessibility checks (s) \(elapsed)")
     }
 
     func testBackgroundAndForegroundPreserveSelection() {
