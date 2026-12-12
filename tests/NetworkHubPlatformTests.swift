@@ -168,6 +168,99 @@ final class NetworkHubPlatformTests: XCTestCase {
         try FileManager.default.removeItem(at: root)
     }
 
+    @MainActor
+    func testRestoreRejectsAStalePreviewAndReloadsTheIndependentEdit() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let service = "LilaShift.NetworkHub.tests." + UUID().uuidString
+        let vault = NetworkHubVault(root: root, service: service)
+        addTeardownBlock {
+            _ = try? await vault.clear(discardSharedInbox: false)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let local = HubSubscription(name: "Local", source: nil, nodes: [])
+        let edit = HubSubscription(name: "Keep this edit", source: nil, nodes: [])
+        try await vault.update { $0.subscriptions = [local] }
+        let archive = try makeLegacyFixture(JSONEncoder().encode(HubLibrary()))
+        let picked = root.appending(path: "incoming.lilanetbackup")
+        try archive.data.write(to: picked)
+        let model = NetworkHubModel(vault: vault, syncReminders: { _ in })
+        try await model.loadLocalLibrary()
+        model.previewBackup(picked, recoveryKey: archive.key)
+        await model.waitForCurrentOperation()
+        let plan = try XCTUnwrap(model.pendingRestore)
+        XCTAssertEqual(plan.before.subscriptions, 1)
+        XCTAssertEqual(plan.subscriptionCount, 0)
+        let other = NetworkHubVault(root: root, service: service)
+        try await other.update { $0.subscriptions.append(edit) }
+        let file = root.appending(path: "library.v1")
+        let expected = try Data(contentsOf: file)
+        model.restorePreparedBackup()
+        await model.waitForCurrentOperation()
+        XCTAssertNotNil(model.error)
+        XCTAssertNil(model.notice)
+        XCTAssertNil(model.pendingRestore)
+        XCTAssertEqual(model.library.subscriptions.map(\.id), [local.id, edit.id])
+        XCTAssertEqual(try Data(contentsOf: file), expected)
+        XCTAssertFalse(try FileManager.default.contentsOfDirectory(atPath: root.path)
+            .contains(where: { $0.hasPrefix("pre-restore-") }))
+        let second = try await vault.prepareRestore(archive.data, recoveryKey: archive.key)
+        try FileManager.default.removeItem(at: file)
+        do { _ = try await vault.restore(second); XCTFail("Recreated a deletion after preview") }
+        catch { XCTAssertEqual(error as? NetworkHubVault.RestoreFailure, .stalePreview) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+
+    func testFailedNetworkRestoreKeepsAChangedOrDeletedLibraryAndVerifiedSafetyCopy() async throws {
+        for deleteInstead in [false, true] {
+            let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+            let service = "LilaShift.NetworkHub.tests." + UUID().uuidString
+            let vault = NetworkHubVault(root: root, service: service)
+            addTeardownBlock {
+                _ = try? await vault.clear(discardSharedInbox: false)
+                try? FileManager.default.removeItem(at: root)
+            }
+            let local = HubSubscription(name: "Before", source: nil, nodes: [])
+            let edited = HubSubscription(name: "Other edit", source: nil, nodes: [])
+            let file = root.appending(path: "library.v1")
+            try await vault.update { $0.subscriptions = [edited] }
+            let newer = try Data(contentsOf: file)
+            try await vault.update { $0.subscriptions = [local] }
+            let previous = try Data(contentsOf: file)
+            let competing = NetworkHubVault(root: root, service: service, beforeRestoreReadback: {
+                if deleteInstead { try FileManager.default.removeItem(at: file) }
+                else { try newer.write(to: file, options: .atomic) }
+            })
+            let archive = try makeLegacyFixture(JSONEncoder().encode(HubLibrary()))
+            do { _ = try await competing.restore(archive.data, recoveryKey: archive.key); XCTFail("Unexpected success") }
+            catch { XCTAssertEqual(error as? NetworkHubVault.RestoreFailure, .externalResultPreserved) }
+            let actual = try await competing.snapshot()
+            XCTAssertEqual(actual.subscriptions.map(\.id), deleteInstead ? [] : [edited.id])
+            if deleteInstead { XCTAssertFalse(FileManager.default.fileExists(atPath: file.path)) }
+            else { XCTAssertEqual(try Data(contentsOf: file), newer) }
+            let names = try FileManager.default.contentsOfDirectory(atPath: root.path)
+            let safety = try XCTUnwrap(names.first(where: { $0.hasPrefix("pre-restore-") }))
+            XCTAssertEqual(try Data(contentsOf: root.appending(path: safety)), previous)
+        }
+    }
+
+    func testRestoreFailureDoesNotTurnMissingLibraryIntoAnEmptyFile() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let vault = NetworkHubVault(root: root, service: "LilaShift.NetworkHub.tests." + UUID().uuidString,
+                                    beforeRestoreReadback: { throw CocoaError(.fileReadUnknown) })
+        addTeardownBlock {
+            _ = try? await vault.clear(discardSharedInbox: false)
+            try? FileManager.default.removeItem(at: root)
+        }
+        var incoming = HubLibrary()
+        incoming.subscriptions = [HubSubscription(name: "Example", source: nil, nodes: [])]
+        let archive = try makeLegacyFixture(JSONEncoder().encode(incoming))
+        do { _ = try await vault.restore(archive.data, recoveryKey: archive.key); XCTFail("Unexpected success") }
+        catch { XCTAssertEqual(error as? NetworkHubVault.RestoreFailure, .previousLibraryVerified) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appending(path: "library.v1").path))
+        let actual = try await vault.snapshot()
+        XCTAssertTrue(actual.subscriptions.isEmpty)
+    }
+
     func testCancelledRestoreDoesNotChangeTheVault() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

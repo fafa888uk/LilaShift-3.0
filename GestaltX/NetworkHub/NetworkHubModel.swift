@@ -844,7 +844,18 @@ final class NetworkHubModel {
         guard !busy, let prepared = pendingRestore else { return }
         discardBackupPreview()
         perform(hubText("恢复加密备份", "Restoring encrypted backup"), canCancel: false) {
-            self.library = try await self.vault.restore(prepared)
+            do {
+                self.library = try await self.vault.restore(prepared)
+            } catch {
+                // A failed restore may have observed a newer library or a
+                // deletion. Discard derived counts until disk can be read.
+                self.refreshFailures.removeAll()
+                self.refreshSummary = nil
+                self.loaded = false
+                self.library = HubLibrary()
+                try? await self.loadLocalLibrary()
+                throw error
+            }
             self.refreshFailures.removeAll()
             self.refreshSummary = nil
             self.loaded = true
@@ -972,6 +983,12 @@ final class NetworkHubModel {
     private static func userMessage(_ error: Error) -> String {
         if let error = error as? NetworkHubVault.RestoreFailure {
             switch error {
+            case .stalePreview:
+                return LilaCopy.localized("预览后网络资料已变化。请重新选择备份并核对，原有修改已保留。",
+                                          "The library changed after the preview. Your edits were kept. Choose the backup and review it again.")
+            case .externalResultPreserved:
+                return LilaCopy.localized("恢复期间网络资料被其他操作修改或删除。已保留该结果和恢复前的安全副本。",
+                                          "Another operation changed or removed the library during restore. That result and the safety copy were kept.")
             case .previousLibraryVerified:
                 return hubText("恢复未完成；已回滚并验证原网络资料。", "Restore did not complete. The previous library was restored and verified.")
             case .rollbackNotVerified:
@@ -993,6 +1010,9 @@ final class NetworkHubModel {
                 return hubText("备份无法验证：文件可能损坏，或恢复密钥与此备份不匹配。", "Backup verification failed. The file may be corrupt or the recovery key may not match.")
             }
             return error.userFacingMessage
+        }
+        if let error = error as? CocoaError, [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {
+            return LilaCopy.localized("所选文件已不存在，请重新选择。", "The selected file no longer exists. Choose it again.")
         }
         if let error = error as? URLError, error.code == .timedOut { return hubText("网络请求超时。", "The network request timed out.") }
         return error is URLError ? HubError.unavailable.userFacingMessage : HubError.storageFailure.userFacingMessage

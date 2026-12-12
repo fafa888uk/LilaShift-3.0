@@ -270,9 +270,12 @@ struct NetworkHubBackupView: View {
                         Text(hubText("旧格式未记录创建时间或应用版本。", "This legacy format does not record a creation date or app version."))
                             .font(.footnote).foregroundStyle(.secondary)
                     }
-                    LabeledContent(hubText("订阅", "Subscriptions"), value: preview.subscriptionCount.formatted())
-                    LabeledContent(hubText("节点", "Nodes", localizationKey: "Network Nodes Label"), value: preview.nodeCount.formatted())
-                    LabeledContent(hubText("记录", "Activity records"), value: preview.eventCount.formatted())
+                    Text(LilaCopy.localized("当前资料 → 备份内容", "Current library → backup"))
+                        .font(.subheadline.weight(.semibold))
+                    change(hubText("订阅", "Subscriptions"), preview.before.subscriptions, preview.subscriptionCount)
+                    change(hubText("节点", "Nodes", localizationKey: "Network Nodes Label"),
+                           preview.before.nodes, preview.nodeCount)
+                    change(hubText("记录", "Activity records"), preview.before.events, preview.eventCount)
                     Text(hubText("已用恢复密钥验证此文件。请确认这些数据来自您信任的备份。继续将替换网络资料，并保留当前资料的加密安全副本。", "This file authenticated with the recovery key. Continue only if you trust the backup. Restoring replaces the library after keeping an encrypted safety copy."))
                         .font(.footnote).foregroundStyle(.secondary)
                     Button(hubText("恢复已检查的备份", "Restore checked backup"), role: .destructive) {
@@ -292,9 +295,15 @@ struct NetworkHubBackupView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(hubText("备份与隐私", "Backup and privacy"))
         .fileImporter(isPresented: $picker, allowedContentTypes: [.data]) { result in
-            if let url = try? result.get() {
+            switch result {
+            case .success(let url):
                 model.previewBackup(url, recoveryKey: recoveryKey.trimmingCharacters(in: .whitespacesAndNewlines))
                 recoveryKey = ""
+            case .failure(let error):
+                if (error as? CocoaError)?.code != .userCancelled {
+                    model.error = LilaCopy.localized("无法打开所选文件，请检查权限并重试。",
+                                                     "Cannot open the selected file. Check access and try again.")
+                }
             }
         }
         .onDisappear {
@@ -309,6 +318,12 @@ struct NetworkHubBackupView: View {
         }
         .modifier(HubExportSheet(model: model))
         .modifier(HubFeedback(model: model))
+    }
+
+    private func change(_ title: String, _ current: Int, _ incoming: Int) -> some View {
+        LabeledContent(title, value: current.formatted() + " → " + incoming.formatted())
+            .accessibilityValue(LilaCopy.localized("当前", "Current") + " " + current.formatted()
+                                + LilaCopy.localized("，备份", ", backup") + " " + incoming.formatted())
     }
 }
 
