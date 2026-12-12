@@ -761,6 +761,11 @@ enum RestoreIntelligence {
     /// differences. When there is no snapshot, no differences are
     /// claimed — without a recorded original there is nothing honest
     /// to compare against.
+    static func recentOperations(_ records: [RecordedChange], now: Date = Date()) -> [RecordedChange] {
+        records.filter { $0.date > Date(timeIntervalSince1970: 0) && $0.date <= now }
+            .sorted { a, b in a.date == b.date ? a.id.uuidString < b.id.uuidString : a.date > b.date }
+    }
+
     static func timeline(
         records: [RecordedChange],
         snapshot: GestaltDocument?,

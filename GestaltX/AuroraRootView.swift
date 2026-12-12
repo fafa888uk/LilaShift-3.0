@@ -26,7 +26,10 @@ struct AuroraRootView: View {
 
     var body: some View {
         TabView(selection: $navigation.selectedTab) {
-            stack(tab: .home) { AuroraHomeView().accessibilityIdentifier("aurora-screen-home") }
+            stack(tab: .home) {
+                AuroraHomeView(selectCategory: { navigation.selectCategory($0) })
+                    .accessibilityIdentifier("aurora-screen-home")
+            }
             .tabItem { Label(LilaCategory.home.title, systemImage: LilaCategory.home.systemImage) }
             .tag(LilaCategory.home)
 

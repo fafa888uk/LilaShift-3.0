@@ -83,7 +83,10 @@ struct AuroraHomeSnapshotInputs {
 struct AuroraHomeView: View {
     private let snapshotInputs: AuroraHomeSnapshotInputs?
 
-    init(snapshotInputs: AuroraHomeSnapshotInputs? = nil) {
+    private let selectCategory: ((LilaCategory) -> Void)?
+
+    init(snapshotInputs: AuroraHomeSnapshotInputs? = nil, selectCategory: ((LilaCategory) -> Void)? = nil) {
+        self.selectCategory = selectCategory
         self.snapshotInputs = snapshotInputs
     }
 
@@ -302,9 +305,9 @@ struct AuroraHomeView: View {
     }
 
     /// Marketing model name resolved from the hardware identifier.
-    /// Unmapped identifiers are shown verbatim — never guessed.
+    /// The hardware identifier has its own row.
     static var marketingModelName: String {
-        marketingName(for: machineIdentifier) ?? machineIdentifier
+        marketingName(for: machineIdentifier) ?? AL("Unavailable")
     }
 
     static func marketingName(for identifier: String) -> String? {
@@ -315,7 +318,11 @@ struct AuroraHomeView: View {
     }
 
     private static let marketingNames: [String: String] = [
+        "iPhone18,1": "iPhone 17 Pro",
+        "iPhone18,2": "iPhone 17 Pro Max",
+        "iPhone18,3": "iPhone 17",
         "iPhone18,4": "iPhone Air",
+        "iPhone18,5": "iPhone 17e",
         "iPhone17,1": "iPhone 16 Pro",
         "iPhone17,2": "iPhone 16 Pro Max",
         "iPhone17,3": "iPhone 16",
@@ -404,17 +411,34 @@ struct AuroraHomeView: View {
 
     // MARK: Recent modifications
 
-    /// Rows straight from `GestaltManager.modifiedValuesReport`
-    /// (design plan 3.2): what was changed most recently, with the
-    /// current value — the "I can undo this" reassurance. Live
-    /// path only; the fixed snapshot inputs render no section.
     @ViewBuilder
     private var recentModificationsSection: some View {
         if snapshotInputs == nil {
-            let rows = model.modifiedValuesReport.rows
-            if !rows.isEmpty {
+            let records = model.sourceIsDevice ? RestoreIntelligence.recentOperations(diagnostics?.records ?? []) : []
+            let known = Set(records.map(\.key))
+            let rows = model.modifiedValuesReport.rows.filter { !known.contains($0.key) }
+            if !records.isEmpty {
                 VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                     LilaSectionHeader(title: AL("Recent Modifications"))
+                    ForEach(records.prefix(5), id: \.id) { entry in
+                        NavigationLink(value: AuroraCatalogRoute(featureID: "page.restoreIntelligence")) {
+                            LilaGlassCard {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(ModifiedValues.title(forKey: entry.key)).font(.headline)
+                                    Text(entry.original.displayText + " → " + entry.new.displayText)
+                                        .lineLimit(2).privacySensitive()
+                                    Text(entry.date, format: .dateTime.month().day().hour().minute())
+                                    Text(entry.verified ? AL("Verified Change") : AL("Pending Verification"))
+                                }
+                                .font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+            if !rows.isEmpty {
+                VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                    LilaSectionHeader(title: AL("Current Changes"))
                     LilaGlassCard {
                         VStack(alignment: .leading, spacing: LilaSpacing.small) {
                             ForEach(rows.prefix(5), id: \.key) { row in
@@ -451,8 +475,8 @@ struct AuroraHomeView: View {
         VStack(alignment: .leading, spacing: LilaSpacing.medium) {
             LilaSectionHeader(title: L("All Categories"))
             ForEach([LilaCategory.tools, .studio, .profile], id: \.self) { category in
-                NavigationLink {
-                    AuroraCategoryView(category: category)
+                Button {
+                    selectCategory?(category)
                 } label: {
                     LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) {
                         HStack(spacing: LilaSpacing.medium) {
@@ -544,7 +568,9 @@ struct AuroraHomeView: View {
     // MARK: Recent & search
 
     private var recentFeatures: [LilaFeature] {
-        LilaFeatureRegistry.features(ids: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
+        let pinned = Set(featuredFeatures.map(\.id))
+        return Array(LilaFeatureRegistry.features(ids: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
+            .filter { !pinned.contains($0.id) }.prefix(LilaUsageStore.maxRecentCount))
     }
 
     @ViewBuilder
@@ -552,6 +578,9 @@ struct AuroraHomeView: View {
         if !recentFeatures.isEmpty {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: AL("Recent"))
+                    .contextMenu {
+                        Button(AL("Clear Recent Items"), role: .destructive) { recentRaw = "" }
+                    }
                 ForEach(recentFeatures) { feature in
                     AuroraFeatureLink(feature: feature) {
                         LilaFeatureCard(feature: feature)

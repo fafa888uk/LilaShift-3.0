@@ -66,6 +66,24 @@ final class AuroraDesignSystemTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testCategorySelectionKeepsIndependentTrailsForOneHundredRounds() {
+        var routes = AuroraProductNavigation()
+        let item = AuroraCatalogRoute(featureID: "page.backups")
+        routes.replaceTrail([item, item], for: .profile)
+        for _ in 0..<100 {
+            for tab: LilaCategory in [.home, .tools, .network, .studio, .profile] {
+                routes.selectCategory(tab)
+                XCTAssertEqual(routes.selectedTab, tab)
+                XCTAssertEqual(routes.trail(for: .profile), [item])
+                XCTAssertTrue(routes.trail(for: .network).isEmpty)
+            }
+        }
+        XCTAssertEqual(routes.networkRootRequest, 0)
+        XCTAssertNil(AuroraHomeView.marketingName(for: "unknown-model"))
+        XCTAssertEqual(AuroraHomeView.marketingName(for: "iPhone18,4"), "iPhone Air")
+    }
+
     func testDefaultQuickActionsResolve() {
         XCTAssertEqual(LilaFeatureRegistry.defaultQuickActionIDs.count, 8)
         for id in LilaFeatureRegistry.defaultQuickActionIDs {

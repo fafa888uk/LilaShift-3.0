@@ -220,6 +220,19 @@ final class RestoreIntelligenceTests: XCTestCase {
 
     // MARK: - Timeline
 
+    func testRecentOperationsSortByOperationTimeAndExcludeUntrustedDates() {
+        func record(_ seconds: TimeInterval) -> RecordedChange {
+            RecordedChange(id: UUID(), date: Date(timeIntervalSince1970: seconds), deviceID: "fixture",
+                           osBuild: "23A344", featureID: "regionCode", key: GestaltKeys.regionCode,
+                           layer: .cacheExtra, original: .string("CH"), new: .string("LL"),
+                           backupProvenance: .firstRead, verified: false, restartVerified: false)
+        }
+        let early = record(10), late = record(30)
+        let records = RestoreIntelligence.recentOperations([early, record(0), late, record(90)],
+                                                          now: Date(timeIntervalSince1970: 60))
+        XCTAssertEqual(records.map(\.id), [late.id, early.id])
+    }
+
     func testTimelineStatuses() throws {
         // Snapshot: region CH. Current: region LL (changed).
         let snapshot = try CoreModuleFixtures.document()
