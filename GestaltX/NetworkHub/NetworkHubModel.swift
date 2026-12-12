@@ -24,6 +24,26 @@ struct HubService: Identifiable, Sendable {
     ].compactMap { name, value in URL(string: value).map { HubService(name: name, endpoint: $0) } }
 }
 
+enum HubNodeListSettings {
+    static let sortKey = "LilaShift.NetworkHub.NodeSort"
+}
+
+/// Only encrypted backups and a strictly enumerated activity log may go to
+/// the system share sheet. Explicit node exports go to the Files picker.
+struct HubPreparedExport {
+    enum Kind { case encryptedBackup, diagnostics, nodeConfiguration }
+
+    let fileURL: URL
+    let kind: Kind
+
+    var shareableURL: URL? {
+        switch kind {
+        case .encryptedBackup, .diagnostics: fileURL
+        case .nodeConfiguration: nil
+        }
+    }
+}
+
 /// Build the home totals from subscription metadata. Avoid materializing all
 /// enabled nodes just to show a count, and never count disabled nodes as usable.
 struct HubLibraryOverview: Equatable, Sendable {
@@ -127,7 +147,7 @@ final class NetworkHubModel {
     var backupKey: String?
     private(set) var pendingRestore: NetworkHubVault.PreparedRestore?
     private var restorePreviewTicket: UUID?
-    var protectedExport: URL?
+    private(set) var protectedExport: HubPreparedExport?
     var changeToken = 0
     // Form submission is scoped to its own transaction. A later background
     // refresh must never dismiss an editor whose save failed or was canceled.
@@ -758,6 +778,7 @@ final class NetworkHubModel {
             self.refreshFailures.removeAll()
             self.refreshSummary = nil
             NetworkHubLocalSettings.eraseRoutingSettings()
+            UserDefaults.standard.removeObject(forKey: HubNodeListSettings.sortKey)
             self.sharedConfiguration = nil
             try? await self.vault.prepareShare()
             self.serviceResults = [:]
@@ -775,7 +796,7 @@ final class NetworkHubModel {
         perform(hubText("生成加密备份", "Creating encrypted backup")) {
             let backup = try await self.vault.backup()
             self.backupKey = backup.recoveryKey
-            try self.writeExport(backup.data, filename: "LilaShift.lilanetbackup")
+            try self.writeExport(backup.data, filename: "LilaShift.lilanetbackup", kind: .encryptedBackup)
         }
     }
 
@@ -817,20 +838,26 @@ final class NetworkHubModel {
     }
 
     func exportNode(_ node: HubNode) {
-        do { try writeExport(Data(node.export.utf8), filename: "LilaShift-node." + node.format.fileExtension) }
-        catch { self.error = HubError.storageFailure.userFacingMessage }
+        do {
+            try writeExport(Data(node.export.utf8), filename: "LilaShift-node." + node.format.fileExtension,
+                            kind: .nodeConfiguration)
+        } catch { self.error = HubError.storageFailure.userFacingMessage }
     }
 
     func exportDiagnostics() {
+        // Do not serialize HubLibrary or arbitrary error text. Only dates,
+        // known event identifiers and numeric counts leave the app.
         let events = library.events.reversed().map {
             "\($0.date.ISO8601Format())  \($0.kind.rawValue)" + ($0.count.map { "  \($0)" } ?? "")
         }
-        do { try writeExport(Data(events.joined(separator: "\n").utf8), filename: "LilaShift-network-diagnostics.txt") }
-        catch { self.error = HubError.storageFailure.userFacingMessage }
+        do {
+            try writeExport(Data(events.joined(separator: "\n").utf8), filename: "LilaShift-network-diagnostics.txt",
+                            kind: .diagnostics)
+        } catch { self.error = HubError.storageFailure.userFacingMessage }
     }
 
     func cleanExport() {
-        if let url = protectedExport { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        if let url = protectedExport?.fileURL { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         protectedExport = nil
     }
 
@@ -843,7 +870,7 @@ final class NetworkHubModel {
         try? FileManager.default.removeItem(at: exportRoot)
     }
 
-    private func writeExport(_ data: Data, filename: String) throws {
+    private func writeExport(_ data: Data, filename: String, kind: HubPreparedExport.Kind) throws {
         cleanExport()
         let folder = exportRoot.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -853,7 +880,7 @@ final class NetworkHubModel {
             try? FileManager.default.removeItem(at: folder)
             throw error
         }
-        protectedExport = file
+        protectedExport = HubPreparedExport(fileURL: file, kind: kind)
     }
 
     private func change(_ transaction: @escaping @Sendable (inout HubLibrary) throws -> Void) {

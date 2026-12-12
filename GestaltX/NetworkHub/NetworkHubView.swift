@@ -2,6 +2,7 @@
 import NetworkExtension
 import NetworkHubCore
 import SwiftUI
+import UIKit
 
 struct NetworkHubView: View {
     let model: NetworkHubModel
@@ -339,31 +340,69 @@ struct HubExportSheet: ViewModifier {
     func body(content: Content) -> some View {
         content.sheet(isPresented: Binding(
             get: { model.protectedExport != nil }, set: { if !$0 { model.cleanExport() } }
-        )) {
-            if let url = model.protectedExport {
-                NavigationStack {
-                    List {
-                        if let key = model.backupKey, url.pathExtension == "lilanetbackup" {
-                            Section(hubText("恢复密钥", "Recovery key")) {
-                                Text(key).font(.callout.monospaced()).textSelection(.enabled)
-                                    .privacySensitive()
-                                Text(hubText("请将密钥与备份文件分开保存。", "Store the recovery key separately from the backup file."))
-                                    .font(.footnote)
-                            }
-                        }
-                        ShareLink(item: url) { Label(hubText("保存或分享文件", "Save or share file"), systemImage: "square.and.arrow.up") }
-                    }
-                    .scrollContentBackground(.hidden)
-                    .background(LilaAuroraBackground())
-                    .navigationTitle(hubText("导出", "Export"))
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button(hubText("完成", "Done")) { model.cleanExport() }
-                        }
-                    }
+        ), onDismiss: {
+            model.cleanExport()
+            model.backupKey = nil
+        }) {
+            if let export = model.protectedExport {
+                if let url = export.shareableURL {
+                    shareSheet(url: url)
+                } else {
+                    HubConfigurationFilePicker(file: export.fileURL)
                 }
-                .onDisappear { model.backupKey = nil }
             }
         }
+    }
+
+    private func shareSheet(url: URL) -> some View {
+        NavigationStack {
+            List {
+                if let key = model.backupKey, url.pathExtension == "lilanetbackup" {
+                    Section(hubText("恢复密钥", "Recovery key")) {
+                        Text(key).font(.callout.monospaced()).textSelection(.enabled)
+                            .privacySensitive()
+                        Text(hubText("请将密钥与备份文件分开保存。", "Store the recovery key separately from the backup file."))
+                            .font(.footnote)
+                    }
+                } else {
+                    Text(LilaCopy.localized("诊断文件只包含时间、事件类型和数量。",
+                                            "Diagnostics include only timestamps, event types and counts."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ShareLink(item: url) { Label(hubText("保存或分享文件", "Save or share file"), systemImage: "square.and.arrow.up") }
+            }
+            .scrollContentBackground(.hidden)
+            .background(LilaAuroraBackground())
+            .navigationTitle(hubText("导出", "Export"))
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(hubText("完成", "Done")) { model.cleanExport() }
+                }
+            }
+        }
+    }
+}
+
+private struct HubConfigurationFilePicker: UIViewControllerRepresentable {
+    let file: URL
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator { Coordinator(dismiss) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    @MainActor
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let dismiss: DismissAction
+        init(_ dismiss: DismissAction) { self.dismiss = dismiss }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { dismiss() }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { dismiss() }
     }
 }

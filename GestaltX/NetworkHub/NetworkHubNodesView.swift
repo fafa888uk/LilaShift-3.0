@@ -4,15 +4,39 @@ import CoreImage.CIFilterBuiltins
 import NetworkHubCore
 import SwiftUI
 
+enum HubNodePresentation {
+    static func tcpSample(_ node: HubNode) -> String? {
+        guard let sample = node.samples.last else { return nil }
+        return "TCP · " + (node.currentTCPLatency.map(hubMilliseconds) ?? hubFailure(sample.failure))
+    }
+
+    /// Allow only aggregate measurements and a closed format enum. Do not
+    /// interpolate the name, group, server, URL, configuration or identifiers.
+    static func redactedSummary(_ node: HubNode) -> String {
+        let summary = HubStability(samples: node.samples)
+        var lines = ["LilaShift · " + LilaCopy.localized("节点摘要", "Node summary"),
+                     LilaCopy.localized("格式", "Format") + " · " + node.format.rawValue,
+                     LilaCopy.localized("TCP 样本数", "TCP samples") + " · \(summary.attempts)"]
+        if let median = summary.median {
+            lines.append(LilaCopy.localized("TCP 建连中位数", "Median TCP connect time") + " · " + hubMilliseconds(median))
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    static func visibleSelection(_ ids: Set<UUID>, in nodes: [HubNode]) -> Set<UUID> {
+        ids.isEmpty ? [] : ids.intersection(nodes.lazy.map(\.id))
+    }
+}
+
 struct NetworkHubNodesView: View {
     let model: NetworkHubModel
     @State private var query = ""
     @State private var favoritesOnly = false
     @State private var reachableOnly = false
     @State private var group = ""
-    @State private var sort = HubNodeQuery.Sort.name
+    @AppStorage(HubNodeListSettings.sortKey) private var sort = HubNodeQuery.Sort.name
     @State private var selected: Set<UUID> = []
-    @State private var confirmsDeletion = false
+    @State private var pendingDeletion: Set<UUID> = []
     @State private var projection = HubNodeProjectionSession()
     @State private var latestCompletedText = ""
 
@@ -56,7 +80,14 @@ struct NetworkHubNodesView: View {
             nodes = []
             groups = []
         }
-        return List(selection: $selected) {
+        let visible = HubNodePresentation.visibleSelection(selected, in: nodes)
+        let selection = Binding<Set<UUID>>(get: { visible }, set: { ids in
+            // Ignore transient empty lists while a refresh or sort is in flight.
+            guard key == identity, case .ready = projection.phase(for: key) else { return }
+            selected.subtract(visible)
+            selected.formUnion(ids)
+        })
+        return List(selection: selection) {
             switch phase {
             case .loading:
                 ProgressView(hubText("正在加载节点", "Loading nodes"))
@@ -76,6 +107,8 @@ struct NetworkHubNodesView: View {
                 .tag(node.id)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .task(id: key) { await refresh(key) }
         .onDisappear {
             // SwiftUI cancels .task; invalidate the ticket independently of worker cooperation.
@@ -87,6 +120,9 @@ struct NetworkHubNodesView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Menu(hubText("筛选", "Filter"), systemImage: "line.3.horizontal.decrease") {
+                    if !selected.isEmpty {
+                        Button(LilaCopy.localized("清除选择", "Clear selection")) { selected.removeAll() }
+                    }
                     Toggle(hubText("仅收藏", "Favorites only"), isOn: $favoritesOnly)
                     Toggle(hubText("最近 TCP 可达", "Recently TCP-reachable"), isOn: $reachableOnly)
                     Picker(hubText("分组", "Group"), selection: $group) {
@@ -96,7 +132,7 @@ struct NetworkHubNodesView: View {
                     }
                     Picker(hubText("排序", "Sort"), selection: $sort) {
                         Text(hubText("名称", "Name")).tag(HubNodeQuery.Sort.name)
-                        Text(hubText("延迟", "Latency")).tag(HubNodeQuery.Sort.latency)
+                        Text(LilaCopy.localized("TCP 建连时间", "TCP connect time")).tag(HubNodeQuery.Sort.latency)
                         Text(hubText("协议", "Protocol", localizationKey: "Network Protocol Label")).tag(HubNodeQuery.Sort.protocolName)
                     }
                 }
@@ -106,24 +142,29 @@ struct NetworkHubNodesView: View {
         .safeAreaInset(edge: .bottom) {
             if !nodes.isEmpty {
                 HStack {
-                    Button(hubText("服务器 TCP 测速", "Measure server TCP"), systemImage: "timer") {
+                    Button(LilaCopy.localized("测量 TCP 建连时间", "Measure TCP connect time"), systemImage: "timer") {
                         guard key == identity, case .ready = projection.phase(for: key) else { return }
-                        model.probe(selected.isEmpty ? nodes : nodes.filter { selected.contains($0.id) })
-                    }.disabled(model.busy || (!selected.isEmpty && !nodes.contains(where: { selected.contains($0.id) })))
+                        model.probe(selected.isEmpty ? nodes : nodes.filter { visible.contains($0.id) })
+                    }.disabled(model.busy || (!selected.isEmpty && visible.isEmpty))
                     Spacer()
-                    if !selected.isEmpty {
-                        Button(hubText("删除所选", "Delete selected"), systemImage: "trash", role: .destructive) {
-                            confirmsDeletion = true
+                    if !visible.isEmpty {
+                        Button(hubText("删除所选", "Delete selected") + " · \(visible.count)",
+                               systemImage: "trash", role: .destructive) {
+                            pendingDeletion = visible
                         }.disabled(model.busy)
                     }
-                }.padding().background(.regularMaterial)
+                }.padding().background(LilaColors.secondarySurface)
             }
         }
-        .confirmationDialog(hubText("删除所选节点？", "Delete selected nodes?"), isPresented: $confirmsDeletion,
-                            titleVisibility: .visible) {
-            Button(hubText("删除", "Delete"), role: .destructive) {
-                model.removeNodes(selected)
-                selected = []
+        .confirmationDialog(
+            hubText("删除所选节点？", "Delete selected nodes?"),
+            isPresented: Binding(get: { !pendingDeletion.isEmpty }, set: { if !$0 { pendingDeletion = [] } }),
+            titleVisibility: .visible, presenting: pendingDeletion
+        ) { ids in
+            Button(hubText("删除", "Delete") + " · \(ids.count)", role: .destructive) {
+                guard !model.busy, !ids.isEmpty else { return }
+                model.removeNodes(ids)
+                selected.subtract(ids)
             }
         }
         .modifier(HubFeedback(model: model))
@@ -140,9 +181,7 @@ private struct HubNodeListLabel: View, Equatable {
         name = node.displayName
         endpoint = node.scheme.uppercased() + " · " + node.host
         favorite = node.favorite
-        sampleText = node.samples.last.map { sample in
-            node.currentTCPLatency.map(hubMilliseconds) ?? hubFailure(sample.failure)
-        }
+        sampleText = HubNodePresentation.tcpSample(node)
     }
 
     var body: some View {
@@ -167,7 +206,8 @@ private struct NetworkHubNodeView: View {
     let model: NetworkHubModel
     let nodeID: UUID
     @State private var showsEditor = false
-    @State private var confirmsExport = false
+    private enum Disclosure { case saveFile, showQR }
+    @State private var requestedDisclosure: Disclosure?
     @State private var showsQR = false
 
     var body: some View {
@@ -190,7 +230,7 @@ private struct NetworkHubNodeView: View {
                         LabeledContent(hubText("建连成功率", "Connection success"), value: rate.formatted(.percent.precision(.fractionLength(0))))
                     }
                     if let median = summary.median {
-                        LabeledContent(hubText("中位延迟", "Median"), value: hubMilliseconds(median))
+                        HubFact(LilaCopy.localized("TCP 建连中位数", "Median TCP connect time"), hubMilliseconds(median))
                     }
                     if let jitter = summary.jitter {
                         LabeledContent(hubText("相邻成功样本的延迟变化", "Mean change between successful samples"), value: hubMilliseconds(jitter))
@@ -208,23 +248,49 @@ private struct NetworkHubNodeView: View {
                     }
                 }
                 Section(hubText("导出到兼容客户端", "Export to compatible client")) {
-                    Button(hubText("分享节点配置", "Share node configuration"), systemImage: "square.and.arrow.up") { confirmsExport = true }
-                    if node.format == .uri && node.configuration.utf8.count <= 1800 {
-                        Button(hubText("显示节点二维码", "Show node QR code"), systemImage: "qrcode") { showsQR = true }
+                    ShareLink(item: HubNodePresentation.redactedSummary(node)) {
+                        Label(LilaCopy.localized("分享脱敏摘要", "Share redacted summary"), systemImage: "square.and.arrow.up")
                     }
-                    Text(hubText("导出的节点可能包含密码或私钥。请只分享给信任的接收方。", "Exported nodes may include passwords or private keys. Share only with a trusted recipient."))
+                    Text(LilaCopy.localized("摘要只包含配置格式和 TCP 统计。", "The summary includes only the format and TCP statistics."))
                         .font(.footnote).foregroundStyle(.secondary)
+                    Button(LilaCopy.localized("存储完整配置到文件", "Save full configuration to Files"),
+                           systemImage: "folder") { requestedDisclosure = .saveFile }
+                    if node.format == .uri && node.configuration.utf8.count <= 1800 {
+                        Button(hubText("显示节点二维码", "Show node QR code"), systemImage: "qrcode") {
+                            requestedDisclosure = .showQR
+                        }
+                    }
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(node?.displayName ?? hubText("节点", "Node"))
         .toolbar { Button(hubText("编辑", "Edit")) { showsEditor = true }.disabled(model.busy || node == nil) }
         .sheet(isPresented: $showsEditor) { if let node { NetworkHubNodeEditor(model: model, node: node) } }
         .sheet(isPresented: $showsQR) {
             if let node { NetworkHubNodeQR(payload: node.configuration) }
         }
-        .confirmationDialog(hubText("导出含凭据的配置？", "Export configuration with credentials?"), isPresented: $confirmsExport, titleVisibility: .visible) {
-            Button(hubText("继续导出", "Export configuration")) { if let node { model.exportNode(node) } }
+        .confirmationDialog(
+            LilaCopy.localized("完整配置可能包含密码或私钥", "The full configuration may contain credentials"),
+            isPresented: Binding(get: { requestedDisclosure != nil }, set: { if !$0 { requestedDisclosure = nil } }),
+            titleVisibility: .visible, presenting: requestedDisclosure
+        ) { action in
+            switch action {
+            case .saveFile:
+                Button(LilaCopy.localized("选择文件夹", "Choose folder")) {
+                    if let node { model.exportNode(node) }
+                }
+            case .showQR:
+                Button(hubText("显示节点二维码", "Show node QR code")) { showsQR = true }
+            }
+        } message: { action in
+            switch action {
+            case .saveFile:
+                Text(LilaCopy.localized("文件未经加密，请选择私密位置。", "The file is unencrypted. Choose a private location."))
+            case .showQR:
+                Text(LilaCopy.localized("请确保周围的人无法拍摄或扫描此码。", "Anyone who can scan the code can read the configuration."))
+            }
         }
         .modifier(HubExportSheet(model: model))
         .modifier(HubFeedback(model: model))
@@ -312,6 +378,8 @@ private struct NetworkHubNodeQR: View {
                 Text(hubText("此二维码包含节点凭据。", "This QR code contains node credentials."))
             }
             .padding().privacySensitive()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(LilaAuroraBackground())
             .navigationTitle(hubText("节点二维码", "Node QR code"))
             .toolbar { Button(hubText("完成", "Done")) { dismiss() } }
             .task {

@@ -565,6 +565,56 @@ final class NetworkHubPlatformTests: XCTestCase {
     }
 
     @MainActor
+    func testPrivateNodeConfigurationIsExcludedFromSharingAndDiagnostics() async throws {
+        let source = try sampleSource(1)
+        let node = try XCTUnwrap(source.nodes.first)
+        let model = try await makeRefreshModel([source]) { url, _, _ in
+            throw NSError(domain: "Fixture", code: 2, userInfo: [NSLocalizedDescriptionKey: url.absoluteString])
+        }
+        defer { model.cleanExport() }
+        await model.refreshAndWait()
+        model.exportDiagnostics()
+        let log = try XCTUnwrap(model.protectedExport?.shareableURL)
+        let activity = try String(contentsOf: log, encoding: .utf8)
+        XCTAssertTrue(activity.contains("refreshFailed"))
+        let summary = HubNodePresentation.redactedSummary(node)
+        XCTAssertTrue(summary.contains("TCP"))
+        for text in [activity, summary] {
+            for sensitive in ["fixture-password", "private-fixture", "example.test", "token", "Personal name",
+                              "Work", "Fixture/1", source.id.uuidString, node.id.uuidString, node.configuration] {
+                XCTAssertFalse(text.contains(sensitive))
+            }
+        }
+        model.cleanExport()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: log.path))
+        model.exportNode(node)
+        let file = try XCTUnwrap(model.protectedExport)
+        XCTAssertNil(file.shareableURL, "A full configuration belongs only in the explicitly requested Files picker")
+        XCTAssertEqual(try String(contentsOf: file.fileURL, encoding: .utf8), node.export)
+        model.cleanExport()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.fileURL.path))
+    }
+
+    @MainActor
+    func testTCPBadgesUseLatestSampleAndDeletionIsLimitedToVisibleSelection() throws {
+        var first = try XCTUnwrap(sampleSource(1).nodes.first)
+        let second = try XCTUnwrap(sampleSource(2).nodes.first)
+        let measurement = try XCTUnwrap(HubNodePresentation.tcpSample(first))
+        XCTAssertTrue(measurement.contains("TCP"))
+        XCTAssertTrue(measurement.contains("ms"))
+        first.samples.append(HubProbeSample(milliseconds: nil, failure: .timeout))
+        let failure = try XCTUnwrap(HubNodePresentation.tcpSample(first))
+        XCTAssertTrue(failure.contains("TCP"))
+        XCTAssertFalse(failure.contains("31"))
+        first.samples.removeAll()
+        XCTAssertNil(HubNodePresentation.tcpSample(first))
+        let selected: Set<UUID> = [first.id, second.id]
+        XCTAssertEqual(HubNodePresentation.visibleSelection(selected, in: [first]), [first.id])
+        XCTAssertTrue(HubNodePresentation.visibleSelection(selected, in: []).isEmpty)
+        XCTAssertEqual(HubNodePresentation.visibleSelection(selected, in: [second, first]), selected)
+    }
+
+    @MainActor
     func testPullToRefreshJoinsTheRunningSubscriptionCommit() async {
         let model = NetworkHubModel()
         let before = model.changeToken
