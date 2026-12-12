@@ -185,70 +185,10 @@ extension Color {
     })
 }
 
-/// Light-lavender page background (#F6F3FF family) with a few soft,
-/// static lavender light spots. W11: in dark mode the gradient is a
-/// deep purple-black with the same spots dimmed, so the page stays
-/// dark instead of glowing light. When Reduce Transparency is on,
-/// the spots disappear and the background is the opaque adaptive
-/// surface (`Color.lilaOpaqueSurface`).
+/// Existing destinations share the same opaque canvas as the five tabs.
 struct GlassBackground: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.lilaLightweightEffects) private var lightweight
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var gradientColors: [Color] {
-        if colorScheme == .dark {
-            return [Color(red: 0.10, green: 0.08, blue: 0.16),
-                    Color(red: 0.13, green: 0.10, blue: 0.22),
-                    Color(red: 0.08, green: 0.07, blue: 0.14)]
-        }
-        return [Color(red: 0.96, green: 0.95, blue: 1.0),
-                Color(red: 0.94, green: 0.91, blue: 1.0),
-                Color(red: 0.92, green: 0.88, blue: 1.0)]
-    }
-
     var body: some View {
-        if LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight) {
-            Color.lilaOpaqueSurface.ignoresSafeArea()
-        } else {
-            ZStack {
-                LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
-                // DVT (5.1.0): the light spots keep their W11
-                // opacities; the dark spots get their own, higher
-                // opacities, so the deep page keeps some depth
-                // instead of reading as flat purple-black.
-                // 5.1.3: the spots were previously three Circles with
-                // blur radii of 80-90pt. A live blur on a full-screen
-                // background is re-composited while scrolling and was
-                // a prime suspect in the 5.1.2 scroll frame drops.
-                // A radial gradient reaches the same soft falloff with
-                // a static raster: same centers, same peak opacities,
-                // frames widened by the old blur diameter so the
-                // falloff still reaches zero at the edge.
-                Circle()
-                    .fill(RadialGradient(
-                        colors: [Color.purple.opacity(colorScheme == .dark ? 0.20 : 0.10),
-                                 Color.purple.opacity(0)],
-                        center: .center, startRadius: 0, endRadius: 250))
-                    .frame(width: 500, height: 500)
-                    .offset(x: -140, y: -260)
-                Circle()
-                    .fill(RadialGradient(
-                        colors: [Color.gestaltAccent.opacity(colorScheme == .dark ? 0.18 : 0.08),
-                                 Color.gestaltAccent.opacity(0)],
-                        center: .center, startRadius: 0, endRadius: 230))
-                    .frame(width: 460, height: 460)
-                    .offset(x: 150, y: 180)
-                Circle()
-                    .fill(RadialGradient(
-                        colors: [Color.purple.opacity(colorScheme == .dark ? 0.12 : 0.05),
-                                 Color.purple.opacity(0)],
-                        center: .center, startRadius: 0, endRadius: 190))
-                    .frame(width: 380, height: 380)
-                    .offset(x: 120, y: -80)
-            }
-            .ignoresSafeArea()
-        }
+        LilaAuroraBackground()
     }
 }
 

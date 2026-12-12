@@ -4,6 +4,8 @@
 <dict>
 	<key>LilaReleaseType</key>
 	<string>$(LILA_RELEASE_TYPE)</string>
+	<key>UIUserInterfaceStyle</key>
+	<string>Light</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

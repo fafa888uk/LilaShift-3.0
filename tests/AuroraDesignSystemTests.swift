@@ -324,8 +324,13 @@ final class AuroraDesignSystemTests: XCTestCase {
         for mode in LilaThemeMode.allCases {
             XCTAssertEqual(LilaThemeMode.stored(mode.rawValue), mode)
         }
-        XCTAssertEqual(LilaThemeMode.stored("unknown-future-value"), .system)
-        XCTAssertEqual(LilaThemeMode.defaultMode, .system)
+        XCTAssertEqual(LilaThemeMode.stored("unknown-future-value"), .lavender)
+        XCTAssertEqual(LilaThemeMode.defaultMode, .lavender)
+        for savedMode in LilaThemeMode.allCases {
+            let appearance = LilaTheme(mode: savedMode)
+            XCTAssertEqual(appearance.background(for: .light), LilaColors.lightBackground)
+            XCTAssertEqual(appearance.background(for: .dark), LilaColors.lightBackground)
+        }
     }
 
     func testThemeSchemes() {

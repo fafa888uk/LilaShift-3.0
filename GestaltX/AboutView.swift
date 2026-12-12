@@ -8,7 +8,7 @@ import UIKit
 
 struct AboutView: View {
     private static let changelog = GestaltBrand.lilashift.appending(path: "blob/main/CHANGELOG_ZH-CN.md")
-    private static let help = GestaltBrand.lilashift.appending(path: "blob/main/docs/FAQ_ZH-CN.md")
+    private static let help = GestaltBrand.help
     private static let feedback = GestaltBrand.lilashift.appending(path: "issues/new/choose")
     /// Pre-filled feedback subject (design plan §4.2), URL-encoded
     /// once here: 「紫序 LilaShift 用户反馈」.
@@ -156,7 +156,7 @@ struct AboutView: View {
 
     private var brandIdentity: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-            Text(verbatim: GestaltBrand.displayName)
+            Text(verbatim: GestaltBrand.productTitle)
                 .font(.title.weight(.bold))
             Text(AL("Version") + " \(GestaltBrand.version) (\(GestaltBrand.build))")
                 .font(.footnote)
@@ -225,7 +225,7 @@ struct AboutView: View {
     }
 }
 
-private struct LilaShiftPrivacyView: View {
+struct LilaShiftPrivacyView: View {
     var body: some View {
         List {
             Text(AL("Network checks contact their selected endpoints. Sharing and exporting are optional."))

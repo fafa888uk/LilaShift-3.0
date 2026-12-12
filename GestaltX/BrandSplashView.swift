@@ -1,12 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// LilaShift Aurora: the first-launch brand moment and intro
-// (design plan §2, with the owner's 2026-12-07 overrides).
-//
-// The system LaunchScreen is a pure color (no logo, no text —
-// HIG: a launch screen is not a branding slot). Branding lives
-// here, shown exactly once: a short brand splash, then a
-// three-page intro whose fourth page is the safety notice with
-// TWO exits — accept, or browse read-only first.
+// The first launch goes directly to the interactive introduction.
 import SwiftUI
 
 /// Storage keys for the first-launch flow. `acceptedKey` is the
@@ -41,39 +34,18 @@ enum LilaBrandIntro {
     }
 }
 
-/// The first frame uses the same adaptive color as UILaunchScreen.
+/// A saved v5.5.2 splash state still advances the existing introduction.
+/// Never block the first interaction on a timer or an animation.
 struct BrandSplashView: View {
     let onFinish: () -> Void
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown = false
-    @State private var finished = false
+    @State private var advanced = false
 
     var body: some View {
-        ZStack {
-            Color("LaunchBrandBackground").ignoresSafeArea()
-            BrandMark(size: 96)
-                .scaleEffect(reduceMotion || shown ? 1 : 0.94)
-                .opacity(shown ? 1 : 0)
+        LilaAuroraBackground().onAppear {
+            guard !advanced else { return }
+            advanced = true
+            onFinish()
         }
-        .contentShape(Rectangle())
-        .onTapGesture { finish() }
-        .onAppear {
-            guard !reduceMotion else { finish(); return }
-            withAnimation(.easeOut(duration: LilaMotion.slowDuration), completionCriteria: .logicallyComplete) {
-                shown = true
-            } completion: {
-                finish()
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(GestaltBrand.displayName)
-    }
-
-    private func finish() {
-        guard !finished else { return }
-        finished = true
-        onFinish()
     }
 }
 
@@ -120,13 +92,13 @@ struct LilaIntroView: View {
     private var brandPage: some View {
         introPage {
             BrandMark(size: 96)
-            Text(verbatim: GestaltBrand.displayName)
+            Text(verbatim: GestaltBrand.productTitle)
                 .font(LilaTypography.brandDisplay)
                 .multilineTextAlignment(.center)
             Text(AL("Your iPhone, styled your way."))
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
-            Text(AL("Unlocks, personalization, and system tweaks — all in one place."))
+            Text(LilaCopy.localized("查看设备信息，整理常用工具，创作自己的壁纸。", "Check your device, organize tools and create wallpapers."))
                 .font(LilaTypography.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

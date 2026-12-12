@@ -8,8 +8,7 @@ import SwiftUI
 @MainActor
 struct AuroraRootView: View {
     private let session: AppDocumentSession
-    @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
-    @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
+    private let theme = LilaTheme(mode: .lavender)
     @State private var navigation = AuroraProductNavigation()
     @ObservedObject private var document: GestaltManager
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
@@ -18,10 +17,6 @@ struct AuroraRootView: View {
         self.session = session
         _document = ObservedObject(wrappedValue: session.document)
         _diagnostics = ObservedObject(wrappedValue: session.diagnostics)
-    }
-
-    private var theme: LilaTheme {
-        LilaTheme(mode: LilaThemeMode.stored(themeModeRaw), customAccentHex: customAccentHex)
     }
 
     var body: some View {
@@ -65,7 +60,9 @@ struct AuroraRootView: View {
             navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
         })
         .environment(\.lilaTheme, theme)
-        .preferredColorScheme(theme.mode.preferredScheme)
+        .preferredColorScheme(.light)
+        .background(LilaAuroraBackground())
+        .scrollContentBackground(.hidden)
         .tint(theme.accent)
         .modifier(AuroraExternalNetworkIntake { route in
             navigation.openExternalNetwork(route)
@@ -89,9 +86,12 @@ struct AuroraRootView: View {
             set: { navigation.replaceTrail($0, for: tab) }
         )
         return NavigationStack(path: path) {
-            content().navigationDestination(for: AuroraCatalogRoute.self) { route in
-                destination(for: route)
-            }
+            content()
+                .lilaPageBackground()
+                .navigationDestination(for: AuroraCatalogRoute.self) { route in
+                    destination(for: route)
+                        .lilaPageBackground()
+                }
         }
         .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
     }
@@ -274,26 +274,24 @@ struct AuroraFeatureDetailView: View {
                 LilaGlassCard {
                     VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                         HStack(spacing: LilaSpacing.medium) {
-                            Image(systemName: feature.systemImage)
-                                .font(.title2)
-                                .foregroundStyle(LilaColors.brand)
+                            LilaFeatureGlyph(symbol: feature.systemImage)
                             Text(feature.displayName)
                                 .font(LilaTypography.brandTitle)
                         }
                         Text(feature.summary)
                             .font(LilaTypography.body)
-                            .foregroundStyle(.secondary)
-                        HStack(spacing: LilaSpacing.small) {
-                            LilaStatusBadge(status: feature.status)
+                            .foregroundStyle(LilaColors.muted)
+                        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                            LilaStatusBadge(status: feature.status == .available ? .notChecked : feature.status)
                             Label(feature.risk.title, systemImage: "exclamationmark.shield")
-                                .font(LilaTypography.caption.weight(.semibold))
+                                .font(.subheadline)
                                 .foregroundStyle(feature.risk.color)
                         }
-                        if let compatibility = feature.compatibility {
-                            Text(compatibility)
-                                .font(LilaTypography.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                        Text(feature.compatibility ?? LilaCopy.localized(
+                            "实际可用性取决于当前设备、系统版本和已授予的权限。打开后查看具体条件。",
+                            "Availability depends on your device, system version and permissions. Open the tool to check its requirements."))
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.muted)
                     }
                 }
 
@@ -437,35 +435,20 @@ struct AuroraProfileView: View {
 
 /// The one Aurora settings destination shared by Home, Profile and search.
 struct AuroraSettingsView: View {
-    @AppStorage(LilaThemeMode.storageKey) private var themeModeRaw = LilaThemeMode.defaultMode.rawValue
-    @AppStorage(LilaThemeMode.customAccentStorageKey) private var customAccentHex = "#A78BFA"
     @AppStorage(LilaUsageStore.professionalModeKey) private var professionalMode = false
 
     var body: some View {
         List {
             Section {
-                Picker(AL("Theme"), selection: $themeModeRaw) {
-                    ForEach(LilaThemeMode.allCases) { mode in
-                        Text(mode.title).tag(mode.rawValue)
-                    }
-                }
-                if LilaThemeMode.stored(themeModeRaw) == .custom {
-                    TextField(AL("Custom Accent Color"), text: $customAccentHex)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                    if LilaTheme(mode: .custom, customAccentHex: customAccentHex).customAccentRejected {
-                        // Contrast guardrail (design plan 3.6): the
-                        // entered accent is below 3:1 against a page
-                        // background, so the brand color stays in
-                        // force — say so instead of failing silently.
-                        Text(AL("That accent is too low in contrast against the page background, so the brand color is used instead."))
-                            .font(LilaTypography.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                LabeledContent(AL("Theme")) {
+                    Label(AL("Lavender"), systemImage: "circle.fill")
+                        .foregroundStyle(LilaColors.brand)
                 }
                 Toggle(AL("Professional Mode"), isOn: $professionalMode)
             } header: {
                 Text(AL("Appearance & Mode"))
+            } footer: {
+                Text(LilaCopy.localized("专业模式在工具下方显示功能标识，便于反馈问题。", "Professional mode shows tool identifiers for support requests."))
             }
             Section {
                 NavigationLink {
@@ -482,11 +465,13 @@ struct AuroraSettingsView: View {
     }
 }
 
-private struct AuroraHomeCustomization: View {
+struct AuroraHomeCustomization: View {
     @AppStorage(LilaUsageStore.gridKey) private var enabled = false
     @AppStorage(LilaUsageStore.shortcutsKey) private var raw = LilaUsageStore.recommended
     @AppStorage(LilaUsageStore.recentKey) private var recent = ""
     @State private var query = ""
+    @State private var confirmingClear = false
+    @State private var confirmingReset = false
 
     private var chosen: [LilaFeature] { LilaUsageStore.shortcuts(raw) }
     private var ids: [String] { chosen.map(\.id) }
@@ -501,11 +486,20 @@ private struct AuroraHomeCustomization: View {
         List {
             Section {
                 Toggle(AL("Use Quick Actions Grid"), isOn: $enabled)
-                Button(AL("Reset Quick Actions")) {
-                    enabled = true
-                    raw = LilaUsageStore.recommended
-                }
-                Button(AL("Clear Recent Items"), role: .destructive) { recent = "" }.disabled(recent.isEmpty)
+                Button(AL("Reset Quick Actions")) { confirmingReset = true }
+                    .confirmationDialog(AL("Reset Quick Actions"), isPresented: $confirmingReset, titleVisibility: .visible) {
+                        Button(AL("Reset Quick Actions"), role: .destructive) {
+                            enabled = true
+                            raw = LilaUsageStore.recommended
+                        }
+                    } message: {
+                        Text(LilaCopy.localized("当前的排列将由默认的四个快捷入口替换。", "The four default shortcuts will replace this arrangement."))
+                    }
+                Button(AL("Clear Recent Items"), role: .destructive) { confirmingClear = true }
+                    .disabled(recent.isEmpty)
+                    .confirmationDialog(AL("Clear Recent Items"), isPresented: $confirmingClear, titleVisibility: .visible) {
+                        Button(AL("Clear Recent Items"), role: .destructive) { recent = "" }
+                    }
             }
             if enabled {
                 Section(AL("Quick Actions") + " · \(chosen.count)/4") {
@@ -536,6 +530,7 @@ private struct AuroraHomeCustomization: View {
                 }
             }
         }
+        .lilaPageBackground()
         .searchable(text: $query, prompt: AL("Search Features"))
         .navigationTitle(AL("Customize Quick Actions"))
         .navigationBarTitleDisplayMode(.inline)

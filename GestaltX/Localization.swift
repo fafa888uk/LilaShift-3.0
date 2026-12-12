@@ -2,9 +2,26 @@
 import Foundation
 func L(_ key: String) -> String { NSLocalizedString(key, comment: "") }
 
+/// Product copy that is new in 5.6. For migrated strings, continue
+/// to use the existing localization tables. Resolve the language from
+/// the app's chosen localization, including per-app language settings.
+enum LilaCopy {
+    private static let language = Bundle.main.preferredLocalizations.first ?? "en"
+
+    static func localized(_ chinese: String, _ english: String) -> String {
+        guard language.hasPrefix("zh") else { return english }
+        if language.hasPrefix("zh-Hant") || ["zh-TW", "zh-HK", "zh-MO"].contains(language) {
+            return chinese.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? chinese
+        }
+        return chinese
+    }
+}
+
 enum GestaltBrand {
     static let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
         ?? "紫序 Aurora"
+    static let productTitle = LilaCopy.localized("紫序 LilaShift", "LilaShift")
+    static let help = URL(string: "https://fafa888.uk/help/")!
     static let englishName = "LilaShift"
     static let markAsset = "AppMark"
     static let developer = "@steam8871"

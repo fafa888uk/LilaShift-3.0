@@ -1,24 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// LilaShift Aurora (5.4.0 draft line): the unified design system.
-//
-// One source of truth for Aurora's brand colors, typography,
-// spacing, low-cost glass cards, buttons, badges, empty / error
-// states, search bar, toast and feature cards. Legacy pages keep
-// their existing styles (LiquidGlass.swift, LilaUnifiedStyles.swift,
-// LilaMotion.swift); Aurora surfaces must use these components
-// instead of defining per-page colors, fonts, radii or animations.
-//
-// Performance rules baked in here:
-// - Cards use regular (non-interactive) glass or a material — never
-//   `.interactive()` glass, never a per-card blur, never nested glass.
-// - Backgrounds use gradients only — no blurred circles.
-// - Motion goes through LilaMotion and is disabled when the system
-//   Reduce Motion setting is on; glass falls back to an opaque
-//   surface when Reduce Transparency is on.
-//
-// All user-visible strings go through the Aurora string table
-// (`AL(...)`, GestaltX/Aurora.xcstrings) — nothing is hard-coded
-// per page.
+// Shared colors, typography, spacing and controls for the five tabs.
+// Content surfaces are opaque. Native navigation and presentation
+// controls provide the glass treatment.
 import Foundation
 import SwiftUI
 import UIKit
@@ -33,10 +16,8 @@ func AL(_ key: String) -> String {
 
 // MARK: - Theme
 
-/// The Aurora appearance modes. Instant switching: the mode is an
-/// `@AppStorage` value read by `AuroraRootView`, which reapplies the
-/// color scheme, background and accent environment immediately —
-/// no restart, no relaunch.
+/// Keep the full v5.5.2 vocabulary for migration and backup import.
+/// The app always renders the new lavender palette.
 enum LilaThemeMode: String, CaseIterable, Identifiable, Sendable {
     case system
     case light
@@ -48,7 +29,7 @@ enum LilaThemeMode: String, CaseIterable, Identifiable, Sendable {
 
     static let storageKey = "LilaShift.aurora.themeMode.v1"
     static let customAccentStorageKey = "LilaShift.aurora.customAccent.v1"
-    static let defaultMode: Self = .system
+    static let defaultMode: Self = .lavender
 
     var id: Self { self }
 
@@ -94,7 +75,7 @@ enum LilaThemeMode: String, CaseIterable, Identifiable, Sendable {
 /// The resolved Aurora theme handed down the environment: the mode
 /// plus the user's custom accent (used only in `.custom` mode).
 struct LilaTheme: Equatable, Sendable {
-    var mode: LilaThemeMode = .system
+    var mode: LilaThemeMode = .lavender
     var customAccentHex: String = "#A78BFA"
 
     static let storageKey = LilaThemeMode.storageKey
@@ -121,23 +102,8 @@ struct LilaTheme: Equatable, Sendable {
         return min(light, dark) < 3.0
     }
 
-    /// The page background for a scheme. OLED is true black; Aurora
-    /// is the deep-night brand color; everything else uses the
-    /// system grouped background so native lists keep their feel.
     func background(for scheme: ColorScheme) -> Color {
-        switch mode {
-        case .oled: return .black
-        case .aurora: return LilaColors.night
-        case .lavender: return scheme == .dark ? LilaColors.night : LilaColors.lightBackground
-        case .light: return LilaColors.lightBackground
-        case .dark: return LilaColors.night
-        case .system, .custom:
-            // Design plan 3.6 (Medium fix): the system-following
-            // modes use the system grouped-background family instead
-            // of a hard-coded brand page color, so native lists keep
-            // their system feel in both schemes.
-            return Color(uiColor: .systemGroupedBackground)
-        }
+        LilaColors.lightBackground
     }
 }
 
@@ -154,9 +120,8 @@ extension EnvironmentValues {
 
 // MARK: - Colors
 
-/// The Aurora brand palette (task book §3.1). Values are the exact
-/// brand hexes; trait-adaptive variants are only used where contrast
-/// requires it (the accent on dark surfaces).
+/// The regular-contrast palette uses sRGB. Keep small text on
+/// selection fills darker than the accent used for symbols.
 enum LilaColors {
     /// Trait-adaptive color factory (design plan 3.6): every token
     /// below resolves per user-interface style and per the system
@@ -184,16 +149,22 @@ enum LilaColors {
         (Double((hex >> 16) & 0xFF) / 255, Double((hex >> 8) & 0xFF) / 255, Double(hex & 0xFF) / 255)
     }
 
-    /// Brand purple. Dark #A78BFA = 6.96:1 on #101018; light
-    /// #7C3AED = 5.28:1 on #F7F5FF (was a fixed #A78BFA, ~2.2:1 in
-    /// light mode). Increased Contrast: light #6D28D9 = 6.58:1,
-    /// dark #C4B5FD = 10.25:1.
-    static let brand = adaptive(dark: rgb(0xA78BFA), light: rgb(0x7C3AED),
+    /// #8652DC gives 4.57:1 on lavender and 4.94:1 on white.
+    static let brand = adaptive(dark: rgb(0xA78BFA), light: rgb(0x8652DC),
                                 darkHighContrast: rgb(0xC4B5FD), lightHighContrast: rgb(0x6D28D9))
-    /// Brand purple for large graphics only (never small text).
-    /// Dark #A78BFA = 6.96:1; light #874FDB = 4.66:1 on #F7F5FF.
-    static let brandLarge = adaptive(dark: rgb(0xA78BFA), light: rgb(0x874FDB),
-                                     darkHighContrast: rgb(0xC4B5FD), lightHighContrast: rgb(0x7C3AED))
+    static let brandLarge = brand
+    /// #7241C0 gives 5.34:1 against #EDE5FF, including on small controls.
+    static let selectedInk = adaptive(dark: rgb(0xC4B5FD), light: rgb(0x7241C0),
+                                      lightHighContrast: rgb(0x562594))
+    /// 15.12:1 and 5.20:1 on lavender, 13.40:1 and 4.61:1 on selection.
+    static let ink = adaptive(dark: rgb(0xF7F5FF), light: rgb(0x241C32),
+                              lightHighContrast: rgb(0x130F1B))
+    static let muted = adaptive(dark: rgb(0xD0CADA), light: rgb(0x6E637D),
+                                lightHighContrast: rgb(0x4D435B))
+    static let secondarySurface = adaptive(dark: rgb(0x242337), light: rgb(0xFBF9FF))
+    static let selection = adaptive(dark: rgb(0x332849), light: rgb(0xEDE5FF))
+    static let divider = adaptive(dark: rgb(0x433C52), light: rgb(0xE9E2F5),
+                                  lightHighContrast: rgb(0x9B90AC))
     /// Lavender #C4B5FD (decorative tint, unchanged).
     static let lavender = Color(red: 0.769, green: 0.710, blue: 0.992)
     /// Indigo (the in-development status color). Dark #818CF8 =
@@ -207,7 +178,7 @@ enum LilaColors {
     /// Deep night #101018.
     static let night = Color(red: 0.063, green: 0.063, blue: 0.094)
     /// Light background #F7F5FF.
-    static let lightBackground = Color(red: 0.969, green: 0.961, blue: 1.000)
+    static let lightBackground = Color(.sRGB, red: 247.0 / 255, green: 245.0 / 255, blue: 1)
     /// Success. Dark #34D399 = 9.85:1 on #101018; light #0E7A34 =
     /// 5.05:1 on #F7F5FF (was #34D399, only 1.78:1 in light mode).
     /// Increased Contrast: light #0A5C26 = 7.57:1, dark #6EE7B7 = 12.42:1.
@@ -338,9 +309,6 @@ struct LilaGlassCard<Content: View>: View {
     let tint: Color?
     let content: Content
 
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.lilaLightweightEffects) private var lightweight
-
     init(cornerRadius: CGFloat = LilaSpacing.cardRadius, tint: Color? = nil,
          @ViewBuilder content: () -> Content) {
         self.cornerRadius = cornerRadius
@@ -349,51 +317,32 @@ struct LilaGlassCard<Content: View>: View {
     }
 
     var body: some View {
-        // Design plan 3.3 (High fix): content cards are opaque —
-        // the shared surface token (dark #1B1A28 / light #FFFFFF,
-        // `LilaColors.surface`, identical to
-        // `Color.lilaOpaqueSurface`) plus a hairline separator
-        // stroke. No glass on the content layer; glass stays on
-        // the functional layer only (tab bar, toolbars, bottom
-        // action bars, sheets / popovers / alerts, clear glass over
-        // media). The `tint` parameter is kept for source
-        // compatibility and no longer tints anything.
-        _ = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight)
-        _ = tint
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        return content
+        content
             .padding(LilaSpacing.large)
             .background(LilaColors.surface, in: shape)
-            .overlay(shape.stroke(Color(uiColor: .separator), lineWidth: 1))
+            .overlay(shape.stroke(LilaColors.divider, lineWidth: 1).allowsHitTesting(false))
     }
 }
 
-/// The Aurora page background: a flat brand-aware color, or — only
-/// in Aurora theme mode — one static gradient layer. No blurred
-/// circles, no animation, nothing recomposited per frame.
 struct LilaAuroraBackground: View {
-    @Environment(\.lilaTheme) private var theme
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.lilaLightweightEffects) private var lightweight
-
     var body: some View {
-        if reduceTransparency {
-            Color.lilaOpaqueSurface.ignoresSafeArea()
-        } else if theme.mode == .aurora && !lightweight {
-            LinearGradient(
-                colors: [LilaColors.night, LilaColors.indigo.opacity(0.35), LilaColors.night],
-                startPoint: .topLeading, endPoint: .bottomTrailing)
-                .ignoresSafeArea()
-        } else {
-            theme.background(for: colorScheme).ignoresSafeArea()
-        }
+        LilaColors.lightBackground.ignoresSafeArea()
+    }
+}
+
+extension View {
+    /// Apply inside each navigation destination. A background on
+    /// TabView alone is hidden by the navigation controller.
+    func lilaPageBackground() -> some View {
+        scrollContentBackground(.hidden)
+            .background(LilaAuroraBackground())
     }
 }
 
 // MARK: - Buttons
 
-/// Primary Aurora action: brand gradient capsule, one per screen.
+/// The primary action uses one opaque brand fill.
 struct LilaAuroraPrimaryButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.lilaLightweightEffects) private var lightweight
@@ -405,7 +354,7 @@ struct LilaAuroraPrimaryButtonStyle: ButtonStyle {
             .font(LilaTypography.cardTitle)
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget)
-            .background(LilaColors.auroraGradient, in: Capsule())
+            .background(LilaColors.brand, in: Capsule())
             .scaleEffect(configuration.isPressed && animate ? LilaMotion.pressScale : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(animate ? LilaAnimation.quick : nil, value: configuration.isPressed)
@@ -420,17 +369,15 @@ struct LilaAuroraPrimaryButtonStyle: ButtonStyle {
 struct LilaAuroraSecondaryButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.lilaLightweightEffects) private var lightweight
-    @Environment(\.lilaTheme) private var theme
 
     func makeBody(configuration: Configuration) -> some View {
         let animate = LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion, lightweight: lightweight)
         return configuration.label
             .font(LilaTypography.cardTitle)
-            .foregroundStyle(theme.accent)
+            .foregroundStyle(LilaColors.selectedInk)
             .frame(minHeight: LilaSpacing.minTapTarget)
             .padding(.horizontal, LilaSpacing.large)
-            .background(theme.accent.opacity(0.12), in: Capsule())
-            .overlay(Capsule().stroke(theme.accent.opacity(0.35), lineWidth: 0.5))
+            .background(LilaColors.selection, in: Capsule())
             .scaleEffect(configuration.isPressed && animate ? LilaMotion.pressScale : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(animate ? LilaAnimation.quick : nil, value: configuration.isPressed)
@@ -471,7 +418,7 @@ enum LilaFeatureStatus: String, CaseIterable, Sendable {
     var color: Color {
         switch self {
         case .available, .enabled: return LilaColors.success
-        case .notEnabled, .notChecked: return .secondary
+        case .notEnabled, .notChecked: return LilaColors.muted
         case .needsVerification, .needsPairing, .updateAvailable: return LilaColors.warning
         case .failed, .incompatible: return LilaColors.error
         case .inDevelopment: return LilaColors.indigo
@@ -509,7 +456,7 @@ struct LilaStatusBadge: View {
             .foregroundStyle(status.color)
             .padding(.horizontal, LilaSpacing.small)
             .padding(.vertical, LilaSpacing.xSmall)
-            .background(status.color.opacity(0.12),
+            .background(LilaColors.secondarySurface,
                         in: RoundedRectangle(cornerRadius: LilaSpacing.badgeRadius, style: .continuous))
             .overlay {
                 if colorSchemeContrast == .increased {
@@ -664,14 +611,25 @@ extension View {
 
 struct LilaToastView: View {
     let toast: LilaToast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.lilaLightweightEffects) private var lightweight
 
     var body: some View {
+        let opaque = LilaEffectsPolicy.opaqueSurfaces(reduceTransparency: reduceTransparency, lightweight: lightweight)
+        let shape = RoundedRectangle(cornerRadius: LilaSpacing.cardRadius, style: .continuous)
         Label(toast.message, systemImage: toast.systemImage)
             .font(LilaTypography.cardTitle)
             .padding(.horizontal, LilaSpacing.large)
             .padding(.vertical, LilaSpacing.medium)
-            .background(.ultraThinMaterial, in: Capsule())
-            .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+            .foregroundStyle(LilaColors.ink)
+            .background {
+                if opaque {
+                    shape.fill(LilaColors.surface)
+                } else {
+                    shape.fill(.regularMaterial)
+                }
+            }
+            .overlay(shape.stroke(LilaColors.divider, lineWidth: 1).allowsHitTesting(false))
             .accessibilityElement(children: .combine)
     }
 }
@@ -696,101 +654,74 @@ struct LilaStatusDot: View {
     }
 }
 
+struct LilaFeatureGlyph: View {
+    let symbol: String
+    var size: CGFloat = 40
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.body.weight(.medium))
+            .foregroundStyle(LilaColors.selectedInk)
+            .frame(width: size, height: size)
+            .background(LilaColors.selection, in: RoundedRectangle(cornerRadius: size * 0.30, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+/// A catalog registration alone cannot establish device eligibility.
+/// Reserve checkmarks and success badges for measured results.
 struct LilaFeatureCard: View {
     let feature: LilaFeature
-    /// Compact tiles (the home quick-action grid) stack the
-    /// icon row above full-width text; the horizontal row used
-    /// in full-width lists left only a few characters of the
-    /// title visible at grid width (real-device screenshot,
-    /// 2026-12-02).
     var compact = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) {
-            if compact {
-                compactBody
-            } else if dynamicTypeSize.isAccessibilitySize {
-                stackedBody
-            } else {
-                rowBody
+            let stacked = compact || dynamicTypeSize.isAccessibilitySize
+            let layout = stacked
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.small))
+                : AnyLayout(HStackLayout(spacing: LilaSpacing.medium))
+            layout {
+                HStack {
+                    LilaFeatureGlyph(symbol: feature.systemImage, size: compact ? 36 : 40)
+                    if stacked {
+                        Spacer(minLength: LilaSpacing.small)
+                        disclosure
+                    }
+                }
+                VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                    Text(feature.displayName)
+                        .font(LilaTypography.cardTitle)
+                        .foregroundStyle(LilaColors.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !compact && !feature.summary.isEmpty && feature.summary != feature.displayName {
+                        Text(feature.summary)
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.muted)
+                            .lineLimit(stacked ? nil : 2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if !compact && feature.status != .available {
+                        Label(feature.status.title, systemImage: feature.status.systemImage)
+                            .foregroundStyle(feature.status.color)
+                            .font(.footnote)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !stacked { disclosure }
             }
+            .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .topLeading)
+            .accessibilityElement(children: .combine)
         }
+        .contentShape(Rectangle())
     }
 
-    /// Accessibility-size layout (design plan 3.1): the row stacks
-    /// vertically — icon + badge on top, title allowed two lines,
-    /// summary below — instead of squeezing the horizontal row.
-    private var stackedBody: some View {
-        VStack(alignment: .leading, spacing: LilaSpacing.small) {
-            HStack {
-                Image(systemName: feature.systemImage)
-                    .font(.title3)
-                    .foregroundStyle(LilaColors.brand)
-                    .frame(width: 40, height: 40)
-                    .background(LilaColors.brand.opacity(0.12),
-                                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                Spacer()
-                LilaStatusBadge(status: feature.status)
-            }
-            Text(feature.displayName)
-                .font(LilaTypography.cardTitle)
-                .foregroundStyle(.primary)
-                .lineLimit(2)
-            Text(feature.summary)
-                .font(LilaTypography.body)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var rowBody: some View {
-        HStack(spacing: LilaSpacing.medium) {
-            Image(systemName: feature.systemImage)
-                .font(.title3)
-                .foregroundStyle(LilaColors.brand)
-                .frame(width: 40, height: 40)
-                .background(LilaColors.brand.opacity(0.12),
-                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(feature.displayName)
-                    .font(LilaTypography.cardTitle)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Text(feature.summary)
-                    .font(LilaTypography.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: LilaSpacing.small)
-            LilaStatusBadge(status: feature.status)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var compactBody: some View {
-        VStack(alignment: .leading, spacing: LilaSpacing.small) {
-            HStack {
-                Image(systemName: feature.systemImage)
-                    .font(.body)
-                    .foregroundStyle(LilaColors.brand)
-                    .frame(width: 34, height: 34)
-                    .background(LilaColors.brand.opacity(0.12),
-                                in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                Spacer()
-                LilaStatusDot(status: feature.status)
-            }
-            Text(feature.displayName)
-                .font(LilaTypography.cardTitle)
-                .foregroundStyle(.primary)
-                .lineLimit(2)
-            Text(feature.summary)
-                .font(LilaTypography.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    private var disclosure: some View {
+        Image(systemName: "chevron.forward")
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(LilaColors.muted)
+            .accessibilityHidden(true)
     }
 }
 
@@ -801,6 +732,8 @@ struct LilaSectionHeader: View {
     var body: some View {
         Text(title)
             .font(LilaTypography.sectionTitle)
+            .foregroundStyle(LilaColors.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
     }
 }
