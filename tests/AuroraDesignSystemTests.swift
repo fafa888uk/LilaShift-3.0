@@ -84,6 +84,13 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(AuroraHomeView.marketingName(for: "iPhone18,4"), "iPhone Air")
     }
 
+    func testHomeStatusRowsUseTheCanonicalDestinations() {
+        let resolved = AuroraStatusRoute.allCases.compactMap {
+            LilaFeatureRegistry.feature(id: $0.rawValue)?.auroraDestination
+        }
+        XCTAssertEqual(resolved, [.networkHub, .softwareUpdate, .document(.backups), .dvt])
+    }
+
     func testFourHomeTilesUseCanonicalRoutesAndRespectHiddenItems() {
         let suite = "home-grid-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

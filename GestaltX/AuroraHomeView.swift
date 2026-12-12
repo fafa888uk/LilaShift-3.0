@@ -80,6 +80,13 @@ struct AuroraHomeSnapshotInputs {
     let recentIDs: [String]
 }
 
+enum AuroraStatusRoute: String, CaseIterable {
+    case network = "extra.networkHub"
+    case updates = "extra.otaUpdateCenter"
+    case backups = "page.backups"
+    case pairing = "page.dvtLocation"
+}
+
 struct AuroraHomeView: View {
     private let snapshotInputs: AuroraHomeSnapshotInputs?
 
@@ -116,6 +123,7 @@ struct AuroraHomeView: View {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.xLarge) {
                 brandHeader
                 if LilaFeatureRegistry.searchKey(searchText).isEmpty {
+                    // The compact layout keeps connection and pairing readings in the status card.
                     // Four-section home (design plan 3.2): device
                     // status overview → featured features →
                     // recent modifications → all categories.
@@ -125,10 +133,11 @@ struct AuroraHomeView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("aurora-device-overview")
                     readRecovery
-                    smartStatusSection
                     if gridEnabled {
                         if !quickActionFeatures.isEmpty { quickActionsSection }
+                        smartStatusSection
                     } else {
+                        smartStatusSection
                         featuredSection
                     }
                     recentModificationsSection
@@ -238,20 +247,34 @@ struct AuroraHomeView: View {
                 overviewRow(label: AL("Device Model"), value: snapshotInputs?.model ?? Self.marketingModelName)
                 overviewRow(label: AL("System Version"),
                             value: snapshotInputs?.system ?? "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
-                overviewRow(label: AL("Architecture"), value: snapshotInputs?.architecture ?? Self.cpuArchitecture)
-                overviewRow(label: AL("Hardware ID"), value: snapshotInputs?.hardwareID ?? Self.machineIdentifier)
+                if !gridEnabled {
+                    overviewRow(label: AL("Architecture"), value: snapshotInputs?.architecture ?? Self.cpuArchitecture)
+                    overviewRow(label: AL("Hardware ID"), value: snapshotInputs?.hardwareID ?? Self.machineIdentifier)
+                }
                 overviewRow(label: AL("Battery"), value: snapshotInputs?.battery ?? batteryText)
                 overviewRow(label: AL("Storage"), value: snapshotInputs?.storage ?? storageText)
-                overviewRow(label: AL("Network"), value: snapshotInputs?.network ?? networkText)
-                overviewRow(label: AL("Pairing Status")) {
-                    if let snapshotInputs {
-                        Text(snapshotInputs.pairing)
-                    } else {
-                        AuroraPairingStatus()
+                if gridEnabled {
+                    overviewRow(label: AL("Device Read")) { deviceReadStatus }
+                } else {
+                    overviewRow(label: AL("Network"), value: snapshotInputs?.network ?? networkText)
+                    overviewRow(label: AL("Pairing Status")) {
+                        if let snapshotInputs { Text(snapshotInputs.pairing) }
+                        else { AuroraPairingStatus() }
                     }
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var deviceReadStatus: some View {
+        if snapshotInputs != nil { Text(AL("Not Checked")) }
+        else if model.isReading { Text(AL("Cache Read In Progress")) }
+        else if model.hasDocument && !model.sourceIsDevice { Text(AL("Local configuration copy")) }
+        else if model.lastLiveReadError != nil { Text(AL("Read Failed")) }
+        else if model.sourceIsDevice, let date = model.lastLiveReadAt {
+            Text(date, format: .dateTime.month().day().hour().minute())
+        } else { Text(AL("Not Checked")) }
     }
 
     private func overviewRow(label: String, value: String) -> some View {
@@ -526,10 +549,10 @@ struct AuroraHomeView: View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: AL("Smart Status"))
-                statusRow(label: AL("Network"), status: snapshotInputs?.networkStatus ?? networkStatus)
-                statusRow(label: AL("Software Update"), status: softwareUpdateStatus)
-                statusRow(label: AL("Backup Status"), status: backupStatus)
-                statusRow(label: AL("Pairing Status"), status: snapshotInputs != nil ? .notChecked : pairingStatus)
+                statusRow(.network, label: AL("Network"), status: snapshotInputs?.networkStatus ?? networkStatus)
+                statusRow(.updates, label: AL("Software Update"), status: softwareUpdateStatus)
+                statusRow(.backups, label: AL("Backup Status"), status: backupStatus)
+                statusRow(.pairing, label: AL("Pairing Status"), status: snapshotInputs != nil ? .notChecked : pairingStatus)
             }
         }
     }
@@ -552,7 +575,7 @@ struct AuroraHomeView: View {
         case .revokedWarning: return .failed
         case .incompatibleDevice: return .incompatible
         case .ignored, .rolloutExcluded: return .available
-        case nil: return .notChecked
+        case nil: return updateCenter.lastError == nil ? .notChecked : .failed
         }
     }
 
@@ -575,7 +598,21 @@ struct AuroraHomeView: View {
         await updateCenter.checkForUpdates()
     }
 
-    private func statusRow(label: String, status: LilaFeatureStatus) -> some View {
+    @ViewBuilder
+    private func statusRow(_ route: AuroraStatusRoute, label: String, status: LilaFeatureStatus) -> some View {
+        if let feature = LilaFeatureRegistry.feature(id: route.rawValue) {
+            AuroraFeatureLink(feature: feature) {
+                statusLabel(label, status: status)
+                    .frame(minHeight: gridEnabled ? 44 : nil)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("aurora-check.\(route.rawValue)")
+        } else {
+            statusLabel(label, status: status)
+        }
+    }
+
+    private func statusLabel(_ label: String, status: LilaFeatureStatus) -> some View {
         HStack {
             Text(label)
                 .font(LilaTypography.body)
