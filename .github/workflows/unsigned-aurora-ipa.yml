@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: aurora-unsigned-${{ github.ref }}
+  group: aurora-unsigned-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
