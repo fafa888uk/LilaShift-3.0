@@ -2,6 +2,15 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
+## [5.6.0] - Build 56000001 · Development source
+
+- Home now separates reported hardware facts, available storage and pending checks. All five tabs use a shared lavender background.
+- Shared-file discovery preserves the selected tab. Tools support categories, favorites, recently opened items, custom order and visibility.
+- Preferences can be exported, compared and restored with conflict detection and a checked local copy. Network configurations remain separate.
+- The subscription manager distinguishes cancellation, failures and partial updates. Node sharing removes private fields.
+- Create adds a searchable personal gallery, crop previews, file conversion, export and cache controls. Version history shows errors with a retry action.
+- Simulator component checks are separate from product validation. No release or on-device upgrade is claimed.
+
 ## [5.5.2] - Build 55020001 · 2026-12-12
 
 - Resume an interrupted introduction without granting consent. Use the existing tabs for category shortcuts.
