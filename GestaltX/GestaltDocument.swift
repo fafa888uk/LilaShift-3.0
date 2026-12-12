@@ -494,14 +494,19 @@ struct BackupRecord: Identifiable, Codable, Equatable, Sendable {
     /// Where the stored bytes came from. Never inferred from the reason or
     /// the source alone for newly written records; see `saveBackup`.
     let provenance: BackupProvenance
+    let appVersion: String?
+    let appBuild: String?
+    let systemVersion: String?
     var filename: String { id.uuidString + ".plist" }
     /// User-facing provenance label, e.g. "First-read device state".
     var provenanceLabel: String { provenance.displayLabel }
 
-    init(id: UUID, date: Date, reason: String, source: DocumentSource, deviceID: String, byteCount: Int, sha256: String? = nil, provenance: BackupProvenance = .unknown) {
+    init(id: UUID, date: Date, reason: String, source: DocumentSource, deviceID: String, byteCount: Int, sha256: String? = nil, provenance: BackupProvenance = .unknown,
+         appVersion: String? = nil, appBuild: String? = nil, systemVersion: String? = nil) {
         self.id = id; self.date = date; self.reason = reason; self.source = source
         self.deviceID = deviceID; self.byteCount = byteCount; self.sha256 = sha256
         self.provenance = provenance
+        self.appVersion = appVersion; self.appBuild = appBuild; self.systemVersion = systemVersion
     }
 
     init(from decoder: Decoder) throws {
@@ -513,6 +518,9 @@ struct BackupRecord: Identifiable, Codable, Equatable, Sendable {
         deviceID = try container.decode(String.self, forKey: .deviceID)
         byteCount = try container.decode(Int.self, forKey: .byteCount)
         sha256 = try container.decodeIfPresent(String.self, forKey: .sha256)
+        appVersion = try container.decodeIfPresent(String.self, forKey: .appVersion)
+        appBuild = try container.decodeIfPresent(String.self, forKey: .appBuild)
+        systemVersion = try container.decodeIfPresent(String.self, forKey: .systemVersion)
         // Records written before provenance tracking have no provenance key.
         // Infer only what the reason proves; an initial backup is .unknown,
         // never factory state, because a first read cannot prove the device
@@ -882,7 +890,10 @@ actor GestaltFileStore {
         _ = try GestaltDocument(data: data)
         try FileManager.default.createDirectory(at: backupDirectory, withIntermediateDirectories: true)
         let record = BackupRecord(id: UUID(), date: Date(), reason: reason, source: source, deviceID: deviceID,
-                                  byteCount: data.count, sha256: backupDigest(data), provenance: provenance)
+                                  byteCount: data.count, sha256: backupDigest(data), provenance: provenance,
+                                  appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+                                  appBuild: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+                                  systemVersion: ProcessInfo.processInfo.operatingSystemVersionString)
         let url = backupDirectory.appendingPathComponent(record.filename)
         try data.write(to: url, options: .atomic)
         // A failed backup must stop a write. Verify the backup before creating its metadata.

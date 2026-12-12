@@ -18,6 +18,51 @@ struct BackupsView: View {
     @State private var sandboxReview: GestaltManager.WorkspaceBackupPreview?
     @State private var sandboxPreviewTask: Task<Void, Never>?
     @State private var choosesBackupExport = false
+    @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
+    @State private var query = ""
+    @State private var filter: DocumentSource?
+
+    private var filtered: [BackupRecord] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return model.backups.filter { record in
+            guard filter == nil || filter == record.source else { return false }
+            guard !term.isEmpty else { return true }
+            return [L(record.reason), record.provenanceLabel, record.appVersion ?? "", record.appBuild ?? "",
+                    record.systemVersion ?? "", record.date.formatted(), record.date.ISO8601Format()]
+                .contains { $0.localizedCaseInsensitiveContains(term) }
+        }
+    }
+
+    private func verificationLabel(_ record: BackupRecord) -> String {
+        guard let check = diagnostics?.backupVerifications.first(where: { $0.record == record }) else {
+            return AL("Not Checked")
+        }
+        switch check.status {
+        case .notFound: return L("Backup file not found.")
+        case .failed(let reason): return reason
+        case .legacyNoDigest: return AL("Legacy backup: no recorded digest.")
+        case .verified:
+            if record.source == .local { return AL("Backup digest verified.") + " · " + AL("Restore a workspace copy") }
+            if record.deviceID != RestoreIntelligence.installationDeviceID {
+                return AL("Installation identity differs. Review a local copy instead.")
+            }
+            if check.layoutMatchesCurrent == false { return L("Verified, but the cache layout differs from this device.") }
+            return AL("Backup digest verified.")
+        }
+    }
+
+    private var filters: some View {
+        Section {
+            Picker(AL("Backup Source"), selection: $filter) {
+                Text(AL("All Backups")).tag(nil as DocumentSource?)
+                Text(L("Device Backup")).tag(Optional(DocumentSource.device))
+                Text(L("Local File Backup")).tag(Optional(DocumentSource.local))
+            }
+            let total = filtered.reduce(Int64(0)) { $0 + Int64(max(0, $1.byteCount)) }
+            LabeledContent(AL("Selected Backup Size"),
+                           value: ByteCountFormatter.string(fromByteCount: total, countStyle: .file))
+        }
+    }
     var body: some View {
         List {
             // Backup coverage (stage 7, §8.9): a backup covers
@@ -54,7 +99,8 @@ struct BackupsView: View {
             if model.backups.isEmpty {
                 ContentUnavailableView(L("No Backups"), systemImage: "externaldrive.badge.timemachine", description: Text(L("A backup is created before each write.")))
             }
-            ForEach(model.backups) { record in
+            if !model.backups.isEmpty { filters }
+            ForEach(filtered) { record in
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
@@ -63,6 +109,11 @@ struct BackupsView: View {
                             Spacer()
                         }
                         Text(record.date, format: .dateTime.year().month().day().hour().minute().second()).font(.subheadline)
+                        if let version = record.appVersion, let build = record.appBuild {
+                            Text("LilaShift " + version + " (" + build + ") · " + (record.systemVersion ?? ""))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text(verificationLabel(record)).font(.caption).foregroundStyle(.secondary)
                         Text(record.provenanceLabel).font(.caption).foregroundStyle(.secondary)
                         Text(L(record.source == .device ? "Device Backup" : "Local File Backup") + " · " + ByteCountFormatter.string(fromByteCount: Int64(record.byteCount), countStyle: .file))
                             .font(.caption).foregroundStyle(.secondary)
@@ -158,6 +209,7 @@ struct BackupsView: View {
         }
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
+        .searchable(text: $query, prompt: AL("Date, version or backup reason"))
         .navigationTitle(L("Backups")).disabled(model.isBusy)
         .task {
             if let appSession, appSession.document === model {

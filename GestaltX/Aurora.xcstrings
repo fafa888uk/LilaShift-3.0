@@ -5425,6 +5425,86 @@
           }
         }
       }
+    },
+    "Installation identity differs. Review a local copy instead.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装身份不同，可先查看本地工作区副本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝身分不同，可先查看本機工作區副本。"
+          }
+        }
+      }
+    },
+    "All Backups": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部备份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部備份"
+          }
+        }
+      }
+    },
+    "Selected Backup Size": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选备份大小"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選備份大小"
+          }
+        }
+      }
+    },
+    "Backup Source": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份来源"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份來源"
+          }
+        }
+      }
+    },
+    "Date, version or backup reason": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期、版本或备份原因"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期、版本或備份原因"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

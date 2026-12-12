@@ -51,6 +51,21 @@ final class BackupRestorePipelineTests: XCTestCase {
 
     // MARK: - Legacy backups are never "verified" (ADR-2-08 R-6)
 
+    func testBackupVersionMetadataIsOptionalForOlderRecords() throws {
+        let record = BackupRecord(id: UUID(), date: Date(), reason: "Manual backup", source: .local,
+                                  deviceID: "fixture", byteCount: 20, appVersion: "5.5.2", appBuild: "55020001")
+        let encoded = try JSONEncoder().encode(record)
+        let next = try JSONDecoder().decode(BackupRecord.self, from: encoded)
+        XCTAssertEqual(next.appBuild, record.appBuild)
+        var legacy = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        legacy.removeValue(forKey: "appBuild")
+        legacy.removeValue(forKey: "appVersion")
+        let old = try JSONDecoder().decode(BackupRecord.self, from: JSONSerialization.data(withJSONObject: legacy))
+        XCTAssertNil(old.appBuild)
+        XCTAssertNil(old.appVersion)
+        XCTAssertEqual(old.id, record.id)
+    }
+
     func testLegacyBackupReportsLegacyNoDigest() throws {
         let directory = try tempDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

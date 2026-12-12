@@ -89,6 +89,7 @@ struct AuroraHomeView: View {
 
     @StateObject private var networkProbe = AuroraNetworkProbe()
     @EnvironmentObject private var model: GestaltManager
+    @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
     @StateObject private var updateCenter = OTAUpdateCenter.shared
     @State private var pairingStatus: LilaFeatureStatus = .notChecked
     @StateObject private var homeBackground = HomeBackgroundModel()
@@ -513,7 +514,13 @@ struct AuroraHomeView: View {
 
     private var backupStatus: LilaFeatureStatus {
         guard snapshotInputs == nil else { return .notChecked }
-        return model.backups.isEmpty ? .notEnabled : .available
+        guard !model.backups.isEmpty else { return .notEnabled }
+        guard let diagnostics, !diagnostics.isComputing else { return .notChecked }
+        let checks = diagnostics.backupVerifications
+        guard checks.map(\.record) == model.backups else { return .notChecked }
+        if checks.contains(where: { $0.status == .notFound || $0.layoutMatchesCurrent == false }) { return .failed }
+        if checks.contains(where: { if case .failed = $0.status { return true }; return false }) { return .failed }
+        return checks.allSatisfy { $0.status == .verified } ? .available : .notChecked
     }
 
     /// One lightweight pass per home appearance: DVT pairing is a
