@@ -378,7 +378,7 @@ private struct WallpaperWorkProgress: View {
                 .accessibilityIdentifier("studio-cancel-processing")
             }
             .padding(LilaSpacing.large)
-            .background(Color.white)
+            .background(LilaColors.surface)
         }
     }
 }
@@ -500,7 +500,7 @@ struct WallpaperLibraryView: View {
                         .padding(.horizontal, LilaSpacing.medium)
                         .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
                         .padding(.vertical, LilaSpacing.small)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius))
+                        .background(LilaColors.surface, in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius))
                         .contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("aurora-catalog-feature.\(feature.id)")
@@ -602,7 +602,7 @@ struct WallpaperLibraryView: View {
         .padding(.horizontal, LilaSpacing.medium)
         .padding(.vertical, LilaSpacing.xSmall)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius))
+        .background(LilaColors.surface, in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius))
     }
 
     @ViewBuilder
@@ -629,7 +629,7 @@ struct WallpaperLibraryView: View {
         }
         .padding(LilaSpacing.large)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius))
+        .background(LilaColors.surface, in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius))
         .accessibilityIdentifier("studio-library-issue")
     }
 
@@ -672,7 +672,7 @@ struct WallpaperLibraryView: View {
             .multilineTextAlignment(.center)
             .padding(LilaSpacing.xLarge)
             .frame(maxWidth: .infinity)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: LilaSpacing.cardRadius))
+            .background(LilaColors.surface, in: RoundedRectangle(cornerRadius: LilaSpacing.cardRadius))
             .accessibilityIdentifier(query.isFiltering ? "studio-no-matches" : "studio-empty")
         }
     }
@@ -724,15 +724,15 @@ struct WallpaperLibraryView: View {
                 }
                 .disabled(model.busy)
                 .accessibilityLabel(entry.isFavorite
-                    ? LilaCopy.localized("取消收藏 \(entry.name)", "Unfavorite \(entry.name)")
-                    : LilaCopy.localized("收藏 \(entry.name)", "Favorite \(entry.name)"))
+                    ? LilaCopy.localized("取消收藏", "Unfavorite") + " " + entry.name
+                    : LilaCopy.localized("收藏", "Favorite") + " " + entry.name)
                 .accessibilityIdentifier("studio-favorite.\(entry.id)")
             }
             .padding(.leading, LilaSpacing.medium)
             .padding(.trailing, LilaSpacing.xSmall)
             .padding(.bottom, LilaSpacing.small)
         }
-        .background(Color.white)
+        .background(LilaColors.surface)
         .clipShape(RoundedRectangle(cornerRadius: LilaSpacing.cardRadius))
     }
 }
