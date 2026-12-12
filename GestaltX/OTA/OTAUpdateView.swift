@@ -21,7 +21,7 @@ struct OTAUpdateView: View {
 
     private var autoCheckBinding: Binding<Bool> {
         Binding(get: { center.store.autoCheckEnabled },
-                set: { center.store.autoCheckEnabled = $0 })
+                set: { center.setAutomaticChecks($0) })
     }
 
     private var wifiOnlyBinding: Binding<Bool> {
@@ -266,7 +266,7 @@ struct OTAUpdateView: View {
     private var channelSection: some View {
         Section {
             Picker(AL("Update Channel"), selection: $center.channel) {
-                ForEach([OTAChannel.stable, .beta, .nightly], id: \.self) { channel in
+                ForEach(center.channel == .nightly ? OTAChannel.allCases : [OTAChannel.stable, .beta], id: \.self) { channel in
                     Text(channel.displayName).tag(channel)
                 }
             }
@@ -275,6 +275,14 @@ struct OTAUpdateView: View {
                 Task { await center.checkForUpdates(force: true) }
             }
 
+            if center.channel == .nightly {
+                Text(AL("No update has been published to this Aurora channel."))
+            }
+            ForEach(center.ignoredBuilds, id: \.self) { label in
+                LabeledContent(label) {
+                    Button(AL("Stop Ignoring")) { center.restoreIgnoredBuild(label) }
+                }
+            }
             Toggle(AL("Check Automatically"), isOn: autoCheckBinding)
             Toggle(AL("Download Only on Wi-Fi"), isOn: wifiOnlyBinding)
             Toggle(AL("Anonymous Statistics"), isOn: statisticsBinding)

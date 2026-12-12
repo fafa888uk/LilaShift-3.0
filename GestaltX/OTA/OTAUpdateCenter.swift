@@ -23,7 +23,11 @@ final class OTAUpdateCenter: ObservableObject {
     /// 公告全量列表（未过滤），供标记已读/关闭后重算可见列表。
     private var allAnnouncements: [OTAAnnouncement] = []
     private var downloadManifest: OTAReleaseManifest?
-    private var needsForcedCheck = false
+    private var checkingChannel: OTAChannel?
+    private var pendingChannel: OTAChannel?
+    private var historyTask: Task<OTAReleaseHistory?, Never>?
+    private var historyCache: (date: Date, document: OTAReleaseHistory)?
+    @Published private(set) var ignoredBuilds: [String] = []
 
     // MARK: - 发布状态
 
@@ -35,7 +39,9 @@ final class OTAUpdateCenter: ObservableObject {
             latestManifest = nil
             updateStatus = nil
             lastError = nil
-            history = []
+            history = historyCache?.document.entries(for: channel) ?? []
+            lastCheckDate = store.lastCheckDate
+            ignoredBuilds = store.ignoredBuilds
             cancelDownload()
         }
     }
@@ -103,6 +109,7 @@ final class OTAUpdateCenter: ObservableObject {
         self.resourceEngine = OTAResourceEngine(store: store, client: client)
         self.channel = store.channel
         self.lastCheckDate = store.lastCheckDate
+        self.ignoredBuilds = store.ignoredBuilds
         // 下载进度转发到发布属性；弱引用避免循环持有。
         downloader.onProgress = { [weak self] progress in
             Task { @MainActor [weak self] in
@@ -114,47 +121,44 @@ final class OTAUpdateCenter: ObservableObject {
 
     // MARK: - 检查更新
 
-    /// 检查更新主流程：
-    /// 非强制时受节流间隔约束且已有清单则直接返回；
-    /// 并发抓取撤销列表与历史（失败忽略），通道清单失败则记录错误返回；
-    /// 成功后评估状态并记录检查时间，再并发刷新公告与功能开关（失败静默）。
-    func checkForUpdates(force: Bool = false) async {
-        if !force,
-           let last = store.lastCheckDate,
-           Date().timeIntervalSince(last) < OTAConfig.checkThrottleInterval,
-           latestManifest != nil {
-            return
+    func setAutomaticChecks(_ enabled: Bool) {
+        objectWillChange.send()
+        store.autoCheckEnabled = enabled
+        if enabled {
+            Self.scheduleBackgroundRefresh()
+        } else {
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: OTAConfig.backgroundRefreshIdentifier)
         }
+    }
+
+    /// Only explicit actions pass force. Concurrent requests for the same channel share the check.
+    func checkForUpdates(force: Bool = false) async {
+        guard store.allowsCheck(manual: force), !Task.isCancelled else { return }
+        if !force, latestManifest != nil, let last = store.lastCheckDate,
+           Date().timeIntervalSince(last) < OTAConfig.checkThrottleInterval { return }
         if isChecking {
-            needsForcedCheck = needsForcedCheck || force
+            if force { pendingChannel = checkingChannel == channel ? nil : channel }
             return
         }
         let requestedChannel = channel
+        checkingChannel = requestedChannel
         isChecking = true
         defer {
             isChecking = false
-            if needsForcedCheck {
-                needsForcedCheck = false
-                Task { await checkForUpdates(force: true) }
+            checkingChannel = nil
+            let next = pendingChannel
+            pendingChannel = nil
+            if next == channel {
+                Task { if next == channel { await checkForUpdates(force: true) } }
             }
         }
-
-        // 撤销列表与历史独立抓取，失败不阻断主流程。
-        async let revokedTask: OTARevokedList? = try? client.fetchRevoked()
-        async let historyTask: OTAReleaseHistory? = try? client.fetchHistory()
-        if let revoked = await revokedTask {
-            revokedList = revoked
-        }
-        if let historyDoc = await historyTask, requestedChannel == channel {
-            history = historyDoc.entries(for: requestedChannel)
-        }
-        guard requestedChannel == channel else { return }
-
         let manifest: OTAReleaseManifest
         do {
             manifest = try await client.fetchChannelManifest(requestedChannel)
         } catch {
             guard requestedChannel == channel else { return }
+            latestManifest = nil
+            updateStatus = nil
             if case .httpStatus(404)? = error as? OTAError {
                 lastError = AL("No update has been published to this Aurora channel.")
             } else {
@@ -162,21 +166,24 @@ final class OTAUpdateCenter: ObservableObject {
             }
             return
         }
-        guard requestedChannel == channel else { return }
-        if downloadManifest != manifest { downloadedFileURL = nil }
+        let revocations = await client.latestRevocations
+        guard requestedChannel == channel, !Task.isCancelled else { return }
+        revokedList = revocations
+        if let existing = downloadManifest, existing != manifest { cancelDownload() }
         latestManifest = manifest
         lastError = nil
-        updateStatus = OTAUpdateEvaluator.evaluate(currentVersion: currentVersion,
-                                                   currentBuild: currentBuild,
-                                                   manifest: manifest,
-                                                   installID: store.installID,
-                                                   ignoredVersions: store.ignoredVersions)
+        reevaluate()
         store.recordCheckNow()
         lastCheckDate = store.lastCheckDate
 
-        // 公告与功能开关随后刷新，失败静默不影响更新结论。
+        Task { await refreshSupplementaryData() }
+    }
+
+    private func refreshSupplementaryData() async {
+        async let load: Void = loadHistory()
         async let announcementsTask: [OTAAnnouncement]? = try? client.fetchAnnouncements()
         async let flagsTask: OTAFeatureFlagsDocument? = try? client.fetchFeatureFlags()
+        await load
         if let fetched = await announcementsTask {
             allAnnouncements = fetched
             announcements = OTAAnnouncementFilter.visible(fetched, store: store)
@@ -196,21 +203,43 @@ final class OTAUpdateCenter: ObservableObject {
     }
 
     func loadHistory() async {
-        let requestedChannel = channel
-        if let document = try? await client.fetchHistory(), requestedChannel == channel {
-            history = document.entries(for: requestedChannel)
+        if let cached = historyCache, Date().timeIntervalSince(cached.date) < 300 {
+            history = cached.document.entries(for: channel)
+            return
+        }
+        if let task = historyTask { _ = await task.value; return }
+        let task = Task { [client] in try? await client.fetchHistory() }
+        historyTask = task
+        defer { historyTask = nil }
+        if let document = await task.value {
+            historyCache = (Date(), document)
+            history = document.entries(for: channel)
         }
     }
 
-    /// 忽略当前最新版本，并立即重算更新状态。
     func ignoreLatest() {
         guard let manifest = latestManifest else { return }
-        store.ignore(version: manifest.version)
-        updateStatus = OTAUpdateEvaluator.evaluate(currentVersion: currentVersion,
-                                                   currentBuild: currentBuild,
-                                                   manifest: manifest,
-                                                   installID: store.installID,
-                                                   ignoredVersions: store.ignoredVersions)
+        store.ignoreBuild(manifest)
+        reevaluate()
+    }
+
+    func restoreIgnoredBuild(_ label: String) {
+        store.restoreBuild(label)
+        reevaluate()
+    }
+
+    private func reevaluate() {
+        ignoredBuilds = store.ignoredBuilds
+        guard let manifest = latestManifest else { return }
+        if revokedList?.revoked.contains(where: {
+            $0.version == manifest.version && $0.buildNumber == manifest.buildNumber
+        }) == true {
+            updateStatus = .revokedWarning
+            cancelDownload()
+            return
+        }
+        updateStatus = OTAUpdateEvaluator.evaluate(currentVersion: currentVersion, currentBuild: currentBuild,
+            manifest: manifest, installID: store.installID, ignoredVersions: store.ignoredVersions(matching: manifest))
     }
 
     // MARK: - 下载
@@ -293,7 +322,7 @@ final class OTAUpdateCenter: ObservableObject {
         guard let file = downloadedFileURL, let manifest = downloadManifest else { return nil }
         do {
             try await client.verifyReleaseSignature(manifest)
-            if let list = try? await client.fetchRevoked() { revokedList = list }
+            if let list = await client.latestRevocations { revokedList = list }
             try await validatePackage(file, manifest: manifest)
             return downloadedFileURL == file ? file : nil
         } catch {
@@ -391,26 +420,30 @@ final class OTAUpdateCenter: ObservableObject {
 
     // MARK: - 后台刷新
 
-    /// 注册后台刷新任务：触发时强制检查一次更新并续排下一次。
+    /// 注册后台刷新任务：遵守自动检查设置及节流间隔。
     static func registerBackgroundTasks() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: OTAConfig.backgroundRefreshIdentifier,
                                         using: nil) { task in
             let refreshTask = Task { @MainActor in
-                await OTAUpdateCenter.shared.checkForUpdates(force: true)
-                OTAUpdateCenter.scheduleBackgroundRefresh()
+                let center = OTAUpdateCenter.shared
+                guard center.store.autoCheckEnabled else { return true }
+                await center.checkForUpdates()
+                if center.store.autoCheckEnabled { OTAUpdateCenter.scheduleBackgroundRefresh() }
+                return !Task.isCancelled && center.lastError == nil
             }
             task.expirationHandler = {
                 refreshTask.cancel()
             }
             Task {
-                _ = await refreshTask.value
-                task.setTaskCompleted(success: true)
+                let success = await refreshTask.value
+                task.setTaskCompleted(success: success)
             }
         }
     }
 
     /// 提交下一次后台刷新请求（最早 1 小时后）。
     static func scheduleBackgroundRefresh() {
+        guard shared.store.autoCheckEnabled else { return }
         let request = BGAppRefreshTaskRequest(identifier: OTAConfig.backgroundRefreshIdentifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 3600)
         try? BGTaskScheduler.shared.submit(request)
@@ -418,7 +451,9 @@ final class OTAUpdateCenter: ObservableObject {
 
     /// 应用启动入口：以分离任务异步检查更新，不阻塞启动流程。
     static func handleLaunch() {
-        Task.detached {
+        guard shared.store.autoCheckEnabled else { return }
+        scheduleBackgroundRefresh()
+        Task {
             await OTAUpdateCenter.shared.checkForUpdates()
         }
     }

@@ -13,6 +13,7 @@ actor OTAClient {
     private var verifiedRoot: OTARootManifest?
     /// 服务端撤销的签名密钥标识集合（随撤销列表刷新）。
     private var revokedKeyIDs: Set<String> = []
+    private(set) var latestRevocations: OTARevokedList?
 
     /// 指定存储与签名公钥；`session` 为 nil 时自建临时会话，
     /// 请求超时采用全局配置 `OTAConfig.requestTimeout`。
@@ -213,6 +214,7 @@ actor OTAClient {
     /// 抓取撤销版本列表，并同步其中的撤销密钥名单。
     func fetchRevoked() async throws -> OTARevokedList {
         let list: OTARevokedList = try await fetchJSON(OTAConfig.revokedURL)
+        latestRevocations = list
         revokedKeyIDs = Set(list.revokedKeyIDs ?? [])
         return list
     }

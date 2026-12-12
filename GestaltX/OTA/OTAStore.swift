@@ -92,6 +92,38 @@ final class OTAStore: @unchecked Sendable {
 
     // MARK: - 忽略版本
 
+    func allowsCheck(manual: Bool) -> Bool { manual || autoCheckEnabled }
+
+    // The legacy key held version numbers without a channel or build.
+    // Preserve it for rollback, but never guess which new artifact it covered.
+    private var ignoredBuildsKey: String { "ota.ignoredBuilds.v2." + channel.rawValue }
+
+    var ignoredBuilds: [String] {
+        (defaults.stringArray(forKey: ignoredBuildsKey) ?? []).sorted()
+    }
+
+    static func buildLabel(_ release: OTAReleaseManifest) -> String {
+        "\(release.version) (\(release.buildNumber))"
+    }
+
+    func ignoreBuild(_ release: OTAReleaseManifest) {
+        lock.lock(); defer { lock.unlock() }
+        guard release.channel == channel else { return }
+        var saved = Set(ignoredBuilds)
+        saved.insert(Self.buildLabel(release))
+        defaults.set(saved.sorted(), forKey: ignoredBuildsKey)
+    }
+
+    func restoreBuild(_ label: String) {
+        lock.lock(); defer { lock.unlock() }
+        defaults.set(ignoredBuilds.filter { $0 != label }, forKey: ignoredBuildsKey)
+    }
+
+    func ignoredVersions(matching release: OTAReleaseManifest) -> Set<String> {
+        guard release.channel == channel, ignoredBuilds.contains(Self.buildLabel(release)) else { return [] }
+        return [release.version]
+    }
+
     /// 用户已忽略的版本号集合。
     var ignoredVersions: Set<String> {
         get { Set(defaults.stringArray(forKey: Keys.ignoredVersions) ?? []) }
@@ -118,8 +150,8 @@ final class OTAStore: @unchecked Sendable {
 
     /// 上次成功检查更新的时间，从未检查时为 nil。
     var lastCheckDate: Date? {
-        get { defaults.object(forKey: Keys.lastCheckDate) as? Date }
-        set { defaults.set(newValue, forKey: Keys.lastCheckDate) }
+        get { defaults.object(forKey: Keys.lastCheckDate + "." + channel.rawValue) as? Date }
+        set { defaults.set(newValue, forKey: Keys.lastCheckDate + "." + channel.rawValue) }
     }
 
     /// 记录当前时间为最近检查时间。

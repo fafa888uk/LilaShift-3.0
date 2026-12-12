@@ -5217,6 +5217,22 @@
           }
         }
       }
+    },
+    "Stop Ignoring": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消忽略"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消忽略"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

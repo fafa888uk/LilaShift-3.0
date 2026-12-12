@@ -265,6 +265,37 @@ final class OTAUpdateCenterTests: XCTestCase {
         XCTAssertEqual(status, .updateAvailable(forced: false))
     }
 
+    func testOptOutAllowsOnlyManualChecksAndSeparatesSuccessfulChecks() {
+        let store = makeStore()
+        store.autoCheckEnabled = false
+        XCTAssertFalse(makeStore().allowsCheck(manual: false))
+        XCTAssertTrue(store.allowsCheck(manual: true))
+        store.recordCheckNow()
+        let stable = store.lastCheckDate
+        XCTAssertNotNil(stable)
+        store.channel = .beta
+        XCTAssertNil(store.lastCheckDate)
+        store.channel = .stable
+        XCTAssertEqual(store.lastCheckDate, stable)
+    }
+
+    func testIgnoreTargetsOnlyOneBuildInOneChannelAndCanBeReversed() {
+        let store = makeStore()
+        let first = makeManifest()
+        var next = first
+        next.buildNumber += 1
+        store.ignoreBuild(first)
+        XCTAssertEqual(makeStore().ignoredVersions(matching: first), [first.version])
+        XCTAssertTrue(store.ignoredVersions(matching: next).isEmpty)
+        store.channel = .beta
+        var beta = first
+        beta.channel = .beta
+        XCTAssertTrue(store.ignoredVersions(matching: beta).isEmpty)
+        store.channel = .stable
+        store.restoreBuild(OTAStore.buildLabel(first))
+        XCTAssertTrue(store.ignoredBuilds.isEmpty)
+    }
+
     func testStoreIgnoreVersionRoundTrip() {
         let store = makeStore()
         XCTAssertTrue(store.ignoredVersions.isEmpty)
