@@ -78,6 +78,7 @@ actor DVTSession {
         let longitude: Double
         let startedAt: Date
         var confirmation: ConfirmationState
+        var confirmedAt: Date? = nil
     }
 
     /// Confirmation as tracked on the live session.
@@ -335,6 +336,13 @@ actor DVTSession {
         enterSimulating(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 
+    func recheckLocation() {
+        guard case var .simulating(location) = state, location.confirmation != .pending else { return }
+        location.confirmation = .pending
+        state = .simulating(location)
+        startConfirmation(latitude: location.latitude, longitude: location.longitude)
+    }
+
     private func startConfirmation(latitude: Double, longitude: Double) {
         confirmationTask?.cancel()
         confirmationApplyTask?.cancel()
@@ -348,6 +356,7 @@ actor DVTSession {
         confirmationTask = task
         confirmationApplyTask = Task {
             let result = await task.value
+            guard !Task.isCancelled else { return }
             await self.applyConfirmation(result)
         }
     }
@@ -357,6 +366,7 @@ actor DVTSession {
         switch result {
         case .confirmed:
             location.confirmation = .confirmed
+            location.confirmedAt = Date()
         case let .unconfirmed(failure):
             location.confirmation = .unconfirmed(failure)
         }

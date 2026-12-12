@@ -5281,6 +5281,54 @@
           }
         }
       }
+    },
+    "Session Duration": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次会话时长"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次連線時間"
+          }
+        }
+      }
+    },
+    "Last Location Confirmation": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次位置确认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次位置確認"
+          }
+        }
+      }
+    },
+    "iOS can suspend this session in the background. Recheck the location when you return.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 可能在后台暂停会话。返回后请重新确认位置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 可能在背景暫停連線。返回後請重新確認位置。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

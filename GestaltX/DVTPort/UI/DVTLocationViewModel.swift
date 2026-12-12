@@ -151,6 +151,8 @@ final class DVTLocationViewModel: ObservableObject {
     @Published private(set) var sessionPhase: SessionPhase = .idle
     @Published private(set) var lastError: DVTError?
     @Published private(set) var confirmation: DVTSession.ConfirmationState?
+    @Published private(set) var confirmedAt: Date?
+    @Published private(set) var simulationStartedAt: Date?
     /// True after the session reported `.disconnected` (or a
     /// manual rebuild started) until the next terminal phase.
     /// While true, a busy engine state is a rebuild in flight,
@@ -280,6 +282,7 @@ final class DVTLocationViewModel: ObservableObject {
     /// actor inside.
     nonisolated func noteReturnedToForeground() {
         Task { @MainActor in
+            if sessionPhase == .simulating { await recheckLocation(); return }
             guard !sessionPhase.isLive else { return }
             guard awaitingVPNReturn || vpnState == .unknown else { return }
             awaitingVPNReturn = false
@@ -499,8 +502,9 @@ final class DVTLocationViewModel: ObservableObject {
             startPolling(session: session)
             confirmationTask?.cancel()
             confirmationTask = Task {
-                let outcome = await session.waitForConfirmation()
-                confirmation = outcome
+                _ = await session.waitForConfirmation()
+                guard !Task.isCancelled else { return }
+                await syncSessionPhase(session: session)
             }
         } catch let error as DVTError {
             lastError = error
@@ -510,6 +514,14 @@ final class DVTLocationViewModel: ObservableObject {
             lastError = .underlying(code: 0, subCode: 0, message: String(describing: error))
             sessionPhase = .failed
         }
+    }
+
+    func recheckLocation() async {
+        guard let session, sessionPhase == .simulating else { return }
+        confirmationTask?.cancel()
+        confirmation = .pending
+        await session.recheckLocation()
+        await syncSessionPhase(session: session)
     }
 
     /// Stops the session and restores the real location
@@ -527,6 +539,8 @@ final class DVTLocationViewModel: ObservableObject {
             await session.stop()
         }
         sessionPhase = .idle
+        confirmedAt = nil
+        simulationStartedAt = nil
         confirmation = nil
     }
 
@@ -604,6 +618,8 @@ final class DVTLocationViewModel: ObservableObject {
         case let .simulating(location):
             recoveringAfterDisconnect = false
             sessionPhase = .simulating
+            confirmedAt = location.confirmedAt
+            simulationStartedAt = location.startedAt
             confirmation = location.confirmation
         case .clearing:
             sessionPhase = .clearing

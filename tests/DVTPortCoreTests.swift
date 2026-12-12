@@ -593,6 +593,15 @@ final class DVTPortCoreTests: XCTestCase {
         XCTAssertEqual(degree, 111_195, accuracy: 50)
     }
 
+    func testCachedLocationCannotReconfirmAResumedSession() async {
+        let provider = DVTReadingProviderFake()
+        provider.reading = DVTLocationReading(latitude: 37, longitude: -122, isSimulatedBySoftware: true,
+                                             timestamp: Date(timeIntervalSinceNow: -60))
+        let outcome = await DVTSessionConfirmation.confirm(requestedLatitude: 37, requestedLongitude: -122,
+                                                             provider: provider)
+        XCTAssertEqual(outcome, .unconfirmed(.locationUnavailable))
+    }
+
     func testConfirmationDecisions() async {
         let provider = DVTReadingProviderFake()
         let lat = 37.334606, lon = -122.009102

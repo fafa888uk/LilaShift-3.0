@@ -108,6 +108,10 @@ enum DVTSessionConfirmation {
         } catch {
             return .unconfirmed(.locationUnavailable)
         }
+        // Core Location can return a cached sample from before suspension.
+        guard abs(reading.timestamp.timeIntervalSinceNow) <= 15 else {
+            return .unconfirmed(.locationUnavailable)
+        }
         guard reading.isSimulatedBySoftware else {
             return .unconfirmed(.notSimulated)
         }

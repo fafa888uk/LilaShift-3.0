@@ -344,6 +344,20 @@ struct DVTLocationPage: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+                if viewModel.sessionPhase == .simulating {
+                    if let start = viewModel.simulationStartedAt {
+                        LabeledContent(AL("Session Duration")) { Text(start, style: .timer) }
+                    }
+                    if let date = viewModel.confirmedAt {
+                        LabeledContent(AL("Last Location Confirmation")) {
+                            Text(date, format: .dateTime.hour().minute().second())
+                        }
+                    }
+                    Text(AL("iOS can suspend this session in the background. Recheck the location when you return."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Button(L("dvt.vpn.recheck")) { Task { await viewModel.recheckLocation() } }
+                        .disabled(viewModel.confirmation == .pending)
+                }
                 if let error = viewModel.lastError,
                    viewModel.sessionPhase == .failed || viewModel.sessionPhase == .disconnected
                     || viewModel.sessionPhase == .recovering {
