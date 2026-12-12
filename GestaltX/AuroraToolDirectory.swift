@@ -1,0 +1,294 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import SwiftUI
+
+/// Groups describe the user's goal. All items remain owned by the
+/// registry and use their original destination and persistence ID.
+enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
+    case device, intelligence, appearance, files, diagnosis, recovery, advanced
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .device: return LilaCopy.localized("设备管理", "Device")
+        case .intelligence: return LilaCopy.localized("智能增强", "Intelligence")
+        case .appearance: return LilaCopy.localized("系统个性化", "Personalization")
+        case .files: return LilaCopy.localized("文件管理", "Files")
+        case .diagnosis: return LilaCopy.localized("诊断工具", "Diagnostics")
+        case .recovery: return LilaCopy.localized("备份与恢复", "Backup & Restore")
+        case .advanced: return LilaCopy.localized("开发者工具", "Developer Tools")
+        }
+    }
+
+    static func group(for feature: LilaFeature) -> Self {
+        switch feature.id {
+        case "dash.aiOnly", "dash.siriAIMode", "dash.unlock", "page.lilaIntelligence", "page.intelligenceReport":
+            return .intelligence
+        case "page.personalization", "page.walletCardSkin", "page.passcodeTheme", "page.brightnessWrite",
+             "page.notificationSoundCaptureGuide":
+            return .appearance
+        case "page.fileBrowser", "page.plistWorkspace", "page.ipaAudit":
+            return .files
+        case "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor", "page.liveCharts",
+             "dash.esimRegion", "dash.officialTools":
+            return .device
+        case "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore", "dash.presets":
+            return .recovery
+        case "dash.advanced", "page.dvtLocation", "page.devicePairingGuide", "page.pairingFile",
+             "page.structuredLog", "page.sessionLog", "classic.fields":
+            return .advanced
+        default: return .diagnosis
+        }
+    }
+}
+
+enum LilaToolDirectory {
+    /// The Profile backup links are shortcuts with the same canonical
+    /// IDs. The directory does not create registrations for them.
+    static let defaults: [LilaFeature] = {
+        let tools = LilaFeatureRegistry.features(in: .tools)
+        let recovery = LilaFeatureRegistry.features(in: .profile).filter { LilaToolGroup.group(for: $0) == .recovery }
+        let all = tools + recovery
+        return LilaToolGroup.allCases.flatMap { group in all.filter { LilaToolGroup.group(for: $0) == group } }
+    }()
+
+    static let ids = Set(defaults.map(\.id))
+
+    static func ordered(_ raw: String) -> [LilaFeature] {
+        let stored = LilaFeatureRegistry.features(ids: LilaUsageStore.decode(raw)).filter { ids.contains($0.id) }
+        let included = Set(stored.map(\.id))
+        return stored + defaults.filter { !included.contains($0.id) }
+    }
+
+    static func hiddenIDs(_ raw: String) -> Set<String> {
+        Set(LilaFeatureRegistry.canonicalIDs(LilaUsageStore.decode(raw))).intersection(ids)
+    }
+
+    static func visible(order: String, hidden: String, group: LilaToolGroup?) -> [LilaFeature] {
+        let omitted = hiddenIDs(hidden)
+        return ordered(order).filter { feature in
+            !omitted.contains(feature.id) && (group == nil || LilaToolGroup.group(for: feature) == group)
+        }
+    }
+}
+
+private enum LilaToolScope: String, CaseIterable, Identifiable {
+    case all, favorites, recent
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .all: return LilaCopy.localized("全部", "All")
+        case .favorites: return AL("Favorites")
+        case .recent: return LilaCopy.localized("最近", "Recent")
+        }
+    }
+}
+
+struct AuroraToolsView: View {
+    @AppStorage(LilaUsageStore.professionalModeKey) private var professional = false
+    @AppStorage(LilaUsageStore.toolsOrderKey) private var order = ""
+    @AppStorage(LilaUsageStore.toolsHiddenKey) private var hidden = ""
+    @AppStorage(LilaUsageStore.favoritesKey) private var favorites = ""
+    @AppStorage(LilaUsageStore.recentKey) private var recent = ""
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var scope: LilaToolScope = .all
+    @State private var selectedGroup: LilaToolGroup?
+    @State private var query = ""
+
+    private var searching: Bool { !LilaFeatureRegistry.searchKey(query).isEmpty }
+
+    private var items: [LilaFeature] {
+        if searching { return LilaFeatureRegistry.search(query) }
+        switch scope {
+        case .all:
+            return LilaToolDirectory.visible(order: order, hidden: hidden, group: selectedGroup)
+        case .favorites:
+            return LilaFeatureRegistry.features(ids: LilaUsageStore.decode(favorites))
+        case .recent:
+            return LilaFeatureRegistry.features(ids: LilaUsageStore.decode(recent))
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                if !searching {
+                    if textSize.isAccessibilitySize {
+                        scopePicker.pickerStyle(.menu)
+                    } else {
+                        scopePicker.pickerStyle(.segmented)
+                    }
+                    if scope == .all { groupPicker }
+                }
+                let results = items
+                if results.isEmpty {
+                    empty
+                } else if !searching && scope == .all && selectedGroup == nil && order.isEmpty {
+                    ForEach(LilaToolGroup.allCases) { group in
+                        let members = results.filter { LilaToolGroup.group(for: $0) == group }
+                        if !members.isEmpty {
+                            LilaSectionHeader(title: group.title)
+                                .padding(.top, LilaSpacing.small)
+                            rows(members)
+                        }
+                    }
+                } else {
+                    rows(results)
+                }
+            }
+            .padding(.horizontal, LilaSpacing.large)
+            .padding(.vertical, LilaSpacing.small)
+            .frame(maxWidth: 780)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .lilaPageBackground()
+        .navigationTitle(LilaCategory.tools.title)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: AL("Search Features"))
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    AuroraToolsCustomization()
+                } label: {
+                    Label(LilaCopy.localized("整理工具", "Organize Tools"), systemImage: "slider.horizontal.3")
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .accessibilityIdentifier("aurora-tools-organize")
+            }
+        }
+    }
+
+    private var scopePicker: some View {
+        Picker(LilaCategory.tools.title, selection: $scope) {
+            ForEach(LilaToolScope.allCases) { option in
+                Text(option.title).tag(option)
+            }
+        }
+        .accessibilityIdentifier("aurora-tools-scope")
+    }
+
+    private var groupPicker: some View {
+        HStack(spacing: LilaSpacing.medium) {
+            Menu {
+                Picker(AL("All Categories"), selection: $selectedGroup) {
+                    Text(AL("All Categories")).tag(nil as LilaToolGroup?)
+                    ForEach(LilaToolGroup.allCases) { group in
+                        Text(group.title).tag(Optional(group))
+                    }
+                }
+            } label: {
+                Label(selectedGroup?.title ?? AL("All Categories"), systemImage: "line.3.horizontal.decrease.circle")
+                    .font(.subheadline.weight(.medium))
+                    .frame(minHeight: 44)
+            }
+            Spacer(minLength: 0)
+            Text(LilaCopy.localized("长按收藏或查看详情", "Hold for favorites or details"))
+                .font(.footnote)
+                .foregroundStyle(LilaColors.muted)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    @ViewBuilder
+    private func rows(_ features: [LilaFeature]) -> some View {
+        ForEach(features) { feature in
+            AuroraFeatureLink(feature: feature) {
+                VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                    LilaFeatureCard(feature: feature)
+                    if professional {
+                        Text(verbatim: feature.id)
+                            .font(.caption)
+                            .foregroundStyle(LilaColors.muted)
+                            .padding(.leading, LilaSpacing.small)
+                    }
+                }
+            }
+            .accessibilityIdentifier("aurora-catalog-feature.\(feature.id)")
+            .accessibilityHint(LilaCopy.localized("长按可收藏或查看详情", "Touch and hold to save or see details"))
+        }
+    }
+
+    @ViewBuilder
+    private var empty: some View {
+        if searching {
+            ContentUnavailableView.search(text: query)
+        } else if scope == .favorites {
+            LilaEmptyState(title: LilaCopy.localized("还没有收藏", "No favorites yet"),
+                           message: LilaCopy.localized("长按工具，选择添加到收藏。", "Touch and hold a tool to add it to Favorites."),
+                           systemImage: "star")
+        } else if scope == .recent {
+            LilaEmptyState(title: LilaCopy.localized("还没有使用记录", "Nothing opened yet"),
+                           message: LilaCopy.localized("打开过的功能会显示在这里。", "Tools you open will appear here."),
+                           systemImage: "clock")
+        } else {
+            LilaEmptyState(title: LilaCopy.localized("此分类下没有可见工具", "No visible tools"),
+                           message: LilaCopy.localized("换一个分类，或在整理工具中重新显示。", "Choose another category or show hidden tools in Organize Tools."),
+                           systemImage: "eye.slash")
+            NavigationLink(LilaCopy.localized("整理工具", "Organize Tools")) { AuroraToolsCustomization() }
+                .buttonStyle(LilaAuroraSecondaryButtonStyle())
+        }
+    }
+}
+
+struct AuroraToolsCustomization: View {
+    @AppStorage(LilaUsageStore.toolsOrderKey) private var order = ""
+    @AppStorage(LilaUsageStore.toolsHiddenKey) private var hidden = ""
+    @State private var resetting = false
+
+    var body: some View {
+        let tools = LilaToolDirectory.ordered(order)
+        let omitted = LilaToolDirectory.hiddenIDs(hidden)
+        List {
+            Section {
+                Button(LilaCopy.localized("恢复默认排列和显示", "Reset Order & Visibility")) { resetting = true }
+                    .disabled(hidden.isEmpty && order.isEmpty)
+                    .confirmationDialog(LilaCopy.localized("恢复默认工具列表？", "Reset the tool list?"),
+                                        isPresented: $resetting, titleVisibility: .visible) {
+                        Button(LilaCopy.localized("恢复默认", "Reset"), role: .destructive) {
+                            order = ""
+                            hidden = ""
+                        }
+                    } message: {
+                        Text(LilaCopy.localized("所有工具会按分类显示，收藏和首页不受影响。", "Show all tools by category. Your favorites and Home stay unchanged."))
+                    }
+            } footer: {
+                Text(LilaCopy.localized(
+                    "点按眼睛即可隐藏或显示。编辑排序后按你的顺序平铺。隐藏只影响全部工具，搜索、收藏和首页仍可打开。",
+                    "Tap an eye to show or hide a tool. Reordering makes a single custom list. Hiding affects All only. Search, Favorites and Home keep working."))
+            }
+            Section {
+                ForEach(tools) { feature in
+                    let isHidden = omitted.contains(feature.id)
+                    Button {
+                        var updated = LilaToolDirectory.hiddenIDs(hidden)
+                        if updated.contains(feature.id) { updated.remove(feature.id) } else { updated.insert(feature.id) }
+                        hidden = LilaUsageStore.encode(updated.sorted())
+                    } label: {
+                        HStack(spacing: LilaSpacing.medium) {
+                            Label(feature.displayName, systemImage: feature.systemImage)
+                                .foregroundStyle(LilaColors.ink)
+                            Spacer(minLength: 0)
+                            Image(systemName: isHidden ? "eye.slash" : "eye")
+                                .foregroundStyle(isHidden ? LilaColors.muted : LilaColors.brand)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(feature.displayName)
+                    .accessibilityValue(isHidden ? LilaCopy.localized("已隐藏", "Hidden") : LilaCopy.localized("已显示", "Visible"))
+                    .accessibilityIdentifier("aurora-tool-visible.\(feature.id)")
+                }
+                .onMove { from, target in
+                    var ids = tools.map(\.id)
+                    ids.move(fromOffsets: from, toOffset: target)
+                    order = LilaUsageStore.encode(ids)
+                }
+            }
+        }
+        .navigationTitle(LilaCopy.localized("整理工具", "Organize Tools"))
+        .navigationBarTitleDisplayMode(.inline)
+        .lilaPageBackground()
+        .toolbar { EditButton() }
+    }
+}

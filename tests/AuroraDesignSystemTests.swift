@@ -281,6 +281,39 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     // MARK: Search
 
+    func testToolDirectoryRetainsCustomOrderAndFillsInMissingItems() {
+        let order = "classic.backups,unknown,page.backups,page.ipaAudit,extra.studio,page.ipaAudit"
+        let ids = LilaToolDirectory.ordered(order).map(\.id)
+        XCTAssertEqual(Array(ids.prefix(2)), ["page.backups", "page.ipaAudit"])
+        XCTAssertEqual(ids.count, Set(ids).count)
+        XCTAssertEqual(Set(ids), Set(LilaToolDirectory.defaults.map(\.id)))
+        XCTAssertTrue(Set(LilaFeatureRegistry.features(in: .tools).map(\.id)).isSubset(of: Set(ids)))
+        XCTAssertFalse(ids.contains("page.wallpaperStudio"))
+        XCTAssertEqual(LilaToolDirectory.ordered(""), LilaToolDirectory.defaults)
+    }
+
+    func testHiddenToolsRemainSearchableAndDoNotBreakGroupSelection() {
+        let hidden = "classic.backups,page.backups,missing"
+        XCTAssertEqual(LilaToolDirectory.hiddenIDs(hidden), ["page.backups"])
+        let recovery = LilaToolDirectory.visible(order: "", hidden: hidden, group: .recovery)
+        XCTAssertFalse(recovery.isEmpty)
+        XCTAssertFalse(recovery.contains { $0.id == "page.backups" })
+        XCTAssertTrue(recovery.allSatisfy { LilaToolGroup.group(for: $0) == .recovery })
+        XCTAssertTrue(LilaFeatureRegistry.search("备份").contains { $0.id == "page.backups" })
+        XCTAssertTrue(LilaFeatureRegistry.features(ids: ["classic.backups"]).contains { $0.id == "page.backups" })
+    }
+
+    func testUserPurposeSearchNormalizesFullWidthAndMultipleTerms() {
+        XCTAssertEqual(LilaFeatureRegistry.search(" ＤＮＳ   订阅 ").map(\.id), ["extra.networkHub"])
+        XCTAssertTrue(LilaFeatureRegistry.search("本机 CPU").contains { $0.id == "page.deviceDiagnostics" })
+        XCTAssertEqual(LilaFeatureRegistry.features(in: .studio).filter {
+            ["page.personalization", "page.brightnessWrite", "page.passcodeTheme", "page.walletCardSkin"].contains($0.id)
+        }.count, 0)
+        for group in LilaToolGroup.allCases {
+            XCTAssertFalse(LilaToolDirectory.visible(order: "", hidden: "", group: group).isEmpty)
+        }
+    }
+
     func testIndexedSearchPreservesCanonicalAliasesAndCategory() {
         XCTAssertEqual(LilaFeatureRegistry.search(" EXTRA.NODESUBSCRIPTION ", category: .network).map(\.id),
                        ["extra.networkHub"])

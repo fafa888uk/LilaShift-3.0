@@ -28,7 +28,7 @@ struct AuroraRootView: View {
             .tabItem { Label(LilaCategory.home.title, systemImage: LilaCategory.home.systemImage) }
             .tag(LilaCategory.home)
 
-            stack(tab: .tools) { AuroraCategoryView(category: .tools).accessibilityIdentifier("aurora-screen-tools") }
+            stack(tab: .tools) { AuroraToolsView().accessibilityIdentifier("aurora-screen-tools") }
             .tabItem { Label(LilaCategory.tools.title, systemImage: LilaCategory.tools.systemImage) }
             .tag(LilaCategory.tools)
 
@@ -129,84 +129,6 @@ extension EnvironmentValues {
     var usesAuroraCatalogRoutes: Bool {
         get { self[AuroraCatalogRoutesKey.self] }
         set { self[AuroraCatalogRoutesKey.self] = newValue }
-    }
-}
-
-// MARK: - Category page
-
-/// Search and feature cards for a top-level Aurora category.
-struct AuroraCategoryView: View {
-    let category: LilaCategory
-
-    @AppStorage(LilaUsageStore.professionalModeKey) private var professionalMode = false
-    @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
-    @State private var searchText = ""
-    @StateObject private var searchDebouncer = SearchDebouncer()
-    @State private var appliedSearch = ""
-    @State private var searchMatches: [LilaFeature] = []
-
-    /// Stable recent-use float (design plan 3.2): recently used
-    /// features surface to the front of their category; unused
-    /// features keep their relative order.
-    private func floatingRecent(_ features: [LilaFeature]) -> [LilaFeature] {
-        let recentIDs = LilaUsageStore.decode(recentRaw)
-        guard !recentIDs.isEmpty else { return features }
-        let rank = Dictionary(uniqueKeysWithValues: recentIDs.enumerated().map { ($0.element, $0.offset) })
-        return features.enumerated()
-            .sorted { left, right in
-                let leftRank = rank[left.element.id] ?? Int.max
-                let rightRank = rank[right.element.id] ?? Int.max
-                if leftRank != rightRank { return leftRank < rightRank }
-                return left.offset < right.offset
-            }
-            .map(\.element)
-    }
-
-    var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                let key = LilaFeatureRegistry.searchKey(searchText)
-                let results = key.isEmpty ? floatingRecent(LilaFeatureRegistry.features(in: category)) : searchMatches
-                if !key.isEmpty && key != appliedSearch {
-                    ProgressView().accessibilityLabel(AL("Search Features"))
-                } else if results.isEmpty {
-                    LilaEmptyState(title: AL("No Results"),
-                                   message: AL("No feature matches your search."),
-                                   systemImage: "magnifyingglass")
-                } else {
-                    ForEach(results) { feature in
-                        AuroraFeatureLink(feature: feature) {
-                            VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                                LilaFeatureCard(feature: feature)
-                                if professionalMode {
-                                    Text(verbatim: feature.id + " · " + (feature.auroraDestination?.identifier ?? "—"))
-                                        .font(.caption2)
-                                        .foregroundStyle(.tertiary)
-                                        .padding(.leading, LilaSpacing.small)
-                                }
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("aurora-catalog-feature.\(feature.id)")
-                    }
-                }
-            }
-            .padding(LilaSpacing.large)
-        }
-        .background(LilaAuroraBackground())
-        .navigationTitle(category.title)
-        // System search (design plan 3.2): `.searchable` replaces
-        // the custom LilaSearchBar — native behavior, and the
-        // clear button gets the full system hit area (the custom
-        // bar's was ~17-20pt).
-        .searchable(text: $searchText, prompt: AL("Search Features"))
-        .onChange(of: searchText) { _, value in
-            searchDebouncer.submit(LilaFeatureRegistry.searchKey(value))
-        }
-        .onReceive(searchDebouncer.$debounced) { query in
-            searchMatches = query.isEmpty ? [] : LilaFeatureRegistry.search(query, category: category)
-            appliedSearch = query
-        }
     }
 }
 
@@ -455,6 +377,11 @@ struct AuroraSettingsView: View {
                     AuroraHomeCustomization()
                 } label: {
                     Label(AL("Customize Quick Actions"), systemImage: "square.grid.2x2")
+                }
+                NavigationLink {
+                    AuroraToolsCustomization()
+                } label: {
+                    Label(LilaCopy.localized("整理工具", "Organize Tools"), systemImage: "slider.horizontal.3")
                 }
                 LilaAppLanguageSettingsRow()
             }

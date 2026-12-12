@@ -29,8 +29,8 @@ enum LilaCategory: String, CaseIterable, Identifiable, Sendable {
         case .home: return AL("Home")
         case .tools: return AL("Tools")
         case .network: return AL("Network")
-        case .studio: return AL("Studio")
-        case .profile: return AL("Profile")
+        case .studio: return LilaCopy.localized("创作", "Create")
+        case .profile: return LilaCopy.localized("我的", "Profile")
         }
     }
 
@@ -78,7 +78,8 @@ struct LilaFeature: Identifiable, Equatable, Sendable {
     var displayName: String { nameZH }
 
     fileprivate var searchTerms: [String] {
-        ([nameZH, nameEN, id, initials] + keywords).map { $0.lowercased() }
+        ([displayName, nameZH, nameEN, id, initials] + keywords + LilaFeatureRegistry.synonyms(for: id))
+            .map(LilaFeatureRegistry.searchKey)
     }
 }
 
@@ -127,8 +128,25 @@ enum LilaFeatureRegistry {
         canonicalIDs(ids).compactMap { feature(id: $0) }
     }
 
+    fileprivate static func synonyms(for id: String) -> [String] {
+        switch id {
+        case "extra.networkHub": return ["网络", "网络中心", "订阅", "节点", "分流", "DNS", "routing"]
+        case "extra.otaUpdateCenter": return ["更新", "版本", "升级"]
+        case "classic.about": return ["关于", "紫序", "LilaShift", "许可"]
+        case "page.appearance": return ["设置", "偏好", "外观", "排序", "快捷", "settings", "shortcuts", "preferences"]
+        case "page.backups": return ["备份", "还原", "恢复", "backup", "restore"]
+        case "page.deviceDiagnostics": return ["本机", "设备", "机型", "存储", "屏幕", "CPU", "storage", "model"]
+        case "page.wallpaperStudio": return ["创作", "壁纸", "素材", "wallpaper"]
+        case "dash.aiOnly": return ["Apple Intelligence", "智能"]
+        case "dash.esimRegion": return ["eSIM", "地区", "region"]
+        default: return []
+        }
+    }
+
     static func searchKey(_ query: String) -> String {
-        query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+            .folding(options: [.diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .lowercased()
     }
 
     /// Pre-normalize names, keywords and alias terms once. Category and
@@ -137,8 +155,10 @@ enum LilaFeatureRegistry {
         let needle = searchKey(query)
         let candidates = category.map { features(in: $0) } ?? visible
         guard !needle.isEmpty else { return candidates }
+        let words = needle.split(whereSeparator: { $0.isWhitespace }).map(String.init)
         return candidates.filter { feature in
-            searchIndex[feature.id]?.contains { $0.contains(needle) } == true
+            guard let terms = searchIndex[feature.id] else { return false }
+            return words.allSatisfy { word in terms.contains { $0.contains(word) } }
         }
     }
 
@@ -179,6 +199,8 @@ enum LilaFeatureRegistry {
             return .network
         case "page.backups", "page.appearance":
             return .profile
+        case "page.brightnessWrite", "page.personalization", "page.walletCardSkin", "page.passcodeTheme":
+            return .tools
         default:
             break
         }
@@ -252,7 +274,7 @@ enum LilaFeatureRegistry {
             routeID: "classic:backups", status: .available, risk: .medium,
             compatibility: nil))
         features.append(LilaFeature(
-            id: "classic.about", nameZH: AL("About Aurora"), nameEN: "About Aurora",
+            id: "classic.about", nameZH: LilaCopy.localized("关于紫序", "About LilaShift"), nameEN: "About LilaShift",
             summary: AL("Version, licenses, open-source credits and community links."),
             keywords: ["about", "license", "github", "telegram"], initials: "gyzx",
             category: .profile, systemImage: "info.circle",
@@ -317,6 +339,8 @@ enum LilaUsageStore {
     static let maxRecentCount = 8
     static let gridKey = "LilaShift.aurora.home.grid.v1"
     static let shortcutsKey = "LilaShift.aurora.home.shortcuts.v1"
+    static let toolsOrderKey = "LilaShift.aurora.tools.order.v1"
+    static let toolsHiddenKey = "LilaShift.aurora.tools.hidden.v1"
     static let recommended = "dash.aiOnly,dash.esimRegion,page.dvtLocation,page.backups"
 
     static func setFirstRunLayout(in defaults: UserDefaults) {
