@@ -24,9 +24,56 @@ struct HubService: Identifiable, Sendable {
     ].compactMap { name, value in URL(string: value).map { HubService(name: name, endpoint: $0) } }
 }
 
+/// Counts are published only after the corresponding vault transaction finishes.
+/// Neither a URL, a subscription name nor a transport error belongs in this value.
+struct HubRefreshSummary: Equatable, Sendable {
+    enum Outcome: Equatable, Sendable { case empty, success, partial, failed, cancelled }
+
+    let total: Int
+    var updated = 0
+    var unchanged = 0
+    var failed = 0
+    var skippedEntries = 0
+    var cancelled = false
+    var finishedAt = Date()
+
+    var succeeded: Int { updated + unchanged }
+    var remaining: Int { max(0, total - succeeded - failed) }
+    var outcome: Outcome {
+        if cancelled { return .cancelled }
+        if total == 0 { return .empty }
+        if succeeded == 0 { return .failed }
+        return failed == 0 && remaining == 0 ? .success : .partial
+    }
+
+    @MainActor var title: String {
+        switch outcome {
+        case .empty: LilaCopy.localized("没有可更新的订阅", "No subscriptions to refresh")
+        case .success: LilaCopy.localized("订阅更新完成", "Refresh complete")
+        case .partial: LilaCopy.localized("部分订阅更新失败", "Some subscriptions failed to refresh")
+        case .failed: LilaCopy.localized("订阅更新失败", "Refresh failed")
+        case .cancelled: LilaCopy.localized("已取消更新", "Refresh canceled")
+        }
+    }
+
+    @MainActor var details: String {
+        var parts = [LilaCopy.localized("已更新", "Updated") + " \(updated)", LilaCopy.localized("未变化", "Unchanged") + " \(unchanged)"]
+        if failed > 0 { parts.append(LilaCopy.localized("失败", "Failed") + " \(failed)") }
+        if remaining > 0 { parts.append(LilaCopy.localized("未完成", "Unfinished") + " \(remaining)") }
+        if skippedEntries > 0 { parts.append(LilaCopy.localized("跳过无效记录", "Entries skipped") + " \(skippedEntries)") }
+        return parts.joined(separator: " · ")
+    }
+}
+
 @MainActor @Observable
 final class NetworkHubModel {
-    private let vault = NetworkHubVault()
+    typealias SubscriptionLoader = @Sendable (URL, String?, HubHTTPValidators?) async throws -> HubSubscriptionResponse
+    private let vault: NetworkHubVault
+    private let subscriptionLoader: SubscriptionLoader
+    private let syncReminders: @MainActor ([HubSubscription]) async -> Void
+    private(set) var isRefreshingSubscriptions = false
+    private(set) var refreshSummary: HubRefreshSummary?
+    private var refreshFailures: [UUID: String] = [:]
     private let monitor = NWPathMonitor()
     private var task: Task<Void, Never>?
     @ObservationIgnored private var inboxScan: Task<Void, Never>?
@@ -64,6 +111,20 @@ final class NetworkHubModel {
     private var restorePreviewTicket: UUID?
     var protectedExport: URL?
     var changeToken = 0
+
+    init(
+        vault: NetworkHubVault = NetworkHubVault(),
+        subscriptionLoader: @escaping SubscriptionLoader = {
+            try await NetworkHubRequests.subscription($0, userAgent: $1, validators: $2)
+        },
+        syncReminders: @escaping @MainActor ([HubSubscription]) async -> Void = {
+            await NetworkHubQuotaReminders.sync($0)
+        }
+    ) {
+        self.vault = vault
+        self.subscriptionLoader = subscriptionLoader
+        self.syncReminders = syncReminders
+    }
 
     var nodes: [HubNode] {
         let subscriptions = library.subscriptions // Observation must track the stored library even on a hit.
@@ -124,15 +185,21 @@ final class NetworkHubModel {
         if let vpnObserver { NotificationCenter.default.removeObserver(vpnObserver) }
     }
 
+    /// Read only the app's own library. Starting observers and checking the
+    /// shared inbox belong to opening the screen, not to loading a snapshot.
+    func loadLocalLibrary() async throws {
+        let snapshot = try await vault.snapshot()
+        try Task.checkCancellation()
+        library = snapshot
+        loaded = true
+    }
+
     func open() {
         guard !loaded else { return }
         perform(hubText("读取本地资料", "Loading local data")) {
-            let library = try await self.vault.snapshot()
-            try Task.checkCancellation()
-            self.library = library
+            try await self.loadLocalLibrary()
             self.cleanTemporaryExports()
             self.startMonitor()
-            self.loaded = true
             try? await self.vault.prepareShare()
             self.findSharedConfiguration()
             try await self.refreshSubscriptions(dueOnly: true)
@@ -203,7 +270,7 @@ final class NetworkHubModel {
             if remote {
                 let url = try HubSubscriptionParser.subscriptionURL(text)
                 guard !self.library.subscriptions.contains(where: { $0.source == url }) else { throw HubError.duplicateSource }
-                let response = try await NetworkHubRequests.subscription(url, userAgent: nil)
+                let response = try await self.subscriptionLoader(url, nil, nil)
                 guard let parsed = response.parsed else { throw HubError.httpFailure }
                 try Task.checkCancellation()
                 var subscription = HubSubscription(name: displayName, source: url, nodes: [])
@@ -255,85 +322,158 @@ final class NetworkHubModel {
         announce(parsed)
     }
 
-    /// Retain the operation while awaiting it. The model clears task in defer.
+    /// A second pull joins a refresh through its final commit. Do not cancel a
+    /// shared operation just because a view observing it left the navigation stack.
     func refreshAndWait() async {
-        if task == nil { updateAll() }
-        let operation = task
-        await operation?.value
+        guard !Task.isCancelled else { return }
+        if let task {
+            if isRefreshingSubscriptions { await task.value }
+            return
+        }
+        guard loaded else {
+            open()
+            await task?.value
+            return
+        }
+        updateAll()
+        guard let operation = task else { return }
+        await withTaskCancellationHandler(operation: { await operation.value }, onCancel: { operation.cancel() })
     }
 
     func updateAll(dueOnly: Bool = false) {
-        perform(hubText("更新订阅", "Refreshing subscriptions")) { try await self.refreshSubscriptions(dueOnly: dueOnly) }
+        startRefresh(dueOnly: dueOnly, ids: nil)
     }
 
     func updateSubscription(_ id: UUID) {
-        perform(hubText("更新订阅", "Refreshing subscription")) {
-            guard let input = self.library.subscriptions.first(where: { $0.id == id }).flatMap(HubRefreshInput.init) else {
-                throw HubError.missingSource
-            }
-            let attempt = await Self.fetchSubscription(input)
-            let committed = try await self.commitOne(attempt)
-            try self.announceRefresh(committed)
+        startRefresh(dueOnly: false, ids: [id])
+    }
+
+    /// Persisted attempt dates survive relaunch. A storage error, on the other
+    /// hand, may have prevented the date from being saved at all.
+    func failureMessage(for source: HubSubscription) -> String? {
+        guard source.source != nil else { return nil }
+        if let reason = refreshFailures[source.id] { return reason }
+        guard let attempt = source.lastAttempt, source.updated.map({ $0 < attempt }) ?? true else { return nil }
+        return LilaCopy.localized("上次更新失败，已保留原有数据。", "The last refresh failed. Previous data was kept.")
+    }
+
+    var failedSubscriptionIDs: Set<UUID> {
+        Set(library.subscriptions.compactMap { source in
+            source.enabled && failureMessage(for: source) != nil ? source.id : nil
+        })
+    }
+
+    func retryFailedSubscriptions() {
+        let ids = failedSubscriptionIDs
+        guard !ids.isEmpty else { return }
+        startRefresh(dueOnly: false, ids: ids)
+    }
+
+    private func startRefresh(dueOnly: Bool, ids: Set<UUID>?) {
+        perform(hubText("更新订阅", "Refreshing subscriptions"), refreshing: true) {
+            try await self.refreshSubscriptions(dueOnly: dueOnly, ids: ids)
         }
     }
 
     private struct RefreshAttempt: Sendable {
         let input: HubRefreshInput
         let started: Date
-        let result: Result<NetworkHubRequests.SubscriptionResponse, Error>
+        let result: Result<HubSubscriptionResponse, Error>
     }
 
-    private nonisolated static func fetchSubscription(_ input: HubRefreshInput) async -> RefreshAttempt {
+    private nonisolated static func fetchSubscription(
+        _ input: HubRefreshInput, using load: SubscriptionLoader
+    ) async -> RefreshAttempt {
         let started = Date()
         do {
             try Task.checkCancellation()
-            let response = try await NetworkHubRequests.subscription(
-                input.url, userAgent: input.userAgent, validators: input.validators)
+            let response = try await load(input.url, input.userAgent, input.validators)
             return RefreshAttempt(input: input, started: started, result: .success(response))
         } catch {
             return RefreshAttempt(input: input, started: started, result: .failure(error))
         }
     }
 
-    private func refreshSubscriptions(dueOnly: Bool) async throws {
+    private func refreshSubscriptions(dueOnly: Bool, ids: Set<UUID>? = nil) async throws {
         let trace = CorePerformanceTrace.signposter
         let interval = trace.beginInterval("RefreshSubscriptions", id: trace.makeSignpostID())
         defer { trace.endInterval("RefreshSubscriptions", interval) }
         let now = Date()
         let sources: [HubRefreshInput] = library.subscriptions.compactMap { source in
-            dueOnly && !source.isDue(at: now) ? nil : HubRefreshInput(source)
+            if let ids, !ids.contains(source.id) { return nil }
+            return dueOnly && !source.isDue(at: now) ? nil : HubRefreshInput(source)
         }
-        // Bound retained payloads as well as connections. Each successful
-        // group is durably committed before the next group starts.
+        guard !dueOnly || !sources.isEmpty else { return }
+        isRefreshingSubscriptions = true
+        activity = hubText("更新订阅", "Refreshing subscriptions")
+        var summary = HubRefreshSummary(total: sources.count)
+        let load = subscriptionLoader
+        // Bound retained payloads as well as connections. Count each successful
+        // group only after it is on disk, including each individual size fallback.
         let limit = 3
-        var failures = 0
-        for start in stride(from: 0, to: sources.count, by: limit) {
+        do {
             try Task.checkCancellation()
-            let end = min(start + limit, sources.count)
-            let group = sources[start..<end]
-            progress = "\(start) / \(sources.count)"
-            let fetched = await HubWorkWindow.collect(group, limit: limit) { await Self.fetchSubscription($0) }
-            try Task.checkCancellation()
-            let byID = Dictionary(uniqueKeysWithValues: fetched.map { ($0.input.id, $0) })
-            let ordered = group.compactMap { byID[$0.id] }
-            var committed = ordered
-            do {
-                try await commitRefreshes(ordered)
-            } catch HubError.tooLarge {
-                // One oversized update must not prevent unrelated sources
-                // from updating. Retry storage only, not the HTTP requests.
-                committed = []
-                for attempt in ordered { committed.append(try await commitOne(attempt)) }
+            for start in stride(from: 0, to: sources.count, by: limit) {
+                try Task.checkCancellation()
+                let end = min(start + limit, sources.count)
+                let group = sources[start..<end]
+                progress = "\(start) / \(sources.count)"
+                let fetched = await HubWorkWindow.collect(group, limit: limit) {
+                    await Self.fetchSubscription($0, using: load)
+                }
+                try Task.checkCancellation()
+                let byID = Dictionary(uniqueKeysWithValues: fetched.map { ($0.input.id, $0) })
+                let ordered = group.compactMap { byID[$0.id] }
+                guard ordered.count == group.count else { throw CancellationError() }
+                do {
+                    try await commitRefreshes(ordered)
+                    for attempt in ordered { recordCommitted(attempt, in: &summary) }
+                } catch HubError.tooLarge {
+                    // Retry storage only, never repeat the network request.
+                    for attempt in ordered {
+                        let committed = try await commitOne(attempt)
+                        recordCommitted(committed, in: &summary)
+                    }
+                }
+                progress = "\(end) / \(sources.count)"
             }
-            for attempt in committed {
-                do { try announceRefresh(attempt) }
-                catch is CancellationError { throw CancellationError() }
-                catch { failures += 1 }
+        } catch is CancellationError {
+            summary.cancelled = true
+        } catch {
+            // A transaction error leaves this batch and later sources untouched.
+            // Retry the unsuccessful batch only. Never label unstarted work failed.
+            let completed = summary.succeeded + summary.failed
+            let end = min((completed / limit + 1) * limit, sources.count)
+            for source in sources[completed..<end] {
+                refreshFailures[source.id] = Self.userMessage(error)
+                summary.failed += 1
             }
-            progress = "\(end) / \(sources.count)"
+            self.error = Self.userMessage(error)
         }
-        if failures > 0 {
-            notice = hubText("更新失败的订阅数", "Subscriptions that failed to refresh") + " · \(failures)"
+        summary.finishedAt = Date()
+        refreshSummary = summary
+        if summary.cancelled { throw CancellationError() }
+        if summary.outcome == .failed {
+            error = error ?? summary.title + " · " + summary.details
+        } else if error == nil && (!dueOnly || summary.failed > 0 || summary.skippedEntries > 0) {
+            notice = summary.total == 0 ? summary.title : summary.title + " · " + summary.details
+        }
+    }
+
+    private func recordCommitted(_ attempt: RefreshAttempt, in summary: inout HubRefreshSummary) {
+        switch attempt.result {
+        case let .success(response):
+            refreshFailures[attempt.input.id] = nil
+            if let parsed = response.parsed {
+                summary.updated += 1
+                summary.skippedEntries += parsed.rejected + parsed.invalidReality
+            } else {
+                summary.unchanged += 1
+            }
+        case let .failure(error):
+            refreshFailures[attempt.input.id] = error is HubError || error is URLError
+                ? Self.userMessage(error) : HubError.unavailable.userFacingMessage
+            summary.failed += 1
         }
     }
 
@@ -366,10 +506,6 @@ final class NetworkHubModel {
         }
     }
 
-    private func announceRefresh(_ attempt: RefreshAttempt) throws {
-        if let parsed = try attempt.result.get().parsed { announce(parsed) }
-    }
-
     func saveSubscription(id: UUID, name: String, source: String, userAgent: String, enabled: Bool, interval: Int?) {
         perform(hubText("保存订阅", "Saving subscription")) {
             let url = source.isEmpty ? nil : try HubSubscriptionParser.subscriptionURL(source)
@@ -383,7 +519,8 @@ final class NetworkHubModel {
                 guard !self.library.subscriptions.contains(where: { $0.source == url && $0.id != id }) else {
                     throw HubError.duplicateSource
                 }
-                fetched = try await NetworkHubRequests.subscription(url, userAgent: agent)
+                fetched = try await self.subscriptionLoader(url, agent, nil)
+                guard fetched?.parsed != nil else { throw HubError.httpFailure }
             } else { fetched = nil }
             try Task.checkCancellation()
             self.library = try await self.vault.update { library in
@@ -400,14 +537,20 @@ final class NetworkHubModel {
                 } else if url == nil, old != nil {
                     library.subscriptions[index].quota = HubQuota(header: nil)
                     library.subscriptions[index].validators = nil
+                    library.subscriptions[index].updated = nil
+                    library.subscriptions[index].lastAttempt = nil
                 }
             }
+            if url == nil || fetched != nil { self.refreshFailures[id] = nil }
             if let parsed = fetched?.parsed { self.announce(parsed) }
         }
     }
 
     func removeSubscription(_ id: UUID) {
-        change { $0.subscriptions.removeAll { $0.id == id } }
+        perform(hubText("保存变更", "Saving changes")) {
+            self.library = try await self.vault.update { $0.subscriptions.removeAll { $0.id == id } }
+            self.refreshFailures[id] = nil
+        }
     }
 
     func removeNodes(_ ids: Set<UUID>) {
@@ -560,6 +703,8 @@ final class NetworkHubModel {
             self.stopInboxScan()
             defer { self.changingInbox = false }
             self.library = try await self.vault.clear()
+            self.refreshFailures.removeAll()
+            self.refreshSummary = nil
             NetworkHubLocalSettings.eraseRoutingSettings()
             self.sharedConfiguration = nil
             try? await self.vault.prepareShare()
@@ -612,6 +757,8 @@ final class NetworkHubModel {
         discardBackupPreview()
         perform(hubText("恢复加密备份", "Restoring encrypted backup"), canCancel: false) {
             self.library = try await self.vault.restore(prepared)
+            self.refreshFailures.removeAll()
+            self.refreshSummary = nil
             self.loaded = true
             self.notice = hubText("网络资料已读取验证。未更改系统 VPN、DNS 或设备钥匙串设置。", "Network library read back. System VPN, DNS and device Keychain settings were not restored.")
         }
@@ -661,8 +808,12 @@ final class NetworkHubModel {
         perform(hubText("保存变更", "Saving changes")) { self.library = try await self.vault.update(transaction) }
     }
 
-    private func perform(_ title: String, canCancel: Bool = true, _ body: @escaping @MainActor () async throws -> Void) {
+    private func perform(
+        _ title: String, canCancel: Bool = true, refreshing: Bool = false,
+        _ body: @escaping @MainActor () async throws -> Void
+    ) {
         guard task == nil else { return }
+        isRefreshingSubscriptions = refreshing
         canCancelOperation = canCancel
         activity = title
         error = nil
@@ -673,14 +824,30 @@ final class NetworkHubModel {
                 self.activity = nil
                 self.progress = nil
                 self.canCancelOperation = true
+                self.isRefreshingSubscriptions = false
             }
             do {
-                try Task.checkCancellation()
+                // A canceled refresh must still publish its unfinished count,
+                // even when canceled before the task's first scheduled turn.
+                if !refreshing { try Task.checkCancellation() }
                 try await body()
-                try Task.checkCancellation()
+                self.canCancelOperation = false
+                if self.isRefreshingSubscriptions {
+                    guard self.refreshSummary?.outcome != .failed else { return }
+                } else {
+                    try Task.checkCancellation()
+                }
                 self.changeToken += 1
-                await NetworkHubQuotaReminders.sync(self.library.subscriptions)
+                await self.syncReminders(self.library.subscriptions)
             } catch is CancellationError {
+                self.canCancelOperation = false
+                if self.isRefreshingSubscriptions, let summary = self.refreshSummary, summary.cancelled {
+                    self.notice = summary.title + " · " + summary.details
+                    if summary.succeeded > 0 { await self.syncReminders(self.library.subscriptions) }
+                } else {
+                    self.notice = hubText("已取消", "Canceled")
+                }
+            } catch let error as URLError where error.code == .cancelled {
                 self.notice = hubText("已取消", "Canceled")
             } catch {
                 // Raw system errors may contain subscription URLs and tokens.

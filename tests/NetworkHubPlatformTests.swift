@@ -220,6 +220,195 @@ final class NetworkHubPlatformTests: XCTestCase {
         XCTAssertNil(result.failure)
     }
 
+    // Only local fixtures and the app's isolated test vault are used here.
+    // No DNS lookup, endpoint request or notification permission is needed.
+    private actor SubscriptionScript {
+        private var counts: [String: Int] = [:]
+
+        func fetch(_ url: URL, validators: HubHTTPValidators?) throws -> HubSubscriptionResponse {
+            counts[url.path, default: 0] += 1
+            if url.path == "/2" && counts[url.path] == 1 {
+                throw URLError(.timedOut, userInfo: [NSURLErrorFailingURLErrorKey: url])
+            }
+            let parsed = url.path == "/1" ? try NetworkHubPlatformTests.sampleNodes() : nil
+            return HubSubscriptionResponse(parsed: parsed, quota: nil, validators: validators)
+        }
+
+        func calls() -> [String: Int] { counts }
+    }
+
+    private static func sampleNodes() throws -> HubParsedSubscription {
+        try HubSubscriptionParser.parse(Data("trojan://fixture-password@node.example.test:443#Fixture".utf8))
+    }
+
+    private func sampleSource(_ index: Int) throws -> HubSubscription {
+        let url = try XCTUnwrap(URL(string: "https://subscriptions.example.test/\(index)?token=private-fixture"))
+        var item = HubSubscription(name: "Fixture \(index)", source: url, userAgent: "Fixture/1",
+                                   nodes: try Self.sampleNodes().nodes)
+        item.autoRefreshHours = 6
+        item.updated = Date(timeIntervalSince1970: 1_700_000_000)
+        item.lastAttempt = item.updated
+        item.validators = HubHTTPValidators(etag: "\"fixture-\(index)\"", lastModified: nil)
+        item.quota = HubQuota(header: "upload=2; download=3; total=100")
+        item.nodes[0].customName = "Personal name"
+        item.nodes[0].group = "Work"
+        item.nodes[0].favorite = true
+        item.nodes[0].samples = [HubProbeSample(milliseconds: 31, failure: nil)]
+        return item
+    }
+
+    @MainActor
+    private func makeRefreshModel(
+        _ subscriptions: [HubSubscription], loader: @escaping NetworkHubModel.SubscriptionLoader
+    ) async throws -> NetworkHubModel {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let vault = NetworkHubVault(root: root, service: "LilaShift.NetworkHub.tests." + UUID().uuidString)
+        addTeardownBlock {
+            _ = try? await vault.clear(discardSharedInbox: false)
+            try? FileManager.default.removeItem(at: root)
+        }
+        try await vault.update { $0.subscriptions = subscriptions }
+        let model = NetworkHubModel(vault: vault, subscriptionLoader: loader, syncReminders: { _ in })
+        try await model.loadLocalLibrary()
+        return model
+    }
+
+    @MainActor
+    func testRefreshJoinsSingleFlightAndRetriesOnlyFailedEnabledSources() async throws {
+        let script = SubscriptionScript()
+        let first = try sampleSource(1)
+        let second = try sampleSource(2)
+        let third = try sampleSource(3)
+        var disabled = try sampleSource(4)
+        disabled.enabled = false
+        let local = HubSubscription(name: "Local", source: nil, nodes: [])
+        let model = try await makeRefreshModel([first, second, third, disabled, local]) { url, _, validators in
+            try await script.fetch(url, validators: validators)
+        }
+
+        model.updateAll()
+        model.updateAll()
+        model.updateSubscription(first.id)
+        XCTAssertTrue(model.isRefreshingSubscriptions)
+        await model.refreshAndWait()
+
+        XCTAssertFalse(model.busy)
+        XCTAssertFalse(model.isRefreshingSubscriptions)
+        XCTAssertNil(model.error)
+        XCTAssertNotNil(model.notice)
+        XCTAssertEqual(model.changeToken, 1)
+        let summary = try XCTUnwrap(model.refreshSummary)
+        XCTAssertEqual(summary.outcome, .partial)
+        XCTAssertEqual(summary.total, 3)
+        XCTAssertEqual(summary.updated, 1)
+        XCTAssertEqual(summary.unchanged, 1)
+        XCTAssertEqual(summary.failed, 1)
+        XCTAssertEqual(summary.remaining, 0)
+        XCTAssertEqual(model.failedSubscriptionIDs, [second.id])
+        let calls = await script.calls()
+        XCTAssertEqual(calls, ["/1": 1, "/2": 1, "/3": 1])
+
+        let items = model.library.subscriptions
+        XCTAssertEqual(items.map(\.id), [first.id, second.id, third.id, disabled.id, local.id])
+        for (source, old) in zip(items, [first, second, third]) {
+            XCTAssertEqual(source.nodes.first?.id, old.nodes.first?.id)
+            XCTAssertEqual(source.nodes.first?.customName, "Personal name")
+            XCTAssertEqual(source.nodes.first?.group, "Work")
+            XCTAssertEqual(source.nodes.first?.favorite, true)
+            XCTAssertEqual(source.nodes.first?.samples.first?.milliseconds, 31)
+            XCTAssertEqual(source.autoRefreshHours, 6)
+            XCTAssertEqual(source.userAgent, old.userAgent)
+            XCTAssertEqual(source.validators, old.validators)
+        }
+        XCTAssertEqual(items[1].updated, second.updated)
+        XCTAssertEqual(items[1].quota.remaining, second.quota.remaining)
+        XCTAssertNotEqual(items[1].lastAttempt, second.lastAttempt)
+        XCTAssertEqual(items[2].quota.remaining, third.quota.remaining)
+        XCTAssertEqual(items[3].lastAttempt, disabled.lastAttempt)
+        let reason = try XCTUnwrap(model.failureMessage(for: items[1]))
+        for value in [reason, model.notice ?? "", summary.details] {
+            XCTAssertFalse(value.contains("private-fixture"))
+            XCTAssertFalse(value.contains("example.test"))
+        }
+
+        model.retryFailedSubscriptions()
+        await model.refreshAndWait()
+        let retried = await script.calls()
+        XCTAssertEqual(retried, ["/1": 1, "/2": 2, "/3": 1])
+        XCTAssertEqual(model.refreshSummary?.outcome, .success)
+        XCTAssertEqual(model.refreshSummary?.unchanged, 1)
+        XCTAssertTrue(model.failedSubscriptionIDs.isEmpty)
+        XCTAssertNil(model.failureMessage(for: model.library.subscriptions[1]))
+        model.retryFailedSubscriptions()
+        XCTAssertFalse(model.busy)
+    }
+
+    @MainActor
+    func testAllFailedHasNoSuccessNoticeAndKeepsPreviousConfiguration() async throws {
+        let source = try sampleSource(1)
+        let model = try await makeRefreshModel([source]) { url, _, _ in
+            throw NSError(domain: "Fixture", code: 1, userInfo: [NSLocalizedDescriptionKey: url.absoluteString])
+        }
+        await model.refreshAndWait()
+        XCTAssertEqual(model.refreshSummary?.outcome, .failed)
+        XCTAssertEqual(model.refreshSummary?.failed, 1)
+        XCTAssertEqual(model.changeToken, 0)
+        XCTAssertNil(model.notice)
+        XCTAssertNotNil(model.error)
+        let after = try XCTUnwrap(model.library.subscriptions.first)
+        XCTAssertEqual(after.updated, source.updated)
+        XCTAssertEqual(after.source, source.source)
+        XCTAssertEqual(after.validators, source.validators)
+        XCTAssertEqual(after.nodes.first?.id, source.nodes.first?.id)
+        XCTAssertEqual(after.nodes.first?.configuration, source.nodes.first?.configuration)
+        XCTAssertEqual(model.library.events.map(\.kind), [.refreshFailed])
+        let reason = try XCTUnwrap(model.failureMessage(for: after))
+        for message in [reason, model.error ?? ""] {
+            XCTAssertFalse(message.contains("token"))
+            XCTAssertFalse(message.contains("example.test"))
+        }
+    }
+
+    @MainActor
+    func testImmediateCancellationDoesNotFetchOrRecordFailure() async throws {
+        let source = try sampleSource(1)
+        let script = SubscriptionScript()
+        let model = try await makeRefreshModel([source]) { url, _, validators in
+            try await script.fetch(url, validators: validators)
+        }
+        model.updateAll()
+        model.cancel()
+        await model.refreshAndWait()
+        let calls = await script.calls()
+        XCTAssertTrue(calls.isEmpty)
+        XCTAssertEqual(model.refreshSummary?.outcome, .cancelled)
+        XCTAssertEqual(model.refreshSummary?.remaining, 1)
+        XCTAssertTrue(model.failedSubscriptionIDs.isEmpty)
+        XCTAssertNil(model.error)
+        XCTAssertFalse(model.busy)
+        XCTAssertTrue(model.library.events.isEmpty)
+        XCTAssertEqual(model.library.subscriptions.first?.lastAttempt, source.lastAttempt)
+    }
+
+    @MainActor
+    func testCancellationAfterCommittedBatchRetainsOnlyItsCounts() async throws {
+        let sources = try (1...4).map { try sampleSource($0) }
+        let model = try await makeRefreshModel(sources) { url, _, validators in
+            if url.path == "/4" { throw URLError(.cancelled) }
+            return HubSubscriptionResponse(parsed: nil, quota: nil, validators: validators)
+        }
+        await model.refreshAndWait()
+        let result = try XCTUnwrap(model.refreshSummary)
+        XCTAssertEqual(result.outcome, .cancelled)
+        XCTAssertEqual(result.unchanged, 3)
+        XCTAssertEqual(result.remaining, 1)
+        XCTAssertEqual(result.failed, 0)
+        XCTAssertEqual(model.library.events.map(\.kind), [.refreshed, .refreshed, .refreshed])
+        XCTAssertEqual(model.library.subscriptions.last?.lastAttempt, sources.last?.lastAttempt)
+        XCTAssertNil(model.error)
+        XCTAssertTrue(model.failedSubscriptionIDs.isEmpty)
+    }
+
     @MainActor
     func testPullToRefreshJoinsTheRunningSubscriptionCommit() async {
         let model = NetworkHubModel()
