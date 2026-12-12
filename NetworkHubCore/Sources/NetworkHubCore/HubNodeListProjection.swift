@@ -33,6 +33,18 @@ public struct HubNodeListProjection: Sendable {
         var rows: [HubNode] = []
         var groups = Set<String>()
         var seen = Set<UUID>()
+        // Avoid growing a table repeatedly during a full refresh. Filtered results
+        // can be small, so do not reserve the full library for every keystroke.
+        var capacity = 0
+        for item in subscriptions where item.enabled {
+            try Task.checkCancellation()
+            capacity += min(item.nodes.count, HubLibrary.maxStoredNodes - capacity)
+            if capacity == HubLibrary.maxStoredNodes { break }
+        }
+        seen.reserveCapacity(capacity)
+        if query.text.isEmpty && query.group.isEmpty && !query.favoritesOnly && !query.reachableOnly {
+            rows.reserveCapacity(capacity)
+        }
         for source in subscriptions where source.enabled {
             for node in source.nodes {
                 try Task.checkCancellation()

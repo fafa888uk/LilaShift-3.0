@@ -92,12 +92,14 @@ final class HubNodeProjectionSessionTests: XCTestCase {
     }
 
     func testDeterministicProjectionUpToStorageLimit() throws {
-        for size in [100, 500, 1_000, HubLibrary.maxStoredNodes] {
+        for size in [100, 500, 1_000, 5_000, 10_000, HubLibrary.maxStoredNodes] {
             let nodes = (0..<size).map(node)
             let subscriptions = stride(from: 0, to: size, by: 5_000).map {
                 HubSubscription(name: "Fixture \($0)", source: nil, nodes: Array(nodes[$0..<min($0 + 5_000, size)]))
             }
+            let start = ProcessInfo.processInfo.systemUptime
             let projected = try HubNodeListProjection.build(subscriptions: subscriptions, query: .init())
+            let ordered = ProcessInfo.processInfo.systemUptime
             XCTAssertEqual(projected.nodes.count, size)
             XCTAssertEqual(Set(projected.nodes.map(\.id)).count, size)
             XCTAssertEqual(projected.nodes.first?.id, nodes.first?.id)
@@ -106,6 +108,16 @@ final class HubNodeProjectionSessionTests: XCTestCase {
             let narrowed = try HubNodeListProjection.build(subscriptions: subscriptions, query: .init(group: "Group 0"))
             XCTAssertEqual(narrowed.nodes.count, (size + 11) / 12)
             XCTAssertEqual(narrowed.groups, projected.groups)
+            let grouped = ProcessInfo.processInfo.systemUptime
+            let match = try HubNodeListProjection.build(
+                subscriptions: subscriptions, query: .init(text: "NODE\(size - 1).example.test", sort: .latency))
+            XCTAssertEqual(match.nodes.map(\.id), [nodes[size - 1].id])
+            XCTAssertEqual(match.groups, projected.groups)
+            let searched = ProcessInfo.processInfo.systemUptime
+            let sorted = try HubNodeListProjection.build(subscriptions: subscriptions, query: .init(sort: .latency))
+            XCTAssertEqual(sorted.nodes.map(\.id), projected.nodes.map(\.id))
+            let end = ProcessInfo.processInfo.systemUptime
+            print("Hub projection n=\(size) name_ms=\((ordered - start) * 1000) group_ms=\((grouped - ordered) * 1000) search_ms=\((searched - grouped) * 1000) latency_ms=\((end - searched) * 1000)")
         }
     }
 
