@@ -500,6 +500,12 @@ struct BackupRecord: Identifiable, Codable, Equatable, Sendable {
     var filename: String { id.uuidString + ".plist" }
     /// User-facing provenance label, e.g. "First-read device state".
     var provenanceLabel: String { provenance.displayLabel }
+    var sourceVersionLabel: String? {
+        guard let appVersion, !appVersion.isEmpty, let appBuild, !appBuild.isEmpty else { return nil }
+        let label = "LilaShift \(appVersion) (\(appBuild))"
+        guard let systemVersion, !systemVersion.isEmpty else { return label }
+        return "\(label) · \(systemVersion)"
+    }
 
     init(id: UUID, date: Date, reason: String, source: DocumentSource, deviceID: String, byteCount: Int, sha256: String? = nil, provenance: BackupProvenance = .unknown,
          appVersion: String? = nil, appBuild: String? = nil, systemVersion: String? = nil) {

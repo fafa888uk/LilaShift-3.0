@@ -171,11 +171,144 @@ struct BackupsView: View {
             }
         }
     }
-    var body: some View {
+
+    private func restoreSummary(_ record: BackupRecord) -> String {
+        var lines = [String]()
+        if let preview = devicePreview { lines.append(preview.summary) }
+        lines.append(record.provenanceLabel)
+        if record.sha256 == nil {
+            lines.append(L("This is a legacy backup with no recorded digest, so its integrity cannot be proven. Restore only if you trust this file."))
+        }
+        lines.append(L("The current document is backed up first. Device restores are verified after writing."))
+        return lines.joined(separator: "\n")
+    }
+
+    @ViewBuilder
+    private func backupActions(_ record: BackupRecord) -> some View {
+        HStack {
+            Button(L("Open")) { Task { await model.openBackup(record) } }
+                .disabled(model.changeCount > 0)
+            Spacer()
+            Button(L("Export")) { exportWarningRecord = record }
+            Spacer()
+            if model.sourceIsDevice {
+                Button(L("Restore")) {
+                    Task {
+                        guard let preview = await model.previewDeviceRestore(record) else { return }
+                        devicePreview = preview
+                        restores = record
+                    }
+                }
+                    .disabled(model.changeCount > 0 || record.source != .device)
+            }
+        }.font(.subheadline).buttonStyle(.borderless).padding(.top, 6)
+        Button {
+            sandboxPreviewTask?.cancel()
+            sandboxPreviewTask = Task {
+                let prepared = await model.prepareSandboxBackup(record)
+                guard !Task.isCancelled else { return }
+                sandboxReview = prepared
+            }
+        } label: {
+            Label(AL("Restore a workspace copy"), systemImage: "doc.badge.plus")
+        }
+        .font(.subheadline).buttonStyle(.borderless)
+        .disabled(model.isBusy)
+        // Face ID recovery: restore only the four
+        // hardware-identity fields from a verified
+        // same-device backup, keeping AI and region.
+        // Only a device backup with a recorded digest
+        // can prove it belongs to this device.
+        if record.source == .device && record.sha256 != nil {
+            Button(L("Restore Hardware Identity")) { hardwareRestores = record }
+                .disabled(model.changeCount > 0 || !model.hasDocument)
+                .font(.subheadline).buttonStyle(.borderless).padding(.top, 2)
+        }
+    }
+
+    private func backupSection(_ record: BackupRecord, info: BackupLabels, duplicate: Bool) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Image(systemName: record.source == .device ? "iphone" : "doc.text").foregroundStyle(Color.gestaltAccent)
+                    Text(L(record.reason)).fontWeight(.medium)
+                    Spacer()
+                }
+                Text(record.date, format: .dateTime.year().month().day().hour().minute().second()).font(.subheadline)
+                if let version = record.sourceVersionLabel {
+                    Text(verbatim: version).font(.caption).foregroundStyle(.secondary)
+                }
+                controls(for: record, info: info, duplicate: duplicate)
+                Text(verificationLabel(record)).font(.caption).foregroundStyle(.secondary)
+                Text(record.provenanceLabel).font(.caption).foregroundStyle(.secondary)
+                let source = L(record.source == .device ? "Device Backup" : "Local File Backup")
+                let size = ByteCountFormatter.string(fromByteCount: Int64(record.byteCount), countStyle: .file)
+                Text(verbatim: "\(source) · \(size)").font(.caption).foregroundStyle(.secondary)
+                backupActions(record)
+            }.padding(.vertical, 6)
+        }.swipeActions(allowsFullSwipe: false) {
+            if !info.favorites.contains(record.id) {
+                Button(L("Delete")) { deletes = record }.tint(.red)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var reports: some View {
+        if let receipt = model.lastSandboxRestore {
+            Section(AL("Local configuration copy")) {
+                Label(AL(receipt.changed
+                         ? "Configuration copy restored and read back in the local workspace."
+                         : "The verified workspace copy already matches the backup."),
+                      systemImage: "checkmark.circle")
+                LabeledContent(AL("Configuration fields"), value: receipt.fieldCount.formatted())
+                Text(receipt.verifiedAt, format: .dateTime.year().month().day().hour().minute())
+                    .font(.caption).foregroundStyle(.secondary)
+                Text(receipt.proof.label)
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        // The eight-step report of the most recent restore
+        // attempt (`RestoreEngine`), success or failure. A
+        // failed step shows its own detail; nothing here is a
+        // summary claim — every step is listed.
+        if let report = model.lastRestoreReport {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Image(systemName: report.succeeded ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .foregroundStyle(report.succeeded ? Color.green : Color.red)
+                        Text(L(report.succeeded ? "Restore complete" : "Restore did not complete")).fontWeight(.medium)
+                        Spacer()
+                    }
+                    if !report.succeeded, let saved = report.preWriteBackup {
+                        Text(AL("Pre-restore backup") + " · " + saved.date.formatted())
+                            .font(.caption)
+                        if report.outcomes.contains(where: { $0.step == .backUpFirst && $0.passed }) {
+                            Text(AL("Read the device again before retrying. Rollback has not been independently verified."))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    ForEach(report.outcomes, id: \.step) { outcome in
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: outcome.passed ? "checkmark.circle.fill" : "xmark.circle.fill")
+                                .foregroundStyle(outcome.passed ? Color.green : Color.red)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(outcome.step.displayName).font(.subheadline)
+                                Text(outcome.detail).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }.padding(.vertical, 6)
+            } header: { Text(L("Last Restore Report")) }
+        }
+    }
+
+    private var backupList: some View {
         let info = labels
         let duplicates = BackupLabels.duplicates(diagnostics?.backupVerifications ?? [])
         let records = matches(info, duplicates: duplicates)
-        List {
+        return List {
             // Backup coverage (stage 7, §8.9): a backup covers
             // only the MobileGestalt document being edited. The
             // lock screen text, launch images, dialer keypad
@@ -217,116 +350,9 @@ struct BackupsView: View {
                 }
             }
             ForEach(records) { record in
-                Section {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Image(systemName: record.source == .device ? "iphone" : "doc.text").foregroundStyle(Color.gestaltAccent)
-                            Text(L(record.reason)).fontWeight(.medium)
-                            Spacer()
-                        }
-                        Text(record.date, format: .dateTime.year().month().day().hour().minute().second()).font(.subheadline)
-                        if let version = record.appVersion, let build = record.appBuild {
-                            Text("LilaShift " + version + " (" + build + ") · " + (record.systemVersion ?? ""))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        controls(for: record, info: info, duplicate: duplicates.contains(record.id))
-                        Text(verificationLabel(record)).font(.caption).foregroundStyle(.secondary)
-                        Text(record.provenanceLabel).font(.caption).foregroundStyle(.secondary)
-                        Text(L(record.source == .device ? "Device Backup" : "Local File Backup") + " · " + ByteCountFormatter.string(fromByteCount: Int64(record.byteCount), countStyle: .file))
-                            .font(.caption).foregroundStyle(.secondary)
-                        HStack {
-                            Button(L("Open")) { Task { await model.openBackup(record) } }
-                                .disabled(model.changeCount > 0)
-                            Spacer()
-                            Button(L("Export")) { exportWarningRecord = record }
-                            Spacer()
-                            if model.sourceIsDevice {
-                                Button(L("Restore")) {
-                                    Task {
-                                        guard let preview = await model.previewDeviceRestore(record) else { return }
-                                        devicePreview = preview
-                                        restores = record
-                                    }
-                                }
-                                    .disabled(model.changeCount > 0 || record.source != .device)
-                            }
-                        }.font(.subheadline).buttonStyle(.borderless).padding(.top, 6)
-                        Button {
-                            sandboxPreviewTask?.cancel()
-                            sandboxPreviewTask = Task {
-                                let prepared = await model.prepareSandboxBackup(record)
-                                guard !Task.isCancelled else { return }
-                                sandboxReview = prepared
-                            }
-                        } label: {
-                            Label(AL("Restore a workspace copy"), systemImage: "doc.badge.plus")
-                        }
-                        .font(.subheadline).buttonStyle(.borderless)
-                        .disabled(model.isBusy)
-                        // Face ID recovery: restore only the four
-                        // hardware-identity fields from a verified
-                        // same-device backup, keeping AI and region.
-                        // Only a device backup with a recorded digest
-                        // can prove it belongs to this device.
-                        if record.source == .device && record.sha256 != nil {
-                            Button(L("Restore Hardware Identity")) { hardwareRestores = record }
-                                .disabled(model.changeCount > 0 || !model.hasDocument)
-                                .font(.subheadline).buttonStyle(.borderless).padding(.top, 2)
-                        }
-                    }.padding(.vertical, 6)
-                }.swipeActions(allowsFullSwipe: false) {
-                    if !info.favorites.contains(record.id) {
-                        Button(L("Delete")) { deletes = record }.tint(.red)
-                    }
-                }
+                backupSection(record, info: info, duplicate: duplicates.contains(record.id))
             }
-            if let receipt = model.lastSandboxRestore {
-                Section(AL("Local configuration copy")) {
-                    Label(AL(receipt.changed
-                             ? "Configuration copy restored and read back in the local workspace."
-                             : "The verified workspace copy already matches the backup."),
-                          systemImage: "checkmark.circle")
-                    LabeledContent(AL("Configuration fields"), value: receipt.fieldCount.formatted())
-                    Text(receipt.verifiedAt, format: .dateTime.year().month().day().hour().minute())
-                        .font(.caption).foregroundStyle(.secondary)
-                    Text(receipt.proof.label)
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-            }
-            // The eight-step report of the most recent restore
-            // attempt (`RestoreEngine`), success or failure. A
-            // failed step shows its own detail; nothing here is a
-            // summary claim — every step is listed.
-            if let report = model.lastRestoreReport {
-                Section {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Image(systemName: report.succeeded ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                .foregroundStyle(report.succeeded ? Color.green : Color.red)
-                            Text(L(report.succeeded ? "Restore complete" : "Restore did not complete")).fontWeight(.medium)
-                            Spacer()
-                        }
-                        if !report.succeeded, let saved = report.preWriteBackup {
-                            Text(AL("Pre-restore backup") + " · " + saved.date.formatted())
-                                .font(.caption)
-                            if report.outcomes.contains(where: { $0.step == .backUpFirst && $0.passed }) {
-                                Text(AL("Read the device again before retrying. Rollback has not been independently verified."))
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        ForEach(report.outcomes, id: \.step) { outcome in
-                            HStack(alignment: .top, spacing: 8) {
-                                Image(systemName: outcome.passed ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                    .foregroundStyle(outcome.passed ? Color.green : Color.red)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(outcome.step.displayName).font(.subheadline)
-                                    Text(outcome.detail).font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                    }.padding(.vertical, 6)
-                } header: { Text(L("Last Restore Report")) }
-            }
+            reports
         }
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
@@ -356,6 +382,10 @@ struct BackupsView: View {
             sandboxPreviewTask = nil
             sandboxReview = nil
         }
+    }
+
+    private var restoreDialogs: some View {
+        backupList
         .alert(AL("Restore a workspace copy"), isPresented: Binding(
             get: { sandboxReview != nil },
             set: { if !$0 { sandboxReview = nil } }
@@ -384,15 +414,15 @@ struct BackupsView: View {
                 .disabled(model.isBusy || model.changeCount > 0)
         } message: {
             if let record = restores {
-                if record.sha256 == nil {
-                    Text((devicePreview?.summary ?? "") + "\n" + record.provenanceLabel + "\n" + L("This is a legacy backup with no recorded digest, so its integrity cannot be proven. Restore only if you trust this file.") + "\n" + L("The current document is backed up first. Device restores are verified after writing."))
-                } else {
-                    Text((devicePreview?.summary ?? "") + "\n" + record.provenanceLabel + "\n" + L("The current document is backed up first. Device restores are verified after writing."))
-                }
+                Text(verbatim: restoreSummary(record))
             } else {
                 Text(L("The current document is backed up first. Device restores are verified after writing."))
             }
         }
+    }
+
+    private var selectionDialogs: some View {
+        restoreDialogs
         .alert(AL("Export Selected Backups"), isPresented: Binding(
             get: { !pendingExport.isEmpty }, set: { if !$0 { pendingExport = [] } }
         ), presenting: pendingExport) { items in
@@ -434,6 +464,10 @@ struct BackupsView: View {
                 deletes = nil
             }
         } message: { Text(L("This removes the local backup permanently. It does not change the device file.")) }
+    }
+
+    var body: some View {
+        selectionDialogs
         // Export warning (Stage 6, audit R-3): the full backup
         // contains this device's UDID and serial number. The
         // de-identified export removes them and cannot be restored.

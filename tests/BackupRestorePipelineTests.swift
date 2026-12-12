@@ -57,12 +57,14 @@ final class BackupRestorePipelineTests: XCTestCase {
         let encoded = try JSONEncoder().encode(record)
         let next = try JSONDecoder().decode(BackupRecord.self, from: encoded)
         XCTAssertEqual(next.appBuild, record.appBuild)
+        XCTAssertEqual(next.sourceVersionLabel, "LilaShift 5.5.2 (55020001)")
         var legacy = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         legacy.removeValue(forKey: "appBuild")
         legacy.removeValue(forKey: "appVersion")
         let old = try JSONDecoder().decode(BackupRecord.self, from: JSONSerialization.data(withJSONObject: legacy))
         XCTAssertNil(old.appBuild)
         XCTAssertNil(old.appVersion)
+        XCTAssertNil(old.sourceVersionLabel)
         XCTAssertEqual(old.id, record.id)
     }
 
