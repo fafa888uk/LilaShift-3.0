@@ -57,7 +57,7 @@ struct NetworkHubImportView: View {
                 }.disabled(model.busy)
                 if remote {
                     Text(hubText("导入时会连接你提供的订阅服务器。订阅地址和节点凭据仅保存在本机。", "Import contacts the subscription server you provide. LilaShift stores the URL and node credentials on this device."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                 }
             }
             .scrollContentBackground(.hidden)

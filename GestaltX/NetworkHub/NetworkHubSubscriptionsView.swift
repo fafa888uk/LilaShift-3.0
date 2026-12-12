@@ -83,10 +83,10 @@ struct NetworkHubSubscriptionsView: View {
                 }
                 if failed > 0 {
                     Text(LilaCopy.localized("更新失败的订阅仍保留原有节点和设置。", "Failed subscriptions keep their previous nodes and settings."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                 } else if overview.enabledSources == 0 {
                     Text(LilaCopy.localized("本地节点和已停用的订阅不会更新。", "Local nodes and disabled subscriptions are skipped."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                 }
             }
             .padding(.vertical, 6)
@@ -133,7 +133,7 @@ struct NetworkHubSubscriptionsView: View {
             let origin = subscription.source == nil ? LilaCopy.localized("本地", "Local") : "HTTPS"
             Text(origin + " · \(subscription.nodes.count) " + hubText("个节点", "nodes", localizationKey: "Network Node Count Unit")
                  + (subscription.enabled ? "" : " · " + hubText("已停用", "Disabled")))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
             if subscription.source != nil {
                 HubFact(hubText("剩余流量", "Remaining"), bytes(subscription.quota.remaining))
                 HubFact(hubText("到期时间", "Expires"),

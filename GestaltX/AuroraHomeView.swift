@@ -401,7 +401,7 @@ struct AuroraHomeView: View {
                                     Spacer()
                                     Text(row.currentText)
                                         .font(LilaTypography.body.weight(.medium))
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(LilaColors.muted)
                                         .lineLimit(1)
                                 }
                             }

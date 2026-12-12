@@ -205,12 +205,12 @@ private struct HubNodeListLabel: View, Equatable {
                     if favorite { Image(systemName: "star.fill").foregroundStyle(.yellow).accessibilityHidden(true) }
                     Text(name).font(.headline).lineLimit(2)
                 }
-                Text(endpoint).foregroundStyle(.secondary).font(.caption).lineLimit(1)
+                Text(endpoint).foregroundStyle(LilaColors.muted).font(.caption).lineLimit(1)
             }
             .privacySensitive()
             if let sampleText {
                 Spacer()
-                Text(sampleText).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(sampleText).font(.caption.monospacedDigit()).foregroundStyle(LilaColors.muted)
             }
         }
     }
@@ -238,7 +238,7 @@ private struct NetworkHubNodeView: View {
                 Section(hubText("服务器 TCP 历史", "Server TCP history")) {
                     let summary = HubStability(samples: node.samples)
                     Text(hubText("服务器 TCP 建连时间。代理端到端延迟尚不可测。", "Measures TCP connection time to the server. Proxy end-to-end latency is unavailable."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                     LabeledContent(hubText("样本数", "Samples"), value: String(summary.attempts))
                     if let rate = summary.successRate {
                         LabeledContent(hubText("建连成功率", "Connection success"), value: rate.formatted(.percent.precision(.fractionLength(0))))
@@ -266,7 +266,7 @@ private struct NetworkHubNodeView: View {
                         Label(LilaCopy.localized("分享脱敏摘要", "Share redacted summary"), systemImage: "square.and.arrow.up")
                     }
                     Text(LilaCopy.localized("摘要只包含配置格式和 TCP 统计。", "The summary includes only the format and TCP statistics."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                     Button(LilaCopy.localized("存储完整配置到文件", "Save full configuration to Files"),
                            systemImage: "folder") { requestedDisclosure = .saveFile }
                     if node.format == .uri && node.configuration.utf8.count <= 1800 {

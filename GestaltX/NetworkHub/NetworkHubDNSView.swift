@@ -40,7 +40,7 @@ struct NetworkHubDNSView: View {
                     ForEach(HubDNSRecordType.allCases, id: \.rawValue) { record in Text(record.title).tag(record) }
                 }
                 Text(hubText("选定的服务会收到域名及当前请求的出口 IP。此操作只发送一次检测请求。", "The chosen resolver receives the domain and this request’s source IP. Each check sends one query."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
                 if work != nil {
                     HStack {
                         ProgressView()
@@ -52,7 +52,7 @@ struct NetworkHubDNSView: View {
                 }
             }
             if let error {
-                Section { Text(error).foregroundStyle(.secondary) }
+                Section { Text(error).foregroundStyle(LilaColors.muted) }
             }
             if let result {
                 Section(hubText("解析结果", "DNS answer")) {
@@ -64,7 +64,7 @@ struct NetworkHubDNSView: View {
                     HubFact(hubText("查询时间", "Checked"), result.date.formatted(date: .abbreviated, time: .standard))
                     if result.reply.addresses.isEmpty {
                         Text(LilaCopy.localized("响应未返回此类型的地址。", "No addresses of this type were returned."))
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(LilaColors.muted)
                     }
                     ForEach(Array(result.reply.addresses.enumerated()), id: \.offset) { _, address in
                         Text(address).font(.body.monospaced()).privacySensitive()
@@ -72,7 +72,7 @@ struct NetworkHubDNSView: View {
                 }
             }
             Text(hubText("此页面测试独立请求路径。系统 DNS 和泄漏状态仍需在实际隧道路由中验证。", "This page tests an independent request path. System DNS and leaks require verification on the actual tunnel route."))
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(LilaColors.muted)
         }
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())

@@ -10,7 +10,7 @@ struct NetworkHubServicesView: View {
         List {
             Section {
                 Text(hubText("检测向公开端点发送无账号的 HTTPS 请求。响应只反映当前设备网络路径上的端点可达性。", "Checks send unauthenticated HTTPS requests to public endpoints. Results describe endpoint reachability on the device’s current network path."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
                 Button(hubText("检测全部服务", "Check all services"), systemImage: "waveform.path.ecg") {
                     model.checkServices(HubService.catalog)
                 }.disabled(model.busy)
@@ -56,7 +56,7 @@ struct NetworkHubBandwidthView: View {
             Section {
                 Text(hubText("每次测试与 speed.cloudflare.com 传输 1 MB 应用数据，另有协议开销。对方可看到本次测试的出口 IP。结果反映当前系统路径的短时 HTTPS 吞吐量。",
                              "Each test transfers 1 MB of application data with speed.cloudflare.com, plus protocol overhead. Cloudflare sees the egress IP. The result samples HTTPS throughput on the current system path."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
                 Button(hubText("测试下载 · 1 MB", "Test download · 1 MB"), systemImage: "arrow.down") {
                     run(uploading: false)
                 }.disabled(task != nil)
@@ -74,7 +74,7 @@ struct NetworkHubBandwidthView: View {
                     if let upload { result(hubText("上传", "Upload"), upload) }
                     if failed {
                         Text(hubText("请求失败或服务未返回完整传输计时。", "The request failed or complete transfer timing was unavailable."))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(LilaColors.muted)
                     }
                 }
             }
@@ -116,7 +116,7 @@ struct NetworkHubIPView: View {
         List {
             Section(hubText("公网出口", "Public egress")) {
                 Text(hubText("查询会向 ipify.org 与 ipinfo.io 发送请求，对方可以看到此次请求的出口 IP。", "Checking sends requests to ipify.org and ipinfo.io. These providers can see the request’s egress IP."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
                 Button(hubText("查询 IPv4 和 IPv6", "Check IPv4 and IPv6"), systemImage: "globe") { model.checkIP() }
                     .disabled(model.busy)
                 HubFact("IPv4", model.addressText(for: model.publicIPv4)).privacySensitive()
@@ -137,7 +137,7 @@ struct NetworkHubIPView: View {
             Section(hubText("Tor 出口名录", "Tor exit list")) {
                 Text(hubText("此操作从 Tor Project 下载公开名录，并在设备上比较已测得的 IPv4 地址。该站点可看到此次 HTTPS 请求的出口。",
                              "This downloads the public Tor Project list and compares it locally with the measured IPv4 address. Tor Project can see the egress IP of the download."))
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
                 Button(hubText("核对公开名录", "Check the public list")) {
                     if let address = model.publicIPv4?.address { checkTor(address) }
                 }
@@ -148,7 +148,7 @@ struct NetworkHubIPView: View {
                                    value: result.listed ? hubText("名录中列出", "Listed") : hubText("本次名录未列出", "Absent from this snapshot"))
                     Text(result.date.formatted(date: .abbreviated, time: .standard)).font(.caption)
                 }
-                if torFailed { Text(hubText("未能读取 Tor 名录", "Unable to read the Tor list")).foregroundStyle(.secondary) }
+                if torFailed { Text(hubText("未能读取 Tor 名录", "Unable to read the Tor list")).foregroundStyle(LilaColors.muted) }
             }
             Section(hubText("本次会话的网络变化", "Network changes this session")) {
                 ForEach(Array(model.pathChanges.enumerated()), id: \.offset) { _, change in Text(change) }
@@ -195,7 +195,7 @@ struct NetworkHubEventView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(label(event.kind) + (event.count.map { " · \($0)" } ?? ""))
                         Text(event.date, format: .dateTime.month().day().hour().minute().second())
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(LilaColors.muted)
                     }
                 }
             }
@@ -282,7 +282,7 @@ struct NetworkHubBackupView: View {
                                        value: copy.date.formatted(date: .abbreviated, time: .standard))
                     } else {
                         Text(hubText("旧格式未记录创建时间或应用版本。", "This legacy format does not record a creation date or app version."))
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(LilaColors.muted)
                     }
                     Text(LilaCopy.localized("当前资料 → 备份内容", "Current library → backup"))
                         .font(.subheadline.weight(.semibold))

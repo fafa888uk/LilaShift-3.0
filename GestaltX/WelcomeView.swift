@@ -41,7 +41,7 @@ struct WelcomeView: View {
                     Text(L("Capability flags cannot add missing hardware. Some changes require a device restart."))
                     Text(L("Use only devices you own or are authorized to manage. You are responsible for the changes you choose to apply."))
                     Text(L("This software is provided without warranty. Read the included license before use."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                 }
             }
             .lilaPageBackground()

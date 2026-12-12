@@ -138,7 +138,7 @@ struct OTAUpdateView: View {
                             .foregroundStyle(GlassTokens.dangerColor)
                         Text(AL("This build has a known serious issue. Update to an available version or return to the previous stable version."))
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(LilaColors.muted)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -153,7 +153,7 @@ struct OTAUpdateView: View {
                         .accessibilityHidden(true)
                     Text(error)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(LilaColors.muted)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -191,7 +191,7 @@ struct OTAUpdateView: View {
                     .font(.subheadline.weight(.semibold))
                 Text(AL("Install a newer iOS version before checking again."))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(LilaColors.muted)
                 if let manifest = center.latestManifest {
                     LabeledContent(AL("Latest Version"), value: manifest.version)
                     LabeledContent(AL("Minimum OS"), value: "iOS \(manifest.minimumIOS)")
@@ -200,19 +200,19 @@ struct OTAUpdateView: View {
             .accessibilityElement(children: .combine)
         case .ignored:
             Label(AL("Update Ignored"), systemImage: "eye.slash")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
             if let manifest = center.latestManifest {
                 LabeledContent(AL("Ignored Version"), value: manifest.version)
             }
         case .rolloutExcluded:
             Label(AL("Device Outside Current Rollout"), systemImage: "person.crop.circle.badge.clock")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
             Text(AL("The update is rolling out in batches. Check again when it is available to more devices."))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
         case nil:
             Label(AL("Updates Have Not Been Checked"), systemImage: "questionmark.circle")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
         }
     }
 
@@ -243,7 +243,7 @@ struct OTAUpdateView: View {
             let entries = changelogEnglish ? manifest.changelog.en : manifest.changelog.zh
             if entries.isEmpty {
                 Text(AL("No Release Notes"))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(LilaColors.muted)
             } else {
                 ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
                     HStack(alignment: .top, spacing: 8) {
@@ -367,17 +367,17 @@ struct OTAUpdateView: View {
             HStack {
                 Text("\(Self.formatBytes(progress.bytesWritten)) / \(Self.formatBytes(progress.totalBytes))")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(LilaColors.muted)
                 Spacer()
                 Text("\(Self.formatBytes(Int64(progress.speedBytesPerSecond)))/s")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(LilaColors.muted)
             }
             .accessibilityElement(children: .combine)
             if let remaining = Self.formatRemaining(progress.estimatedRemainingSeconds) {
                 Text(AL("Estimated Time Remaining") + " " + remaining)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(LilaColors.muted)
             }
         }
         .padding(.vertical, 4)
@@ -401,10 +401,10 @@ struct OTAUpdateView: View {
             }
             Text(AL("Open the verified IPA in your signing tool. To install it as an upgrade, keep the previous app identity and use compatible signing permissions."))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
             Text(AL("The download is verified. Installation is separate. Sign unsigned packages with a compatible certificate."))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
         } header: {
             Text(AL("Download Complete"))
         }
@@ -451,7 +451,7 @@ struct OTAUpdateView: View {
                         }
                         Text(AL("Build Number") + " \(entry.buildNumber) · \(Self.displayDate(entry.releaseDate)) · \(Self.formatBytes(entry.fileSize))")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(LilaColors.muted)
                     }
                     .padding(.vertical, 2)
                     .accessibilityElement(children: .combine)

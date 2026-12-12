@@ -238,7 +238,7 @@ struct AuroraFeatureDetailView: View {
                         Label(AL("This feature is in development and is not available in this build yet."),
                               systemImage: "hammer")
                             .font(LilaTypography.body)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(LilaColors.muted)
                     }
                 } else if feature.auroraDestination == .networkHub, let openNetworkHub {
                     Button {

@@ -141,7 +141,7 @@ struct NetworkHubView: View {
                 }
             } else {
                 Text(hubText("基础兼容模式", "Basic compatibility mode"))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(LilaColors.muted)
             }
             if let measuredFamilies = model.measuredFamilies {
                 // The address itself is only shown in the IP details screen.
@@ -154,7 +154,7 @@ struct NetworkHubView: View {
                 if let summary = model.refreshSummary, summary.total > 0 {
                     HubFact(summary.title, summary.finishedAt.formatted(date: .abbreviated, time: .shortened))
                     if summary.outcome != .success || summary.skippedEntries > 0 {
-                        Text(summary.details).font(.footnote).foregroundStyle(.secondary)
+                        Text(summary.details).font(.footnote).foregroundStyle(LilaColors.muted)
                     }
                 } else if let last = overview.lastSuccessfulRefresh {
                     HubFact(hubText("上次成功更新", "Last successful refresh"),
@@ -182,7 +182,7 @@ struct NetworkHubView: View {
 
     private func label(_ title: String, icon: String, count: Int?) -> some View {
         LabeledContent {
-            if let count { Text(count, format: .number).foregroundStyle(.secondary) }
+            if let count { Text(count, format: .number).foregroundStyle(LilaColors.muted) }
         } label: {
             Label(title, systemImage: icon)
         }
@@ -205,11 +205,11 @@ struct HubFact: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(name).fixedSize(horizontal: true, vertical: false)
                 Spacer(minLength: 0)
-                Text(value).foregroundStyle(.secondary).fixedSize(horizontal: true, vertical: false)
+                Text(value).foregroundStyle(LilaColors.muted).fixedSize(horizontal: true, vertical: false)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(name)
-                Text(value).foregroundStyle(.secondary)
+                Text(value).foregroundStyle(LilaColors.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -358,7 +358,7 @@ struct HubExportSheet: ViewModifier {
                 } else {
                     Text(LilaCopy.localized("诊断文件只包含时间、事件类型和数量。",
                                             "Diagnostics include only timestamps, event types and counts."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                 }
                 ShareLink(item: url) { Label(hubText("保存或分享文件", "Save or share file"), systemImage: "square.and.arrow.up") }
             }

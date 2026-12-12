@@ -104,7 +104,7 @@ struct LilaIntroView: View {
                 .multilineTextAlignment(.center)
             Text(LilaCopy.localized("查看设备信息，整理常用工具，创作自己的壁纸。", "Check your device, organize tools and create wallpapers."))
                 .font(LilaTypography.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
                 .multilineTextAlignment(.center)
         }
     }
@@ -144,7 +144,7 @@ struct LilaIntroView: View {
                 .multilineTextAlignment(.center)
             Text(AL("A configuration backup covers the document you edit. Network settings and other customizations have separate restore options."))
                 .font(LilaTypography.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
                 .multilineTextAlignment(.center)
         }
     }

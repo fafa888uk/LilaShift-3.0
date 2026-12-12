@@ -882,7 +882,7 @@ struct WallpaperEntryDetailView: View {
                 preview(entry).id("studio-preview")
                 Text(String(format: L("Image: %@ · %d × %d · %d KB"),
                             entry.format.displayName, entry.width, entry.height, entry.byteCount / 1024))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(LilaColors.muted)
             }
 
             Section {
@@ -931,7 +931,7 @@ struct WallpaperEntryDetailView: View {
                     Text(String(format: L("Crop: %d × %d from %d × %d"),
                                 Int(suggestion.crop.width), Int(suggestion.crop.height),
                                 entry.width, entry.height))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(LilaColors.muted)
                     if suggestion.needsUpscale {
                         Label(L("This image is smaller than the device screen. The cropped copy will be upscaled and may look soft."),
                               systemImage: "exclamationmark.triangle")

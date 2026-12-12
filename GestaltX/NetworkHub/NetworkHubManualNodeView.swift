@@ -58,7 +58,7 @@ struct NetworkHubManualNodeView: View {
                         TextField("ALPN", text: $draft.alpn)
                         TextField("uTLS Fingerprint", text: $draft.fingerprint)
                         Text(hubText("启用服务器身份验证。", "Server identity verification is enabled."))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(LilaColors.muted)
                         if draft.kind == .vless {
                             TextField("Reality Public Key", text: $draft.realityKey)
                             TextField("Reality Short ID", text: $draft.shortID)
