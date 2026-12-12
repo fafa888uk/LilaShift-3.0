@@ -8,6 +8,32 @@ import XCTest
 /// These checks render the product's actual views in an XCTest host.
 /// No shipping executable, simulated success, or device session is involved.
 final class PresentationTests: XCTestCase {
+    @MainActor
+    func testLaunchArtworkAndLavenderUnderBothSystemAppearances() throws {
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        let bundle = LilaResources.bundle
+        for name in [GestaltBrand.markAsset, "LaunchBrandMark"] {
+            let day = try XCTUnwrap(UIImage(named: name, in: bundle, compatibleWith: light))
+            let night = try XCTUnwrap(UIImage(named: name, in: bundle, compatibleWith: dark))
+            XCTAssertNotEqual(day.pngData(), night.pngData())
+        }
+        let launch = try XCTUnwrap(UIColor(named: "LaunchBrandBackground", in: bundle, compatibleWith: nil))
+        let accent = try XCTUnwrap(UIColor(named: "AccentColor", in: bundle, compatibleWith: light))
+        XCTAssertNotEqual(launch.resolvedColor(with: light), launch.resolvedColor(with: dark))
+        func check(_ color: UIColor, _ rgb: (CGFloat, CGFloat, CGFloat)) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            XCTAssertTrue(color.getRed(&r, green: &g, blue: &b, alpha: &a))
+            XCTAssertEqual(a, 1, accuracy: 0.001)
+            XCTAssertEqual(r * 255, rgb.0, accuracy: 1)
+            XCTAssertEqual(g * 255, rgb.1, accuracy: 1)
+            XCTAssertEqual(b * 255, rgb.2, accuracy: 1)
+        }
+        check(launch.resolvedColor(with: light), (247, 245, 255))
+        check(launch.resolvedColor(with: dark), (244, 241, 253))
+        check(accent.resolvedColor(with: light), (134, 82, 220))
+    }
+
     func testCatalogSearchRetainsExistingChineseNamesAndUsesReadableEnglishTerms() {
         for (id, original, english) in [
             ("page.deviceDiagnostics", "设备诊断", "Device Diagnostics"),

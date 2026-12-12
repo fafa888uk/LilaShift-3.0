@@ -212,7 +212,8 @@ def stage(dest):
     assets = resources / "Assets.xcassets"
     assets.mkdir()
     shutil.copy2(APP / "Assets.xcassets/Contents.json", assets)
-    shutil.copytree(APP / "Assets.xcassets/AppMark.imageset", assets / "AppMark.imageset")
+    for name in ("AppMark.imageset", "LaunchBrandMark.imageset", "LaunchBrandBackground.colorset", "AccentColor.colorset"):
+        shutil.copytree(APP / "Assets.xcassets" / name, assets / name)
     manifest = {str(path.relative_to(dest.parent)): hashlib.sha256(path.read_bytes()).hexdigest()
                 for directory in (dest, host) for path in sorted(directory.rglob("*")) if path.is_file()}
     print(json.dumps(manifest, indent=2))
