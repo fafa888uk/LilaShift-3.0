@@ -13,9 +13,24 @@ import SwiftUI
 /// pre-existing welcome-acceptance key: it keeps its meaning
 /// (the safety notice was accepted) and its stored value.
 enum LilaBrandIntro {
+    static let splashKey = "LilaShift.brandIntro.splash.v2"
+    static let pageKey = "LilaShift.brandIntro.page.v2"
     static let seenKey = "LilaShift.brandIntro.seen.v1"
     static let browseModeKey = "LilaShift.browseMode.active.v1"
     static let acceptedKey = "GestaltX.acceptedWelcome.v1"
+
+    enum Step: Equatable {
+        case splash, introduction(Int), decision, readOnly, accepted
+    }
+
+    static func step(accepted: Bool, browsing: Bool, played: Bool, legacySeen: Bool, page: Int) -> Step {
+        if accepted { return .accepted }
+        if browsing { return .readOnly }
+        // 5.5.1 marked the intro seen after the splash alone.
+        guard played || legacySeen else { return .splash }
+        if page == 3 { return .decision }
+        return .introduction((0...2).contains(page) ? page : 0)
+    }
 
     /// Read-only browsing: every page is reachable, but the first
     /// write intent re-presents the safety notice (see
@@ -26,10 +41,7 @@ enum LilaBrandIntro {
     }
 }
 
-/// The brand splash: transparent original logo over the aurora
-/// gradient (override 2 — the plan's direction-2 ribbon artwork
-/// was dropped with direction 2). ~1s on screen, tap to skip,
-/// Reduce Motion gets a static fade in/out.
+/// The first frame uses the same adaptive color as UILaunchScreen.
 struct BrandSplashView: View {
     let onFinish: () -> Void
 
@@ -39,34 +51,20 @@ struct BrandSplashView: View {
 
     var body: some View {
         ZStack {
-            LilaColors.auroraGradient
-                .ignoresSafeArea()
-            VStack(spacing: LilaSpacing.large) {
-                // The gradient is always dark, so force the dark
-                // (light-artwork) trait variant of the transparent
-                // logo regardless of the system appearance.
-                BrandMark(size: 120)
-                    .environment(\.colorScheme, .dark)
-                Text(verbatim: GestaltBrand.displayName)
-                    .font(LilaTypography.brandDisplay)
-                    .foregroundStyle(.white)
-                Text(AL("Your iPhone, styled your way."))
-                    .font(LilaTypography.body)
-                    .foregroundStyle(.white.opacity(0.85))
-            }
-            .scaleEffect(reduceMotion || shown ? 1 : 0.92)
-            .opacity(shown ? 1 : 0)
+            Color("LaunchBrandBackground").ignoresSafeArea()
+            BrandMark(size: 96)
+                .scaleEffect(reduceMotion || shown ? 1 : 0.94)
+                .opacity(shown ? 1 : 0)
         }
         .contentShape(Rectangle())
         .onTapGesture { finish() }
-        .task {
-            // 0.4s entrance (LilaMotion brand duration), then the
-            // page rests until ~1s total before moving on.
-            withAnimation(.easeOut(duration: LilaMotion.slowDuration)) {
+        .onAppear {
+            guard !reduceMotion else { finish(); return }
+            withAnimation(.easeOut(duration: LilaMotion.slowDuration), completionCriteria: .logicallyComplete) {
                 shown = true
+            } completion: {
+                finish()
             }
-            try? await Task.sleep(for: .seconds(1))
-            finish()
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(GestaltBrand.displayName)
@@ -87,11 +85,21 @@ struct LilaIntroView: View {
     let onBrowse: () -> Void
     var isReview = false
 
-    @State private var page = 0
+    @AppStorage(LilaBrandIntro.pageKey) private var savedPage = 0
+    @State private var reviewPage = 0
+    private var page: Int {
+        get {
+            let value = isReview ? reviewPage : savedPage
+            return (0...3).contains(value) ? value : 0
+        }
+        nonmutating set {
+            if isReview { reviewPage = newValue } else { savedPage = newValue }
+        }
+    }
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        TabView(selection: $page) {
+        TabView(selection: Binding(get: { page }, set: { page = $0 })) {
             brandPage.tag(0)
             capabilitiesPage.tag(1)
             safetyFirstPage.tag(2)

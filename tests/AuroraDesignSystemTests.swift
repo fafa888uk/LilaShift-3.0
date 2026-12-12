@@ -12,6 +12,21 @@ import XCTest
 @testable import GestaltX
 
 final class AuroraDesignSystemTests: XCTestCase {
+    func testInterruptedLaunchNeverGrantsConsentOrLosesTheDecisionPage() {
+        func step(_ page: Int, played: Bool = true, seen: Bool = false,
+                  accepted: Bool = false, browse: Bool = false) -> LilaBrandIntro.Step {
+            LilaBrandIntro.step(accepted: accepted, browsing: browse, played: played, legacySeen: seen, page: page)
+        }
+        XCTAssertEqual(step(0, played: false), .splash)
+        XCTAssertEqual(step(0, played: false, seen: true), .introduction(0))
+        XCTAssertEqual(step(2), .introduction(2))
+        XCTAssertEqual(step(3), .decision)
+        XCTAssertEqual(step(77), .introduction(0))
+        XCTAssertEqual(step(3, browse: true), .readOnly)
+        XCTAssertEqual(step(0, played: false, accepted: true), .accepted)
+        XCTAssertEqual(step(3, accepted: true, browse: true), .accepted)
+    }
+
 
     func testSystemEffectPolicyKeepsNativeGlassForNormalConditions() {
         XCTAssertFalse(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .nominal))

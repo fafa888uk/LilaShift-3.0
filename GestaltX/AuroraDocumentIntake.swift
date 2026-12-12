@@ -43,7 +43,13 @@ struct AuroraDocumentIntake: ViewModifier {
     @AppStorage("GestaltX.acceptedWelcome.v1") private var acceptedWelcome = false
     @AppStorage(LilaBrandIntro.seenKey) private var hasSeenBrandIntro = false
     @AppStorage(LilaBrandIntro.browseModeKey) private var browseMode = false
-    @State private var splashDone = false
+    @AppStorage(LilaBrandIntro.splashKey) private var splashDone = false
+    @AppStorage(LilaBrandIntro.pageKey) private var introPage = 0
+
+    private var launchStep: LilaBrandIntro.Step {
+        LilaBrandIntro.step(accepted: acceptedWelcome, browsing: browseMode, played: splashDone,
+                            legacySeen: hasSeenBrandIntro, page: introPage)
+    }
     @State private var showsBrowseNotice = false
     @AppStorage("GestaltX.sharedImportNotice.v1") private var sharedImportNoticeShown = false
     @State private var importOffer: PlistImportOffer?
@@ -68,27 +74,17 @@ struct AuroraDocumentIntake: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-        // First launch (design plan §2): brand splash once, then
-        // the intro pager whose last page is the safety notice.
-        // The notice has two exits — accept, or browse read-only
-        // (`browseMode`), in which case the first write intent
-        // re-presents it (below and in AuroraClassicPageHost).
+        // One presentation across both stages avoids competing cover/sheet transitions.
         .fullScreenCover(isPresented: Binding(
-            get: { !hasSeenBrandIntro && !acceptedWelcome && !splashDone && !isPreviewSession },
+            get: { !isPreviewSession && !acceptedWelcome && !browseMode },
             set: { _ in })) {
-            // Finishing the splash records the brand intro as
-            // seen, so it can never replay; the intro pager that
-            // follows is gated on `splashDone`, not on this flag.
-            // Users who accepted the notice in an older build
-            // (acceptedWelcome already true) skip the whole flow.
-            BrandSplashView { splashDone = true; hasSeenBrandIntro = true }
-        }
-        .sheet(isPresented: Binding(
-            get: { splashDone && !acceptedWelcome && !browseMode && !isPreviewSession },
-            set: { _ in })) {
-            LilaIntroView(
-                onAccept: { acceptedWelcome = true; hasSeenBrandIntro = true },
-                onBrowse: { browseMode = true; hasSeenBrandIntro = true })
+            if launchStep == .splash {
+                BrandSplashView { splashDone = true }
+            } else {
+                LilaIntroView(
+                    onAccept: { acceptedWelcome = true; hasSeenBrandIntro = true },
+                    onBrowse: { browseMode = true; hasSeenBrandIntro = true })
+            }
         }
         .sheet(isPresented: $showsBrowseNotice) {
             WelcomeView(onContinue: { acceptedWelcome = true; showsBrowseNotice = false },
@@ -193,7 +189,13 @@ struct AuroraDocumentIntake: ViewModifier {
             }
         }
         .onChange(of: acceptedWelcome) { _, accepted in
-            if accepted && !isPreviewSession { Task { await autoRead(); showShareNoticeIfNeeded() } }
+            if accepted && !isPreviewSession {
+                browseMode = false
+                Task {
+                    if didAutoRead { await resumeSharedImports() } else { await autoRead() }
+                    showShareNoticeIfNeeded()
+                }
+            }
         }
         .onChange(of: browseMode) { _, browsing in
             if browsing && !isPreviewSession { Task { await autoRead() } }
