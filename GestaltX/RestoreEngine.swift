@@ -18,6 +18,47 @@ import CryptoKit
 import Foundation
 
 enum RestoreEngine {
+    struct DevicePreview: Equatable {
+        let fieldChanges: Int
+        let cacheChanges: Bool
+        let otherChanges: Bool
+        let digest: String
+
+        var summary: String {
+            var lines = [AL("Changed configuration fields") + " · " + String(fieldChanges)]
+            if cacheChanges { lines.append(AL("The binary system cache will change.")) }
+            if otherChanges { lines.append(AL("Other configuration sections will change.")) }
+            return lines.joined(separator: "\n")
+        }
+    }
+
+    /// The preview never opens a device handle. Bind the next confirmation to these exact bytes.
+    static func preview(_ record: BackupRecord, bytes: Data, current: GestaltDocument,
+                        installation: String?) throws -> DevicePreview {
+        guard record.source == .device, let installation, !installation.isEmpty,
+              record.deviceID == installation else {
+            throw GestaltFailure("This backup does not belong to this device.")
+        }
+        let digest = BackupEngine.sha256Hex(of: bytes)
+        guard record.byteCount == bytes.count, record.sha256.map({ $0 == digest }) ?? true else {
+            throw GestaltFailure("The backup could not be verified. No system write was started.")
+        }
+        let saved = try GestaltDocument(data: bytes)
+        guard let uuid = saved.cacheUUID, !uuid.isEmpty, current.matchesCacheUUID(uuid),
+              let savedData = saved.cacheData, let liveData = current.cacheData, savedData.count == liveData.count,
+              saved.matchesIdentity(current) else {
+            throw GestaltFailure("This plist uses a different system cache layout and cannot be restored.")
+        }
+        let before = current.extra, after = saved.extra
+        let changed = Set(before.keys).union(after.keys).filter { key in
+            guard let a = before[key], let b = after[key] else { return true }
+            return !GestaltDocument.valuesEqual(a, b)
+        }
+        let other = { (doc: GestaltDocument) in doc.root.filter { $0.key != "CacheExtra" && $0.key != "CacheData" } }
+        return DevicePreview(fieldChanges: changed.count, cacheChanges: savedData != liveData,
+                             otherChanges: !GestaltDocument.valuesEqual(other(current), other(saved)), digest: digest)
+    }
+
     enum SandboxProof: Sendable, Equatable {
         case recordedDigest, verifiedExport, noProof
 
@@ -298,7 +339,7 @@ enum RestoreEngine {
             record(.execute, false, error.localizedDescription)
             return abort(L("restore execution failed"))
         }
-        record(.execute, true, L("Backup restored and verified."))
+        record(.execute, true, AL("Write completed. Verification follows."))
 
         // 7. Read-back verify: the device must now match what was
         // restored.

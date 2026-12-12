@@ -276,6 +276,21 @@ final class BackupRestorePipelineTests: XCTestCase {
             readBack: readBack ?? { restored })
     }
 
+    func testRestorePreviewBindsExactBytesAndRejectsForeignOrTamperedInput() throws {
+        let (directory, current, _) = try engineFixture()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var saved = current
+        saved.set("preview", for: "preview-only-key")
+        let record = try backupFile(in: directory, document: saved, digest: true)
+        let bytes = try Data(contentsOf: directory.appendingPathComponent(record.filename))
+        let preview = try RestoreEngine.preview(record, bytes: bytes, current: current, installation: "install-1")
+        XCTAssertEqual(preview.fieldChanges, 1)
+        XCTAssertFalse(preview.cacheChanges)
+        XCTAssertEqual(preview.digest, record.sha256)
+        XCTAssertThrowsError(try RestoreEngine.preview(record, bytes: bytes, current: current, installation: "other"))
+        XCTAssertThrowsError(try RestoreEngine.preview(record, bytes: bytes + Data([0]), current: current, installation: "install-1"))
+    }
+
     func testRestoreEngineHappyPath() async throws {
         let (directory, document, snapshot) = try engineFixture()
         defer { try? FileManager.default.removeItem(at: directory) }

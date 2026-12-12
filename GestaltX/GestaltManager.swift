@@ -1877,7 +1877,25 @@ final class GestaltManager: ObservableObject {
         }
     }
 
-    func restore(_ record: BackupRecord, allowLegacyNoDigest: Bool = false) async {
+    func previewDeviceRestore(_ record: BackupRecord) async -> RestoreEngine.DevicePreview? {
+        guard !isBusy, changeCount == 0, let snapshot, snapshot.source == .device else { return nil }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            let bytes = try await files.backupData(record)
+            let id = RestoreIntelligence.installationDeviceID
+            let preview = try await Task.detached(priority: .userInitiated) {
+                try RestoreEngine.preview(record, bytes: bytes, current: snapshot.document, installation: id)
+            }.value
+            guard !Task.isCancelled, self.snapshot?.data == snapshot.data, changeCount == 0 else { return nil }
+            return preview
+        } catch {
+            message = error.localizedDescription + "\n" + AL("Restore a workspace copy")
+            return nil
+        }
+    }
+
+    func restore(_ record: BackupRecord, allowLegacyNoDigest: Bool = false, previewDigest: String? = nil) async {
         guard !isBusy, let snapshot else { return }
         guard changeCount == 0 else {
             message = L("Save or discard your current changes before opening another plist.")
@@ -1905,6 +1923,9 @@ final class GestaltManager: ObservableObject {
                 },
                 execute: { record, preWrite in
                     let data = try await files.backupData(record)
+                    if let previewDigest, BackupEngine.sha256Hex(of: data) != previewDigest {
+                        throw GestaltFailure("The backup could not be verified. No system write was started.")
+                    }
                     let restored = try GestaltDocument(data: data)
                     log("[restore] \(record.filename) · \(record.byteCount) bytes · reason=\(record.reason)")
                     logChanges(from: snapshot.document, to: restored, prefix: "[restore-diff] ")

@@ -8,6 +8,7 @@ struct BackupsView: View {
     @EnvironmentObject private var model: GestaltManager
     @Environment(\.appDocumentSession) private var appSession
     @State private var restores: BackupRecord?
+    @State private var devicePreview: RestoreEngine.DevicePreview?
     @State private var deletes: BackupRecord?
     @State private var hardwareRestores: BackupRecord?
     /// The export warning (Stage 6, audit R-3): the record whose
@@ -72,7 +73,13 @@ struct BackupsView: View {
                             Button(L("Export")) { exportWarningRecord = record }
                             Spacer()
                             if model.sourceIsDevice {
-                                Button(L("Restore")) { restores = record }
+                                Button(L("Restore")) {
+                                    Task {
+                                        guard let preview = await model.previewDeviceRestore(record) else { return }
+                                        devicePreview = preview
+                                        restores = record
+                                    }
+                                }
                                     .disabled(model.changeCount > 0 || record.source != .device)
                             }
                         }.font(.subheadline).buttonStyle(.borderless).padding(.top, 6)
@@ -126,6 +133,14 @@ struct BackupsView: View {
                                 .foregroundStyle(report.succeeded ? Color.green : Color.red)
                             Text(L(report.succeeded ? "Restore complete" : "Restore did not complete")).fontWeight(.medium)
                             Spacer()
+                        }
+                        if !report.succeeded, let saved = report.preWriteBackup {
+                            Text(AL("Pre-restore backup") + " · " + saved.date.formatted())
+                                .font(.caption)
+                            if report.outcomes.contains(where: { $0.step == .backUpFirst && $0.passed }) {
+                                Text(AL("Read the device again before retrying. Rollback has not been independently verified."))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                         ForEach(report.outcomes, id: \.step) { outcome in
                             HStack(alignment: .top, spacing: 8) {
@@ -186,14 +201,20 @@ struct BackupsView: View {
         }
         .alert(L("Restore this backup?"), isPresented: Binding(get: { restores != nil }, set: { if !$0 { restores = nil } })) {
             Button(L("Cancel"), role: .cancel) { restores = nil }
-            Button(L("Restore")) { if let record = restores { Task { await model.restore(record, allowLegacyNoDigest: record.sha256 == nil) } }; restores = nil }
+            Button(L("Restore")) {
+                if let record = restores, let preview = devicePreview {
+                    Task { await model.restore(record, allowLegacyNoDigest: record.sha256 == nil, previewDigest: preview.digest) }
+                }
+                restores = nil
+                devicePreview = nil
+            }
                 .disabled(model.isBusy || model.changeCount > 0)
         } message: {
             if let record = restores {
                 if record.sha256 == nil {
-                    Text(record.provenanceLabel + "\n" + L("This is a legacy backup with no recorded digest, so its integrity cannot be proven. Restore only if you trust this file.") + "\n" + L("The current document is backed up first. Device restores are verified after writing."))
+                    Text((devicePreview?.summary ?? "") + "\n" + record.provenanceLabel + "\n" + L("This is a legacy backup with no recorded digest, so its integrity cannot be proven. Restore only if you trust this file.") + "\n" + L("The current document is backed up first. Device restores are verified after writing."))
                 } else {
-                    Text(record.provenanceLabel + "\n" + L("The current document is backed up first. Device restores are verified after writing."))
+                    Text((devicePreview?.summary ?? "") + "\n" + record.provenanceLabel + "\n" + L("The current document is backed up first. Device restores are verified after writing."))
                 }
             } else {
                 Text(L("The current document is backed up first. Device restores are verified after writing."))

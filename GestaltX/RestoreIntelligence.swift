@@ -947,8 +947,8 @@ enum RestoreIntelligence {
             }
             var layoutMatches: Bool?
             if let current {
-                let uuidMatches = (backupDocument.root["CacheUUID"] as? String)
-                    == (current.root["CacheUUID"] as? String)
+                // Use the same UUID comparison as the final writer, including case.
+                let uuidMatches = backupDocument.cacheUUID.map { !$0.isEmpty && current.matchesCacheUUID($0) } ?? false
                 let cacheMatches: Bool = {
                     guard let a = backupDocument.root["CacheData"] as? Data,
                           let b = current.root["CacheData"] as? Data else { return false }

@@ -5329,6 +5329,102 @@
           }
         }
       }
+    },
+    "Changed configuration fields": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将变更的配置字段数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將變更的設定欄位數"
+          }
+        }
+      }
+    },
+    "The binary system cache will change.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统缓存数据将变更。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統快取資料將變更。"
+          }
+        }
+      }
+    },
+    "Other configuration sections will change.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他配置内容将变更。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他設定內容將變更。"
+          }
+        }
+      }
+    },
+    "Write completed. Verification follows.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已执行写入，结果以回读为准。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已執行寫入，結果以回讀為準。"
+          }
+        }
+      }
+    },
+    "Pre-restore backup": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复前备份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原前備份"
+          }
+        }
+      }
+    },
+    "Read the device again before retrying. Rollback has not been independently verified.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先重新读取设备再重试。尚未独立确认是否回滚。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先重新讀取裝置再重試。尚未獨立確認是否回復。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
