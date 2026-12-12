@@ -22,8 +22,8 @@ enum LilaPreferenceField: String, CaseIterable, Codable, Sendable {
         case .shortcuts: return LilaUsageStore.shortcutsKey
         case .grid: return LilaUsageStore.gridKey
         case .professional: return LilaUsageStore.professionalModeKey
-        case .toolOrder: return "LilaShift.aurora.tools.order.v1"
-        case .hiddenTools: return "LilaShift.aurora.tools.hidden.v1"
+        case .toolOrder: return LilaUsageStore.toolsOrderKey
+        case .hiddenTools: return LilaUsageStore.toolsHiddenKey
         case .quotaReminders: return "LilaShift.NetworkHub.QuotaRemindersEnabled"
         case .automaticUpdates: return "ota.autoCheckEnabled"
         case .wifiOnly: return "ota.wifiOnlyDownloads"

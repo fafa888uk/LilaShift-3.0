@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// LilaShift Aurora: the home dashboard (task book §5).
-//
-// A control-center style dashboard, not a feature list: brand
-// header, a device overview card, quick actions (favorites-aware,
-// recent-aware), and a smart-status area. Every value shown is read
-// from the device at runtime; anything that cannot be read shows
-// "Not Checked" — never a fabricated healthy state. Resource data
-// is this app's own where it exists; the overview below shows only
-// device facts iOS exposes to any app.
+// A compact summary of observed device state, user-selected shortcuts
+// and recent activity. Detailed reports live in their original routes.
 import Combine
 import Network
 import SwiftUI
@@ -55,11 +48,17 @@ final class AuroraNetworkProbe: ObservableObject {
         generation = UUID()
         monitor?.cancel()
         monitor = nil
+        snapshot = nil
     }
 
     var statusText: String {
         guard let pathStatus else { return AL("Not Checked") }
-        return pathStatus == .satisfied ? AL("Available") : AL("Unavailable")
+        switch pathStatus {
+        case .satisfied: return interfaceKind ?? LilaCopy.localized("路径可用", "Path available")
+        case .requiresConnection: return LilaCopy.localized("等待连接", "Waiting for connection")
+        case .unsatisfied: return LilaCopy.localized("离线", "Offline")
+        @unknown default: return AL("Not Checked")
+        }
     }
 }
 
@@ -102,8 +101,6 @@ struct AuroraHomeView: View {
     @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
     @StateObject private var updateCenter = OTAUpdateCenter.shared
     @State private var pairingStatus: LilaFeatureStatus = .notChecked
-    @StateObject private var homeBackground = HomeBackgroundModel()
-    @State private var wallpaperRevision = 0
     @AppStorage(LilaUsageStore.gridKey) private var gridEnabled = false
     @AppStorage(LilaUsageStore.shortcutsKey) private var shortcutIDs = LilaUsageStore.recommended
     @Environment(\.dynamicTypeSize) private var textSize
@@ -120,52 +117,32 @@ struct AuroraHomeView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: LilaSpacing.xLarge) {
-                brandHeader
+            LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
                 if LilaFeatureRegistry.searchKey(searchText).isEmpty {
-                    // The compact layout keeps connection and pairing readings in the status card.
-                    // Four-section home (design plan 3.2): device
-                    // status overview → featured features →
-                    // recent modifications → all categories.
                     NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
                         deviceOverviewCard
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("aurora-device-overview")
                     readRecovery
-                    if gridEnabled {
-                        if !quickActionFeatures.isEmpty { quickActionsSection }
-                        smartStatusSection
-                    } else {
-                        smartStatusSection
-                        featuredSection
-                    }
-                    recentModificationsSection
+                    if gridEnabled && !quickActionFeatures.isEmpty { quickActionsSection }
+                    smartStatusSection
                     recentSection
-                    allCategoriesSection
+                    recentModificationsSection
                 } else {
                     searchResultsSection
                 }
             }
             .padding(LilaSpacing.large)
+            .frame(maxWidth: 780)
+            .frame(maxWidth: .infinity)
         }
-        .background {
-            if homeBackground.image != nil {
-                HomeBackgroundView(image: homeBackground.image)
-            } else {
-                LilaAuroraBackground()
-            }
-        }
-        .task(id: wallpaperRevision) {
-            guard snapshotInputs == nil else { return }
-            await homeBackground.reload()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
-            wallpaperRevision += 1
-        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(LilaAuroraBackground())
         .navigationTitle(AL("Home"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .principal) { brandHeader }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: AuroraCatalogRoute(featureID: "page.appearance")) {
                     Image(systemName: "gearshape")
@@ -183,7 +160,9 @@ struct AuroraHomeView: View {
         }
         .task(id: scenePhase) {
             guard snapshotInputs == nil, scenePhase == .active else { return }
+            refreshBattery()
             await refreshStorageIfNeeded()
+            guard !Task.isCancelled else { return }
             await probeSmartStatus()
         }
         .onAppear {
@@ -211,24 +190,23 @@ struct AuroraHomeView: View {
     // MARK: Brand header
 
     private var brandHeader: some View {
-        HStack(spacing: LilaSpacing.medium) {
-            BrandMark(size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: GestaltBrand.displayName)
-                    .font(LilaTypography.brandTitle)
-                Text(AL("Version") + " " + (snapshotInputs?.versionLabel ?? GestaltBrand.versionLabel))
-                    .font(LilaTypography.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
+        HStack(spacing: LilaSpacing.small) {
+            BrandMark(size: 30)
+            Text(verbatim: GestaltBrand.productTitle)
+                .font(.headline)
+                .foregroundStyle(LilaColors.ink)
         }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     private var readRecovery: some View {
-        if snapshotInputs == nil, !model.hasDocument, let error = model.lastLiveReadError {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(error).font(.subheadline).foregroundStyle(.secondary)
+        if snapshotInputs == nil, !model.hasDocument, model.lastLiveReadError != nil, !model.isReading {
+            VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                Label(LilaCopy.localized("暂时无法读取设备配置。仍可使用其他工具。", "Device configuration could not be read. Other tools are still available."),
+                      systemImage: "exclamationmark.triangle")
+                    .font(.subheadline)
+                    .foregroundStyle(LilaColors.muted)
                 Button(AL("Read Again"), systemImage: "arrow.clockwise") {
                     Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
                 }
@@ -241,29 +219,65 @@ struct AuroraHomeView: View {
     // MARK: Device overview
 
     private var deviceOverviewCard: some View {
-        LilaGlassCard {
+        let identity = LilaDeviceIdentity.current
+        let device = snapshotInputs?.model ?? identity.marketingName
+        let system = snapshotInputs?.system ?? identity.systemVersion
+        return LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                LilaSectionHeader(title: AL("Device Overview"))
-                overviewRow(label: AL("Device Model"), value: snapshotInputs?.model ?? Self.marketingModelName)
-                overviewRow(label: AL("System Version"),
-                            value: snapshotInputs?.system ?? "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
-                if !gridEnabled {
-                    overviewRow(label: AL("Architecture"), value: snapshotInputs?.architecture ?? Self.cpuArchitecture)
-                    overviewRow(label: AL("Hardware ID"), value: snapshotInputs?.hardwareID ?? Self.machineIdentifier)
-                }
-                overviewRow(label: AL("Battery"), value: snapshotInputs?.battery ?? batteryText)
-                overviewRow(label: AL("Storage"), value: snapshotInputs?.storage ?? storageText)
-                if gridEnabled {
-                    overviewRow(label: AL("Device Read")) { deviceReadStatus }
-                } else {
-                    overviewRow(label: AL("Network"), value: snapshotInputs?.network ?? networkText)
-                    overviewRow(label: AL("Pairing Status")) {
-                        if let snapshotInputs { Text(snapshotInputs.pairing) }
-                        else { AuroraPairingStatus() }
+                HStack(spacing: LilaSpacing.medium) {
+                    if !textSize.isAccessibilitySize {
+                        LilaFeatureGlyph(symbol: UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone", size: 48)
                     }
+                    VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                        Text(device)
+                            .font(LilaTypography.brandTitle)
+                            .foregroundStyle(LilaColors.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(system)
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.muted)
+                        if snapshotInputs == nil && identity.isSimulator {
+                            Label(LilaCopy.localized("模拟器", "Simulator"), systemImage: "desktopcomputer")
+                                .font(.footnote)
+                                .foregroundStyle(LilaColors.selectedInk)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward")
+                        .foregroundStyle(LilaColors.muted)
+                        .accessibilityHidden(true)
                 }
+                let metrics = textSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.small))
+                    : AnyLayout(HStackLayout(alignment: .top, spacing: LilaSpacing.small))
+                metrics {
+                    metric(AL("Battery"), symbol: "battery.75percent", value: snapshotInputs?.battery ?? batteryText)
+                    metric(LilaCopy.localized("可用空间", "Free space"), symbol: "internaldrive",
+                           value: snapshotInputs?.storage ?? storageText)
+                }
+                LabeledContent(AL("Device Read")) { deviceReadStatus }
+                    .font(.subheadline)
+                    .foregroundStyle(LilaColors.muted)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(LilaCopy.localized("查看型号、架构、屏幕和存储详情", "View model, architecture, display and storage details"))
+    }
+
+    private func metric(_ label: String, symbol: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+            Label(label, systemImage: symbol)
+                .font(.footnote)
+                .foregroundStyle(LilaColors.muted)
+            Text(value)
+                .font(.headline.monospacedDigit())
+                .foregroundStyle(LilaColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(LilaSpacing.medium)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(LilaColors.secondarySurface, in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius))
     }
 
     @ViewBuilder
@@ -277,34 +291,18 @@ struct AuroraHomeView: View {
         } else { Text(AL("Not Checked")) }
     }
 
-    private func overviewRow(label: String, value: String) -> some View {
-        overviewRow(label: label) { Text(value) }
-    }
-
-    private func overviewRow<Value: View>(label: String, @ViewBuilder value: () -> Value) -> some View {
-        HStack {
-            Text(label)
-                .font(LilaTypography.body)
-                .foregroundStyle(.secondary)
-            Spacer()
-            value()
-                .font(LilaTypography.body.weight(.medium))
-                .multilineTextAlignment(.trailing)
-        }
-    }
-
     private var batteryText: String {
-        batteryPercent.map { "\($0)%" } ?? AL("Not Checked")
+        batteryPercent.map { "\($0)%" } ?? AL("Unavailable")
     }
 
     private func refreshBattery() {
         let level = UIDevice.current.batteryLevel
-        let next = level >= 0 ? Int((level * 100).rounded()) : nil
+        let next = level.isFinite && (0...1).contains(level) ? Int((level * 100).rounded()) : nil
         if batteryPercent != next { batteryPercent = next }
     }
 
     private var storageText: String {
-        storageValue.map { AL("Free") + " " + $0 } ?? AL("Not Checked")
+        storageValue ?? (storageReadAt == nil ? AL("Not Checked") : AL("Unavailable"))
     }
 
     private func refreshStorageIfNeeded() async {
@@ -322,88 +320,13 @@ struct AuroraHomeView: View {
 
     private nonisolated static func readStorageValue() -> String? {
         guard !Task.isCancelled else { return nil }
-        let home = URL(fileURLWithPath: NSHomeDirectory())
-        guard let values = try? home.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]),
-              let total = values.volumeTotalCapacity,
-              let free = values.volumeAvailableCapacityForImportantUsage else { return nil }
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return "\(formatter.string(fromByteCount: free)) / \(formatter.string(fromByteCount: Int64(total)))"
+        guard let free = DiskCapacity.read().availableBytes else { return nil }
+        return ByteCountFormatter.string(fromByteCount: free, countStyle: .file)
     }
 
-    private var networkText: String {
-        guard networkProbe.pathStatus != nil else { return AL("Not Checked") }
-        if let kind = networkProbe.interfaceKind { return kind }
-        return networkProbe.statusText
+    nonisolated static func marketingName(for identifier: String) -> String? {
+        LilaDeviceIdentity.marketingName(for: identifier)
     }
-
-    /// CPU architecture of the running binary, resolved at compile
-    /// time. The hardware identifier (e.g. iPhone18,4) is NOT an
-    /// architecture and is shown separately as the hardware ID.
-    static var cpuArchitecture: String {
-        #if arch(arm64)
-        return "arm64"
-        #elseif arch(x86_64)
-        return "x86_64"
-        #elseif arch(arm)
-        return "arm"
-        #else
-        return "Unknown"
-        #endif
-    }
-
-    /// Marketing model name resolved from the hardware identifier.
-    /// The hardware identifier has its own row.
-    static var marketingModelName: String {
-        marketingName(for: machineIdentifier) ?? AL("Unavailable")
-    }
-
-    static func marketingName(for identifier: String) -> String? {
-        if identifier == "x86_64" || identifier == "i386" || identifier == "arm64" {
-            return "Simulator"
-        }
-        return DeviceKitModelTable.modelName(forIdentifier: identifier) ?? marketingNames[identifier]
-    }
-
-    private static let marketingNames: [String: String] = [
-        "iPhone17,1": "iPhone 16 Pro",
-        "iPhone17,2": "iPhone 16 Pro Max",
-        "iPhone17,3": "iPhone 16",
-        "iPhone17,4": "iPhone 16 Plus",
-        "iPhone17,5": "iPhone 16e",
-        "iPhone16,1": "iPhone 15 Pro",
-        "iPhone16,2": "iPhone 15 Pro Max",
-        "iPhone15,4": "iPhone 15",
-        "iPhone15,5": "iPhone 15 Plus",
-        "iPhone15,2": "iPhone 14 Pro",
-        "iPhone15,3": "iPhone 14 Pro Max",
-        "iPhone14,7": "iPhone 14",
-        "iPhone14,8": "iPhone 14 Plus",
-        "iPhone14,2": "iPhone 13 Pro",
-        "iPhone14,3": "iPhone 13 Pro Max",
-        "iPhone14,5": "iPhone 13",
-        "iPhone14,4": "iPhone 13 mini",
-        "iPhone14,6": "iPhone SE (3rd generation)",
-        "iPhone13,3": "iPhone 12 Pro",
-        "iPhone13,4": "iPhone 12 Pro Max",
-        "iPhone13,2": "iPhone 12",
-        "iPhone13,1": "iPhone 12 mini",
-        "iPhone12,3": "iPhone 11 Pro",
-        "iPhone12,5": "iPhone 11 Pro Max",
-        "iPhone12,1": "iPhone 11",
-        "iPhone12,8": "iPhone SE (2nd generation)",
-    ]
-
-    static let machineIdentifier: String = {
-        var systemInfo = utsname()
-        uname(&systemInfo)
-        let mirror = Mirror(reflecting: systemInfo.machine)
-        return mirror.children.reduce(into: "") { result, element in
-            if let value = element.value as? Int8, value != 0 {
-                result.append(Character(UnicodeScalar(UInt8(bitPattern: value))))
-            }
-        }
-    }()
 
     // MARK: Quick actions
 
@@ -413,7 +336,18 @@ struct AuroraHomeView: View {
 
     private var quickActionsSection: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-            LilaSectionHeader(title: AL("Quick Actions"))
+            HStack(spacing: LilaSpacing.small) {
+                LilaSectionHeader(title: AL("Quick Actions"))
+                NavigationLink {
+                    AuroraHomeCustomization()
+                } label: {
+                    Label(LilaCopy.localized("编辑", "Edit"), systemImage: "pencil")
+                        .font(.subheadline)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .accessibilityIdentifier("aurora-home-edit")
+            }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium),
                                      count: textSize.isAccessibilitySize ? 1 : 2),
                       spacing: LilaSpacing.medium) {
@@ -424,30 +358,6 @@ struct AuroraHomeView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("aurora-quick-action.\(feature.id)")
                 }
-            }
-        }
-    }
-
-    // MARK: Featured features
-
-    /// The four featured features (design plan 3.2): Smart Unlock,
-    /// Apple Intelligence, Launch Images, Backup & Restore — the
-    /// highest-frequency, most-tried-first surfaces, as large
-    /// full-width cards directly under the status overview.
-    private var featuredFeatures: [LilaFeature] {
-        LilaFeatureRegistry.features(ids: ["dash.unlock", "dash.aiOnly",
-                                           "page.launchArtwork", "dash.restore"])
-    }
-
-    private var featuredSection: some View {
-        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-            LilaSectionHeader(title: AL("Featured"))
-            ForEach(featuredFeatures) { feature in
-                AuroraFeatureLink(feature: feature) {
-                    LilaFeatureCard(feature: feature)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("aurora-featured.\(feature.id)")
             }
         }
     }
@@ -463,7 +373,7 @@ struct AuroraHomeView: View {
             if !records.isEmpty {
                 VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                     LilaSectionHeader(title: AL("Recent Modifications"))
-                    ForEach(records.prefix(5), id: \.id) { entry in
+                    ForEach(records.prefix(2), id: \.id) { entry in
                         NavigationLink(value: AuroraCatalogRoute(featureID: "page.restoreIntelligence")) {
                             LilaGlassCard {
                                 VStack(alignment: .leading, spacing: 5) {
@@ -484,7 +394,7 @@ struct AuroraHomeView: View {
                     LilaSectionHeader(title: AL("Current Changes"))
                     LilaGlassCard {
                         VStack(alignment: .leading, spacing: LilaSpacing.small) {
-                            ForEach(rows.prefix(5), id: \.key) { row in
+                            ForEach(rows.prefix(3), id: \.key) { row in
                                 HStack {
                                     Text(row.title)
                                         .font(LilaTypography.body)
@@ -509,79 +419,71 @@ struct AuroraHomeView: View {
         }
     }
 
-    // MARK: All categories
-
-    /// Every top-level category stays one tap from home (design
-    /// plan 3.2, section 4). Network is a separate protected root
-    /// and is reached through its tab, so it is not pushed here.
-    private var allCategoriesSection: some View {
-        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-            LilaSectionHeader(title: L("All Categories"))
-            ForEach([LilaCategory.tools, .studio, .profile], id: \.self) { category in
-                Button {
-                    selectCategory?(category)
-                } label: {
-                    LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) {
-                        HStack(spacing: LilaSpacing.medium) {
-                            Image(systemName: category.systemImage)
-                                .font(.title3)
-                                .foregroundStyle(LilaColors.brand)
-                                .accessibilityHidden(true)
-                            Text(category.title)
-                                .font(LilaTypography.cardTitle)
-                                .foregroundStyle(.primary)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
     // MARK: Smart status
 
     private var smartStatusSection: some View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                LilaSectionHeader(title: AL("Smart Status"))
-                statusRow(.network, label: AL("Network"), status: snapshotInputs?.networkStatus ?? networkStatus)
-                statusRow(.updates, label: AL("Software Update"), status: softwareUpdateStatus)
-                statusRow(.backups, label: AL("Backup Status"), status: backupStatus)
-                statusRow(.pairing, label: AL("Pairing Status"), status: snapshotInputs != nil ? .notChecked : pairingStatus)
+                LilaSectionHeader(title: LilaCopy.localized("当前状态", "Status"))
+                statusRow(.network, label: LilaCopy.localized("网络路径", "Network path"),
+                          status: snapshotInputs?.networkStatus ?? networkStatus,
+                          detail: snapshotInputs?.network ?? networkProbe.statusText)
+                statusRow(.updates, label: AL("Software Update"), status: softwareUpdateStatus,
+                          detail: softwareUpdateDetail)
+                statusRow(.backups, label: LilaCopy.localized("配置备份", "Configuration backup"),
+                          status: backupStatus, detail: backupDetail)
+                statusRow(.pairing, label: AL("Pairing Status"),
+                          status: snapshotInputs != nil ? .notChecked : pairingStatus,
+                          detail: snapshotInputs?.pairing ?? pairingDetail)
             }
         }
     }
 
     private var networkStatus: LilaFeatureStatus {
         guard let status = networkProbe.pathStatus else { return .notChecked }
-        return status == .satisfied ? .available : .failed
+        switch status {
+        case .satisfied: return .available
+        case .requiresConnection: return .notEnabled
+        case .unsatisfied: return .failed
+        @unknown default: return .notChecked
+        }
     }
 
-    /// Real derivations for the Smart Status card (5.5.0 acceptance:
-    /// these rows were hardcoded `.notChecked` placeholders). The
-    /// snapshot path keeps fixed readings via `snapshotInputs`, so
-    /// the live sources below are only touched in production, where
-    /// the root injects the manager.
+    private var softwareUpdateDetail: String? {
+        guard snapshotInputs == nil else { return nil }
+        if updateCenter.isChecking { return LilaCopy.localized("正在检查", "Checking") }
+        switch updateCenter.updateStatus {
+        case .ignored: return LilaCopy.localized("已忽略此版本", "Version ignored")
+        case .rolloutExcluded: return LilaCopy.localized("暂未推送", "Not offered yet")
+        case .revokedWarning: return LilaCopy.localized("版本已撤回", "Version withdrawn")
+        case .upToDate: return LilaCopy.localized("暂无更新", "No update available")
+        default: return nil
+        }
+    }
+
     private var softwareUpdateStatus: LilaFeatureStatus {
-        guard snapshotInputs == nil else { return .notChecked }
+        guard snapshotInputs == nil, !updateCenter.isChecking else { return .notChecked }
         switch updateCenter.updateStatus {
         case .upToDate: return .available
         case .updateAvailable: return .updateAvailable
         case .revokedWarning: return .failed
         case .incompatibleDevice: return .incompatible
-        case .ignored, .rolloutExcluded: return .available
+        case .ignored, .rolloutExcluded: return .notEnabled
         case nil: return updateCenter.lastError == nil ? .notChecked : .failed
         }
     }
 
+    private var backupDetail: String? {
+        guard snapshotInputs == nil else { return nil }
+        if diagnostics?.isComputing == true { return LilaCopy.localized("正在校验", "Verifying") }
+        if backupStatus == .available { return LilaCopy.localized("校验通过", "Verified") }
+        if model.backups.isEmpty { return LilaCopy.localized("尚未确认", "Unconfirmed") }
+        return nil
+    }
+
     private var backupStatus: LilaFeatureStatus {
         guard snapshotInputs == nil else { return .notChecked }
-        guard !model.backups.isEmpty else { return .notEnabled }
+        guard !model.backups.isEmpty else { return .notChecked }
         guard let diagnostics, !diagnostics.isComputing else { return .notChecked }
         let checks = diagnostics.backupVerifications
         guard checks.map(\.record) == model.backups else { return .notChecked }
@@ -590,42 +492,61 @@ struct AuroraHomeView: View {
         return checks.allSatisfy { $0.status == .verified } ? .available : .notChecked
     }
 
-    /// One lightweight pass per home appearance: DVT pairing is a
-    /// Keychain lookup, and the OTA check is throttled internally.
+    private var pairingDetail: String? {
+        switch pairingStatus {
+        case .needsVerification: return LilaCopy.localized("已有文件，连接未验证", "File saved, connection unverified")
+        case .failed: return AL("Read Failed")
+        default: return nil
+        }
+    }
+
     private func probeSmartStatus() async {
-        guard snapshotInputs == nil else { return }
-        pairingStatus = ((try? DVTPairingStore().hasPairingFile()) ?? false) ? .available : .needsPairing
+        guard snapshotInputs == nil, !Task.isCancelled else { return }
+        do {
+            pairingStatus = try DVTPairingStore().hasPairingFile() ? .needsVerification : .needsPairing
+        } catch {
+            pairingStatus = .failed
+        }
+        guard updateCenter.store.autoCheckEnabled, !Task.isCancelled else { return }
         await updateCenter.checkForUpdates()
     }
 
     @ViewBuilder
-    private func statusRow(_ route: AuroraStatusRoute, label: String, status: LilaFeatureStatus) -> some View {
+    private func statusRow(_ route: AuroraStatusRoute, label: String, status: LilaFeatureStatus, detail: String?) -> some View {
         if let feature = LilaFeatureRegistry.feature(id: route.rawValue) {
             AuroraFeatureLink(feature: feature) {
-                statusLabel(label, status: status)
-                    .frame(minHeight: gridEnabled ? 44 : nil)
-                    .contentShape(Rectangle())
+                let layout = textSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.xSmall))
+                    : AnyLayout(HStackLayout(spacing: LilaSpacing.small))
+                layout {
+                    Label(label, systemImage: feature.systemImage)
+                        .font(.body)
+                        .foregroundStyle(LilaColors.ink)
+                    if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    HStack(spacing: LilaSpacing.xSmall) {
+                        Text(detail ?? status.title)
+                            .font(.subheadline)
+                            .foregroundStyle(status == .failed ? LilaColors.error : LilaColors.muted)
+                            .multilineTextAlignment(textSize.isAccessibilitySize ? .leading : .trailing)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "chevron.forward")
+                            .font(.caption)
+                            .foregroundStyle(LilaColors.muted)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
             }
             .accessibilityIdentifier("aurora-check.\(route.rawValue)")
-        } else {
-            statusLabel(label, status: status)
-        }
-    }
-
-    private func statusLabel(_ label: String, status: LilaFeatureStatus) -> some View {
-        HStack {
-            Text(label)
-                .font(LilaTypography.body)
-                .foregroundStyle(.secondary)
-            Spacer()
-            LilaStatusBadge(status: status)
         }
     }
 
     // MARK: Recent & search
 
     private var recentFeatures: [LilaFeature] {
-        let pinned = Set((gridEnabled ? quickActionFeatures : featuredFeatures).map(\.id))
+        let pinned = Set((gridEnabled ? quickActionFeatures : []).map(\.id))
         return Array(LilaFeatureRegistry.features(ids: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
             .filter { !pinned.contains($0.id) }.prefix(LilaUsageStore.maxRecentCount))
     }
@@ -634,10 +555,15 @@ struct AuroraHomeView: View {
     private var recentSection: some View {
         if !recentFeatures.isEmpty {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                LilaSectionHeader(title: AL("Recent"))
-                    .contextMenu {
-                        Button(AL("Clear Recent Items"), role: .destructive) { recentRaw = "" }
+                HStack {
+                    LilaSectionHeader(title: AL("Recent"))
+                    if let selectCategory {
+                        Button(LilaCategory.tools.title) { selectCategory(.tools) }
+                            .font(.subheadline)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
+                }
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: LilaSpacing.medium) {
                         ForEach(recentFeatures) { feature in
@@ -670,26 +596,9 @@ struct AuroraHomeView: View {
                         LilaFeatureCard(feature: feature)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("aurora-home-search.\(feature.id)")
                 }
             }
         }
-    }
-}
-
-
-
-@MainActor
-private struct AuroraPairingStatus: View {
-    @ObservedObject private var location = DVTLocationViewModel.shared
-
-    var body: some View {
-        Group {
-            switch location.pairingState {
-            case .paired: Text(L("dvt.pairing.success"))
-            case .none: Text(L("dvt.pairing.start_title"))
-            case .unknown: Text(AL("Not Checked"))
-            }
-        }
-        .font(LilaTypography.body.weight(.medium))
     }
 }

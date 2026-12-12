@@ -38,7 +38,7 @@ struct AuroraRootView: View {
             .tabItem { Label(LilaCategory.network.title, systemImage: LilaCategory.network.systemImage) }
             .tag(LilaCategory.network)
 
-            stack(tab: .studio) { AuroraCategoryView(category: .studio).accessibilityIdentifier("aurora-screen-studio") }
+            stack(tab: .studio) { LilaCreationStudioView().accessibilityIdentifier("aurora-screen-studio") }
             .tabItem { Label(LilaCategory.studio.title, systemImage: LilaCategory.studio.systemImage) }
             .tag(LilaCategory.studio)
 
@@ -283,75 +283,89 @@ struct AuroraFeatureDetailView: View {
 
 // MARK: - Profile
 
-/// Profile catalog, favorites and links. The "Settings" row goes to
-/// the same destination as the home gear, not to a second settings list.
+/// All document and product routes still resolve through the registry.
 struct AuroraProfileView: View {
-    @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
-
-    private var favoriteFeatures: [LilaFeature] {
-        LilaFeatureRegistry.features(ids: LilaUsageStore.decode(favoritesRaw))
-    }
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         List {
             Section {
                 HStack(spacing: LilaSpacing.medium) {
-                    BrandMark(size: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: GestaltBrand.displayName)
-                            .font(LilaTypography.sectionTitle)
+                    if !textSize.isAccessibilitySize { BrandMark(size: 52) }
+                    VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                        Text(verbatim: GestaltBrand.productTitle)
+                            .font(LilaTypography.brandTitle)
+                            .foregroundStyle(LilaColors.ink)
                             .accessibilityIdentifier("aurora-profile-brand")
-                        Text(AL("Version") + " \(GestaltBrand.version) (\(GestaltBrand.build))")
-                            .font(LilaTypography.caption)
-                            .foregroundStyle(.secondary)
+                        Text(AL("Version") + " " + GestaltBrand.versionLabel)
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(LilaColors.muted)
                     }
                 }
-                .padding(.vertical, LilaSpacing.xSmall)
+                .padding(.vertical, LilaSpacing.small)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             }
 
             Section {
-                ForEach(LilaFeatureRegistry.features(in: .profile).sorted { a, b in
-                    a.id == "extra.otaUpdateCenter" && b.id != "extra.otaUpdateCenter"
-                }) { feature in
-                    AuroraFeatureLink(feature: feature) {
-                        if feature.id == "page.appearance" {
-                            Label(AL("Settings"), systemImage: "gearshape")
-                        } else {
-                            Label(feature.displayName, systemImage: feature.systemImage)
-                        }
-                    }
-                    .accessibilityIdentifier("aurora-profile-link.\(feature.id)")
+                catalogRow("page.deviceDiagnostics", title: LilaCopy.localized("设备详情", "Device Details"))
+                catalogRow("extra.otaUpdateCenter")
+                catalogRow("page.appearance", title: LilaCopy.localized("外观与偏好", "Appearance & Preferences"))
+            }
+
+            Section {
+                NavigationLink {
+                    LilaPreferencesBackupView()
+                } label: {
+                    Label(LilaCopy.localized("偏好备份与恢复", "Back Up & Restore Preferences"), systemImage: "tray.and.arrow.down")
                 }
+                .accessibilityIdentifier("aurora-profile-preferences-backup")
+                catalogRow("page.backups", title: LilaCopy.localized("配置备份", "Configuration Backups"))
+                catalogRow("page.modifiedValues")
+                catalogRow("page.restoreIntelligence")
+                catalogRow("dash.restore")
+                catalogRow("dash.presets")
             } header: {
-                Text(AL("Data & Updates"))
-            }
-
-            if !favoriteFeatures.isEmpty {
-                Section {
-                    ForEach(favoriteFeatures) { feature in
-                        AuroraFeatureLink(feature: feature) {
-                            Label(feature.displayName, systemImage: feature.systemImage)
-                        }
-                    }
-                } header: {
-                    Text(AL("Favorites"))
-                }
+                Text(LilaToolGroup.recovery.title)
+            } footer: {
+                Text(LilaCopy.localized("偏好备份包含收藏、排序和显示设置。网络配置在网络页单独管理。",
+                                        "Preference backups include favorites, order and display choices. Manage network configurations in Network."))
             }
 
             Section {
+                NavigationLink { LilaShiftPrivacyView().lilaPageBackground() } label: {
+                    Label(AL("Privacy Notice"), systemImage: "hand.raised")
+                }
+                Link(destination: GestaltBrand.help) {
+                    Label(LilaCopy.localized("帮助中心", "Help Center"), systemImage: "questionmark.circle")
+                }
+                catalogRow("classic.about")
+                NavigationLink { OpenSourceLegalView().lilaPageBackground() } label: {
+                    Label(LilaCopy.localized("开源许可", "Open Source Licenses"), systemImage: "doc.text")
+                }
+            }
+
+            Section(AL("Community")) {
                 Link(destination: GestaltBrand.lilashift) {
                     Label(AL("GitHub Repository"), systemImage: "chevron.left.forwardslash.chevron.right")
                 }
                 Link(destination: GestaltBrand.updates) {
                     Label(AL("Telegram Updates Channel"), systemImage: "paperplane.fill")
                 }
-            } header: {
-                Text(AL("Community"))
             }
         }
-        .background(LilaAuroraBackground())
-        .scrollContentBackground(.hidden)
+        .lilaPageBackground()
         .navigationTitle(LilaCategory.profile.title)
+    }
+
+    @ViewBuilder
+    private func catalogRow(_ id: String, title: String? = nil) -> some View {
+        if let feature = LilaFeatureRegistry.feature(id: id) {
+            AuroraFeatureLink(feature: feature) {
+                Label(title ?? feature.displayName, systemImage: feature.systemImage)
+            }
+            .accessibilityIdentifier("aurora-profile-link.\(feature.id)")
+        }
     }
 }
 
@@ -382,6 +396,11 @@ struct AuroraSettingsView: View {
                     AuroraToolsCustomization()
                 } label: {
                     Label(LilaCopy.localized("整理工具", "Organize Tools"), systemImage: "slider.horizontal.3")
+                }
+                NavigationLink {
+                    LilaPreferencesBackupView()
+                } label: {
+                    Label(LilaCopy.localized("偏好备份与恢复", "Back Up & Restore Preferences"), systemImage: "tray.and.arrow.down")
                 }
                 LilaAppLanguageSettingsRow()
             }
