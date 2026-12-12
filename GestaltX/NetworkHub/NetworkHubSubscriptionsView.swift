@@ -17,8 +17,17 @@ struct NetworkHubSubscriptionsView: View {
                     } description: {
                         Text(hubText("使用添加按钮导入 URL、节点或本地文件。", "Add a URL, node link, or local file."))
                     } actions: {
-                        Button(hubText("添加", "Add"), systemImage: "plus") { showsImport = true }
-                            .frame(minHeight: 44).disabled(model.busy)
+                        Button { showsImport = true } label: {
+                            Label(LilaCopy.localized("添加订阅", "Add subscription"), systemImage: "plus")
+                                .labelStyle(.titleAndIcon)
+                                .font(.headline)
+                                .frame(minWidth: LilaSpacing.minTapTarget, minHeight: LilaSpacing.minTapTarget)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(LilaColors.brand)
+                        .disabled(model.busy)
+                        .accessibilityIdentifier("network-empty-add")
                     }
                 } else {
                     refreshSection(overview)

@@ -71,6 +71,11 @@ final class InterfaceJourneyTests: XCTestCase {
         visible(app.navigationBars["我的订阅"], in: app)
         visible(app.staticTexts["暂无订阅"], in: app)
         XCTAssertFalse(app.buttons["network-refresh-all"].isEnabled)
+        let add = app.buttons["network-empty-add"]
+        visible(add, in: app)
+        XCTAssertTrue(add.label.contains("添加订阅"))
+        XCTAssertGreaterThanOrEqual(add.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(add.frame.height, 44)
         tab("创作", app: app, title: "创作")
         tab("网络", app: app, title: "我的订阅")
         XCUIDevice.shared.press(.home)
