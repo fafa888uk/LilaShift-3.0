@@ -174,10 +174,21 @@ final class InterfaceJourneyTests: XCTestCase {
         capture("preferences-identical")
         tap(app.buttons["返回备份列表"], in: app)
         tap(app.buttons["管理备份"].firstMatch, in: app)
-        tap(app.buttons["删除"].firstMatch, in: app)
+        let export = app.buttons["导出"].firstMatch
+        let delete = app.buttons["删除"].firstMatch
+        visible(export, in: app)
+        visible(delete, in: app)
+        XCTAssertGreaterThanOrEqual(export.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(delete.frame.height, 44)
+        capture("preferences-actions")
+        tap(delete, in: app)
+        let alert = app.alerts.firstMatch
+        visible(alert, in: app)
         visible(app.staticTexts["永久删除这份本机备份？"], in: app)
+        visible(alert.buttons["删除"], in: app)
+        visible(alert.buttons["取消"], in: app)
         capture("preferences-confirm")
-        tap(app.buttons["取消"].firstMatch, in: app)
+        tap(alert.buttons["取消"], in: app)
         XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
         visible(copy, in: app)
         XCTAssertEqual(copy.identifier, savedID)

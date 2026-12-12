@@ -28,6 +28,7 @@ struct LilaPreferencesBackupView: View {
     }
 
     private let store = LilaPreferenceStore.shared
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var copies: [Copy]?
     @State private var listingFailed = false
     @State private var preview: LilaPreferencePreview?
@@ -35,6 +36,7 @@ struct LilaPreferencesBackupView: View {
     @State private var retry: Action?
     @State private var notice: String?
     @State private var confirmRestore = false
+    @State private var managingCopyID: UUID?
     @State private var deleting: Copy?
     @State private var picking = false
     @State private var exporting = false
@@ -95,7 +97,10 @@ struct LilaPreferencesBackupView: View {
         .alert(LilaCopy.localized("永久删除这份本机备份？", "Permanently delete this backup?"),
                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                presenting: deleting) { copy in
-            Button(L("Cancel"), role: .cancel) { deleting = nil }
+            Button(L("Cancel"), role: .cancel) {
+                deleting = nil
+                managingCopyID = nil
+            }
             Button(LilaCopy.localized("删除", "Delete"), role: .destructive) { start(.remove(copy)) }
         } message: { copy in
             Text(copy.date.formatted(date: .abbreviated, time: .standard) + "\n" +
@@ -129,23 +134,7 @@ struct LilaPreferencesBackupView: View {
                 Text(LilaCopy.localized("暂无本机备份", "No local backups")).foregroundStyle(LilaColors.muted)
             }
             ForEach(copies ?? []) { copy in
-                HStack {
-                    Button { start(.review(copy)) } label: {
-                        Label(copy.date.formatted(date: .abbreviated, time: .standard), systemImage: "clock.arrow.circlepath")
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("preferences-backup-preview.\(copy.id)")
-                    .accessibilityHint(LilaCopy.localized("预览这份备份", "Preview this backup"))
-                    Menu {
-                        Button(LilaCopy.localized("导出", "Export")) { start(.export(copy)) }
-                        Button(LilaCopy.localized("删除", "Delete"), role: .destructive) { deleting = copy }
-                    } label: {
-                        Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
-                    }
-                    .accessibilityLabel(LilaCopy.localized("管理备份", "Manage backup"))
-                    .accessibilityValue(copy.date.formatted(date: .abbreviated, time: .standard))
-                }
+                localCopyRow(copy)
             }
         } header: {
             Text(LilaCopy.localized("本机备份", "Local backups"))
@@ -154,6 +143,55 @@ struct LilaPreferencesBackupView: View {
                                     "Tap a date to preview changes. Export copies to Files before deleting the app or changing installations."))
         }
         .listRowBackground(LilaColors.surface)
+    }
+
+    private func localCopyRow(_ copy: Copy) -> some View {
+        let date = copy.date.formatted(date: .abbreviated, time: .standard)
+        let expanded = managingCopyID == copy.id
+        let actions = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: LilaSpacing.small))
+            : AnyLayout(HStackLayout(spacing: LilaSpacing.medium))
+        return VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+            HStack(spacing: LilaSpacing.small) {
+                Button { start(.review(copy)) } label: {
+                    Label(date, systemImage: "clock.arrow.circlepath")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("preferences-backup-preview.\(copy.id)")
+                .accessibilityHint(LilaCopy.localized("预览这份备份", "Preview this backup"))
+                Button {
+                    managingCopyID = expanded ? nil : copy.id
+                } label: {
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(LilaCopy.localized("管理备份", "Manage backup"))
+                .accessibilityValue(date)
+                .accessibilityAddTraits(expanded ? .isSelected : [])
+            }
+
+            // Present file export and deletion from the row itself. No system
+            // menu has to finish dismissing before the next modal can appear.
+            if expanded {
+                Divider()
+                actions {
+                    Button { start(.export(copy)) } label: {
+                        Label(LilaCopy.localized("导出", "Export"), systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    Button(role: .destructive) { deleting = copy } label: {
+                        Label(LilaCopy.localized("删除", "Delete"), systemImage: "trash")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .tint(LilaColors.error)
+                }
+            }
+        }
+        .buttonStyle(.borderless)
     }
 
     private func actionRow(_ title: String, _ symbol: String, perform: @escaping () -> Void) -> some View {
@@ -244,6 +282,7 @@ struct LilaPreferencesBackupView: View {
 
     private func start(_ action: Action) {
         guard task == nil else { return }
+        managingCopyID = nil
         notice = nil
         retry = nil
         task = Task { @MainActor in
