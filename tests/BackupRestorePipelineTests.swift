@@ -520,7 +520,7 @@ extension BackupRestorePipelineTests {
             defaults.set(true, forKey: "LilaShift.NetworkHub.LockEnabled")
             defaults.set("private-sentinel", forKey: "ota.installID")
 
-            let data = try LilaPreferenceBackup.data(for: store.snapshot())
+            let data = try await store.files.export(store.snapshot())
             let text = String(decoding: data, as: UTF8.self)
             for excluded in ["subscriptionURL", "example.invalid", "private-sentinel", "LockEnabled", "installID"] {
                 XCTAssertFalse(text.contains(excluded))
@@ -540,7 +540,7 @@ extension BackupRestorePipelineTests {
             XCTAssertEqual(archive.snapshot[.grid], .toggle(false))
 
             for field in LilaPreferenceField.allCases { defaults.removeObject(forKey: field.key) }
-            let plan = try store.preview(data)
+            let plan = try await store.preview(data)
             XCTAssertEqual(plan.changes.count, 10)
             XCTAssertEqual(try store.snapshot(), LilaPreferenceSnapshot(), "Preview must not write")
             try await store.restore(plan)
@@ -552,12 +552,12 @@ extension BackupRestorePipelineTests {
             let copies = try await store.files.list()
             XCTAssertEqual(copies.count, 1)
             let saved = try await store.files.data(XCTUnwrap(copies.first))
-            let undo = try store.preview(saved)
+            let undo = try await store.preview(saved)
             XCTAssertEqual(undo.after[.shortcuts], .unset)
             try await store.restore(undo)
             XCTAssertNil(defaults.object(forKey: LilaUsageStore.shortcutsKey))
             XCTAssertEqual(try store.snapshot(), LilaPreferenceSnapshot())
-            let noChanges = try store.preview(saved)
+            let noChanges = try await store.preview(saved)
             XCTAssertTrue(noChanges.changes.isEmpty)
             try await store.restore(noChanges)
             let finalCopies = try await store.files.list()
@@ -602,7 +602,8 @@ extension BackupRestorePipelineTests {
             XCTAssertThrowsError(try store.snapshot()) { XCTAssertEqual($0 as? LilaPreferenceError, .invalidCurrent(.favorites)) }
             defaults.removeObject(forKey: LilaUsageStore.favoritesKey)
             defaults.set(2, forKey: LilaUsageStore.gridKey)
-            XCTAssertThrowsError(try store.preview(data))
+            do { _ = try await store.preview(data); XCTFail("Invalid current grid allowed") }
+            catch { XCTAssertEqual(error as? LilaPreferenceError, .invalidCurrent(.grid)) }
             XCTAssertEqual(defaults.integer(forKey: LilaUsageStore.gridKey), 2)
             let copies = try await store.files.list()
             XCTAssertTrue(copies.isEmpty)
@@ -615,7 +616,7 @@ extension BackupRestorePipelineTests {
             var target = LilaPreferenceSnapshot()
             target[.shortcuts] = .ids(["page.backups"])
             let data = try LilaPreferenceBackup.data(for: target)
-            let plan = try store.preview(data)
+            let plan = try await store.preview(data)
             defaults.set("page.dvtLocation", forKey: LilaUsageStore.recentKey)
             do { try await store.restore(plan); XCTFail("Stale preview accepted") }
             catch { XCTAssertEqual(error as? LilaPreferenceError, .stale) }
@@ -624,7 +625,7 @@ extension BackupRestorePipelineTests {
             let blocked = root.appendingPathComponent("occupied")
             try Data("keep".utf8).write(to: blocked)
             let unavailable = LilaPreferenceStore(defaults: defaults, files: LilaPreferenceFiles(directory: blocked))
-            let fresh = try unavailable.preview(data)
+            let fresh = try await unavailable.preview(data)
             do { try await unavailable.restore(fresh); XCTFail("Wrote without a verified backup") }
             catch { XCTAssertEqual(error as? LilaPreferenceError, .couldNotSave) }
             XCTAssertEqual(try store.snapshot(), fresh.before)
@@ -656,7 +657,7 @@ extension BackupRestorePipelineTests {
                     }
                     throw CocoaError(.fileWriteUnknown)
                 }
-                let plan = try interrupted.preview(data)
+                let plan = try await interrupted.preview(data)
                 do { try await interrupted.restore(plan); XCTFail("Interrupted restore succeeded") }
                 catch {
                     let expected: LilaPreferenceError
@@ -689,6 +690,8 @@ extension BackupRestorePipelineTests {
             let files = store.files
             let picked = root.appendingPathComponent("preview.json")
             let bytes = try LilaPreferenceBackup.data(for: store.snapshot())
+            do { _ = try await files.importedData(picked); XCTFail("Read a missing file") }
+            catch { XCTAssertEqual(error as? LilaPreferenceError, .missing) }
             try bytes.write(to: picked)
             let result = try await files.importedData(picked)
             XCTAssertEqual(result, bytes)
@@ -708,7 +711,13 @@ extension BackupRestorePipelineTests {
             let copy = try await files.save(store.snapshot())
             let stored = try await files.data(copy)
             XCTAssertEqual(try LilaPreferenceBackup.decode(stored).snapshot, LilaPreferenceSnapshot())
+            let preview = try await store.preview(copy)
+            XCTAssertTrue(preview.changes.isEmpty)
             try await files.remove(copy)
+            do { _ = try await store.preview(copy); XCTFail("Read a deleted backup") }
+            catch { XCTAssertEqual(error as? LilaPreferenceError, .missing) }
+            let fresh = try store.recheck(preview)
+            XCTAssertEqual(fresh.archive.sha256, preview.archive.sha256)
             let copies = try await files.list()
             XCTAssertTrue(copies.isEmpty)
             XCTAssertTrue(FileManager.default.fileExists(atPath: picked.path))

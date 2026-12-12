@@ -24,14 +24,13 @@ struct LilaPreferencesBackupView: View {
     private typealias Copy = LilaPreferenceFiles.LocalCopy
     private typealias Field = LilaPreferenceField
     private enum Action {
-        case refresh, save, export(Copy?), review(Copy), pick, open(URL), recheck(Data), restore, remove(Copy)
+        case refresh, save, export(Copy?), review(Copy), pick, open(URL), recheck(LilaPreferencePreview), restore, remove(Copy)
     }
 
     private let store = LilaPreferenceStore.shared
-    @State private var copies: [Copy] = []
-    @State private var loaded = false
+    @State private var copies: [Copy]?
+    @State private var listingFailed = false
     @State private var preview: LilaPreferencePreview?
-    @State private var source: Data?
     @State private var task: Task<Void, Never>?
     @State private var retry: Action?
     @State private var notice: String?
@@ -51,7 +50,7 @@ struct LilaPreferencesBackupView: View {
                         actionRow(LilaCopy.localized("重试", "Try again"), "arrow.clockwise") { start(retry) }
                     }
                 }
-                .listRowBackground(Color.white)
+                .listRowBackground(LilaColors.surface)
             }
             if let preview { review(preview) } else { library }
         }
@@ -67,7 +66,7 @@ struct LilaPreferencesBackupView: View {
                          ? LilaCopy.localized("偏好备份", "Preferences backup")
                          : LilaCopy.localized("恢复预览", "Restore preview"))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { if !loaded { loaded = true; start(.refresh) } }
+        .onAppear { if copies == nil && preview == nil { start(.refresh) } }
         .onDisappear { task?.cancel() }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.json]) { result in
             switch result {
@@ -112,13 +111,19 @@ struct LilaPreferencesBackupView: View {
             Text(LilaCopy.localized("JSON 文件未加密，会包含最近使用的功能。不会导出订阅地址、节点、账号、凭据、应用锁或设备信息。",
                                     "JSON files are unencrypted and include recent tools. Subscription URLs, nodes, accounts, credentials, app lock and device information are excluded."))
         }
-        .listRowBackground(Color.white)
+        .listRowBackground(LilaColors.surface)
 
         Section {
-            if copies.isEmpty {
+            if listingFailed {
+                Text(LilaCopy.localized("无法读取本机备份列表", "Local backups could not be loaded"))
+                    .foregroundStyle(LilaColors.error)
+                actionRow(LilaCopy.localized("刷新备份列表", "Reload backups"), "arrow.clockwise") { start(.refresh) }
+            } else if copies == nil {
+                Text(LilaCopy.localized("正在读取本机备份…", "Loading local backups…")).foregroundStyle(LilaColors.muted)
+            } else if copies?.isEmpty == true {
                 Text(LilaCopy.localized("暂无本机备份", "No local backups")).foregroundStyle(LilaColors.muted)
             }
-            ForEach(copies) { copy in
+            ForEach(copies ?? []) { copy in
                 HStack {
                     Button { start(.review(copy)) } label: {
                         Label(copy.date.formatted(date: .abbreviated, time: .standard), systemImage: "clock.arrow.circlepath")
@@ -142,7 +147,7 @@ struct LilaPreferencesBackupView: View {
             Text(LilaCopy.localized("点按日期预览差异。卸载或更换安装环境前，请将需要保留的备份导出到“文件”。",
                                     "Tap a date to preview changes. Export copies to Files before deleting the app or changing installations."))
         }
-        .listRowBackground(Color.white)
+        .listRowBackground(LilaColors.surface)
     }
 
     private func actionRow(_ title: String, _ symbol: String, perform: @escaping () -> Void) -> some View {
@@ -167,7 +172,7 @@ struct LilaPreferencesBackupView: View {
             Text(LilaCopy.localized("仅支持紫序偏好格式 v1。校验通过不能证明文件来源可信。",
                                     "Supports LilaShift Preferences v1. A matching checksum does not authenticate the source."))
         }
-        .listRowBackground(Color.white)
+        .listRowBackground(LilaColors.surface)
         Section {
             if changes.isEmpty {
                 Text(LilaCopy.localized("偏好相同，无需恢复。", "Preferences match. No changes needed."))
@@ -189,7 +194,7 @@ struct LilaPreferencesBackupView: View {
         } header: {
             Text(LilaCopy.localized("将替换的偏好", "Preferences to replace") + " · \(changes.count)")
         }
-        .listRowBackground(Color.white)
+        .listRowBackground(LilaColors.surface)
         Section {
             if !changes.isEmpty {
                 actionRow(LilaCopy.localized("恢复这些偏好", "Restore preferences"), "arrow.counterclockwise") {
@@ -198,11 +203,10 @@ struct LilaPreferencesBackupView: View {
             }
             actionRow(LilaCopy.localized("返回备份列表", "Back to backups"), "chevron.backward") {
                 preview = nil
-                source = nil
                 start(.refresh)
             }
         }
-        .listRowBackground(Color.white)
+        .listRowBackground(LilaColors.surface)
     }
 
     private func title(_ field: Field) -> String {
@@ -246,7 +250,7 @@ struct LilaPreferencesBackupView: View {
                 case .export(let copy):
                     let data: Data
                     if let copy { data = try await store.files.data(copy) }
-                    else { data = try LilaPreferenceBackup.data(for: store.snapshot()) }
+                    else { data = try await store.files.export(store.snapshot()) }
                     try Task.checkCancellation()
                     document = LilaPreferenceDocument(data: data)
                     exporting = true
@@ -255,19 +259,19 @@ struct LilaPreferencesBackupView: View {
                     picking = true
                     return
                 case .open(let url):
-                    try present(await store.files.importedData(url))
+                    let bytes = try await store.files.importedData(url)
+                    preview = try await store.preview(bytes)
                     return
                 case .review(let copy):
-                    try present(await store.files.data(copy))
+                    preview = try await store.preview(copy)
                     return
-                case .recheck(let data):
-                    try present(data)
+                case .recheck(let previous):
+                    preview = try store.recheck(previous)
                     return
                 case .restore:
                     guard let preview else { return }
                     try await store.restore(preview)
                     self.preview = nil
-                    source = nil
                     notice = LilaCopy.localized("已恢复并读回校验。", "Preferences restored and verified.")
                     if preview.changes.contains(.quotaReminders), preview.after.enabled(.quotaReminders) {
                         notice = (notice ?? "") + LilaCopy.localized("流量提醒将在下次刷新订阅时同步。",
@@ -282,33 +286,34 @@ struct LilaPreferencesBackupView: View {
                 if error is CancellationError { return }
                 switch action {
                 case .restore:
+                    let previous = preview
                     preview = nil
-                    fail(error, with: source.map { .recheck($0) })
+                    fail(error, with: previous.map { .recheck($0) })
                 case .open, .recheck: fail(error, with: .pick)
                 case .remove: fail(error, with: .refresh)
                 default: fail(error, with: action)
                 }
             }
-            do { copies = try await store.files.list() }
-            catch {
-                if retry == nil {
-                    notice = (notice ?? "") + LilaCopy.localized(" 无法刷新本机备份列表。", " Cannot refresh local backups.")
-                    retry = .refresh
-                }
+            do {
+                let latest = try await store.files.list()
+                try Task.checkCancellation()
+                copies = latest
+                listingFailed = false
+            } catch {
+                if error is CancellationError { return }
+                copies = nil
+                listingFailed = true
             }
         }
-    }
-
-    private func present(_ data: Data) throws {
-        try Task.checkCancellation()
-        preview = try store.preview(data)
-        source = data
     }
 
     private func fail(_ error: Error, with action: Action?) {
         if (error as? CocoaError)?.code == .userCancelled { return }
         retry = action
         switch error as? LilaPreferenceError {
+        case .missing:
+            notice = LilaCopy.localized("找不到这份备份，请刷新列表或重新选择文件。", "Backup not found. Reload the list or choose another file.")
+            if case .review? = action { retry = .refresh }
         case .empty: notice = LilaCopy.localized("文件为空，请重新选择备份。", "The file is empty. Choose another backup.")
         case .oversized: notice = LilaCopy.localized("偏好文件不能超过 128 KB。", "Preference files must be 128 KB or smaller.")
         case .invalid: notice = LilaCopy.localized("文件格式不正确或包含不支持的偏好。", "Invalid file or unsupported preferences.")
