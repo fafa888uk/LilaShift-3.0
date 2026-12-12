@@ -71,6 +71,19 @@ ALL_LOCALE_SCRIPTS = {
 
 
 class LocalizationTests(unittest.TestCase):
+    def test_aurora_chinese_catalog_and_restore_scope(self):
+        catalog = json.loads((ROOT / "GestaltX/Aurora.xcstrings").read_text(encoding="utf-8"))
+        self.assertEqual(catalog["sourceLanguage"], "en")
+        for key, entry in catalog["strings"].items():
+            for language in ("zh-Hans", "zh-Hant"):
+                with self.subTest(key=key, language=language):
+                    unit = entry["localizations"][language]["stringUnit"]
+                    self.assertTrue(unit["value"].strip())
+        intro = (ROOT / "GestaltX/BrandSplashView.swift").read_text(encoding="utf-8")
+        self.assertNotIn("can be restored in one tap", intro)
+        self.assertIn("Network settings and other customizations have separate restore options.", intro)
+        self.assertIn("Save Backup Note", catalog["strings"])
+
     def test_all_locales_have_complete_valid_translations(self):
         catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())
         self.assertEqual(catalog["sourceLanguage"], "en")

@@ -4965,6 +4965,12 @@
             "state": "translated",
             "value": "该强调色与页面背景的对比度过低，已改用品牌色。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個強調色與頁面背景的對比過低，已改用品牌色。"
+          }
         }
       }
     },
@@ -4973,7 +4979,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "把 iPhone 的样子，还给你做主。"
+            "value": "为你的 iPhone，带来更多可能。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "為你的 iPhone，帶來更多可能。"
           }
         }
       }
@@ -4983,7 +4995,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "解锁、个性化与系统微调，一个应用全部搞定。"
+            "value": "在一处管理设备功能、外观和系统设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在同一個地方管理裝置功能、外觀和系統設定。"
           }
         }
       }
@@ -4993,7 +5011,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "解锁更多可能：智能解锁、Apple Intelligence、eSIM 与地区"
+            "value": "智能解锁、Apple Intelligence、eSIM 与地区"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智慧解鎖、Apple Intelligence、eSIM 與地區"
           }
         }
       }
@@ -5003,7 +5027,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "个性化外观：启动图、铃声、图标与界面"
+            "value": "启动图、声音、图标和外观"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動畫面、聲音、圖示與外觀"
           }
         }
       }
@@ -5013,27 +5043,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "系统设置微调：把藏起来的开关找回来"
+            "value": "按需调整系统设置"
           }
-        }
-      }
-    },
-    "Backed up before every change": {
-      "localizations": {
-        "zh-Hans": {
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "改之前，先备份"
-          }
-        }
-      }
-    },
-    "Every change is backed up first and can be restored in one tap. Everything happens on your device.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每次修改前自动备份原值，随时一键还原；所有处理都在你的设备上完成。"
+            "value": "依需求調整系統設定"
           }
         }
       }
@@ -5045,6 +5061,12 @@
             "state": "translated",
             "value": "跳过"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "略過"
+          }
         }
       }
     },
@@ -5053,7 +5075,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "联系作者"
+            "value": "联系开发者"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聯絡開發者"
           }
         }
       }
@@ -5063,7 +5091,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "企业邮箱"
+            "value": "商务邮箱"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "商務信箱"
           }
         }
       }
@@ -5075,6 +5109,12 @@
             "state": "translated",
             "value": "备用邮箱"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備用信箱"
+          }
         }
       }
     },
@@ -5083,7 +5123,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "点按即可通过系统邮件联系我们，主题已为你预填。"
+            "value": "点按邮箱地址即可打开「邮件」，主题已填好。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下電子郵件地址即可開啟「郵件」，主旨已填妥。"
           }
         }
       }
@@ -5095,6 +5141,12 @@
             "state": "translated",
             "value": "此设备无法调起系统邮件。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法在此裝置上開啟「郵件」。"
+          }
         }
       }
     },
@@ -5104,6 +5156,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "拷贝地址"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷貝地址"
           }
         }
       }
@@ -5115,12 +5173,24 @@
             "state": "translated",
             "value": "安全须知"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全須知"
+          }
         }
       }
     },
     "Usage Guide": {
       "localizations": {
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用指南"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "使用指南"
@@ -5135,6 +5205,12 @@
             "state": "translated",
             "value": "资源"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資源"
+          }
         }
       }
     },
@@ -5144,6 +5220,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "法律与许可"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "法律與授權"
           }
         }
       }
@@ -5155,6 +5237,12 @@
             "state": "translated",
             "value": "保留所有权利"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留所有權利"
+          }
         }
       }
     },
@@ -5164,6 +5252,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "点按发送邮件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下以傳送電子郵件"
           }
         }
       }
@@ -5175,6 +5269,12 @@
             "state": "translated",
             "value": "地址已拷贝"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已拷貝地址"
+          }
         }
       }
     },
@@ -5185,12 +5285,24 @@
             "state": "translated",
             "value": "重点功能"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精選功能"
+          }
         }
       }
     },
     "Recent Modifications": {
       "localizations": {
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近修改"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "最近修改"
@@ -5205,6 +5317,12 @@
             "state": "translated",
             "value": "查看全部已修改项"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢視所有已修改項目"
+          }
         }
       }
     },
@@ -5214,6 +5332,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部分类"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有分類"
           }
         }
       }
@@ -6062,6 +6186,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "儲存備註"
+          }
+        }
+      }
+    },
+    "Back up before editing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改前先备份"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改前先備份"
+          }
+        }
+      }
+    },
+    "A configuration backup covers the document you edit. Network settings and other customizations have separate restore options.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置备份只包含正在编辑的文档。网络资料和其他个性化设置需要分别恢复。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定備份只包含正在編輯的文件。網路資料和其他個人化設定需要分別還原。"
           }
         }
       }
