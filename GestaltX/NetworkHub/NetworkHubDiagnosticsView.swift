@@ -24,16 +24,18 @@ struct NetworkHubServicesView: View {
                             LabeledContent("HTTPS", value: "HTTP " + String(code))
                         }
                         if let reason = result.failure { LabeledContent(hubText("失败原因", "Failure"), value: hubFailure(reason)) }
-                        LabeledContent(hubText("请求耗时", "Request time"), value: metric(result.milliseconds))
-                        LabeledContent("DNS", value: metric(result.dns))
-                        LabeledContent("TCP", value: metric(result.tcp))
-                        LabeledContent("TLS", value: metric(result.tls))
+                        HubFact(LilaCopy.localized("HTTPS 请求耗时", "HTTPS request time"), metric(result.milliseconds))
+                        HubFact(LilaCopy.localized("DNS 解析", "DNS lookup"), metric(result.dns))
+                        HubFact(LilaCopy.localized("TCP 建连", "TCP connection"), metric(result.tcp))
+                        HubFact(LilaCopy.localized("TLS 握手", "TLS handshake"), metric(result.tls))
                         LabeledContent(hubText("检测时间", "Checked"), value: result.date.formatted(date: .abbreviated, time: .standard))
                     }
                     Button(hubText("检测此服务", "Check this service")) { model.checkServices([service]) }.disabled(model.busy)
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(hubText("AI 与服务检测", "AI and service checks"))
         .modifier(HubFeedback(model: model))
     }
@@ -77,6 +79,8 @@ struct NetworkHubBandwidthView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(hubText("HTTPS 带宽测试", "HTTPS bandwidth"))
         .onDisappear { task?.cancel() }
     }
@@ -115,11 +119,17 @@ struct NetworkHubIPView: View {
                     .font(.footnote).foregroundStyle(.secondary)
                 Button(hubText("查询 IPv4 和 IPv6", "Check IPv4 and IPv6"), systemImage: "globe") { model.checkIP() }
                     .disabled(model.busy)
-                LabeledContent("IPv4", value: model.publicIPv4?.address ?? unknown).privacySensitive()
-                LabeledContent("IPv6", value: model.publicIPv6?.address ?? unknown).privacySensitive()
-                LabeledContent(hubText("国家或地区", "Country or region"), value: model.publicIPv4?.region ?? unknown)
-                LabeledContent("ASN", value: model.publicIPv4?.asn ?? unknown)
-                LabeledContent(hubText("网络组织", "Network organization"), value: model.publicIPv4?.network ?? unknown)
+                HubFact("IPv4", model.addressText(for: model.publicIPv4)).privacySensitive()
+                HubFact("IPv6", model.addressText(for: model.publicIPv6)).privacySensitive()
+                if model.ipCheckedAt != nil, let route = model.publicIPv4 {
+                    if let region = route.region {
+                        HubFact(hubText("国家或地区", "Country or region"), region).privacySensitive()
+                    }
+                    if let asn = route.asn { HubFact("ASN", asn).privacySensitive() }
+                    if let network = route.network {
+                        HubFact(hubText("网络组织", "Network organization"), network).privacySensitive()
+                    }
+                }
                 if let time = model.ipCheckedAt {
                     LabeledContent(hubText("检测时间", "Checked"), value: time.formatted(date: .abbreviated, time: .standard))
                 }
@@ -144,6 +154,8 @@ struct NetworkHubIPView: View {
                 ForEach(Array(model.pathChanges.enumerated()), id: \.offset) { _, change in Text(change) }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(hubText("公网 IP 与网络", "Public IP and network"))
         .modifier(HubFeedback(model: model))
         .onDisappear { torTask?.cancel() }
@@ -164,7 +176,6 @@ struct NetworkHubIPView: View {
         }
     }
 
-    private var unknown: String { hubText("未知", "Unknown") }
 }
 
 struct NetworkHubEventView: View {
@@ -190,6 +201,8 @@ struct NetworkHubEventView: View {
             }
         }
         .searchable(text: $query)
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(hubText("网络日志", "Network activity"))
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -275,6 +288,8 @@ struct NetworkHubBackupView: View {
                     .disabled(model.busy)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(hubText("备份与隐私", "Backup and privacy"))
         .fileImporter(isPresented: $picker, allowedContentTypes: [.data]) { result in
             if let url = try? result.get() {
@@ -298,7 +313,8 @@ struct NetworkHubBackupView: View {
 }
 
 func hubMilliseconds(_ value: Double) -> String {
-    value.formatted(.number.precision(.fractionLength(0...1))) + " ms"
+    guard value.isFinite && value >= 0 else { return hubText("无可用计时", "No timing available") }
+    return value.formatted(.number.precision(.fractionLength(0...1))) + " ms"
 }
 
 func hubFailure(_ failure: HubProbeFailure?) -> String {

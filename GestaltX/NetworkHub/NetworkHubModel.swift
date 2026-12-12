@@ -140,6 +140,21 @@ final class NetworkHubModel {
     var publicIPv4: HubPublicIP?
     var publicIPv6: HubPublicIP?
     var ipCheckedAt: Date?
+    var measuredFamilies: String? {
+        guard ipCheckedAt != nil else { return nil }
+        switch (publicIPv4 != nil, publicIPv6 != nil) {
+        case (true, true): return "IPv4 · IPv6"
+        case (true, false): return "IPv4"
+        case (false, true): return "IPv6"
+        case (false, false): return LilaCopy.localized("未获取到地址", "No address returned")
+        }
+    }
+
+    func addressText(for result: HubPublicIP?) -> String {
+        guard ipCheckedAt != nil else { return hubText("未测", "Untested") }
+        return result?.address ?? LilaCopy.localized("本次未获取", "Not returned by this check")
+    }
+
     var path = "—"
     var pathChanges: [String] = []
     var lastServicesRun: Date?

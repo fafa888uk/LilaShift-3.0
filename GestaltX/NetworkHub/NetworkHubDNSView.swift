@@ -56,21 +56,43 @@ struct NetworkHubDNSView: View {
             }
             if let result {
                 Section(hubText("解析结果", "DNS answer")) {
-                    LabeledContent(result.resolver, value: result.question.domain).privacySensitive()
+                    HubFact(result.resolver, result.question.domain).privacySensitive()
+                    HubFact(hubText("记录类型", "Record type"), result.question.type.title)
                     LabeledContent(hubText("DNS 响应码", "DNS response code"), value: String(result.reply.code))
-                    LabeledContent(hubText("请求耗时", "Request time"), value: hubMilliseconds(result.milliseconds))
-                    LabeledContent(hubText("查询时间", "Checked"), value: result.date.formatted(date: .abbreviated, time: .standard))
-                    ForEach(result.reply.addresses, id: \.self) { address in Text(address).font(.body.monospaced()) }
+                    HubFact(LilaCopy.localized("DNS over HTTPS 请求耗时", "DNS over HTTPS request time"),
+                            hubMilliseconds(result.milliseconds))
+                    HubFact(hubText("查询时间", "Checked"), result.date.formatted(date: .abbreviated, time: .standard))
+                    if result.reply.addresses.isEmpty {
+                        Text(LilaCopy.localized("响应未返回此类型的地址。", "No addresses of this type were returned."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    ForEach(Array(result.reply.addresses.enumerated()), id: \.offset) { _, address in
+                        Text(address).font(.body.monospaced()).privacySensitive()
+                    }
                 }
             }
             Text(hubText("此页面测试独立请求路径。系统 DNS 和泄漏状态仍需在实际隧道路由中验证。", "This page tests an independent request path. System DNS and leaks require verification on the actual tunnel route."))
                 .font(.footnote).foregroundStyle(.secondary)
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(hubText("DNS 解析检测", "DNS resolver checks"))
+        .onChange(of: domain) { _, _ in invalidateResult() }
+        .onChange(of: resolver) { _, _ in invalidateResult() }
+        .onChange(of: custom) { _, _ in invalidateResult() }
+        .onChange(of: type) { _, _ in invalidateResult() }
         .onDisappear { work?.cancel() }
     }
 
+    private func invalidateResult() {
+        work?.cancel()
+        result = nil
+        error = nil
+    }
+
     private func query() {
+        guard work == nil else { return }
+        result = nil
         guard lastStart.map({ $0.duration(to: .now) >= .seconds(2) }) ?? true else {
             error = hubText("请间隔至少 2 秒再检测。", "Wait at least two seconds between queries.")
             return
@@ -86,7 +108,6 @@ struct NetworkHubDNSView: View {
         }
         let name = resolver?.rawValue ?? hubText("自定义", "Custom")
         lastStart = .now
-        result = nil
         error = nil
         work = Task {
             defer { work = nil }

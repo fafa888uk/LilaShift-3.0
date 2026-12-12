@@ -615,6 +615,36 @@ final class NetworkHubPlatformTests: XCTestCase {
     }
 
     @MainActor
+    func testIPOverviewUsesOnlyMeasuredAddressFamiliesAndOmitsAddresses() {
+        let model = NetworkHubModel()
+        let v4 = HubPublicIP(address: "192.0.2.17", region: nil, asn: nil, network: nil)
+        let v6 = HubPublicIP(address: "2001:db8::17", region: nil, asn: nil, network: nil)
+        model.publicIPv4 = v4
+        XCTAssertNil(model.measuredFamilies)
+        XCTAssertNotEqual(model.addressText(for: model.publicIPv4), v4.address)
+        model.ipCheckedAt = Date()
+        XCTAssertEqual(model.measuredFamilies, "IPv4")
+        XCTAssertEqual(model.addressText(for: model.publicIPv4), v4.address)
+        XCTAssertNotEqual(model.addressText(for: model.publicIPv6), v4.address)
+        model.publicIPv6 = v6
+        XCTAssertEqual(model.measuredFamilies, "IPv4 · IPv6")
+        model.publicIPv4 = nil
+        XCTAssertEqual(model.measuredFamilies, "IPv6")
+        model.publicIPv6 = nil
+        XCTAssertFalse(model.measuredFamilies?.contains("IPv") ?? true)
+    }
+
+    @MainActor
+    func testInvalidTimingsAreNotDisplayedAsNetworkLatency() {
+        let unavailable = hubText("无可用计时", "No timing available")
+        XCTAssertEqual(hubMilliseconds(.nan), unavailable)
+        XCTAssertEqual(hubMilliseconds(.infinity), unavailable)
+        XCTAssertEqual(hubMilliseconds(-1), unavailable)
+        XCTAssertTrue(hubMilliseconds(0).contains("ms"))
+        XCTAssertTrue(hubMilliseconds(15).contains("ms"))
+    }
+
+    @MainActor
     func testPullToRefreshJoinsTheRunningSubscriptionCommit() async {
         let model = NetworkHubModel()
         let before = model.changeToken

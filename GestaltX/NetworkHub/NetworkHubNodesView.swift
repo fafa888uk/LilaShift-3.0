@@ -30,6 +30,7 @@ enum HubNodePresentation {
 
 struct NetworkHubNodesView: View {
     let model: NetworkHubModel
+    @Environment(\.dynamicTypeSize) private var dynamicType
     @State private var query = ""
     @State private var favoritesOnly = false
     @State private var reachableOnly = false
@@ -140,21 +141,7 @@ struct NetworkHubNodesView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if !nodes.isEmpty {
-                HStack {
-                    Button(LilaCopy.localized("测量 TCP 建连时间", "Measure TCP connect time"), systemImage: "timer") {
-                        guard key == identity, case .ready = projection.phase(for: key) else { return }
-                        model.probe(selected.isEmpty ? nodes : nodes.filter { visible.contains($0.id) })
-                    }.disabled(model.busy || (!selected.isEmpty && visible.isEmpty))
-                    Spacer()
-                    if !visible.isEmpty {
-                        Button(hubText("删除所选", "Delete selected") + " · \(visible.count)",
-                               systemImage: "trash", role: .destructive) {
-                            pendingDeletion = visible
-                        }.disabled(model.busy)
-                    }
-                }.padding().background(LilaColors.secondarySurface)
-            }
+            if !nodes.isEmpty { nodeActions(key: key, nodes: nodes, visible: visible) }
         }
         .confirmationDialog(
             hubText("删除所选节点？", "Delete selected nodes?"),
@@ -168,6 +155,33 @@ struct NetworkHubNodesView: View {
             }
         }
         .modifier(HubFeedback(model: model))
+    }
+
+    private func nodeActions(
+        key: HubNodeProjectionSession.Identity, nodes: [HubNode], visible: Set<UUID>
+    ) -> some View {
+        let layout = dynamicType.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            Button(LilaCopy.localized("测量 TCP 建连时间", "Measure TCP connect time"), systemImage: "timer") {
+                guard key == identity, case .ready = projection.phase(for: key) else { return }
+                model.probe(selected.isEmpty ? nodes : nodes.filter { visible.contains($0.id) })
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .disabled(model.busy || (!selected.isEmpty && visible.isEmpty))
+            if !visible.isEmpty {
+                Button(hubText("删除所选", "Delete selected") + " · \(visible.count)",
+                       systemImage: "trash", role: .destructive) {
+                    pendingDeletion = visible
+                }
+                .frame(minHeight: 44)
+                .disabled(model.busy)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(LilaColors.secondarySurface)
     }
 }
 

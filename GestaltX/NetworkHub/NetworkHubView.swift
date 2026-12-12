@@ -143,7 +143,7 @@ struct NetworkHubView: View {
                 Text(hubText("基础兼容模式", "Basic compatibility mode"))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-            if model.ipCheckedAt != nil {
+            if let measuredFamilies = model.measuredFamilies {
                 // The address itself is only shown in the IP details screen.
                 HubFact(hubText("已测出口 IP", "Measured egress IP"), measuredFamilies)
             }
@@ -178,15 +178,6 @@ struct NetworkHubView: View {
         if tunnel.error != nil && tunnel.status == .invalid { return hubText("未知", "Unknown") }
         if !hasLoadedTunnel { return LilaCopy.localized("读取中", "Loading") }
         return tunnel.statusText
-    }
-
-    private var measuredFamilies: String {
-        switch (model.publicIPv4 != nil, model.publicIPv6 != nil) {
-        case (true, true): "IPv4 · IPv6"
-        case (true, false): "IPv4"
-        case (false, true): "IPv6"
-        case (false, false): LilaCopy.localized("未获取到地址", "No address returned")
-        }
     }
 
     private func label(_ title: String, icon: String, count: Int?) -> some View {
