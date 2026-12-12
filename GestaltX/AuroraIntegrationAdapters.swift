@@ -61,24 +61,35 @@ extension EnvironmentValues {
     }
 }
 
+/// The App Intent creates a fresh UUID on each invocation. Replaying the
+/// last delivery must not pop a child opened since that invocation.
+struct AuroraNetworkShortcutDelivery {
+    private var lastRequest: String?
+
+    mutating func consume(_ request: String) -> AuroraCatalogRoute? {
+        guard ExternalNetworkRoute.recognizesShortcut(request) else { return nil }
+        let token = request.uppercased()
+        guard token != lastRequest else { return nil }
+        lastRequest = token
+        return AuroraCatalogRoute(featureID: ExternalNetworkRoute.featureID)
+    }
+}
+
 /// Adapter for the Aurora root's selected-tab and NavigationPath owner.
 /// It never opens an unprotected Network Hub view or a second modal stack.
 struct AuroraExternalNetworkIntake: ViewModifier {
     @AppStorage(OpenLilaShiftNetworkHub.requestKey) private var shortcutRequest = ""
+    @State private var delivery = AuroraNetworkShortcutDelivery()
     let open: (AuroraCatalogRoute) -> Void
 
     func body(content: Content) -> some View {
         content
             .onChange(of: shortcutRequest, initial: true) { _, request in
-                guard !request.isEmpty else { return }
+                // A delayed callback must not clear a newer pending request.
+                guard !request.isEmpty, request == shortcutRequest else { return }
                 shortcutRequest = ""
-                if ExternalNetworkRoute.recognizesShortcut(request) { routeToHub() }
+                if let route = delivery.consume(request) { open(route) }
             }
-
-    }
-
-    private func routeToHub() {
-        open(AuroraCatalogRoute(featureID: ExternalNetworkRoute.featureID))
     }
 }
 

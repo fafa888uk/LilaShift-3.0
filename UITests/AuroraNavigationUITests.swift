@@ -78,6 +78,52 @@ final class AuroraNavigationUITests: XCTestCase {
         open(0, in: app, round: 1)
     }
 
+    func testNetworkDeepLinkReentryAndForegroundKeepOneStack() throws {
+        let app = launch()
+        open(3, in: app, round: 1)
+        let deepLink = try XCTUnwrap(URL(string: "lilashiftaurora://network-share"))
+        let network = app.tabBars.firstMatch.buttons.element(boundBy: 2)
+        let root = app.descendants(matching: .any)[roots[2]].firstMatch
+        app.open(deepLink)
+        XCTAssertTrue(root.waitForExistence(timeout: 10))
+        XCTAssertTrue(network.isSelected)
+        network.doubleTap()
+        XCTAssertTrue(network.isSelected)
+        XCTAssertTrue(root.isHittable)
+
+        let link = app.descendants(matching: .any)["network-route-services"].firstMatch
+        for _ in 0..<4 where !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.isHittable)
+        link.tap()
+        let child = app.buttons["network-services-start"].firstMatch
+        XCTAssertTrue(child.waitForExistence(timeout: 5))
+
+        // With the opt-in lock disabled in launch(), backgrounding alone
+        // must not pop the user's child page or switch to Home.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) ||
+                      app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(network.isSelected)
+        XCTAssertTrue(child.waitForExistence(timeout: 5))
+        XCTAssertTrue(child.isHittable)
+
+        // Neither a passive inbox check nor an invalid Hub URL requests
+        // a pop. A valid, explicit Hub handoff should return to its root.
+        for url in ["lilashiftaurora://share", "lilashiftaurora://network-share?unsupported=1"] {
+            app.open(try XCTUnwrap(URL(string: url)))
+            XCTAssertTrue(network.isSelected)
+            XCTAssertTrue(child.isHittable)
+        }
+        app.open(deepLink)
+        XCTAssertTrue(child.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(root.waitForExistence(timeout: 5))
+        XCTAssertTrue(root.isHittable)
+        XCTAssertTrue(network.isSelected)
+        open(3, in: app, round: 2)
+    }
+
     func testSwitchDuringActualServiceProbeAndReturnFromChild() {
         let app = launch()
         open(2, in: app, round: 1)

@@ -43,6 +43,17 @@ test('external routing uses the protected Network Hub destination and keeps the 
   assert.doesNotMatch(hub, /\.alert\(/);
 });
 
+test('foreground inbox scans and cancellations never own tab selection', () => {
+  const intake = swift('AuroraDocumentIntake.swift');
+  const confirmed = [...intake.matchAll(
+    /Button\(L\("Import"\)\) \{\s*guard let offer = (importOffer|wallpaperOffer) else \{ return \}[^{}]*?\bselectHome\(\)\s*Task \{/g
+  )];
+  assert.deepEqual(confirmed.map(match => match[1]).sort(), ['importOffer', 'wallpaperOffer']);
+  assert.equal((intake.match(/\bselectHome\(\)/g) ?? []).length, confirmed.length);
+  assert.match(intake, /case \.protectedNetwork:\s*selectNetwork\(\)/);
+  assert.match(swift('AuroraRootView.swift'), /set: \{ navigation\.replaceVisibleTrail\(\$0, for: tab\) \}/);
+});
+
 test('all historical route IDs are mapped and aliases are not additional canonical routes', () => {
   const documentation = readFileSync(resolve(__dirname, '../docs/AURORA_55_BATCH_A_ROUTES.md'), 'utf8');
   const routes = [...documentation.matchAll(/^\| `([\w.]+)` \| `([\w.]+)` \|/gm)].map(row => [row[1], row[2]]);

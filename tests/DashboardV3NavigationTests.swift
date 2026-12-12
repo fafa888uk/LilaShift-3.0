@@ -95,6 +95,70 @@ final class DashboardV3NavigationTests: XCTestCase {
         XCTAssertEqual(navigation.trail(for: .tools), [tools])
     }
 
+    func testRapidAliasReentryReturnsToOneExistingPageAndSupportsBack() {
+        var navigation = AuroraProductNavigation()
+        navigation.selectCategory(.tools)
+        let backups = AuroraCatalogRoute(featureID: "page.backups")
+        let alias = AuroraCatalogRoute(featureID: "classic.backups")
+        let audit = AuroraCatalogRoute(featureID: "page.ipaAudit")
+        for _ in 0..<50 {
+            navigation.replaceVisibleTrail([alias, backups, audit, audit], for: .tools)
+            XCTAssertEqual(navigation.trail(for: .tools), [backups, audit])
+            navigation.replaceVisibleTrail([backups, audit, alias], for: .tools)
+            XCTAssertEqual(navigation.trail(for: .tools), [backups])
+        }
+        navigation.replaceVisibleTrail([], for: .tools)
+        XCTAssertEqual(navigation.trail(for: .tools), [])
+        XCTAssertEqual(navigation.selectedTab, .tools)
+        XCTAssertEqual(navigation.networkRootRequest, 0)
+    }
+
+    func testDelayedAndInvalidPathWritesCannotPopAnotherTabOrRedirect() {
+        var navigation = AuroraProductNavigation()
+        let backups = AuroraCatalogRoute(featureID: "page.backups")
+        let audit = AuroraCatalogRoute(featureID: "page.ipaAudit")
+        let hub = AuroraCatalogRoute(featureID: ExternalNetworkRoute.featureID)
+        let unknown = AuroraCatalogRoute(featureID: "invalid.test.route")
+        let original = [backups, audit]
+        navigation.selectCategory(.tools)
+        navigation.replaceVisibleTrail(original, for: .tools)
+        for invalid in [unknown, hub, AuroraCatalogRoute(featureID: "extra.nodeSubscription")] {
+            navigation.replaceVisibleTrail([invalid], for: .tools)
+            navigation.replaceVisibleTrail([backups, invalid], for: .tools)
+            XCTAssertEqual(navigation.trail(for: .tools), original)
+            XCTAssertEqual(navigation.selectedTab, .tools)
+        }
+        navigation.openExternalNetwork(hub)
+        navigation.replaceVisibleTrail([], for: .tools)
+        navigation.replaceVisibleTrail([audit], for: .tools)
+        navigation.replaceVisibleTrail([backups], for: .network)
+        navigation.openExternalNetwork(unknown)
+        XCTAssertEqual(navigation.selectedTab, .network)
+        XCTAssertEqual(navigation.networkRootRequest, 1)
+        XCTAssertEqual(navigation.trail(for: .network), [])
+        XCTAssertEqual(navigation.trail(for: .tools), original)
+        navigation.selectCategory(.tools)
+        navigation.replaceVisibleTrail([backups], for: .tools)
+        XCTAssertEqual(navigation.trail(for: .tools), [backups])
+    }
+
+    func testNetworkShortcutReplayDoesNotOverrideALaterTabChoice() throws {
+        var delivery = AuroraNetworkShortcutDelivery()
+        var navigation = AuroraProductNavigation()
+        let token = "1D92C634-7B72-4A06-BA15-144F11119CD7"
+        navigation.openExternalNetwork(try XCTUnwrap(delivery.consume(token)))
+        XCTAssertEqual(navigation.selectedTab, .network)
+        navigation.selectCategory(.studio)
+        for duplicate in ["", "extra.networkHub", token, token.lowercased()] {
+            if let route = delivery.consume(duplicate) { navigation.openExternalNetwork(route) }
+            XCTAssertEqual(navigation.selectedTab, .studio)
+            XCTAssertEqual(navigation.networkRootRequest, 1)
+        }
+        navigation.openExternalNetwork(try XCTUnwrap(delivery.consume(UUID().uuidString)))
+        XCTAssertEqual(navigation.selectedTab, .network)
+        XCTAssertEqual(navigation.networkRootRequest, 2)
+    }
+
     func testFiftyTabCyclesPreserveSelectionAndSeparateTheCatalogPaths() {
         var navigation = AuroraProductNavigation()
         let tool = AuroraCatalogRoute(featureID: "page.ipaAudit")

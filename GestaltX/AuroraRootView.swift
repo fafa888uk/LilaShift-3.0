@@ -83,7 +83,7 @@ struct AuroraRootView: View {
     private func stack<Content: View>(tab: LilaCategory, @ViewBuilder content: () -> Content) -> some View {
         let path = Binding(
             get: { navigation.trail(for: tab) },
-            set: { navigation.replaceTrail($0, for: tab) }
+            set: { navigation.replaceVisibleTrail($0, for: tab) }
         )
         return NavigationStack(path: path) {
             content()

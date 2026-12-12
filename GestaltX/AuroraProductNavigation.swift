@@ -15,16 +15,35 @@ struct AuroraProductNavigation {
 
     func trail(for tab: LilaCategory) -> [AuroraCatalogRoute] { trails[tab] ?? [] }
 
+    /// A disappearing stack may finish a transition after the user has
+    /// switched tabs. Only the visible stack can report a push or a pop.
+    mutating func replaceVisibleTrail(_ trail: [AuroraCatalogRoute], for tab: LilaCategory) {
+        guard selectedTab == tab else { return }
+        replaceTrail(trail, for: tab)
+    }
+
     mutating func replaceTrail(_ trail: [AuroraCatalogRoute], for tab: LilaCategory) {
         guard tab != .network else { return } // The network tab owns its own native path.
+        let current = self.trail(for: tab)
         var canonical: [AuroraCatalogRoute] = []
         for route in trail {
-            guard let feature = LilaFeatureRegistry.feature(id: route.featureID) else { break }
-            guard feature.auroraDestination != .networkHub else { break }
+            guard let feature = LilaFeatureRegistry.feature(id: route.featureID),
+                  feature.auroraDestination != .networkHub else {
+                // An invalid entry cannot implicitly pop an existing trail.
+                // A real back gesture still supplies a valid shorter path.
+                guard canonical.starts(with: current) else { return }
+                break
+            }
             let normalized = AuroraCatalogRoute(featureID: feature.id)
-            if canonical.last != normalized { canonical.append(normalized) }
+            if let index = canonical.firstIndex(of: normalized) {
+                // Reopening an ancestor (including via an alias) returns
+                // to the existing page instead of stacking a second copy.
+                canonical.removeSubrange((index + 1)..<canonical.endIndex)
+            } else {
+                canonical.append(normalized)
+            }
         }
-        guard canonical != self.trail(for: tab) else { return }
+        guard canonical != current else { return }
         trails[tab] = canonical
     }
 

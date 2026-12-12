@@ -134,6 +134,9 @@ struct AuroraDocumentIntake: ViewModifier {
                 isCheckingSharedImport = true
                 importOffer = nil
                 pendingSharedImport = true
+                // Only a confirmed handoff may switch tabs. Do this before
+                // suspension so a later tab choice wins while importing.
+                selectHome()
                 Task {
                     await model.acceptImport(offer)
                     isCheckingSharedImport = false
@@ -156,6 +159,7 @@ struct AuroraDocumentIntake: ViewModifier {
                 guard let offer = wallpaperOffer else { return }
                 wallpaperOffer = nil
                 isCheckingSharedImport = true
+                selectHome()
                 Task {
                     let imported = await customizations.importWallpaper(offer.file, id: offer.id)
                     if imported {
@@ -364,7 +368,8 @@ struct AuroraDocumentIntake: ViewModifier {
             pendingSharedImport = false
             isCheckingSharedImport = true
             defer { isCheckingSharedImport = false }
-            selectHome()
+            // Foreground scans can defer, reject, or offer a file that the
+            // user cancels. None of those outcomes is a navigation request.
             sharedImportNoticeShown = true
             let selection: SharedImportQueue.Selection<IncomingShareOffer> = await SharedImportQueue.next(in: entries) { inbox, entry in
                 guard canPresentSharedImport else { return .deferred(nil) }
