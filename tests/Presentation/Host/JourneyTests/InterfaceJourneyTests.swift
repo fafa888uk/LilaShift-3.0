@@ -5,13 +5,26 @@ import XCTest
 /// destinations requiring an external session, user accounts or credentials.
 final class InterfaceJourneyTests: XCTestCase {
     @MainActor
-    private func launch(networkFirst: Bool = false) -> XCUIApplication {
+    private func launch(networkFirst: Bool = false, scenario: String = #function) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         if networkFirst { app.launchArguments.append("-NetworkFirst") }
+        let start = ProcessInfo.processInfo.systemUptime
         app.launch()
         visible(app.tabBars.buttons["首页"], in: app)
+        let elapsed = (ProcessInfo.processInfo.systemUptime - start) * 1_000
+        XCTAssertGreaterThan(elapsed, 0)
+        do {
+            let name = scenario.lowercased().filter { $0.isLetter && $0.isASCII }
+            let bytes = try JSONSerialization.data(withJSONObject: ["launchToTabBarMS": elapsed])
+            let record = XCTAttachment(data: bytes, uniformTypeIdentifier: "public.json")
+            record.name = "LilaShift-timing-launch-" + name
+            record.lifetime = .keepAlways
+            add(record)
+        } catch {
+            XCTFail("Cannot encode launch timing: \(error)")
+        }
         return app
     }
 
