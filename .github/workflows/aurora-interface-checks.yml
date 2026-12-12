@@ -7,7 +7,7 @@ on:
       - '.github/workflows/aurora-interface-checks.yml'
       - 'GestaltX/**/*.swift'
       - 'GestaltX/*.xcstrings'
-      - 'GestaltX/Assets.xcassets/AppMark.imageset/**'
+      - 'GestaltX/Assets.xcassets/**'
       - 'GestaltX/Licenses/**'
       - 'GestaltX.xcodeproj/project.pbxproj'
       - 'GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
