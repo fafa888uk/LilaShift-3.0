@@ -57,6 +57,9 @@ struct BackupsView: View {
     @State private var duplicatesOnly = false
     @State private var noteRecord: BackupRecord?
     @State private var draft = ""
+    @State private var selecting = false
+    @State private var selected = Set<UUID>()
+    @State private var pendingExport: [BackupRecord] = []
 
     private var labels: BackupLabels {
         (try? JSONDecoder().decode(BackupLabels.self, from: labelData)) ?? BackupLabels()
@@ -85,6 +88,11 @@ struct BackupsView: View {
     private func controls(for record: BackupRecord, info: BackupLabels, duplicate: Bool) -> some View {
         let favorite = info.favorites.contains(record.id)
         return VStack(alignment: .leading, spacing: 8) {
+            if selecting {
+                Toggle(AL("Include in Export"), isOn: Binding(get: { selected.contains(record.id) }, set: { include in
+                    if include { selected.insert(record.id) } else { selected.remove(record.id) }
+                }))
+            }
             if duplicate {
                 Label(AL("Same content as another verified backup"), systemImage: "doc.on.doc")
                     .foregroundStyle(.secondary).font(.caption)
@@ -140,6 +148,15 @@ struct BackupsView: View {
                 Text(L("Device Backup")).tag(Optional(DocumentSource.device))
                 Text(L("Local File Backup")).tag(Optional(DocumentSource.local))
             }
+            DisclosureGroup(AL("Export Multiple Backups"), isExpanded: $selecting) {
+                let visible = records.filter { selected.contains($0.id) }
+                Button(AL("Select Visible Backups")) { selected = Set(records.map(\.id)) }
+                Button(AL("Clear Selection")) { selected.removeAll() }
+                Button(AL("Export Selected Backups") + " · " + String(visible.count)) {
+                    pendingExport = visible
+                }.disabled(visible.isEmpty)
+            }
+            .onChange(of: selecting) { _, expanded in if !expanded { selected.removeAll() } }
             Toggle(AL("Favorite Backups Only"), isOn: $favoritesOnly)
             Toggle(AL("Verified Duplicates Only"), isOn: $duplicatesOnly)
             let total = BackupLabels.totalBytes(records)
@@ -375,6 +392,23 @@ struct BackupsView: View {
             } else {
                 Text(L("The current document is backed up first. Device restores are verified after writing."))
             }
+        }
+        .alert(AL("Export Selected Backups"), isPresented: Binding(
+            get: { !pendingExport.isEmpty }, set: { if !$0 { pendingExport = [] } }
+        ), presenting: pendingExport) { items in
+            Button(L("Cancel"), role: .cancel) { pendingExport = [] }
+            Button(L("Export Full")) {
+                pendingExport = []
+                Task {
+                    if let archive = await model.exportBackupArchive(items) {
+                        selected.removeAll()
+                        selecting = false
+                        share(archive)
+                    }
+                }
+            }
+        } message: { items in
+            Text(String(items.count) + " · " + AL("This ZIP includes full configuration files and device identifiers. Keep it private. Extract it before opening an individual backup."))
         }
         .alert(AL("Backup Note"), isPresented: Binding(get: { noteRecord != nil }, set: { if !$0 { noteRecord = nil } })) {
             TextField(AL("Backup Note"), text: $draft)

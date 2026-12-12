@@ -2055,6 +2055,13 @@ final class GestaltManager: ObservableObject {
         isBusy = true; defer { isBusy = false }
         do { try await files.deleteBackup(record); await reloadBackups() } catch { failed(error) }
     }
+    func exportBackupArchive(_ records: [BackupRecord]) async -> TemporaryExport? {
+        guard !isBusy, !records.isEmpty, records.allSatisfy({ backups.contains($0) }) else { return nil }
+        isBusy = true
+        defer { isBusy = false }
+        do { return try await files.archiveBackups(records, sealingWith: { try DeviceBoundPlist.seal($0) }) }
+        catch { failed(error); return nil }
+    }
     func exportBackup(_ record: BackupRecord) async -> TemporaryExport? {
         do {
             let data = try await files.backupExportData(record, sealingWith: { try DeviceBoundPlist.seal($0) })

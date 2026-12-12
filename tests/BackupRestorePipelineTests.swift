@@ -89,6 +89,33 @@ final class BackupRestorePipelineTests: XCTestCase {
         XCTAssertNil(labels.notes[one.id])
     }
 
+    func testBatchExportVerifiesEveryMemberAndLeavesSourcesUntouched() async throws {
+        let directory = try tempDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let files = store(in: directory)
+        let root = directory.appendingPathComponent("backups")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let document = try CoreModuleFixtures.document()
+        let a = try backupFile(in: root, document: document, digest: true)
+        let b = try backupFile(in: root, document: document, digest: true)
+        let original = try Data(contentsOf: root.appendingPathComponent(a.filename))
+        let second = try Data(contentsOf: root.appendingPathComponent(b.filename))
+        let export = try await files.archiveBackups([a,b], sealingWith: { $0 })
+        defer { export.cleanUp() }
+        let zip = try Data(contentsOf: export.url)
+        XCTAssertTrue(zip.starts(with: [0x50, 0x4b, 3, 4]))
+        for item in [a,b] {
+            XCTAssertNotNil(zip.range(of: Data(item.filename.utf8)))
+            XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent(item.filename)), item.id == a.id ? original : second)
+        }
+        try Data([0]).write(to: root.appendingPathComponent(b.filename))
+        do {
+            _ = try await files.archiveBackups([a,b], sealingWith: { $0 })
+            XCTFail("A partial archive must never reach the share sheet")
+        } catch is GestaltFailure { }
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent(a.filename)), original)
+    }
+
     func testLegacyBackupReportsLegacyNoDigest() throws {
         let directory = try tempDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }

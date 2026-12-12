@@ -15,6 +15,7 @@
 //   creates the backup itself, so the rule holds on every path.
 import CryptoKit
 import Foundation
+import ZIPFoundation
 
 enum BackupEngine {
     /// The canonical SHA-256 hex digest. The only implementation in
@@ -56,5 +57,39 @@ enum BackupEngine {
                                      snapshot: DocumentSnapshot,
                                      reason: String) async throws -> BackupRecord {
         try await store.createPreWriteBackup(snapshot, reason: reason)
+    }
+}
+
+extension GestaltFileStore {
+    /// Keep source files untouched and stage only the finished archive, never plaintext copies.
+    func archiveBackups(_ records: [BackupRecord],
+                        sealingWith seal: @Sendable (Data) throws -> Data) throws -> TemporaryExport {
+        let expected = Set(records.map(\.filename))
+        guard !records.isEmpty, expected.count == records.count else {
+            throw GestaltFailure("The backup could not be verified. No system changes were made.")
+        }
+        let destination = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString + ".zip")
+        defer { try? FileManager.default.removeItem(at: destination) }
+        do {
+            let archive = try Archive(url: destination, accessMode: .create)
+            for record in records {
+                try Task.checkCancellation()
+                let data = try backupExportData(record, sealingWith: seal)
+                try archive.addEntry(with: record.filename, type: .file,
+                                     uncompressedSize: Int64(data.count), compressionMethod: .deflate) { offset, count in
+                    let start = Int(offset)
+                    let end = min(start + count, data.count)
+                    guard start < end else { return Data() }
+                    return data.subdata(in: start..<end)
+                }
+            }
+        }
+        let check = try Archive(url: destination, accessMode: .read)
+        guard Set(check.map(\.path)) == expected else {
+            throw GestaltFailure("The backup could not be verified. No system changes were made.")
+        }
+        try Task.checkCancellation()
+        return try TemporaryExport(copying: destination, name: "LilaShift-Backups.zip")
     }
 }
