@@ -243,19 +243,25 @@ final class PresentationTests: XCTestCase {
         defer { UserDefaults.standard.set(oldGrid, forKey: LilaUsageStore.gridKey) }
         LilaUsageStore.setFirstRunLayout(in: .standard)
         let inputs = await readings()
-        let size = CGSize(width: 402, height: 874)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive || $0.activationState == .foregroundInactive })
+        let size = scene.keyWindow?.bounds.size ?? scene.coordinateSpace.bounds.size
+        let tablet = scene.traitCollection.userInterfaceIdiom == .pad
+        if tablet { XCTAssertGreaterThan(size.width, 600) }
+        let prefix = tablet ? "ipad-" : ""
+        try metrics(prefix + "viewport", values: ["widthPT": size.width, "heightPT": size.height])
         for tab in LilaCategory.allCases {
             var state = AuroraProductNavigation()
             state.selectCategory(tab)
             try await capture(AuroraProductTabs(navigation: .constant(state), homeInputs: inputs),
-                              named: tab.rawValue, size: size)
+                              named: prefix + tab.rawValue, size: size)
         }
-        try await capture(NavigationStack { AuroraSettingsView() }, named: "settings", size: size)
-        try await capture(NavigationStack { LilaPreferencesBackupView() }, named: "preferences", size: size)
+        try await capture(NavigationStack { AuroraSettingsView() }, named: prefix + "settings", size: size)
+        try await capture(NavigationStack { LilaPreferencesBackupView() }, named: prefix + "preferences", size: size)
         try await capture(NavigationStack {
             ScrollView { DeviceDiagnosticsCard().padding(LilaSpacing.large) }
                 .navigationTitle(LilaCopy.localized("设备详情", "Device Details")).lilaPageBackground()
-        }, named: "device", size: size)
+        }, named: prefix + "device", size: size)
     }
 
     @MainActor

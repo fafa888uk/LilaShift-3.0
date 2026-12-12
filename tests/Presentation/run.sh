@@ -43,3 +43,27 @@ xcodebuild test "${options[@]}" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
   -testLanguage zh-Hans -testRegion CN \
   -resultBundlePath "$RUNNER_TEMP/presentation.xcresult"
+
+# Reuse this exact simulator build for the same eight screens on iPad.
+# This second run has an independent result bundle and attachment manifest.
+xcrun simctl shutdown "$device" 2>/dev/null || xcrun simctl list devices | grep -F "$device) (Shutdown)"
+xcrun simctl list devicetypes --json > "$RUNNER_TEMP/device-types.json"
+tablet_type="$(python3 - "$RUNNER_TEMP/device-types.json" <<'PY'
+import json, pathlib, sys
+items = json.loads(pathlib.Path(sys.argv[1]).read_text())["devicetypes"]
+for model in ("iPad Air 11-inch (M4)", "iPad Air 11-inch (M3)", "iPad Pro 11-inch (M5)", "iPad Pro 11-inch (M4)", "iPad (A16)"):
+    if match := next((x for x in items if x["name"] == model), None):
+        print(match["identifier"])
+        break
+else:
+    raise SystemExit("No supported iPad simulator type in the selected Xcode")
+PY
+)"
+echo "iPad simulator $tablet_type"
+tablet="$(xcrun simctl create 'Aurora iPad interface' "$tablet_type" com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
+xcodebuild test-without-building "${options[@]}" \
+  -destination "platform=iOS Simulator,id=$tablet" \
+  -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
+  -only-testing:PresentationTests/PresentationTests/testFiveTabScreensAndPreferenceDetails \
+  -testLanguage zh-Hans -testRegion CN \
+  -resultBundlePath "$RUNNER_TEMP/ipad.xcresult"
