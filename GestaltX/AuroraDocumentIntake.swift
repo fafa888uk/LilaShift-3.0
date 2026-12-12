@@ -74,6 +74,12 @@ struct AuroraDocumentIntake: ViewModifier {
         self.selectNetwork = selectNetwork
     }
 
+    private func finishIntroduction(browsing: Bool) {
+        LilaUsageStore.setFirstRunLayout(in: .standard)
+        if browsing { browseMode = true } else { acceptedWelcome = true }
+        hasSeenBrandIntro = true
+    }
+
     func body(content: Content) -> some View {
         content
         // One presentation across both stages avoids competing cover/sheet transitions.
@@ -84,8 +90,8 @@ struct AuroraDocumentIntake: ViewModifier {
                 BrandSplashView { splashDone = true }
             } else {
                 LilaIntroView(
-                    onAccept: { acceptedWelcome = true; hasSeenBrandIntro = true },
-                    onBrowse: { browseMode = true; hasSeenBrandIntro = true })
+                    onAccept: { finishIntroduction(browsing: false) },
+                    onBrowse: { finishIntroduction(browsing: true) })
             }
         }
         .sheet(isPresented: $showsBrowseNotice) {

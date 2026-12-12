@@ -315,6 +315,18 @@ enum LilaUsageStore {
     static let recentKey = "LilaShift.aurora.recent.v1"
     static let professionalModeKey = "LilaShift.aurora.professionalMode.v1"
     static let maxRecentCount = 8
+    static let gridKey = "LilaShift.aurora.home.grid.v1"
+    static let shortcutsKey = "LilaShift.aurora.home.shortcuts.v1"
+    static let recommended = "dash.aiOnly,dash.esimRegion,page.dvtLocation,page.backups"
+
+    static func setFirstRunLayout(in defaults: UserDefaults) {
+        if defaults.object(forKey: gridKey) == nil { defaults.set(true, forKey: gridKey) }
+    }
+
+    static func shortcuts(_ raw: String) -> [LilaFeature] {
+        Array(LilaFeatureRegistry.features(ids: decode(raw))
+            .filter { $0.status != .inDevelopment && $0.auroraDestination != nil }.prefix(4))
+    }
 
     static func decode(_ raw: String) -> [String] {
         raw.split(separator: ",").map(String.init).filter { !$0.isEmpty }

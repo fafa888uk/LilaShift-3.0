@@ -467,11 +467,77 @@ struct AuroraSettingsView: View {
                 Text(AL("Appearance & Mode"))
             }
             Section {
+                NavigationLink {
+                    AuroraHomeCustomization()
+                } label: {
+                    Label(AL("Customize Quick Actions"), systemImage: "square.grid.2x2")
+                }
                 LilaAppLanguageSettingsRow()
             }
         }
         .background(LilaAuroraBackground())
         .scrollContentBackground(.hidden)
         .navigationTitle(AL("Settings"))
+    }
+}
+
+private struct AuroraHomeCustomization: View {
+    @AppStorage(LilaUsageStore.gridKey) private var enabled = false
+    @AppStorage(LilaUsageStore.shortcutsKey) private var raw = LilaUsageStore.recommended
+    @AppStorage(LilaUsageStore.recentKey) private var recent = ""
+    @State private var query = ""
+
+    private var chosen: [LilaFeature] { LilaUsageStore.shortcuts(raw) }
+    private var ids: [String] { chosen.map(\.id) }
+    private var available: [LilaFeature] {
+        let selected = Set(ids)
+        return LilaFeatureRegistry.search(query).filter {
+            !selected.contains($0.id) && $0.status != .inDevelopment && $0.auroraDestination != nil
+        }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Toggle(AL("Use Quick Actions Grid"), isOn: $enabled)
+                Button(AL("Reset Quick Actions")) {
+                    enabled = true
+                    raw = LilaUsageStore.recommended
+                }
+                Button(AL("Clear Recent Items"), role: .destructive) { recent = "" }.disabled(recent.isEmpty)
+            }
+            if enabled {
+                Section(AL("Quick Actions") + " · \(chosen.count)/4") {
+                    ForEach(chosen) { feature in
+                        Label(feature.displayName, systemImage: feature.systemImage)
+                    }
+                    .onMove { source, target in
+                        var list = ids
+                        list.move(fromOffsets: source, toOffset: target)
+                        raw = LilaUsageStore.encode(list)
+                    }
+                    .onDelete { offsets in
+                        var list = ids
+                        list.remove(atOffsets: offsets)
+                        raw = LilaUsageStore.encode(list)
+                    }
+                }
+                if chosen.count < 4 {
+                    Section(AL("All Categories")) {
+                        ForEach(available) { feature in
+                            Button {
+                                raw = LilaUsageStore.encode(Array((ids + [feature.id]).prefix(4)))
+                            } label: {
+                                Label(feature.displayName, systemImage: feature.systemImage)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .searchable(text: $query, prompt: AL("Search Features"))
+        .navigationTitle(AL("Customize Quick Actions"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { if enabled { EditButton() } }
     }
 }

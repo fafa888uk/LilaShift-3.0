@@ -97,7 +97,9 @@ struct AuroraHomeView: View {
     @State private var pairingStatus: LilaFeatureStatus = .notChecked
     @StateObject private var homeBackground = HomeBackgroundModel()
     @State private var wallpaperRevision = 0
-    @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
+    @AppStorage(LilaUsageStore.gridKey) private var gridEnabled = false
+    @AppStorage(LilaUsageStore.shortcutsKey) private var shortcutIDs = LilaUsageStore.recommended
+    @Environment(\.dynamicTypeSize) private var textSize
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @Environment(\.scenePhase) private var scenePhase
     @State private var searchText = ""
@@ -124,7 +126,11 @@ struct AuroraHomeView: View {
                     .accessibilityIdentifier("aurora-device-overview")
                     readRecovery
                     smartStatusSection
-                    featuredSection
+                    if gridEnabled {
+                        if !quickActionFeatures.isEmpty { quickActionsSection }
+                    } else {
+                        featuredSection
+                    }
                     recentModificationsSection
                     recentSection
                     allCategoriesSection
@@ -379,14 +385,14 @@ struct AuroraHomeView: View {
     // MARK: Quick actions
 
     private var quickActionFeatures: [LilaFeature] {
-        LilaFeatureRegistry.features(ids: (snapshotInputs?.favoriteIDs ?? LilaUsageStore.decode(favoritesRaw))
-                                    + LilaFeatureRegistry.defaultQuickActionIDs)
+        LilaUsageStore.shortcuts(shortcutIDs)
     }
 
     private var quickActionsSection: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.medium) {
             LilaSectionHeader(title: AL("Quick Actions"))
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: LilaSpacing.medium)],
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium),
+                                     count: textSize.isAccessibilitySize ? 1 : 2),
                       spacing: LilaSpacing.medium) {
                 ForEach(quickActionFeatures) { feature in
                     AuroraFeatureLink(feature: feature) {
@@ -582,7 +588,7 @@ struct AuroraHomeView: View {
     // MARK: Recent & search
 
     private var recentFeatures: [LilaFeature] {
-        let pinned = Set(featuredFeatures.map(\.id))
+        let pinned = Set((gridEnabled ? quickActionFeatures : featuredFeatures).map(\.id))
         return Array(LilaFeatureRegistry.features(ids: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
             .filter { !pinned.contains($0.id) }.prefix(LilaUsageStore.maxRecentCount))
     }
@@ -595,12 +601,19 @@ struct AuroraHomeView: View {
                     .contextMenu {
                         Button(AL("Clear Recent Items"), role: .destructive) { recentRaw = "" }
                     }
-                ForEach(recentFeatures) { feature in
-                    AuroraFeatureLink(feature: feature) {
-                        LilaFeatureCard(feature: feature)
-                    }
-                    .buttonStyle(.plain)
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: LilaSpacing.medium) {
+                        ForEach(recentFeatures) { feature in
+                            AuroraFeatureLink(feature: feature) {
+                                LilaFeatureCard(feature: feature, compact: true)
+                                    .frame(width: textSize.isAccessibilitySize ? 264 : 174)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }.scrollTargetLayout()
                 }
+                .scrollIndicators(.hidden)
+                .scrollTargetBehavior(.viewAligned)
             }
         }
     }

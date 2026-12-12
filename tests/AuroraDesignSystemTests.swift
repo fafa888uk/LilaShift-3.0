@@ -84,6 +84,23 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(AuroraHomeView.marketingName(for: "iPhone18,4"), "iPhone Air")
     }
 
+    func testFourHomeTilesUseCanonicalRoutesAndRespectHiddenItems() {
+        let suite = "home-grid-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        LilaUsageStore.setFirstRunLayout(in: defaults)
+        XCTAssertTrue(defaults.bool(forKey: LilaUsageStore.gridKey))
+        defaults.set(false, forKey: LilaUsageStore.gridKey)
+        LilaUsageStore.setFirstRunLayout(in: defaults)
+        XCTAssertFalse(defaults.bool(forKey: LilaUsageStore.gridKey))
+        let cards = LilaUsageStore.shortcuts(LilaUsageStore.recommended)
+        XCTAssertEqual(cards.map(\.id), ["dash.aiOnly", "dash.esimRegion", "page.dvtLocation", "page.backups"])
+        XCTAssertTrue(LilaUsageStore.shortcuts("").isEmpty)
+        XCTAssertEqual(LilaUsageStore.shortcuts("unknown,classic.backups,page.backups,dash.aiOnly").map(\.id),
+                       ["page.backups", "dash.aiOnly"])
+        XCTAssertEqual(LilaUsageStore.shortcuts(LilaUsageStore.recommended + ",page.appearance").count, 4)
+    }
+
     func testDefaultQuickActionsResolve() {
         XCTAssertEqual(LilaFeatureRegistry.defaultQuickActionIDs.count, 8)
         for id in LilaFeatureRegistry.defaultQuickActionIDs {
