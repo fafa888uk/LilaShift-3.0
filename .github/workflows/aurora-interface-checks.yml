@@ -1,0 +1,66 @@
+name: Aurora interface checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/5.6.0-lavender-redesign]
+    paths:
+      - '.github/workflows/aurora-interface-checks.yml'
+      - 'tests/Presentation/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurora-interface-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  interface:
+    if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private && github.ref == 'refs/heads/codex/5.6.0-lavender-redesign'
+    runs-on: macos-26
+    timeout-minutes: 55
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      BASELINE: 07af0c975b10c408a148dde4648e97e5a65abb4b
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Record tools and confirm ancestry
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse 'refs/tags/v5.5.2^{commit}')" = "$BASELINE"
+          git merge-base --is-ancestor "$BASELINE" HEAD
+          mkdir -p "$RUNNER_TEMP/evidence"
+          {
+            git rev-parse HEAD
+            xcodebuild -version
+            swift --version
+            python3 --version
+            node --version
+          } | tee "$RUNNER_TEMP/evidence/tools.txt"
+      - name: Parse changed Swift with the Apple compiler
+        run: |
+          set -euo pipefail
+          git diff --name-only --diff-filter=ACMR -z "$BASELINE" HEAD -- 'GestaltX/*.swift' 'tests/*.swift' 'UITests/*.swift' |
+            xargs -0 xcrun swiftc -frontend -parse 2>&1 | tee "$RUNNER_TEMP/evidence/syntax.log"
+      - name: Repository and localization tests
+        run: |
+          set -euo pipefail
+          python3 scripts/check-licenses.py | tee "$RUNNER_TEMP/evidence/licenses.log"
+          python3 -m unittest discover -s tests -p '*Tests.py' 2>&1 | tee "$RUNNER_TEMP/evidence/repository.log"
+          node --test tests/*.cjs 2>&1 | tee "$RUNNER_TEMP/evidence/node.log"
+      - name: Test the pinned network library
+        run: |
+          set -euo pipefail
+          swift test --package-path NetworkHubCore --force-resolved-versions 2>&1 | tee "$RUNNER_TEMP/evidence/network.log"
+      - name: Retain diagnostics for this commit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: interface-evidence-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          retention-days: 14
