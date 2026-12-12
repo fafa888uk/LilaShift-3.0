@@ -8,13 +8,14 @@ final class AuroraNavigationUITests: XCTestCase {
         "aurora-screen-studio", "aurora-screen-profile"
     ]
 
-    private func launch() -> XCUIApplication {
+    private func launch(grid: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-GestaltX.acceptedWelcome.v1", "YES",
                                 "-GestaltX.sharedImportNotice.v1", "YES",
                                 "-LilaShift.NetworkHub.LockEnabled", "NO",
                                 "-LilaShift.aurora.themeMode.v1", "system",
                                 "-AppleLanguages", "(zh-Hans)"]
+        if grid { app.launchArguments += ["-LilaShift.aurora.home.grid.v1", "YES"] }
         continueAfterFailure = false
         app.launch()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 12))
@@ -175,8 +176,40 @@ final class AuroraNavigationUITests: XCTestCase {
         add(attachment)
     }
 
+    func testCaptureDetails() {
+        let app = launch(grid: true)
+        let routes = [
+            ("aurora-device-overview", "diagnostic.deviceDiagnostics"),
+            ("aurora-profile-link.extra.otaUpdateCenter", "softwareUpdate"),
+            ("aurora-profile-link.page.appearance", "settings"),
+            ("aurora-profile-link.page.backups", "document.backups"),
+            ("aurora-profile-link.classic.about", "about")
+        ]
+        for (index, route) in routes.enumerated() {
+            if index == 1 { open(4, in: app, round: 1) }
+            let link = app.descendants(matching: .any)[route.0].firstMatch
+            for _ in 0..<4 where !link.isHittable { app.swipeUp() }
+            XCTAssertTrue(link.isHittable, route.0)
+            let before = app.navigationBars.firstMatch.exists ? app.navigationBars.firstMatch.identifier : ""
+            link.tap()
+            let back = app.navigationBars.buttons.firstMatch
+            XCTAssertTrue(back.waitForExistence(timeout: 8), route.1)
+            XCTAssertTrue(back.isHittable, route.1)
+            let page = app.descendants(matching: .any)["aurora-destination.\(route.1)"].firstMatch
+            // SwiftUI may expose only the children of a List or a Form.
+            XCTAssertTrue(page.exists || app.navigationBars.firstMatch.identifier != before, route.1)
+            let attachment = XCTAttachment(screenshot: app.screenshot())
+            attachment.name = "aurora-detail-\(route.1)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            back.tap()
+            XCTAssertTrue(link.waitForExistence(timeout: 6), route.0)
+            if index > 0 { app.swipeDown() }
+        }
+    }
+
     func testCaptureFiveTabs() {
-        let app = launch()
+        let app = launch(grid: true)
         for index in roots.indices {
             open(index, in: app, round: 1)
             let attachment = XCTAttachment(screenshot: app.screenshot())

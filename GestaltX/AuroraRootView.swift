@@ -400,6 +400,7 @@ struct AuroraProfileView: View {
                             Label(feature.displayName, systemImage: feature.systemImage)
                         }
                     }
+                    .accessibilityIdentifier("aurora-profile-link.\(feature.id)")
                 }
             } header: {
                 Text(AL("Data & Updates"))
@@ -538,6 +539,10 @@ private struct AuroraHomeCustomization: View {
         .searchable(text: $query, prompt: AL("Search Features"))
         .navigationTitle(AL("Customize Quick Actions"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { if enabled { EditButton() } }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if enabled { EditButton() }
+            }
+        }
     }
 }
