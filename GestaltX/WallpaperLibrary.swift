@@ -250,6 +250,16 @@ struct WallpaperDevice: Equatable, Hashable, Sendable {
 }
 
 enum WallpaperCropSuggestions {
+    /// The orientation picker applies to a portrait target even when
+    /// the window currently sits sideways on an external display.
+    static func portraitPixels(_ size: CGSize) -> CGSize? {
+        let width = min(size.width, size.height).rounded()
+        let height = max(size.width, size.height).rounded()
+        guard size.width.isFinite, size.height.isFinite, width > 0,
+              height <= CGFloat(AppAppearanceValidatedImage.maximumDimension) else { return nil }
+        return CGSize(width: width, height: height)
+    }
+
     /// The centered aspect-fill crop of `sourceSize` for a target
     /// aspect ratio (width / height). Returns `.zero` for a
     /// degenerate input instead of dividing by zero or guessing.

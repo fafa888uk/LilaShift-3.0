@@ -83,6 +83,15 @@ final class WallpaperLibraryTests: XCTestCase {
         XCTAssertEqual(WallpaperCropSuggestions.aspectFillCrop(for: CGSize(width: -10, height: 100), targetAspectRatio: 1), .zero)
     }
 
+    func testScreenPixelsUseTheAttachedDisplayAndPreserveOrientation() {
+        let landscape = CGSize(width: 2556, height: 1179)
+        let portrait = CGSize(width: 1179, height: 2556)
+        XCTAssertEqual(WallpaperCropSuggestions.portraitPixels(landscape), portrait)
+        XCTAssertEqual(WallpaperCropSuggestions.portraitPixels(portrait), portrait)
+        XCTAssertNil(WallpaperCropSuggestions.portraitPixels(.zero))
+        XCTAssertNil(WallpaperCropSuggestions.portraitPixels(CGSize(width: CGFloat.nan, height: 1179)))
+    }
+
     func testSuggestionsForDeviceHaveThreeOrientations() {
         let suggestions = WallpaperCropSuggestions.suggestions(
             for: CGSize(width: 1206, height: 2622),

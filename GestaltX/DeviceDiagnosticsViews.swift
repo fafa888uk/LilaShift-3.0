@@ -28,7 +28,7 @@ struct DeviceDiagnosticsCard: View {
             }
         }
         .background {
-            DiagnosticsScreenObserver { current in
+            LilaWindowScreenObserver { current in
                 screen = current
                 refreshID += 1
             }
@@ -233,7 +233,7 @@ struct DeviceDiagnosticsCard: View {
 
 /// Observe the actual window instead of assuming that the first scene or
 /// the main screen hosts this view. Report attachment and rotation once.
-private struct DiagnosticsScreenObserver: UIViewRepresentable {
+struct LilaWindowScreenObserver: UIViewRepresentable {
     let onChange: (UIScreen) -> Void
 
     func makeUIView(context: Context) -> ObserverView {

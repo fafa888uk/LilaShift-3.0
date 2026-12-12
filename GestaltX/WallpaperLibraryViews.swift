@@ -395,12 +395,6 @@ struct WallpaperLibraryView: View {
     @State private var importCategory: WallpaperCategory = .other
     @State private var selectedEntryID: UUID?
 
-    static var currentDevicePixelSize: CGSize {
-        let bounds = UIScreen.main.bounds.size
-        let scale = UIScreen.main.scale
-        return CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
-    }
-
     private var columns: [GridItem] {
         let size: GridItem.Size = typeSize.isAccessibilitySize
             ? .flexible() : .adaptive(minimum: 138, maximum: 280)
@@ -772,6 +766,7 @@ struct WallpaperEntryDetailView: View {
 
     @State private var nameDraft = ""
     @State private var targetDevice: WallpaperDevice?
+    @State private var windowPixels: CGSize?
     @State private var orientation: WallpaperCropSuggestion.Orientation = .portrait
     @State private var pendingDelete = false
     @State private var showsCrop = false
@@ -782,17 +777,13 @@ struct WallpaperEntryDetailView: View {
         model.entries.first(where: { $0.id == entryID })
     }
 
-    private var devicePixelSize: CGSize {
-        if let targetDevice { return targetDevice.pixelSize }
-        return WallpaperLibraryView.currentDevicePixelSize
-    }
 
     private var deviceName: String {
         targetDevice?.name ?? L("This Device")
     }
 
     private var suggestions: [WallpaperCropSuggestion] {
-        guard let entry else { return [] }
+        guard let entry, let devicePixelSize = targetDevice?.pixelSize ?? windowPixels else { return [] }
         return WallpaperCropSuggestions.suggestions(
             for: entry.pixelSize, targetPixelSize: devicePixelSize, deviceName: deviceName)
     }
@@ -805,6 +796,13 @@ struct WallpaperEntryDetailView: View {
         if let entry {
             ScrollViewReader { proxy in
                 detailList(entry)
+                    .background {
+                        LilaWindowScreenObserver { screen in
+                            windowPixels = WallpaperCropSuggestions.portraitPixels(screen.nativeBounds.size)
+                        }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    }
                     .onChange(of: showsCrop) { _, _ in proxy.scrollTo("studio-preview", anchor: .top) }
             }
         } else {
@@ -886,6 +884,10 @@ struct WallpaperEntryDetailView: View {
                     Button(L("Save Cropped Copy (JPEG)")) {
                         Task { await model.saveCroppedCopy(entry, suggestion: suggestion, format: .jpeg) }
                     }
+                } else if targetDevice == nil && windowPixels == nil {
+                    Text(LilaCopy.localized("无法获取当前屏幕尺寸，请在上方选择目标机型。",
+                                            "Screen size unavailable. Select a target device above."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                 }
             } header: {
                 Text(L("Crop for a Device"))
