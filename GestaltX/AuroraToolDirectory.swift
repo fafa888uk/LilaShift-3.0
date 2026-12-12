@@ -54,6 +54,12 @@ enum LilaToolDirectory {
 
     static let ids = Set(defaults.map(\.id))
 
+    /// A catalog opened within the Network navigation stack must not
+    /// offer a second way into its own root or other tabs' destinations.
+    static func networkTools(_ query: String) -> [LilaFeature] {
+        LilaFeatureRegistry.search(query, category: .network).filter { $0.auroraDestination != .networkHub }
+    }
+
     static func ordered(_ raw: String) -> [LilaFeature] {
         let stored = LilaFeatureRegistry.features(ids: LilaUsageStore.decode(raw)).filter { ids.contains($0.id) }
         let included = Set(stored.map(\.id))
@@ -86,6 +92,7 @@ private enum LilaToolScope: String, CaseIterable, Identifiable {
 }
 
 struct AuroraToolsView: View {
+    var networkOnly = false
     @AppStorage(LilaUsageStore.professionalModeKey) private var professional = false
     @AppStorage(LilaUsageStore.toolsOrderKey) private var order = ""
     @AppStorage(LilaUsageStore.toolsHiddenKey) private var hidden = ""
@@ -99,6 +106,7 @@ struct AuroraToolsView: View {
     private var searching: Bool { !LilaFeatureRegistry.searchKey(query).isEmpty }
 
     private var items: [LilaFeature] {
+        if networkOnly { return LilaToolDirectory.networkTools(query) }
         if searching { return LilaFeatureRegistry.search(query) }
         switch scope {
         case .all:
@@ -113,7 +121,7 @@ struct AuroraToolsView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                if !searching {
+                if !networkOnly && !searching {
                     if textSize.isAccessibilitySize {
                         scopePicker.pickerStyle(.menu)
                     } else {
@@ -124,7 +132,7 @@ struct AuroraToolsView: View {
                 let results = items
                 if results.isEmpty {
                     empty
-                } else if !searching && scope == .all && selectedGroup == nil && order.isEmpty {
+                } else if !networkOnly && !searching && scope == .all && selectedGroup == nil && order.isEmpty {
                     ForEach(LilaToolGroup.allCases) { group in
                         let members = results.filter { LilaToolGroup.group(for: $0) == group }
                         if !members.isEmpty {
@@ -144,17 +152,19 @@ struct AuroraToolsView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .lilaPageBackground()
-        .navigationTitle(LilaCategory.tools.title)
+        .navigationTitle(networkOnly ? AL("Network Tools Catalog") : LilaCategory.tools.title)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: AL("Search Features"))
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    AuroraToolsCustomization()
-                } label: {
-                    Label(LilaCopy.localized("整理工具", "Organize Tools"), systemImage: "slider.horizontal.3")
-                        .frame(minWidth: 44, minHeight: 44)
+            if !networkOnly {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        AuroraToolsCustomization()
+                    } label: {
+                        Label(LilaCopy.localized("整理工具", "Organize Tools"), systemImage: "slider.horizontal.3")
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityIdentifier("aurora-tools-organize")
                 }
-                .accessibilityIdentifier("aurora-tools-organize")
             }
         }
     }
@@ -213,6 +223,8 @@ struct AuroraToolsView: View {
     private var empty: some View {
         if searching {
             ContentUnavailableView.search(text: query)
+        } else if networkOnly {
+            ContentUnavailableView(AL("No Results"), systemImage: "network")
         } else if scope == .favorites {
             LilaEmptyState(title: LilaCopy.localized("还没有收藏", "No favorites yet"),
                            message: LilaCopy.localized("长按工具，选择添加到收藏。", "Touch and hold a tool to add it to Favorites."),

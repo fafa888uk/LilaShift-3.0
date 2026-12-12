@@ -135,6 +135,7 @@ def stage(dest):
                "testIntegratedFeaturesAreHonestAboutStatus", "testCategoriesCoverTheFiveTabs",
                "testEveryRegistrationResolvesToExactlyOneVisibleDestination", "testAliasesFindOnlyCanonicalEntryAndMigrateUsageInOrder",
                "testToolDirectoryRetainsCustomOrderAndFillsInMissingItems", "testHiddenToolsRemainSearchableAndDoNotBreakGroupSelection",
+               "testNestedNetworkDirectoryHasNoRecursiveHubOrCrossTabLinks",
                "testUserPurposeSearchNormalizesFullWidthAndMultipleTerms", "testIndexedSearchPreservesCanonicalAliasesAndCategory",
                "testSearchMatchesChineseEnglishAndInitials", "testRecentUseIsDeduplicatedCappedAndMostRecentFirst",
                "testFavoriteToggleRoundTrips", "testThemeModesRoundTripAndUnknownFallsBack", "testThemeSchemes",

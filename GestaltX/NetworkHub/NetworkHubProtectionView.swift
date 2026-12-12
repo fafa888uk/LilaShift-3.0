@@ -49,7 +49,7 @@ struct NetworkHubProtectedRoot: View {
                 }
             }
             .navigationDestination(for: NetworkHubCatalogPage.self) { _ in
-                if showsCatalog { AuroraCategoryView(category: .network) }
+                if showsCatalog { AuroraToolsView(networkOnly: true) }
             }
         }
         .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)

@@ -303,6 +303,16 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertTrue(LilaFeatureRegistry.features(ids: ["classic.backups"]).contains { $0.id == "page.backups" })
     }
 
+    func testNestedNetworkDirectoryHasNoRecursiveHubOrCrossTabLinks() {
+        let pageIDs = Set(LilaToolDirectory.networkTools("").map(\.id))
+        XCTAssertTrue(pageIDs.contains("page.networkCheck"))
+        XCTAssertEqual(pageIDs, Set(LilaFeatureRegistry.features(in: .network)
+            .filter { $0.auroraDestination != .networkHub }.map(\.id)))
+        XCTAssertTrue(LilaToolDirectory.networkTools("extra.nodeSubscription").isEmpty)
+        XCTAssertTrue(LilaToolDirectory.networkTools("classic.about").isEmpty)
+        XCTAssertEqual(LilaToolDirectory.networkTools(" page.networkCheck ").map(\.id), ["page.networkCheck"])
+    }
+
     func testUserPurposeSearchNormalizesFullWidthAndMultipleTerms() {
         XCTAssertEqual(LilaFeatureRegistry.search(" ＤＮＳ   订阅 ").map(\.id), ["extra.networkHub"])
         XCTAssertTrue(LilaFeatureRegistry.search("本机 CPU").contains { $0.id == "page.deviceDiagnostics" })
