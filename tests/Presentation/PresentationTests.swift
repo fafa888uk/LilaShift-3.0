@@ -77,6 +77,25 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testNetworkToolsAndFailedBackupSelection() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let vault = NetworkHubVault(root: root, service: "LilaShift.NetworkHub.tests." + UUID().uuidString)
+        let model = NetworkHubModel(vault: vault, syncReminders: { _ in })
+        try await model.loadLocalLibrary()
+        let size = CGSize(width: 402, height: 874)
+        try await capture(NavigationStack { AuroraToolsView(networkOnly: true) }, named: "network-tools", size: size)
+        try await capture(NavigationStack { NetworkHubSubscriptionsView(model: model) },
+                          named: "subscriptions", size: size)
+        model.previewBackup(root.appending(path: "missing.lilanetbackup"), recoveryKey: "")
+        await model.waitForCurrentOperation()
+        XCTAssertNotNil(model.error)
+        XCTAssertNil(model.pendingRestore)
+        try await capture(NavigationStack { NetworkHubBackupView(model: model, stopTunnel: {}) },
+                          named: "network-backup-error", size: size)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
+    }
+
+    @MainActor
     private func capture<V: View>(_ screen: V, named name: String, size: CGSize, textSize: DynamicTypeSize = .large) async throws {
         let view = screen
             .environment(\.dynamicTypeSize, textSize)
