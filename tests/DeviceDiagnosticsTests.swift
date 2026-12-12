@@ -21,6 +21,15 @@ final class DeviceDiagnosticsTests: XCTestCase {
 
     // MARK: - Model table
 
+    @MainActor
+    func testHomeUsesTheSameDeviceNamesAsDiagnostics() {
+        for spec in DeviceKitModelTable.allSpecs {
+            XCTAssertEqual(AuroraHomeView.marketingName(for: spec.identifier), spec.modelName)
+        }
+        XCTAssertEqual(LilaFeatureRegistry.feature(id: "page.deviceDiagnostics")?.auroraDestination,
+                       .diagnostic(.deviceDiagnostics))
+    }
+
     func testIPhoneAirMapsToCorrectModelAndScreen() {
         let spec = DeviceKitModelTable.spec(forIdentifier: "iPhone18,4")
         XCTAssertEqual(spec?.modelName, "iPhone Air")

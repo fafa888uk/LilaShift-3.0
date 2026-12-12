@@ -385,6 +385,10 @@ struct DeviceDiagnosticsReport: Equatable, Sendable {
     let brightness: ScreenBrightness
     let diskCapacity: DiskCapacity
     let measuredAt: Date
+    var systemBuild: String?
+    var physicalMemoryBytes: UInt64 = 0
+    var maximumRefreshRate: Int = 0
+    var systemUptime: TimeInterval = 0
 }
 
 /// The live reader: `UIScreen`, `LAContext`, `ProcessInfo` and
@@ -415,6 +419,10 @@ final class DeviceDiagnosticsReader {
             isLowPowerModeEnabled: ProcessInfo.processInfo.isLowPowerModeEnabled,
             brightness: ScreenBrightness.from(Double(screen.brightness)),
             diskCapacity: DiskCapacity.read(),
-            measuredAt: Date())
+            measuredAt: Date(),
+            systemBuild: SystemDeviceIdentitySource().osBuild,
+            physicalMemoryBytes: ProcessInfo.processInfo.physicalMemory,
+            maximumRefreshRate: screen.maximumFramesPerSecond,
+            systemUptime: ProcessInfo.processInfo.systemUptime)
     }
 }

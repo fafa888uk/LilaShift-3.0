@@ -11,6 +11,7 @@
 // or FeatureCatalog here — the W1 coordinator wires it in (see
 // `W1DeviceDiagnosticsRegistration`).
 import SwiftUI
+import UIKit
 
 struct DeviceDiagnosticsCard: View {
     @State private var reader = DeviceDiagnosticsReader()
@@ -47,6 +48,8 @@ struct DeviceDiagnosticsCard: View {
                 }
 
                 if let report {
+                    systemSection(report)
+                    Divider()
                     screenSection(report.screenMetrics)
                     Divider()
                     biometricsSection(report.biometrics)
@@ -76,6 +79,26 @@ struct DeviceDiagnosticsCard: View {
 
     private func refresh() {
         report = reader.read()
+    }
+
+    private func systemSection(_ report: DeviceDiagnosticsReport) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            row(label: AL("Hardware ID"), value: AuroraHomeView.machineIdentifier)
+            row(label: AL("Architecture"), value: AuroraHomeView.cpuArchitecture)
+            row(label: AL("System Version"), value: UIDevice.current.systemVersion)
+            row(label: AL("System Build"), value: report.systemBuild ?? AL("Unavailable"))
+            if report.physicalMemoryBytes > 0 {
+                row(label: AL("Physical Memory"), value: ByteCountFormatter.string(
+                    fromByteCount: Int64(clamping: report.physicalMemoryBytes), countStyle: .memory))
+            }
+            if report.maximumRefreshRate > 0 {
+                row(label: AL("Maximum Display Refresh Rate"), value: "\(report.maximumRefreshRate) Hz")
+            }
+            if report.systemUptime > 0 {
+                let formatter = DateComponentsFormatter()
+                row(label: AL("System Uptime"), value: formatter.string(from: report.systemUptime) ?? AL("Unavailable"))
+            }
+        }
     }
 
     // MARK: - Rows
