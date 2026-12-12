@@ -1,36 +1,36 @@
 {
-  "buildNumber": 55010001,
+  "buildNumber": 55020001,
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "changelog": {
     "zh": [
-      "虚拟定位端口发现修复，重新检查更容易连上",
-      "装包管线改进",
-      "OTA 续传校验加强，避免坏包",
-      "诊断日志脱敏，敏感信息不乱记",
-      "本地化补齐，少出现英文残留"
+      "备份恢复前预览改动并校验，可加备注收藏、打包 ZIP 导出",
+      "更新尊重关闭自动检查，忽略版本按通道分开",
+      "首页四宫格可自定义排序隐藏",
+      "虚拟定位切回前台重新确认，不用旧数据",
+      "订阅刷新等完成再结束，繁体中文补齐"
     ],
     "en": [
-      "Fixed DVT virtual-location port discovery for more reliable re-checks",
-      "Improved the package installation pipeline",
-      "Strengthened OTA resume-data validation",
-      "Diagnostic log redaction with an allowlist",
-      "Localization fixes and missing-string completion"
+      "Backup restore preview with re-verification, notes, favorites and ZIP export",
+      "OTA honors opt-out; ignored builds separated by channel",
+      "Configurable four-tile home layout",
+      "Fresh location evidence required on foreground return",
+      "Subscription refresh awaited; Traditional Chinese completed"
     ]
   },
   "channel": "stable",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.1/LilaShift_Aurora_5.5.1_55010001_unsigned.ipa",
-  "fileSize": 22891703,
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.2/LilaShift_Aurora_5.5.2_55020001_unsigned.ipa",
+  "fileSize": 23059385,
   "keyID": "ota-2026-01",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "releaseDate": "2026-12-12T06:21:03Z",
+  "releaseDate": "2026-12-12T11:49:44Z",
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "revoked": false,
   "rolloutPercentage": 100,
   "schemaVersion": 2,
-  "sequence": 2,
-  "sha256": "dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac",
-  "signature": "iRPDxwrhPK8nRfZ1eHvUeyhJrr4eBc1r2AeTZChZj8fhCAVeFmExRVIVGN35W3cl4Rmbm/95GViN7c1Y9MczCA==",
+  "sequence": 3,
+  "sha256": "12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085",
+  "signature": "mKzLGRVqFpDrYNfUQZoAz6JFr3mzCYbT4ZwigD54H6fzMDcCI5lUTKHdf1VoL5a4aikFztU2ZVMRSXbdojtYDQ==",
   "status": "published",
-  "version": "5.5.1"
+  "version": "5.5.2"
 }
