@@ -28,8 +28,52 @@ final class PresentationTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(accentRatio, 4.5)
     }
 
+    private func milliseconds(since start: ContinuousClock.Instant) -> Double {
+        let elapsed = start.duration(to: .now).components
+        return Double(elapsed.seconds) * 1_000 + Double(elapsed.attoseconds) / 1e15
+    }
+
+    private func metrics(_ name: String, values: [String: Double]) throws {
+        for measurement in values.values {
+            XCTAssertTrue(measurement.isFinite && measurement >= 0)
+        }
+        let data = try JSONSerialization.data(withJSONObject: values, options: [.sortedKeys])
+        let record = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
+        record.name = "LilaShift-timing-" + name
+        record.lifetime = .keepAlways
+        add(record)
+    }
+
     @MainActor
-    func testSearchAndProjectionCost() {
+    func testGalleryBatchAndIndexTiming() async throws {
+        let temporary = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let gallery = WallpaperLibraryStore(storage: temporary)
+        let asset = try XCTUnwrap(UIImage(named: GestaltBrand.markAsset, in: LilaResources.bundle, compatibleWith: nil))
+        let bytes = try XCTUnwrap(asset.pngData())
+        let start = ContinuousClock.now
+        var expected: Set<UUID> = []
+        for number in 1...32 {
+            let entry = try await gallery.importImage(bytes, name: "Item " + String(number), category: .other)
+            expected.insert(entry.id)
+        }
+        let importMS = milliseconds(since: start)
+        let reading = ContinuousClock.now
+        let index = try await gallery.index()
+        let indexMS = milliseconds(since: reading)
+        XCTAssertEqual(index.unreadableCount, 0)
+        XCTAssertEqual(Set(index.entries.map(\.id)), expected)
+        XCTAssertEqual(index.entries.count, 32)
+        for item in index.entries {
+            let original = try await gallery.imageData(item.id)
+            XCTAssertEqual(original, bytes)
+        }
+        try metrics("gallery", values: ["entries": Double(expected.count), "inputBytes": Double(bytes.count),
+            "importWithThumbnailMS": importMS, "indexMS": indexMS])
+    }
+
+    @MainActor
+    func testSearchAndProjectionCost() throws {
         let start = ContinuousClock.now
         var found = 0
         for _ in 0..<1000 {
@@ -37,7 +81,7 @@ final class PresentationTests: XCTestCase {
                 found += LilaFeatureRegistry.search(query).count
             }
         }
-        print("5,000 production directory searches on simulator: \(start.duration(to: .now))")
+        try metrics("search", values: ["queries": 5_000, "searchMS": milliseconds(since: start)])
         XCTAssertGreaterThanOrEqual(found, 4_000)
     }
 
@@ -97,6 +141,7 @@ final class PresentationTests: XCTestCase {
 
     @MainActor
     private func capture<V: View>(_ screen: V, named name: String, size: CGSize, textSize: DynamicTypeSize = .large) async throws {
+        let start = ContinuousClock.now
         let view = screen
             .environment(\.dynamicTypeSize, textSize)
             .environment(\.colorScheme, .light)
@@ -114,6 +159,7 @@ final class PresentationTests: XCTestCase {
         controller.view.frame = CGRect(origin: .zero, size: size)
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
+        let initialLayout = milliseconds(since: start)
         // Allow initial tasks, navigation layout and asynchronous List cell presentation.
         try await Task.sleep(for: .milliseconds(720))
         controller.view.layoutIfNeeded()
@@ -131,7 +177,39 @@ final class PresentationTests: XCTestCase {
         item.lifetime = .keepAlways
         add(item)
         XCTAssertGreaterThan(data.count, 12000, "A blank screen is not a usable capture: \(name)")
-        print("View capture \(name): \(Int(bounds.width)) × \(Int(bounds.height)) pt, \(data.count) bytes")
+        if name == "home" {
+            try metrics("home", values: ["hostCreationAndFirstLayoutMS": initialLayout])
+        }
+        if name == "tools" {
+            try measureDirectoryScroll(in: controller.view)
+        }
+    }
+
+    @MainActor
+    private func measureDirectoryScroll(in root: UIView) throws {
+        var stack = [root]
+        var candidates: [UIScrollView] = []
+        while let view = stack.popLast() {
+            if let scroll = view as? UIScrollView, scroll.bounds.height > 0,
+               scroll.contentSize.height > scroll.bounds.height + 100 { candidates.append(scroll) }
+            stack.append(contentsOf: view.subviews)
+        }
+        let list = try XCTUnwrap(candidates.max(by: { $0.contentSize.height < $1.contentSize.height }))
+        let first = list.contentOffset
+        let distance = min(900, list.contentSize.height - list.bounds.height)
+        let start = ContinuousClock.now
+        var moved = 0
+        for step in Array(1...12) + Array((0..<12).reversed()) {
+            let target = first.y + distance * CGFloat(step) / 12
+            list.setContentOffset(CGPoint(x: first.x, y: target), animated: false)
+            list.layoutIfNeeded()
+            if list.contentOffset.y > first.y + 1 { moved += 1 }
+        }
+        let elapsed = milliseconds(since: start)
+        XCTAssertGreaterThan(moved, 0)
+        XCTAssertEqual(list.contentOffset.y, first.y, accuracy: 1)
+        try metrics("scroll", values: ["layoutSteps": 24, "pointsOneWay": Double(distance),
+                                       "nonAnimatedLayoutMS": elapsed])
     }
 
     @MainActor
