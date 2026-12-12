@@ -49,6 +49,7 @@ def stage(dest):
     shutil.copytree(ROOT / "NetworkHubCore", dest.parent / "NetworkHubCore",
                     ignore=shutil.ignore_patterns(".build", ".swiftpm"))
     for name in (
+        "AboutView", "BrandSplashView", "WelcomeView", "ShareLilaShift",
         "AppDirectories", "AuroraDesignSystem", "AuroraDestination", "AuroraFeatureRegistry",
         "AuroraToolDirectory", "AuroraProductNavigation", "AuroraHomeView", "DeviceDiagnostics",
         "DeviceDiagnosticsViews", "W1Registration", "LilaMotion", "LilaSystemEffects",
@@ -68,7 +69,7 @@ def stage(dest):
         shutil.copy2(APP / (name + ".swift"), src)
 
     for name in ("DeviceDiagnosticsTests", "NetworkHubPlatformTests", "WallpaperLibraryTests",
-                 "OTAUpdateCenterTests"):
+                 "OTAUpdateCenterTests", "ShareLilaShiftTests"):
         shutil.copy2(TEST / (name + ".swift"), tests)
     imports = "import Foundation\nimport SwiftUI\nimport UIKit\nimport CryptoKit\nimport ImageIO\nimport UniformTypeIdentifiers\n"
     def declaration(file, name):
@@ -90,7 +91,6 @@ def stage(dest):
     write(src / "Readings.swift", imports +
           declaration("LilaIntelligenceCore", "protocol DeviceIdentitySource:") +
           declaration("LilaIntelligenceCore", "struct SystemDeviceIdentitySource:") +
-          declaration("BrandSplashView", "enum LilaBrandIntro {") +
           declaration("AuroraIntegrationAdapters", "struct AuroraNetworkShortcutDelivery {"))
     root = (APP / "AuroraRootView.swift").read_text(encoding="utf-8")
     write(src / "CatalogLinks.swift", imports + root[root.index("struct AuroraCatalogRoute:"):])
@@ -163,10 +163,13 @@ def stage(dest):
             raise ValueError(f"Expected a single {name}")
         return values.pop().strip('"')
     with (resources / "Version.plist").open("wb") as stream:
-        plistlib.dump({"CFBundleShortVersionString": setting("MARKETING_VERSION"),
+        plistlib.dump({"CFBundleDisplayName": setting("INFOPLIST_KEY_CFBundleDisplayName"),
+                       "CFBundleShortVersionString": setting("MARKETING_VERSION"),
                        "CFBundleVersion": setting("CURRENT_PROJECT_VERSION"),
                        "MinimumOSVersion": setting("IPHONEOS_DEPLOYMENT_TARGET"),
                        "LilaReleaseType": setting("LILA_RELEASE_TYPE")}, stream)
+    for license_file in sorted((APP / "Licenses").glob("*.txt")):
+        shutil.copy2(license_file, resources)
     for table in ("Localizable", "Aurora", "W11Appearance", "NetworkHub"):
         strings = json.loads((APP / (table + ".xcstrings")).read_text(encoding="utf-8"))["strings"]
         for language in ("en", "zh-Hans", "zh-Hant"):

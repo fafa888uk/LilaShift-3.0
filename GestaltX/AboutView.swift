@@ -20,9 +20,7 @@ struct AboutView: View {
 
     var body: some View {
         List {
-            // 1. Brand header (design plan §4.1): the transparent
-            // original logo at 64pt, name, version, slogan. This
-            // is the ONLY place the logo is displayed in-app.
+            // The transparent mark is shared with onboarding and the profile.
             Section {
                 LilaGlassCard {
                     ViewThatFits(in: .horizontal) {
@@ -40,9 +38,6 @@ struct AboutView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
-            // 2. Contact the author (§4.2), directly under the
-            // brand header: reaching a human outranks every other
-            // resource when something is wrong.
             Section {
                 contactRow(address: "fa@fafa888.uk", title: AL("Business Email"),
                            systemImage: "envelope.fill")
@@ -52,8 +47,6 @@ struct AboutView: View {
             } footer: {
                 Text(AL("Tap to reach us through the Mail app — the subject is prefilled for you."))
             }
-            // 3. Resources (§4.3). LilaShift has NO official
-            // discussion group — none is listed here, on purpose.
             Section {
                 Link(destination: GestaltBrand.website) {
                     Label(AL("Official Website"), systemImage: "globe")
@@ -68,8 +61,8 @@ struct AboutView: View {
                     Label(L("GitHub Repository"), systemImage: "chevron.left.forwardslash.chevron.right")
                 }
                 ShareLink(item: ShareLilaShift.releaseURL, message: Text(ShareLilaShift.text()),
-                          preview: SharePreview(GestaltBrand.displayName, image: Image(GestaltBrand.markAsset))) {
-                    Label(AL("Share Aurora"), systemImage: "square.and.arrow.up")
+                          preview: SharePreview(GestaltBrand.productTitle, image: Image(GestaltBrand.markAsset, bundle: LilaResources.bundle))) {
+                    Label(LilaCopy.localized("分享紫序", "Share LilaShift"), systemImage: "square.and.arrow.up")
                 }
                 Link(destination: Self.changelog) {
                     Label(AL("Version History"), systemImage: "clock.arrow.circlepath")
@@ -92,11 +85,6 @@ struct AboutView: View {
                     Label(L("Compatibility"), systemImage: "iphone.badge.checkmark")
                 }
             }
-            // 4. Legal & licenses (§4.4): the safety notice and
-            // the intro are re-readable at any time, not only
-            // forced at first launch. The license page's content
-            // and attribution text are untouched — only the
-            // entry points and grouping changed.
             Section {
                 Button {
                     showsSafetyNotice = true
@@ -115,12 +103,11 @@ struct AboutView: View {
             } header: {
                 Text(AL("Legal & Licenses"))
             }
-            // 5. Footer (§4.5): one quiet line.
             Section {
             } footer: {
-                Text(verbatim: "\(GestaltBrand.displayName) \(GestaltBrand.version) (\(GestaltBrand.build)) · © \(String(Calendar.current.component(.year, from: .now))) LilaShift · \(AL("All Rights Reserved"))")
+                Text(verbatim: "\(GestaltBrand.productTitle) \(GestaltBrand.version) (\(GestaltBrand.build)) · © \(String(Calendar.current.component(.year, from: .now))) LilaShift · \(AL("All Rights Reserved"))")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(LilaColors.muted)
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
             }
@@ -129,9 +116,9 @@ struct AboutView: View {
         .listSectionSpacing(LilaSpacing.large)
         .labelStyle(.titleAndIcon)
         .background(LilaAuroraBackground())
-        .navigationTitle(AL("About Aurora"))
+        .navigationTitle(LilaCopy.localized("关于紫序", "About LilaShift"))
         .sheet(isPresented: $showsSafetyNotice) {
-            WelcomeView { showsSafetyNotice = false }
+            WelcomeView(onContinue: { showsSafetyNotice = false }, isReview: true)
         }
         .alert(AL("Mail could not be opened on this device."), isPresented: Binding(
             get: { mailFallbackAddress != nil }, set: { if !$0 { mailFallbackAddress = nil } })) {
@@ -160,10 +147,10 @@ struct AboutView: View {
                 .font(.title.weight(.bold))
             Text(AL("Version") + " \(GestaltBrand.version) (\(GestaltBrand.build))")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
             Text(AL("Your iPhone, styled your way."))
                 .font(LilaTypography.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
         }
         .accessibilityElement(children: .combine)
     }
@@ -189,7 +176,7 @@ struct AboutView: View {
                     Text(title).foregroundStyle(.primary)
                     Text(verbatim: address)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(LilaColors.muted)
                 }
                 Spacer()
                 Image(systemName: "arrow.up.forward")
@@ -228,12 +215,33 @@ struct AboutView: View {
 struct LilaShiftPrivacyView: View {
     var body: some View {
         List {
-            Text(AL("Network checks contact their selected endpoints. Sharing and exporting are optional."))
-            Text(AL("Do not attach recovery keys, subscription URLs, device identifiers or backup files to public reports."))
-            Text(AL("Network library backups do not contain the device Keychain or restore system network settings."))
+            Section {
+                Text(LilaCopy.localized("收藏、最近使用和偏好保存在本机。偏好 JSON 文件未加密，包含最近使用记录。卸载前请将要保留的备份导出到“文件”。",
+                                        "Favorites, recent activity and preferences are local. The unencrypted preferences JSON includes recent activity. Export copies to Files before uninstalling."))
+                Text(LilaCopy.localized("创作页仅导入你选择的图片。清理预览缓存会移除缩略图，保留素材库原图。",
+                                        "Create imports only the images you select. Clearing the preview cache removes thumbnails and keeps originals."))
+            } header: {
+                Text(LilaCopy.localized("本机数据", "On this device"))
+            }
+            Section {
+                Text(LilaCopy.localized("检测 AI 服务时，紫序只向所选站点发出 HTTPS HEAD 请求。对方可看到出口 IP。请求不附带 API 密钥、订阅凭据、照片或备份文件。",
+                                        "AI service checks send an HTTPS HEAD request to the selected sites. They can see your public IP. The request excludes API keys, subscription credentials, photos and backups."))
+                Text(LilaCopy.localized("刷新订阅会联系对应的服务商。启用自动检查更新后，紫序会定期请求版本信息。",
+                                        "Refreshing subscriptions contacts their providers. Automatic update checks periodically request release information."))
+            } header: {
+                Text(LilaCopy.localized("何时联网", "Network requests"))
+            }
+            Section {
+                Text(LilaCopy.localized("网络备份单独加密。请分开保管恢复密钥和备份。导出的节点配置可能含连接凭据，请勿公开分享。",
+                                        "Network backups are encrypted separately. Keep your recovery key apart from the backup. Exported node configurations can include credentials and should stay private."))
+                Text(AL("Network library backups do not contain the device Keychain or restore system network settings."))
+                Text(AL("Do not attach recovery keys, subscription URLs, device identifiers or backup files to public reports."))
+            } header: {
+                Text(LilaCopy.localized("分享和导出", "Sharing and export"))
+            }
         }
-        .scrollContentBackground(.hidden)
-        .background(LilaAuroraBackground())
+        .lilaPageBackground()
+        .foregroundStyle(LilaColors.ink)
         .navigationTitle(AL("Privacy Notice"))
     }
 }
@@ -250,11 +258,11 @@ struct OpenSourceLegalView: View {
                 }
                 Text(L("The enhanced version is distributed under the GNU GPL v3.0. Its complete corresponding source is distributed with the release."))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(LilaColors.muted)
                     .padding(.vertical, 4)
                 Text("Based on GestaltX by huamidev")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(LilaColors.muted)
                     .padding(.vertical, 4)
             }
             Section {
@@ -273,13 +281,13 @@ struct OpenSourceLegalView: View {
             }
             Section(L("Full Source Code")) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(L("Original Project URL")).font(.caption).foregroundStyle(.secondary)
-                    Link("https://github.com/huami1314/GestaltX", destination: GestaltBrand.projects)
+                    Text(L("Original Project URL")).font(.caption).foregroundStyle(LilaColors.muted)
+                    Link(GestaltBrand.projects.absoluteString, destination: GestaltBrand.projects)
                         .font(.subheadline)
                 }
                 .padding(.vertical, 4)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(L("Enhanced Source URL")).font(.caption).foregroundStyle(.secondary)
+                    Text(L("Enhanced Source URL")).font(.caption).foregroundStyle(LilaColors.muted)
                     Link("https://github.com/fafa888uk/LilaShift-3.0", destination: GestaltBrand.lilashift)
                         .font(.subheadline)
                 }
@@ -287,11 +295,11 @@ struct OpenSourceLegalView: View {
             }
             Section(L("Disclaimer")) {
                 Text(L("LilaShift is an unofficial enhancement project. It is not affiliated with Apple or any upstream project."))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(LilaColors.muted)
                 Text(L("Modifying device features carries compatibility and data risks. Back up your device before applying changes."))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(LilaColors.muted)
                 Text(L("The complete source code is provided under the applicable open-source licenses."))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(LilaColors.muted)
             }
             Section {
             } footer: {
@@ -315,11 +323,11 @@ struct OpenSourceLegalView: View {
         let year = Calendar.current.component(.year, from: .now)
         return VStack(spacing: 8) {
             Text("\(L("LilaShift")) \(GestaltBrand.version) (\(GestaltBrand.build))")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(LilaColors.muted)
             Text("Based on GestaltX by huamidev · Enhanced by @steam8871")
-                .foregroundStyle(.secondary.opacity(0.7))
+                .foregroundStyle(LilaColors.muted)
             Text("© \(String(year)) huamidev. Licensed under the GNU GPL v3.")
-                .foregroundStyle(.secondary.opacity(0.5))
+                .foregroundStyle(LilaColors.muted)
         }
         .font(.caption)
         .multilineTextAlignment(.center)
@@ -334,11 +342,11 @@ struct CompatibilityView: View {
             Section(L("Compatibility")) {
                 LabeledContent(AL("Installation Requirements"), value: "iOS / iPadOS \(GestaltBrand.minimumOS)+")
                 Text(AL("The local workspace and network tools do not require access to protected system files."))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(LilaColors.muted)
                 Text(AL("Live MobileGestalt reads depend on the actual system build and authorized file access. Availability is verified on the device."))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(LilaColors.muted)
                 Text(AL("Live capability queries, reading a plist, and writing the system cache have separate access requirements."))
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(LilaColors.muted)
             }
         }
         .scrollContentBackground(.hidden)
@@ -359,8 +367,8 @@ struct LicenseTextView: View {
     /// GPL's source text is wrapped at fixed columns, so paragraphs
     /// are rejoined on whitespace. Returns a fallback paragraph when
     /// the file cannot be loaded.
-    private static func loadParagraphs(name: String) -> [String] {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "txt"),
+    nonisolated static func loadParagraphs(name: String) -> [String] {
+        guard let url = LilaResources.bundle.url(forResource: name, withExtension: "txt"),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return [L("License text could not be loaded.")] }
         return text.components(separatedBy: "\n\n").map { paragraph in
             paragraph.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
@@ -388,7 +396,12 @@ struct LicenseTextView: View {
         }
         .background(LilaAuroraBackground())
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-        .task { paragraphs = Self.loadParagraphs(name: name) }
+        .task(id: name) {
+            let file = name
+            let contents = await Task.detached(priority: .utility) { Self.loadParagraphs(name: file) }.value
+            guard !Task.isCancelled else { return }
+            paragraphs = contents
+        }
         .toolbar {
             if let source {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -82,8 +82,12 @@ struct LilaIntroView: View {
         .background(LilaAuroraBackground())
         .overlay(alignment: .topTrailing) {
             if page == 1 || page == 2 {
-                Button(L("Skip")) { page = 3 }
-                    .padding(LilaSpacing.large)
+                Button { page = 3 } label: {
+                    Text(L("Skip"))
+                        .frame(minWidth: LilaSpacing.minTapTarget, minHeight: LilaSpacing.minTapTarget)
+                        .contentShape(Rectangle())
+                }
+                .padding(.horizontal, LilaSpacing.large)
             }
         }
         .interactiveDismissDisabled(!isReview)
@@ -107,9 +111,9 @@ struct LilaIntroView: View {
 
     private var capabilitiesPage: some View {
         introPage {
-            capabilityRow("sparkles", AL("Smart Unlock, Apple Intelligence, eSIM & region"))
-            capabilityRow("paintpalette.fill", AL("Launch images, sounds, icons, and appearance"))
-            capabilityRow("slider.horizontal.3", AL("System settings, tuned your way"))
+            capabilityRow("wrench.and.screwdriver.fill", LilaCopy.localized("搜索工具，把常用功能放在首页。", "Search tools and pin favorites to Home."))
+            capabilityRow("globe.americas.fill", LilaCopy.localized("管理网络订阅，查看连接状态。", "Manage network subscriptions and check your connection."))
+            capabilityRow("paintpalette.fill", LilaCopy.localized("从照片或文件导入图片，裁剪后导出副本。", "Import photos or files, crop a picture and export a copy."))
         }
     }
 
@@ -119,8 +123,8 @@ struct LilaIntroView: View {
                 .font(.title2)
                 .foregroundStyle(LilaColors.brand)
                 .frame(width: 44, height: 44)
-                .background(LilaColors.brand.opacity(0.12),
-                            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(LilaColors.selection,
+                            in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius, style: .continuous))
                 .accessibilityHidden(true)
             Text(text)
                 .font(LilaTypography.body)
@@ -147,17 +151,20 @@ struct LilaIntroView: View {
 
     private var noticePage: some View {
         WelcomeView(onContinue: isReview ? { dismiss() } : onAccept,
-                    onBrowse: isReview ? nil : onBrowse)
+                    onBrowse: isReview ? nil : onBrowse, isReview: isReview)
     }
 
     private func introPage<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        VStack(spacing: LilaSpacing.xLarge) {
-            Spacer()
-            content()
-            Spacer()
-            Spacer()
+        GeometryReader { viewport in
+            ScrollView {
+                VStack(spacing: LilaSpacing.xLarge) {
+                    content()
+                }
+                .padding(.horizontal, LilaSpacing.xLarge)
+                .padding(.vertical, 56)
+                .frame(maxWidth: .infinity, minHeight: viewport.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(LilaSpacing.xLarge)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

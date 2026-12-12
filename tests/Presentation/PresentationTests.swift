@@ -55,6 +55,27 @@ final class PresentationTests: XCTestCase {
             pairing: AL("Not Checked"), favoriteIDs: [], recentIDs: [])
     }
 
+    func testBundledNoticesOpenInTheLicenseReader() async {
+        let notices = await Task.detached {
+            LicenseTextView.loadParagraphs(name: "ThirdPartyNotices")
+        }.value
+        let text = notices.joined(separator: " ")
+        XCTAssertTrue(text.contains("DeviceKit"))
+        XCTAssertTrue(text.contains("ZIPFoundation"))
+        XCTAssertEqual(LicenseTextView.loadParagraphs(name: "missing-test-file"),
+                       [L("License text could not be loaded.")])
+    }
+
+    @MainActor
+    func testInformationAndOnboarding() async throws {
+        let size = CGSize(width: 402, height: 874)
+        try await capture(NavigationStack { AboutView() }, named: "about", size: size)
+        try await capture(NavigationStack { LilaShiftPrivacyView() }, named: "privacy", size: size)
+        try await capture(WelcomeView(onContinue: {}, isReview: true), named: "notice", size: size)
+        try await capture(LilaIntroView(onAccept: {}, onBrowse: {}, isReview: true),
+                          named: "intro", size: CGSize(width: 375, height: 667))
+    }
+
     @MainActor
     private func capture<V: View>(_ screen: V, named name: String, size: CGSize, textSize: DynamicTypeSize = .large) async throws {
         let view = screen

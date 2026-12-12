@@ -10,25 +10,30 @@ struct WelcomeView: View {
     /// first; the notice returns at the first write intent. Nil in
     /// contexts where browsing without accepting is not offered.
     var onBrowse: (() -> Void)? = nil
+    var isReview = false
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    HStack(spacing: 14) {
+                    HStack(spacing: LilaSpacing.medium) {
                         BrandMark(size: 52)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(L("Welcome to LilaShift")).font(.title3.bold())
-                            Text(L("MobileGestalt Editor")).font(.subheadline).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                            Text(verbatim: GestaltBrand.productTitle).font(.title3.bold())
+                            Text(GestaltBrand.versionLabel)
+                                .font(.subheadline.monospacedDigit()).foregroundStyle(LilaColors.muted)
                         }
-                    }.padding(.vertical, 8)
+                    }.padding(.vertical, LilaSpacing.small)
                 }
                 Section(L("Compatibility")) {
-                    Text(VersionSupport.range).fontWeight(.medium)
-                    LabeledContent("iOS 26.x", value: L("Unsupported"))
-                    LabeledContent("iOS", value: "\(UIDevice.current.systemVersion) (\(VersionSupport.label))")
+                    LabeledContent(AL("Installation Requirements"), value: "iOS / iPadOS \(GestaltBrand.minimumOS)+")
+                    LabeledContent(LilaCopy.localized("当前系统", "Current System"),
+                                   value: UIDevice.current.systemName + " " + UIDevice.current.systemVersion)
+                    Text(LilaCopy.localized("达到安装要求后，仍需单独确认各项功能的可用性。",
+                                            "Each feature has its own requirements beyond installation."))
+                        .font(.subheadline)
                     Text(L("System access and available features vary by OS version, device and signing."))
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                 }
                 Section(L("Disclaimer")) {
                     Text(L("Changing MobileGestalt may cause system instability, missing features or a boot loop. Recovering the device may require a restore."))
@@ -39,12 +44,14 @@ struct WelcomeView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle(L("Welcome"))
+            .lilaPageBackground()
+            .navigationTitle(isReview ? AL("Safety Notice") : L("Welcome"))
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: LilaSpacing.small) {
                     Button(action: onContinue) {
-                        Text(L("I Understand, Get Started")).fontWeight(.semibold).frame(maxWidth: .infinity)
+                        Text(isReview ? L("Done") : L("I Understand, Get Started"))
+                            .fontWeight(.semibold).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent).controlSize(.large)
                     if let onBrowse {
@@ -54,7 +61,9 @@ struct WelcomeView: View {
                         .buttonStyle(.bordered).controlSize(.large)
                     }
                 }
-                .padding().background(.regularMaterial)
+                .padding(LilaSpacing.large)
+                .background(LilaColors.secondarySurface)
+                .overlay(alignment: .top) { Divider() }
             }
         }
         .interactiveDismissDisabled()

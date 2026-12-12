@@ -31,8 +31,6 @@ struct AuroraFeatureRouteView: View {
     let feature: LilaFeature
     var body: some View { Text(feature.displayName).disabled(true) }
 }
-struct LilaShiftPrivacyView: View { var body: some View { EmptyView() } }
-struct OpenSourceLegalView: View { var body: some View { EmptyView() } }
 
 // The real home view accepts AuroraHomeSnapshotInputs for the existing
 // screenshot suite. Keep all unavailable live services out of that render.
