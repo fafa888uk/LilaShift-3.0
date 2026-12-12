@@ -1,222 +1,274 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Device Diagnostics views (W1, LilaShift 5.0.0) — read-only
-// SwiftUI display for the five DeviceKit diagnostics in
-// `DeviceDiagnostics.swift`: screen physical metrics, biometric
-// hardware, Low Power Mode, screen brightness and available disk
-// capacity.
-//
-// The card never writes anything. A value that could not be read
-// is shown as "Unavailable" with its reason, never as a guessed
-// value. The card is standalone: it is not wired into ContentView
-// or FeatureCatalog here — the W1 coordinator wires it in (see
-// `W1DeviceDiagnosticsRegistration`).
+// Shared by the device page and the diagnostics list. The host owns scrolling.
+import Foundation
 import SwiftUI
 import UIKit
 
 struct DeviceDiagnosticsCard: View {
-    @State private var reader = DeviceDiagnosticsReader()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var screen: UIScreen?
     @State private var report: DeviceDiagnosticsReport?
+    @State private var refreshID = 0
+    @State private var refreshing = false
 
-    private var byteFormatter: ByteCountFormatter {
-        let formatter = ByteCountFormatter()
-        formatter.countStyle = .file
-        return formatter
-    }
-
-    private func formatBytes(_ bytes: Int64?) -> String {
-        guard let bytes else { return L("Unknown") }
-        return byteFormatter.string(fromByteCount: bytes)
-    }
-
-    private func formatScale(_ value: Double) -> String {
-        String(format: "%.2f", value)
-    }
+    private var identity: LilaDeviceIdentity { .current }
+    private var unavailable: String { AL("Unavailable") }
 
     var body: some View {
-        GlassCard(cornerRadius: GlassTokens.cardRadius, tint: GlassTokens.heroTint) {
-            VStack(alignment: .leading, spacing: GlassTokens.cardSpacing) {
-                HStack(spacing: GlassTokens.rowSpacing) {
-                    GlassIconPedestal(systemImage: "iphone", tint: .gestaltAccent, size: GlassTokens.iconSize)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("Device Diagnostics"))
+        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            systemSection
+            if let report {
+                capacitySection(report)
+                screenSection(report)
+                statusSection(report)
+            } else {
+                ProgressView(LilaCopy.localized("正在读取设备信息", "Reading device information"))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, LilaSpacing.large)
+            }
+        }
+        .background {
+            DiagnosticsScreenObserver { current in
+                screen = current
+                refreshID += 1
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshID += 1 }
+        }
+        .task(id: refreshID) {
+            guard let screen else { return }
+            refreshing = true
+            let result = await DeviceDiagnosticsReader.read(screen: screen)
+            guard !Task.isCancelled else { return }
+            report = result
+            refreshing = false
+        }
+    }
+
+    private var systemSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                HStack(spacing: LilaSpacing.small) {
+                    heading(LilaCopy.localized("设备与系统", "Device and system"), icon: "cpu")
+                    Spacer(minLength: 0)
+                    Button {
+                        refreshID += 1
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
                             .font(.headline)
-                            .foregroundStyle(.primary)
-                        Text(L("Screen, biometrics, Low Power Mode, brightness and disk space — read-only, from public iOS APIs."))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .frame(width: LilaSpacing.minTapTarget, height: LilaSpacing.minTapTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .tint(LilaColors.brand)
+                    .disabled(refreshing || screen == nil)
+                    .accessibilityLabel(L("Refresh"))
+                    .accessibilityIdentifier("device.diagnostics.refresh")
+                }
+                if identity.isSimulator {
+                    Label(LilaCopy.localized("模拟器环境", "Simulator environment"), systemImage: "macwindow")
+                        .font(LilaTypography.sectionTitle)
+                        .foregroundStyle(LilaColors.brand)
+                    note(LilaCopy.localized(
+                        "型号来自模拟器配置。架构、内存和存储反映当前运行环境。",
+                        "The model comes from the simulator profile. Architecture, memory and storage describe the runtime."))
+                }
+                row(L("Model"), identity.marketingName)
+                row(AL("Hardware ID"), identity.hardwareIdentifier)
+                row(LilaCopy.localized("CPU 架构（当前进程）", "CPU architecture (process)"), identity.architecture)
+                Divider()
+                row(AL("System Version"), identity.systemVersion)
+                row(AL("System Build"), identity.systemBuild)
+                if let report {
+                    note(L("Measured") + " " + report.measuredAt.formatted(date: .abbreviated, time: .standard))
+                }
+            }
+        }
+    }
+
+    private func capacitySection(_ report: DeviceDiagnosticsReport) -> some View {
+        let disk = report.diskCapacity
+        let memory = report.physicalMemoryBytes.flatMap { Int64(exactly: $0) }
+        return section(LilaCopy.localized("内存与存储", "Memory and storage"), icon: "internaldrive") {
+            row(identity.isSimulator
+                ? LilaCopy.localized("运行环境内存", "Runtime memory")
+                : LilaCopy.localized("物理内存（RAM）", "Physical memory (RAM)"),
+                bytes(memory, style: .memory))
+            Divider()
+            row(LilaCopy.localized("可用存储空间", "Free storage"), bytes(disk.availableBytes))
+            row(LilaCopy.localized("存储卷总容量", "Volume capacity"), bytes(disk.totalBytes))
+            if disk.unavailableReason != nil {
+                note(LilaCopy.localized("无法读取应用所在卷的容量。", "The app volume could not be read."))
+            } else {
+                note(LilaCopy.localized("存储数据来自应用所在的磁盘卷。", "Storage refers to the volume containing the app."))
+                DisclosureGroup(LilaCopy.localized("系统写入空间估算", "System write estimates")) {
+                    VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                        row(L("Available (important)"), bytes(disk.importantBytes))
+                        row(L("Available (opportunistic)"), bytes(disk.opportunisticBytes))
+                        note(LilaCopy.localized(
+                            "两项分别按写入优先级估算，可能包含系统可回收的空间，不能相加。",
+                            "Estimates depend on write priority and may include reclaimable space. They overlap."))
+                    }
+                    .padding(.top, LilaSpacing.small)
+                }
+                .tint(LilaColors.brand)
+            }
+        }
+    }
+
+    private func screenSection(_ report: DeviceDiagnosticsReport) -> some View {
+        let metrics = report.screenMetrics
+        let title = identity.isSimulator
+            ? LilaCopy.localized("模拟器屏幕", "Simulator display")
+            : LilaCopy.localized("当前屏幕", "Current display")
+        return section(title, icon: "display") {
+            row(L("Resolution"), metrics.nativeResolution ?? unavailable)
+            row(L("Points"), metrics.pointSize ?? unavailable)
+            row(LilaCopy.localized("渲染倍率", "Render scale"), scale(metrics.scale))
+            row(LilaCopy.localized("原生倍率", "Native scale"), scale(metrics.nativeScale))
+            row(LilaCopy.localized("最高帧率", "Maximum frame rate"),
+                report.maximumRefreshRate.map { "\($0) fps" } ?? unavailable)
+            row(L("Brightness"), report.brightness.percent.map { "\($0)%" } ?? unavailable)
+            row(LilaCopy.localized("显示缩放（推测）", "Display Zoom (estimated)"),
+                metrics.zoomEstimate.map { $0 ? L("Zoomed") : L("Standard") } ?? unavailable)
+            DisclosureGroup(LilaCopy.localized("机型屏幕参考规格", "Model display specifications")) {
+                VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                    if let spec = metrics.spec {
+                        row(L("Screen size"), spec.diagonalInches.formatted(.number.precision(.fractionLength(1))) + "″")
+                        row("PPI", String(spec.pixelsPerInch))
+                        row(L("Aspect ratio"), spec.aspectRatioText)
+                        note(LilaCopy.localized("规格来自机型表，实际显示以当前屏幕读数为准。",
+                                                "These are model references. The current display is measured separately."))
+                    } else if let reason = metrics.unmappedIdentifierReason {
+                        note(reason)
                     }
                 }
-
-                if let report {
-                    systemSection(report)
-                    Divider()
-                    screenSection(report.screenMetrics)
-                    Divider()
-                    biometricsSection(report.biometrics)
-                    Divider()
-                    lowPowerSection(isEnabled: report.isLowPowerModeEnabled)
-                    Divider()
-                    brightnessSection(report.brightness)
-                    Divider()
-                    diskSection(report.diskCapacity)
-                    Text(L("Measured") + ": " + report.measuredAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(L("Unknown"))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-                Button(L("Refresh")) {
-                    refresh()
-                }
-                .font(.subheadline)
+                .padding(.top, LilaSpacing.small)
             }
-        }
-        .onAppear { refresh() }
-    }
-
-    private func refresh() {
-        report = reader.read()
-    }
-
-    private func systemSection(_ report: DeviceDiagnosticsReport) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            row(label: AL("Hardware ID"), value: AuroraHomeView.machineIdentifier)
-            row(label: AL("Architecture"), value: AuroraHomeView.cpuArchitecture)
-            row(label: AL("System Version"), value: UIDevice.current.systemVersion)
-            row(label: AL("System Build"), value: report.systemBuild ?? AL("Unavailable"))
-            if report.physicalMemoryBytes > 0 {
-                row(label: AL("Physical Memory"), value: ByteCountFormatter.string(
-                    fromByteCount: Int64(clamping: report.physicalMemoryBytes), countStyle: .memory))
-            }
-            if report.maximumRefreshRate > 0 {
-                row(label: AL("Maximum Display Refresh Rate"), value: "\(report.maximumRefreshRate) Hz")
-            }
-            if report.systemUptime > 0 {
-                let formatter = DateComponentsFormatter()
-                row(label: AL("System Uptime"), value: formatter.string(from: report.systemUptime) ?? AL("Unavailable"))
-            }
+            .tint(LilaColors.brand)
         }
     }
 
-    // MARK: - Rows
-
-    private func row(label: String, value: String) -> some View {
-        HStack(spacing: 8) {
-            Text(label + ":")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text(value)
-                .font(.subheadline)
-                .foregroundStyle(.primary)
+    private func statusSection(_ report: DeviceDiagnosticsReport) -> some View {
+        section(LilaCopy.localized("运行状态", "System status"), icon: "waveform.path.ecg") {
+            row(AL("System Uptime"), uptime(report.systemUptime))
+            row(L("Low Power Mode"), report.isLowPowerModeEnabled ? L("On") : L("Off"))
+            Divider()
+            row(L("Biometrics"), report.biometrics.kind.title)
+            row(LilaCopy.localized("验证状态", "Authentication"),
+                report.biometrics.canEvaluate ? L("Available") : unavailable)
+            if let detail = report.biometrics.detail { note(detail) }
         }
     }
 
-    private func unavailableRow(label: String, reason: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
-                Text(label + ":")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text(L("Unavailable"))
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
+    private func section<Content: View>(_ title: String, icon: String,
+                                        @ViewBuilder content: () -> Content) -> some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                heading(title, icon: icon)
+                content()
             }
-            Text(reason)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    // MARK: - Screen
-
-    private func screenSection(_ metrics: DeviceScreenMetrics) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("Screen"))
-                .font(.headline)
-                .foregroundStyle(.primary)
-            if let modelName = metrics.modelName {
-                row(label: L("Model"), value: modelName)
-            } else if let reason = metrics.unmappedIdentifierReason {
-                unavailableRow(label: L("Model"), reason: reason)
-            }
-            if let diagonal = metrics.diagonalInches {
-                row(label: L("Screen size"), value: String(format: "%.1f", diagonal) + "″")
-            } else {
-                unavailableRow(label: L("Screen size"), reason: L("PPI and screen size come from the model table, which does not cover this model."))
-            }
-            if let ppi = metrics.pixelsPerInch {
-                row(label: "PPI", value: "\(ppi)")
-            } else {
-                unavailableRow(label: "PPI", reason: L("PPI and screen size come from the model table, which does not cover this model."))
-            }
-            if let ratio = metrics.aspectRatioText {
-                row(label: L("Aspect ratio"), value: ratio)
-            }
-            row(label: L("Resolution"), value: "\(metrics.pixelWidth) × \(metrics.pixelHeight)")
-            row(label: L("Points"), value: "\(Int(metrics.pointsWidth)) × \(Int(metrics.pointsHeight))")
-            row(label: L("Scale"), value: formatScale(metrics.scale) + " / " + formatScale(metrics.nativeScale))
-            row(label: L("Display Zoom"), value: metrics.isZoomed ? L("Zoomed") : L("Standard"))
-            Text(L("Display Zoom is derived from the native scale exceeding the scale; verify it by toggling Display Zoom on the device."))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+    private func heading(_ title: String, icon: String) -> some View {
+        Label {
+            Text(title).foregroundStyle(LilaColors.ink)
+        } icon: {
+            Image(systemName: icon).foregroundStyle(LilaColors.brand)
         }
+        .font(LilaTypography.sectionTitle)
+        .accessibilityAddTraits(.isHeader)
     }
 
-    // MARK: - Biometrics
+    private func note(_ message: String) -> some View {
+        Text(message)
+            .font(LilaTypography.caption)
+            .foregroundStyle(LilaColors.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
 
-    private func biometricsSection(_ status: BiometricStatus) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("Biometrics"))
-                .font(.headline)
-                .foregroundStyle(.primary)
-            row(label: L("Sensor"), value: status.kind.title)
-            row(label: L("Available"), value: status.canEvaluate ? L("Available") : L("Unavailable"))
-            if let detail = status.detail {
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+    private func row(_ label: String, _ value: String) -> some View {
+        let name = Text(label).foregroundStyle(LilaColors.muted)
+        let reading = Text(value).monospacedDigit().foregroundStyle(LilaColors.ink)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                name.fixedSize()
+                Spacer(minLength: LilaSpacing.medium)
+                reading.fixedSize()
             }
+            VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                name
+                reading
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .font(LilaTypography.body)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
-    // MARK: - Low Power Mode
-
-    private func lowPowerSection(isEnabled: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("Low Power Mode"))
-                .font(.headline)
-                .foregroundStyle(.primary)
-            row(label: L("Low Power Mode"), value: isEnabled ? L("On") : L("Off"))
-        }
+    private func bytes(_ count: Int64?, style: ByteCountFormatter.CountStyle = .file) -> String {
+        guard let count else { return unavailable }
+        return ByteCountFormatter.string(fromByteCount: count, countStyle: style)
     }
 
-    // MARK: - Brightness
-
-    private func brightnessSection(_ brightness: ScreenBrightness) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("Screen Brightness"))
-                .font(.headline)
-                .foregroundStyle(.primary)
-            row(label: L("Brightness"), value: "\(brightness.percent)%")
-        }
+    private func scale(_ factor: Double) -> String {
+        guard factor.isFinite, factor > 0 else { return unavailable }
+        return factor.formatted(.number.precision(.fractionLength(0...3))) + "×"
     }
 
-    // MARK: - Disk
+    private func uptime(_ seconds: TimeInterval?) -> String {
+        guard let seconds else { return unavailable }
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = [.day, .hour, .minute, .second]
+        formatter.unitsStyle = .abbreviated
+        formatter.maximumUnitCount = 2
+        return formatter.string(from: seconds) ?? unavailable
+    }
+}
 
-    private func diskSection(_ capacity: DiskCapacity) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("Disk Space"))
-                .font(.headline)
-                .foregroundStyle(.primary)
-            if let reason = capacity.unavailableReason {
-                unavailableRow(label: L("Available disk space"), reason: reason)
-            } else {
-                row(label: L("Available (opportunistic)"), value: formatBytes(capacity.opportunisticBytes))
-                row(label: L("Available (important)"), value: formatBytes(capacity.importantBytes))
-                row(label: L("Total capacity"), value: formatBytes(capacity.totalBytes))
+/// Observe the actual window instead of assuming that the first scene or
+/// the main screen hosts this view. Report attachment and rotation once.
+private struct DiagnosticsScreenObserver: UIViewRepresentable {
+    let onChange: (UIScreen) -> Void
+
+    func makeUIView(context: Context) -> ObserverView {
+        let view = ObserverView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateUIView(_ view: ObserverView, context: Context) {
+        view.onChange = onChange
+    }
+
+    final class ObserverView: UIView {
+        var onChange: ((UIScreen) -> Void)?
+        private weak var lastScreen: UIScreen?
+        private var lastBounds = CGRect.null
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            updateScreen()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            updateScreen()
+        }
+
+        private func updateScreen() {
+            guard let screen = window?.windowScene?.screen,
+                  lastScreen !== screen || lastBounds != screen.bounds else { return }
+            lastScreen = screen
+            lastBounds = screen.bounds
+            Task { @MainActor [weak self] in
+                guard let self, self.window?.windowScene?.screen === screen else { return }
+                self.onChange?(screen)
             }
         }
     }

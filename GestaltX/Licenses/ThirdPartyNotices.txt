@@ -280,8 +280,10 @@ entry states the license and what was (and was not) taken.
   Identifier-to-model-name mapping (hw.machine strings such as
   iPhone18,4 → "iPhone Air") and per-model screen facts (diagonal,
   PPI, pixel resolution) transcribed into GestaltX/DeviceDiagnostics.swift
-  (DeviceKitModelTable), iPhone family only (iPhone 6 through iPhone 18
-  Pro Max). No DeviceKit source code was copied; live readings (screen
+  (DeviceKitModelTable for iPhone screen facts, LilaDeviceIdentity for
+  additional iPhone and iPad names, Source/Device.generated.swift blob
+  b10138c73600522fd45bc2193138f1c035c60a94).
+  No DeviceKit source code was copied; live readings (screen
   bounds/scale, biometrics, Low Power Mode, brightness, disk capacity)
   use public iOS APIs directly, and no DeviceKit dependency was added.
   License: MIT License; full text: DeviceKit-MIT.txt.

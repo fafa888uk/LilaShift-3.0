@@ -1,16 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Tests for W1 DeviceKit diagnostics (LilaShift 5.0.0): the
-// identifier → model screen table (ported from DeviceKit 5.10.0,
-// MIT), the screen-metrics mapping including Display Zoom
-// derivation, biometric hardware detection, Low Power Mode,
-// brightness clamping, disk capacity reads, the report assembly
-// and the W1 registration metadata.
-//
-// Every test here is pure or reads a real local volume: nothing
-// is simulated, and no test touches the MobileGestalt cache. The
-// live `DeviceDiagnosticsReader` (UIScreen / LAContext) is not
-// unit-tested — it needs a real device and is covered by the
-// real-device checklist in records/w1-devicekit.md.
+// Device identity, screen observations, volume budgets and diagnostics.
+// Runtime tests use public APIs. Panel size, Display Zoom and actual
+// biometric hardware still require separate checks on physical devices.
 import Foundation
 import LocalAuthentication
 import UIKit
@@ -18,6 +9,96 @@ import XCTest
 @testable import GestaltX
 
 final class DeviceDiagnosticsTests: XCTestCase {
+
+    // MARK: - Device identity
+
+    private func identity(machine: String?, simulator: Bool = false,
+                          simulatorModel: String? = nil) -> LilaDeviceIdentity {
+        LilaDeviceIdentity(machine: machine, isSimulator: simulator,
+                           simulatorModel: simulatorModel, systemName: "iOS",
+                           version: "26.1", versionDescription: "Version 26.1 (Build 23B85)")
+    }
+
+    func testPhysicalDeviceIgnoresSimulatorProfileAndSeparatesBuild() {
+        let device = identity(machine: "iPhone18,4", simulatorModel: "iPhone15,3")
+        XCTAssertFalse(device.isSimulator)
+        XCTAssertEqual(device.marketingName, "iPhone Air")
+        XCTAssertEqual(device.hardwareIdentifier, "iPhone18,4")
+        XCTAssertNotEqual(device.architecture, device.hardwareIdentifier)
+        XCTAssertEqual(device.systemVersion, "iOS 26.1")
+        XCTAssertEqual(device.systemBuild, "23B85")
+    }
+
+    func testSimulatorUsesProfileWithoutReportingHostAsHardware() {
+        let device = identity(machine: "arm64", simulator: true, simulatorModel: "iPhone17,1")
+        XCTAssertTrue(device.isSimulator)
+        XCTAssertEqual(device.hardwareIdentifier, "iPhone17,1")
+        XCTAssertEqual(device.marketingName, "iPhone 16 Pro")
+        for host in ["arm64", "i386", "x86_64", "iPhone18,4"] {
+            let noProfile = identity(machine: host, simulator: true)
+            XCTAssertNil(noProfile.modelIdentifier)
+            XCTAssertEqual(noProfile.hardwareIdentifier, AL("Unavailable"))
+            XCTAssertEqual(noProfile.marketingName, AL("Unavailable"))
+        }
+    }
+
+    func testMalformedIdentifiersAreNotHardwareOrMarketingNames() {
+        for raw in ["", "iPhone", "arm64", "x86_64", "iPhone18,4\n", "iPad7,4X", "Mac14,2"] {
+            XCTAssertNil(identity(machine: raw).modelIdentifier, raw)
+            XCTAssertNil(identity(machine: nil, simulator: true, simulatorModel: raw).modelIdentifier, raw)
+            XCTAssertNil(LilaDeviceIdentity.marketingName(for: raw), raw)
+        }
+    }
+
+    func testUnknownDeviceRetainsActualHardwareIdentifierOnly() {
+        let device = identity(machine: "iPhone99,9")
+        XCTAssertEqual(device.hardwareIdentifier, "iPhone99,9")
+        XCTAssertEqual(device.marketingName, AL("Unavailable"))
+        XCTAssertNotEqual(device.hardwareIdentifier, device.architecture)
+        XCTAssertNil(DeviceKitModelTable.spec(forIdentifier: device.hardwareIdentifier))
+    }
+
+    func testNameOnlyMappingDoesNotInventScreenMeasurements() {
+        let device = LilaDeviceIdentity(
+            machine: "iPad13,1", isSimulator: false, simulatorModel: nil,
+            systemName: "iPadOS", version: "26.2", versionDescription: "版本 26.2（版号 23C55）")
+        XCTAssertEqual(device.marketingName, "iPad Air (4th generation)")
+        XCTAssertEqual(device.systemVersion, "iPadOS 26.2")
+        XCTAssertEqual(device.systemBuild, "23C55")
+        XCTAssertNil(DeviceKitModelTable.spec(forIdentifier: device.hardwareIdentifier))
+        XCTAssertEqual(LilaDeviceIdentity.marketingName(for: "iPad17,3"), "iPad Pro (13-inch) (M5)")
+        XCTAssertEqual(LilaDeviceIdentity.marketingName(for: "iPhone19,3"), "iPhone 18 Pro Max")
+        XCTAssertNil(LilaDeviceIdentity.marketingName(for: "iPad99,1"))
+    }
+
+    func testLocalizedBuildNumbersAndUnknownFormats() {
+        XCTAssertEqual(LilaDeviceIdentity.buildNumber(in: "版本 26.0 (版号23A5021f)"), "23A5021f")
+        XCTAssertEqual(LilaDeviceIdentity.buildNumber(in: "Version 26.2 (23C55)"), "23C55")
+        for invalid in ["", "26.2", "(Build 26.0)", "Build 23A123", "(23A123X)", "(23A1 23A2)",
+                        "(Build ABC23C55)", "Version 26 (Build 23A123"] {
+            XCTAssertNil(LilaDeviceIdentity.buildNumber(in: invalid), invalid)
+        }
+    }
+
+    @MainActor
+    func testCurrentIdentityMatchesPublicRuntime() {
+        let device = LilaDeviceIdentity.current
+        XCTAssertEqual(device.systemVersion, UIDevice.current.systemName + " " + UIDevice.current.systemVersion)
+        #if targetEnvironment(simulator)
+        XCTAssertTrue(device.isSimulator)
+        let profile = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"]
+        if let profile, profile.hasPrefix("iPad") || profile.hasPrefix("iPhone") {
+            XCTAssertEqual(device.modelIdentifier, profile)
+        }
+        #else
+        XCTAssertFalse(device.isSimulator)
+        #endif
+        #if arch(arm64)
+        XCTAssertEqual(device.architecture, "arm64")
+        #elseif arch(x86_64)
+        XCTAssertEqual(device.architecture, "x86_64")
+        #endif
+    }
 
     // MARK: - Model table
 
@@ -72,10 +153,8 @@ final class DeviceDiagnosticsTests: XCTestCase {
         XCTAssertEqual(se?.aspectRatioText, "16:9")
     }
 
-    /// Unknown identifiers — a future iPhone, an iPad, or an empty
-    /// string — resolve to `nil`, never to a guessed model. The
-    /// iPad family is deliberately not ported (see
-    /// `DeviceKitModelTable`).
+    /// Unknown devices and iPads have no iPhone screen specification.
+    /// Their name and hardware identifier are resolved independently.
     func testUnknownIdentifierIsNilNotGuessed() {
         XCTAssertNil(DeviceKitModelTable.spec(forIdentifier: "iPhone99,9"))
         XCTAssertNil(DeviceKitModelTable.modelName(forIdentifier: "iPhone99,9"))
@@ -190,6 +269,29 @@ final class DeviceDiagnosticsTests: XCTestCase {
         XCTAssertFalse(plusStandard.isZoomed, "A downsampled Plus model in standard mode is not zoomed")
     }
 
+    func testCurrentDisplayKeepsItsOwnDimensionsDespiteModelReference() {
+        let metrics = DeviceScreenMetrics.from(
+            identifier: "iPhone18,4", points: CGSize(width: 1_024, height: 768),
+            pixels: CGSize(width: 2_048, height: 1_536), scale: 2, nativeScale: 2)
+        XCTAssertEqual(metrics.spec?.pixelWidth, 1_260)
+        XCTAssertEqual(metrics.nativeResolution, "2048 × 1536 px")
+        XCTAssertEqual(metrics.pointsWidth, 1_024)
+        XCTAssertEqual(metrics.pointsHeight, 768)
+        XCTAssertEqual(metrics.zoomEstimate, false)
+    }
+
+    func testInvalidReadingsCannotBecomeRealNumbersOrStandardZoom() {
+        let metrics = DeviceScreenMetrics.from(
+            identifier: "iPhone18,4", points: .zero,
+            pixels: CGSize(width: CGFloat.infinity, height: CGFloat.nan),
+            scale: 0, nativeScale: .nan)
+        XCTAssertNil(metrics.nativeResolution)
+        XCTAssertNil(metrics.pointSize)
+        XCTAssertNil(metrics.zoomEstimate)
+        XCTAssertNil(ScreenBrightness.from(.nan).percent)
+        XCTAssertNil(ScreenBrightness.from(.infinity).percent)
+    }
+
     // MARK: - Biometrics
 
     func testBiometricsFaceIDUsable() {
@@ -253,6 +355,34 @@ final class DeviceDiagnosticsTests: XCTestCase {
 
     // MARK: - Disk capacity
 
+    func testFreeBytesRemainDistinctFromCapacityBudgetsAndMemory() {
+        let disk = DiskCapacity.from(opportunistic: 3, important: 8, total: 100, available: 0)
+        XCTAssertEqual(disk.availableBytes, 0)
+        XCTAssertEqual(disk.opportunisticBytes, 3)
+        XCTAssertEqual(disk.importantBytes, 8)
+        let report = DeviceDiagnosticsReport(
+            screenMetrics: .from(identifier: nil, points: .zero, pixels: .zero, scale: 1, nativeScale: 1),
+            biometrics: .init(kind: .none, canEvaluate: false, detail: nil),
+            isLowPowerModeEnabled: true, brightness: .from(0.5), diskCapacity: disk,
+            measuredAt: Date(), physicalMemoryBytes: 4_294_967_296)
+        XCTAssertEqual(report.physicalMemoryBytes, 4_294_967_296)
+        XCTAssertEqual(report.diskCapacity.totalBytes, 100)
+        XCTAssertEqual(report.diskCapacity.availableBytes, 0)
+    }
+
+    func testInvalidCapacityNeverFallsBackToAnotherBudget() {
+        let partial = DiskCapacity.from(opportunistic: -1, important: 500, total: 0, available: -1)
+        XCTAssertNil(partial.availableBytes)
+        XCTAssertNil(partial.totalBytes)
+        XCTAssertNil(partial.opportunisticBytes)
+        XCTAssertEqual(partial.importantBytes, 500)
+        let failure = DiskCapacity.from(opportunistic: 10, important: 10, total: 100,
+                                        available: 1, unavailableReason: "unavailable")
+        XCTAssertNil(failure.availableBytes)
+        XCTAssertNil(failure.importantBytes)
+        XCTAssertNil(failure.totalBytes)
+    }
+
     func testDiskCapacityFromValues() {
         let capacity = DiskCapacity.from(
             opportunistic: 1_000, important: 2_000, total: 64_000_000_000)
@@ -266,6 +396,7 @@ final class DeviceDiagnosticsTests: XCTestCase {
         let capacity = DiskCapacity.from(
             opportunistic: nil, important: nil, total: nil,
             unavailableReason: "volume not found")
+        XCTAssertNil(capacity.availableBytes)
         XCTAssertNil(capacity.opportunisticBytes)
         XCTAssertNil(capacity.importantBytes)
         XCTAssertNil(capacity.totalBytes)
@@ -277,6 +408,8 @@ final class DeviceDiagnosticsTests: XCTestCase {
     func testDiskCapacityLiveReadFromTempDirectory() {
         let capacity = DiskCapacity.read(volumeURL: FileManager.default.temporaryDirectory)
         XCTAssertNil(capacity.unavailableReason)
+        XCTAssertNotNil(capacity.availableBytes)
+        XCTAssertGreaterThanOrEqual(capacity.availableBytes ?? -1, 0)
         XCTAssertNotNil(capacity.opportunisticBytes)
         XCTAssertNotNil(capacity.totalBytes)
         XCTAssertGreaterThan(capacity.opportunisticBytes ?? 0, 0)
@@ -286,6 +419,7 @@ final class DeviceDiagnosticsTests: XCTestCase {
     func testDiskCapacityReadFromMissingPathIsUnavailable() {
         let missing = URL(fileURLWithPath: "/nonexistent-w1-devicekit-volume")
         let capacity = DiskCapacity.read(volumeURL: missing)
+        XCTAssertNil(capacity.availableBytes)
         XCTAssertNil(capacity.opportunisticBytes)
         XCTAssertNil(capacity.importantBytes)
         XCTAssertNil(capacity.totalBytes)

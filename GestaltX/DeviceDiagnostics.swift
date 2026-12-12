@@ -1,40 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Device Diagnostics (W1, LilaShift 5.0.0) — five new read-only
-// diagnostics ported from the DeviceKit audit
-// (audit/audit-devicekit-pulse-goldennugget-systemmonitor.md §1):
-// screen physical metrics, biometric hardware, Low Power Mode,
-// screen brightness and available disk capacity.
-//
-// Data sources — all public iOS APIs, no private API:
-//   • Screen pixels / points / scale: `UIScreen` (live).
-//   • PPI / diagonal / aspect ratio: a static per-model table
-//     (see `DeviceKitModelTable`). PPI and diagonal cannot be read
-//     from any public API; they come from the model table, and a
-//     model that is not in the table honestly reports them as
-//     unavailable instead of guessing.
-//   • Biometrics: `LocalAuthentication` (`LAContext`, no prompt is
-//     shown — `canEvaluatePolicy` only checks).
-//   • Low Power Mode: `ProcessInfo.isLowPowerModeEnabled`.
-//   • Brightness: `UIScreen.brightness`.
-//   • Disk capacity: `FileManager` resource values
-//     (`volumeAvailableCapacityForOpportunisticUsage` /
-//     `volumeAvailableCapacityForImportantUsage` /
-//     `volumeTotalCapacity`).
-//   • Model identifier: `GXCopyPhysicalHardwareIdentity()`
-//     (`hw.machine`, already bridged for Face ID recovery).
-//
-// Honesty rules, enforced by the types:
-//   • Every value that cannot be read is `nil` with a reason, never
-//     a guessed or simulated value.
-//   • Display Zoom is derived from `nativeScale > scale` (see
-//     `DeviceScreenMetrics.isZoomed`): on downsampled Plus models
-//     nativeScale is SMALLER than scale in standard mode, so the
-//     comparison must be `>`, not `!=`. This derivation must be
-//     verified on a real device with Display Zoom toggled.
-//   • Battery health / cycle count / capacity are NOT here: no
-//     public API exposes them (see `BatteryStatus`).
-//   • No system-wide CPU / memory / per-process figures: the iOS
-//     sandbox does not expose them (see the audit §通则).
+// Device diagnostics use public APIs and a bundled model reference.
+// The live screen and app volume remain independent of model lookup.
+// Model specifications are reference values, never measurements.
 import Foundation
 import LocalAuthentication
 import UIKit
@@ -69,22 +36,9 @@ struct DeviceModelScreenSpec: Equatable, Codable, Sendable {
 
 /// The identifier → model-name mapping ported from
 /// devicekit/DeviceKit 5.10.0 (MIT, Copyright (c) 2015 Dennis
-/// Weissmann — see W1NOTICES.md). Only the iPhone family is
-/// ported: LilaShift is an iPhone tool, and every iPad / Apple TV /
-///
-/// Watch identifier honestly resolves to `nil` (unknown) rather
-/// than to a guessed name. The screen values are the models'
-/// published Apple tech-spec values, transcribed into the same
-/// table so one lookup answers both the name and the PPI.
-///
-/// Scope notes, so a future reader does not mistake omissions for
-/// errors:
-///   • iPhone 18 (base) and iPhone Duo (`iPhone19,x` other than
-///     `iPhone19,7`) are not in the table: their identifiers were
-///     not verified at port time, so they stay unknown.
-///   • `iPhone19,7` (iPhone 18 Pro Max, Global) and `iPhone18,4`
-///     (iPhone Air) are in the table per the audit, but both still
-///     need a real-device check (see records/w1-devicekit.md).
+/// Weissmann — see THIRD_PARTY_NOTICES.md). This table covers
+/// iPhones with known screen specifications. Additional name-only
+/// mappings live in LilaDeviceIdentity. Missing specifications stay nil.
 enum DeviceKitModelTable {
     static let sourceVersion = "5.10.0"
     static let sourceURL = "https://github.com/devicekit/DeviceKit"
@@ -156,6 +110,128 @@ enum DeviceKitModelTable {
     }
 }
 
+// MARK: - Shared device identity
+
+/// The home page only needs stable identity fields. Do not read the volume,
+/// screen, preferences or biometric state while constructing this value.
+struct LilaDeviceIdentity: Equatable, Sendable {
+    let isSimulator: Bool
+    let modelIdentifier: String?
+    let systemVersion: String
+    let systemBuild: String
+
+    var hardwareIdentifier: String { modelIdentifier ?? AL("Unavailable") }
+
+    var marketingName: String {
+        modelIdentifier.flatMap { Self.marketingName(for: $0) } ?? AL("Unavailable")
+    }
+
+    /// The running binary's architecture. A simulator's virtual device
+    /// identifier tells us nothing about the CPU running that binary.
+    var architecture: String {
+        #if arch(arm64)
+        return "arm64"
+        #elseif arch(x86_64)
+        return "x86_64"
+        #elseif arch(arm)
+        return "arm"
+        #elseif arch(i386)
+        return "i386"
+        #else
+        return AL("Unavailable")
+        #endif
+    }
+
+    @MainActor static let current: LilaDeviceIdentity = {
+        let device = UIDevice.current
+        let process = ProcessInfo.processInfo
+        #if targetEnvironment(simulator)
+        let simulator = true
+        let simulatorModel = process.environment["SIMULATOR_MODEL_IDENTIFIER"]
+        #else
+        let simulator = false
+        let simulatorModel: String? = nil
+        #endif
+        return LilaDeviceIdentity(
+            machine: SystemDeviceIdentitySource().productType,
+            isSimulator: simulator,
+            simulatorModel: simulatorModel,
+            systemName: device.systemName,
+            version: device.systemVersion,
+            versionDescription: process.operatingSystemVersionString)
+    }()
+
+    init(machine: String?, isSimulator: Bool, simulatorModel: String?,
+         systemName: String, version: String, versionDescription: String) {
+        self.isSimulator = isSimulator
+        let candidate = isSimulator ? simulatorModel : machine
+        if let candidate,
+           candidate.range(of: #"\A(?:iPhone|iPad)[0-9]+,[0-9]+\z"#, options: .regularExpression) != nil {
+            modelIdentifier = candidate
+        } else {
+            modelIdentifier = nil
+        }
+        systemVersion = version.isEmpty ? AL("Unavailable")
+            : [systemName, version].filter { !$0.isEmpty }.joined(separator: " ")
+        systemBuild = Self.buildNumber(in: versionDescription) ?? AL("Unavailable")
+    }
+
+    /// ProcessInfo localizes the text surrounding the build. Accept a
+    /// single Apple build token in parentheses, including beta suffixes.
+    static func buildNumber(in description: String) -> String? {
+        guard let start = description.lastIndex(where: { $0 == "(" || $0 == "（" }),
+              let end = description.lastIndex(where: { $0 == ")" || $0 == "）" }),
+              start < end else { return nil }
+        let content = String(description[description.index(after: start)..<end])
+        let pattern = #"(?<![A-Za-z0-9])[0-9]{1,3}[A-Z][0-9]{1,8}[a-z]?(?![A-Za-z0-9])"#
+        guard let match = content.range(of: pattern, options: .regularExpression),
+              content.range(of: pattern, options: .regularExpression,
+                            range: match.upperBound..<content.endIndex) == nil else { return nil }
+        return String(content[match])
+    }
+
+    /// Additional product names from DeviceKit 5.10.0, blob
+    /// b10138c73600522fd45bc2193138f1c035c60a94. A name alone does
+    /// not establish a diagonal, PPI, or the attached screen's resolution.
+    static func marketingName(for identifier: String) -> String? {
+        if let name = DeviceKitModelTable.modelName(forIdentifier: identifier) { return name }
+        switch identifier {
+        case "iPhone19,2": return "iPhone 18 Pro"
+        case "iPhone19,3": return "iPhone 18 Pro Max"
+        case "iPhone19,4": return "iPhone Duo"
+        case "iPad11,6", "iPad11,7": return "iPad (8th generation)"
+        case "iPad12,1", "iPad12,2": return "iPad (9th generation)"
+        case "iPad13,18", "iPad13,19": return "iPad (10th generation)"
+        case "iPad15,7", "iPad15,8": return "iPad (A16)"
+        case "iPad11,1", "iPad11,2": return "iPad mini (5th generation)"
+        case "iPad14,1", "iPad14,2": return "iPad mini (6th generation)"
+        case "iPad16,1", "iPad16,2": return "iPad mini (A17 Pro)"
+        case "iPad11,3", "iPad11,4": return "iPad Air (3rd generation)"
+        case "iPad13,1", "iPad13,2": return "iPad Air (4th generation)"
+        case "iPad13,16", "iPad13,17": return "iPad Air (5th generation)"
+        case "iPad14,8", "iPad14,9": return "iPad Air (11-inch) (M2)"
+        case "iPad14,10", "iPad14,11": return "iPad Air (13-inch) (M2)"
+        case "iPad15,3", "iPad15,4": return "iPad Air (11-inch) (M3)"
+        case "iPad15,5", "iPad15,6": return "iPad Air (13-inch) (M3)"
+        case "iPad16,8", "iPad16,9": return "iPad Air (11-inch) (M4)"
+        case "iPad16,10", "iPad16,11": return "iPad Air (13-inch) (M4)"
+        case "iPad8,1", "iPad8,2", "iPad8,3", "iPad8,4": return "iPad Pro (11-inch)"
+        case "iPad8,5", "iPad8,6", "iPad8,7", "iPad8,8": return "iPad Pro (12.9-inch) (3rd generation)"
+        case "iPad8,9", "iPad8,10": return "iPad Pro (11-inch) (2nd generation)"
+        case "iPad8,11", "iPad8,12": return "iPad Pro (12.9-inch) (4th generation)"
+        case "iPad13,4", "iPad13,5", "iPad13,6", "iPad13,7": return "iPad Pro (11-inch) (3rd generation)"
+        case "iPad13,8", "iPad13,9", "iPad13,10", "iPad13,11": return "iPad Pro (12.9-inch) (5th generation)"
+        case "iPad14,3", "iPad14,4": return "iPad Pro (11-inch) (4th generation)"
+        case "iPad14,5", "iPad14,6": return "iPad Pro (12.9-inch) (6th generation)"
+        case "iPad16,3", "iPad16,4": return "iPad Pro (11-inch) (M4)"
+        case "iPad16,5", "iPad16,6": return "iPad Pro (13-inch) (M4)"
+        case "iPad17,1", "iPad17,2": return "iPad Pro (11-inch) (M5)"
+        case "iPad17,3", "iPad17,4": return "iPad Pro (13-inch) (M5)"
+        default: return nil
+        }
+    }
+}
+
 // MARK: - Screen metrics
 
 /// The live screen readings plus the static per-model facts.
@@ -186,6 +262,23 @@ struct DeviceScreenMetrics: Equatable, Sendable {
     /// be verified on a real device with Display Zoom toggled.
     var isZoomed: Bool { nativeScale > scale }
 
+    var zoomEstimate: Bool? {
+        guard scale.isFinite, scale > 0, nativeScale.isFinite, nativeScale > 0 else { return nil }
+        return isZoomed
+    }
+
+    var nativeResolution: String? {
+        guard pixelWidth > 0, pixelHeight > 0 else { return nil }
+        return "\(pixelWidth) × \(pixelHeight) px"
+    }
+
+    var pointSize: String? {
+        guard pointsWidth.isFinite, pointsHeight.isFinite,
+              pointsWidth > 0, pointsHeight > 0 else { return nil }
+        let style = FloatingPointFormatStyle<Double>().precision(.fractionLength(0...2))
+        return "\(pointsWidth.formatted(style)) × \(pointsHeight.formatted(style)) pt"
+    }
+
     /// Why the model facts are missing, or `nil` when the model is
     /// mapped. The live pixel / point readings are unaffected.
     var unmappedIdentifierReason: String? {
@@ -207,8 +300,8 @@ struct DeviceScreenMetrics: Equatable, Sendable {
             spec: identifier.flatMap { DeviceKitModelTable.spec(forIdentifier: $0) },
             pointsWidth: Double(points.width),
             pointsHeight: Double(points.height),
-            pixelWidth: Int(pixels.width.rounded()),
-            pixelHeight: Int(pixels.height.rounded()),
+            pixelWidth: Int(exactly: pixels.width.rounded()) ?? 0,
+            pixelHeight: Int(exactly: pixels.height.rounded()) ?? 0,
             scale: scale,
             nativeScale: nativeScale)
     }
@@ -226,6 +319,7 @@ enum BiometricKind: String, Equatable, Codable, Sendable {
     /// iPhone, where this never occurs, but it is a real biometric
     /// sensor — it must not be reported as "no hardware" (`.none`).
     case opticID
+    case unknown
     case none
 
     var title: String {
@@ -233,6 +327,7 @@ enum BiometricKind: String, Equatable, Codable, Sendable {
         case .faceID: return "Face ID"
         case .touchID: return "Touch ID"
         case .opticID: return "Optic ID"
+        case .unknown: return L("Unavailable")
         case .none: return L("None")
         }
     }
@@ -258,7 +353,7 @@ struct BiometricStatus: Equatable, Sendable {
         case .touchID: kind = .touchID
         case .opticID: kind = .opticID
         case .none: kind = .none
-        @unknown default: kind = .none
+        @unknown default: kind = .unknown
         }
         let detail: String?
         if canEvaluate {
@@ -300,84 +395,71 @@ struct BiometricStatus: Equatable, Sendable {
 /// 0.0–1.0. This is the current brightness setting, not a sensor
 /// reading of ambient light.
 struct ScreenBrightness: Equatable, Sendable {
-    let value: Double
+    let value: Double?
 
-    var percent: Int { Int((value * 100).rounded()) }
+    var percent: Int? { value.map { Int(($0 * 100).rounded()) } }
 
     static func from(_ raw: Double) -> ScreenBrightness {
-        ScreenBrightness(value: min(max(raw, 0), 1))
+        ScreenBrightness(value: raw.isFinite ? min(max(raw, 0), 1) : nil)
     }
 }
 
 // MARK: - Disk capacity
 
-/// Available disk capacity from `FileManager` resource values.
-/// Opportunistic capacity is what the system can free for
-/// nice-to-have downloads; important capacity is what is available
-/// for files the user really needs; total is the volume size. All
-/// three are `nil` with `unavailableReason` set when the read
-/// itself fails — never zero, never guessed.
+/// Free space on the app volume and two *alternative* iOS estimates for
+/// writes. Neither estimate measures RAM or can be added to free space.
 struct DiskCapacity: Equatable, Sendable {
+    let availableBytes: Int64?
     let opportunisticBytes: Int64?
     let importantBytes: Int64?
     let totalBytes: Int64?
     let unavailableReason: String?
 
-    /// Pure mapping from injected values, so tests can cover the
-    /// unavailable state without a volume.
     static func from(
         opportunistic: Int64?, important: Int64?, total: Int64?,
-        unavailableReason: String? = nil
+        available: Int64? = nil, unavailableReason: String? = nil
     ) -> DiskCapacity {
-        DiskCapacity(
-            opportunisticBytes: opportunistic, importantBytes: important,
-            totalBytes: total, unavailableReason: unavailableReason)
+        // A completely full disk is a valid observation. Missing data
+        // and negative sentinel values must remain unavailable.
+        func valid(_ count: Int64?) -> Int64? {
+            guard unavailableReason == nil, let count, count >= 0 else { return nil }
+            return count
+        }
+        return DiskCapacity(
+            availableBytes: valid(available),
+            opportunisticBytes: valid(opportunistic),
+            importantBytes: valid(important),
+            totalBytes: valid(total).flatMap { $0 > 0 ? $0 : nil },
+            unavailableReason: unavailableReason)
     }
 
-    /// The live read over the volume that holds `volumeURL`
-    /// (default: the app's Documents directory). Read-only.
+    /// The sandbox's home directory exists even before a Documents
+    /// folder is created. Never substitute an unrelated root volume.
     static func read(volumeURL: URL? = nil) -> DiskCapacity {
-        let url = volumeURL
-            ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-            ?? URL(fileURLWithPath: "/")
+        let url = volumeURL ?? URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
         do {
             let values = try url.resourceValues(forKeys: [
+                .volumeAvailableCapacityKey,
                 .volumeAvailableCapacityForOpportunisticUsageKey,
                 .volumeAvailableCapacityForImportantUsageKey,
                 .volumeTotalCapacityKey,
             ])
-            // Split into locals first: the single nested
-            // `DiskCapacity(...)` expression is too complex for the
-            // type checker ("failed to produce diagnostic for
-            // expression"). Same values, same result.
-            // NOTE: do NOT write `.map(Int64.init)` here. `Int64`
-            // has several initializers that accept an integer
-            // (notably the generic `init<T: BinaryInteger>`), so
-            // the bare `Int64.init` reference is ambiguous
-            // ("ambiguous use of 'init'"). The explicit closure
-            // pins the argument to `Int`, resolving to the single
-            // concrete `init(_: Int)`.
-            let opportunistic = values.volumeAvailableCapacityForOpportunisticUsage.map { Int64($0) }
-            let important = values.volumeAvailableCapacityForImportantUsage.map { Int64($0) }
+            let available = values.volumeAvailableCapacity.map { Int64($0) }
             let total = values.volumeTotalCapacity.map { Int64($0) }
-            return DiskCapacity(
-                opportunisticBytes: opportunistic,
-                importantBytes: important,
-                totalBytes: total,
-                unavailableReason: nil)
+            return .from(
+                opportunistic: values.volumeAvailableCapacityForOpportunisticUsage,
+                important: values.volumeAvailableCapacityForImportantUsage,
+                total: total, available: available)
         } catch {
-            return DiskCapacity(
-                opportunisticBytes: nil, importantBytes: nil, totalBytes: nil,
-                unavailableReason: error.localizedDescription)
+            // A localized file-system error can disclose the sandbox path.
+            return .from(opportunistic: nil, important: nil, total: nil,
+                         unavailableReason: L("Unavailable"))
         }
     }
 }
 
 // MARK: - Report and live reader
 
-/// The five W1 diagnostics in one read, stamped with the read
-/// time. Low Power Mode is a plain `Bool` from `ProcessInfo` — it
-/// is always readable, so it carries no unavailable state.
 struct DeviceDiagnosticsReport: Equatable, Sendable {
     let screenMetrics: DeviceScreenMetrics
     let biometrics: BiometricStatus
@@ -385,44 +467,45 @@ struct DeviceDiagnosticsReport: Equatable, Sendable {
     let brightness: ScreenBrightness
     let diskCapacity: DiskCapacity
     let measuredAt: Date
-    var systemBuild: String?
-    var physicalMemoryBytes: UInt64 = 0
-    var maximumRefreshRate: Int = 0
-    var systemUptime: TimeInterval = 0
+    var physicalMemoryBytes: UInt64?
+    var maximumRefreshRate: Int?
+    var systemUptime: TimeInterval?
 }
 
-/// The live reader: `UIScreen`, `LAContext`, `ProcessInfo` and
-/// `FileManager` (all public APIs). `UIScreen.main` must be read
-/// on the main thread, so callers must call `read()` from the main
-/// actor — the view does (its `refresh()` runs from `onAppear` /
-/// button actions). The biometric check never prompts the user.
-final class DeviceDiagnosticsReader {
-    func read() -> DeviceDiagnosticsReport {
-        let identifier = GXCopyPhysicalHardwareIdentity()["hw.machine"]
-        let screen = UIScreen.main
-        let screenMetrics = DeviceScreenMetrics.from(
-            identifier: identifier,
+enum DeviceDiagnosticsReader {
+    /// Use the display hosting the diagnostics, including on a second
+    /// screen. The main actor only captures UI state and assembles values.
+    @MainActor static func read(screen: UIScreen) async -> DeviceDiagnosticsReport {
+        let (capacity, biometrics) = await Task.detached(priority: .utility) {
+            let context = LAContext()
+            var authError: NSError?
+            let canEvaluate = context.canEvaluatePolicy(
+                .deviceOwnerAuthenticationWithBiometrics, error: &authError)
+            let status = BiometricStatus.from(
+                biometryType: context.biometryType,
+                canEvaluate: canEvaluate, error: authError)
+            return (DiskCapacity.read(), status)
+        }.value
+
+        let process = ProcessInfo.processInfo
+        let metrics = DeviceScreenMetrics.from(
+            identifier: LilaDeviceIdentity.current.modelIdentifier,
             points: screen.bounds.size,
             pixels: screen.nativeBounds.size,
             scale: Double(screen.scale),
             nativeScale: Double(screen.nativeScale))
-        let context = LAContext()
-        var authError: NSError?
-        let canEvaluate = context.canEvaluatePolicy(
-            .deviceOwnerAuthenticationWithBiometrics, error: &authError)
-        let biometrics = BiometricStatus.from(
-            biometryType: context.biometryType,
-            canEvaluate: canEvaluate, error: authError)
+        let memory = process.physicalMemory
+        let refreshRate = screen.maximumFramesPerSecond
+        let uptime = process.systemUptime
         return DeviceDiagnosticsReport(
-            screenMetrics: screenMetrics,
+            screenMetrics: metrics,
             biometrics: biometrics,
-            isLowPowerModeEnabled: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            isLowPowerModeEnabled: process.isLowPowerModeEnabled,
             brightness: ScreenBrightness.from(Double(screen.brightness)),
-            diskCapacity: DiskCapacity.read(),
+            diskCapacity: capacity,
             measuredAt: Date(),
-            systemBuild: SystemDeviceIdentitySource().osBuild,
-            physicalMemoryBytes: ProcessInfo.processInfo.physicalMemory,
-            maximumRefreshRate: screen.maximumFramesPerSecond,
-            systemUptime: ProcessInfo.processInfo.systemUptime)
+            physicalMemoryBytes: memory > 0 ? memory : nil,
+            maximumRefreshRate: refreshRate > 0 ? refreshRate : nil,
+            systemUptime: uptime.isFinite && uptime >= 0 ? uptime : nil)
     }
 }
