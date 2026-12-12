@@ -40,10 +40,18 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD^)" = "$SOURCE_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
           test "$(git diff --name-only "$SOURCE_SHA" "$GITHUB_SHA")" = '.github/workflows/aurora-interface-checks.yml'
+          # The standard license check verifies the triggering commit against
+          # GitHub's immutable GITHUB_SHA. Run it before changing the worktree.
+          # All app, test, legal and project files are identical to SOURCE_SHA.
+          mkdir -p "$RUNNER_TEMP/evidence"
+          python3 scripts/check-licenses.py | tee "$RUNNER_TEMP/evidence/licenses.log"
           git switch --detach "$SOURCE_SHA"
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git diff --exit-code "$GITHUB_SHA" HEAD -- . ':(exclude).github/workflows/aurora-interface-checks.yml'
+          git diff --exit-code HEAD
+          printf 'Workflow %s\nTested source %s\n' "$GITHUB_SHA" "$SOURCE_SHA" > "$RUNNER_TEMP/evidence/provenance.txt"
           test "$(git rev-parse 'refs/tags/v5.5.2^{commit}')" = "$BASELINE"
           git merge-base --is-ancestor "$BASELINE" HEAD
           mkdir -p "$RUNNER_TEMP/evidence"
@@ -62,7 +70,6 @@ jobs:
       - name: Repository and localization tests
         run: |
           set -euo pipefail
-          python3 scripts/check-licenses.py | tee "$RUNNER_TEMP/evidence/licenses.log"
           python3 -m unittest discover -s tests -p '*Tests.py' 2>&1 | tee "$RUNNER_TEMP/evidence/repository.log"
           node --test tests/*.cjs 2>&1 | tee "$RUNNER_TEMP/evidence/node.log"
       - name: Test the pinned network library
