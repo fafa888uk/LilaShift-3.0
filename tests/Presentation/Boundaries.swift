@@ -21,6 +21,7 @@ extension SharedNetworkInbox {
 }
 
 enum PersonalizationCenter {
+    static func wallpaperSettingsStore() -> PersonalizationSettingsStore? { nil }
     static func loadHomeWallpaperID() -> UUID? { nil }
     static func setHomeWallpaperID(_ id: UUID?) -> String? { preconditionFailure("No legacy preference store") }
 }

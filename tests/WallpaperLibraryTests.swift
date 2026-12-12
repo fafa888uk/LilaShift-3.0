@@ -847,6 +847,52 @@ final class WallpaperLibraryTests: XCTestCase {
 
     // MARK: - Home background setting (store-level round-trip)
 
+    @MainActor
+    func testGalleryDeletionRespectsAnUpdatedWallpaperSelectionAndOtherPreferences() async throws {
+        let folder = try tempStorage()
+        defer { try? fm.removeItem(at: folder) }
+        let store = WallpaperLibraryStore(storage: folder.appendingPathComponent("Library"))
+        let settings = PersonalizationSettingsStore(directory: folder.appendingPathComponent("Preferences"), deviceID: "local")
+        let model = WallpaperLibraryModel(store: store, exporter: FakeWallpaperPhotoExporter(),
+                                         selection: WallpaperSelectionStore { settings })
+        let first = try await store.importImage(makePNG(width: 80, height: 48), name: "First", category: .other)
+        let next = try await store.importImage(makePNG(width: 96, height: 54), name: "Second", category: .other)
+        var initial = PersonalizationSettings.defaults
+        initial.homeWallpaperID = first.id
+        try settings.save(initial)
+        await model.load()
+        XCTAssertEqual(model.homeBackgroundID, first.id)
+        var later = initial
+        later.homeWallpaperID = next.id
+        later.favoritesFirst = true
+        try settings.save(later)
+        let deleted = await model.deleteEntry(first)
+        XCTAssertTrue(deleted)
+        XCTAssertEqual(model.homeBackgroundID, next.id)
+        XCTAssertEqual(settings.load().settings, later)
+        await model.useDefaultHomeBackground()
+        later.homeWallpaperID = nil
+        XCTAssertEqual(settings.load().settings, later)
+        let retained = try await store.list()
+        XCTAssertEqual(retained.map(\.id), [next.id])
+    }
+
+    func testClearingLegacySelectionDoesNotOverwriteAnUnverifiedSettingsFile() throws {
+        let folder = try tempStorage()
+        defer { try? fm.removeItem(at: folder) }
+        let settings = PersonalizationSettingsStore(directory: folder, deviceID: "local")
+        let id = UUID()
+        try settings.save(PersonalizationSettings(homeWallpaperID: id))
+        let file = folder.appendingPathComponent(PersonalizationSettingsStore.fileName)
+        let digest = HistoryJournal.digestURL(for: file)
+        let originalDigest = try Data(contentsOf: digest)
+        let changed = Data("unrecognized settings".utf8)
+        try changed.write(to: file)
+        XCTAssertNotNil(settings.replaceWallpaper(nil, onlyIfSelected: id).error)
+        XCTAssertEqual(try Data(contentsOf: file), changed)
+        XCTAssertEqual(try Data(contentsOf: digest), originalDigest)
+    }
+
     func testHomeWallpaperIDRoundTripsThroughSettingsStore() throws {
         let directory = fm.temporaryDirectory.appendingPathComponent("GX-HomeBG-\(UUID().uuidString)")
         defer { try? fm.removeItem(at: directory) }

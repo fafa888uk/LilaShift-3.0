@@ -97,11 +97,8 @@ struct PersonalizationSettings: Codable, Equatable, Sendable {
     /// (`HomeDiagnosticsSectionID` raw values). An empty set means
     /// nothing hidden. Unknown ids are ignored.
     var hiddenHomeSections: Set<String> = []
-    /// The personal-library wallpaper used as the in-app home
-    /// background (Stage 8, TASKBOOK §7.3). `nil` means the default
-    /// lavender gradient. This is in-app only: it never changes the
-    /// system wallpaper, which iOS gives no public API to set. An id
-    /// whose library entry is gone is treated as `nil` by the UI.
+    /// Preserved for installations that chose a gallery image before 5.6.0.
+    /// The current home screen always uses the shared lavender background.
     var homeWallpaperID: UUID? = nil
 
     static let defaults = PersonalizationSettings(
@@ -200,6 +197,25 @@ struct PersonalizationSettingsStore: Sendable {
         }
         NotificationCenter.default.post(
             name: .personalizationSettingsDidChange, object: nil)
+    }
+
+    /// Preserve the rest of the app's settings and a newer wallpaper choice.
+    /// An unreadable or future-format file must never be replaced with defaults.
+    func replaceWallpaper(_ id: UUID?, onlyIfSelected expected: UUID? = nil) -> PersonalizationSettingsLoad {
+        let previous = load()
+        guard previous.error == nil else { return previous }
+        if let expected, previous.settings.homeWallpaperID != expected { return previous }
+        guard previous.settings.homeWallpaperID != id else { return previous }
+        var settings = previous.settings
+        settings.homeWallpaperID = id
+        do {
+            try save(settings)
+            return load()
+        } catch {
+            return PersonalizationSettingsLoad(
+                settings: previous.settings,
+                error: L("The settings could not be saved and verified. No system changes were made."))
+        }
     }
 }
 
@@ -398,40 +414,22 @@ enum PersonalizationCenter {
         allToolCardIDs.filter { settings.visibleToolCards.contains($0) }
     }
 
-    /// Reads the in-app home background wallpaper id (Stage 8).
-    /// Returns `nil` when the settings are unavailable or no
-    /// wallpaper is chosen; a missing library entry is also `nil`
-    /// to the caller — the home falls back to the lavender
-    /// gradient instead of showing a broken image.
-    static func loadHomeWallpaperID() -> UUID? {
+    /// Previous installations may still reference an image in the local library.
+    static func wallpaperSettingsStore() -> PersonalizationSettingsStore? {
         guard let deviceID = RestoreIntelligence.installationDeviceID else { return nil }
-        let store = PersonalizationSettingsStore(
-            directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
-        return store.load().settings.homeWallpaperID
+        return PersonalizationSettingsStore(directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
     }
 
-    /// Sets the in-app home background wallpaper id (Stage 8).
-    /// `nil` restores the default lavender gradient. Returns an
-    /// error string when the settings could not be loaded or saved,
-    /// or `nil` on success. Saving posts
-    /// `.personalizationSettingsDidChange`, so the home reloads.
-    /// This only ever changes the in-app background — never the
-    /// system wallpaper.
+    static func loadHomeWallpaperID() -> UUID? {
+        wallpaperSettingsStore()?.load().settings.homeWallpaperID
+    }
+
     @discardableResult
     static func setHomeWallpaperID(_ id: UUID?) -> String? {
-        guard let deviceID = RestoreIntelligence.installationDeviceID else {
+        guard let store = wallpaperSettingsStore() else {
             return L("History is unavailable: no installation ID has been recorded yet.")
         }
-        let store = PersonalizationSettingsStore(
-            directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
-        var settings = store.load().settings
-        settings.homeWallpaperID = id
-        do {
-            try store.save(settings)
-            return nil
-        } catch {
-            return L("The settings could not be saved and verified. No system changes were made.")
-        }
+        return store.replaceWallpaper(id).error
     }
 
     /// Orders catalog entries under the user's settings: first by

@@ -24,6 +24,25 @@ private struct WallpaperPhotoTransfer: Transferable {
 
 // MARK: - Model
 
+/// Serialize reads of legacy gallery metadata away from SwiftUI. The live
+/// settings store is resolved on demand so an installation change is visible.
+actor WallpaperSelectionStore {
+    static let shared = WallpaperSelectionStore()
+    private let resolve: @Sendable () -> PersonalizationSettingsStore?
+
+    init(resolve: @escaping @Sendable () -> PersonalizationSettingsStore? = {
+        PersonalizationCenter.wallpaperSettingsStore()
+    }) {
+        self.resolve = resolve
+    }
+
+    func read() -> PersonalizationSettingsLoad? { resolve()?.load() }
+
+    func clear(ifSelected id: UUID) -> PersonalizationSettingsLoad? {
+        resolve()?.replaceWallpaper(nil, onlyIfSelected: id)
+    }
+}
+
 /// The wallpaper library model. Owns the store and the Photos
 /// exporter (injectable, so tests record the export request instead
 /// of claiming a real Photos write). All file work goes through
@@ -50,6 +69,7 @@ final class WallpaperLibraryModel: ObservableObject {
     typealias FileReader = @Sendable (URL) async throws -> Data
 
     private let store: WallpaperLibraryStore
+    private let selection: WallpaperSelectionStore
     private let readFile: FileReader
     private let exporter: WallpaperPhotoExporting
     private let previewCache: PreviewImageCache
@@ -59,8 +79,10 @@ final class WallpaperLibraryModel: ObservableObject {
          exporter: WallpaperPhotoExporting = PhotoLibraryWallpaperExporter(),
          maxPreviewCount: Int = 40,
          previewLoader: WallpaperLibraryPreviewQueue.Loader? = nil,
-         fileReader: FileReader? = nil) {
+         fileReader: FileReader? = nil,
+         selection: WallpaperSelectionStore = .shared) {
         self.store = store
+        self.selection = selection
         self.readFile = fileReader ?? { url in try await store.readPickedDocument(url) }
         self.exporter = exporter
         self.previewCache = PreviewImageCache(maxCount: maxPreviewCount, maxDecodedBytes: 32 * 1024 * 1024)
@@ -158,10 +180,12 @@ final class WallpaperLibraryModel: ObservableObject {
         await run {
             do {
                 let index = try await store.index()
+                let choice = await selection.read()
                 try Task.checkCancellation()
                 if entries != index.entries { entries = index.entries }
                 unreadableCount = index.unreadableCount
-                homeBackgroundID = PersonalizationCenter.loadHomeWallpaperID()
+                homeBackgroundID = choice?.settings.homeWallpaperID
+                if let error = choice?.error { message = error }
                 loadFailure = nil
                 hasLoaded = true
             } catch is CancellationError {
@@ -209,12 +233,10 @@ final class WallpaperLibraryModel: ObservableObject {
             deleted = true
             entries.removeAll { $0.id == entry.id }
             previewCache.remove(for: WallpaperLibraryPreviewRequest(id: entry.id, digest: entry.sha256, quality: .thumbnail))
-            // Check the stored setting directly, not only the cached
-            // id from load(). A failed deletion cannot clear a setting.
-            if homeBackgroundID == entry.id || PersonalizationCenter.loadHomeWallpaperID() == entry.id {
-                homeBackgroundID = nil
-                if let error = PersonalizationCenter.setHomeWallpaperID(nil) { message = error }
-            }
+            // A stale gallery must never clear a newer selection.
+            let choice = await selection.clear(ifSelected: entry.id)
+            homeBackgroundID = choice?.settings.homeWallpaperID
+            if let error = choice?.error { message = error }
         }
         return deleted
     }
@@ -278,11 +300,16 @@ final class WallpaperLibraryModel: ObservableObject {
     /// Clear an older saved selection only on explicit user request.
     func useDefaultHomeBackground() async {
         await run {
-            if let error = PersonalizationCenter.setHomeWallpaperID(nil) {
-                message = error
+            guard let previous = homeBackgroundID else { return }
+            guard let choice = await selection.clear(ifSelected: previous) else {
+                message = LilaCopy.localized("暂时无法读取旧版背景选择。", "The previous wallpaper choice is unavailable.")
                 return
             }
-            homeBackgroundID = nil
+            homeBackgroundID = choice.settings.homeWallpaperID
+            if let error = choice.error { message = error }
+            else if homeBackgroundID != nil {
+                message = LilaCopy.localized("旧版背景选择已变化，已保留最新选择。", "The newer wallpaper choice was kept.")
+            }
         }
     }
 }
@@ -324,9 +351,11 @@ final class HomeBackgroundModel: ObservableObject {
 
     func reload() async {
         guard !Task.isCancelled else { return }
-        guard let id = PersonalizationCenter.loadHomeWallpaperID() else { dropImage(); return }
         let ticket = UUID()
         reloadToken = ticket
+        let choice = await WallpaperSelectionStore.shared.read()
+        guard !Task.isCancelled, ticket == reloadToken else { return }
+        guard let id = choice?.settings.homeWallpaperID else { dropImage(); return }
         if displayedID == id, image != nil { return }
         let bitmap = try? await store.homeBackgroundImage(id)
         guard !Task.isCancelled, ticket == reloadToken else { return }
