@@ -561,17 +561,30 @@ actor WallpaperLibraryStore {
     /// document picker and the public Photos transferable both use it.
     static func readSelectedImage(_ url: URL) throws -> Data {
         try Task.checkCancellation()
-        let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
-        guard values.isRegularFile == true, values.isSymbolicLink != true,
-              let size = values.fileSize else { throw AppAppearanceValidatedImage.ValidationError.undecodable }
+        guard url.isFileURL else { throw AppAppearanceValidatedImage.ValidationError.undecodable }
+        // Re-selecting a changed document may reuse a URL with stale resource values.
+        let before = try FileManager.default.attributesOfItem(atPath: url.path)
+        guard before[.type] as? FileAttributeType == .typeRegular,
+              let size = (before[.size] as? NSNumber)?.intValue, size >= 0
+        else { throw AppAppearanceValidatedImage.ValidationError.undecodable }
         guard size > 0 else { throw AppAppearanceValidatedImage.ValidationError.empty }
         guard size <= AppAppearanceValidatedImage.maximumBytes else {
             throw AppAppearanceValidatedImage.ValidationError.tooLarge
         }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        guard let data = try handle.read(upToCount: AppAppearanceValidatedImage.maximumBytes + 1),
-              data.count == size else {
+        var data = Data()
+        while data.count <= size {
+            try Task.checkCancellation()
+            let step = min(512 * 1024, size + 1 - data.count)
+            guard let part = try handle.read(upToCount: step), !part.isEmpty else { break }
+            data.append(part)
+        }
+        let after = try FileManager.default.attributesOfItem(atPath: url.path)
+        guard data.count == size, after[.type] as? FileAttributeType == .typeRegular,
+              (after[.size] as? NSNumber)?.intValue == size,
+              (before[.systemFileNumber] as? NSNumber) == (after[.systemFileNumber] as? NSNumber),
+              (before[.modificationDate] as? Date) == (after[.modificationDate] as? Date) else {
             throw AppAppearanceValidatedImage.ValidationError.undecodable
         }
         try Task.checkCancellation()

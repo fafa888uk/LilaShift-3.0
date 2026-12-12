@@ -474,6 +474,16 @@ final class WallpaperLibraryTests: XCTestCase {
         XCTAssertThrowsError(try WallpaperLibraryStore.readSelectedImage(file)) { error in
             XCTAssertEqual(error as? AppAppearanceValidatedImage.ValidationError, .tooLarge)
         }
+        let valid = makePNG(width: 32, height: 24)
+        try valid.write(to: file)
+        XCTAssertEqual(try WallpaperLibraryStore.readSelectedImage(file), valid)
+        let link = storage.appendingPathComponent("link.png")
+        try fm.createSymbolicLink(at: link, withDestinationURL: file)
+        for unsupported in [link, storage] {
+            XCTAssertThrowsError(try WallpaperLibraryStore.readSelectedImage(unsupported)) { error in
+                XCTAssertEqual(error as? AppAppearanceValidatedImage.ValidationError, .undecodable)
+            }
+        }
     }
 
     func testCreationCancelWhileReadingDoesNotCommitOrReportSuccess() async throws {

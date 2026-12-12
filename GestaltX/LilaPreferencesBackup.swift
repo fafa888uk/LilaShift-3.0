@@ -274,10 +274,11 @@ actor LilaPreferenceFiles {
 
     private func read(_ url: URL) throws -> Data {
         let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-        guard attributes[.type] as? FileAttributeType == .typeRegular else { throw LilaPreferenceError.unreadable }
-        let flags = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
-        guard flags.isRegularFile == true, flags.isSymbolicLink != true,
-              let size = flags.fileSize, size >= 0 else { throw LilaPreferenceError.unreadable }
+        // A picker can hand us the same URL after its file has changed.
+        // URL resource values may still contain the previous selection's size.
+        guard attributes[.type] as? FileAttributeType == .typeRegular,
+              let size = (attributes[.size] as? NSNumber)?.intValue, size >= 0
+        else { throw LilaPreferenceError.unreadable }
         guard size > 0 else { throw LilaPreferenceError.empty }
         guard size <= LilaPreferenceBackup.maxBytes else { throw LilaPreferenceError.oversized }
         let handle = try FileHandle(forReadingFrom: url)
@@ -291,6 +292,7 @@ actor LilaPreferenceFiles {
         let after = try FileManager.default.attributesOfItem(atPath: url.path)
         guard bytes.count == size,
               after[.type] as? FileAttributeType == .typeRegular,
+              (after[.size] as? NSNumber)?.intValue == size,
               (attributes[.systemFileNumber] as? NSNumber) == (after[.systemFileNumber] as? NSNumber),
               (attributes[.modificationDate] as? Date) == (after[.modificationDate] as? Date)
         else { throw LilaPreferenceError.unreadable }
