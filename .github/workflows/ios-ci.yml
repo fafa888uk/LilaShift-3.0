@@ -46,7 +46,7 @@ jobs:
        github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002' ||
        github.ref == 'refs/heads/codex/5.5.0-aurora-55000003' ||
        github.ref == 'refs/heads/codex/aurora-55000008' ||
-       (github.ref == 'refs/heads/integration/5.5.0-55000013-main' &&
+       ((github.ref == 'refs/heads/integration/5.5.0-55000013-main' || github.ref == 'refs/heads/integration/aurora-5.5.2') &&
         (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && inputs.source_sha == github.sha))))
     runs-on: ${{ inputs.compatibility_runner || 'macos-26-intel' }}
     timeout-minutes: 100
@@ -141,7 +141,7 @@ jobs:
        github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002' ||
        github.ref == 'refs/heads/codex/5.5.0-aurora-55000003' ||
        github.ref == 'refs/heads/codex/aurora-55000008' ||
-       (github.ref == 'refs/heads/integration/5.5.0-55000013-main' &&
+       ((github.ref == 'refs/heads/integration/5.5.0-55000013-main' || github.ref == 'refs/heads/integration/aurora-5.5.2') &&
         (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && inputs.source_sha == github.sha))))
     runs-on: xcode-27
     timeout-minutes: 75
