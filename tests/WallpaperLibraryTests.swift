@@ -363,6 +363,225 @@ final class WallpaperLibraryTests: XCTestCase {
         XCTAssertEqual(listedWithBrokenEntry.map(\.id), [good.id])
     }
 
+    // MARK: - Creation studio
+
+    func testCreationSearchCombinesTermsCategoryFavoritesAndStableSort() throws {
+        let firstID = try XCTUnwrap(UUID(uuidString: "00000000-0000-0000-0000-000000000001"))
+        let nextID = try XCTUnwrap(UUID(uuidString: "00000000-0000-0000-0000-000000000002"))
+        let oldest = WallpaperLibraryEntry(
+            id: firstID, name: "Frame 2", category: .nature, isFavorite: true, format: .png,
+            width: 80, height: 60, byteCount: 1250, sha256: "a", createdAt: Date(timeIntervalSince1970: 100))
+        var twin = oldest
+        twin.id = nextID
+        var latest = oldest
+        latest.id = UUID()
+        latest.name = "Frame 10"
+        latest.category = .city
+        latest.isFavorite = false
+        latest.format = .jpeg
+        latest.byteCount = 1500
+        latest.createdAt = Date(timeIntervalSince1970: 200)
+        let entries = [latest, twin, oldest]
+        var query = WallpaperLibraryQuery()
+        XCTAssertEqual(query.results(in: entries).map(\.id), [firstID, nextID, latest.id])
+        query.sort = .newest
+        XCTAssertEqual(query.results(in: entries).first?.id, latest.id)
+        query.sort = .name
+        XCTAssertEqual(query.results(in: entries).map(\.id), [firstID, nextID, latest.id])
+        query.sort = .largest
+        XCTAssertEqual(query.results(in: entries).first?.id, latest.id)
+        query.search = "  fRame    png 80x60 "
+        query.category = .nature
+        query.favoritesOnly = true
+        XCTAssertEqual(query.results(in: entries).map(\.id), [firstID, nextID])
+        query.category = .city
+        XCTAssertTrue(query.results(in: entries).isEmpty)
+        query.clearFilters()
+        XCTAssertFalse(query.isFiltering)
+        XCTAssertEqual(query.sort, .largest)
+        query.search = "city jpeg"
+        XCTAssertEqual(query.results(in: entries).map(\.id), [latest.id])
+        query.favoritesOnly = true
+        XCTAssertTrue(query.results(in: entries).isEmpty)
+    }
+
+    func testCreationIndexReportsBrokenAndMismatchedRecordsWithoutDeletingAnything() async throws {
+        let storage = try tempStorage()
+        defer { try? fm.removeItem(at: storage) }
+        let store = WallpaperLibraryStore(storage: storage)
+        let png = makePNG(width: 12, height: 16)
+        let good = try await store.importImage(png, name: "Original", category: .nature)
+        let copied = storage.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let broken = storage.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: copied, withIntermediateDirectories: false)
+        try fm.createDirectory(at: broken, withIntermediateDirectories: false)
+        let copiedIndex = copied.appendingPathComponent("Entry.plist")
+        try fm.copyItem(at: storage.appendingPathComponent(good.id.uuidString).appendingPathComponent("Entry.plist"),
+                        to: copiedIndex)
+        let index = try await store.index()
+        XCTAssertEqual(index.entries.map(\.id), [good.id])
+        XCTAssertEqual(index.unreadableCount, 2)
+        let model = await WallpaperLibraryModel(store: store)
+        await model.load()
+        let unreadable = await model.unreadableCount
+        let failure = await model.loadFailure
+        XCTAssertEqual(unreadable, 2)
+        XCTAssertNil(failure)
+        XCTAssertTrue(fm.fileExists(atPath: copiedIndex.path))
+        XCTAssertTrue(fm.fileExists(atPath: broken.path))
+        let original = try await store.imageData(good.id)
+        XCTAssertEqual(original, png)
+    }
+
+    func testCreationIndexFailureCanRetryWithoutShowingAnEmptyLibrary() async throws {
+        let root = try tempStorage()
+        defer { try? fm.removeItem(at: root) }
+        let storage = root.appendingPathComponent("Library")
+        try Data("blocked".utf8).write(to: storage)
+        let model = await WallpaperLibraryModel(store: WallpaperLibraryStore(storage: storage))
+        await model.load()
+        let failure = await model.loadFailure
+        let loadedBeforeRetry = await model.hasLoaded
+        XCTAssertNotNil(failure)
+        XCTAssertFalse(loadedBeforeRetry)
+        XCTAssertEqual(try Data(contentsOf: storage), Data("blocked".utf8))
+        try fm.removeItem(at: storage)
+        await model.load()
+        let retriedFailure = await model.loadFailure
+        let loadedAfterRetry = await model.hasLoaded
+        XCTAssertNil(retriedFailure)
+        XCTAssertTrue(loadedAfterRetry)
+    }
+
+    func testCreationPickerRejectsEmptyAndOversizedImagesBeforeImport() throws {
+        let storage = try tempStorage()
+        defer { try? fm.removeItem(at: storage) }
+        let file = storage.appendingPathComponent("TooLarge.png")
+        try Data().write(to: file)
+        XCTAssertThrowsError(try WallpaperLibraryStore.readSelectedImage(file)) { error in
+            XCTAssertEqual(error as? AppAppearanceValidatedImage.ValidationError, .empty)
+        }
+        try Data(count: AppAppearanceValidatedImage.maximumBytes + 1).write(to: file)
+        XCTAssertThrowsError(try WallpaperLibraryStore.readSelectedImage(file)) { error in
+            XCTAssertEqual(error as? AppAppearanceValidatedImage.ValidationError, .tooLarge)
+        }
+    }
+
+    func testCreationCancelWhileReadingDoesNotCommitOrReportSuccess() async throws {
+        let storage = try tempStorage()
+        defer { try? fm.removeItem(at: storage) }
+        let store = WallpaperLibraryStore(storage: storage)
+        let data = makePNG(width: 32, height: 32)
+        let reading = expectation(description: "waiting for the selected file")
+        let model = await WallpaperLibraryModel(store: store, fileReader: { _ in
+            reading.fulfill()
+            // Even a late provider response must not commit after cancellation.
+            try? await Task.sleep(for: .seconds(5))
+            return data
+        })
+        let file = storage.appendingPathComponent("Picking.png")
+        let job = Task { await model.importFile(file, category: .city) }
+        await fulfillment(of: [reading], timeout: 3)
+        let initialStep = await model.processingStep
+        XCTAssertEqual(initialStep?.completed, 0)
+        await model.cancelProcessing()
+        await job.value
+        let busy = await model.busy
+        let finishedStep = await model.processingStep
+        let message = await model.message
+        let entries = try await store.list()
+        XCTAssertFalse(busy)
+        XCTAssertNil(finishedStep)
+        XCTAssertTrue(entries.isEmpty)
+        XCTAssertEqual(message, LilaCopy.localized("已取消处理", "Processing canceled"))
+    }
+
+    func testCreationFileImportEditsAndCacheCleanupKeepTheOriginal() async throws {
+        let root = try tempStorage()
+        defer { try? fm.removeItem(at: root) }
+        let source = root.appendingPathComponent("Sea.png")
+        let png = makePNG(width: 48, height: 32)
+        try png.write(to: source)
+        let store = WallpaperLibraryStore(storage: root.appendingPathComponent("Library", isDirectory: true))
+        let model = await WallpaperLibraryModel(store: store)
+        await model.load()
+        await model.importFile(source, category: .city)
+        let imported = await model.entries
+        let entry = try XCTUnwrap(imported.first)
+        XCTAssertEqual(entry.name, "Sea")
+        XCTAssertEqual(entry.category, .city)
+        await model.setFavorite(entry, isFavorite: true)
+        await model.setCategory(entry, category: .nature)
+        await model.rename(entry, name: "Beach")
+        let listed = try await store.list()
+        let presented = await model.entries
+        XCTAssertEqual(listed, presented)
+        XCTAssertEqual(presented.count, 1)
+        XCTAssertTrue(presented[0].isFavorite)
+        XCTAssertEqual(presented[0].name, "Beach")
+        XCTAssertEqual(presented[0].category, .nature)
+        let request = WallpaperLibraryPreviewRequest(id: entry.id, digest: entry.sha256, quality: .thumbnail)
+        let preview = await model.loadPreview(request)
+        XCTAssertNotNil(preview)
+        await model.clearPreviewCache()
+        let cached = await model.cachedPreview(for: request)
+        XCTAssertNil(cached)
+        let reloaded = await model.loadPreview(request)
+        XCTAssertNotNil(reloaded)
+        let original = try await store.imageData(entry.id)
+        XCTAssertEqual(original, png)
+        XCTAssertEqual(try Data(contentsOf: source), png)
+    }
+
+    func testCreationShareUsesVerifiedOriginalAndCleansOnlyItsOwnExport() async throws {
+        let storage = try tempStorage()
+        defer { try? fm.removeItem(at: storage) }
+        let store = WallpaperLibraryStore(storage: storage)
+        let original = makeJPEG(width: 32, height: 24)
+        let entry = try await store.importImage(original, name: " Sea/Trip:4 ", category: .nature)
+        let export = try await store.shareOriginal(entry.id)
+        defer { export.cleanUp() }
+        XCTAssertEqual(export.url.lastPathComponent, "Sea-Trip-4-wallpaper.jpg")
+        XCTAssertEqual(try Data(contentsOf: export.url), original)
+        export.cleanUp()
+        XCTAssertFalse(fm.fileExists(atPath: export.url.path))
+        let saved = try await store.imageData(entry.id)
+        XCTAssertEqual(saved, original)
+        var longName = entry
+        longName.name = String(repeating: "紫", count: 100)
+        XCTAssertLessThan(try longName.exportFilename().utf8.count, 255)
+        let file = storage.appendingPathComponent(entry.id.uuidString).appendingPathComponent("Original.jpg")
+        try Data("unreadable".utf8).write(to: file)
+        let model = await WallpaperLibraryModel(store: store)
+        let refused = await model.shareOriginal(entry)
+        let message = await model.message
+        XCTAssertNil(refused)
+        XCTAssertNotNil(message)
+    }
+
+    func testPortraitCameraImageUsesDisplayedDimensionsAndRetainsOriginalBytes() async throws {
+        let storage = try tempStorage()
+        defer { try? fm.removeItem(at: storage) }
+        let store = WallpaperLibraryStore(storage: storage)
+        let raw = makeJPEG(width: 120, height: 60)
+        let source = try XCTUnwrap(CGImageSourceCreateWithData(raw as CFData, nil))
+        let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let data = NSMutableData()
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithData(
+            data, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, [kCGImagePropertyOrientation: 6] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        let entry = try await store.importImage(data as Data, name: "Portrait", category: .other)
+        XCTAssertEqual(entry.pixelSize, CGSize(width: 60, height: 120))
+        let original = try await store.imageData(entry.id)
+        XCTAssertEqual(original, data as Data)
+        let crop = WallpaperCropSuggestions.aspectFillCrop(for: entry.pixelSize, targetAspectRatio: 0.5)
+        let output = try await store.croppedImage(entry.id, crop: crop, size: entry.pixelSize, format: .png)
+        let dimensions = decodedSize(of: try XCTUnwrap(output))
+        XCTAssertEqual(dimensions?.width, 60)
+        XCTAssertEqual(dimensions?.height, 120)
+    }
+
     // MARK: - Photos export boundary (recording fake)
 
     actor FakeWallpaperPhotoExporter: WallpaperPhotoExporting {

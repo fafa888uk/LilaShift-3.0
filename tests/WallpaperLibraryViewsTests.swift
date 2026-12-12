@@ -45,8 +45,10 @@ final class WallpaperLibraryViewsTests: XCTestCase {
                       "The view must state on screen that the system wallpaper cannot be set directly")
         XCTAssertTrue(view.contains("Save to Photos"),
                       "The view must offer the honest Photos export")
-        XCTAssertTrue(view.contains("only changes the background inside LilaShift"),
-                      "The home background must be labelled in-app only")
+        XCTAssertTrue(view.contains("model.homeBackgroundID == entry.id"))
+        XCTAssertFalse(view.contains("useAsHomeBackground("))
+        XCTAssertTrue(view.contains("model.useDefaultHomeBackground()"),
+                      "A user can explicitly clear an older home selection without deleting its image")
     }
 
     func testLibraryViewNeverTouchesTheSandboxEscape() {
@@ -74,12 +76,27 @@ final class WallpaperLibraryViewsTests: XCTestCase {
                      "The library view must not use literal corner radii: use GlassTokens")
     }
 
-    func testHomeBackgroundIsWired() {
+    func testCreationTabUsesSharedGalleryAndExistingToolDestinations() {
+        let root = readSource("GestaltX/AuroraRootView.swift")
+        let view = readSource("GestaltX/WallpaperLibraryViews.swift")
+        XCTAssertTrue(root.contains("LilaCreationStudioView()"))
+        XCTAssertTrue(view.contains("WallpaperLibraryView(model: library, showsStudioTools: true)"))
+        XCTAssertTrue(view.contains("LilaFeatureRegistry.features(in: .studio)"))
+        XCTAssertTrue(view.contains("AuroraFeatureLink(feature: feature)"))
+        XCTAssertTrue(view.contains("LilaFeatureRegistry.search(query.search, category: .studio)"))
+        XCTAssertTrue(view.contains("var showsStudioTools = false"), "The retained library route must not nest the studio")
+        XCTAssertTrue(view.contains("LazyVGrid("))
+        XCTAssertTrue(view.contains("model.clearPreviewCache()"))
+        XCTAssertTrue(view.contains("model.cancelProcessing()"))
+        XCTAssertTrue(view.contains("ShareSheet(export: export)"))
+        XCTAssertTrue(view.contains(".photosPicker("))
+        XCTAssertTrue(view.contains(".fileImporter("))
+    }
+
+    func testHomeUsesStandardBackgroundAndPreservesLegacySelection() {
         let dashboard = readSource("GestaltX/AuroraHomeView.swift")
-        XCTAssertTrue(dashboard.contains("HomeBackgroundView(image: homeBackground.image)"),
-                      "Aurora home must render through HomeBackgroundView")
-        XCTAssertTrue(dashboard.contains("homeBackground.reload()"),
-                      "Aurora home must reload the background when the setting changes")
+        XCTAssertFalse(dashboard.contains("HomeBackgroundView("))
+        XCTAssertFalse(dashboard.contains("homeBackground.reload()"))
         let center = readSource("GestaltX/PersonalizationCenter.swift")
         XCTAssertTrue(center.contains("homeWallpaperID"),
                       "PersonalizationSettings must carry the home background choice")
@@ -143,6 +160,9 @@ final class WallpaperLibraryViewsTests: XCTestCase {
         // The view always loads before deleting (`.task`); load here
         // so the model's cached home-background id is populated.
         await model.load()
+        let retainedID = await model.homeBackgroundID
+        XCTAssertEqual(retainedID, entry.id, "Opening the gallery must keep the user's previous selection")
+        XCTAssertEqual(PersonalizationCenter.loadHomeWallpaperID(), entry.id)
         await model.deleteEntry(entry)
         XCTAssertNil(PersonalizationCenter.loadHomeWallpaperID(),
                      "Deleting the home background wallpaper must clear the setting")

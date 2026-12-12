@@ -74,6 +74,90 @@ struct WallpaperLibraryEntry: Identifiable, Codable, Equatable, Sendable {
     var resolutionText: String { "\(width) × \(height)" }
 }
 
+/// One snapshot of the local metadata. Unreadable entries stay on disk.
+struct WallpaperLibraryIndex: Sendable {
+    var entries: [WallpaperLibraryEntry]
+    var unreadableCount: Int
+}
+
+/// Search only metadata. Never open a file or schedule an image decode here.
+struct WallpaperLibraryQuery: Equatable, Sendable {
+    enum Sort: CaseIterable, Hashable, Sendable {
+        case favoritesFirst, newest, name, largest
+
+        func precedes(_ lhs: WallpaperLibraryEntry, _ rhs: WallpaperLibraryEntry) -> Bool {
+            switch self {
+            case .favoritesFirst where lhs.isFavorite != rhs.isFavorite:
+                return lhs.isFavorite
+            case .largest where lhs.byteCount != rhs.byteCount:
+                return lhs.byteCount > rhs.byteCount
+            case .name:
+                let order = lhs.name.localizedStandardCompare(rhs.name)
+                if order != .orderedSame { return order == .orderedAscending }
+            default: break
+            }
+            if lhs.createdAt != rhs.createdAt { return lhs.createdAt > rhs.createdAt }
+            if self != .name {
+                let order = lhs.name.localizedStandardCompare(rhs.name)
+                if order != .orderedSame { return order == .orderedAscending }
+            }
+            return lhs.id.uuidString < rhs.id.uuidString
+        }
+    }
+
+    var search = ""
+    var category: WallpaperCategory?
+    var favoritesOnly = false
+    var sort: Sort = .favoritesFirst
+
+    var isFiltering: Bool {
+        favoritesOnly || category != nil || !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    mutating func clearFilters() {
+        category = nil
+        favoritesOnly = false
+        search = ""
+    }
+
+    func results(in entries: [WallpaperLibraryEntry]) -> [WallpaperLibraryEntry] {
+        let terms = search.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        return entries.filter { entry in
+            if favoritesOnly && !entry.isFavorite { return false }
+            if let category, category != entry.category { return false }
+            if terms.isEmpty { return true }
+            let fields = [entry.name, entry.category.title, entry.category.rawValue,
+                          entry.format.displayName, entry.format == .jpeg ? "jpg" : "",
+                          "\(entry.width)x\(entry.height)"]
+            return terms.allSatisfy { term in
+                fields.contains { $0.localizedStandardContains(term) }
+            }
+        }.sorted(by: sort.precedes)
+    }
+}
+
+extension WallpaperLibraryEntry {
+    /// Use one display-safe leaf name for Photos and the system share sheet.
+    func exportFilename() throws -> String {
+        let suffix: String
+        switch format {
+        case .png: suffix = "png"
+        case .jpeg: suffix = "jpg"
+        case .heic: suffix = "heic"
+        case .unsupported: throw CustomizationFailure("This image format is not supported. Use PNG, JPEG, or HEIC.")
+        }
+        let separators = CharacterSet(charactersIn: "/\\:").union(.controlCharacters)
+        let sanitized = name.components(separatedBy: separators).joined(separator: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+        var stem = ""
+        for character in sanitized {
+            guard stem.utf8.count + character.utf8.count <= 180 else { break }
+            stem.append(character)
+        }
+        return "\(stem.isEmpty ? "wallpaper" : stem)-wallpaper.\(suffix)"
+    }
+}
+
 /// The custom decoder lives in an extension on purpose: an
 /// `init(from:)` written in the struct body would suppress the
 /// memberwise initializer the store uses. Decoding an unknown
@@ -212,6 +296,24 @@ enum WallpaperCropSuggestions {
 /// downsampled during decode when `maxPixelSize` is set, so a
 /// conversion never holds a full-size decoded image for the crop.
 enum WallpaperImageConversion {
+    /// ImageIO rotates portrait camera images while decoding. Library
+    /// dimensions, crop suggestions and crop coordinates must agree with
+    /// that displayed orientation. Never re-encode the original image.
+    static func displaySize(of image: AppAppearanceValidatedImage) -> CGSize {
+        let encoded = CGSize(width: image.width, height: image.height)
+        guard let source = CGImageSourceCreateWithData(
+            image.data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        else { return encoded }
+        return displaySize(encoded, properties: properties)
+    }
+
+    private static func displaySize(_ encoded: CGSize, properties: [CFString: Any]) -> CGSize {
+        let orientation = properties[kCGImagePropertyOrientation] as? Int ?? 1
+        return (5...8).contains(orientation)
+            ? CGSize(width: encoded.height, height: encoded.width) : encoded
+    }
+
     static func convert(_ data: Data, to format: AppAppearanceImageFormat, maxPixelSize: Int? = nil) -> Data? {
         guard format == .png || format == .jpeg else { return nil }
         guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
@@ -236,33 +338,46 @@ enum WallpaperImageConversion {
 
     /// Renders the aspect-fill `crop` of `data` at exactly
     /// `targetSize` pixels, encoded as PNG or JPEG. The source is
-    /// downsampled during decode to the target's longest side, so
-    /// the render never holds a full-size decoded image. The crop
-    /// rect is in source pixels; when the source is smaller than
+    /// downsampled during decode as far as the selected crop allows.
+    /// The crop rect is in displayed pixels. When the source is smaller than
     /// the target the result is upscaled (the caller shows the
     /// `needsUpscale` warning instead of hiding it). Returns nil
     /// when the source cannot be decoded or the crop is empty.
     static func renderCrop(_ data: Data, crop: CGRect, targetSize: CGSize, format: AppAppearanceImageFormat) -> Data? {
         guard format == .png || format == .jpeg,
-              crop.width >= 1, crop.height >= 1,
+              !Task.isCancelled, crop.width >= 1, crop.height >= 1,
               targetSize.width >= 1, targetSize.height >= 1,
+              max(targetSize.width, targetSize.height) <= CGFloat(AppAppearanceValidatedImage.maximumDimension),
               let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let sourceWidth = properties[kCGImagePropertyPixelWidth] as? Int,
               let sourceHeight = properties[kCGImagePropertyPixelHeight] as? Int,
               sourceWidth > 0, sourceHeight > 0 else { return nil }
-        let maxSide = Int(max(targetSize.width, targetSize.height))
+        let encodedSize = CGSize(width: sourceWidth, height: sourceHeight)
+        let displayed = displaySize(encodedSize, properties: properties)
+        let aspect = targetSize.width / targetSize.height
+        // Older indexes used the encoded camera dimensions. Correct their
+        // centered suggestion in memory without rewriting the existing record.
+        let oldCrop = WallpaperCropSuggestions.aspectFillCrop(for: encodedSize, targetAspectRatio: aspect)
+        let region = displayed != encodedSize && crop == oldCrop
+            ? WallpaperCropSuggestions.aspectFillCrop(for: displayed, targetAspectRatio: aspect)
+            : crop
+        guard region.width >= 1, region.height >= 1 else { return nil }
+        let scale = min(1, max(targetSize.width / region.width, targetSize.height / region.height))
+        let longest = min(CGFloat(AppAppearanceValidatedImage.maximumDimension), max(displayed.width, displayed.height))
+        let maxSide = Int(ceil(scale * longest))
         guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: max(1, maxSide),
             kCGImageSourceShouldCacheImmediately: true,
         ] as CFDictionary) else { return nil }
-        let scaleX = CGFloat(thumbnail.width) / CGFloat(sourceWidth)
-        let scaleY = CGFloat(thumbnail.height) / CGFloat(sourceHeight)
+        guard !Task.isCancelled else { return nil }
+        let scaleX = CGFloat(thumbnail.width) / displayed.width
+        let scaleY = CGFloat(thumbnail.height) / displayed.height
         let thumbCrop = CGRect(
-            x: crop.origin.x * scaleX, y: crop.origin.y * scaleY,
-            width: crop.width * scaleX, height: crop.height * scaleY)
+            x: region.origin.x * scaleX, y: region.origin.y * scaleY,
+            width: region.width * scaleX, height: region.height * scaleY)
             .intersection(CGRect(x: 0, y: 0, width: thumbnail.width, height: thumbnail.height))
         guard thumbCrop.width >= 1, thumbCrop.height >= 1,
               let cropped = thumbnail.cropping(to: thumbCrop.integral) else { return nil }
@@ -274,7 +389,7 @@ enum WallpaperImageConversion {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         context.interpolationQuality = .high
         context.draw(cropped, in: CGRect(x: 0, y: 0, width: targetWidth, height: targetHeight))
-        guard let rendered = context.makeImage() else { return nil }
+        guard !Task.isCancelled, let rendered = context.makeImage() else { return nil }
         let output = NSMutableData()
         let type: CFString = format == .png ? UTType.png.identifier as CFString : UTType.jpeg.identifier as CFString
         guard let destination = CGImageDestinationCreateWithData(output, type, 1, nil) else { return nil }
@@ -301,6 +416,7 @@ protocol WallpaperPhotoExporting: Sendable {
 
 struct PhotoLibraryWallpaperExporter: WallpaperPhotoExporting {
     func saveToPhotos(_ data: Data, filename: String) async throws {
+        try Task.checkCancellation()
         var authorization = PHPhotoLibrary.authorizationStatus(for: .addOnly)
         if authorization == .notDetermined {
             authorization = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
@@ -308,6 +424,7 @@ struct PhotoLibraryWallpaperExporter: WallpaperPhotoExporting {
         guard authorization == .authorized || authorization == .limited else {
             throw CustomizationFailure("Allow LilaShift to add photos in Settings, then try again.")
         }
+        try Task.checkCancellation()
         try await PHPhotoLibrary.shared().performChanges {
             let request = PHAssetCreationRequest.forAsset()
             let options = PHAssetResourceCreationOptions()
@@ -342,31 +459,41 @@ actor WallpaperLibraryStore {
 
     private func loadEntry(_ id: UUID) throws -> WallpaperLibraryEntry {
         let data = try CustomizationFiles.read(CustomizationFiles.checked("Entry.plist", in: folder(id)))
-        return try PropertyListDecoder().decode(WallpaperLibraryEntry.self, from: data)
+        let entry = try PropertyListDecoder().decode(WallpaperLibraryEntry.self, from: data)
+        guard entry.id == id else {
+            throw CustomizationFailure("This wallpaper is damaged. Delete it and import it again.")
+        }
+        return entry
     }
 
     private func saveEntry(_ entry: WallpaperLibraryEntry) throws {
         try CustomizationFiles.saveVerified(entry, to: entryURL(entry.id))
     }
 
-    /// All entries, favorites first, then newest first. A folder
-    /// whose Entry.plist cannot be read is skipped (it is not shown
-    /// as a valid wallpaper); the folder itself is left alone.
+    /// Keep the original list API for the wallpaper workshop.
     func list() throws -> [WallpaperLibraryEntry] {
+        try index().entries
+    }
+
+    func index() throws -> WallpaperLibraryIndex {
+        try Task.checkCancellation()
         try fm.createDirectory(at: storage, withIntermediateDirectories: true)
         let folders = try fm.contentsOfDirectory(at: storage, includingPropertiesForKeys: [.isDirectoryKey])
         var entries: [WallpaperLibraryEntry] = []
+        var unreadableCount = 0
+        var seen = Set<UUID>()
         for url in folders {
+            try Task.checkCancellation()
             guard let id = UUID(uuidString: url.lastPathComponent),
-                  (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
-                  let entry = try? loadEntry(id) else { continue }
+                  (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+            guard seen.insert(id).inserted, let entry = try? loadEntry(id) else {
+                unreadableCount += 1
+                continue
+            }
             entries.append(entry)
         }
-        return entries.sorted {
-            if $0.isFavorite != $1.isFavorite { return $0.isFavorite }
-            if $0.createdAt != $1.createdAt { return $0.createdAt > $1.createdAt }
-            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
-        }
+        entries.sort(by: WallpaperLibraryQuery.Sort.favoritesFirst.precedes)
+        return WallpaperLibraryIndex(entries: entries, unreadableCount: unreadableCount)
     }
 
     /// Imports validated image bytes as a new entry. The original
@@ -374,13 +501,19 @@ actor WallpaperLibraryStore {
     /// alongside for the list. The write is verified by reading the
     /// stored bytes back and comparing the SHA-256.
     func importImage(_ data: Data, name: String, category: WallpaperCategory) throws -> WallpaperLibraryEntry {
-        guard case .success(let validated) = AppAppearanceValidatedImage.validate(data) else {
+        try Task.checkCancellation()
+        let validated: AppAppearanceValidatedImage
+        switch AppAppearanceValidatedImage.validate(data) {
+        case .success(let image): validated = image
+        case .failure(.unsupportedFormat), .failure(.undecodable):
             throw CustomizationFailure("This image could not be used. Choose another image.")
+        case .failure(let error): throw error
         }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let displayed = WallpaperImageConversion.displaySize(of: validated)
         let entry = WallpaperLibraryEntry(
             id: UUID(), name: trimmed.isEmpty ? L("Wallpaper") : trimmed, category: category,
-            isFavorite: false, format: validated.format, width: validated.width, height: validated.height,
+            isFavorite: false, format: validated.format, width: Int(displayed.width), height: Int(displayed.height),
             byteCount: validated.byteCount, sha256: CustomizationFiles.digest(validated.data), createdAt: Date())
         let directory = folder(entry.id)
         try fm.createDirectory(at: storage, withIntermediateDirectories: true)
@@ -397,11 +530,13 @@ actor WallpaperLibraryStore {
         case .heic: fileExtension = "heic"
         case .unsupported: throw CustomizationFailure("This image format is not supported. Use PNG, JPEG, or HEIC.")
         }
+        try Task.checkCancellation()
         try validated.data.write(to: directory.appendingPathComponent("Original.\(fileExtension)"), options: .atomic)
         if let thumbnail = AppAppearanceValidatedImage.croppedThumbnailPNG(
             from: validated.data, crop: AppAppearanceCrop(), maxPixelSize: 512) {
             try thumbnail.write(to: directory.appendingPathComponent("Thumbnail.png"), options: .atomic)
         }
+        try Task.checkCancellation()
         try saveEntry(entry)
         let stored = try CustomizationFiles.read(
             CustomizationFiles.checked("Original.\(fileExtension)", in: directory))
@@ -412,11 +547,35 @@ actor WallpaperLibraryStore {
         return entry
     }
 
-    /// Imports a staged file (from the document picker). The file is
-    /// read through `CustomizationFiles.read`, so symlinks and
-    /// oversized files are refused the same way as everywhere else.
+    /// Check the image-specific limit before allocating memory. The
+    /// document picker and the public Photos transferable both use it.
+    static func readSelectedImage(_ url: URL) throws -> Data {
+        try Task.checkCancellation()
+        let values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true,
+              let size = values.fileSize else { throw AppAppearanceValidatedImage.ValidationError.undecodable }
+        guard size > 0 else { throw AppAppearanceValidatedImage.ValidationError.empty }
+        guard size <= AppAppearanceValidatedImage.maximumBytes else {
+            throw AppAppearanceValidatedImage.ValidationError.tooLarge
+        }
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        guard let data = try handle.read(upToCount: AppAppearanceValidatedImage.maximumBytes + 1),
+              data.count == size else {
+            throw AppAppearanceValidatedImage.ValidationError.undecodable
+        }
+        try Task.checkCancellation()
+        return data
+    }
+
+    func readPickedDocument(_ url: URL) throws -> Data {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        return try Self.readSelectedImage(url)
+    }
+
     func importImageFile(_ url: URL, name: String?, category: WallpaperCategory) throws -> WallpaperLibraryEntry {
-        let data = try CustomizationFiles.read(url)
+        let data = try Self.readSelectedImage(url)
         return try importImage(data, name: name ?? url.deletingPathExtension().lastPathComponent, category: category)
     }
 
@@ -430,18 +589,29 @@ actor WallpaperLibraryStore {
         case .heic: fileExtension = "heic"
         case .unsupported: throw CustomizationFailure("This image format is not supported. Use PNG, JPEG, or HEIC.")
         }
-        let data = try CustomizationFiles.read(CustomizationFiles.checked("Original.\(fileExtension)", in: folder(id)))
-        guard CustomizationFiles.digest(data) == entry.sha256 else {
+        let data = try Self.readSelectedImage(CustomizationFiles.checked("Original.\(fileExtension)", in: folder(id)))
+        guard data.count == entry.byteCount, AppAppearanceImageFormat.detect(from: data) == entry.format,
+              CustomizationFiles.digest(data) == entry.sha256 else {
             throw CustomizationFailure("This wallpaper is damaged. Delete it and import it again.")
         }
         return data
+    }
+
+    /// Share the verified original, never the low-resolution preview or an
+    /// internal library URL. The activity sheet owns the disposable copy.
+    func shareOriginal(_ id: UUID) throws -> TemporaryExport {
+        try Task.checkCancellation()
+        let entry = try loadEntry(id)
+        let data = try imageData(id)
+        try Task.checkCancellation()
+        return try TemporaryExport(data: data, name: entry.exportFilename())
     }
 
     /// The stored thumbnail bytes, without repairing or decoding them.
     func thumbnailData(_ id: UUID) throws -> Data? {
         let url = folder(id).appendingPathComponent("Thumbnail.png")
         guard fm.fileExists(atPath: url.path) else { return nil }
-        return try CustomizationFiles.read(CustomizationFiles.checked("Thumbnail.png", in: folder(id)))
+        return try Self.readSelectedImage(CustomizationFiles.checked("Thumbnail.png", in: folder(id)))
     }
 
     /// File reads and eager ImageIO decode stay on this store actor. A

@@ -138,8 +138,10 @@ final class ModuleBoundaryTests: XCTestCase {
         let view = readSource("GestaltX/WallpaperLibraryViews.swift")
         XCTAssertTrue(view.contains("cannot set the system wallpaper directly"),
                       "The library view must state the honest boundary on screen")
-        XCTAssertTrue(view.contains("only changes the background inside LilaShift"),
-                      "The home background must be labelled in-app only")
+        XCTAssertTrue(view.contains("model.homeBackgroundID == entry.id"),
+                      "An older saved choice must remain identifiable in the library")
+        XCTAssertFalse(view.contains("useAsHomeBackground("),
+                       "Do not offer an inactive home wallpaper control")
     }
 
     func testNewViewsUseGlassTokens() {
@@ -155,13 +157,13 @@ final class ModuleBoundaryTests: XCTestCase {
     func testHomeWallpaperSettingIsReal() {
         // TASKBOOK §7.3: the home background choice is a real
         // persisted setting (PersonalizationSettings.homeWallpaperID),
-        // and the Tools home renders through HomeBackgroundView.
+        // while the current home always uses its standard background.
         let center = readSource("GestaltX/PersonalizationCenter.swift")
         XCTAssertTrue(center.contains("homeWallpaperID"),
                       "PersonalizationSettings must carry the home background choice")
         let dashboard = readSource("GestaltX/AuroraHomeView.swift")
-        XCTAssertTrue(dashboard.contains("HomeBackgroundView(image: homeBackground.image)"),
-                      "The Tools home must render through HomeBackgroundView")
+        XCTAssertFalse(dashboard.contains("HomeBackgroundView("),
+                       "A persisted legacy image must not override the current home background")
     }
 
     func testNoForceTry() {
