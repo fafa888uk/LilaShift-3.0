@@ -106,7 +106,8 @@ def stage(dest):
               "static func digest(", "static func relative(", "static func checked(",
               "static func read(", "static func saveVerified<")) + "}\n" +
           "enum BackupEngine {\n" + "".join(member("BackupEngine", name) for name in (
-              "static func sha256Hex(of", "static func sha256Digest(of", "private static func hex(")) + "}\n")
+        "static func sha256Hex(of", "static func sha256Digest(of", "static func sha256Hex(readChunk:",
+        "private static func hex(")) + "}\n")
 
     # The simulator library has no signed App Group. Only the standalone,
     # in-memory envelope operations are exercised by NetworkHubPlatformTests.
