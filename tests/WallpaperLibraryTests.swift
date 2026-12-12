@@ -271,7 +271,7 @@ final class WallpaperLibraryTests: XCTestCase {
         defer { try? fm.removeItem(at: storage) }
         let store = WallpaperLibraryStore(storage: storage)
         let entry = try await store.importImage(makePNG(width: 16, height: 16), name: "   ", category: .other)
-        XCTAssertEqual(entry.name, "Wallpaper")
+        XCTAssertEqual(entry.name, L("Wallpaper"))
     }
 
     func testImportImageFileReadsStagedFile() async throws {
@@ -631,7 +631,7 @@ final class WallpaperLibraryTests: XCTestCase {
         XCTAssertEqual(saved[0].data, png)
         XCTAssertEqual(saved[0].filename, "Beach-wallpaper.png")
         let message = await model.message
-        XCTAssertTrue(message?.contains("Photos") == true)
+        XCTAssertEqual(message, L("Wallpaper saved to Photos. Set it from Photos (Use as Wallpaper) or with the Shortcuts Set Wallpaper action."))
     }
 
     func testSaveToPhotosSurfacesExporterError() async throws {
@@ -646,7 +646,7 @@ final class WallpaperLibraryTests: XCTestCase {
         let saved = await fake.saved
         XCTAssertTrue(saved.isEmpty)
         let message = await model.message
-        XCTAssertTrue(message?.contains("Allow LilaShift") == true)
+        XCTAssertEqual(message, L("Allow LilaShift to add photos in Settings, then try again."))
     }
 
     func testConvertAndSaveCopyKeepsOriginal() async throws {

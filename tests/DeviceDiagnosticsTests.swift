@@ -319,16 +319,16 @@ final class DeviceDiagnosticsTests: XCTestCase {
         XCTAssertEqual(status.kind, .touchID)
         XCTAssertEqual(status.kind.title, "Touch ID")
         XCTAssertFalse(status.canEvaluate)
-        XCTAssertEqual(status.detail, "No biometric is enrolled on this device.")
+        XCTAssertEqual(status.detail, L("No biometric is enrolled on this device."))
     }
 
     func testBiometricsNoSensor() {
         let status = BiometricStatus.from(biometryType: .none, canEvaluate: false, error: nil)
         XCTAssertEqual(status.kind, .none)
-        XCTAssertEqual(status.kind.title, "None")
+        XCTAssertEqual(status.kind.title, L("None"))
         XCTAssertFalse(status.canEvaluate)
         XCTAssertNotNil(status.detail)
-        XCTAssertTrue(status.detail?.contains("No Face ID or Touch ID hardware") ?? false)
+        XCTAssertEqual(status.detail, L("No Face ID or Touch ID hardware was detected."))
     }
 
     func testBiometricsLockout() {
@@ -336,17 +336,17 @@ final class DeviceDiagnosticsTests: XCTestCase {
         let status = BiometricStatus.from(biometryType: .faceID, canEvaluate: false, error: error)
         XCTAssertFalse(status.canEvaluate)
         XCTAssertNotNil(status.detail)
-        XCTAssertTrue(status.detail?.contains("locked out") ?? false)
+        XCTAssertEqual(status.detail, L("Biometrics are locked out. Unlock with the device passcode first."))
     }
 
     func testBiometricReasonMapping() {
         XCTAssertNil(BiometricStatus.reason(for: nil))
         XCTAssertEqual(
             BiometricStatus.reason(for: LAError(.biometryNotAvailable) as NSError),
-            "Biometric hardware is not available on this device.")
+            L("Biometric hardware is not available on this device."))
         XCTAssertEqual(
             BiometricStatus.reason(for: LAError(.passcodeNotSet) as NSError),
-            "No device passcode is set.")
+            L("No device passcode is set."))
         let foreign = NSError(
             domain: "com.example.test", code: 7,
             userInfo: [NSLocalizedDescriptionKey: "custom reason"])
