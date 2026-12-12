@@ -20,9 +20,13 @@ PY
 xcodebuild -list -json > "$RESULT_ROOT/schemes.json"
 cat "$RESULT_ROOT/schemes.json"
 device="$(xcrun simctl create 'Aurora view tests' com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
-xcrun simctl boot "$device"
-xcrun simctl bootstatus "$device" -b
-xcodebuild test -quiet -scheme AuroraPresentation \
+# Xcode boots the chosen simulator when it actually launches the test bundle.
+# Collect diagnostics from independent compilation batches on supported IDEs.
+options=(-quiet -scheme AuroraPresentation)
+if xcodebuild -help 2>&1 | grep -F -- '-continueBuildingAfterErrors' >/dev/null; then
+  options+=(-continueBuildingAfterErrors)
+fi
+xcodebuild test "${options[@]}" \
   -destination "platform=iOS Simulator,id=$device" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
   -testLanguage zh-Hans -testRegion CN \
