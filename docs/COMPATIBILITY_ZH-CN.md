@@ -1,8 +1,8 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
 
-# 紫序 LilaShift 5.1.2 · 兼容性完整说明（扩写版）
+# 紫序 Aurora 兼容性说明
 
-> 适用版本：5.1.2 正式版，Build 51000003，arm64，最低 iOS / iPadOS 26.0。
+> 当前安装要求见[正式版信息](../README_ZH-CN.md)。下文注明 5.1.2 的记录仅适用于该旧版本。
 > 本页所有状态文案以 App 内实际界面为准；本文不编造界面文案。
 
 ## 0. 先分清三层「兼容」
@@ -24,9 +24,9 @@
 | iOS / iPadOS 26.0 及以上、arm64 | 安装目标范围 |
 | iOS / iPadOS 25.x 及以下 | 不在安装支持范围，无法按本教程安装 |
 | 非 arm64 设备 | 不在支持范围 |
-| 签名 | 原包为 ad-hoc 签名，需用自己的合法签名与描述文件重签；签名方式会影响分享扩展与 App Group（见 [安装教程](INSTALL_ZH-CN.md) 第 5–7 步） |
+| 签名 | 公开 IPA 未签名。请使用兼容的证书和描述文件签署主程序、分享扩展和隧道扩展，核对 App Groups 与必要能力。 |
 
-安装成功只证明第一层通过。用户已确认在其测试设备上真机安装成功（2026-12-01），但没有全机型、各签名工具的完整测试矩阵，不要把单一记录理解为全机型认证。
+安装成功只能证明可启动。设备读取、扩展与旧资料访问需要在当前签名和系统版本下分别验证。
 
 ## 2. 读取层兼容性（设备级访问）
 
@@ -122,4 +122,4 @@
 
 - [安装](INSTALL_ZH-CN.md) · [完整功能手册](FEATURES_ZH-CN.md) · [使用指南](USER_GUIDE_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)

@@ -12,6 +12,7 @@
 
 iOS 26.0 以降が対象です。未署名の IPA は対応する証明書で再署名してください。署名変更の前にバックアップを作成してください。
 
+ファイル · `LilaShift_Aurora_5.5.1_55010001_unsigned.ipa` · 22891703 bytes  
 SHA-256 · `dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac`
 
 [機能・利用ガイド（中国語）](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram 更新通知](https://t.me/LilaShiftUpdates)
@@ -54,8 +55,8 @@ GestaltX をベースにしています。リポジトリ名 `LilaShift-3.0` は
 
 ## インストールとはじめに
 
-1. [IPA を取得](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa)し、[SHA-256](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa.sha256) を確認してください。
-2. 最低 iOS/iPadOS 26.0、arm64。ad-hoc 署名であり App Store 配布ではありません。適切な署名または対応コンテナが必要です。端末の MobileGestalt アクセスは iOS 27.x の具体的なビルドに依存します。
+1. [公式サイト](https://fafa888.uk/downloads/)から正式版を取得し、署名前に上記の SHA-256 と照合してください。
+2. データをバックアップし、対応する証明書とプロビジョニングプロファイルでアプリと両方の拡張機能に署名してください。Bundle ID が同じでも、従来のデータにアクセスできるとは限りません。
 3. 起動後は端末情報と互換性を確認し、設定変更前にバックアップしてください。未対応の設定は変更しないでください。
 4. [91 項目の詳細マニュアル（中国語）](docs/FEATURES_ZH-CN.md) · [インストール](docs/INSTALL_ZH-CN.md) · [FAQ](docs/FAQ_ZH-CN.md)。
 

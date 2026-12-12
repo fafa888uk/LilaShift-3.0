@@ -1,6 +1,6 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
 
-# 紫序 LilaShift 5.1.2 · 故障排查（扩写版）
+# 紫序 Aurora 故障排查
 
 > 通用原则：先保护数据（备份还在不在），再定位问题；一次只改一个变量；记录完整报错原文；不要用反复卸载重装代替排查——那会删掉容器内备份。
 > 本页所有界面文案以 App 内 / 系统实际界面为准。
@@ -9,10 +9,10 @@
 
 | 现象 | 排查顺序 |
 | --- | --- |
-| 安装失败 | ① 文件大小是否为 10,365,119 字节、SHA-256 是否等于 `d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`；② 系统是否 ≥ iOS 26.0 且为 arm64；③ 签名与描述文件是否有效；④ 存储空间是否充足；⑤ 设备时间是否明显错误 |
+| 安装失败 | 对照[正式版信息](../README_ZH-CN.md)核对原始 IPA 的大小与 SHA-256，再检查系统版本、可用空间、证书和各扩展的描述文件。 |
 | 打开即闪退 | 先怀疑签名过期：按所用工具官方文档刷新签名（覆盖刷新，不要先卸载）；刚装好就闪退则回看签名与描述文件是否匹配、扩展是否被错误处理 |
 | 提示无法验证 / 需信任 | 按系统实际提示完成开发者信任步骤；不要安装来历不明的描述文件来绕过 |
-| 版本号不对 | 装错包或旧包：回 Releases 重新下载 v5.1.2 并核对 SHA-256，见 [安装教程](INSTALL_ZH-CN.md) 第 3、8 步 |
+| 版本号不对 | 从[正式发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/latest)获取当前版本，按[安装教程](INSTALL_ZH-CN.md)核验后安装。 |
 | 分享到紫序失败 | 核对主应用与分享扩展的共同 App Group 是否一致且获授权（安装教程第 7 步），重签后重试 |
 
 ## 2. 设备读取
@@ -103,7 +103,7 @@
 
 ## 11. 反馈时请提供什么
 
-到 [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues) 提交，并包含：紫序版本与 Build（5.1.2 / 51000003）、设备型号、系统版本、问题现象、复现步骤、完整报错原文、脱敏后的结构化/会话日志。
+提交 [GitHub Issue](https://github.com/fafa888uk/LilaShift-3.0/issues) 时请填写实际安装的版本号和构建号、机型、系统版本、复现步骤和脱敏后的报错。请勿附上完整订阅地址、原始设备备份或任何密钥。
 
 **不要提供**：证书与私钥、配对文件、Apple ID 与密码、序列号、UDID、IMEI、完整公网 IP、含个人信息的原图或原始报告文件。
 
@@ -111,4 +111,4 @@
 
 - [安装](INSTALL_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md) · [DVT 教程](DVT_ZH-CN.md) · [IPA 审计教程](IPA_AUDIT_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)

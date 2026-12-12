@@ -1,8 +1,8 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
 
 # 紫序 LilaShift 5.1.2 · 日常使用指南（扩写版）
 
-> 适用版本：5.1.2 正式版，Build 51000003。7 大分类 · 45 个工具页面 · 46 项功能预设 · 共 91 项功能目录。
+> 本文记录 5.1.2 的旧版操作。当前产品的入口和可用性请以安装版本为准。[查看当前正式版](../README_ZH-CN.md)
 > 本页所有按钮名称以 App 内实际界面为准；本文不编造界面文案。
 
 ## 0. 先建立三个概念
@@ -19,7 +19,7 @@
 
 ## 1. 新手路线（第一次打开照此走）
 
-1. **看设备概况**：核对机型、系统版本、紫序版本 5.1.2 / Build 51000003。
+1. **看设备概况**。核对机型、系统版本，并在「我的 → 关于」查看版本和构建号。
 2. **看兼容性**：了解本机原生支持什么、不支持什么；记下「读取失败/未知」的项目——这些不要碰。
 3. **留基线**：打开设备能力指纹留一份记录；确认备份页里已有初始备份，并导出一份（见 [备份与恢复](BACKUP_RESTORE_ZH-CN.md)）。
 4. **先玩只读工具**：网络出口检查、设备诊断、资源监控，熟悉界面与日志。
@@ -133,4 +133,4 @@
 
 - [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)

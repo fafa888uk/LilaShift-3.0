@@ -1,4 +1,4 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
 
 # 紫序 Aurora 常见问题
 
@@ -12,7 +12,7 @@
 
 ### 在哪里下载最新版？
 
-只从官方仓库 Releases 下载当前正式版 v5.1.2：[发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2) 或 [直接下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa)（10,365,119 字节，SHA-256：`d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`）。不要再下载 4.2.0 当「最新版」，也不要把 Actions 构建附件当正式版。完整步骤见 [安装教程](INSTALL_ZH-CN.md)。
+请从[官网](https://fafa888.uk/downloads/)或 [GitHub 最新正式版](https://github.com/fafa888uk/LilaShift-3.0/releases/latest)下载。用[项目首页](../README_ZH-CN.md)公布的 SHA-256 核对原始 IPA，再按[安装教程](INSTALL_ZH-CN.md)为主程序和扩展签名。
 
 ### 91 项功能都能用吗？
 
@@ -162,4 +162,4 @@ UDP 443 不通时，支持 QUIC 的服务通常回退到 TCP/TLS，表现为建�
 
 - [安装](INSTALL_ZH-CN.md) · [使用指南](USER_GUIDE_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)

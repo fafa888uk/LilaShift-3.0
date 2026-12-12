@@ -12,6 +12,7 @@
 
 适用于 iOS 26.0 及以上。未签名 IPA 需使用兼容证书重签。请先备份资料，安装身份改变可能影响旧数据访问。
 
+文件 · `LilaShift_Aurora_5.5.1_55010001_unsigned.ipa` · 22891703 bytes  
 SHA-256 · `dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac`
 
 [完整功能与使用指南](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram 官方更新频道](https://t.me/LilaShiftUpdates)
@@ -59,8 +60,8 @@ SHA-256 · `dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac`
 
 ## 安装教程
 
-1. [下载正式版 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa)，核对 [SHA-256 文件](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa.sha256)。
-2. 最低 iOS/iPadOS 26.0，arm64；原包为 ad-hoc 签名，并非 App Store 应用。使用有效签名和描述文件，主应用与分享扩展应具备共同获授权的 App Group，或使用兼容容器。设备级 MobileGestalt 访问依具体 iOS 27.x 构建而定。
+1. 从[官网下载](https://fafa888.uk/downloads/)当前正式版，核对原始 IPA 与上方的 SHA-256。
+2. 先备份资料，再使用兼容的证书和描述文件签署主程序、分享扩展和隧道扩展。请核对 App Groups、钥匙串权限和签名团队。应用标识相同也不能保证原有资料可访问。
 3. 首次打开查看设备概况和兼容性；网络、壁纸、IPA 审计等工具可独立使用。涉及配置前先整机备份，不支持或读取失败时不要强行应用。
 4. [详细安装教程](docs/INSTALL_ZH-CN.md) · [使用教程 / 日常操作指南](docs/USER_GUIDE_ZH-CN.md) · [备份与恢复](docs/BACKUP_RESTORE_ZH-CN.md) · [常见问题](docs/FAQ_ZH-CN.md) · [故障排查](docs/TROUBLESHOOTING_ZH-CN.md)。
 

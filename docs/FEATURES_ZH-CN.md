@@ -1,6 +1,6 @@
 # 紫序 LilaShift 5.1.2 · 91 项功能逐项说明（完整手册）
 
-[首页](../README_ZH-CN.md) · [下载](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [更新频道](https://t.me/LilaShiftUpdates)
 
 专项教程：[DVT 开发者工具](DVT_ZH-CN.md) · [创意壁纸工坊](WALLPAPER_ZH-CN.md) · [网络诊断](NETWORK_ZH-CN.md) · [IPA 安全审计](IPA_AUDIT_ZH-CN.md) · [设备诊断与监控](DIAGNOSTICS_ZH-CN.md) · [使用指南](USER_GUIDE_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md)
 
@@ -1680,4 +1680,4 @@
 
 GestaltX/FeatureCatalog.swift（46 预设 + 45 页面 = 91）· GestaltX/FeatureCategoryGroup.swift（七大分类 A–G 与计数断言）· GestaltX/PresetCatalog.swift（预设中文内容、适用范围与风险原因）· GestaltX/Capabilities.swift（能力英文标题）。历史版本记录见 CHANGELOG 与各版本 Release 文档，本手册只描述 5.1.2。
 
-[返回首页](../README_ZH-CN.md) · [下载最新版](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [安装教程](INSTALL_ZH-CN.md) · [更新频道](https://t.me/LilaShiftUpdates)
+[返回首页](../README_ZH-CN.md) · [下载最新版](https://fafa888.uk/downloads/) · [安装教程](INSTALL_ZH-CN.md) · [更新频道](https://t.me/LilaShiftUpdates)

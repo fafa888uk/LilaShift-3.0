@@ -12,6 +12,7 @@
 
 Unsigned IPA for iOS 26.0 or later. Sign with a compatible certificate before installing. Back up your data before changing signing identities.
 
+File · `LilaShift_Aurora_5.5.1_55010001_unsigned.ipa` · 22891703 bytes  
 SHA-256 · `dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac`
 
 [Full feature and usage guide (Chinese)](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram updates](https://t.me/LilaShiftUpdates)
@@ -57,8 +58,8 @@ There are currently **no publicly releasable, privacy-reviewed runtime screensho
 
 ## Installation and quick start
 
-1. [Download the IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa) and check its [SHA-256](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.3.0/LilaShift_5.3.0.ipa.sha256).
-2. Minimum installation target iOS/iPadOS 26.0, arm64. The IPA is ad-hoc signed, not App Store distributed; use valid provisioning and signing or a compatible container. On-device MobileGestalt access depends on the specific iOS 27.x build.
+1. [Download the current release](https://fafa888.uk/downloads/) and compare the original IPA with the SHA-256 above.
+2. Use a compatible certificate and provisioning profiles for the app and both extensions. Back up your data first. Reusing the bundle ID alone does not guarantee access to existing files or Keychain items.
 3. Open the app, inspect compatibility and device status. Back up your device before configuration changes. Use read-only tools independently; do not apply unsupported settings.
 4. Read the [91-entry manual (Chinese)](docs/FEATURES_ZH-CN.md), [installation guide](docs/INSTALL_ZH-CN.md), [FAQ](docs/FAQ_ZH-CN.md), and [troubleshooting](docs/TROUBLESHOOTING_ZH-CN.md).
 
@@ -161,7 +162,7 @@ Full per-project record (license, evidence, relationship, files, IPA inclusion):
 
 ## Reporting issues
 
-Report bugs, documentation errors or compatibility problems via [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose), including the version (5.3.0 / build 53000001), device model and OS version. Never post serial numbers, UDIDs, Apple IDs or pairing files in a public issue. Release updates: [official Telegram channel](https://t.me/LilaShiftUpdates).
+Report bugs, documentation errors or compatibility problems via [GitHub Issues](https://github.com/fafa888uk/LilaShift-3.0/issues/new/choose), including the installed version and build number, device model and OS version. Never post serial numbers, UDIDs, Apple IDs or pairing files in a public issue. Release updates: [official Telegram channel](https://t.me/LilaShiftUpdates).
 
 ## Disclaimer
 

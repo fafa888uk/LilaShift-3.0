@@ -1,9 +1,9 @@
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
 
-# 紫序 LilaShift 5.1.2 · 完整安装教程（13 步）
+# 紫序 Aurora 安装教程
 
-> 面向第一次安装 IPA 的普通用户。安装包事实：**LilaShift_5.1.2.ipa，10,365,119 字节，版本 5.1.2 / Build 51000003 / arm64 / 最低 iOS 26.0**，原包为 ad-hoc 签名，并非 App Store 应用。
-> **如实说明**：用户已确认在其测试设备上真机安装成功（2026-12-01）；但**并非每一种签名工具与安装方式都已实测**，本文不宣称所有方式都已验证，请按自己的条件选择并做好备份。
+> 请先查看[当前正式版](../README_ZH-CN.md)的版本、构建号、系统要求、文件大小和 SHA-256。下载的是未签名 IPA，需要兼容的证书和描述文件。
+> 更新前先做备份。即使应用标识相同，签名团队、App Groups 或钥匙串权限变化也可能影响覆盖安装和旧资料访问。
 
 ## 第 1 步：打开 GitHub Releases
 
@@ -13,25 +13,25 @@
 
 ## 第 2 步：识别 Latest 正式版
 
-- 找带有 **Latest（最新）** 标记的发布条目，版本号应为 **v5.1.2**。
-- 5.1.2 是当前**正式版**：不要再按旧文档去找 4.2.0，也不要把 Actions 构建附件、预发布条目当成正式版下载。
-- 点进 v5.1.2 的发布详情页：<https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.1.2>，先读一遍发布说明中的已知问题（包括 IPA 稽核页空白、滑动卡顿），再决定是否安装。
+- 选择标记为 **Latest** 的正式版。
+- 核对版本与构建号，避免误装测试通道或 Actions 附件。
+- 在[正式发布页](https://github.com/fafa888uk/LilaShift-3.0/releases/latest)查看更新说明、已知问题和最低系统版本。
 
 ## 第 3 步：下载正确的 IPA
 
-- 在 v5.1.2 发布页的附件（Assets）中下载 **`LilaShift_5.1.2.ipa`**，直达链接：<https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa>
-- 同时下载同目录下的 SHA-256 校验文件 `LilaShift_5.1.2.ipa.sha256`（发布页附件中选取，以实际附件列表为准）。
+- 在发布页的 Assets 中选取与[项目首页](../README_ZH-CN.md)文件名一致的 `.ipa`。
+- 将原始文件另存到空文件夹，并保留一份未重签的副本用于核对。
 - **不要**下载 `Source code (zip)` / `Source code (tar.gz)`——那是源代码压缩包，不能安装。
-- 下载后先核对文件大小：应为 **10,365,119 字节**（约 9.9 MiB）。大小明显不对，说明下载不完整或下错了文件，删掉重下。
+- 核对文件的精确字节数。若不一致，请重新下载。
 
 ## 第 4 步：验证 SHA256
 
 SHA-256 是文件的「指纹」：只要文件被改动过一个字节，指纹就会完全不同。核对它，才能确认你下载到的正是官方发布的那个文件。
 
-- **官方值（v5.1.2）**：`d73a0e53b60db79c3a50d1b347df9df86dbaaded4b6d45bd39b367ccaf285c1f`
-- Windows PowerShell：`Get-FileHash .\LilaShift_5.1.2.ipa -Algorithm SHA256`
-- macOS 终端：`shasum -a 256 LilaShift_5.1.2.ipa`
-- 把命令输出与官方值**逐字核对**（可与 `.sha256` 文件内容三方对照）。
+- 打开[项目首页](../README_ZH-CN.md)，找到正式版下方的 SHA-256。以下命令在只含一个原始 IPA 的文件夹内运行。
+- 在 Windows PowerShell 中运行 `Get-FileHash -LiteralPath (Get-ChildItem -File -Filter *.ipa).FullName -Algorithm SHA256`
+- 在 macOS 终端中运行 `shasum -a 256 ./*.ipa`
+- 比较重签前的完整摘要。签名工具修改文件后，摘要也会改变。
 - **不一致就停止安装**：删除文件，从第 1 步重新从官方 Releases 下载；不要在任何情况下「先装上试试」。
 
 ## 第 5 步：选择适合自己的签名工具
@@ -69,7 +69,7 @@ IPA 需要有效的签名才能装到设备上。常见正规路线如下（各�
 
 ## 第 8 步：安装后确认版本与构建号
 
-- 安装完成后打开紫序，在设备概况/关于类页面核对：**版本 5.1.2、Build 51000003**（入口以 App 内实际界面为准）。
+- 打开紫序，进入「我的 → 关于」，核对版本与构建号。
 - 版本或构建号不对，说明装错了包或装的是旧版本：回到第 3 步重新下载，不要将就使用。
 - 同时确认分享扩展是否在位：在任意 App 中唤起系统分享菜单，看是否能找到紫序入口（以系统实际界面为准）。
 
@@ -107,7 +107,7 @@ IPA 需要有效的签名才能装到设备上。常见正规路线如下（各�
 
 按顺序逐项核对（更完整的表见 [故障排查](TROUBLESHOOTING_ZH-CN.md)）：
 
-1. **文件**：大小 10,365,119 字节、SHA-256 与官方值一致？不一致 → 重新下载。
+1. 文件大小与重签前的 SHA-256 须同[项目首页](../README_ZH-CN.md)一致。
 2. **系统**：设备是否为 iOS/iPadOS 26.0 以上、arm64 机型？低于最低版本无法安装。
 3. **签名**：签名是否过期、描述文件是否有效、是否为自己的合法凭据？
 4. **扩展与 App Group**：分享扩展是否保留、主应用与扩展 App Group 是否一致且获授权？
@@ -119,4 +119,4 @@ IPA 需要有效的签名才能装到设备上。常见正规路线如下（各�
 
 - [使用指南](USER_GUIDE_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [备份与恢复](BACKUP_RESTORE_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [故障排查](TROUBLESHOOTING_ZH-CN.md)
 
-[首页](../README_ZH-CN.md) · [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.1.2/LilaShift_5.1.2.ipa) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
+[首页](../README_ZH-CN.md) · [下载 IPA](https://fafa888.uk/downloads/) · [完整功能手册](FEATURES_ZH-CN.md) · [安装](INSTALL_ZH-CN.md) · [兼容性](COMPATIBILITY_ZH-CN.md) · [常见问题](FAQ_ZH-CN.md) · [Telegram 更新频道](https://t.me/LilaShiftUpdates)
