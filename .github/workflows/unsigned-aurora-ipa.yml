@@ -3,7 +3,7 @@ name: Build unsigned LilaShift Aurora IPA
 on:
   workflow_dispatch:
   push:
-    branches: [integration/5.5.0-55000013-main]
+    branches: [integration/aurora-5.5.2]
     paths:
       - .github/workflows/unsigned-aurora-ipa.yml
       - .github/workflows/ios-ci.yml
@@ -19,7 +19,7 @@ jobs:
   test:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
-      github.ref == 'refs/heads/integration/5.5.0-55000013-main'
+      github.ref == 'refs/heads/integration/aurora-5.5.2'
     uses: ./.github/workflows/ios-ci.yml
     with:
       source_sha: ${{ github.sha }}
@@ -31,8 +31,8 @@ jobs:
     timeout-minutes: 55
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      AURORA_VERSION: '5.5.1'
-      AURORA_BUILD: '55010001'
+      AURORA_VERSION: '5.5.2'
+      AURORA_BUILD: '55020001'
     steps:
       - name: Checkout the tested source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -93,6 +93,15 @@ jobs:
           (cd "$staging" && zip -qry "$ipa" Payload)
           python3 scripts/verify-aurora-unsigned.py "$ipa" --version "$AURORA_VERSION" \
             --build "$AURORA_BUILD" --source "$GITHUB_SHA" --xcode "$(xcodebuild -version)"
+      - name: Compare the packaged app and extensions with the published 5.5.1 IPA
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 --max-time 180 --proto '=https' --proto-redir '=https' \
+            'https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.1/LilaShift_Aurora_5.5.1_55010001_unsigned.ipa' \
+            -o "$RUNNER_TEMP/reference.ipa"
+          output="$RUNNER_TEMP/unsigned-output"
+          python3 scripts/compare-aurora-ipa.py "$RUNNER_TEMP/reference.ipa" \
+            "$output/LilaShift_Aurora_${AURORA_VERSION}_${AURORA_BUILD}_unsigned.ipa" | tee "$output/baseline-comparison.json"
       - name: Upload the single unsigned IPA
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -114,6 +123,7 @@ jobs:
           downloaded="$RUNNER_TEMP/aurora-round-trip"
           package="LilaShift_Aurora_${AURORA_VERSION}_${AURORA_BUILD}_unsigned.ipa"
           cmp "$output/$package" "$downloaded/$package"
+          cmp "$output/baseline-comparison.json" "$downloaded/baseline-comparison.json"
           cmp "$output/SHA256SUMS" "$downloaded/SHA256SUMS"
           cmp "$output/build-manifest.json" "$downloaded/build-manifest.json"
           python3 scripts/verify-aurora-unsigned.py "$downloaded/$package" \
