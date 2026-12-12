@@ -15,6 +15,11 @@ enum OTATransferPhase: Equatable {
     var allowsStart: Bool { self == .idle || self == .cancelled || self == .failed }
 }
 
+/// History is an optional display index, independent of update eligibility.
+enum OTAHistoryLoadState: Equatable {
+    case idle, loading, loaded, unavailable, incompatible, partial
+}
+
 /// OTA 更新中心（单例，全部状态在主线程发布）。
 @MainActor
 final class OTAUpdateCenter: ObservableObject {
@@ -65,7 +70,7 @@ final class OTAUpdateCenter: ObservableObject {
     private var downloadManifest: OTAReleaseManifest?
     private var checkingChannel: OTAChannel?
     private var pendingChannel: OTAChannel?
-    private var historyTask: Task<OTAReleaseHistory?, Never>?
+    private var historyTask: Task<Void, Never>?
     private var historyCache: (date: Date, document: OTAReleaseHistory)?
     @Published private(set) var ignoredBuilds: [String] = []
 
@@ -79,7 +84,12 @@ final class OTAUpdateCenter: ObservableObject {
             latestManifest = nil
             updateStatus = nil
             lastError = nil
-            history = historyCache?.document.entries(for: channel) ?? []
+            if let cached = historyCache {
+                displayHistory(cached.document)
+                if historyTask != nil { historyState = .loading }
+            } else {
+                history = []
+            }
             lastCheckDate = store.lastCheckDate
             ignoredBuilds = store.ignoredBuilds
             if isDownloading {
@@ -114,6 +124,7 @@ final class OTAUpdateCenter: ObservableObject {
     @Published private(set) var announcements: [OTAAnnouncement] = []
     /// 历史发布条目。
     @Published private(set) var history: [OTAHistoryEntry] = []
+    @Published private(set) var historyState: OTAHistoryLoadState = .idle
     /// 撤销版本列表。
     @Published private(set) var revokedList: OTARevokedList?
     /// 功能开关评估结果（key → 是否启用）。
@@ -150,8 +161,7 @@ final class OTAUpdateCenter: ObservableObject {
 
     // MARK: - 初始化
 
-    init() {
-        let store = OTAStore()
+    init(store: OTAStore = OTAStore()) {
         self.store = store
         self.client = OTAClient(store: store)
         self.resourceEngine = OTAResourceEngine(store: store, client: client)
@@ -248,25 +258,49 @@ final class OTAUpdateCenter: ObservableObject {
         }
     }
 
-    /// 单独加载历史发布列表（失败静默）。
     /// 接口健康检测（供设置与诊断展示）：转发客户端探测结果。
     func endpointHealth() async -> [OTAEndpointHealth] {
         await client.checkEndpointHealth(channel: channel)
     }
 
-    func loadHistory() async {
-        if let cached = historyCache, Date().timeIntervalSince(cached.date) < 300 {
-            history = cached.document.entries(for: channel)
+    func loadHistory(force: Bool = false) async {
+        await loadHistory(force: force) { [client] in try await client.fetchHistory() }
+    }
+
+    /// Coalesce simultaneous requests from the update check and the view.
+    /// Await presentation of the result, not just the network response.
+    func loadHistory(force: Bool, fetch: @escaping @MainActor () async throws -> OTAReleaseHistory) async {
+        if let task = historyTask { await task.value; return }
+        guard !Task.isCancelled else { return }
+        if !force, let cached = historyCache, Date().timeIntervalSince(cached.date) < 300,
+           historyState == .loaded {
+            displayHistory(cached.document)
             return
         }
-        if let task = historyTask { _ = await task.value; return }
-        let task = Task { [client] in try? await client.fetchHistory() }
-        historyTask = task
-        defer { historyTask = nil }
-        if let document = await task.value {
-            historyCache = (Date(), document)
-            history = document.entries(for: channel)
+        historyState = .loading
+        let task = Task { @MainActor in
+            defer { self.historyTask = nil }
+            do {
+                let document = try await fetch()
+                guard document.schemaVersion == nil || document.schemaVersion == 1 else {
+                    self.historyState = .incompatible
+                    return
+                }
+                self.historyCache = (Date(), document)
+                self.displayHistory(document)
+            } catch {
+                self.historyState = .unavailable
+            }
         }
+        historyTask = task
+        await task.value
+    }
+
+    private func displayHistory(_ document: OTAReleaseHistory) {
+        var seen = Set<String>()
+        history = document.entries(for: channel).filter { seen.insert($0.id).inserted }
+        let expected = document.releases.lazy.filter { $0.channel == self.channel }.count
+        historyState = history.count == expected ? .loaded : .partial
     }
 
     func ignoreLatest() {

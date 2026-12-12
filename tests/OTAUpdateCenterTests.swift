@@ -66,6 +66,36 @@ final class OTAUpdateCenterTests: XCTestCase {
         XCTAssertEqual(makeStore().channel, .stable)
     }
 
+    @MainActor
+    func testHistoryFailureRetryAndUnsupportedInputNeverMasqueradeAsEmpty() async throws {
+        let center = OTAUpdateCenter(store: makeStore())
+        let entry = OTAHistoryEntry(version: "5.5.2", buildNumber: 55020001, channel: .stable,
+                                    releaseDate: "2026-12-10", downloadURL: "https://example.invalid/history",
+                                    fileSize: 1, sha256: validSHA256(), changelog: OTAChangelog(zh: [], en: []))
+        await center.loadHistory(force: false) { throw URLError(.notConnectedToInternet) }
+        XCTAssertEqual(center.historyState, .unavailable)
+        await center.loadHistory(force: true) { OTAReleaseHistory(schemaVersion: nil, releases: [entry]) }
+        XCTAssertEqual(center.historyState, .loaded)
+        XCTAssertEqual(center.history, [entry])
+        await center.loadHistory(force: true) { OTAReleaseHistory(schemaVersion: 99, releases: []) }
+        XCTAssertEqual(center.historyState, .incompatible)
+        XCTAssertEqual(center.history, [entry])
+        await center.loadHistory(force: true) { throw URLError(.timedOut) }
+        XCTAssertEqual(center.historyState, .unavailable)
+        XCTAssertEqual(center.history, [entry])
+        await center.loadHistory(force: true) { OTAReleaseHistory(schemaVersion: 1, releases: [entry, entry]) }
+        XCTAssertEqual(center.historyState, .partial)
+        XCTAssertEqual(center.history, [entry])
+        center.channel = .beta
+        XCTAssertEqual(center.historyState, .loaded)
+        XCTAssertTrue(center.history.isEmpty)
+        center.channel = .stable
+        XCTAssertEqual(center.historyState, .partial)
+        await center.loadHistory(force: true) { OTAReleaseHistory(schemaVersion: 1, releases: []) }
+        XCTAssertEqual(center.historyState, .loaded)
+        XCTAssertTrue(center.history.isEmpty)
+    }
+
     private func makeManifest(
         version: String = "5.3.0",
         buildNumber: Int = 53000001,

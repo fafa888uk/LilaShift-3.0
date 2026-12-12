@@ -103,7 +103,7 @@ struct OTAUpdateView: View {
         Section {
             HStack(spacing: LilaSpacing.medium) {
                 BrandMark(size: 44).accessibilityHidden(true)
-                Text(verbatim: GestaltBrand.displayName).font(LilaTypography.sectionTitle)
+                Text(verbatim: GestaltBrand.productTitle).font(LilaTypography.sectionTitle)
             }
             .padding(.vertical, LilaSpacing.xSmall)
             LabeledContent(AL("Current Version"), value: center.currentVersionString)
@@ -414,11 +414,31 @@ struct OTAUpdateView: View {
 
     private var historySection: some View {
         Section {
-            if center.history.isEmpty {
-                Text(AL("No Version History"))
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(Array(center.history.enumerated()), id: \.offset) { _, entry in
+            switch center.historyState {
+            case .loading, .idle:
+                ProgressView(LilaCopy.localized("正在读取版本记录", "Loading release history"))
+            case .loaded:
+                if center.history.isEmpty {
+                    Text(AL("No Version History"))
+                        .foregroundStyle(LilaColors.muted)
+                }
+            case .unavailable, .incompatible, .partial:
+                Label(historyMessage, systemImage: "exclamationmark.triangle")
+                    .font(.subheadline)
+                    .foregroundStyle(LilaColors.muted)
+                if !center.history.isEmpty && center.historyState != .partial {
+                    Text(LilaCopy.localized("下方显示上次成功读取的记录。", "Showing the last successful result below."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                }
+                Button(AL("Read Again"), systemImage: "arrow.clockwise") {
+                    Task { await center.loadHistory(force: true) }
+                }
+                .frame(minHeight: LilaSpacing.minTapTarget)
+                .accessibilityIdentifier("aurora-history-retry")
+            }
+            if !center.history.isEmpty {
+                ForEach(center.history) { entry in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(AL("Version") + " " + entry.version)
@@ -439,6 +459,14 @@ struct OTAUpdateView: View {
             }
         } header: {
             Text(AL("Version History"))
+        }
+    }
+
+    private var historyMessage: String {
+        switch center.historyState {
+        case .incompatible: return LilaCopy.localized("当前版本无法读取这份历史记录。", "This version cannot read the history format.")
+        case .partial: return LilaCopy.localized("部分记录无效或重复，已保留其余记录。", "Some entries are invalid or repeated. Other entries are shown.")
+        default: return LilaCopy.localized("未能读取版本记录，请检查网络后重试。", "History could not be read. Check your connection and retry.")
         }
     }
 
