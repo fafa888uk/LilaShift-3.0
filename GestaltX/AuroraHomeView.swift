@@ -101,7 +101,7 @@ struct AuroraHomeView: View {
     @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
     @StateObject private var updateCenter = OTAUpdateCenter.shared
     @State private var pairingStatus: LilaFeatureStatus = .notChecked
-    @AppStorage(LilaUsageStore.gridKey) private var gridEnabled = false
+    @AppStorage(LilaUsageStore.gridKey) private var gridEnabled = LilaUsageStore.defaultGridEnabled
     @AppStorage(LilaUsageStore.shortcutsKey) private var shortcutIDs = LilaUsageStore.recommended
     @Environment(\.dynamicTypeSize) private var textSize
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""

@@ -97,6 +97,7 @@ final class AuroraDesignSystemTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         LilaUsageStore.setFirstRunLayout(in: defaults)
         XCTAssertTrue(defaults.bool(forKey: LilaUsageStore.gridKey))
+        XCTAssertEqual(LilaPreferenceSnapshot().enabled(.grid), defaults.bool(forKey: LilaUsageStore.gridKey))
         defaults.set(false, forKey: LilaUsageStore.gridKey)
         LilaUsageStore.setFirstRunLayout(in: defaults)
         XCTAssertFalse(defaults.bool(forKey: LilaUsageStore.gridKey))

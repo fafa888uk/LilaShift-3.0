@@ -34,7 +34,8 @@ enum LilaPreferenceField: String, CaseIterable, Codable, Sendable {
         switch self {
         case .favorites, .recent, .toolOrder, .hiddenTools: return .ids([])
         case .shortcuts: return .ids(LilaUsageStore.decode(LilaUsageStore.recommended))
-        case .grid, .automaticUpdates: return .toggle(true)
+        case .grid: return .toggle(LilaUsageStore.defaultGridEnabled)
+        case .automaticUpdates: return .toggle(true)
         case .professional, .quotaReminders, .wifiOnly: return .toggle(false)
         }
     }

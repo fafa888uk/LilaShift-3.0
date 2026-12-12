@@ -338,13 +338,14 @@ enum LilaUsageStore {
     static let professionalModeKey = "LilaShift.aurora.professionalMode.v1"
     static let maxRecentCount = 8
     static let gridKey = "LilaShift.aurora.home.grid.v1"
+    static let defaultGridEnabled = true
     static let shortcutsKey = "LilaShift.aurora.home.shortcuts.v1"
     static let toolsOrderKey = "LilaShift.aurora.tools.order.v1"
     static let toolsHiddenKey = "LilaShift.aurora.tools.hidden.v1"
     static let recommended = "dash.aiOnly,dash.esimRegion,page.dvtLocation,page.backups"
 
     static func setFirstRunLayout(in defaults: UserDefaults) {
-        if defaults.object(forKey: gridKey) == nil { defaults.set(true, forKey: gridKey) }
+        if defaults.object(forKey: gridKey) == nil { defaults.set(defaultGridEnabled, forKey: gridKey) }
     }
 
     static func shortcuts(_ raw: String) -> [LilaFeature] {

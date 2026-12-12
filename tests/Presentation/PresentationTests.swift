@@ -138,7 +138,7 @@ final class PresentationTests: XCTestCase {
     func testFiveTabScreensAndPreferenceDetails() async throws {
         let oldGrid = UserDefaults.standard.object(forKey: LilaUsageStore.gridKey)
         defer { UserDefaults.standard.set(oldGrid, forKey: LilaUsageStore.gridKey) }
-        UserDefaults.standard.set(true, forKey: LilaUsageStore.gridKey)
+        LilaUsageStore.setFirstRunLayout(in: .standard)
         let inputs = await readings()
         let size = CGSize(width: 402, height: 874)
         for tab in LilaCategory.allCases {

@@ -428,7 +428,7 @@ struct AuroraSettingsView: View {
 }
 
 struct AuroraHomeCustomization: View {
-    @AppStorage(LilaUsageStore.gridKey) private var enabled = false
+    @AppStorage(LilaUsageStore.gridKey) private var enabled = LilaUsageStore.defaultGridEnabled
     @AppStorage(LilaUsageStore.shortcutsKey) private var raw = LilaUsageStore.recommended
     @AppStorage(LilaUsageStore.recentKey) private var recent = ""
     @State private var query = ""
