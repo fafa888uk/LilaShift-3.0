@@ -25,8 +25,10 @@ concurrency:
 jobs:
   interface:
     if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private && github.ref == 'refs/heads/codex/5.6.0-lavender-redesign'
-    runs-on: macos-26
-    timeout-minutes: 55
+    # Standard public Intel image with the same Xcode and iOS runtime as
+    # the arm64 image. Both simulator passes reuse one build on this host.
+    runs-on: macos-26-intel
+    timeout-minutes: 100
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       BASELINE: 07af0c975b10c408a148dde4648e97e5a65abb4b
