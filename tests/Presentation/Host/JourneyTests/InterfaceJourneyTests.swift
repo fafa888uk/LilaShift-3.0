@@ -82,12 +82,17 @@ final class InterfaceJourneyTests: XCTestCase {
         capture("returned-to-subscriptions")
         tap(app.navigationBars["我的订阅"].buttons.element(boundBy: 0), in: app)
         visible(app.navigationBars["网络中心"], in: app)
-        for _ in 0..<2 {
+        for pass in 0..<2 {
             tab("首页", app: app)
+            if pass == 0 { capture("home") }
             tab("工具", app: app, title: "工具")
+            if pass == 0 { capture("tools") }
             tab("创作", app: app, title: "创作")
+            if pass == 0 { capture("studio") }
             tab("我的", app: app, title: "我的")
+            if pass == 0 { capture("profile") }
             tab("网络", app: app, title: "网络中心")
+            if pass == 0 { capture("network") }
         }
         XCTAssertEqual(app.navigationBars.count, 1)
     }

@@ -22,7 +22,8 @@ public struct JourneyContent: View {
             guard inputs == nil else { return }
             LilaUsageStore.setFirstRunLayout(in: .standard)
             if ProcessInfo.processInfo.arguments.contains("-NetworkFirst") {
-                UserDefaults.standard.set(ExternalNetworkRoute.featureID, forKey: LilaUsageStore.shortcutsKey)
+                // This test user's shortcut lasts only for this launch.
+                UserDefaults.standard.register(defaults: [LilaUsageStore.shortcutsKey: ExternalNetworkRoute.featureID])
             }
             inputs = await Self.readings()
         }
