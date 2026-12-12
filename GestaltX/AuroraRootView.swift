@@ -8,7 +8,6 @@ import SwiftUI
 @MainActor
 struct AuroraRootView: View {
     private let session: AppDocumentSession
-    private let theme = LilaTheme(mode: .lavender)
     @State private var navigation = AuroraProductNavigation()
     @ObservedObject private var document: GestaltManager
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
@@ -20,9 +19,52 @@ struct AuroraRootView: View {
     }
 
     var body: some View {
+        AuroraProductTabs(navigation: $navigation)
+        .modifier(AuroraDocumentIntake(model: document, session: session,
+                                        selectHome: { navigation.selectedTab = .home },
+                                        selectNetwork: {
+                                            navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
+                                        }))
+        .environmentObject(document)
+        .environment(\.appDocumentSession, session)
+        .environment(\.homeDiagnosticsCache, diagnostics)
+        .modifier(AuroraExternalNetworkIntake { route in
+            navigation.openExternalNetwork(route)
+        })
+        .onChange(of: document.snapshot?.data, initial: true) { _, _ in refreshDiagnostics() }
+        .onChange(of: document.backups) { _, _ in refreshDiagnostics() }
+        .onChange(of: document.changeCount) { _, _ in refreshDiagnostics() }
+        .onChange(of: document.working != nil) { _, _ in refreshDiagnostics() }
+    }
+
+    private func refreshDiagnostics() {
+        diagnostics.refresh(
+            snapshot: document.snapshot, working: document.working, backups: document.backups,
+            monitorRows: document.monitorRows, monitorSentinel: document.monitorSentinel,
+            readAt: document.lastReadAt ?? document.monitorReadAt)
+    }
+}
+
+struct AuroraCatalogRoute: Hashable {
+    let featureID: String
+}
+
+/// Navigation and UI state are independent of document-session lifetime.
+/// The same tab tree can be hosted in the simulator with fixed readings.
+struct AuroraProductTabs: View {
+    @Binding var navigation: AuroraProductNavigation
+    let homeInputs: AuroraHomeSnapshotInputs?
+    private let theme = LilaTheme(mode: .lavender)
+
+    init(navigation: Binding<AuroraProductNavigation>, homeInputs: AuroraHomeSnapshotInputs? = nil) {
+        _navigation = navigation
+        self.homeInputs = homeInputs
+    }
+
+    var body: some View {
         TabView(selection: $navigation.selectedTab) {
             stack(tab: .home) {
-                AuroraHomeView(selectCategory: { navigation.selectCategory($0) })
+                AuroraHomeView(snapshotInputs: homeInputs, selectCategory: { navigation.selectCategory($0) })
                     .accessibilityIdentifier("aurora-screen-home")
             }
             .tabItem { Label(LilaCategory.home.title, systemImage: LilaCategory.home.systemImage) }
@@ -47,14 +89,6 @@ struct AuroraRootView: View {
             .tag(LilaCategory.profile)
         }
         .tabBarMinimizeBehavior(.never)
-        .modifier(AuroraDocumentIntake(model: document, session: session,
-                                        selectHome: { navigation.selectedTab = .home },
-                                        selectNetwork: {
-                                            navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
-                                        }))
-        .environmentObject(document)
-        .environment(\.appDocumentSession, session)
-        .environment(\.homeDiagnosticsCache, diagnostics)
         .environment(\.usesAuroraCatalogRoutes, true)
         .environment(\.auroraOpenNetworkHub, {
             navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
@@ -64,20 +98,6 @@ struct AuroraRootView: View {
         .background(LilaAuroraBackground())
         .scrollContentBackground(.hidden)
         .tint(theme.accent)
-        .modifier(AuroraExternalNetworkIntake { route in
-            navigation.openExternalNetwork(route)
-        })
-        .onChange(of: document.snapshot?.data, initial: true) { _, _ in refreshDiagnostics() }
-        .onChange(of: document.backups) { _, _ in refreshDiagnostics() }
-        .onChange(of: document.changeCount) { _, _ in refreshDiagnostics() }
-        .onChange(of: document.working != nil) { _, _ in refreshDiagnostics() }
-    }
-
-    private func refreshDiagnostics() {
-        diagnostics.refresh(
-            snapshot: document.snapshot, working: document.working, backups: document.backups,
-            monitorRows: document.monitorRows, monitorSentinel: document.monitorSentinel,
-            readAt: document.lastReadAt ?? document.monitorReadAt)
     }
 
     private func stack<Content: View>(tab: LilaCategory, @ViewBuilder content: () -> Content) -> some View {
@@ -104,10 +124,6 @@ struct AuroraRootView: View {
             ContentUnavailableView(L("Not Available"), systemImage: "rectangle.slash")
         }
     }
-}
-
-struct AuroraCatalogRoute: Hashable {
-    let featureID: String
 }
 
 private struct AuroraOpenNetworkHubKey: EnvironmentKey {
