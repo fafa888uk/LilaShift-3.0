@@ -5,7 +5,15 @@ on:
     branches: [codex/5.6.0-lavender-redesign]
     paths:
       - '.github/workflows/aurora-interface-checks.yml'
-      - 'tests/Presentation/**'
+      - 'GestaltX/**/*.swift'
+      - 'GestaltX/*.xcstrings'
+      - 'GestaltX/Assets.xcassets/AppMark.imageset/**'
+      - 'GestaltX/Licenses/**'
+      - 'GestaltX.xcodeproj/project.pbxproj'
+      - 'GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
+      - 'Shared/SharedNetworkInbox.swift'
+      - 'NetworkHubCore/**'
+      - 'tests/**'
 
 permissions:
   contents: read
