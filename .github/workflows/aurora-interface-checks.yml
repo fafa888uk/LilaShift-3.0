@@ -84,6 +84,11 @@ jobs:
               xcrun xcresulttool export attachments --path "$result" --output-path "$root/attachments"
             fi
           done
+      - name: Check localized text in Xcode-compiled string tables
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 tests/Presentation/catalogs.py 2>&1 | tee "$RUNNER_TEMP/evidence/catalogs.log"
       - name: Retain diagnostics for this commit
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
