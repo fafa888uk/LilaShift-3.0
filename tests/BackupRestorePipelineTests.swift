@@ -82,6 +82,8 @@ final class BackupRestorePipelineTests: XCTestCase {
         XCTAssertNil(BackupLabels.totalBytes([item(Int.max), two]))
         var labels = BackupLabels()
         labels.favorites.insert(one.id)
+        labels.setNote("  test note  ", for: one.id)
+        XCTAssertEqual(labels.notes[one.id], "test note")
         labels.setNote(String(repeating: "字", count: 190), for: one.id)
         XCTAssertEqual(labels.notes[one.id]?.count, 160)
         XCTAssertEqual(try JSONDecoder().decode(BackupLabels.self, from: JSONEncoder().encode(labels)), labels)

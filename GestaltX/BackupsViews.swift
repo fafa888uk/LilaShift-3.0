@@ -412,7 +412,7 @@ struct BackupsView: View {
         }
         .alert(AL("Backup Note"), isPresented: Binding(get: { noteRecord != nil }, set: { if !$0 { noteRecord = nil } })) {
             TextField(AL("Backup Note"), text: $draft)
-            Button(L("Save")) {
+            Button(AL("Save Backup Note")) {
                 if let record = noteRecord { updateLabels { $0.setNote(draft, for: record.id) } }
                 noteRecord = nil
             }
