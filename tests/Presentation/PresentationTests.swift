@@ -147,16 +147,29 @@ final class PresentationTests: XCTestCase {
             .environment(\.colorScheme, .light)
             .tint(LilaColors.brand)
         let controller = UIHostingController(rootView: view)
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        let window: UIWindow
-        if let scene { window = UIWindow(windowScene: scene) }
-        else { window = UIWindow(frame: CGRect(origin: .zero, size: size)) }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive || $0.activationState == .foregroundInactive },
+            "Screens must render in an active simulator app scene")
+        let previous = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
         window.overrideUserInterfaceStyle = .light
-        window.frame = CGRect(origin: .zero, size: size)
-        window.rootViewController = controller
+        let container = UIViewController()
+        window.rootViewController = container
         window.makeKeyAndVisible()
-        defer { window.isHidden = true; window.rootViewController = nil }
+        defer {
+            controller.willMove(toParent: nil)
+            controller.view.removeFromSuperview()
+            controller.removeFromParent()
+            window.isHidden = true
+            window.rootViewController = nil
+            previous?.makeKey()
+        }
+        container.addChild(controller)
+        controller.view.autoresizingMask = []
         controller.view.frame = CGRect(origin: .zero, size: size)
+        container.view.addSubview(controller.view)
+        controller.didMove(toParent: container)
+        container.view.layoutIfNeeded()
         controller.view.setNeedsLayout()
         controller.view.layoutIfNeeded()
         let initialLayout = milliseconds(since: start)
@@ -165,6 +178,7 @@ final class PresentationTests: XCTestCase {
         controller.view.layoutIfNeeded()
         let bounds = controller.view.bounds
         XCTAssertEqual(bounds.size.width, size.width, accuracy: 1)
+        XCTAssertEqual(bounds.size.height, size.height, accuracy: 1)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
         let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
@@ -177,12 +191,32 @@ final class PresentationTests: XCTestCase {
         item.lifetime = .keepAlways
         add(item)
         XCTAssertGreaterThan(data.count, 12000, "A blank screen is not a usable capture: \(name)")
+        try assertVisibleContent(image, name: name)
         if name == "home" {
             try metrics("home", values: ["hostCreationAndFirstLayoutMS": initialLayout])
         }
         if name == "tools" {
             try measureDirectoryScroll(in: controller.view)
         }
+    }
+
+    /// File size alone does not exclude transparent or entirely uniform frames.
+    private func assertVisibleContent(_ image: UIImage, name: String) throws {
+        let bitmap = try XCTUnwrap(image.cgImage)
+        let width = 96, height = 192
+        var samples = [UInt8](repeating: 0, count: width * height * 4)
+        try samples.withUnsafeMutableBytes { bytes in
+            let context = try XCTUnwrap(CGContext(
+                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+            context.interpolationQuality = .medium
+            context.draw(bitmap, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        let opaque = stride(from: 0, to: samples.count, by: 4).filter { samples[$0 + 3] > 240 }
+        XCTAssertGreaterThan(opaque.count, width * height / 2, name)
+        let reds = opaque.map { Int(samples[$0]) }
+        XCTAssertGreaterThan((reds.max() ?? 0) - (reds.min() ?? 0), 35, name)
     }
 
     @MainActor

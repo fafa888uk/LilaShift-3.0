@@ -1,0 +1,124 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 77;
+    objects = {
+        560000000000000000000001 = {
+            isa = PBXProject;
+            attributes = {
+                BuildIndependentTargetsInParallel = 1;
+                LastUpgradeCheck = 2660;
+                TargetAttributes = {
+                    560000000000000000000010 = { CreatedOnToolsVersion = 26.6; };
+                    560000000000000000000020 = { CreatedOnToolsVersion = 26.6; TestTargetID = 560000000000000000000010; };
+                };
+            };
+            buildConfigurationList = 560000000000000000000004;
+            developmentRegion = en;
+            hasScannedForEncodings = 0;
+            knownRegions = (en, "zh-Hans", "zh-Hant", Base,);
+            mainGroup = 560000000000000000000002;
+            minimizedProjectReferenceProxies = 1;
+            packageReferences = (560000000000000000000031, 560000000000000000000032, 560000000000000000000033,);
+            preferredProjectObjectVersion = 77;
+            productRefGroup = 560000000000000000000003;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (560000000000000000000010, 560000000000000000000020,);
+        };
+        560000000000000000000002 = { isa = PBXGroup; children = (560000000000000000000011, 560000000000000000000021, 560000000000000000000003,); sourceTree = "<group>"; };
+        560000000000000000000003 = { isa = PBXGroup; children = (560000000000000000000012, 560000000000000000000022,); name = Products; sourceTree = "<group>"; };
+        560000000000000000000004 = { isa = XCConfigurationList; buildConfigurations = (560000000000000000000005,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+        560000000000000000000005 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CLANG_ENABLE_MODULES = YES;
+                CLANG_ENABLE_OBJC_ARC = YES;
+                DEBUG_INFORMATION_FORMAT = dwarf;
+                ENABLE_TESTABILITY = YES;
+                GENERATE_INFOPLIST_FILE = YES;
+                IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+                ONLY_ACTIVE_ARCH = YES;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SDKROOT = iphonesimulator;
+                SUPPORTED_PLATFORMS = iphonesimulator;
+                SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+                SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        560000000000000000000010 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = 560000000000000000000016;
+            buildPhases = (560000000000000000000013, 560000000000000000000014, 560000000000000000000015,);
+            buildRules = ();
+            dependencies = ();
+            fileSystemSynchronizedGroups = (560000000000000000000011,);
+            name = PresentationRunner;
+            packageProductDependencies = ();
+            productName = PresentationRunner;
+            productReference = 560000000000000000000012;
+            productType = "com.apple.product-type.application";
+        };
+        560000000000000000000011 = { isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+        560000000000000000000012 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PresentationRunner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        560000000000000000000013 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000014 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000015 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000016 = { isa = XCConfigurationList; buildConfigurations = (560000000000000000000017,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+        560000000000000000000017 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+                PRODUCT_BUNDLE_IDENTIFIER = org.lilashift.tests.PresentationRunner;
+            };
+            name = Debug;
+        };
+        560000000000000000000020 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = 560000000000000000000026;
+            buildPhases = (560000000000000000000023, 560000000000000000000024, 560000000000000000000025,);
+            buildRules = ();
+            dependencies = (560000000000000000000029,);
+            fileSystemSynchronizedGroups = (560000000000000000000021,);
+            name = PresentationTests;
+            packageProductDependencies = (560000000000000000000041, 560000000000000000000042, 560000000000000000000043,);
+            productName = PresentationTests;
+            productReference = 560000000000000000000022;
+            productType = "com.apple.product-type.bundle.unit-test";
+        };
+        560000000000000000000021 = { isa = PBXFileSystemSynchronizedRootGroup; path = Tests; sourceTree = "<group>"; };
+        560000000000000000000022 = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PresentationTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+        560000000000000000000023 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000024 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (560000000000000000000051, 560000000000000000000052, 560000000000000000000053,); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000025 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000026 = { isa = XCConfigurationList; buildConfigurations = (560000000000000000000027,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+        560000000000000000000027 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                BUNDLE_LOADER = "$(TEST_HOST)";
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+                PRODUCT_BUNDLE_IDENTIFIER = org.lilashift.tests.PresentationTests;
+                TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PresentationRunner.app/PresentationRunner";
+            };
+            name = Debug;
+        };
+        560000000000000000000028 = { isa = PBXContainerItemProxy; containerPortal = 560000000000000000000001; proxyType = 1; remoteGlobalIDString = 560000000000000000000010; remoteInfo = PresentationRunner; };
+        560000000000000000000029 = { isa = PBXTargetDependency; target = 560000000000000000000010; targetProxy = 560000000000000000000028; };
+        560000000000000000000031 = { isa = XCLocalSwiftPackageReference; relativePath = "../AuroraPresentation"; };
+        560000000000000000000032 = { isa = XCLocalSwiftPackageReference; relativePath = "../NetworkHubCore"; };
+        560000000000000000000033 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/weichsel/ZIPFoundation.git"; requirement = { kind = exactVersion; version = 0.9.21; }; };
+        560000000000000000000041 = { isa = XCSwiftPackageProductDependency; package = 560000000000000000000031; productName = AuroraPresentation; };
+        560000000000000000000042 = { isa = XCSwiftPackageProductDependency; package = 560000000000000000000032; productName = NetworkHubCore; };
+        560000000000000000000043 = { isa = XCSwiftPackageProductDependency; package = 560000000000000000000033; productName = ZIPFoundation; };
+        560000000000000000000051 = { isa = PBXBuildFile; productRef = 560000000000000000000041; };
+        560000000000000000000052 = { isa = PBXBuildFile; productRef = 560000000000000000000042; };
+        560000000000000000000053 = { isa = PBXBuildFile; productRef = 560000000000000000000043; };
+    };
+    rootObject = 560000000000000000000001;
+}

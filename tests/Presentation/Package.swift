@@ -17,8 +17,4 @@ let package = Package(
             .product(name: "NetworkHubCore", package: "NetworkHubCore"),
             .product(name: "ZIPFoundation", package: "ZIPFoundation"),
         ], resources: [.process("Resources")]),
-        .testTarget(name: "PresentationTests", dependencies: [
-            "GestaltX", .product(name: "NetworkHubCore", package: "NetworkHubCore"),
-            .product(name: "ZIPFoundation", package: "ZIPFoundation"),
-        ]),
     ])

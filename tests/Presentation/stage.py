@@ -39,7 +39,9 @@ def block(path, start, indent=""):
 def stage(dest):
     dest.mkdir(parents=True, exist_ok=False)
     src = dest / "Sources/GestaltX"
-    tests = dest / "Tests/PresentationTests"
+    host = dest.parent / "Host"
+    shutil.copytree(BASE / "Host", host, ignore=shutil.ignore_patterns("xcuserdata", "project.xcworkspace"))
+    tests = host / "Tests"
     resources = src / "Resources"
     tests.mkdir(parents=True)
     resources.mkdir(parents=True)
@@ -206,8 +208,8 @@ def stage(dest):
     assets.mkdir()
     shutil.copy2(APP / "Assets.xcassets/Contents.json", assets)
     shutil.copytree(APP / "Assets.xcassets/AppMark.imageset", assets / "AppMark.imageset")
-    manifest = {str(path.relative_to(dest)): hashlib.sha256(path.read_bytes()).hexdigest()
-                for path in sorted(dest.rglob("*.swift"))}
+    manifest = {str(path.relative_to(dest.parent)): hashlib.sha256(path.read_bytes()).hexdigest()
+                for directory in (dest, host) for path in sorted(directory.rglob("*")) if path.is_file()}
     print(json.dumps(manifest, indent=2))
 
 
