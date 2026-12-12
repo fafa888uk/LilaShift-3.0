@@ -121,6 +121,7 @@ jobs:
               -only-testing:GestaltXTests/OTAUpdateCenterTests \
               -only-testing:GestaltXTests/OTAResumeDataCompatibilityTests \
               -only-testing:GestaltXTests/BackupRestorePipelineTests \
+              -only-testing:GestaltXTests/ModuleBoundaryTests/testViewsDoNotCallStage5Engines \
               -only-testing:GestaltXTests/NetworkHubPlatformTests \
               -only-testing:GestaltXTests/DashboardV3NavigationTests \
               -only-testing:GestaltXUITests/AuroraNavigationUITests \
@@ -295,6 +296,18 @@ jobs:
               xcrun xcresulttool export attachments --path "$root/$suite.xcresult" --output-path "$root/$suite-attachments"
             fi
           done
+      - name: Publish the real UI attachments separately from build diagnostics
+        if: always() && steps.simulator.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Aurora-UI-${{ env.SOURCE_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/evidence/ui-light-attachments
+            ${{ runner.temp }}/evidence/ui-dark-attachments
+            ${{ runner.temp }}/evidence/large-light-attachments
+            ${{ runner.temp }}/evidence/large-dark-attachments
+          if-no-files-found: warn
+          retention-days: 14
       - name: Require executed backup and navigation tests
         run: |
           set -euo pipefail
