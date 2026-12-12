@@ -417,6 +417,8 @@ struct WallpaperLibraryView: View {
     var showsStudioTools = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var widthClass
+    @State private var showsAllTools = false
     @State private var query = WallpaperLibraryQuery()
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showsPhotos = false
@@ -507,14 +509,44 @@ struct WallpaperLibraryView: View {
     private var toolGrid: some View {
         let matches = tools
         if !matches.isEmpty {
-            LazyVGrid(columns: columns, spacing: LilaSpacing.medium) {
-                ForEach(matches) { feature in
+            // Keep the import control and gallery on the first screen.
+            // Search always considers the entire catalog.
+            let limit = typeSize.isAccessibilitySize ? 2 : 4
+            let folding = query.search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && matches.count > limit
+            let displayed = folding && !showsAllTools ? Array(matches.prefix(limit)) : matches
+            let count = typeSize.isAccessibilitySize ? 1 : (widthClass == .regular ? 4 : 2)
+            let cells = folding && !showsAllTools
+                ? Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top), count: count)
+                : columns
+            let stack = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.xSmall))
+                : AnyLayout(HStackLayout(spacing: LilaSpacing.small))
+            stack {
+                Text(LilaCopy.localized("创作工具", "Creative Tools"))
+                    .font(.title2.bold())
+                    .foregroundStyle(LilaColors.ink)
+                    .accessibilityAddTraits(.isHeader)
+                if folding {
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    Button { showsAllTools.toggle() } label: {
+                        Label(
+                            showsAllTools ? LilaCopy.localized("收起", "Show less")
+                                : LilaCopy.localized("全部 \(matches.count) 项", "All \(matches.count) tools"),
+                            systemImage: showsAllTools ? "chevron.up" : "chevron.down"
+                        )
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(LilaColors.selectedInk)
+                        .frame(minWidth: LilaSpacing.minTapTarget, minHeight: LilaSpacing.minTapTarget)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("studio-toggle-tools")
+                }
+            }
+            LazyVGrid(columns: cells, spacing: LilaSpacing.medium) {
+                ForEach(displayed) { feature in
                     AuroraFeatureLink(feature: feature) {
                         HStack(spacing: LilaSpacing.small) {
-                            Image(systemName: feature.systemImage)
-                                .font(.title3)
-                                .foregroundStyle(LilaColors.brand)
-                                .accessibilityHidden(true)
+                            LilaFeatureGlyph(symbol: feature.systemImage, size: 32)
                             Text(feature.displayName)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(LilaColors.ink)
@@ -539,6 +571,7 @@ struct WallpaperLibraryView: View {
         return layout {
             Text(LilaCopy.localized("我的作品", "My Creations"))
                 .font(.title2.bold()).foregroundStyle(LilaColors.ink)
+                .accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Menu {
                 Button { showsPhotos = true } label: {

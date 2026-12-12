@@ -94,6 +94,32 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testImportedArtworkCanBeReopenedInTheGalleryAndEditor() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gallery = WallpaperLibraryStore(storage: root.appending(path: "Library"))
+        let input = root.appending(path: "紫序标记.png")
+        let artwork = try XCTUnwrap(UIImage(named: GestaltBrand.markAsset, in: LilaResources.bundle, compatibleWith: nil))
+        let bytes = try XCTUnwrap(artwork.pngData())
+        try bytes.write(to: input)
+        let model = WallpaperLibraryModel(store: gallery)
+        await model.importFile(input, category: .other)
+        await model.load()
+        let entry = try XCTUnwrap(model.entries.first)
+        XCTAssertEqual(entry.name, "紫序标记")
+        XCTAssertEqual(model.entries.count, 1)
+        let saved = try await gallery.imageData(entry.id)
+        XCTAssertEqual(saved, bytes)
+        let size = CGSize(width: 402, height: 874)
+        try await capture(NavigationStack { WallpaperLibraryView(model: model, showsStudioTools: true) },
+                          named: "gallery-import", size: size)
+        try await capture(NavigationStack { WallpaperEntryDetailView(entryID: entry.id, model: model) },
+                          named: "artwork-detail", size: size)
+        XCTAssertEqual(try Data(contentsOf: input), bytes)
+    }
+
+    @MainActor
     func testGalleryBatchAndIndexTiming() async throws {
         let temporary = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: temporary) }

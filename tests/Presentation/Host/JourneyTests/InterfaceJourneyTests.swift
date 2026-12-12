@@ -112,6 +112,24 @@ final class InterfaceJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testStudioReachesImportAndTheCompleteToolList() {
+        let app = launch()
+        tab("创作", app: app, title: "创作")
+        let actions = app.buttons["studio-toggle-tools"]
+        let add = app.buttons["studio-import"]
+        visible(add, in: app)
+        XCTAssertTrue(add.isHittable)
+        tap(actions, in: app)
+        XCTAssertTrue(actions.label.contains("收起"))
+        tap(actions, in: app)
+        XCTAssertTrue(actions.label.contains("全部"))
+        tap(add, in: app)
+        visible(app.buttons["从照片导入"], in: app)
+        visible(app.buttons["导入图片文件"], in: app)
+        capture("studio-import")
+    }
+
+    @MainActor
     func testLocalPreferenceCopyCanBeSavedReviewedAndKept() {
         let app = launch()
         tab("我的", app: app, title: "我的")
