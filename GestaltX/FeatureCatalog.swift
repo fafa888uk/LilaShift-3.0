@@ -330,20 +330,20 @@ enum FeatureCatalog {
         // the page really contains. W4 adds no page: it extends
         // the MG field editor search, so it has no destination.
         page(id: "page.deviceDiagnostics", category: .deviceDiagnostics,
-             title: "设备诊断",
-             subtitle: "屏幕物理指标、生物识别硬件、低电量模式、屏幕亮度与可用磁盘容量——只读，来自公开 iOS API。",
+             title: "Device Diagnostics",
+             subtitle: "Check the display, biometric hardware, power mode and free storage.",
              destination: .diagnostics, symbol: "iphone"),
         page(id: "page.structuredLog", category: .deviceDiagnostics,
-             title: "结构化日志",
-             subtitle: "本 App 本次会话的操作事件与会话日志，可按级别、关键字筛选；分享导出当前显示的条目。",
+             title: "Structured Log",
+             subtitle: "Filter activity from this session and export the visible entries.",
              destination: .diagnostics, symbol: "text.alignleft"),
         page(id: "page.ipaAudit", category: .deviceDiagnostics,
-             title: "IPA 安全审计",
-             subtitle: "导入 IPA 后做 Mach-O 与签名解析、安全拆包审查、威胁裁决与 CVE 雷达，导出审计报告；只读，不安装、不执行。",
+             title: "IPA Review",
+             subtitle: "Review metadata for a file you choose. The app does not install or run it.",
              destination: .diagnostics, symbol: "shield"),
         page(id: "page.networkProbe", category: .deviceDiagnostics,
-             title: "网络探针",
-             subtitle: "Ping 测速、路由追踪与出口 ASN / BGP，均为实测值；ASN 在线时来自 RIPEstat，离线只显示本地测量。",
+             title: "Network Probe",
+             subtitle: "See connection timing, the network route and available RIPEstat information.",
              destination: .diagnostics, symbol: "network"),
         // Wave 2 W7 AppleLens iOS subset (LilaShift 5.0.0): three
         // pages for one card (`W7AppleLensCard`). The merged
@@ -352,16 +352,16 @@ enum FeatureCatalog {
         // duplicated here. All three point at `.diagnostics`, where
         // the card is hosted at the end of the page.
         page(id: "page.reportLens", category: .deviceDiagnostics,
-             title: "透明报告解码",
-             subtitle: "导入 Apple Intelligence 报告 JSON 或 .ips 诊断报告，只读解码为可读摘要；只数条目、不留存原文、不上传。",
+             title: "Report Reader",
+             subtitle: "Summarize a selected JSON or IPS report on this device. The original stays private.",
              destination: .diagnostics, symbol: "doc.text.magnifyingglass"),
         page(id: "page.faultTranslator", category: .deviceDiagnostics,
-             title: "故障翻译器",
-             subtitle: "粘贴系统日志文本，按 8 类已知故障模式给出结构化说明与下一步建议；含 UAF 模型下载进度解析。",
+             title: "Diagnostic Summary",
+             subtitle: "Read a plain-language explanation of recognized messages in a pasted log.",
              destination: .diagnostics, symbol: "text.badge.checkmark"),
         page(id: "page.egressProbe", category: .deviceDiagnostics,
-             title: "出口与 QUIC / TLS 探针",
-             subtitle: "实测网络出口、UDP 443 QUIC 握手与 9 个端点的 TLS 证书链；只读实测，不读系统代理配置、不判定 Fake-IP。",
+             title: "Network Endpoint Checks",
+             subtitle: "View the results of your connection checks for network egress, QUIC and TLS.",
              destination: .diagnostics, symbol: "network.badge.shield.half.filled"),
         page(id: "page.restoreIntelligence", category: .backupRestore,
              title: "Restore Intelligence",
@@ -384,26 +384,22 @@ enum FeatureCatalog {
              subtitle: "Wallpapers, Lock Screen text and app launch images.",
              destination: .advanced, symbol: "photo"),
         page(id: "page.fileBrowser", category: .advancedTools,
-             title: "文件浏览器",
-             subtitle: "浏览、多选与导入文件夹；跨应用浏览与缓存统计为只读，不清理。",
+             title: "File Browser",
+             subtitle: "Browse files and review selected folders. Storage figures are for reference only.",
              destination: .advanced, symbol: "folder"),
-        // Merge wiring (LilaShift 5.0.0): one page per merged
-        // official-API feature. Titles follow the Wave 1 pattern
-        // (Chinese title, L() falls back to itself). All seven
-        // point at the new .officialTools destination, so every
-        // destination is reached by at least one catalog item and
-        // no catalog page is a dead end.
+        // Localizable contains the shared translations. Short catalog
+        // descriptions added in 5.6 are provided by the Aurora table.
         page(id: "page.brightnessWrite", category: .screenLock,
              title: "屏幕亮度写入",
-             subtitle: "用公开 API 写屏幕亮度，写后读回核对，可恢复原始亮度；切后台自动恢复。",
+             subtitle: "Adjust screen brightness and confirm the result. Leaving the app restores the original level.",
              destination: .officialTools, symbol: "sun.max"),
         page(id: "page.intelligenceReport", category: .deviceDiagnostics,
-             title: "智能报告",
-             subtitle: "读取自选的 Apple Intelligence Report JSON，只数两类请求条数，不留存原文。",
+             title: "Apple Intelligence Report",
+             subtitle: "Count requests in a selected report without retaining its contents.",
              destination: .officialTools, symbol: "doc.text.magnifyingglass"),
         page(id: "page.resourceMonitor", category: .deviceDiagnostics,
-             title: "资源监控",
-             subtitle: "本进程常驻内存曲线、内存压力事件与累计流量统计；只计本应用，不含其他应用。",
+             title: "Resource Monitor",
+             subtitle: "See memory use, pressure events and measured traffic for this app.",
              destination: .officialTools, symbol: "waveform.path"),
         // Wave 2 W8 (LilaShift 5.0.0): the real-time charts page
         // on top of the merged resource monitor. One page for the
@@ -411,16 +407,16 @@ enum FeatureCatalog {
         // cumulative traffic, app runtime); each block states its
         // scope in its footer. Same destination as resourceMonitor.
         page(id: "page.liveCharts", category: .deviceDiagnostics,
-             title: "实时监控图表",
-             subtitle: "自身内存实时曲线、内存压力趋势、累计流量与运行时长；只计本应用，全部标注口径。",
+             title: "Live Charts",
+             subtitle: "Track this app’s memory, traffic and runtime in charts.",
              destination: .officialTools, symbol: "chart.line.uptrend.xyaxis"),
         page(id: "page.networkCheck", category: .deviceDiagnostics,
-             title: "网络出口检查",
-             subtitle: "查 RIPEstat 观测到的公网出口 IP；不含 Ping 与路由追踪（见网络探针）。",
+             title: "Public IP Check",
+             subtitle: "See the public IP address observed by RIPEstat.",
              destination: .officialTools, symbol: "network"),
         page(id: "page.wallpaperStudio", category: .launchArtwork,
-             title: "壁纸工坊",
-             subtitle: "背景加透明前景双层合成，视差位移，导出静态 PNG；不设系统壁纸。",
+             title: "Wallpaper Studio",
+             subtitle: "Combine a background and transparent foreground, preview the layers and export a static PNG.",
              destination: .officialTools, symbol: "photo.stack"),
         // Wave 2 Camlo creation subset (LilaShift 5.0.0, W9 Camlo):
         // nine creation pages from Kianuni/Camlo 1.3.4. All nine
@@ -464,11 +460,11 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "doc.text.magnifyingglass"),
         page(id: "page.plistWorkspace", category: .advancedTools,
              title: "本地plist工作区",
-             subtitle: "在应用内副本上编辑自选 plist，逐键差异、写后读回核对、可恢复原始或上次备份；绝不改来源文件。",
+             subtitle: "Edit an imported copy, review differences and restore a prior version. The source is unchanged.",
              destination: .officialTools, symbol: "doc.badge.gearshape"),
         page(id: "page.sessionLog", category: .advancedTools,
              title: "会话日志",
-             subtitle: "本次会话的操作日志，可按级别筛选、搜索、导出 JSON；只记本应用的操作。",
+             subtitle: "Search this session’s app activity, filter by level and export JSON.",
              destination: .officialTools, symbol: "list.bullet.rectangle"),
         // Wave 2 W10 (LilaShift 5.0.0): wallet card preview,
         // passcode theme preview, and pairing-file check, from
@@ -488,13 +484,11 @@ enum FeatureCatalog {
              title: "Pairing File",
              subtitle: "Import a pairing file, check its structure, and export the original back. Structure only — it never proves the file works.",
              destination: .officialTools, symbol: "link"),
-        // W11 (LilaShift 5.0.0 Wave 2): the appearance mode itself
-        // is a catalog page, so it is searchable and reachable from
-        // the catalog like every other merged feature. It points at
-        // .officialTools, where the mode row lives.
+        // This ID is retained for existing favorites. The destination
+        // is the same preferences screen linked from Home and Profile.
         page(id: "page.appearance", category: .screenLock,
-             title: "应用外观",
-             subtitle: "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。",
+             title: "Appearance & Preferences",
+             subtitle: "Customize shortcuts, organize your tools or back up preferences. The app uses a light lavender theme.",
              destination: .officialTools, symbol: "circle.lefthalf.filled"),
         // W12 pairing & capture guides (LilaShift 5.0.0;
         // rewritten 55000020): guidance pages — both now describe
@@ -503,12 +497,12 @@ enum FeatureCatalog {
         // Both point at .officialTools, where OfficialToolsPage
         // links the guide views.
         page(id: "page.devicePairingGuide", category: .deviceDiagnostics,
-             title: "设备配对指引",
-             subtitle: "在紫序内完成本机配对：先在 DVT 虚拟定位页开始配对，再到开发者模式选择紫序并输入 6 位配对码，配对记录保存在钥匙串。",
+             title: "Device Pairing Guide",
+             subtitle: "Review device requirements and pairing status information.",
              destination: .officialTools, symbol: "link"),
         page(id: "page.notificationSoundCaptureGuide", category: .deviceDiagnostics,
-             title: "通知声音捕获指引",
-             subtitle: "在紫序 App 声音库内采集通知音：先配对、再接通 LocalDevVPN 回环隧道；采集页会依次检测配对、隧道与日志服务，日志通道未就绪时会在页面明示，不会假装已采集。",
+             title: "Notification Sound Guide",
+             subtitle: "Review requirements and status messages for the sound library.",
              destination: .officialTools, symbol: "dot.radiowaves.left.and.right"),
         // DVT port (5.1.0): one page for developer simulation
         // over the LocalDevVPN loopback. Fixed pin only in v1.
@@ -526,10 +520,14 @@ enum FeatureCatalog {
         title: String, subtitle: String,
         destination: DashboardV3Destination, symbol: String
     ) -> FeatureCatalogItem {
-        FeatureCatalogItem(
+        func text(_ key: String) -> String {
+            let translated = L(key)
+            return translated == key ? AL(key) : translated
+        }
+        return FeatureCatalogItem(
             id: id, kind: .page, category: category,
-            chineseName: L(title), englishTitle: title,
-            chineseDescription: L(subtitle), riskLevel: nil,
+            chineseName: text(title), englishTitle: title,
+            chineseDescription: text(subtitle), riskLevel: nil,
             destination: destination, symbol: symbol,
             categorySortRank: category.pageSortRank)
     }

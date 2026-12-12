@@ -8,6 +8,19 @@ import XCTest
 /// These checks render the product's actual views in an XCTest host.
 /// No shipping executable, simulated success, or device session is involved.
 final class PresentationTests: XCTestCase {
+    func testCatalogSearchRetainsExistingChineseNamesAndUsesReadableEnglishTerms() {
+        for (id, original, english) in [
+            ("page.deviceDiagnostics", "设备诊断", "Device Diagnostics"),
+            ("page.liveCharts", "实时监控图表", "Live Charts"),
+            ("page.wallpaperStudio", "壁纸工坊", "Wallpaper Studio"),
+            ("page.appearance", "应用外观", "Appearance & Preferences")
+        ] {
+            XCTAssertTrue(LilaFeatureRegistry.search(original).contains { $0.id == id })
+            XCTAssertTrue(LilaFeatureRegistry.search(english).contains { $0.id == id })
+        }
+        XCTAssertEqual(LilaFeatureRegistry.feature(id: "page.appearance")?.displayName, "外观与偏好")
+    }
+
     @MainActor
     func testSimulatorUsesChineseAndEveryCatalogIconRenders() {
         XCTAssertEqual(AL("Home"), "首页")

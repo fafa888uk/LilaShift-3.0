@@ -6221,6 +6221,673 @@
           }
         }
       }
+    },
+    "Check the display, biometric hardware, power mode and free storage.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the display, biometric hardware, power mode and free storage."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看屏幕、生物识别硬件、电量模式和可用容量。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看螢幕、生物辨識硬體、電量模式與可用容量。"
+          }
+        }
+      }
+    },
+    "Filter activity from this session and export the visible entries.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter activity from this session and export the visible entries."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按级别或关键词筛选本次操作，导出当前显示的记录。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依層級或關鍵字篩選本次操作，匯出目前顯示的記錄。"
+          }
+        }
+      }
+    },
+    "IPA Review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA Review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA 安全审计"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA 安全檢查"
+          }
+        }
+      }
+    },
+    "Review metadata for a file you choose. The app does not install or run it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review metadata for a file you choose. The app does not install or run it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看自选安装包的文件与签名信息。只读，不安装、不执行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看所選安裝檔的檔案與簽章資訊。僅供檢視，不會安裝或執行。"
+          }
+        }
+      }
+    },
+    "See connection timing, the network route and available RIPEstat information.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See connection timing, the network route and available RIPEstat information."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看延迟和网络路径。联网时可查询 RIPEstat 出口信息。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看延遲與網路路徑。連線時可查詢 RIPEstat 出口資訊。"
+          }
+        }
+      }
+    },
+    "Report Reader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report Reader"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明报告解码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明度報告閱讀器"
+          }
+        }
+      }
+    },
+    "Summarize a selected JSON or IPS report on this device. The original stays private.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summarize a selected JSON or IPS report on this device. The original stays private."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本机汇总所选 JSON 或 IPS 报告，不上传、不保留原文。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此裝置彙整所選 JSON 或 IPS 報告，不上傳、不保留原文。"
+          }
+        }
+      }
+    },
+    "Diagnostic Summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostic Summary"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "故障翻译器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診斷摘要"
+          }
+        }
+      }
+    },
+    "Read a plain-language explanation of recognized messages in a pasted log.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read a plain-language explanation of recognized messages in a pasted log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴日志，查看能识别的故障说明和处理建议。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上記錄，查看可辨識的問題說明與處理建議。"
+          }
+        }
+      }
+    },
+    "Network Endpoint Checks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network Endpoint Checks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出口与 QUIC / TLS 探针"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路出口與 QUIC / TLS 檢查"
+          }
+        }
+      }
+    },
+    "View the results of your connection checks for network egress, QUIC and TLS.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View the results of your connection checks for network egress, QUIC and TLS."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看网络出口、QUIC 和 TLS 的实际连接结果。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看網路出口、QUIC 與 TLS 的實際連線結果。"
+          }
+        }
+      }
+    },
+    "Browse files and review selected folders. Storage figures are for reference only.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browse files and review selected folders. Storage figures are for reference only."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浏览文件，查看选中的文件夹和容量信息。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "瀏覽檔案，查看選取的資料夾與容量資訊。"
+          }
+        }
+      }
+    },
+    "Adjust screen brightness and confirm the result. Leaving the app restores the original level.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust screen brightness and confirm the result. Leaving the app restores the original level."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整亮度后核对实际值，切到后台时自动恢复。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調整亮度後確認實際數值，切到背景時自動還原。"
+          }
+        }
+      }
+    },
+    "Apple Intelligence Report": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence Report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能报告"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence 報告"
+          }
+        }
+      }
+    },
+    "Count requests in a selected report without retaining its contents.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Count requests in a selected report without retaining its contents."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "统计所选报告中的两类请求数量，不保留报告原文。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "統計所選報告中的兩類請求筆數，不保留報告原文。"
+          }
+        }
+      }
+    },
+    "Resource Monitor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resource Monitor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资源监控"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資源監測"
+          }
+        }
+      }
+    },
+    "See memory use, pressure events and measured traffic for this app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See memory use, pressure events and measured traffic for this app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看紫序的内存占用、内存压力事件和测得的流量。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看紫序的記憶體用量、記憶體壓力事件與測得的流量。"
+          }
+        }
+      }
+    },
+    "Live Charts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Charts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "实时监控图表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即時監測圖表"
+          }
+        }
+      }
+    },
+    "Track this app’s memory, traffic and runtime in charts.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track this app’s memory, traffic and runtime in charts."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看紫序的内存趋势、累计流量和运行时长。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看紫序的記憶體趨勢、累計流量與執行時間。"
+          }
+        }
+      }
+    },
+    "Public IP Check": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public IP Check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络出口检查"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公開 IP 位址檢查"
+          }
+        }
+      }
+    },
+    "See the public IP address observed by RIPEstat.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the public IP address observed by RIPEstat."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 RIPEstat 观测到的公网出口 IP。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 RIPEstat 觀測到的公開 IP 位址。"
+          }
+        }
+      }
+    },
+    "Combine a background and transparent foreground, preview the layers and export a static PNG.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combine a background and transparent foreground, preview the layers and export a static PNG."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "叠加背景和透明前景，预览分层效果，导出静态 PNG。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "疊加背景與透明前景，預覽圖層效果，匯出靜態 PNG。"
+          }
+        }
+      }
+    },
+    "Edit an imported copy, review differences and restore a prior version. The source is unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit an imported copy, review differences and restore a prior version. The source is unchanged."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑导入的副本，逐项查看差异或恢复旧版。源文件保持不变。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯匯入的副本，逐項查看差異或還原舊版。來源檔案維持原樣。"
+          }
+        }
+      }
+    },
+    "Search this session’s app activity, filter by level and export JSON.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search this session’s app activity, filter by level and export JSON."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索本次应用操作，按级别筛选并导出 JSON。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋本次 App 操作，依層級篩選並匯出 JSON。"
+          }
+        }
+      }
+    },
+    "Appearance & Preferences": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance & Preferences"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观与偏好"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀與偏好設定"
+          }
+        }
+      }
+    },
+    "Customize shortcuts, organize your tools or back up preferences. The app uses a light lavender theme.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize shortcuts, organize your tools or back up preferences. The app uses a light lavender theme."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整首页快捷操作、整理工具或备份偏好。应用统一使用浅紫主题。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調整首頁快速操作、整理工具或備份偏好設定。App 統一使用淺紫色主題。"
+          }
+        }
+      }
+    },
+    "Review device requirements and pairing status information.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review device requirements and pairing status information."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看本机配对的条件和状态说明。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看此裝置的配對條件與狀態說明。"
+          }
+        }
+      }
+    },
+    "Notification Sound Guide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification Sound Guide"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知声音捕获指引"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知聲音指南"
+          }
+        }
+      }
+    },
+    "Review requirements and status messages for the sound library.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review requirements and status messages for the sound library."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看声音库的使用条件与状态说明。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看聲音資料庫的使用條件與狀態說明。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
