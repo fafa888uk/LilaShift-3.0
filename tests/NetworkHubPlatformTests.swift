@@ -497,6 +497,74 @@ final class NetworkHubPlatformTests: XCTestCase {
     }
 
     @MainActor
+    func testOverviewDistinguishesUnloadedFromEmptyAndCountsEnabledNodesOnly() async throws {
+        XCTAssertNil(NetworkHubModel().overview)
+        let empty = try await makeRefreshModel([]) { _, _, _ in throw HubError.unavailable }
+        XCTAssertEqual(empty.overview?.subscriptions, 0)
+        XCTAssertEqual(empty.overview?.enabledNodes, 0)
+        await empty.refreshAndWait()
+        XCTAssertEqual(empty.refreshSummary?.outcome, .empty)
+        XCTAssertTrue(empty.library.events.isEmpty)
+
+        let remote = try sampleSource(1)
+        var disabled = try sampleSource(2)
+        disabled.enabled = false
+        var local = try sampleSource(3)
+        local.source = nil
+        local.updated = Date.distantFuture
+        let overview = HubLibraryOverview([remote, disabled, local])
+        XCTAssertEqual(overview.subscriptions, 3)
+        XCTAssertEqual(overview.enabledSources, 1)
+        XCTAssertEqual(overview.enabledNodes, 2)
+        XCTAssertEqual(overview.lastSuccessfulRefresh, remote.updated)
+    }
+
+    @MainActor
+    func testSkippedUnsupportedEntriesAppearInPartialSummary() async throws {
+        let original = try sampleSource(1)
+        let model = try await makeRefreshModel([original]) { _, _, _ in
+            let content = "trojan://fixture-password@node.example.test:443#Fixture\nunsupported://bad"
+            let parsed = try HubSubscriptionParser.parse(Data(content.utf8))
+            return HubSubscriptionResponse(parsed: parsed, quota: nil, validators: nil)
+        }
+        await model.refreshAndWait()
+        XCTAssertEqual(model.refreshSummary?.outcome, .partial)
+        XCTAssertEqual(model.refreshSummary?.updated, 1)
+        XCTAssertEqual(model.refreshSummary?.skippedEntries, 1)
+        XCTAssertEqual(model.refreshSummary?.failed, 0)
+        XCTAssertEqual(model.library.subscriptions.first?.nodes.first?.id, original.nodes.first?.id)
+        XCTAssertEqual(model.library.events.map(\.kind), [.refreshed, .importsRejected])
+        XCTAssertTrue(model.failedSubscriptionIDs.isEmpty)
+    }
+
+    @MainActor
+    func testLastFailedAttemptFromExistingLibraryCanBeRetried() async throws {
+        var original = try sampleSource(1)
+        original.lastAttempt = Date()
+        let model = try await makeRefreshModel([original]) { _, _, validators in
+            HubSubscriptionResponse(parsed: nil, quota: nil, validators: validators)
+        }
+        XCTAssertNil(model.refreshSummary)
+        XCTAssertEqual(model.failedSubscriptionIDs, [original.id])
+        model.runDueRefresh()
+        XCTAssertFalse(model.busy, "Automatic retries must respect the existing cooldown")
+        model.retryFailedSubscriptions()
+        await model.refreshAndWait()
+        XCTAssertEqual(model.refreshSummary?.outcome, .success)
+        XCTAssertTrue(model.failedSubscriptionIDs.isEmpty)
+    }
+
+    @MainActor
+    func testNetworkFactsStackAtLargeAccessibilitySizesOnNarrowScreens() {
+        let label = HubFact("Last successful subscription refresh", "December 12, 2026 at 10:45 PM")
+            .environment(\.dynamicTypeSize, .accessibility3)
+        let host = UIHostingController(rootView: label)
+        let size = host.sizeThatFits(in: CGSize(width: 270, height: 3000))
+        XCTAssertLessThanOrEqual(size.width, 271)
+        XCTAssertGreaterThan(size.height, 72)
+    }
+
+    @MainActor
     func testPullToRefreshJoinsTheRunningSubscriptionCommit() async {
         let model = NetworkHubModel()
         let before = model.changeToken

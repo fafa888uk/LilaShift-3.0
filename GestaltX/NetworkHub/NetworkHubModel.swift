@@ -24,6 +24,22 @@ struct HubService: Identifiable, Sendable {
     ].compactMap { name, value in URL(string: value).map { HubService(name: name, endpoint: $0) } }
 }
 
+/// Build the home totals from subscription metadata. Avoid materializing all
+/// enabled nodes just to show a count, and never count disabled nodes as usable.
+struct HubLibraryOverview: Equatable, Sendable {
+    let subscriptions: Int
+    let enabledSources: Int
+    let enabledNodes: Int
+    let lastSuccessfulRefresh: Date?
+
+    init(_ items: [HubSubscription]) {
+        subscriptions = items.count
+        enabledSources = items.lazy.filter { $0.enabled && $0.source != nil }.count
+        enabledNodes = items.lazy.filter(\.enabled).reduce(0) { $0 + $1.nodes.count }
+        lastSuccessfulRefresh = items.lazy.filter { $0.source != nil }.compactMap(\.updated).max()
+    }
+}
+
 /// Counts are published only after the corresponding vault transaction finishes.
 /// Neither a URL, a subscription name nor a transport error belongs in this value.
 struct HubRefreshSummary: Equatable, Sendable {
@@ -43,14 +59,16 @@ struct HubRefreshSummary: Equatable, Sendable {
         if cancelled { return .cancelled }
         if total == 0 { return .empty }
         if succeeded == 0 { return .failed }
-        return failed == 0 && remaining == 0 ? .success : .partial
+        return failed == 0 && remaining == 0 && skippedEntries == 0 ? .success : .partial
     }
 
     @MainActor var title: String {
         switch outcome {
         case .empty: LilaCopy.localized("没有可更新的订阅", "No subscriptions to refresh")
         case .success: LilaCopy.localized("订阅更新完成", "Refresh complete")
-        case .partial: LilaCopy.localized("部分订阅更新失败", "Some subscriptions failed to refresh")
+        case .partial:
+            failed == 0 ? LilaCopy.localized("部分条目已跳过", "Some entries were skipped")
+                : LilaCopy.localized("部分订阅更新失败", "Some subscriptions failed to refresh")
         case .failed: LilaCopy.localized("订阅更新失败", "Refresh failed")
         case .cancelled: LilaCopy.localized("已取消更新", "Refresh canceled")
         }
@@ -133,6 +151,8 @@ final class NetworkHubModel {
         self.subscriptionLoader = subscriptionLoader
         self.syncReminders = syncReminders
     }
+
+    var overview: HubLibraryOverview? { loaded ? HubLibraryOverview(library.subscriptions) : nil }
 
     var nodes: [HubNode] {
         let subscriptions = library.subscriptions // Observation must track the stored library even on a hit.
@@ -556,7 +576,10 @@ final class NetworkHubModel {
                     library.subscriptions[index].lastAttempt = nil
                 }
             }
-            if url == nil || fetched != nil { self.refreshFailures[id] = nil }
+            if (url == nil && old != nil) || fetched != nil {
+                self.refreshFailures[id] = nil
+                self.refreshSummary = nil
+            }
             if let parsed = fetched?.parsed { self.announce(parsed) }
         }
     }
@@ -565,6 +588,7 @@ final class NetworkHubModel {
         perform(hubText("保存变更", "Saving changes")) {
             self.library = try await self.vault.update { $0.subscriptions.removeAll { $0.id == id } }
             self.refreshFailures[id] = nil
+            self.refreshSummary = nil
         }
     }
 

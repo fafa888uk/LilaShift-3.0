@@ -13,27 +13,12 @@ struct NetworkHubView: View {
     @State private var hasLoadedTunnel = false
 
     var body: some View {
+        let overview = model.overview
         List {
             Section {
-                GlassCard(tint: GlassTokens.heroTint) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Label(modeTitle, systemImage: "network")
-                            .font(.title3.bold())
-                        Text(modeDescription)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                        if NetworkHubTunnelView.providerIsEmbedded {
-                            LabeledContent(hubText("系统 VPN", "System VPN"), value: tunnel.statusText)
-                        }
-                        LabeledContent(hubText("当前网络", "Network path"), value: model.path)
-                        if let ip = model.publicIPv4 ?? model.publicIPv6 {
-                            LabeledContent(hubText("已测出口 IP", "Measured egress IP"), value: ip.address)
-                        }
-                    }
-                    .padding(GlassTokens.cardPadding)
-                }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                overviewCard(overview)
+                    .listRowBackground(LilaColors.secondarySurface)
+                    .accessibilityIdentifier("network-overview")
             }
             if NetworkHubTunnelView.providerIsEmbedded {
                 Section {
@@ -59,11 +44,14 @@ struct NetworkHubView: View {
                     }.disabled(model.busy || !model.loaded)
                 }
                 NavigationLink(value: NetworkHubPage.subscriptions) {
-                    label(hubText("我的订阅", "Subscriptions"), icon: "tray.full", count: model.library.subscriptions.count)
+                    label(hubText("我的订阅", "Subscriptions"), icon: "tray.full", count: overview?.subscriptions)
                 }
+                .accessibilityIdentifier("network-route-subscriptions")
                 NavigationLink(value: NetworkHubPage.nodes) {
-                    label(hubText("节点", "Nodes", localizationKey: "Network Nodes Label"), icon: "point.3.connected.trianglepath.dotted", count: model.nodes.count)
+                    label(hubText("节点", "Nodes", localizationKey: "Network Nodes Label"), icon: "point.3.connected.trianglepath.dotted", count: overview?.enabledNodes)
                 }
+                .disabled(!model.loaded)
+                .accessibilityIdentifier("network-route-nodes")
                 Button { showsImport = true } label: {
                     Label(hubText("导入节点或订阅", "Import nodes or subscription"), systemImage: "plus.circle")
                 }
@@ -110,7 +98,11 @@ struct NetworkHubView: View {
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
         .task(id: isSelected) {
             guard isSelected else { return }
-            model.open()
+            if model.loaded {
+                model.runDueRefresh()
+            } else {
+                model.open()
+            }
             if hasLoadedTunnel {
                 tunnel.updateStatus()
             } else {
@@ -122,7 +114,7 @@ struct NetworkHubView: View {
             tunnel.updateStatus()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
+            if phase == .active && isSelected {
                 model.findSharedConfiguration()
                 model.runDueRefresh()
                 tunnel.updateStatus()
@@ -135,23 +127,120 @@ struct NetworkHubView: View {
         .modifier(HubFeedback(model: model))
     }
 
-    private var modeTitle: String {
-        NetworkHubTunnelView.providerIsEmbedded
-            ? hubText("网络中心", "Network Hub")
-            : hubText("基础兼容模式", "Basic compatibility mode")
+    private func overviewCard(_ overview: HubLibraryOverview?) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(LilaCopy.localized("网络概览", "Network overview"), systemImage: "network")
+                .font(.headline)
+            HubFact(hubText("当前网络", "Network path"), model.path)
+            if NetworkHubTunnelView.providerIsEmbedded {
+                HubFact(hubText("系统 VPN", "System VPN"), vpnStatus)
+                if tunnel.status == .connected, let date = tunnel.connectedAt {
+                    HubFact(LilaCopy.localized("连接时间", "Connected since"),
+                            date.formatted(date: .abbreviated, time: .shortened))
+                }
+            } else {
+                Text(hubText("基础兼容模式", "Basic compatibility mode"))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            if model.ipCheckedAt != nil {
+                // The address itself is only shown in the IP details screen.
+                HubFact(hubText("已测出口 IP", "Measured egress IP"), measuredFamilies)
+            }
+            Divider()
+            if let overview {
+                HubFact(LilaCopy.localized("可刷新订阅", "Refreshable subscriptions"),
+                        overview.enabledSources.formatted())
+                if let summary = model.refreshSummary, summary.total > 0 {
+                    HubFact(summary.title, summary.finishedAt.formatted(date: .abbreviated, time: .shortened))
+                    if summary.outcome != .success || summary.skippedEntries > 0 {
+                        Text(summary.details).font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else if let last = overview.lastSuccessfulRefresh {
+                    HubFact(hubText("上次成功更新", "Last successful refresh"),
+                            last.formatted(date: .abbreviated, time: .shortened))
+                }
+                let failures = model.failedSubscriptionIDs.count
+                if failures > 0 {
+                    Label(LilaCopy.localized("可在“我的订阅”重试", "Retry in Subscriptions") + " · \(failures)",
+                          systemImage: "exclamationmark.circle")
+                        .font(.footnote.bold())
+                }
+            } else {
+                HubLibraryLoading(model: model)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 8)
     }
 
-    private var modeDescription: String {
-        NetworkHubTunnelView.providerIsEmbedded
-            ? hubText("代理连接取决于 iOS 授权。你也可以独立管理订阅和检测网络。", "iOS provisioning controls proxy access. Subscription management and network checks work independently.")
-            : hubText("可管理订阅、检测网络并导出节点。", "Manage subscriptions, test the network, and export nodes.")
+    private var vpnStatus: String {
+        if tunnel.error != nil && tunnel.status == .invalid { return hubText("未知", "Unknown") }
+        if !hasLoadedTunnel { return LilaCopy.localized("读取中", "Loading") }
+        return tunnel.statusText
     }
 
-    private func label(_ title: String, icon: String, count: Int) -> some View {
+    private var measuredFamilies: String {
+        switch (model.publicIPv4 != nil, model.publicIPv6 != nil) {
+        case (true, true): "IPv4 · IPv6"
+        case (true, false): "IPv4"
+        case (false, true): "IPv6"
+        case (false, false): LilaCopy.localized("未获取到地址", "No address returned")
+        }
+    }
+
+    private func label(_ title: String, icon: String, count: Int?) -> some View {
         LabeledContent {
-            Text(count, format: .number).foregroundStyle(.secondary)
+            if let count { Text(count, format: .number).foregroundStyle(.secondary) }
         } label: {
             Label(title, systemImage: icon)
+        }
+        .frame(minHeight: 44)
+    }
+}
+
+/// Let long localized values and accessibility text wrap onto their own line.
+struct HubFact: View {
+    let name: String
+    let value: String
+
+    init(_ name: String, _ value: String) {
+        self.name = name
+        self.value = value
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(name).fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 0)
+                Text(value).foregroundStyle(.secondary).fixedSize(horizontal: true, vertical: false)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name)
+                Text(value).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct HubLibraryLoading: View {
+    let model: NetworkHubModel
+
+    var body: some View {
+        if model.busy {
+            ProgressView(hubText("读取本地资料", "Loading local data"))
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(LilaCopy.localized("尚未读取网络资料", "Network library not loaded")).font(.subheadline)
+                Button(LilaCopy.localized("重新读取", "Try loading again"), systemImage: "arrow.clockwise") {
+                    model.open()
+                }
+                .frame(minHeight: 44)
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("network-library-retry")
+            }
         }
     }
 }
@@ -210,10 +299,12 @@ struct HubFeedback: ViewModifier {
                         Spacer()
                         if model.canCancelOperation {
                             Button(hubText("取消", "Cancel")) { model.cancel() }
+                                .frame(minWidth: 44, minHeight: 44)
+                                .accessibilityIdentifier("network-cancel-operation")
                         }
                     }
                     .padding(12)
-                    .background(.regularMaterial)
+                    .background(LilaColors.secondarySurface)
                 } else if let error = model.error {
                     HStack(alignment: .top) {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -222,18 +313,20 @@ struct HubFeedback: ViewModifier {
                         Spacer()
                         Button(hubText("关闭", "Dismiss"), systemImage: "xmark") { model.error = nil }
                             .labelStyle(.iconOnly)
+                            .frame(minWidth: 44, minHeight: 44)
                     }
                     .padding(12)
-                    .background(.regularMaterial)
+                    .background(LilaColors.secondarySurface)
                 } else if let notice = model.notice {
                     HStack {
                         Text(notice).font(.footnote)
                         Spacer()
                         Button(hubText("关闭", "Dismiss"), systemImage: "xmark") { model.notice = nil }
                             .labelStyle(.iconOnly)
+                            .frame(minWidth: 44, minHeight: 44)
                     }
                     .padding(12)
-                    .background(.regularMaterial)
+                    .background(LilaColors.secondarySurface)
                 }
             }
 
@@ -260,6 +353,8 @@ struct HubExportSheet: ViewModifier {
                         }
                         ShareLink(item: url) { Label(hubText("保存或分享文件", "Save or share file"), systemImage: "square.and.arrow.up") }
                     }
+                    .scrollContentBackground(.hidden)
+                    .background(LilaAuroraBackground())
                     .navigationTitle(hubText("导出", "Export"))
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {

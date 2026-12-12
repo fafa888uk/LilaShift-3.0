@@ -10,32 +10,39 @@ struct NetworkHubSubscriptionsView: View {
 
     var body: some View {
         List {
-            NetworkHubQuotaReminderControl(model: model)
-            if model.library.subscriptions.isEmpty {
-                ContentUnavailableView(hubText("暂无订阅", "No subscriptions"), systemImage: "tray",
-                                       description: Text(hubText("使用添加按钮导入 URL、节点或本地文件。", "Add a URL, node link, or local file.")))
-            }
-            ForEach(model.library.subscriptions) { subscription in
-                Button { edit = subscription } label: { row(subscription) }.foregroundStyle(.primary)
-                    .swipeActions {
-                        Button(role: .destructive) { remove = subscription.id } label: {
-                            Label(hubText("删除", "Delete"), systemImage: "trash")
-                        }
-                        if subscription.enabled && subscription.source != nil {
-                            Button { model.updateSubscription(subscription.id) } label: {
-                                Label(hubText("更新", "Refresh"), systemImage: "arrow.clockwise")
-                            }.tint(.indigo)
+            if let overview = model.overview {
+                if overview.subscriptions == 0 {
+                    ContentUnavailableView {
+                        Label(hubText("暂无订阅", "No subscriptions"), systemImage: "tray")
+                    } description: {
+                        Text(hubText("使用添加按钮导入 URL、节点或本地文件。", "Add a URL, node link, or local file."))
+                    } actions: {
+                        Button(hubText("添加", "Add"), systemImage: "plus") { showsImport = true }
+                            .frame(minHeight: 44).disabled(model.busy)
+                    }
+                } else {
+                    refreshSection(overview)
+                    Section(hubText("我的订阅", "Subscriptions")) {
+                        ForEach(model.library.subscriptions) { subscription in
+                            subscriptionButton(subscription)
                         }
                     }
-                    .disabled(model.busy)
+                }
+                NetworkHubQuotaReminderControl(model: model)
+            } else {
+                HubLibraryLoading(model: model)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
+        .accessibilityIdentifier("network-subscriptions")
         .navigationTitle(hubText("我的订阅", "Subscriptions"))
         .refreshable { await model.refreshAndWait() }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button(hubText("全部更新", "Refresh all"), systemImage: "arrow.clockwise") { model.updateAll() }
-                    .disabled(model.busy || !model.library.subscriptions.contains(where: { $0.enabled && $0.source != nil }))
+                    .disabled(model.busy || (model.overview?.enabledSources ?? 0) == 0)
+                    .accessibilityIdentifier("network-refresh-all")
                 Button(hubText("添加", "Add"), systemImage: "plus") { showsImport = true }
                     .disabled(model.busy || !model.loaded)
             }
@@ -53,27 +60,106 @@ struct NetworkHubSubscriptionsView: View {
         .modifier(HubFeedback(model: model))
     }
 
+    private func refreshSection(_ overview: HubLibraryOverview) -> some View {
+        let failed = model.failedSubscriptionIDs.count
+        return Section {
+            VStack(alignment: .leading, spacing: 8) {
+                if let summary = model.refreshSummary, summary.total > 0 {
+                    Label(summary.title, systemImage: symbol(for: summary.outcome))
+                        .font(.headline)
+                        .accessibilityIdentifier("network-refresh-result")
+                    Text(summary.details).font(.subheadline).monospacedDigit()
+                    HubFact(LilaCopy.localized("完成时间", "Finished"),
+                            summary.finishedAt.formatted(date: .abbreviated, time: .standard))
+                        .font(.footnote)
+                } else {
+                    HubFact(LilaCopy.localized("可刷新订阅", "Refreshable subscriptions"),
+                            overview.enabledSources.formatted())
+                    if let date = overview.lastSuccessfulRefresh {
+                        HubFact(hubText("上次成功更新", "Last successful refresh"),
+                                date.formatted(date: .abbreviated, time: .shortened))
+                            .font(.footnote)
+                    }
+                }
+                if failed > 0 {
+                    Text(LilaCopy.localized("更新失败的订阅仍保留原有节点和设置。", "Failed subscriptions keep their previous nodes and settings."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if overview.enabledSources == 0 {
+                    Text(LilaCopy.localized("本地节点和已停用的订阅不会更新。", "Local nodes and disabled subscriptions are skipped."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 6)
+            if failed > 0 {
+                Button(LilaCopy.localized("仅重试失败项", "Retry failed only") + " · \(failed)", systemImage: "arrow.clockwise") {
+                    model.retryFailedSubscriptions()
+                }
+                .frame(minHeight: 44)
+                .disabled(model.busy)
+                .accessibilityIdentifier("network-refresh-retry")
+            }
+        }
+        .listRowBackground(LilaColors.secondarySurface)
+    }
+
+    private func symbol(for outcome: HubRefreshSummary.Outcome) -> String {
+        switch outcome {
+        case .success: "checkmark.circle"
+        case .partial, .failed: "exclamationmark.triangle"
+        case .cancelled: "stop.circle"
+        case .empty: "tray"
+        }
+    }
+
+    private func subscriptionButton(_ subscription: HubSubscription) -> some View {
+        Button { edit = subscription } label: { row(subscription) }
+            .foregroundStyle(.primary)
+            .swipeActions(allowsFullSwipe: false) {
+                Button(role: .destructive) { remove = subscription.id } label: {
+                    Label(hubText("删除", "Delete"), systemImage: "trash")
+                }
+                if subscription.enabled && subscription.source != nil {
+                    Button { model.updateSubscription(subscription.id) } label: {
+                        Label(hubText("更新", "Refresh"), systemImage: "arrow.clockwise")
+                    }.tint(LilaColors.brand)
+                }
+            }
+            .disabled(model.busy)
+    }
+
     private func row(_ subscription: HubSubscription) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(subscription.name).font(.headline).privacySensitive()
-            Text("\(subscription.nodes.count) " + hubText("个节点", "nodes", localizationKey: "Network Node Count Unit") + (subscription.enabled ? "" : " · " + hubText("已停用", "Disabled")))
+            let origin = subscription.source == nil ? LilaCopy.localized("本地", "Local") : "HTTPS"
+            Text(origin + " · \(subscription.nodes.count) " + hubText("个节点", "nodes", localizationKey: "Network Node Count Unit")
+                 + (subscription.enabled ? "" : " · " + hubText("已停用", "Disabled")))
                 .foregroundStyle(.secondary)
-            if let source = subscription.source {
-                Text(source.host ?? "HTTPS").font(.caption).foregroundStyle(.secondary).privacySensitive()
-                LabeledContent(hubText("剩余流量", "Remaining"), value: bytes(subscription.quota.remaining))
-                LabeledContent(hubText("到期时间", "Expires"), value: subscription.quota.expiration?.formatted(date: .abbreviated, time: .omitted) ?? unknown)
+            if subscription.source != nil {
+                HubFact(hubText("剩余流量", "Remaining"), bytes(subscription.quota.remaining))
+                HubFact(hubText("到期时间", "Expires"),
+                        subscription.quota.expiration?.formatted(date: .abbreviated, time: .omitted) ?? unknown)
                 if let expires = subscription.quota.expiration, expires < Date() {
-                    Label(hubText("已过期", "Expired"), systemImage: "calendar.badge.exclamationmark").foregroundStyle(.orange)
+                    Label(hubText("已过期", "Expired"), systemImage: "calendar.badge.exclamationmark")
                 } else if let bytes = subscription.quota.remaining, let total = subscription.quota.total, bytes <= total / 10 {
-                    Label(hubText("剩余流量不足", "Low remaining data"), systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+                    Label(hubText("剩余流量不足", "Low remaining data"), systemImage: "exclamationmark.circle")
                 }
                 if let updated = subscription.updated {
-                    LabeledContent(hubText("上次成功更新", "Last successful refresh"), value: updated.formatted(date: .abbreviated, time: .shortened))
+                    HubFact(hubText("上次成功更新", "Last successful refresh"),
+                            updated.formatted(date: .abbreviated, time: .shortened))
+                }
+                if let reason = model.failureMessage(for: subscription) {
+                    if let attempted = subscription.lastAttempt, subscription.updated.map({ $0 < attempted }) ?? true {
+                        HubFact(LilaCopy.localized("上次失败", "Last failure"),
+                                attempted.formatted(date: .abbreviated, time: .shortened))
+                    }
+                    Label(reason, systemImage: "exclamationmark.triangle")
+                        .font(.footnote.bold()).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
         .font(.subheadline)
-        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .padding(.vertical, 6)
     }
 
     private var unknown: String { hubText("未知", "Unknown") }
