@@ -82,8 +82,9 @@ struct LilaPreferencesBackupView: View {
             }
             document = nil
         }
-        .confirmationDialog(LilaCopy.localized("要替换预览中列出的偏好吗？", "Replace the listed preferences?"),
-                            isPresented: $confirmRestore, titleVisibility: .visible) {
+        .alert(LilaCopy.localized("要替换预览中列出的偏好吗？", "Replace the listed preferences?"),
+               isPresented: $confirmRestore) {
+            Button(L("Cancel"), role: .cancel) { confirmRestore = false }
             Button(LilaCopy.localized("备份当前偏好并恢复", "Back up and restore"), role: .destructive) {
                 start(.restore)
             }
@@ -91,10 +92,14 @@ struct LilaPreferencesBackupView: View {
             Text(LilaCopy.localized("恢复前会自动保存一份本机备份。请只使用可信来源的文件。",
                                     "A local copy will be saved first. Only restore files you trust."))
         }
-        .confirmationDialog(LilaCopy.localized("永久删除这份本机备份？", "Permanently delete this backup?"),
-                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { copy in
+        .alert(LilaCopy.localized("永久删除这份本机备份？", "Permanently delete this backup?"),
+               isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+               presenting: deleting) { copy in
+            Button(L("Cancel"), role: .cancel) { deleting = nil }
             Button(LilaCopy.localized("删除", "Delete"), role: .destructive) { start(.remove(copy)) }
+        } message: { copy in
+            Text(copy.date.formatted(date: .abbreviated, time: .standard) + "\n" +
+                 LilaCopy.localized("当前偏好和已经导出的文件会保留。", "Current preferences and exported files will be kept."))
         }
     }
 

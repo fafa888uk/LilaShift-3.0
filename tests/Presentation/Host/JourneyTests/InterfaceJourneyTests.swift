@@ -161,6 +161,8 @@ final class InterfaceJourneyTests: XCTestCase {
         tap(app.buttons["备份到本机"], in: app)
         visible(app.staticTexts["本机备份已保存并校验。"], in: app)
         let copy = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "preferences-backup-preview.")).firstMatch
+        visible(copy, in: app)
+        let savedID = copy.identifier
         tap(copy, in: app)
         visible(app.navigationBars["恢复预览"], in: app)
         visible(app.staticTexts["偏好相同，无需恢复。"], in: app)
@@ -172,6 +174,10 @@ final class InterfaceJourneyTests: XCTestCase {
         visible(app.staticTexts["永久删除这份本机备份？"], in: app)
         capture("preferences-confirm")
         tap(app.buttons["取消"].firstMatch, in: app)
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
         visible(copy, in: app)
+        XCTAssertEqual(copy.identifier, savedID)
+        tap(copy, in: app)
+        visible(app.staticTexts["偏好相同，无需恢复。"], in: app)
     }
 }
