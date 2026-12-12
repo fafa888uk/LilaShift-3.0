@@ -9,6 +9,12 @@
             "state": "translated",
             "value": "应用外观"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 外觀"
+          }
         }
       }
     },
@@ -20,6 +26,12 @@
             "state": "translated",
             "value": "仅影响紫序，不会更改 iOS 的系统外观。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此外觀設定僅適用於紫序。iOS 系統外觀會維持原狀。"
+          }
         }
       }
     },
@@ -27,6 +39,12 @@
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "深色"
@@ -42,6 +60,12 @@
             "state": "translated",
             "value": "跟随系统"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟隨系統"
+          }
         }
       }
     },
@@ -52,6 +76,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "浅色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "淺色"
           }
         }
       }

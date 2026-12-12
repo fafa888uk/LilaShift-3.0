@@ -9,6 +9,12 @@
             "state": "translated",
             "value": "应用内存"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 記憶體"
+          }
         }
       }
     },
@@ -19,6 +25,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "严重"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嚴重"
           }
         }
       }
@@ -31,6 +43,12 @@
             "state": "translated",
             "value": "仅统计本应用进程。此页在前台时约每两秒采样。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅統計此 App 的程序。此頁面在前景顯示時，約每兩秒取樣一次。"
+          }
         }
       }
     },
@@ -41,6 +59,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "从打开此监控页开始计算，不是系统运行时间。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從開啟此監測頁面起經過的時間，與系統開機時間無關。"
           }
         }
       }
@@ -53,6 +77,12 @@
             "state": "translated",
             "value": "已观测流量"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測得的網路流量"
+          }
         }
       }
     },
@@ -63,6 +93,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "内存（MiB）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體（MiB）"
           }
         }
       }
@@ -75,6 +111,12 @@
             "state": "translated",
             "value": "内存压力事件"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體壓力事件"
+          }
         }
       }
     },
@@ -85,6 +127,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "监控会话"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次監測"
           }
         }
       }
@@ -97,6 +145,12 @@
             "state": "translated",
             "value": "目前尚未收到内存压力事件。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前尚未觀測到記憶體壓力事件。"
+          }
         }
       }
     },
@@ -104,6 +158,12 @@
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "正常"
@@ -119,6 +179,12 @@
             "state": "translated",
             "value": "未测得"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未測得"
+          }
         }
       }
     },
@@ -126,6 +192,12 @@
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接收"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "已接收"
@@ -141,6 +213,12 @@
             "state": "translated",
             "value": "常驻内存"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常駐記憶體"
+          }
         }
       }
     },
@@ -152,6 +230,12 @@
             "state": "translated",
             "value": "资源监控"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資源監測"
+          }
         }
       }
     },
@@ -159,6 +243,12 @@
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "秒"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "秒"
@@ -174,6 +264,12 @@
             "state": "translated",
             "value": "已发送"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送"
+          }
         }
       }
     },
@@ -184,6 +280,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "会话秒数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監測秒數"
           }
         }
       }
@@ -196,6 +298,12 @@
             "state": "translated",
             "value": "从应用启动累计，仅统计 RIPEstat HTTPS 诊断测得的请求与响应头及正文；不含缓存命中、Ping、路由追踪或其他应用。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 App 啟動起，僅累計 RIPEstat HTTPS 診斷所測得的 HTTP 請求與回應標頭及本文。不包含快取命中、Ping、路由追蹤或其他 App 的流量。"
+          }
         }
       }
     },
@@ -207,6 +315,12 @@
             "state": "translated",
             "value": "显示前台监控期间最近收到的 12 条变化。列表为空不代表正常。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示前景監測期間最近觀測到的 12 次變化。清單空白不代表狀態正常。"
+          }
         }
       }
     },
@@ -214,6 +328,12 @@
       "extractionState": "manual",
       "localizations": {
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "警告"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "警告"
