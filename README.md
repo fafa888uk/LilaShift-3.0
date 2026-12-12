@@ -8,12 +8,12 @@
 
 | Channel | Version | Download |
 | --- | --- | --- |
-| Latest release | **5.5.1** · `55010001` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.1/LilaShift_Aurora_5.5.1_55010001_unsigned.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) |
+| Latest release | **5.5.2** · `55020001` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.2/LilaShift_Aurora_5.5.2_55020001_unsigned.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) |
 
 Unsigned IPA for iOS 26.0 or later. Sign with a compatible certificate before installing. Back up your data before changing signing identities.
 
-File · `LilaShift_Aurora_5.5.1_55010001_unsigned.ipa` · 22891703 bytes  
-SHA-256 · `dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac`
+File · `LilaShift_Aurora_5.5.2_55020001_unsigned.ipa` · 23059385 bytes<br>
+SHA-256 · `12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085`
 
 [Full feature and usage guide (Chinese)](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram updates](https://t.me/LilaShiftUpdates)
 

@@ -8,12 +8,12 @@
 
 | 渠道 | 版本 | 下载 |
 | --- | --- | --- |
-| 最新正式版 | **5.5.1** · `55010001` | [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.1/LilaShift_Aurora_5.5.1_55010001_unsigned.ipa) · [发布说明](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) |
+| 最新正式版 | **5.5.2** · `55020001` | [下载 IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.2/LilaShift_Aurora_5.5.2_55020001_unsigned.ipa) · [发布说明](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) |
 
 适用于 iOS 26.0 及以上。未签名 IPA 需使用兼容证书重签。请先备份资料，安装身份改变可能影响旧数据访问。
 
-文件 · `LilaShift_Aurora_5.5.1_55010001_unsigned.ipa` · 22891703 bytes  
-SHA-256 · `dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac`
+文件 · `LilaShift_Aurora_5.5.2_55020001_unsigned.ipa` · 23059385 bytes<br>
+SHA-256 · `12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085`
 
 [完整功能与使用指南](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram 官方更新频道](https://t.me/LilaShiftUpdates)
 

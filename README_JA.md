@@ -8,12 +8,12 @@
 
 | チャネル | バージョン | ダウンロード |
 | --- | --- | --- |
-| 最新の正式版 | **5.5.1** · `55010001` | [IPA をダウンロード](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.1/LilaShift_Aurora_5.5.1_55010001_unsigned.ipa) · [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) |
+| 最新の正式版 | **5.5.2** · `55020001` | [IPA をダウンロード](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.2/LilaShift_Aurora_5.5.2_55020001_unsigned.ipa) · [リリースノート](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) |
 
 iOS 26.0 以降が対象です。未署名の IPA は対応する証明書で再署名してください。署名変更の前にバックアップを作成してください。
 
-ファイル · `LilaShift_Aurora_5.5.1_55010001_unsigned.ipa` · 22891703 bytes  
-SHA-256 · `dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac`
+ファイル · `LilaShift_Aurora_5.5.2_55020001_unsigned.ipa` · 23059385 bytes<br>
+SHA-256 · `12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085`
 
 [機能・利用ガイド（中国語）](docs/GUIDE_5_1_2_ZH-CN.md) · [Telegram 更新通知](https://t.me/LilaShiftUpdates)
 

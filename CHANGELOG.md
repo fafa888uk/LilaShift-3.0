@@ -2,7 +2,7 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [5.5.2] - Build 55020001 · Unreleased
+## [5.5.2] - Build 55020001 · 2026-12-12
 
 - Resume an interrupted introduction without granting consent. Use the existing tabs for category shortcuts.
 - Preview device restore changes and verify the selected bytes again. Show source metadata for new backups.

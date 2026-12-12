@@ -1,6 +1,31 @@
 {
   "releases": [
     {
+      "version": "5.5.2",
+      "buildNumber": 55020001,
+      "channel": "stable",
+      "releaseDate": "2026-12-12T11:49:44Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.2/LilaShift_Aurora_5.5.2_55020001_unsigned.ipa",
+      "fileSize": 23059385,
+      "sha256": "12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085",
+      "changelog": {
+        "zh": [
+          "备份恢复前预览改动并校验，可加备注收藏、打包 ZIP 导出",
+          "更新尊重关闭自动检查，忽略版本按通道分开",
+          "首页四宫格可自定义排序隐藏",
+          "虚拟定位切回前台重新确认，不用旧数据",
+          "订阅刷新等完成再结束，繁体中文补齐"
+        ],
+        "en": [
+          "Backup restore preview with re-verification, notes, favorites and ZIP export",
+          "OTA honors opt-out; ignored builds separated by channel",
+          "Configurable four-tile home layout",
+          "Fresh location evidence required on foreground return",
+          "Subscription refresh awaited; Traditional Chinese completed"
+        ]
+      }
+    },
+    {
       "version": "5.5.1",
       "buildNumber": 55010001,
       "channel": "stable",
