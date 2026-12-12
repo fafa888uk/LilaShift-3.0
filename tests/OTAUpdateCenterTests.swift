@@ -47,6 +47,20 @@ final class OTAUpdateCenterTests: XCTestCase {
         OTASHA256.hexDigest(Data("abc".utf8))
     }
 
+    @MainActor
+    func testReleaseMetadataIsSharedAcrossViewsRequestsAndPreferenceExports() throws {
+        let center = OTAUpdateCenter(store: makeStore())
+        let data = try LilaPreferenceBackup.data(for: LilaPreferenceSnapshot())
+        let metadata = try LilaPreferenceBackup.decode(data).payload
+        XCTAssertNotNil(OTASemanticVersion(GestaltBrand.version))
+        XCTAssertGreaterThan(center.currentBuild, 0)
+        XCTAssertEqual(center.currentVersionString, GestaltBrand.version)
+        XCTAssertEqual(String(center.currentBuild), GestaltBrand.build)
+        XCTAssertEqual(metadata.appVersion, center.currentVersionString)
+        XCTAssertEqual(metadata.build, GestaltBrand.build)
+        XCTAssertEqual(NetworkHubRequests.defaultUserAgent, "LilaShift-NetworkHub/" + GestaltBrand.version)
+    }
+
     func testAuroraHistoryAcceptsEarlySchemaAndFiltersBySelectedChannel() throws {
         let beta = OTAHistoryEntry(
             version: "5.5.0", buildNumber: 55000012, channel: .beta,

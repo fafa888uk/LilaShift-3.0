@@ -10,16 +10,22 @@ enum LilaResources {
         return .main
         #endif
     }
+    #if SWIFT_PACKAGE
+    private static let testInfo: [String: String] = {
+        guard let url = bundle.url(forResource: "Version", withExtension: "plist"),
+              let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? PropertyListDecoder().decode([String: String].self, from: data)) ?? [:]
+    }()
+    #endif
     static func info(_ key: String) -> String? {
         #if SWIFT_PACKAGE
-        guard let url = bundle.url(forResource: "Version", withExtension: "plist"),
-              let data = try? Data(contentsOf: url),
-              let info = try? PropertyListDecoder().decode([String: String].self, from: data) else { return nil }
-        return info[key]
+        return testInfo[key]
         #else
         return Bundle.main.object(forInfoDictionaryKey: key) as? String
         #endif
     }
+    static let marketingVersion = info("CFBundleShortVersionString")
+    static let buildNumber = info("CFBundleVersion")
 }
 func L(_ key: String) -> String { NSLocalizedString(key, bundle: LilaResources.bundle, comment: "") }
 
@@ -28,13 +34,22 @@ func L(_ key: String) -> String { NSLocalizedString(key, bundle: LilaResources.b
 /// the app's chosen localization, including per-app language settings.
 enum LilaCopy {
     private static let language = LilaResources.bundle.preferredLocalizations.first ?? "en"
+    private static let traditional = language.hasPrefix("zh-Hant") || ["zh-TW", "zh-HK", "zh-MO"].contains(language)
+    private static let traditionalStrings: NSCache<NSString, NSString> = {
+        let cache = NSCache<NSString, NSString>()
+        cache.countLimit = 512
+        cache.totalCostLimit = 256 * 1024
+        return cache
+    }()
 
     static func localized(_ chinese: String, _ english: String) -> String {
         guard language.hasPrefix("zh") else { return english }
-        if language.hasPrefix("zh-Hant") || ["zh-TW", "zh-HK", "zh-MO"].contains(language) {
-            return chinese.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? chinese
-        }
-        return chinese
+        guard traditional else { return chinese }
+        let key = chinese as NSString
+        if let cached = traditionalStrings.object(forKey: key) { return cached as String }
+        let text = chinese.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? chinese
+        traditionalStrings.setObject(text as NSString, forKey: key, cost: chinese.utf8.count + text.utf8.count)
+        return text
     }
 }
 
@@ -56,11 +71,11 @@ enum GestaltBrand {
     static let lilashift = URL(string: "https://github.com/fafa888uk/LilaShift-3.0")!
     static let buildDate: String = {
         guard let url = Bundle.main.url(forResource: "BuildDate", withExtension: "txt"),
-              let date = try? String(contentsOf: url, encoding: .utf8) else { return "2026-11-09" }
+              let date = try? String(contentsOf: url, encoding: .utf8) else { return "—" }
         return date.trimmingCharacters(in: .whitespacesAndNewlines)
     }()
-    static let version = LilaResources.info("CFBundleShortVersionString") ?? "—"
-    static let build = LilaResources.info("CFBundleVersion") ?? "—"
+    static let version = LilaResources.marketingVersion ?? "—"
+    static let build = LilaResources.buildNumber ?? "—"
     static var versionLabel: String { "\(version) (\(build))" }
     static let minimumOS = LilaResources.info("MinimumOSVersion") ?? "26.0"
     static func releaseLabel(_ value: String?) -> String {

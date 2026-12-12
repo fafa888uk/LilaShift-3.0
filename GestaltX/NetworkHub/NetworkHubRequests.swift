@@ -98,6 +98,8 @@ struct HubPublicIP: Sendable {
 
 enum NetworkHubRequests {
     typealias SubscriptionResponse = HubSubscriptionResponse
+    static let defaultUserAgent = LilaResources.marketingVersion.map { "LilaShift-NetworkHub/" + $0 }
+        ?? "LilaShift-NetworkHub"
 
     static func subscription(
         _ url: URL, userAgent: String?, validators: HubHTTPValidators? = nil
@@ -109,7 +111,7 @@ enum NetworkHubRequests {
         let session = session(delegate: HubRequestDelegate())
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url)
-        request.setValue(userAgent ?? "LilaShift-NetworkHub/5.2", forHTTPHeaderField: "User-Agent")
+        request.setValue(userAgent ?? defaultUserAgent, forHTTPHeaderField: "User-Agent")
         let validated = validators?.validated
         request.setValue(validated?.etag, forHTTPHeaderField: "If-None-Match")
         request.setValue(validated?.lastModified, forHTTPHeaderField: "If-Modified-Since")

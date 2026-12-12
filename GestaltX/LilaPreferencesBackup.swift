@@ -108,7 +108,7 @@ struct LilaPreferenceBackup: Codable, Sendable {
 
     // SHA-256 detects damage. It neither authenticates the author nor
     // encrypts the file. Use a canonical, closed schema in both directions.
-    private static func encode<T: Encodable>(_ value: T) throws -> Data {
+    private static func canonicalData<T: Encodable>(_ value: T) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return try encoder.encode(value)
@@ -117,12 +117,13 @@ struct LilaPreferenceBackup: Codable, Sendable {
     static func data(for snapshot: LilaPreferenceSnapshot, now: Date = Date()) throws -> Data {
         let payload = Payload(
             format: "LilaShift.Preferences", version: 1,
-            appVersion: LilaResources.info("CFBundleShortVersionString") ?? "0",
-            build: LilaResources.info("CFBundleVersion") ?? "0",
+            appVersion: LilaResources.marketingVersion ?? "0",
+            build: LilaResources.buildNumber ?? "0",
             created: Int64(now.timeIntervalSince1970),
             entries: Field.allCases.map { Entry(field: $0, value: snapshot[$0]) }
         )
-        let data = try encode(Self(payload: payload, sha256: BackupEngine.sha256Hex(of: try encode(payload))))
+        let digest = BackupEngine.sha256Hex(of: try canonicalData(payload))
+        let data = try canonicalData(Self(payload: payload, sha256: digest))
         _ = try decode(data)
         return data
     }
@@ -134,11 +135,11 @@ struct LilaPreferenceBackup: Codable, Sendable {
               archive.payload.format == "LilaShift.Preferences" else { throw LilaPreferenceError.invalid }
         let payload = archive.payload
         guard payload.version == 1 else { throw LilaPreferenceError.incompatible }
-        guard archive.sha256 == BackupEngine.sha256Hex(of: try encode(payload))
+        guard archive.sha256 == BackupEngine.sha256Hex(of: try canonicalData(payload))
         else { throw LilaPreferenceError.checksum }
         // Reject extra/duplicate keys and records, even where a decoder
         // would silently drop one. No field in this format is optional.
-        guard try encode(archive) == data, payload.entries.map(\.field) == Field.allCases,
+        guard try canonicalData(archive) == data, payload.entries.map(\.field) == Field.allCases,
               (0...253402300799).contains(payload.created),
               [payload.appVersion, payload.build].allSatisfy({ component in
                   (1...32).contains(component.utf8.count) &&

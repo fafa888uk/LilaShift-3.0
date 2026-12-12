@@ -145,13 +145,12 @@ final class OTAUpdateCenter: ObservableObject {
 
     /// 当前应用版本字符串。
     var currentVersionString: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0"
+        LilaResources.marketingVersion ?? "0.0.0"
     }
 
     /// 当前应用构建号（取 CFBundleVersion，失败回退 0）。
     var currentBuild: Int {
-        guard let raw = Bundle.main.infoDictionary?["CFBundleVersion"] as? String else { return 0 }
-        return Int(raw) ?? 0
+        LilaResources.buildNumber.flatMap(Int.init) ?? 0
     }
 
     /// 未读公告数量。
