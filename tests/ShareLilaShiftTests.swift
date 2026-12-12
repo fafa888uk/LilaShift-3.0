@@ -14,7 +14,12 @@ final class ShareLilaShiftTests: XCTestCase {
 
     func testShareDoesNotAdvertiseAnUnpublishedBuildAsThePublicRelease() {
         XCTAssertEqual(ShareLilaShift.releaseURL.host, GestaltBrand.website.host)
-        XCTAssertEqual(ShareLilaShift.releaseURL.fragment, "download-section")
+        XCTAssertEqual(ShareLilaShift.releaseURL.absoluteString, "https://fafa888.uk/downloads/")
+        XCTAssertNil(ShareLilaShift.releaseURL.fragment)
+        XCTAssertEqual(GestaltBrand.releaseLabel("stable"), "Stable")
+        XCTAssertEqual(GestaltBrand.releaseLabel("Beta"), "Beta")
+        XCTAssertEqual(GestaltBrand.releaseLabel(nil), "Validation Build")
+        XCTAssertEqual(GestaltBrand.releaseLabel("unknown"), "Validation Build")
         XCTAssertEqual(GestaltBrand.updates.path, "/LilaShiftUpdates")
     }
 }

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>LilaReleaseType</key>
-	<string>Validation Build</string>
+	<string>$(LILA_RELEASE_TYPE)</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

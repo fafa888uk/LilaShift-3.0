@@ -46,8 +46,7 @@ struct AboutView: View {
             Section {
                 contactRow(address: "fa@fafa888.uk", title: AL("Business Email"),
                            systemImage: "envelope.fill")
-                contactRow(address: "fafa5@muse.ai", title: AL("Backup Email"),
-                           systemImage: "envelope")
+                Link(destination: GestaltBrand.contact) { Label(GestaltBrand.developer, systemImage: "paperplane") }
             } header: {
                 Text(AL("Contact the Author"))
             } footer: {

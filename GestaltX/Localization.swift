@@ -25,5 +25,12 @@ enum GestaltBrand {
     static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
     static var versionLabel: String { "\(version) (\(build))" }
     static let minimumOS = Bundle.main.object(forInfoDictionaryKey: "MinimumOSVersion") as? String ?? "26.0"
-    static let releaseType = Bundle.main.object(forInfoDictionaryKey: "LilaReleaseType") as? String ?? "Validation Build"
+    static func releaseLabel(_ value: String?) -> String {
+        switch value {
+        case "stable", "Stable": return "Stable"
+        case "beta", "Beta": return "Beta"
+        default: return "Validation Build"
+        }
+    }
+    static let releaseType = releaseLabel(Bundle.main.object(forInfoDictionaryKey: "LilaReleaseType") as? String)
 }

@@ -1250,6 +1250,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Configuration/App-Info.plist";
+				LILA_RELEASE_TYPE = "Validation Build";
 				INFOPLIST_KEY_CFBundleDisplayName = "紫序 Aurora";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -1297,6 +1298,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Configuration/App-Info.plist";
+				LILA_RELEASE_TYPE = "Validation Build";
 				INFOPLIST_KEY_CFBundleDisplayName = "紫序 Aurora";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
