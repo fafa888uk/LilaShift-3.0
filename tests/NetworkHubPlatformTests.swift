@@ -410,6 +410,93 @@ final class NetworkHubPlatformTests: XCTestCase {
     }
 
     @MainActor
+    func testRejectedEditsDoNotReplaceTheLibraryOrCompleteAnUnrelatedForm() async throws {
+        let original = try sampleSource(1)
+        let model = try await makeRefreshModel([original]) { _, _, validators in
+            // A new source has no validators and cannot be accepted as unchanged.
+            HubSubscriptionResponse(parsed: nil, quota: nil, validators: validators)
+        }
+        let submitted = model.saveSubscription(
+            id: original.id, name: "Attempted change", source: "https://different.example.test/new",
+            userAgent: "Other/1", enabled: false, interval: 12
+        )
+        XCTAssertNotNil(submitted)
+        XCTAssertNil(model.importText("unsupported", remote: false, name: "Duplicate tap"))
+        await model.refreshAndWait()
+        await model.waitForCurrentOperation()
+        XCTAssertNil(model.refreshSummary, "Pulling while saving must not start a second operation")
+        XCTAssertNotNil(model.error)
+        XCTAssertNil(model.lastSuccessfulOperationID)
+        let kept = try XCTUnwrap(model.library.subscriptions.first)
+        XCTAssertEqual(kept.id, original.id)
+        XCTAssertEqual(kept.name, original.name)
+        XCTAssertEqual(kept.source, original.source)
+        XCTAssertEqual(kept.updated, original.updated)
+        XCTAssertEqual(kept.enabled, original.enabled)
+        XCTAssertEqual(kept.validators, original.validators)
+        XCTAssertEqual(kept.userAgent, original.userAgent)
+        XCTAssertEqual(kept.autoRefreshHours, original.autoRefreshHours)
+        XCTAssertEqual(kept.nodes.first?.configuration, original.nodes.first?.configuration)
+
+        let invalid = model.importText("unsupported://unrecognized", remote: false, name: "Invalid")
+        await model.waitForCurrentOperation()
+        XCTAssertNotNil(model.error)
+        XCTAssertEqual(model.library.subscriptions.map(\.id), [original.id])
+        XCTAssertTrue(model.library.events.isEmpty)
+        await model.refreshAndWait()
+        XCTAssertEqual(model.refreshSummary?.outcome, .success)
+        XCTAssertNotNil(model.lastSuccessfulOperationID)
+        XCTAssertNotEqual(model.lastSuccessfulOperationID, submitted)
+        XCTAssertNotEqual(model.lastSuccessfulOperationID, invalid)
+    }
+
+    @MainActor
+    func testRemovingRemoteSourceRequiresConfirmationAndRetainsLocalNodes() async throws {
+        let original = try sampleSource(1)
+        let model = try await makeRefreshModel([original]) { _, _, _ in throw HubError.unavailable }
+        model.saveSubscription(id: original.id, name: original.name, source: "", userAgent: "",
+                               enabled: true, interval: nil)
+        await model.waitForCurrentOperation()
+        XCTAssertNotNil(model.error)
+        XCTAssertEqual(model.library.subscriptions.first?.source, original.source)
+        let operation = model.saveSubscription(
+            id: original.id, name: original.name, source: "", userAgent: "",
+            enabled: true, interval: nil, confirmsSourceRemoval: true
+        )
+        await model.waitForCurrentOperation()
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.lastSuccessfulOperationID, operation)
+        let local = try XCTUnwrap(model.library.subscriptions.first)
+        XCTAssertNil(local.source)
+        XCTAssertNil(local.autoRefreshHours)
+        XCTAssertNil(local.updated)
+        XCTAssertNil(local.lastAttempt)
+        XCTAssertNil(local.validators)
+        XCTAssertNil(local.quota.total)
+        XCTAssertEqual(local.nodes.first?.id, original.nodes.first?.id)
+        XCTAssertEqual(local.nodes.first?.customName, "Personal name")
+        XCTAssertTrue(model.failedSubscriptionIDs.isEmpty)
+    }
+
+    @MainActor
+    func testMetadataEditDoesNotEraseSamplesReceivedAfterOpeningEditor() async throws {
+        let original = try sampleSource(1)
+        let model = try await makeRefreshModel([original]) { _, _, _ in throw HubError.unavailable }
+        var draft = try XCTUnwrap(original.nodes.first)
+        draft.samples.removeAll()
+        let operation = model.saveNode(id: draft.id, name: "Edited", group: "Personal", favorite: false,
+                                       configuration: nil, original: draft)
+        await model.waitForCurrentOperation()
+        XCTAssertEqual(model.lastSuccessfulOperationID, operation)
+        let node = try XCTUnwrap(model.nodes.first)
+        XCTAssertEqual(node.customName, "Edited")
+        XCTAssertEqual(node.group, "Personal")
+        XCTAssertFalse(node.favorite)
+        XCTAssertEqual(node.samples.first?.milliseconds, 31)
+        XCTAssertEqual(node.configuration, draft.configuration)
+    }
+
+    @MainActor
     func testPullToRefreshJoinsTheRunningSubscriptionCommit() async {
         let model = NetworkHubModel()
         let before = model.changeToken

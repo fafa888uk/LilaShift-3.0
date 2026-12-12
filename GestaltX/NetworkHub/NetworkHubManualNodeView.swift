@@ -6,7 +6,7 @@ struct NetworkHubManualNodeView: View {
     let model: NetworkHubModel
     @Environment(\.dismiss) private var dismiss
     @State private var draft = HubManualNode()
-    @State private var submitted = false
+    @State private var submitted: UUID?
 
     var body: some View {
         Form {
@@ -68,23 +68,27 @@ struct NetworkHubManualNodeView: View {
                 }.textInputAutocapitalization(.never).autocorrectionDisabled()
             }
         }
+        .privacySensitive()
+        .scrollContentBackground(.hidden)
+        .background(LilaAuroraBackground())
         .navigationTitle(hubText("手动添加节点", "Add node manually"))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(hubText("保存", "Save")) { save() }.disabled(model.busy || draft.server.isEmpty)
             }
         }
-        .onChange(of: model.changeToken) { _, _ in if submitted { dismiss() } }
+        .onChange(of: model.lastSuccessfulOperationID) { _, id in
+            if let submitted, id == submitted { dismiss() }
+        }
         .modifier(HubFeedback(model: model))
     }
 
     private func save() {
         do {
             let data = try draft.encoded()
-            submitted = true
-            model.importText(String(decoding: data, as: UTF8.self), remote: false, name: draft.name)
+            submitted = model.importText(String(decoding: data, as: UTF8.self), remote: false, name: draft.name)
         } catch {
-            model.error = error.localizedDescription
+            model.error = (error as? HubError ?? .invalidNode).userFacingMessage
         }
     }
 }

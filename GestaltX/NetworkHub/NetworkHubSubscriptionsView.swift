@@ -92,7 +92,14 @@ private struct NetworkHubSubscriptionEditor: View {
     @State private var userAgent: String
     @State private var enabled: Bool
     @State private var interval: Int
-    @State private var submitted = false
+    @State private var submitted: UUID?
+    @State private var confirmsRemoval = false
+
+    private var intervals: [Int] {
+        var choices = [1, 6, 12, 24, 48, 168]
+        if let current = subscription.autoRefreshHours, !choices.contains(current) { choices.append(current) }
+        return choices.sorted()
+    }
 
     init(model: NetworkHubModel, subscription: HubSubscription) {
         self.model = model
@@ -107,18 +114,20 @@ private struct NetworkHubSubscriptionEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField(hubText("订阅名称", "Subscription name"), text: $name)
+                TextField(hubText("订阅名称", "Subscription name"), text: $name).privacySensitive()
                 Toggle(hubText("启用订阅", "Enable subscription"), isOn: $enabled)
                 Section(hubText("HTTPS 来源", "HTTPS source")) {
                     SecureField("https://", text: $source)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("User-Agent", text: $userAgent).textInputAutocapitalization(.never)
+                        .autocorrectionDisabled().privacySensitive()
                     Picker(hubText("前台自动更新", "Automatic refresh in foreground"), selection: $interval) {
                         Text(hubText("关闭", "Off")).tag(0)
-                        ForEach([1, 6, 12, 24, 48, 168], id: \.self) { hours in
+                        ForEach(intervals, id: \.self) { hours in
                             Text("\(hours) " + hubText("小时", "hours")).tag(hours)
                         }
                     }
+                    .disabled(source.isEmpty)
                 }
                 if subscription.source != nil {
                     Section(hubText("服务端流量数据", "Provider usage")) {
@@ -128,20 +137,44 @@ private struct NetworkHubSubscriptionEditor: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(LilaAuroraBackground())
             .navigationTitle(hubText("编辑订阅", "Edit subscription"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(hubText("关闭", "Close")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(hubText("保存", "Save")) {
-                        submitted = true
-                        model.saveSubscription(id: subscription.id, name: name, source: source, userAgent: userAgent,
-                                               enabled: enabled, interval: interval == 0 ? nil : interval)
+                        if subscription.source != nil && source.isEmpty {
+                            confirmsRemoval = true
+                        } else {
+                            save()
+                        }
                     }.disabled(model.busy)
                 }
             }
-            .onChange(of: model.changeToken) { _, _ in if submitted { dismiss() } }
+            .confirmationDialog(
+                LilaCopy.localized("移除订阅来源？", "Remove subscription source?"),
+                isPresented: $confirmsRemoval, titleVisibility: .visible
+            ) {
+                Button(LilaCopy.localized("转为本地节点", "Keep as local nodes"), role: .destructive) {
+                    save(confirmsSourceRemoval: true)
+                }
+            } message: {
+                Text(LilaCopy.localized("保留当前节点，移除来源、自动更新和流量信息。",
+                                        "Keep the nodes and remove the source, auto-refresh and usage information."))
+            }
+            .onChange(of: model.lastSuccessfulOperationID) { _, id in
+                if let submitted, id == submitted { dismiss() }
+            }
             .modifier(HubFeedback(model: model))
         }
+    }
+
+    private func save(confirmsSourceRemoval: Bool = false) {
+        submitted = model.saveSubscription(
+            id: subscription.id, name: name, source: source, userAgent: userAgent,
+            enabled: enabled, interval: interval == 0 ? nil : interval, confirmsSourceRemoval: confirmsSourceRemoval
+        )
     }
 
     private func quotaText(_ value: UInt64?) -> String {

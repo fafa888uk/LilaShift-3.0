@@ -12,16 +12,18 @@ struct NetworkHubImportView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var text = ""
+    @State private var address = ""
+    private var input: String { remote ? address : text }
     @State private var remote = true
     @State private var filePicker = false
     @State private var camera = false
     @State private var photo: PhotosPickerItem?
-    @State private var submitted = false
+    @State private var submitted: UUID?
 
     var body: some View {
         NavigationStack {
             Form {
-                TextField(hubText("订阅名称（可选）", "Subscription name (optional)"), text: $name)
+                TextField(hubText("订阅名称（可选）", "Subscription name (optional)"), text: $name).privacySensitive()
                 Picker(hubText("导入类型", "Import type"), selection: $remote) {
                     Text("HTTPS / sub://").tag(true)
                     Text(hubText("节点与配置文本", "Nodes and configuration")).tag(false)
@@ -32,7 +34,7 @@ struct NetworkHubImportView: View {
                     Label(hubText("手动填写节点", "Enter node details"), systemImage: "slider.horizontal.3")
                 }.disabled(model.busy)
                 if remote {
-                    SecureField("https://", text: $text)
+                    SecureField("https://", text: $address)
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 } else {
                     TextEditor(text: $text)
@@ -58,23 +60,30 @@ struct NetworkHubImportView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(LilaAuroraBackground())
             .navigationTitle(hubText("导入", "Import"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(hubText("关闭", "Close")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(hubText("导入", "Import")) {
-                        submitted = true
-                        model.importText(text, remote: remote, name: name)
-                    }.disabled(model.busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        submitted = model.importText(input, remote: remote, name: name)
+                    }.disabled(model.busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             .fileImporter(isPresented: $filePicker, allowedContentTypes: [.data]) { result in
-                if let url = try? result.get() {
-                    submitted = true
-                    model.importFile(url)
+                switch result {
+                case let .success(url):
+                    submitted = model.importFile(url)
+                case let .failure(error):
+                    if (error as? CocoaError)?.code != .userCancelled {
+                        model.error = LilaCopy.localized("无法打开所选文件，请重新选择。", "Could not open that file. Choose it again.")
+                    }
                 }
             }
-            .onChange(of: model.changeToken) { _, _ in if submitted { dismiss() } }
+            .onChange(of: model.lastSuccessfulOperationID) { _, id in
+                if let submitted, id == submitted { dismiss() }
+            }
             .task(id: photo) { if let photo { await readPhoto(photo) } }
             .sheet(isPresented: $camera) {
                 NavigationStack {
@@ -95,8 +104,21 @@ struct NetworkHubImportView: View {
             model.error = HubError.tooLarge.userFacingMessage
             return
         }
-        text = value
-        remote = (try? HubSubscriptionParser.subscriptionURL(value)) != nil
+        // A provider token must never move from a masked field to the plain
+        // configuration editor when the user changes the import mode.
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let prefix = trimmed.prefix(8).lowercased()
+        if remote && (prefix == "https://" || prefix.hasPrefix("sub://")) && !trimmed.contains(where: { $0.isNewline }) {
+            address = trimmed
+            if (try? HubSubscriptionParser.subscriptionURL(trimmed)) == nil {
+                model.error = HubError.invalidURL.userFacingMessage
+            } else {
+                model.error = nil
+            }
+        } else {
+            text = value
+            remote = false
+        }
     }
 
     private func readPhoto(_ item: PhotosPickerItem) async {

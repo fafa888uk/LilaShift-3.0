@@ -242,7 +242,7 @@ private struct NetworkHubNodeEditor: View {
     @State private var favorite: Bool
     @State private var config = ""
     @State private var editingConfig = false
-    @State private var submitted = false
+    @State private var submitted: UUID?
 
     init(model: NetworkHubModel, node: HubNode) {
         self.model = model
@@ -256,7 +256,8 @@ private struct NetworkHubNodeEditor: View {
         NavigationStack {
             Form {
                 TextField(hubText("自定义名称", "Custom name"), text: $name, prompt: Text(node.name))
-                TextField(hubText("分组", "Group"), text: $group)
+                    .privacySensitive()
+                TextField(hubText("分组", "Group"), text: $group).privacySensitive()
                 Toggle(hubText("收藏", "Favorite"), isOn: $favorite)
                 if editingConfig {
                     TextEditor(text: $config).frame(minHeight: 180).font(.body.monospaced()).privacySensitive()
@@ -271,18 +272,23 @@ private struct NetworkHubNodeEditor: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(LilaAuroraBackground())
             .navigationTitle(hubText("编辑节点", "Edit node"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(hubText("取消", "Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(hubText("保存", "Save")) {
-                        submitted = true
-                        model.saveNode(id: node.id, name: name, group: group, favorite: favorite,
-                                       configuration: editingConfig && config != node.export ? config : nil, original: node)
+                        submitted = model.saveNode(
+                            id: node.id, name: name, group: group, favorite: favorite,
+                            configuration: editingConfig && config != node.export ? config : nil, original: node
+                        )
                     }.disabled(model.busy)
                 }
             }
-            .onChange(of: model.changeToken) { _, _ in if submitted { dismiss() } }
+            .onChange(of: model.lastSuccessfulOperationID) { _, id in
+                if let submitted, id == submitted { dismiss() }
+            }
             .modifier(HubFeedback(model: model))
         }
     }

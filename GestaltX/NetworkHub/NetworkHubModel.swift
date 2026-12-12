@@ -111,6 +111,14 @@ final class NetworkHubModel {
     private var restorePreviewTicket: UUID?
     var protectedExport: URL?
     var changeToken = 0
+    // Form submission is scoped to its own transaction. A later background
+    // refresh must never dismiss an editor whose save failed or was canceled.
+    private(set) var lastSuccessfulOperationID: UUID?
+
+    func waitForCurrentOperation() async {
+        let operation = task
+        await operation?.value
+    }
 
     init(
         vault: NetworkHubVault = NetworkHubVault(),
@@ -264,7 +272,8 @@ final class NetworkHubModel {
         rescanInbox = false
     }
 
-    func importText(_ text: String, remote: Bool, name: String) {
+    @discardableResult
+    func importText(_ text: String, remote: Bool, name: String) -> UUID? {
         perform(hubText("导入订阅", "Importing subscription")) {
             let displayName = Self.name(name, fallback: hubText("已导入节点", "Imported nodes"))
             if remote {
@@ -285,7 +294,8 @@ final class NetworkHubModel {
         }
     }
 
-    func importFile(_ url: URL) {
+    @discardableResult
+    func importFile(_ url: URL) -> UUID? {
         perform(hubText("读取节点文件", "Reading node file")) {
             let parsed = try await Self.parseSubscription {
                 let access = url.startAccessingSecurityScopedResource()
@@ -332,7 +342,7 @@ final class NetworkHubModel {
         }
         guard loaded else {
             open()
-            await task?.value
+            await waitForCurrentOperation()
             return
         }
         updateAll()
@@ -506,7 +516,11 @@ final class NetworkHubModel {
         }
     }
 
-    func saveSubscription(id: UUID, name: String, source: String, userAgent: String, enabled: Bool, interval: Int?) {
+    @discardableResult
+    func saveSubscription(
+        id: UUID, name: String, source: String, userAgent: String, enabled: Bool,
+        interval: Int?, confirmsSourceRemoval: Bool = false
+    ) -> UUID? {
         perform(hubText("保存订阅", "Saving subscription")) {
             let url = source.isEmpty ? nil : try HubSubscriptionParser.subscriptionURL(source)
             let agent = userAgent.isEmpty ? nil : userAgent
@@ -514,6 +528,7 @@ final class NetworkHubModel {
             let label = Self.name(name, fallback: hubText("订阅", "Subscription"))
             guard let previous = self.library.subscriptions.first(where: { $0.id == id }) else { throw HubError.missingSource }
             let old = previous.source
+            guard url != nil || old == nil || confirmsSourceRemoval else { throw HubError.invalidURL }
             let fetched: NetworkHubRequests.SubscriptionResponse?
             if let url, old != url || previous.userAgent != agent {
                 guard !self.library.subscriptions.contains(where: { $0.source == url && $0.id != id }) else {
@@ -527,7 +542,7 @@ final class NetworkHubModel {
                 guard let index = library.subscriptions.firstIndex(where: { $0.id == id }) else { throw HubError.missingSource }
                 library.subscriptions[index].name = label
                 library.subscriptions[index].source = url
-                library.subscriptions[index].userAgent = agent
+                library.subscriptions[index].userAgent = url == nil && old != nil ? nil : agent
                 library.subscriptions[index].enabled = enabled
                 library.subscriptions[index].autoRefreshHours = url == nil ? nil : interval
                 if let fetched, let parsed = fetched.parsed {
@@ -559,7 +574,10 @@ final class NetworkHubModel {
         }
     }
 
-    func saveNode(id: UUID, name: String, group: String, favorite: Bool, configuration: String?, original: HubNode) {
+    @discardableResult
+    func saveNode(
+        id: UUID, name: String, group: String, favorite: Bool, configuration: String?, original: HubNode
+    ) -> UUID? {
         perform(hubText("保存节点", "Saving node")) {
             var node = original
             if let configuration {
@@ -576,7 +594,17 @@ final class NetworkHubModel {
             self.library = try await self.vault.update { library in
                 for index in library.subscriptions.indices {
                     if let row = library.subscriptions[index].nodes.firstIndex(where: { $0.id == id }) {
-                        library.subscriptions[index].nodes[row] = updated
+                        var current = library.subscriptions[index].nodes[row]
+                        guard current.configuration == original.configuration else { throw HubError.missingSource }
+                        if configuration != nil {
+                            current = updated
+                        } else {
+                            // Keep newer samples and source metadata received while editing.
+                            current.customName = updated.customName
+                            current.group = updated.group
+                            current.favorite = updated.favorite
+                        }
+                        library.subscriptions[index].nodes[row] = current
                         return
                     }
                 }
@@ -808,11 +836,13 @@ final class NetworkHubModel {
         perform(hubText("保存变更", "Saving changes")) { self.library = try await self.vault.update(transaction) }
     }
 
+    @discardableResult
     private func perform(
         _ title: String, canCancel: Bool = true, refreshing: Bool = false,
         _ body: @escaping @MainActor () async throws -> Void
-    ) {
-        guard task == nil else { return }
+    ) -> UUID? {
+        guard task == nil else { return nil }
+        let operationID = UUID()
         isRefreshingSubscriptions = refreshing
         canCancelOperation = canCancel
         activity = title
@@ -838,6 +868,7 @@ final class NetworkHubModel {
                     try Task.checkCancellation()
                 }
                 self.changeToken += 1
+                self.lastSuccessfulOperationID = operationID
                 await self.syncReminders(self.library.subscriptions)
             } catch is CancellationError {
                 self.canCancelOperation = false
@@ -854,6 +885,7 @@ final class NetworkHubModel {
                 self.error = NetworkHubModel.userMessage(error)
             }
         }
+        return operationID
     }
 
     private func announce(_ parsed: HubParsedSubscription) {
