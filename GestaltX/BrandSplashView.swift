@@ -155,10 +155,11 @@ struct LilaIntroView: View {
     }
 
     private func introPage<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        GeometryReader { viewport in
+        let pageContent = content()
+        return GeometryReader { viewport in
             ScrollView {
                 VStack(spacing: LilaSpacing.xLarge) {
-                    content()
+                    pageContent
                 }
                 .padding(.horizontal, LilaSpacing.xLarge)
                 .padding(.vertical, 56)
