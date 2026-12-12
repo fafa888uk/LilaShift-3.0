@@ -81,6 +81,17 @@ final class DeviceDiagnosticsTests: XCTestCase {
     }
 
     @MainActor
+    func testMissingWindowStillReportsMemoryAndKeepsDisplayReadingsUnavailable() async {
+        let report = await DeviceDiagnosticsReader.read(screen: nil)
+        XCTAssertEqual(report.physicalMemoryBytes, ProcessInfo.processInfo.physicalMemory)
+        XCTAssertNil(report.brightness.percent)
+        XCTAssertNil(report.screenMetrics.nativeResolution)
+        XCTAssertNil(report.screenMetrics.pointSize)
+        XCTAssertNil(report.screenMetrics.zoomEstimate)
+        XCTAssertNil(report.maximumRefreshRate)
+    }
+
+    @MainActor
     func testCurrentIdentityMatchesPublicRuntime() {
         let device = LilaDeviceIdentity.current
         XCTAssertEqual(device.systemVersion, UIDevice.current.systemName + " " + UIDevice.current.systemVersion)

@@ -39,7 +39,8 @@ struct DeviceDiagnosticsCard: View {
             if phase == .active { refreshID += 1 }
         }
         .task(id: refreshID) {
-            guard let screen else { return }
+            if screen == nil { await Task.yield() }
+            guard !Task.isCancelled else { return }
             refreshing = true
             let result = await DeviceDiagnosticsReader.read(screen: screen)
             guard !Task.isCancelled else { return }
@@ -63,7 +64,7 @@ struct DeviceDiagnosticsCard: View {
                             .contentShape(Rectangle())
                     }
                     .tint(LilaColors.brand)
-                    .disabled(refreshing || screen == nil)
+                    .disabled(refreshing)
                     .accessibilityLabel(L("Refresh"))
                     .accessibilityIdentifier("device.diagnostics.refresh")
                 }

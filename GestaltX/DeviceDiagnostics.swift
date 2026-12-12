@@ -473,9 +473,9 @@ struct DeviceDiagnosticsReport: Equatable, Sendable {
 }
 
 enum DeviceDiagnosticsReader {
-    /// Use the display hosting the diagnostics, including on a second
-    /// screen. The main actor only captures UI state and assembles values.
-    @MainActor static func read(screen: UIScreen) async -> DeviceDiagnosticsReport {
+    /// Display-independent readings remain useful while a window attaches
+    /// or if a host does not provide a screen. Missing readings stay unknown.
+    @MainActor static func read(screen: UIScreen?) async -> DeviceDiagnosticsReport {
         let (capacity, biometrics) = await Task.detached(priority: .utility) {
             let context = LAContext()
             var authError: NSError?
@@ -490,18 +490,18 @@ enum DeviceDiagnosticsReader {
         let process = ProcessInfo.processInfo
         let metrics = DeviceScreenMetrics.from(
             identifier: LilaDeviceIdentity.current.modelIdentifier,
-            points: screen.bounds.size,
-            pixels: screen.nativeBounds.size,
-            scale: Double(screen.scale),
-            nativeScale: Double(screen.nativeScale))
+            points: screen?.bounds.size ?? .zero,
+            pixels: screen?.nativeBounds.size ?? .zero,
+            scale: Double(screen?.scale ?? 0),
+            nativeScale: Double(screen?.nativeScale ?? 0))
         let memory = process.physicalMemory
-        let refreshRate = screen.maximumFramesPerSecond
+        let refreshRate = screen?.maximumFramesPerSecond ?? 0
         let uptime = process.systemUptime
         return DeviceDiagnosticsReport(
             screenMetrics: metrics,
             biometrics: biometrics,
             isLowPowerModeEnabled: process.isLowPowerModeEnabled,
-            brightness: ScreenBrightness.from(Double(screen.brightness)),
+            brightness: screen.map { ScreenBrightness.from(Double($0.brightness)) } ?? ScreenBrightness(value: nil),
             diskCapacity: capacity,
             measuredAt: Date(),
             physicalMemoryBytes: memory > 0 ? memory : nil,
