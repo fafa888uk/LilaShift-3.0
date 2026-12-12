@@ -163,6 +163,7 @@ enum DeviceAccessProvider {
 @MainActor
 final class GestaltManager: ObservableObject {
     typealias WorkspaceBackupPreview = RestoreEngine.SandboxReview
+    typealias DeviceBackupPreview = RestoreEngine.DevicePreview
 
     @Published private(set) var snapshot: DocumentSnapshot?
     @Published private(set) var working: GestaltDocument?
@@ -1877,7 +1878,7 @@ final class GestaltManager: ObservableObject {
         }
     }
 
-    func previewDeviceRestore(_ record: BackupRecord) async -> RestoreEngine.DevicePreview? {
+    func previewDeviceRestore(_ record: BackupRecord) async -> DeviceBackupPreview? {
         guard !isBusy, changeCount == 0, let snapshot, snapshot.source == .device else { return nil }
         isBusy = true
         defer { isBusy = false }

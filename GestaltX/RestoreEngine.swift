@@ -44,9 +44,8 @@ enum RestoreEngine {
             throw GestaltFailure("The backup could not be verified. No system write was started.")
         }
         let saved = try GestaltDocument(data: bytes)
-        guard let uuid = saved.cacheUUID, !uuid.isEmpty, current.matchesCacheUUID(uuid),
-              let savedData = saved.cacheData, let liveData = current.cacheData, savedData.count == liveData.count,
-              saved.matchesIdentity(current) else {
+        try GestaltFileStore.validateRestoreLayout(saved, against: current)
+        guard saved.matchesIdentity(current) else {
             throw GestaltFailure("This plist uses a different system cache layout and cannot be restored.")
         }
         let before = current.extra, after = saved.extra
@@ -55,7 +54,7 @@ enum RestoreEngine {
             return !GestaltDocument.valuesEqual(a, b)
         }
         let other = { (doc: GestaltDocument) in doc.root.filter { $0.key != "CacheExtra" && $0.key != "CacheData" } }
-        return DevicePreview(fieldChanges: changed.count, cacheChanges: savedData != liveData,
+        return DevicePreview(fieldChanges: changed.count, cacheChanges: saved.cacheData != current.cacheData,
                              otherChanges: !GestaltDocument.valuesEqual(other(current), other(saved)), digest: digest)
     }
 

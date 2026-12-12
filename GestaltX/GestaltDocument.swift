@@ -1117,7 +1117,7 @@ actor GestaltFileStore {
     /// from the backup's real one — and same-device is already proven
     /// there by the kernel physical product/board, the CPU, the
     /// device-identity keys and the shared CacheData.
-    private func validateRestoreLayout(_ document: GestaltDocument, against current: GestaltDocument,
+    static func validateRestoreLayout(_ document: GestaltDocument, against current: GestaltDocument,
                                        excludingHardwareIdentity: Bool = false) throws {
         let failure = GestaltFailure("This plist uses a different system cache layout and cannot be restored.")
         guard let uuid = document.cacheUUID, !uuid.isEmpty,
@@ -1145,7 +1145,7 @@ actor GestaltFileStore {
         guard imported.source == .local, imported.ownershipVerified, expected.source == .device else {
             throw GestaltFailure("This plist's device proof could not be verified on this device.")
         }
-        try validateRestoreLayout(imported.document, against: expected.document)
+        try Self.validateRestoreLayout(imported.document, against: expected.document)
         if imported.document.matches(expected.document) {
             return try withAccess {
                 _ = try currentData(matching: expected)
@@ -1212,7 +1212,7 @@ actor GestaltFileStore {
               originalCache == expected.document.root["CacheData"] as? Data else {
             throw GestaltFailure("A verified original hardware backup matching this device and cache is required.")
         }
-        try validateRestoreLayout(original, against: expected.document, excludingHardwareIdentity: true)
+        try Self.validateRestoreLayout(original, against: expected.document, excludingHardwareIdentity: true)
         var edited = expected.document
         for key in GestaltKeys.hardwareIdentity { edited.set(original.extra[key], for: key) }
         if edited.matches(expected.document) {
@@ -1353,7 +1353,7 @@ actor GestaltFileStore {
             }
             // Device ownership alone does not make an older OS cache compatible.
             // Apply the same layout checks to saved backups and verified imports.
-            try validateRestoreLayout(edited, against: expected.document)
+            try Self.validateRestoreLayout(edited, against: expected.document)
         }
         return try withAccess {
             let current = try currentData(matching: expected)

@@ -8,7 +8,7 @@ struct BackupsView: View {
     @EnvironmentObject private var model: GestaltManager
     @Environment(\.appDocumentSession) private var appSession
     @State private var restores: BackupRecord?
-    @State private var devicePreview: RestoreEngine.DevicePreview?
+    @State private var devicePreview: GestaltManager.DeviceBackupPreview?
     @State private var deletes: BackupRecord?
     @State private var hardwareRestores: BackupRecord?
     /// The export warning (Stage 6, audit R-3): the record whose

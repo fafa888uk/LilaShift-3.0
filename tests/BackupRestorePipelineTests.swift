@@ -298,7 +298,18 @@ final class BackupRestorePipelineTests: XCTestCase {
         saved.set("preview", for: "preview-only-key")
         let record = try backupFile(in: directory, document: saved, digest: true)
         let bytes = try Data(contentsOf: directory.appendingPathComponent(record.filename))
-        let preview = try RestoreEngine.preview(record, bytes: bytes, current: current, installation: "install-1")
+        let preview: GestaltManager.DeviceBackupPreview = try RestoreEngine.preview(
+            record, bytes: bytes, current: current, installation: "install-1")
+        var changedVersion = saved.root
+        changedVersion["CacheVersion"] = "incompatible-cache-revision"
+        let bytesWithNewVersion = try PropertyListSerialization.data(
+            fromPropertyList: changedVersion, format: .binary, options: 0)
+        let different = try GestaltDocument(data: bytesWithNewVersion)
+        let foreign = try backupFile(in: directory, document: different, digest: true)
+        let original = try Data(contentsOf: directory.appendingPathComponent(foreign.filename))
+        XCTAssertThrowsError(try RestoreEngine.preview(foreign, bytes: original, current: current, installation: "install-1"))
+        XCTAssertEqual(RestoreIntelligence.verifyBackups([foreign], against: current,
+                                                        directory: directory).first?.layoutMatchesCurrent, false)
         XCTAssertEqual(preview.fieldChanges, 1)
         XCTAssertFalse(preview.cacheChanges)
         XCTAssertEqual(preview.digest, record.sha256)
