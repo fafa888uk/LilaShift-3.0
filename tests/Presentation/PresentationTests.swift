@@ -87,16 +87,7 @@ final class PresentationTests: XCTestCase {
 
     @MainActor
     private func readings() async -> AuroraHomeSnapshotInputs {
-        let identity = LilaDeviceIdentity.current
-        let disk = await Task.detached(priority: .utility) { DiskCapacity.read() }.value
-        let storage = disk.availableBytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) }
-        return AuroraHomeSnapshotInputs(
-            versionLabel: GestaltBrand.versionLabel,
-            model: identity.marketingName + " · " + LilaCopy.localized("模拟器", "Simulator"),
-            system: identity.systemVersion, architecture: identity.architecture, hardwareID: identity.hardwareIdentifier,
-            battery: AL("Unavailable"), storage: storage ?? AL("Unavailable"),
-            network: AL("Not Checked"), networkStatus: .notChecked,
-            pairing: AL("Not Checked"), favoriteIDs: [], recentIDs: [])
+        await JourneyContent.readings()
     }
 
     func testBundledNoticesOpenInTheLicenseReader() async {

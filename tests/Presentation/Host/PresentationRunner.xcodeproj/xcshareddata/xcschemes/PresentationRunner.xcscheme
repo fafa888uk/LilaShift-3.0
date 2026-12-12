@@ -8,12 +8,19 @@
             <BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="YES">
                 <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="560000000000000000000020" BuildableName="PresentationTests.xctest" BlueprintName="PresentationTests" ReferencedContainer="container:PresentationRunner.xcodeproj"/>
             </BuildActionEntry>
+            <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="YES">
+                <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="560000000000000000000060" BuildableName="InterfaceJourney.app" BlueprintName="InterfaceJourney" ReferencedContainer="container:PresentationRunner.xcodeproj"/>
+            </BuildActionEntry>
+            <BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForProfiling="NO" buildForArchiving="NO" buildForAnalyzing="YES">
+                <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="560000000000000000000070" BuildableName="InterfaceJourneyTests.xctest" BlueprintName="InterfaceJourneyTests" ReferencedContainer="container:PresentationRunner.xcodeproj"/>
+            </BuildActionEntry>
         </BuildActionEntries>
     </BuildAction>
     <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" shouldUseLaunchSchemeArgsEnv="YES">
         <MacroExpansion><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="560000000000000000000010" BuildableName="PresentationRunner.app" BlueprintName="PresentationRunner" ReferencedContainer="container:PresentationRunner.xcodeproj"/></MacroExpansion>
         <Testables>
             <TestableReference skipped="NO" parallelizable="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="560000000000000000000020" BuildableName="PresentationTests.xctest" BlueprintName="PresentationTests" ReferencedContainer="container:PresentationRunner.xcodeproj"/></TestableReference>
+            <TestableReference skipped="NO" parallelizable="NO"><BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="560000000000000000000070" BuildableName="InterfaceJourneyTests.xctest" BlueprintName="InterfaceJourneyTests" ReferencedContainer="container:PresentationRunner.xcodeproj"/></TestableReference>
         </Testables>
     </TestAction>
     <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB">

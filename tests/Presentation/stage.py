@@ -47,6 +47,7 @@ def stage(dest):
     resources.mkdir(parents=True)
     shutil.copy2(BASE / "Package.swift", dest)
     shutil.copy2(BASE / "Boundaries.swift", src)
+    shutil.copy2(BASE / "JourneyContent.swift", src)
     shutil.copy2(BASE / "PresentationTests.swift", tests)
     shutil.copytree(ROOT / "NetworkHubCore", dest.parent / "NetworkHubCore",
                     ignore=shutil.ignore_patterns(".build", ".swiftpm"))

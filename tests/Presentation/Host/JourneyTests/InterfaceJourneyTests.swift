@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import XCTest
+
+/// Operate the native UI in a simulator-only app. Tests do not open product
+/// destinations requiring an external session, user accounts or credentials.
+final class InterfaceJourneyTests: XCTestCase {
+    @MainActor
+    private func launch(networkFirst: Bool = false) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        if networkFirst { app.launchArguments.append("-NetworkFirst") }
+        app.launch()
+        visible(app.tabBars.buttons["首页"], in: app)
+        return app
+    }
+
+    @MainActor
+    private func capture(_ name: String) {
+        let image = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(data: image.pngRepresentation, uniformTypeIdentifier: "public.png")
+        attachment.name = "LilaShift-flow-\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
+    private func visible(_ element: XCUIElement, in app: XCUIApplication,
+                         file: StaticString = #filePath, line: UInt = #line) {
+        guard element.waitForExistence(timeout: 12) else {
+            capture("missing-\(line)")
+            XCTFail("Element not visible: \(element). \(app.debugDescription.prefix(5000))", file: file, line: line)
+            return
+        }
+    }
+
+    @MainActor
+    private func tap(_ element: XCUIElement, in app: XCUIApplication,
+                     file: StaticString = #filePath, line: UInt = #line) {
+        visible(element, in: app, file: file, line: line)
+        XCTAssertTrue(element.wait(for: \.isHittable, toEqual: true, timeout: 4), "Not hittable: \(element)", file: file, line: line)
+        element.tap()
+    }
+
+    @MainActor
+    private func tab(_ label: String, app: XCUIApplication, title: String? = nil) {
+        let item = app.tabBars.buttons[label]
+        tap(item, in: app)
+        XCTAssertTrue(item.wait(for: \.isSelected, toEqual: true, timeout: 5), "Unexpected tab: \(label)")
+        if let title { visible(app.navigationBars[title], in: app) }
+    }
+
+    @MainActor
+    func testNetworkRetainsItsPageAfterTabSwitchAndBackground() {
+        let app = launch()
+        tab("网络", app: app, title: "网络中心")
+        tap(app.buttons["network-route-subscriptions"], in: app)
+        visible(app.navigationBars["我的订阅"], in: app)
+        visible(app.staticTexts["暂无订阅"], in: app)
+        XCTAssertFalse(app.buttons["network-refresh-all"].isEnabled)
+        tab("创作", app: app, title: "创作")
+        tab("网络", app: app, title: "我的订阅")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8))
+        app.activate()
+        visible(app.navigationBars["我的订阅"], in: app)
+        XCTAssertTrue(app.tabBars.buttons["网络"].isSelected)
+        capture("returned-to-subscriptions")
+        tap(app.navigationBars["我的订阅"].buttons.element(boundBy: 0), in: app)
+        visible(app.navigationBars["网络中心"], in: app)
+        for _ in 0..<2 {
+            tab("首页", app: app)
+            tab("工具", app: app, title: "工具")
+            tab("创作", app: app, title: "创作")
+            tab("我的", app: app, title: "我的")
+            tab("网络", app: app, title: "网络中心")
+        }
+        XCTAssertEqual(app.navigationBars.count, 1)
+    }
+
+    @MainActor
+    func testKeyboardSearchOpensTheNetworkTab() {
+        let app = launch()
+        tab("工具", app: app, title: "工具")
+        let query = app.searchFields.firstMatch
+        tap(query, in: app)
+        visible(app.keyboards.firstMatch, in: app)
+        query.typeText("DNS")
+        let network = app.buttons["aurora-catalog-feature.extra.networkHub"]
+        visible(network, in: app)
+        capture("tools-search")
+        tap(network, in: app)
+        visible(app.navigationBars["网络中心"], in: app)
+        XCTAssertTrue(app.tabBars.buttons["网络"].isSelected)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testCustomHomeShortcutReturnsToTheSingleNetworkRoot() {
+        let app = launch(networkFirst: true)
+        let shortcut = app.buttons["aurora-quick-action.extra.networkHub"]
+        tap(shortcut, in: app)
+        visible(app.navigationBars["网络中心"], in: app)
+        tap(app.buttons["network-route-subscriptions"], in: app)
+        visible(app.navigationBars["我的订阅"], in: app)
+        tab("首页", app: app)
+        tap(shortcut, in: app)
+        visible(app.navigationBars["网络中心"], in: app)
+        XCTAssertTrue(app.tabBars.buttons["网络"].isSelected)
+        XCTAssertFalse(app.navigationBars["我的订阅"].exists)
+    }
+
+    @MainActor
+    func testLocalPreferenceCopyCanBeSavedReviewedAndKept() {
+        let app = launch()
+        tab("我的", app: app, title: "我的")
+        tap(app.buttons["aurora-profile-preferences-backup"], in: app)
+        visible(app.navigationBars["偏好备份"], in: app)
+        tap(app.buttons["备份到本机"], in: app)
+        visible(app.staticTexts["本机备份已保存并校验。"], in: app)
+        let copy = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "preferences-backup-preview.")).firstMatch
+        tap(copy, in: app)
+        visible(app.navigationBars["恢复预览"], in: app)
+        visible(app.staticTexts["偏好相同，无需恢复。"], in: app)
+        XCTAssertFalse(app.buttons["恢复这些偏好"].exists)
+        capture("preferences-identical")
+        tap(app.buttons["返回备份列表"], in: app)
+        tap(app.buttons["管理备份"].firstMatch, in: app)
+        tap(app.buttons["删除"].firstMatch, in: app)
+        visible(app.staticTexts["永久删除这份本机备份？"], in: app)
+        capture("preferences-confirm")
+        tap(app.buttons["取消"].firstMatch, in: app)
+        visible(copy, in: app)
+    }
+}

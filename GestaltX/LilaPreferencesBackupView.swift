@@ -130,6 +130,7 @@ struct LilaPreferencesBackupView: View {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
                     .buttonStyle(.borderless)
+                    .accessibilityIdentifier("preferences-backup-preview.\(copy.id)")
                     .accessibilityHint(LilaCopy.localized("预览这份备份", "Preview this backup"))
                     Menu {
                         Button(LilaCopy.localized("导出", "Export")) { start(.export(copy)) }

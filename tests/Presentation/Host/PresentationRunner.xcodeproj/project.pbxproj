@@ -12,6 +12,8 @@
                 TargetAttributes = {
                     560000000000000000000010 = { CreatedOnToolsVersion = 26.6; };
                     560000000000000000000020 = { CreatedOnToolsVersion = 26.6; TestTargetID = 560000000000000000000010; };
+                    560000000000000000000060 = { CreatedOnToolsVersion = 26.6; };
+                    560000000000000000000070 = { CreatedOnToolsVersion = 26.6; TestTargetID = 560000000000000000000060; };
                 };
             };
             buildConfigurationList = 560000000000000000000004;
@@ -25,10 +27,10 @@
             productRefGroup = 560000000000000000000003;
             projectDirPath = "";
             projectRoot = "";
-            targets = (560000000000000000000010, 560000000000000000000020,);
+            targets = (560000000000000000000010, 560000000000000000000020, 560000000000000000000060, 560000000000000000000070,);
         };
-        560000000000000000000002 = { isa = PBXGroup; children = (560000000000000000000011, 560000000000000000000021, 560000000000000000000003,); sourceTree = "<group>"; };
-        560000000000000000000003 = { isa = PBXGroup; children = (560000000000000000000012, 560000000000000000000022,); name = Products; sourceTree = "<group>"; };
+        560000000000000000000002 = { isa = PBXGroup; children = (560000000000000000000011, 560000000000000000000021, 560000000000000000000061, 560000000000000000000071, 560000000000000000000003,); sourceTree = "<group>"; };
+        560000000000000000000003 = { isa = PBXGroup; children = (560000000000000000000012, 560000000000000000000022, 560000000000000000000062, 560000000000000000000072,); name = Products; sourceTree = "<group>"; };
         560000000000000000000004 = { isa = XCConfigurationList; buildConfigurations = (560000000000000000000005,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
         560000000000000000000005 = {
             isa = XCBuildConfiguration;
@@ -110,6 +112,67 @@
         };
         560000000000000000000028 = { isa = PBXContainerItemProxy; containerPortal = 560000000000000000000001; proxyType = 1; remoteGlobalIDString = 560000000000000000000010; remoteInfo = PresentationRunner; };
         560000000000000000000029 = { isa = PBXTargetDependency; target = 560000000000000000000010; targetProxy = 560000000000000000000028; };
+        560000000000000000000060 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = 560000000000000000000066;
+            buildPhases = (560000000000000000000063, 560000000000000000000064, 560000000000000000000065,);
+            buildRules = ();
+            dependencies = ();
+            fileSystemSynchronizedGroups = (560000000000000000000061,);
+            name = InterfaceJourney;
+            packageProductDependencies = (560000000000000000000081,);
+            productName = InterfaceJourney;
+            productReference = 560000000000000000000062;
+            productType = "com.apple.product-type.application";
+        };
+        560000000000000000000061 = { isa = PBXFileSystemSynchronizedRootGroup; path = JourneyApp; sourceTree = "<group>"; };
+        560000000000000000000062 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = InterfaceJourney.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        560000000000000000000063 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000064 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (560000000000000000000082,); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000065 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000066 = { isa = XCConfigurationList; buildConfigurations = (560000000000000000000067,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+        560000000000000000000067 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+                PRODUCT_BUNDLE_IDENTIFIER = org.lilashift.tests.InterfaceJourney;
+            };
+            name = Debug;
+        };
+        560000000000000000000070 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = 560000000000000000000076;
+            buildPhases = (560000000000000000000073, 560000000000000000000074, 560000000000000000000075,);
+            buildRules = ();
+            dependencies = (560000000000000000000079,);
+            fileSystemSynchronizedGroups = (560000000000000000000071,);
+            name = InterfaceJourneyTests;
+            packageProductDependencies = ();
+            productName = InterfaceJourneyTests;
+            productReference = 560000000000000000000072;
+            productType = "com.apple.product-type.bundle.ui-testing";
+        };
+        560000000000000000000071 = { isa = PBXFileSystemSynchronizedRootGroup; path = JourneyTests; sourceTree = "<group>"; };
+        560000000000000000000072 = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = InterfaceJourneyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+        560000000000000000000073 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000074 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000075 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+        560000000000000000000076 = { isa = XCConfigurationList; buildConfigurations = (560000000000000000000077,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+        560000000000000000000077 = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+                PRODUCT_BUNDLE_IDENTIFIER = org.lilashift.tests.InterfaceJourneyTests;
+                TEST_TARGET_NAME = InterfaceJourney;
+            };
+            name = Debug;
+        };
+        560000000000000000000078 = { isa = PBXContainerItemProxy; containerPortal = 560000000000000000000001; proxyType = 1; remoteGlobalIDString = 560000000000000000000060; remoteInfo = InterfaceJourney; };
+        560000000000000000000079 = { isa = PBXTargetDependency; target = 560000000000000000000060; targetProxy = 560000000000000000000078; };
+        560000000000000000000081 = { isa = XCSwiftPackageProductDependency; package = 560000000000000000000031; productName = AuroraPresentation; };
+        560000000000000000000082 = { isa = PBXBuildFile; productRef = 560000000000000000000081; };
         560000000000000000000031 = { isa = XCLocalSwiftPackageReference; relativePath = "../AuroraPresentation"; };
         560000000000000000000032 = { isa = XCLocalSwiftPackageReference; relativePath = "../NetworkHubCore"; };
         560000000000000000000033 = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/weichsel/ZIPFoundation.git"; requirement = { kind = exactVersion; version = 0.9.21; }; };
