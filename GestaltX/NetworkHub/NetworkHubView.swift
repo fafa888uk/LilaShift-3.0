@@ -12,11 +12,16 @@ struct NetworkHubView: View {
     let tunnel: NetworkHubTunnelController
 
     init(model: NetworkHubModel, isSelected: Bool = true, showsCatalog: Bool = false,
-         tunnel: NetworkHubTunnelController = NetworkHubTunnelController()) {
+         tunnel: NetworkHubTunnelController) {
         self.model = model
         self.isSelected = isSelected
         self.showsCatalog = showsCatalog
         self.tunnel = tunnel
+    }
+
+    init(model: NetworkHubModel, isSelected: Bool = true, showsCatalog: Bool = false) {
+        self.init(model: model, isSelected: isSelected, showsCatalog: showsCatalog,
+                  tunnel: NetworkHubTunnelController())
     }
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsImport = false
