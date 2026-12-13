@@ -217,7 +217,7 @@ final class SideloadCenter: ObservableObject {
         let content = UNMutableNotificationContent()
         content.title = text.title
         content.body = AL(update.isPrerelease ? "tracker.betaReady" : "tracker.ready")
-        content.sound = .default
+        content.sound = NotificationAudio.current
         content.userInfo = ["trackedID": update.appID, "version": update.version]
         try await notifications.add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
         UserDefaults.standard.set(update.version, forKey: key)

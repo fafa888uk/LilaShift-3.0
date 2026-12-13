@@ -138,7 +138,7 @@ struct AuroraFeatureRouteView: View {
         case .passcodeTheme: W10PasscodeThemeView()
         case .pairingFile: W10PairingFileView()
         case .devicePairingGuide: W12PairingGuideView(guide: W12PairingGuide.pairing)
-        case .notificationSoundCaptureGuide: W12PairingGuideView(guide: W12PairingGuide.capture)
+        case .notificationSoundCaptureGuide: NotificationAudioPage()
         }
     }
 

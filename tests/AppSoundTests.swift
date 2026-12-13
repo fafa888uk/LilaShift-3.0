@@ -89,6 +89,26 @@ final class AppSoundTests: XCTestCase {
         XCTAssertEqual(scan.files[0].path, "Library/Sounds/message.wav")
     }
 
+    func testChosenNotificationAudioCanBeReplacedAndRestored() throws {
+        let directory = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: directory) }
+        let old = directory.appendingPathComponent("Alert.wav")
+        let new = directory.appendingPathComponent("Source.wav")
+        let initial = wav()
+        try initial.write(to: old)
+        try wav(frequency: 700).write(to: new)
+        let vault = SelectedFileVault(root: directory.appendingPathComponent("Vault"))
+        let input = try vault.open(new)
+        let prepared = try NotificationAudio.prepare(input)
+        XCTAssertGreaterThan(try AppSoundCodec.inspect(prepared, extension: "wav").duration, 0)
+        let receipt = try vault.replaceSound(vault.open(old), using: input)
+        let result = try vault.open(old)
+        XCTAssertNotEqual(initial, result.bytes)
+        _ = try vault.restore(receipt, to: result)
+        XCTAssertEqual(try Data(contentsOf: old), initial)
+    }
+
     func testConversionKeepsOriginalStreamFormat() async throws {
         let fixture = try makeFixture()
         defer { try? fm.removeItem(at: fixture.root) }

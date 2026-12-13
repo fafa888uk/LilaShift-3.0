@@ -158,6 +158,17 @@ struct SelectedFileVault: Sendable {
         try replace(document, with: document.encoded(draft))
     }
 
+    func replaceSound(_ document: Document, using source: Document) throws -> Entry {
+        let input = source.url.pathExtension.lowercased()
+        let target = document.url.pathExtension.lowercased()
+        guard AppSoundDirectory.extensions.contains(input),
+              AppSoundDirectory.extensions.contains(target) else { throw Failure.unsupportedType }
+        let data = try AppSoundCodec.replacement(source.bytes, suffix: input,
+            original: document.bytes, targetSuffix: target)
+        _ = try AppSoundCodec.inspect(data, extension: target)
+        return try replace(document, with: data)
+    }
+
     private func replace(_ document: Document, with data: Data) throws -> Entry {
         guard data != document.bytes else { throw Failure.noChange }
         return try coordinate(document.url, writing: true) { file in

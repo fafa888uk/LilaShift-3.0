@@ -49,7 +49,7 @@ private final class SigningNotificationDelegate: NSObject, UNUserNotificationCen
     static let shared = SigningNotificationDelegate()
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler handler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        if notification.request.identifier.hasPrefix("aurora.signing.") || notification.request.identifier.hasPrefix("aurora.sideload.") { handler([.banner, .list, .sound]) }
+        if notification.request.identifier.hasPrefix("aurora.signing.") || notification.request.identifier.hasPrefix("aurora.sideload.") || notification.request.identifier == "aurora.audio.check" { handler([.banner, .list, .sound]) }
         else { handler([]) }
     }
 
@@ -127,7 +127,7 @@ final class SigningCenter: ObservableObject {
         let content = UNMutableNotificationContent()
         content.title = GestaltBrand.productTitle
         content.body = text
-        content.sound = .default
+        content.sound = NotificationAudio.current
         let trigger = date.map { UNTimeIntervalNotificationTrigger(timeInterval: max(1, $0.timeIntervalSinceNow), repeats: false) }
         try await notifications.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
