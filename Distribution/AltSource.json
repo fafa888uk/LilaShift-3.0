@@ -1,0 +1,46 @@
+{
+  "name": "紫序 LilaShift",
+  "identifier": "uk.fafa.lilashift",
+  "subtitle": "LilaShift Aurora",
+  "description": "紫序已发布的稳定版本。",
+  "website": "https://fafa888.uk/",
+  "iconURL": "https://raw.githubusercontent.com/fafa888uk/LilaShift-3.0/1249d897a905e83f38f88dfdd37078b8eed657ba/GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+  "tintColor": "7862C2",
+  "apps": [
+    {
+      "name": "紫序 LilaShift",
+      "bundleIdentifier": "com.fafa.lilashift.aurora",
+      "developerName": "LilaShift",
+      "subtitle": "设备管理、网络诊断与个性化",
+      "localizedDescription": "全新浅紫界面，固定浅紫不跟随系统\n五入口重构：首页、工具、网络、创作、我的\n网络切页与后台恢复不再跳首页，子页保留\n备份增强：偏好备份、恢复预览、完整性检查\n创作升级与本地化补齐",
+      "iconURL": "https://raw.githubusercontent.com/fafa888uk/LilaShift-3.0/1249d897a905e83f38f88dfdd37078b8eed657ba/GestaltX/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "tintColor": "7862C2",
+      "versions": [
+        {
+          "version": "5.6.0",
+          "date": "2026-12-13T10:44:37Z",
+          "localizedDescription": "全新浅紫界面，固定浅紫不跟随系统\n五入口重构：首页、工具、网络、创作、我的\n网络切页与后台恢复不再跳首页，子页保留\n备份增强：偏好备份、恢复预览、完整性检查\n创作升级与本地化补齐",
+          "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.6.0/LilaShift_Aurora_5.6.0_56000001_unsigned.ipa",
+          "size": 23567691,
+          "sha256": "20164a1fba9a65f04a67f9f386b23708f3b09e10af2e160166c8cbd7b27d0386",
+          "minOSVersion": "26.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [
+          "com.apple.developer.networking.networkextension",
+          "com.apple.security.application-groups"
+        ],
+        "privacy": {
+          "FaceID": "解锁紫序网络中心。 Unlock the LilaShift Network Hub.",
+          "Camera": "扫描节点及订阅二维码。 Scan node and subscription QR codes.",
+          "LocalNetwork": "LilaShift 使用本地网络广播本机配对服务，让 iOS 开发者模式发现并连接 LilaShift；配对验证和开发者模拟定位也使用 LocalDevVPN 回环连接本机开发者服务（10.7.0.1）。",
+          "LocationAlwaysAndWhenInUse": "虚拟定位需要在后台持续运行才能保持模拟位置：切换到其他 App 或锁屏后仍需按设定坐标发送位置，否则定位会回落到真实位置。",
+          "LocationWhenInUse": "虚拟定位需要使用定位权限来读取真实位置、校准模拟位置并在后台保活；不开启则无法启动虚拟定位。",
+          "PhotoLibraryAdd": "Save launch images to your photo library."
+        }
+      }
+    }
+  ],
+  "news": []
+}
