@@ -1,8 +1,5 @@
 name: Read Aurora simulator evidence
 on:
-  push:
-    branches: [codex/5.7.0-aurora]
-    paths: ['.github/workflows/aurora-evidence.yml']
   workflow_dispatch:
     inputs:
       source_run:
@@ -24,7 +21,7 @@ jobs:
           pattern: interface-evidence-*
           merge-multiple: true
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.source_run || '49113373471' }}
+          run-id: ${{ inputs.source_run }}
           path: ${{ runner.temp }}/evidence
       - name: Print the test counts, failure messages and layout timings
         run: |

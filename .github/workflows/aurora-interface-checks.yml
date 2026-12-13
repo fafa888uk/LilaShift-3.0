@@ -85,6 +85,7 @@ jobs:
             if [[ -d "$result" ]]; then
               mkdir -p "$root"
               xcrun xcresulttool get test-results summary --path "$result" > "$root/summary.json"
+              python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(sys.argv[1], {k:r.get(k) for k in ["result","passedTests","totalTestCount","skippedTests","testFailures"]})' "$root/summary.json"
               xcrun xcresulttool get test-results tests --path "$result" > "$root/tests.json"
               xcrun xcresulttool export attachments --path "$result" --output-path "$root/attachments"
             fi

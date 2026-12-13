@@ -130,6 +130,17 @@ jobs:
               -only-testing:GestaltXUITests/AuroraNavigationUITests \
               -resultBundlePath "$RUNNER_TEMP/portable/iOS26.xcresult"
           ) 2>&1 | tee "$RUNNER_TEMP/portable/iOS26.log"
+      - name: Report simulator results and failure messages
+        if: ${{ !cancelled() }}
+        run: |
+          for bundle in "$RUNNER_TEMP/portable"/*.xcresult; do
+            if [[ -d "$bundle" ]]; then
+              echo "Test summary $(basename "$bundle")"
+              xcrun xcresulttool get test-results summary --path "$bundle" |
+                python3 -c 'import json,sys; r=json.load(sys.stdin); print({k:r.get(k) for k in ["result","passedTests","totalTestCount","skippedTests","testFailures"]})' ||
+                echo "::warning::No readable XCTest summary for $(basename "$bundle"). See the retained build log."
+            fi
+          done
       - name: Upload independent portable test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -379,6 +390,17 @@ jobs:
                   if not any(name in actual for actual in passed):
                       raise SystemExit(f"Missing confirmed XCTest pass: {suite}/{name}")
           PY
+      - name: Report simulator results and failure messages
+        if: ${{ !cancelled() }}
+        run: |
+          for bundle in "$RUNNER_TEMP/evidence"/*.xcresult; do
+            if [[ -d "$bundle" ]]; then
+              echo "Test summary $(basename "$bundle")"
+              xcrun xcresulttool get test-results summary --path "$bundle" |
+                python3 -c 'import json,sys; r=json.load(sys.stdin); print({k:r.get(k) for k in ["result","passedTests","totalTestCount","skippedTests","testFailures"]})' ||
+                echo "::warning::No readable XCTest summary for $(basename "$bundle"). See the retained build log."
+            fi
+          done
       - name: Upload real test bundles and failure logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
