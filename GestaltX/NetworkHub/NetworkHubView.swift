@@ -4,6 +4,7 @@ import NetworkHubCore
 import SwiftUI
 import UIKit
 
+@MainActor
 struct NetworkHubView: View {
     let model: NetworkHubModel
     var isSelected = true
