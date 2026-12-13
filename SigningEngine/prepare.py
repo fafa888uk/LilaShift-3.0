@@ -63,7 +63,7 @@ def prepare():
             return subprocess.check_output(git + ["show", REV + ":" + name])
         if read("LICENSE") != (BASE.parent / "GestaltX/Licenses/ZSign-MIT.txt").read_bytes():
             raise ValueError("Bundled license differs from ZSign")
-        files = [m + ext for m in MODULES for ext in (".cpp", ".h")] + ["common/mach-o.h"]
+        files = [m + ext for m in MODULES for ext in (".cpp", ".h")] + ["common/mach-o.h", "common/common.h"]
         stage = Path(temp) / "library"
         for name in files:
             target = stage / name
