@@ -1,16 +1,10 @@
 name: On-device signing tests
 on:
   workflow_call:
-  push:
-    branches: [codex/5.7.0-aurora]
-    paths:
-      - 'SigningEngine/**'
-      - '.github/workflows/aurora-signing-checks.yml'
-      - 'GestaltX/Signing/**'
 permissions:
   contents: read
 concurrency:
-  group: signing-${{ github.workflow }}-${{ github.ref }}
+  group: signing-${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   signing:

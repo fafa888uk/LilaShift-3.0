@@ -5,7 +5,23 @@ on:
   push:
     branches: [codex/5.7.0-aurora]
     paths:
-      - Configuration/AuroraCandidate.json
+      - 'Configuration/**'
+      - 'GestaltX/**'
+      - 'SigningEngine/**'
+      - 'GestaltX.xcodeproj/**'
+      - 'Shared/**'
+      - 'ShareExtension/**'
+      - 'NetworkHub*/**'
+      - 'tests/**'
+      - 'UITests/**'
+      - 'scripts/**'
+      - '.github/scripts/**'
+      - '.github/workflows/ios-ci.yml'
+      - '.github/workflows/aurora-interface-checks.yml'
+      - '.github/workflows/aurora-signing-checks.yml'
+      - '.github/workflows/unsigned-aurora-ipa.yml'
+      - 'README*.md'
+      - 'CHANGELOG*.md'
 
 permissions:
   contents: read
@@ -15,6 +31,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  request:
+    runs-on: ubuntu-latest
+    outputs:
+      package: ${{ steps.request.outputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: request
+        name: Package only an explicit candidate request
+        env:
+          PREVIOUS: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          package=false
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            package=true
+          elif [[ "$PREVIOUS" =~ ^[0-9a-f]{40}$ && "$PREVIOUS" != 0000000000000000000000000000000000000000 ]]; then
+            git cat-file -e "$PREVIOUS^{commit}"
+            changed=$(git diff --name-only "$PREVIOUS" "$GITHUB_SHA" -- Configuration/AuroraCandidate.json)
+            if [[ "$changed" == Configuration/AuroraCandidate.json ]]; then package=true; fi
+          fi
+          echo "package=$package" >> "$GITHUB_OUTPUT"
   test:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
@@ -32,8 +72,8 @@ jobs:
     uses: ./.github/workflows/aurora-signing-checks.yml
 
   unsigned-ipa:
-    if: github.ref == 'refs/heads/codex/5.7.0-aurora' && needs.test.result == 'success' && needs.interface.result == 'success' && needs.signing.result == 'success'
-    needs: [test, interface, signing]
+    if: github.ref == 'refs/heads/codex/5.7.0-aurora' && needs.request.outputs.package == 'true' && needs.test.result == 'success' && needs.interface.result == 'success' && needs.signing.result == 'success'
+    needs: [request, test, interface, signing]
     runs-on: xcode-27
     timeout-minutes: 55
     env:

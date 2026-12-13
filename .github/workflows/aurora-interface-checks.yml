@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   workflow_call:
   push:
-    branches: [codex/5.6.0-lavender-redesign, codex/5.7.0-aurora]
+    branches: [codex/5.6.0-lavender-redesign]
     paths:
       - '.github/workflows/aurora-interface-checks.yml'
       - 'GestaltX/**/*.swift'

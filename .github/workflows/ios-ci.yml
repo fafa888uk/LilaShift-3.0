@@ -2,8 +2,7 @@ name: iOS product validation
 
 on:
   push:
-    branches: [codex/5.5.0-aurora-55000003, codex/aurora-55000008, codex/5.7.0-aurora]
-    paths: ['GestaltX/**', 'Configuration/App-Info.plist', 'SigningEngine/**', 'GestaltX.xcodeproj/**', 'tests/**', '.github/workflows/ios-ci.yml']
+    branches: [codex/5.5.0-aurora-55000003, codex/aurora-55000008]
   pull_request:
     branches: [codex/5.5.0-final-development]
     types: [opened, reopened, synchronize, ready_for_review]
