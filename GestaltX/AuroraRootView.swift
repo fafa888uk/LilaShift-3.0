@@ -8,12 +8,18 @@ import SwiftUI
 @MainActor
 struct AuroraRootView: View {
     private let session: AppDocumentSession
-    @State private var navigation = AuroraProductNavigation()
+    // A passive share URL can relaunch the process; restoring the last
+    // tab keeps that handoff from resetting the user's navigation.
+    @AppStorage("LilaShift.aurora.selectedTab.v1") private var storedTab = LilaCategory.home.rawValue
+    @State private var navigation: AuroraProductNavigation
     @ObservedObject private var document: GestaltManager
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
 
     init(session: AppDocumentSession) {
         self.session = session
+        let restored = UserDefaults.standard.string(forKey: "LilaShift.aurora.selectedTab.v1")
+            .flatMap(LilaCategory.init(rawValue:)) ?? .home
+        _navigation = State(initialValue: AuroraProductNavigation(selectedTab: restored))
         _document = ObservedObject(wrappedValue: session.document)
         _diagnostics = ObservedObject(wrappedValue: session.diagnostics)
     }
@@ -31,6 +37,7 @@ struct AuroraRootView: View {
         .modifier(AuroraExternalNetworkIntake { route in
             navigation.openExternalNetwork(route)
         })
+        .onChange(of: navigation.selectedTab) { _, tab in storedTab = tab.rawValue }
         .onChange(of: document.snapshot?.data, initial: true) { _, _ in refreshDiagnostics() }
         .onChange(of: document.backups) { _, _ in refreshDiagnostics() }
         .onChange(of: document.changeCount) { _, _ in refreshDiagnostics() }

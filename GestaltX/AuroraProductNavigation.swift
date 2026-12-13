@@ -8,6 +8,10 @@ struct AuroraProductNavigation {
     private(set) var networkRootRequest = 0
     private var trails: [LilaCategory: [AuroraCatalogRoute]] = [:]
 
+    init(selectedTab: LilaCategory = .home) {
+        self.selectedTab = selectedTab
+    }
+
     mutating func selectCategory(_ category: LilaCategory) {
         guard selectedTab != category else { return }
         selectedTab = category

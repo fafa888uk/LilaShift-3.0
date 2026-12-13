@@ -6,7 +6,8 @@ struct NetworkHubProtectedRoot: View {
     var rootRequest = 0
     var isSelected = true
     var showsCatalog = true
-    @State private var path = NavigationPath()
+    @State private var path: NavigationPath
+    @AppStorage("LilaShift.NetworkHub.path.v1") private var storedPath = Data()
     @State private var model = NetworkHubModel()
     @State private var hasOpened = false
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
@@ -15,6 +16,18 @@ struct NetworkHubProtectedRoot: View {
     @State private var authenticated = false
     @State private var authentication: LAContext?
     @State private var error: String?
+
+    init(rootRequest: Int = 0, isSelected: Bool = true, showsCatalog: Bool = true) {
+        self.rootRequest = rootRequest
+        self.isSelected = isSelected
+        self.showsCatalog = showsCatalog
+        // Restore the child page across a process relaunch (for example a
+        // passive share URL) so navigation is preserved, not reset.
+        let data = UserDefaults.standard.data(forKey: "LilaShift.NetworkHub.path.v1") ?? Data()
+        let restored = (try? JSONDecoder().decode(NavigationPath.CodableRepresentation.self, from: data))
+            .map(NavigationPath.init) ?? NavigationPath()
+        _path = State(initialValue: restored)
+    }
 
     var body: some View {
         // The network Tab owns exactly one navigation container.
@@ -53,6 +66,9 @@ struct NetworkHubProtectedRoot: View {
             }
         }
         .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
+        .onChange(of: path) { _, newPath in
+            storedPath = (try? JSONEncoder().encode(newPath.codableRepresentation)) ?? Data()
+        }
         .onChange(of: rootRequest) { _, _ in popToRoot() }
         .onChange(of: required) { _, _ in lock(clearPath: true) }
         .onChange(of: scenePhase) { _, phase in

@@ -146,7 +146,7 @@ enum LilaFeatureRegistry {
         case "page.fileBrowser": return ["文件浏览器"]
         case "page.intelligenceReport": return ["智能报告"]
         case "page.resourceMonitor": return ["资源监控", "内存", "流量"]
-        case "page.liveCharts": return ["实时监控图表", "内存", "流量"]
+        case "page.liveCharts": return ["实时监控图表", "资源图表", "内存", "流量", "resource charts", "live charts"]
         case "page.networkCheck": return ["网络出口检查", "公网 IP"]
         case "page.devicePairingGuide": return ["设备配对指引"]
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]

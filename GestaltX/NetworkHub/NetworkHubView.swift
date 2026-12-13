@@ -237,9 +237,9 @@ struct HubLibraryLoading: View {
     }
 }
 
-enum NetworkHubCatalogPage: Hashable { case tools }
+enum NetworkHubCatalogPage: Hashable, Codable { case tools }
 
-private enum NetworkHubPage: String, Identifiable, Hashable {
+private enum NetworkHubPage: String, Identifiable, Hashable, Codable {
     case subscriptions, nodes, services, ip, dns, events, backup, tunnel, bandwidth
 
     static let diagnosticPages: [Self] = [.services, .ip, .dns, .events, .backup]

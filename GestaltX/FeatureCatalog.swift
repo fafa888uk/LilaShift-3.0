@@ -407,7 +407,7 @@ enum FeatureCatalog {
         // cumulative traffic, app runtime); each block states its
         // scope in its footer. Same destination as resourceMonitor.
         page(id: "page.liveCharts", category: .deviceDiagnostics,
-             title: "Live Charts",
+             title: "Resource Charts",
              subtitle: "Track this app’s memory, traffic and runtime in charts.",
              destination: .officialTools, symbol: "chart.line.uptrend.xyaxis"),
         page(id: "page.networkCheck", category: .deviceDiagnostics,
