@@ -9,7 +9,7 @@ struct NetworkHubProtectedRoot: View {
     @State private var path: [NetworkHubPage] = []
     @AppStorage("LilaShift.NetworkHub.path.v2") private var storedPath = ""
     @AppStorage("LilaShift.NetworkHub.pendingRestore.v1") private var pendingRestore = false
-    @State private var pathTouched = false""
+    @State private var pathTouched = false
     @State private var model = NetworkHubModel()
     @State private var tunnel = NetworkHubTunnelController()
     @State private var hasOpened = false
