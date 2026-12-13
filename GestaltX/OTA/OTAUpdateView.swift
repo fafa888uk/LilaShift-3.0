@@ -494,7 +494,7 @@ struct OTAUpdateView: View {
 
 /// 系统分享面板封装：把已下载的 IPA 文件交给系统分享/存储流程。
 /// 命名带 OTA 前缀，避免与 ContentView 中已有的 ShareSheet 重名冲突。
-private struct OTAShareSheet: UIViewControllerRepresentable {
+struct OTAShareSheet: UIViewControllerRepresentable {
     let items: [Any]
 
     func makeUIViewController(context: Context) -> UIActivityViewController {

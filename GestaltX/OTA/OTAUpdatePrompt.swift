@@ -14,6 +14,20 @@ struct OTAUpdatePrompt: ViewModifier {
         return center.latestManifest
     }
 
+    private var promptBinding: Binding<OTAReleaseManifest?> {
+        Binding(
+            get: { presentedBuild.flatMap { _ in manifest } },
+            set: { if $0 == nil { presentedBuild = nil } }
+        )
+    }
+
+    private var shareBinding: Binding<ShareItem?> {
+        Binding(
+            get: { shareURL.map(ShareItem.init) },
+            set: { shareURL = $0?.url }
+        )
+    }
+
     func body(content: Content) -> some View {
         content
             .task { await check() }
@@ -21,16 +35,10 @@ struct OTAUpdatePrompt: ViewModifier {
                 for: UIApplication.didBecomeActiveNotification)) { _ in
                 Task { await check() }
             }
-            .sheet(item: Binding(
-                get: { presentedBuild.flatMap { _ in manifest } },
-                set: { if $0 == nil { presentedBuild = nil } }
-            )) { item in
+            .sheet(item: promptBinding) { item in
                 prompt(item)
             }
-            .sheet(item: Binding(
-                get: { shareURL.map(ShareItem.init) },
-                set: { shareURL = $0?.url }
-            )) { item in
+            .sheet(item: shareBinding) { item in
                 OTAShareSheet(items: [item.url])
             }
     }
