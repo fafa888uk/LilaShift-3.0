@@ -48,7 +48,8 @@ struct OTAChangelog: Codable, Equatable, Sendable {
 // MARK: - 发布清单
 
 /// 单个版本的完整发布清单，是签名与校验的核心对象。
-struct OTAReleaseManifest: Codable, Equatable, Sendable {
+struct OTAReleaseManifest: Codable, Equatable, Sendable, Identifiable {
+    var id: Int { buildNumber }
     var schemaVersion: Int
     var sequence: Int64
     var version: String
