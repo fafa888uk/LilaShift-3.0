@@ -18,7 +18,12 @@ struct AuroraRootView: View {
 
     init(session: AppDocumentSession) {
         self.session = session
-        _navigation = State(initialValue: AuroraProductNavigation())
+        // Restore the network tab at first frame so a share relaunch does
+        // not flash/reset navigation; other tabs start on Home.
+        let restored = UserDefaults.standard.string(forKey: "LilaShift.aurora.selectedTab.v1")
+            .flatMap(LilaCategory.init(rawValue:))
+        _navigation = State(initialValue: AuroraProductNavigation(
+            selectedTab: restored == .network ? .network : .home))
         _document = ObservedObject(wrappedValue: session.document)
         _diagnostics = ObservedObject(wrappedValue: session.diagnostics)
     }
