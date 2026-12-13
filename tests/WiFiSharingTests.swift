@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import XCTest
 import CoreImage
+import UIKit
 @testable import GestaltX
 
 final class WiFiSharingTests: XCTestCase {
@@ -20,7 +21,7 @@ final class WiFiSharingTests: XCTestCase {
         let image = try XCTUnwrap(WiFiSharingCode.render(data)?.cgImage)
         let input = CIImage(cgImage: image)
         let white = CIImage(color: .white).cropped(to: input.extent.insetBy(dx: -50, dy: -50))
-        let detector = try XCTUnwrap(CIDetector(ofType: CIDetectorTypeQRCode, context: nil))
+        let detector = try XCTUnwrap(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: nil))
         let decoded = detector.features(in: input.composited(over: white)).compactMap { $0 as? CIQRCodeFeature }
         XCTAssertEqual(decoded.first?.messageString, data)
     }
