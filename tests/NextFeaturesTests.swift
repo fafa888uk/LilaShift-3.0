@@ -137,3 +137,12 @@ final class NextFeaturesEdgeTests: XCTestCase {
         XCTAssertTrue(VersionCompare.isNewer("2.0-beta.11", than: "2.0-beta.4"))
     }
 }
+
+final class SideloadHTTPSTests: XCTestCase {
+    func testRedirectTargetsRequireCredentialFreeHTTPS() throws {
+        XCTAssertTrue(SideloadHTTPS.allowed(try XCTUnwrap(URL(string: "https://example.org/app.ipa?version=3"))))
+        for address in ["http://example.org/a", "file:///tmp/item", "https://user@example.org/feed", "https://example.org/a#part"] {
+            XCTAssertFalse(SideloadHTTPS.allowed(try XCTUnwrap(URL(string: address))))
+        }
+    }
+}
