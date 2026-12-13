@@ -1,36 +1,36 @@
 {
-  "buildNumber": 55020001,
+  "buildNumber": 56000001,
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "changelog": {
     "zh": [
-      "备份恢复前预览改动并校验，可加备注收藏、打包 ZIP 导出",
-      "更新尊重关闭自动检查，忽略版本按通道分开",
-      "首页四宫格可自定义排序隐藏",
-      "虚拟定位切回前台重新确认，不用旧数据",
-      "订阅刷新等完成再结束，繁体中文补齐"
+      "全新浅紫界面，固定浅紫不跟随系统",
+      "五入口重构：首页、工具、网络、创作、我的",
+      "网络切页与后台恢复不再跳首页，子页保留",
+      "备份增强：偏好备份、恢复预览、完整性检查",
+      "创作升级与本地化补齐"
     ],
     "en": [
-      "Backup restore preview with re-verification, notes, favorites and ZIP export",
-      "OTA honors opt-out; ignored builds separated by channel",
-      "Configurable four-tile home layout",
-      "Fresh location evidence required on foreground return",
-      "Subscription refresh awaited; Traditional Chinese completed"
+      "New fixed lavender interface",
+      "Five-tab redesign: Home, Tools, Network, Create, Me",
+      "Network page and child routes preserved across backgrounding",
+      "Backup preferences, restore preview and integrity checks",
+      "Create upgrades and completed localization"
     ]
   },
   "channel": "stable",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.2/LilaShift_Aurora_5.5.2_55020001_unsigned.ipa",
-  "fileSize": 23059385,
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.6.0/LilaShift_Aurora_5.6.0_56000001_unsigned.ipa",
+  "fileSize": 23567691,
   "keyID": "ota-2026-01",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "releaseDate": "2026-12-12T11:49:44Z",
+  "releaseDate": "2026-12-13T10:44:37Z",
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "revoked": false,
   "rolloutPercentage": 100,
   "schemaVersion": 2,
-  "sequence": 3,
-  "sha256": "12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085",
-  "signature": "mKzLGRVqFpDrYNfUQZoAz6JFr3mzCYbT4ZwigD54H6fzMDcCI5lUTKHdf1VoL5a4aikFztU2ZVMRSXbdojtYDQ==",
+  "sequence": 4,
+  "sha256": "20164a1fba9a65f04a67f9f386b23708f3b09e10af2e160166c8cbd7b27d0386",
+  "signature": "BH9zAkoA34cObo99hk++3O2xOwAywrwLXcyW1H6jrM0j7L9uWPgR5tKD9s0HlrV0XI5X8R72fwUZf0HcbFNTAA==",
   "status": "published",
-  "version": "5.5.2"
+  "version": "5.6.0"
 }
