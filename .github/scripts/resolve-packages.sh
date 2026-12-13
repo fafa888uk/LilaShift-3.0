@@ -5,6 +5,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
+python3 SigningEngine/prepare.py
 project="GestaltX.xcodeproj/project.pbxproj"
 lockfile="GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 if [[ ! -f "$lockfile" ]]; then

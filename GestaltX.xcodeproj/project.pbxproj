@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A57000000000000000000001 /* SigningEngine in Frameworks */ = {isa = PBXBuildFile; productRef = A57000000000000000000003 /* SigningEngine */; };
 		B4744A96043D22FABB760005 /* AuroraNavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4744A96043D22FABB760004; };
 		B52000000000000000000101 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
 		B52000000000000000000102 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
@@ -402,6 +403,7 @@
 			files = (
 				A11800000000000000000001 /* ZIPFoundation in Frameworks */,
 				A52000000000000000000001 /* NetworkHubCore in Frameworks */,
+				A57000000000000000000001 /* SigningEngine in Frameworks */,
 				FBE9301904214E9C8D40F9EA /* IDevice.xcframework in Frameworks */,
 			);
 		};
@@ -707,7 +709,7 @@
 			fileSystemSynchronizedGroups = (
 				3657C2DB303730E800908AE2 /* GestaltX */,
 			);
-			packageProductDependencies = (A11800000000000000000003 /* ZIPFoundation */, A52000000000000000000003 /* NetworkHubCore */, );
+			packageProductDependencies = (A57000000000000000000003 /* SigningEngine */, A11800000000000000000003 /* ZIPFoundation */, A52000000000000000000003 /* NetworkHubCore */, );
 			name = GestaltX;
 			productName = GestaltX;
 			productReference = 3657C2D9303730E800908AE2 /* GestaltX.app */;
@@ -787,7 +789,7 @@
 			);
 			mainGroup = 3657C2D0303730E800908AE2;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (A52000000000000000000002 /* NetworkHubCore */, A11800000000000000000002 /* ZIPFoundation */, BC827EF4E219251049389456 /* SnapshotTesting */, );
+			packageReferences = (A57000000000000000000002 /* SigningEngine */, A52000000000000000000002 /* NetworkHubCore */, A11800000000000000000002 /* ZIPFoundation */, BC827EF4E219251049389456 /* SnapshotTesting */, );
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3657C2DA303730E800908AE2 /* Products */;
 			projectDirPath = "";
@@ -1018,6 +1020,7 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		A57000000000000000000002 /* SigningEngine */ = {isa = XCLocalSwiftPackageReference; relativePath = SigningEngine; };
 		A52000000000000000000002 /* NetworkHubCore */ = {isa = XCLocalSwiftPackageReference; relativePath = NetworkHubCore; };
 /* End XCLocalSwiftPackageReference section */
 
@@ -1026,6 +1029,7 @@
         BC827EF4E219251049389456 /* SnapshotTesting */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing.git"; requirement = {kind = exactVersion; version = 1.19.7; }; };
 /* End XCRemoteSwiftPackageReference section */
 /* Begin XCSwiftPackageProductDependency section */
+		A57000000000000000000003 /* SigningEngine */ = {isa = XCSwiftPackageProductDependency; productName = SigningEngine; };
 		A52000000000000000000003 /* NetworkHubCore */ = {isa = XCSwiftPackageProductDependency; productName = NetworkHubCore; };
         A11800000000000000000003 /* ZIPFoundation */ = {isa = XCSwiftPackageProductDependency; package = A11800000000000000000002 /* ZIPFoundation */; productName = ZIPFoundation; };
         010006EC5FA1AD4BBDDB7E58 /* SnapshotTesting */ = {isa = XCSwiftPackageProductDependency; package = BC827EF4E219251049389456 /* SnapshotTesting */; productName = SnapshotTesting; };

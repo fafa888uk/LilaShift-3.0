@@ -2,7 +2,8 @@ name: iOS product validation
 
 on:
   push:
-    branches: [codex/5.5.0-aurora-55000003, codex/aurora-55000008]
+    branches: [codex/5.5.0-aurora-55000003, codex/aurora-55000008, codex/5.7.0-aurora]
+    paths: ['GestaltX/**', 'Configuration/App-Info.plist', 'SigningEngine/**', 'GestaltX.xcodeproj/**', 'tests/**', '.github/workflows/ios-ci.yml']
   pull_request:
     branches: [codex/5.5.0-final-development]
     types: [opened, reopened, synchronize, ready_for_review]
@@ -35,7 +36,7 @@ permissions:
   contents: read
 concurrency:
   group: ios-ci-${{ inputs.source_sha || github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.ref == 'refs/heads/codex/5.7.0-aurora' && !inputs.source_sha) }}
 
 jobs:
   portable:
@@ -43,6 +44,7 @@ jobs:
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
       ((github.event_name == 'pull_request' && github.event.pull_request.number == 44 &&
         github.event.pull_request.head.repo.full_name == github.repository) ||
+       (github.ref == 'refs/heads/codex/5.7.0-aurora' && github.event_name == 'push' && !inputs.source_sha) ||
        github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002' ||
        github.ref == 'refs/heads/codex/5.5.0-aurora-55000003' ||
        github.ref == 'refs/heads/codex/aurora-55000008' ||
@@ -143,6 +145,7 @@ jobs:
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
       ((github.event_name == 'pull_request' && github.event.pull_request.number == 44 &&
         github.event.pull_request.head.repo.full_name == github.repository) ||
+       (github.ref == 'refs/heads/codex/5.7.0-aurora' && github.event_name == 'push' && !inputs.source_sha) ||
        github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002' ||
        github.ref == 'refs/heads/codex/5.5.0-aurora-55000003' ||
        github.ref == 'refs/heads/codex/aurora-55000008' ||
