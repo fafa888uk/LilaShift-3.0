@@ -115,7 +115,10 @@ struct SelectedFileVault: Sendable {
         var volume = statfs()
         let status = root.withUnsafeFileSystemRepresentation { path in
             guard let path else { return Int32(-1) }
-            return Darwin.statfs(path, &volume)
+            let fd = Darwin.open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard fd >= 0 else { return Int32(-1) }
+            defer { _ = Darwin.close(fd) }
+            return Darwin.fstatfs(fd, &volume)
         }
         let fs = withUnsafeBytes(of: volume.f_fstypename) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
         guard status == 0 && fs == "apfs" else { throw Failure.notAPFS }

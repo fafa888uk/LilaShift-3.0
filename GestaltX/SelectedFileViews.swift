@@ -36,7 +36,7 @@ struct SelectedFileEditor: View {
             }
             if busy { ProgressView() }
             if !status.isEmpty { Text(status).font(.footnote).textSelection(.enabled) }
-            if let document, editable {
+            if document != nil, editable {
                 Section(LilaCopy.localized("原文件内容", "Original contents")) {
                     TextEditor(text: $draft).frame(minHeight: 220)
                         .font(.system(.footnote, design: .monospaced))
