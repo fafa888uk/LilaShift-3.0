@@ -25,6 +25,8 @@ ENTITLEMENT_FILES = {
 
 
 def inspect(ipa, version, build, source):
+    if ipa.name != f"LilaShift_Aurora_{version}_{build}_unsigned.ipa":
+        raise ValueError("Package filename and requested build differ")
     with zipfile.ZipFile(ipa) as archive:
         names = set()
         folded = set()

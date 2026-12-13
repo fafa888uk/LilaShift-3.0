@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the unsigned candidate with the published 5.5.1 binary without executing either."""
+"""Compare the unsigned candidate with the published 5.5.1 and 5.6.0 binaries without executing either."""
 import hashlib
 import json
 import plistlib
@@ -10,6 +10,7 @@ import zipfile
 from pathlib import Path
 
 BASE = "dc62d903f441f506d7dc949130f4c9354e142d07b5dbdcff5a5ff81ab5e191ac"
+BASE_560 = "20164a1fba9a65f04a67f9f386b23708f3b09e10af2e160166c8cbd7b27d0386"
 ENTITLEMENTS = {
     "GestaltX/GestaltX.entitlements": "c16695c7f2c27c7211244b5223b505c8fddc131f",
     "NetworkHubPacketTunnel/PacketTunnel.entitlements": "ca0edd87d21d6fa2c5d8e5c3fb6d0229ae0927a0",
@@ -24,9 +25,10 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def check(reference, candidate):
-    require(hashlib.sha256(reference.read_bytes()).hexdigest() == BASE, "Unexpected 5.5.1 reference")
-    result = {"baselineSHA256": BASE, "entitlementSources": {}, "bundles": []}
+def check(reference, candidate, version="5.5.1"):
+    expected = {"5.5.1": BASE, "5.6.0": BASE_560}[version]
+    require(hashlib.sha256(reference.read_bytes()).hexdigest() == expected, f"Unexpected {version} reference")
+    result = {"baselineVersion": version, "baselineSHA256": expected, "entitlementSources": {}, "bundles": []}
     for file, known in ENTITLEMENTS.items():
         sha = subprocess.check_output(["git", "hash-object", file], text=True).strip()
         require(sha == known, f"Signing requirements differ from 5.5.1 in {file}")
@@ -56,7 +58,7 @@ def check(reference, candidate):
                 modules = ["GestaltManager", "NetworkHubModel", "RestoreEngine", "OTAUpdateCenter",
                            "DVTLocationViewModel", "_worse_query"]
                 evidence = [key for key in modules if key.encode() in previous]
-                require(all(key.encode() in binary for key in evidence), "Missing product markers from 5.5.1")
+                require(all(key.encode() in binary for key in evidence), f"Missing product markers from {version}")
                 report["baselineMarkers"] = evidence
             result["bundles"].append(report)
         required = {n for n in base.namelist() if n.endswith(("/Assets.car", ".strings", ".stringsdict",
@@ -71,4 +73,4 @@ def check(reference, candidate):
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]), Path(sys.argv[2]))
+    check(Path(sys.argv[1]), Path(sys.argv[2]), *sys.argv[3:])

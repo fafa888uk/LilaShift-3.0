@@ -118,6 +118,14 @@ jobs:
           output="$RUNNER_TEMP/unsigned-output"
           python3 scripts/compare-aurora-ipa.py "$RUNNER_TEMP/reference.ipa" \
             "$output/LilaShift_Aurora_${AURORA_VERSION}_${AURORA_BUILD}_unsigned.ipa" | tee "$output/baseline-comparison.json"
+      - name: Compare app, extensions and resources against the accepted 5.6.0 package
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 --max-time 180 --proto '=https' --proto-redir '=https' \
+            'https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.6.0/LilaShift_Aurora_5.6.0_56000001_unsigned.ipa' -o "$RUNNER_TEMP/accepted.ipa"
+          output="$RUNNER_TEMP/unsigned-output"
+          python3 scripts/compare-aurora-ipa.py "$RUNNER_TEMP/accepted.ipa" \
+            "$output/LilaShift_Aurora_${AURORA_VERSION}_${AURORA_BUILD}_unsigned.ipa" 5.6.0 | tee "$output/accepted-comparison.json"
       - name: Upload the single unsigned IPA
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -140,6 +148,7 @@ jobs:
           package="LilaShift_Aurora_${AURORA_VERSION}_${AURORA_BUILD}_unsigned.ipa"
           cmp "$output/$package" "$downloaded/$package"
           cmp "$output/baseline-comparison.json" "$downloaded/baseline-comparison.json"
+          cmp "$output/accepted-comparison.json" "$downloaded/accepted-comparison.json"
           cmp "$output/SHA256SUMS" "$downloaded/SHA256SUMS"
           cmp "$output/build-manifest.json" "$downloaded/build-manifest.json"
           python3 scripts/verify-aurora-unsigned.py "$downloaded/$package" \
