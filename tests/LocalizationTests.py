@@ -71,6 +71,26 @@ ALL_LOCALE_SCRIPTS = {
 
 
 class LocalizationTests(unittest.TestCase):
+
+    def test_all_45_catalog_page_titles_cover_every_product_language(self):
+        text = (ROOT / "GestaltX/FeatureCatalog.swift").read_text(encoding="utf-8")
+        pages = re.findall(r'page\(id: "(page\.\w+)", category: \.\w+,\s+title: "([^"]+)"', text)
+        self.assertEqual(len(pages), 45)
+        self.assertEqual(len({page for page, _ in pages}), len(pages))
+        main, extra = [json.loads((ROOT / f"GestaltX/{table}.xcstrings").read_bytes())["strings"]
+                       for table in ("Localizable", "Aurora")]
+        supported = {"en", "zh-Hans", "zh-Hant-HK", "zh-Hant-TW", "es", "fa", "ja", "ko", "ru", "vi"}
+        for page, title in pages:
+            entry = main.get(title) or extra.get(title)
+            with self.subTest(page=page):
+                self.assertIsNotNone(entry)
+            for language in supported:
+                with self.subTest(page=page, language=language):
+                    unit = entry["localizations"][language]["stringUnit"]
+                    self.assertEqual(unit["state"], "translated")
+                    self.assertTrue(unit["value"].strip())
+                    self.assertNotIn("dvt.catalog.", unit["value"])
+
     def test_aurora_chinese_catalog_and_restore_scope(self):
         catalog = json.loads((ROOT / "GestaltX/Aurora.xcstrings").read_text(encoding="utf-8"))
         self.assertEqual(catalog["sourceLanguage"], "en")
