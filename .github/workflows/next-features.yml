@@ -1,0 +1,37 @@
+name: Route, network and update tests
+on:
+  push:
+    branches: [codex/5.7.0-aurora]
+    paths:
+      - GestaltX/DVTPort/UI/RoutePlaybackEngine.swift
+      - GestaltX/LocationShared/RouteGeometry.swift
+      - GestaltX/NetworkDoctor.swift
+      - GestaltX/OTA/SideloadUpdateTracker.swift
+      - tests/NextFeaturesTests.swift
+      - .github/workflows/next-features.yml
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test the production Swift sources in isolation
+        run: |
+          target="$RUNNER_TEMP/feature-tests"
+          mkdir -p "$target/Sources/GestaltX" "$target/Tests/FeatureTests"
+          cp GestaltX/DVTPort/UI/RoutePlaybackEngine.swift GestaltX/LocationShared/RouteGeometry.swift GestaltX/NetworkDoctor.swift GestaltX/OTA/SideloadUpdateTracker.swift "$target/Sources/GestaltX/"
+          cp tests/NextFeaturesTests.swift "$target/Tests/FeatureTests/"
+          cd "$target"
+          cat > Package.swift <<'SWIFT'
+          // swift-tools-version: 6.0
+          import PackageDescription
+          let package = Package(name: "FeatureTests", platforms: [.macOS(.v14)], targets: [
+              .target(name: "GestaltX"),
+              .testTarget(name: "FeatureTests", dependencies: ["GestaltX"])
+          ])
+          SWIFT
+          swift test
