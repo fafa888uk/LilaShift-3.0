@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: aurora-interface-${{ github.workflow }}-${{ github.ref }}
+  group: aurora-interface-${{ github.workflow }}-${{ (github.ref == 'refs/heads/codex/5.7.0-aurora' && github.sha) || github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -35,7 +35,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ios-ci-${{ inputs.source_sha || github.ref }}-${{ github.event_name }}
+  group: ios-ci-${{ inputs.source_sha || (github.ref == 'refs/heads/codex/5.7.0-aurora' && github.sha) || github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.ref == 'refs/heads/codex/5.7.0-aurora' && !inputs.source_sha) }}
 
 jobs:
