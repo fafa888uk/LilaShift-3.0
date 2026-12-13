@@ -7,6 +7,7 @@ import UIKit
 /// 本页只呈现 `OTAUpdateCenter` 的状态并转发用户操作，不自行联网。
 struct OTAUpdateView: View {
     @ObservedObject private var center = OTAUpdateCenter.shared
+    @Environment(\.sideloadDestination) private var sideloadDestination
 
     /// 更新日志语言：false 显示中文，true 显示英文。
     @State private var changelogEnglish = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") != true
@@ -77,6 +78,13 @@ struct OTAUpdateView: View {
     var body: some View {
         List {
             currentVersionSection
+            if let sideloadDestination {
+                Section {
+                    NavigationLink { sideloadDestination() } label: {
+                        Label(AL("tracker.title"), systemImage: "square.and.arrow.down.on.square")
+                    }
+                }
+            }
             statusSection
             if let manifest = center.latestManifest {
                 changelogSection(manifest)

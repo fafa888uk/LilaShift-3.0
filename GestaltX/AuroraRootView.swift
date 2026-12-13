@@ -43,11 +43,13 @@ struct AuroraRootView: View {
                                             if tab == .network { pendingNetworkRestore = true }
                                             navigation.selectedTab = tab
                                         }))
+        .modifier(UpdateNavigation())
+        .environment(\.sideloadDestination, { AnyView(SideloadTrackingView()) })
         .environment(\.doctorSection, { AnyView(DoctorSection()) })
         .environment(\.signingDestination, { AnyView(SigningView()) })
-        .task { await SigningCenter.shared.checkDue() }
+        .task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            Task { await SigningCenter.shared.checkDue() }
+            Task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
         }
         .environmentObject(document)
         .environment(\.appDocumentSession, session)
@@ -326,6 +328,7 @@ struct AuroraFeatureDetailView: View {
 
 /// All document and product routes still resolve through the registry.
 extension EnvironmentValues {
+    @Entry var sideloadDestination: (@MainActor () -> AnyView)? = nil
     @Entry var doctorSection: (@MainActor () -> AnyView)? = nil
     @Entry var signingDestination: (@MainActor () -> AnyView)? = nil
 }

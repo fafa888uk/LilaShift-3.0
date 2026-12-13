@@ -49,8 +49,22 @@ private final class SigningNotificationDelegate: NSObject, UNUserNotificationCen
     static let shared = SigningNotificationDelegate()
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler handler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        if notification.request.identifier.hasPrefix("aurora.signing.") { handler([.banner, .list, .sound]) }
+        if notification.request.identifier.hasPrefix("aurora.signing.") || notification.request.identifier.hasPrefix("aurora.sideload.") { handler([.banner, .list, .sound]) }
         else { handler([]) }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        defer { completionHandler() }
+        let request = response.notification.request
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        if request.identifier.hasPrefix("aurora.sideload."),
+           let id = request.content.userInfo["trackedID"] as? String,
+           let version = request.content.userInfo["version"] as? String {
+            Task { @MainActor in await SideloadCenter.shared.follow(id: id, version: version) }
+        } else if request.identifier.hasPrefix("aurora.signing.") {
+            Task { @MainActor in SideloadCenter.shared.showSigning = true }
+        }
     }
 }
 
@@ -242,15 +256,17 @@ final class SigningCenter: ObservableObject {
         } catch { record(signingDescription(error)); return false }
     }
 
-    func importIPA(_ url: URL) async {
-        guard !busy else { return }
+    @discardableResult
+    func importIPA(_ url: URL) async -> Bool {
+        guard !busy else { return false }
         busy = true
         defer { busy = false }
         do {
             try await worker.importIPA(url)
             record(signCopy("请核对应用标识和版本后再安装。", "Check the identifier and version before installing."))
-        } catch { record(signingDescription(error)) }
+        } catch { record(signingDescription(error)); return false }
         await readOverview()
+        return true
     }
 
     @discardableResult

@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import Combine
+import Foundation
+import UserNotifications
+
+enum SideloadIssue: String, LocalizedError {
+    case source, missing, version, feed, unsafe, large, notifications, busy, mismatch, noRelease
+    var errorDescription: String? { AL("tracker.error." + rawValue) }
+}
+
+/// Only HTTPS and bounded responses. Never send a profile or local app inventory to a source.
+private final class SideloadHTTPS: NSObject, URLSessionDownloadDelegate, Sendable {
+    let limit: Int64
+    init(limit: Int64) { self.limit = limit; super.init() }
+    static func allowed(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https" && url.host?.isEmpty == false &&
+            url.user == nil && url.password == nil && url.fragment == nil
+    }
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? {
+        guard let url = request.url, Self.allowed(url) else { return nil }
+        return request
+    }
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytes: Int64,
+                    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        if totalBytesWritten > limit || totalBytesExpectedToWrite > limit { downloadTask.cancel() }
+    }
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}
+}
+
+actor SideloadReader {
+    struct Check: Sendable {
+        var app: TrackedApp
+        let update: AvailableUpdate?
+    }
+
+    static func validate(id: String, source: String, channel: UpdateChannel) throws -> TrackedApp {
+        let rule = #"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"#
+        guard id.count <= 255, id.range(of: rule, options: .regularExpression) != nil else { throw SideloadIssue.source }
+        var item = TrackedApp(id: id, name: id, installedVersion: "", channel: channel)
+        if source.count <= 200, source.range(of: #"^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$"#, options: .regularExpression) != nil,
+           !source.hasSuffix("/."), !source.hasSuffix("/..") {
+            item.githubRepo = source
+        } else if let url = URL(string: source), SideloadHTTPS.allowed(url), url.query == nil {
+            item.altStoreSourceURL = url
+        } else { throw SideloadIssue.source }
+        return item
+    }
+
+    private func installed(_ id: String) async throws -> String {
+        let transport = DVTFFITransport(pairingStore: DVTPairingStore())
+        do {
+            _ = try await transport.verifyPairing()
+            try await transport.persistPairingFileIfNeeded()
+            _ = try await transport.createTunnel()
+            try await transport.persistPairingFileIfNeeded()
+            let app = try await transport.makeInstallTransport().lookupInstalledApp(bundleID: id)
+            guard let app, app.bundleID == id else { throw SideloadIssue.missing }
+            guard let version = app.version, !version.isEmpty else { throw SideloadIssue.version }
+            await transport.close()
+            return version
+        } catch {
+            await transport.close()
+            throw error
+        }
+    }
+
+    private func download(_ url: URL, maximum: Int64) async throws -> URL {
+        guard SideloadHTTPS.allowed(url) else { throw SideloadIssue.unsafe }
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 25
+        config.timeoutIntervalForResource = maximum > 10_000_000 ? 600 : 45
+        config.httpShouldSetCookies = false
+        config.urlCredentialStorage = nil
+        let delegate = SideloadHTTPS(limit: maximum)
+        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        request.setValue("LilaShift/5.7.0", forHTTPHeaderField: "User-Agent")
+        let (temp, response) = try await session.download(for: request)
+        do {
+            guard let http = response as? HTTPURLResponse, let final = http.url, SideloadHTTPS.allowed(final) else {
+                throw SideloadIssue.unsafe
+            }
+            guard http.statusCode == 200 else { throw NSError(domain: "HTTP", code: http.statusCode) }
+            guard let count = try temp.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+                  count > 0, count <= maximum else { throw SideloadIssue.large }
+            return temp
+        } catch {
+            try? FileManager.default.removeItem(at: temp)
+            throw error
+        }
+    }
+
+    func check(_ item: TrackedApp) async throws -> Check {
+        var app = item
+        app.installedVersion = try await installed(item.id)
+        try Task.checkCancellation()
+        guard let source = item.altStoreSourceURL ?? item.githubRepo.flatMap({ SideloadUpdateTracker.releasesURL(repo: $0) })
+        else { throw SideloadIssue.source }
+        let file = try await download(source, maximum: 8 << 20)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let data = try Data(contentsOf: file)
+        let update: AvailableUpdate?
+        if item.githubRepo != nil {
+            let releases = try JSONDecoder().decode([GitHubRelease].self, from: data)
+            guard releases.contains(where: {
+                !$0.draft && (app.channel == .beta || (!$0.prerelease && !SideloadUpdateTracker.prerelease($0.tagName)))
+                    && $0.tagName.range(of: #"^[vV]?[0-9]"#, options: .regularExpression) != nil
+            }) else { throw SideloadIssue.noRelease }
+            update = SideloadUpdateTracker.update(from: releases, for: app)
+        } else {
+            let catalog = try JSONDecoder().decode(SideloadUpdateTracker.AltStoreSource.self, from: data)
+            guard let entry = catalog.apps.first(where: { $0.bundleIdentifier == item.id }) else {
+                throw SideloadIssue.feed
+            }
+            let versions = (entry.versions?.isEmpty == false ? entry.versions?.map(\.version) : entry.version.map { [$0] }) ?? []
+            guard versions.contains(where: { !$0.isEmpty && (app.channel == .beta || !SideloadUpdateTracker.prerelease($0)) })
+            else { throw SideloadIssue.noRelease }
+            app.name = entry.name
+            update = SideloadUpdateTracker.update(from: catalog, for: app)
+        }
+        return Check(app: app, update: update)
+    }
+
+    func fetchUpdate(_ update: AvailableUpdate) async throws -> URL {
+        guard let url = update.downloadURL else { throw SideloadIssue.unsafe }
+        let file = try await download(url, maximum: 1 << 30)
+        do {
+            let info = try DVTIPAPackageInspector.inspect(file)
+            guard info.bundleID == update.appID, let version = info.version, !info.isFairPlayEncrypted,
+                VersionCompare.compare(version, update.version) == 0 else { throw SideloadIssue.mismatch }
+            return file
+        } catch {
+            try? FileManager.default.removeItem(at: file)
+            throw error
+        }
+    }
+
+    func discard(_ url: URL) { try? FileManager.default.removeItem(at: url) }
+}
+
+@MainActor
+final class SideloadCenter: ObservableObject {
+    static let shared = SideloadCenter()
+    private static let storeKey = "aurora.tracked.v1"
+    private static let alertsKey = "aurora.tracked.alerts"
+    private let reader = SideloadReader()
+    private let notifications = UNUserNotificationCenter.current()
+    @Published private(set) var apps: [TrackedApp] = []
+    @Published private(set) var results: [String: AvailableUpdate] = [:]
+    @Published private(set) var status: [String: String] = [:]
+    @Published private(set) var busy = false
+    @Published private(set) var alerts = UserDefaults.standard.bool(forKey: "aurora.tracked.alerts")
+    @Published var issue = ""
+    @Published var incoming: AvailableUpdate?
+    @Published var showSigning = false
+    private var checked = Date.distantPast
+
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: Self.storeKey) {
+            do { apps = try JSONDecoder().decode([TrackedApp].self, from: data) }
+            catch { issue = error.localizedDescription }
+        }
+    }
+
+    private func persist() {
+        do { UserDefaults.standard.set(try JSONEncoder().encode(apps), forKey: Self.storeKey) }
+        catch { issue = error.localizedDescription }
+    }
+
+    func add(id: String, source: String, channel: UpdateChannel) throws {
+        let app = try SideloadReader.validate(id: id.trimmingCharacters(in: .whitespacesAndNewlines),
+            source: source.trimmingCharacters(in: .whitespacesAndNewlines), channel: channel)
+        guard !busy else { throw SideloadIssue.busy }
+        remove(app.id)
+        apps.append(app)
+        persist()
+    }
+
+    func remove(_ id: String) {
+        guard !busy else { return }
+        apps.removeAll { $0.id == id }
+        results[id] = nil
+        status[id] = nil
+        let key = "aurora.sideload." + id
+        notifications.removeDeliveredNotifications(withIdentifiers: [key])
+        notifications.removePendingNotificationRequests(withIdentifiers: [key])
+        UserDefaults.standard.removeObject(forKey: key)
+        persist()
+    }
+
+    func setAlerts(_ enabled: Bool) async {
+        do {
+            if enabled {
+                let granted = try await notifications.requestAuthorization(options: [.alert, .sound])
+                guard granted else { throw SideloadIssue.notifications }
+            } else {
+                notifications.removePendingNotificationRequests(withIdentifiers: apps.map { "aurora.sideload." + $0.id })
+            }
+            alerts = enabled
+            UserDefaults.standard.set(enabled, forKey: Self.alertsKey)
+            issue = ""
+            if enabled { await refresh() }
+        } catch { issue = error.localizedDescription }
+    }
+
+    private func notify(_ update: AvailableUpdate) async throws {
+        let key = "aurora.sideload." + update.appID
+        guard alerts, UserDefaults.standard.string(forKey: key) != update.version else { return }
+        let settings = await notifications.notificationSettings()
+        guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else {
+            throw SideloadIssue.notifications
+        }
+        let text = SideloadUpdateTracker.notificationText(for: update)
+        let content = UNMutableNotificationContent()
+        content.title = text.title
+        content.body = AL(update.isPrerelease ? "tracker.betaReady" : "tracker.ready")
+        content.sound = .default
+        content.userInfo = ["trackedID": update.appID, "version": update.version]
+        try await notifications.add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
+        UserDefaults.standard.set(update.version, forKey: key)
+    }
+
+    func refreshIfDue() async {
+        guard alerts, !apps.isEmpty, Date().timeIntervalSince(checked) >= 6 * 3600 else { return }
+        await refresh()
+    }
+
+    func refresh(only id: String? = nil) async {
+        guard !busy, !SigningCenter.shared.busy else { issue = AL("tracker.error.busy"); return }
+        busy = true
+        issue = ""
+        defer { busy = false }
+        for item in apps where id == nil || item.id == id {
+            if Task.isCancelled { return }
+            results[item.id] = nil
+            status[item.id] = AL("tracker.checking")
+            do {
+                let result = try await reader.check(item)
+                try Task.checkCancellation()
+                guard let position = apps.firstIndex(where: { $0.id == item.id }) else { continue }
+                apps[position] = result.app
+                persist()
+                results[item.id] = result.update
+                status[item.id] = result.update?.version ?? AL("tracker.current")
+                if let update = result.update {
+                    do { try await notify(update) } catch { issue = error.localizedDescription }
+                }
+            } catch let error as DVTError { status[item.id] = L(error.messageKey) }
+            catch { status[item.id] = error.localizedDescription }
+        }
+        if id == nil { checked = Date() }
+    }
+
+    func follow(id: String, version: String) async {
+        guard apps.contains(where: { $0.id == id }) else { return }
+        while busy && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
+        guard !Task.isCancelled else { return }
+        await refresh(only: id)
+        if let update = results[id], update.version == version, update.downloadURL != nil {
+            incoming = update
+        } else { showTracking = true }
+    }
+
+    func importForSigning(_ update: AvailableUpdate) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            let file = try await reader.fetchUpdate(update)
+            let ok = await SigningCenter.shared.importIPA(file)
+            await reader.discard(file)
+            guard ok else { issue = SigningCenter.shared.message; return }
+            if showTracking { showTracking = false; try? await Task.sleep(for: .milliseconds(450)) }
+            showSigning = true
+        } catch { issue = error.localizedDescription }
+    }
+    @Published var showTracking = false
+}
