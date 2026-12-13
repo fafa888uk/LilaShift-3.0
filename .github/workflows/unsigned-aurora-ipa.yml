@@ -3,10 +3,9 @@ name: Build unsigned LilaShift Aurora IPA
 on:
   workflow_dispatch:
   push:
-    branches: [integration/aurora-5.5.2]
+    branches: [codex/5.7.0-aurora]
     paths:
-      - .github/workflows/unsigned-aurora-ipa.yml
-      - .github/workflows/ios-ci.yml
+      - Configuration/AuroraCandidate.json
 
 permissions:
   contents: read
@@ -19,20 +18,25 @@ jobs:
   test:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
-      github.ref == 'refs/heads/integration/aurora-5.5.2'
+      github.ref == 'refs/heads/codex/5.7.0-aurora'
     uses: ./.github/workflows/ios-ci.yml
     with:
       source_sha: ${{ github.sha }}
       compatibility_runner: macos-26
 
+  interface:
+    if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private && github.ref == 'refs/heads/codex/5.7.0-aurora'
+    uses: ./.github/workflows/aurora-interface-checks.yml
+
   unsigned-ipa:
-    needs: test
+    if: github.ref == 'refs/heads/codex/5.7.0-aurora' && needs.test.result == 'success' && needs.interface.result == 'success'
+    needs: [test, interface]
     runs-on: xcode-27
     timeout-minutes: 55
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      AURORA_VERSION: '5.6.0'
-      AURORA_BUILD: '56000001'
+      AURORA_VERSION: '5.7.0'
+      AURORA_BUILD: '57000001'
     steps:
       - name: Checkout the tested source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -60,6 +64,18 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          import json, os, pathlib, re
+          cfg = json.loads(pathlib.Path("Configuration/AuroraCandidate.json").read_text())
+          project = pathlib.Path("GestaltX.xcodeproj/project.pbxproj").read_text()
+          for key, setting in (("version","MARKETING_VERSION"), ("build","CURRENT_PROJECT_VERSION")):
+              value = os.environ["AURORA_" + key.upper()]
+              entries = re.findall(r"^\s*" + setting + r"\s*=\s*([^;]+);", project, re.M)
+              if entries != [value, value] or cfg[key] != value:
+                  raise SystemExit(f"Candidate identity mismatch for {key}")
+          if cfg["channel"] != "development" or not re.fullmatch(r"570\d{5}", cfg["build"]) or int(cfg["build"]) <= 57000000:
+              raise SystemExit("Expected a 5.7 development build")
+          PY
           python3 scripts/check-aurora-ota-identity.py "$AURORA_VERSION" "$AURORA_BUILD"
           bash .github/scripts/prepare-ios-product.sh
       - name: Compile iPhoneOS Release and package one unsigned IPA
