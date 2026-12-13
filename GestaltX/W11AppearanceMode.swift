@@ -48,11 +48,21 @@ enum W11AppearanceMode: String, CaseIterable, Identifiable {
 struct LilaAppLanguageSettingsRow: View {
     @AppStorage(LilaLanguage.storageKey) private var language = LilaLanguage.systemDefault
     var body: some View {
-        Picker(LilaCopy.localized("语言", "Language"), selection: $language) {
-            ForEach(LilaLanguage.options, id: \.code) { option in
-                Text(option.title).tag(option.code)
+        VStack(alignment: .leading, spacing: 8) {
+            Picker(LilaCopy.localized("语言", "Language"), selection: $language) {
+                ForEach(LilaLanguage.options, id: \.code) { option in
+                    Text(option.title).tag(option.code)
+                }
+            }
+            .accessibilityIdentifier("lilashift.locale.picker")
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                Link(destination: url) {
+                    Text(String(localized: "Open App Language Settings"))
+                }
+                Text(String(localized: "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there."))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
-        .accessibilityIdentifier("lilashift.locale.picker")
     }
 }
