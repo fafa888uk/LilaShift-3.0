@@ -6,6 +6,7 @@ import UIKit
 
 @MainActor
 struct NetworkHubView: View {
+    @Environment(\.doctorSection) private var doctorSection
     let model: NetworkHubModel
     var isSelected = true
     var showsCatalog = false
@@ -72,6 +73,7 @@ struct NetworkHubView: View {
                 }
                 .disabled(model.busy || !model.loaded)
             }
+            if let doctorSection { doctorSection() }
             Section(hubText("检测与数据", "Diagnostics and data")) {
                 NavigationLink(value: NetworkHubPage.bandwidth) {
                     Label(hubText("HTTPS 带宽测试", "HTTPS bandwidth"), systemImage: "gauge.with.dots.needle.50percent")

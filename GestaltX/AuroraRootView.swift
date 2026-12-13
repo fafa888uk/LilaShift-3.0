@@ -43,6 +43,7 @@ struct AuroraRootView: View {
                                             if tab == .network { pendingNetworkRestore = true }
                                             navigation.selectedTab = tab
                                         }))
+        .environment(\.doctorSection, { AnyView(DoctorSection()) })
         .environment(\.signingDestination, { AnyView(SigningView()) })
         .task { await SigningCenter.shared.checkDue() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
@@ -325,6 +326,7 @@ struct AuroraFeatureDetailView: View {
 
 /// All document and product routes still resolve through the registry.
 extension EnvironmentValues {
+    @Entry var doctorSection: (@MainActor () -> AnyView)? = nil
     @Entry var signingDestination: (@MainActor () -> AnyView)? = nil
 }
 

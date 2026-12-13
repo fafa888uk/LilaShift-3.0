@@ -11,6 +11,7 @@ struct NetworkCheckView: View {
 
     var body: some View {
         List {
+            DoctorSection()
             Section {
                 Button("network.check", systemImage: "network") {
                     publicIP = nil
@@ -44,4 +45,64 @@ struct NetworkCheckView: View {
         }
     }
 
+}
+
+struct DoctorSection: View {
+    @State private var service = DoctorService.project
+    @State private var requestID: UUID?
+    @State private var report: DoctorReport?
+    @State private var issue: String?
+
+    var body: some View {
+        Section {
+            Picker(AL("doctor.service"), selection: $service) {
+                ForEach(DoctorService.allCases) { site in Text(site.rawValue).tag(site) }
+            }
+            .disabled(requestID != nil)
+            .onChange(of: service) { _, _ in report = nil; issue = nil }
+            Button {
+                if requestID != nil { requestID = nil }
+                else { issue = nil; report = nil; requestID = UUID() }
+            } label: {
+                HStack {
+                    Label(AL(requestID == nil ? "doctor.start" : "doctor.cancel"), systemImage: "waveform.path.ecg")
+                    Spacer()
+                    if requestID != nil { ProgressView() }
+                }
+            }
+            if let issue { Text(issue).font(.footnote) }
+            if let report {
+                Text(AL(report.verdict.titleKey)).font(.headline)
+                Text(AL(report.verdict.adviceKey)).font(.footnote)
+                ForEach(report.rows.indices, id: \.self) { index in
+                    let row = report.rows[index]
+                    LabeledContent(row.0, value: result(row.1)).font(.footnote.monospacedDigit())
+                }
+                if !report.evidence.resolvedIPs.isEmpty {
+                    Text("DNS · " + report.evidence.resolvedIPs.joined(separator: ", ")).font(.caption)
+                }
+                if !report.reference.isEmpty {
+                    Text("DoH · " + report.reference.joined(separator: ", ")).font(.caption)
+                }
+            }
+        } footer: { Text(AL("doctor.scope")) }
+        .task(id: requestID) {
+            guard let id = requestID else { return }
+            defer { if id == requestID { requestID = nil } }
+            do {
+                let result = try await DoctorRunner.run(service)
+                if !Task.isCancelled, requestID == id { report = result }
+            } catch {
+                if !Task.isCancelled, requestID == id { issue = error.localizedDescription }
+            }
+        }
+    }
+
+    private func result(_ value: ProbeOutcome) -> String {
+        switch value {
+        case .notRun: return AL("doctor.untested")
+        case .ok(let milliseconds): return String(format: "%.0f ms", milliseconds)
+        case .failed(let reason): return reason
+        }
+    }
 }
