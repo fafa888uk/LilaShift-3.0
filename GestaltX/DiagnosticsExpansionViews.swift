@@ -224,13 +224,22 @@ struct DiagnosticsExpansionCard: View {
         cacheTask?.cancel()
         cacheTask = Task.detached(priority: .userInitiated) {
             do {
-                let freed = try AppContainerCacheMeasurer.clearContainerCaches()
+                let cleared = try CacheAnalyzer.clearReport()
                 let report = AppContainerCacheMeasurer.measureContainer()
                 guard !Task.isCancelled else { return }
                 await MainActor.run {
                     cacheReport = report
-                    cacheMessage = L("App cache cleared.") + " " + formatBytes(freed)
-                    cacheError = nil
+                    var lines = [
+                        LilaCopy.localized("已删除文件", "Files removed") + " \(cleared.deleted.count) · " + formatBytes(Int64(cleared.freedBytes)),
+                        LilaCopy.localized("已保护", "Protected") + " \(cleared.skippedProtected.count) · " +
+                            LilaCopy.localized("失败", "Failed") + " \(cleared.failed.count)"
+                    ]
+                    if let delta = cleared.volumeDelta {
+                        lines.append(LilaCopy.localized("设备可用空间变化", "Change in device free space") + " " +
+                                     (delta > 0 ? "+" : "") + formatBytes(delta))
+                    }
+                    cacheMessage = lines.joined(separator: "\n")
+                    cacheError = cleared.failed.first?.reason
                 }
             } catch {
                 guard !Task.isCancelled else { return }

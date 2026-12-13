@@ -182,6 +182,34 @@ final class CacheAnalysisTests: XCTestCase {
 
     // MARK: - Clear caches
 
+    func testClearReportsVerifiedFilesPreservesProtectedNamesAndIsRepeatable() throws {
+        let paths = try fixture()
+        let login = paths.caches.appendingPathComponent("account/session")
+        try writeFile(login, bytes: 4096)
+        try writeFile(paths.caches.appendingPathComponent("previews/tile"), bytes: 511)
+        let first = try CacheAnalyzer.clearReport(at: paths.caches)
+        XCTAssertEqual(first.freedBytes, 511)
+        XCTAssertEqual(first.deleted, ["previews/tile"])
+        XCTAssertEqual(first.skippedProtected, ["account/session"])
+        XCTAssertEqual(try Data(contentsOf: login).count, 4096)
+        XCTAssertEqual(try CacheAnalyzer.clearReport(at: paths.caches).freedBytes, 0)
+    }
+
+    func testStaleFileNeverTurnsIntoRecursiveDirectoryDeletion() throws {
+        let paths = try fixture()
+        let file = paths.caches.appendingPathComponent("tile")
+        try writeFile(file, bytes: 16)
+        let report = CacheAnalyzer.analyze(applicationSupport: paths.appSupport, caches: paths.caches, temporary: paths.tmp)
+        try FileManager.default.removeItem(at: file)
+        let replacement = file.appendingPathComponent("keep")
+        try writeFile(replacement, bytes: 4)
+        let result = try CacheAnalyzer.deleteTracked(report.entries, applicationSupport: paths.appSupport,
+                                                       caches: paths.caches, temporary: paths.tmp)
+        XCTAssertEqual(result.failed.count, 1)
+        XCTAssertEqual(result.freedBytes, 0)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: replacement.path))
+    }
+
     func testClearCachesFreesOwnCachesOnly() throws {
         let fixture = try fixture()
         try writeFile(fixture.appSupport.appendingPathComponent("keep.plist"), bytes: 100)

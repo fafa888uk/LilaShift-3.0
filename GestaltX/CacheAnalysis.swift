@@ -19,6 +19,7 @@
 // the system provides one, and `nil` otherwise — an unknown access
 // time is shown as unknown, never invented.
 import Foundation
+import Darwin
 
 /// Which of the app's own container directories a cache entry
 /// lives in.
@@ -78,6 +79,7 @@ struct CacheDeletionReport: Sendable {
     var skippedProtected: [String]
     var failed: [CacheDeletionFailure]
     var freedBytes: Int
+    var volumeDelta: Int64? = nil
 }
 
 enum CacheAnalyzer {
@@ -179,7 +181,9 @@ enum CacheAnalyzer {
         var failed: [CacheDeletionFailure] = []
         var freedBytes = 0
         for entry in entries {
-            if !entry.safeToDelete {
+            let currentPolicy = makeEntry(relativePath: entry.relativePath, size: entry.size,
+                                          lastAccessed: entry.lastAccessed, category: entry.category)
+            if !entry.safeToDelete || !currentPolicy.safeToDelete {
                 skippedProtected.append(entry.relativePath)
                 continue
             }
@@ -190,8 +194,15 @@ enum CacheAnalyzer {
                 guard FileManager.default.isDeletableFile(atPath: target.path) else {
                     throw GestaltFailure("The file cannot be deleted.")
                 }
-                let size = (try? target.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? entry.size
-                try FileManager.default.removeItem(at: target)
+                let values = try target.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+                guard values.isRegularFile == true, values.isSymbolicLink != true,
+                      let size = values.fileSize, size == entry.size else { throw CocoaError(.fileReadCorruptFile) }
+                // unlink cannot recursively remove a directory if a producer swaps the entry.
+                guard target.withUnsafeFileSystemRepresentation({ path in
+                    guard let path else { return false }
+                    return Darwin.unlink(path) == 0
+                }) else { throw CocoaError(.fileWriteUnknown) }
+                guard !FileManager.default.fileExists(atPath: target.path) else { throw CocoaError(.fileWriteUnknown) }
                 deleted.append(entry.relativePath)
                 freedBytes += size
             } catch {
@@ -203,26 +214,31 @@ enum CacheAnalyzer {
             failed: failed, freedBytes: freedBytes)
     }
 
-    /// Clears the app's OWN Caches directory: removes its contents,
-    /// never the directory itself, and returns the bytes freed.
-    /// Refuses any URL whose last component is not "Caches", so a
-    /// wrong URL can never delete another directory. System caches
-    /// are never touched.
-    static func clearCaches(at cachesURL: URL) throws -> Int64 {
+    /// File bytes confirmed absent and the volume's free-space delta are
+    /// independent. APFS sharing, compression and other writers affect the latter.
+    static func clearReport(at cachesURL: URL = containerRoots().caches) throws -> CacheDeletionReport {
         guard cachesURL.lastPathComponent == "Caches" else {
             throw GestaltFailure("Refusing to clear a directory that is not the app's Caches directory.")
         }
-        let before = analyze(caches: cachesURL)
-        let contents = (try? FileManager.default.contentsOfDirectory(
-            at: cachesURL, includingPropertiesForKeys: nil)) ?? []
-        for item in contents {
-            try FileManager.default.removeItem(at: item)
+        let roots = try cachesURL.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard roots.isDirectory == true && roots.isSymbolicLink != true else {
+            throw CocoaError(.fileReadUnsupportedScheme)
         }
-        let after = analyze(caches: cachesURL)
-        guard after.totalFiles == 0 else {
-            throw GestaltFailure("The app cache could not be cleared.")
+        func capacity() -> Int64? {
+            let values = try? FileManager.default.attributesOfFileSystem(forPath: cachesURL.path)
+            return (values?[.systemFreeSize] as? NSNumber)?.int64Value
         }
-        return Int64(before.totalSize - after.totalSize)
+        let items = analyze(caches: cachesURL).entries
+        let before = capacity()
+        var receipt = try deleteTracked(items, applicationSupport: cachesURL, caches: cachesURL, temporary: cachesURL)
+        if let before, let after = capacity() { receipt.volumeDelta = after - before }
+        return receipt
+    }
+
+    static func clearCaches(at cachesURL: URL) throws -> Int64 {
+        let report = try clearReport(at: cachesURL)
+        guard report.failed.isEmpty else { throw GestaltFailure("The app cache could not be cleared.") }
+        return Int64(report.freedBytes)
     }
 
     // MARK: - Private helpers
