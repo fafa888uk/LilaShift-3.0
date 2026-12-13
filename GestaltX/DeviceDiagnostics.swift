@@ -472,11 +472,40 @@ struct DeviceDiagnosticsReport: Equatable, Sendable {
     var systemUptime: TimeInterval?
 }
 
+/// Blocking system calls run independently. A late response cannot resume
+/// a continuation twice, or discard the other half of a completed reading.
+private final class DeviceReadingSlot<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Value?, Never>?
+    init(_ continuation: CheckedContinuation<Value?, Never>) { self.continuation = continuation }
+    func finish(_ value: Value?) {
+        let target = lock.withLock {
+            let target = continuation
+            continuation = nil
+            return target
+        }
+        target?.resume(returning: value)
+    }
+}
+
 enum DeviceDiagnosticsReader {
+    static func measure<Value: Sendable>(
+        within timeout: TimeInterval = 6, _ operation: @escaping @Sendable () -> Value
+    ) async -> Value? {
+        await withCheckedContinuation { continuation in
+            let slot = DeviceReadingSlot(continuation)
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + timeout) {
+                slot.finish(nil)
+            }
+            DispatchQueue.global(qos: .userInitiated).async { slot.finish(operation()) }
+        }
+    }
+
     /// Display-independent readings remain useful while a window attaches
     /// or if a host does not provide a screen. Missing readings stay unknown.
     @MainActor static func read(screen: UIScreen?) async -> DeviceDiagnosticsReport {
-        let (capacity, biometrics) = await Task.detached(priority: .utility) {
+        async let disk = measure { DiskCapacity.read() }
+        async let auth = measure {
             let context = LAContext()
             var authError: NSError?
             let canEvaluate = context.canEvaluatePolicy(
@@ -484,8 +513,12 @@ enum DeviceDiagnosticsReader {
             let status = BiometricStatus.from(
                 biometryType: context.biometryType,
                 canEvaluate: canEvaluate, error: authError)
-            return (DiskCapacity.read(), status)
-        }.value
+            return status
+        }
+        let timedOut = URLError(.timedOut).localizedDescription
+        let capacity = await disk ?? DiskCapacity.from(opportunistic: nil, important: nil, total: nil,
+                                                       unavailableReason: timedOut)
+        let biometrics = await auth ?? BiometricStatus(kind: .unknown, canEvaluate: false, detail: timedOut)
 
         let process = ProcessInfo.processInfo
         let metrics = DeviceScreenMetrics.from(

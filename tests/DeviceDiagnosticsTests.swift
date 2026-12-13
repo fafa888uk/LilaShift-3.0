@@ -9,6 +9,19 @@ import XCTest
 @testable import GestaltX
 
 final class DeviceDiagnosticsTests: XCTestCase {
+    func testLateSystemReadingDoesNotHideACompletedReading() async {
+        let gate = DispatchSemaphore(value: 0)
+        defer { gate.signal() }
+        async let waiting = DeviceDiagnosticsReader.measure(within: 0.1) {
+            _ = gate.wait(timeout: .now() + 5)
+            return 12
+        }
+        let actual = await DeviceDiagnosticsReader.measure { 88 }
+        let late = await waiting
+        XCTAssertEqual(actual, 88)
+        XCTAssertNil(late, "Timed-out readings must remain unknown")
+    }
+
 
     // MARK: - Device identity
 
