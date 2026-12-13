@@ -70,7 +70,7 @@ struct NetworkHubProtectedRoot: View {
         }
         .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
         .task(id: path.count) {
-            storedPath = (try? JSONEncoder().encode(path.codableRepresentation)) ?? Data()
+            storedPath = (try? JSONEncoder().encode(path.codable)) ?? Data()
         }
         .onChange(of: rootRequest) { _, _ in popToRoot() }
         .onChange(of: required) { _, _ in lock(clearPath: true) }
