@@ -45,6 +45,13 @@ struct DeviceDiagnosticsCard: View {
             let result = await DeviceDiagnosticsReader.read(screen: screen)
             guard !Task.isCancelled else { return }
             report = result
+            if result.diskCapacity.totalBytes != nil && result.physicalMemoryBytes != nil {
+                FeatureReadings.shared.record("page.deviceDiagnostics",
+                    LilaCopy.localized("已读取内存与存储", "Memory and storage read"), .enabled)
+            } else {
+                FeatureReadings.shared.record("page.deviceDiagnostics",
+                    LilaCopy.localized("读数不完整", "Partial readings"), .needsVerification)
+            }
             refreshing = false
         }
     }

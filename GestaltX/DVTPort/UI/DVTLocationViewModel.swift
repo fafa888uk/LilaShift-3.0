@@ -556,10 +556,12 @@ final class DVTLocationViewModel: ObservableObject {
                 guard !Task.isCancelled, self.runID == token, self.sessionPhase.isLive else { return }
                 switch reading {
                 case .confirmed:
+                    FeatureReadings.shared.record("page.dvtLocation", LilaCopy.localized("系统定位已回读", "Location reported by iOS"), .enabled, seconds: 12)
                     self.liveReading = .confirmed
                     self.confirmedAt = Date()
                     self.report("Core Location · " + L(DVTStrings.Status.confirmationConfirmed))
                 case .unconfirmed(let reason):
+                    FeatureReadings.shared.record("page.dvtLocation", L(self.confirmationFailureKey(reason)), .needsVerification, seconds: 12)
                     self.liveReading = .unconfirmed(reason)
                     self.confirmedAt = nil
                     self.report("Core Location · " + L(self.confirmationFailureKey(reason)))
@@ -571,6 +573,7 @@ final class DVTLocationViewModel: ObservableObject {
     private func endObservation() {
         observation?.cancel()
         observation = nil
+        FeatureReadings.shared.clear("page.dvtLocation")
         liveLocation.stopUpdatingLocation()
         liveLocation.allowsBackgroundLocationUpdates = false
         liveReading = nil
@@ -745,6 +748,7 @@ final class DVTLocationViewModel: ObservableObject {
                     let value = try? await reader.currentReading(timeout: 4)
                     guard !Task.isCancelled, self?.runID == stopID else { return }
                     if let value, value.timestamp >= clearedAt, !value.isSimulatedBySoftware {
+                        FeatureReadings.shared.record("page.dvtLocation", AL("route.real"), .notEnabled, seconds: 30)
                         self?.report(AL("route.real"))
                         return
                     }

@@ -238,6 +238,8 @@ struct DiagnosticsExpansionCard: View {
                         lines.append(LilaCopy.localized("设备可用空间变化", "Change in device free space") + " " +
                                      (delta > 0 ? "+" : "") + formatBytes(delta))
                     }
+                    FeatureReadings.shared.record("page.diagnosticsExpansion", lines[0],
+                        cleared.failed.isEmpty ? .enabled : .needsVerification)
                     cacheMessage = lines.joined(separator: "\n")
                     cacheError = cleared.failed.first?.reason
                 }

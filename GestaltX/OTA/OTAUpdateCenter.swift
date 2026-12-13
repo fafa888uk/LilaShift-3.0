@@ -190,6 +190,7 @@ final class OTAUpdateCenter: ObservableObject {
             if force { pendingChannel = checkingChannel == channel ? nil : channel }
             return
         }
+        FeatureReadings.shared.clear("extra.otaUpdateCenter")
         let requestedChannel = channel
         checkingChannel = requestedChannel
         isChecking = true
@@ -210,6 +211,7 @@ final class OTAUpdateCenter: ObservableObject {
             cancelDownload()
             latestManifest = nil
             updateStatus = nil
+            FeatureReadings.shared.record("extra.otaUpdateCenter", AL("Failed"), .failed)
             if case .httpStatus(404)? = error as? OTAError {
                 lastError = AL("No update has been published to this Aurora channel.")
             } else {
@@ -314,6 +316,7 @@ final class OTAUpdateCenter: ObservableObject {
     }
 
     private func reevaluate() {
+        FeatureReadings.shared.clear("extra.otaUpdateCenter")
         ignoredBuilds = store.ignoredBuilds
         guard let manifest = latestManifest else { return }
         if revokedList?.revoked.contains(where: {
@@ -325,6 +328,11 @@ final class OTAUpdateCenter: ObservableObject {
         }
         updateStatus = OTAUpdateEvaluator.evaluate(currentVersion: currentVersion, currentBuild: currentBuild,
             manifest: manifest, installID: store.installID, ignoredVersions: store.ignoredVersions(matching: manifest))
+        if case .updateAvailable? = updateStatus {
+            FeatureReadings.shared.record("extra.otaUpdateCenter", AL("Update Available"), .updateAvailable)
+        } else if case .upToDate? = updateStatus {
+            FeatureReadings.shared.record("extra.otaUpdateCenter", AL("Up to Date"), .enabled)
+        }
     }
 
     // MARK: - 下载

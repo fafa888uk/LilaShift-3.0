@@ -119,8 +119,12 @@ struct SelectedFileEditor: View {
                 status = operation == nil
                     ? LilaCopy.localized("克隆内容已逐字节核对。", "Clone verified byte for byte.")
                     : LilaCopy.localized("原文件已写入并回读核对。", "Original saved and verified.")
+                FeatureReadings.shared.record("page.plistWorkspace", status, .enabled)
                 if operation != nil { show(verified) }
-            } catch { status = describe(error) }
+            } catch {
+                status = describe(error)
+                FeatureReadings.shared.record("page.plistWorkspace", AL("Failed"), .failed)
+            }
             do { backups = try vault.entries() }
             catch { status += " · " + describe(error) }
         }

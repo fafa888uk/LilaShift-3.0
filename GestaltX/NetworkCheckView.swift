@@ -91,7 +91,12 @@ struct DoctorSection: View {
             defer { if id == requestID { requestID = nil } }
             do {
                 let result = try await DoctorRunner.run(service)
-                if !Task.isCancelled, requestID == id { report = result }
+                if !Task.isCancelled, requestID == id {
+                    report = result
+                    let status: LilaFeatureStatus = result.verdict == .healthy ? .enabled :
+                        (result.verdict == .inconclusive ? .needsVerification : .failed)
+                    FeatureReadings.shared.record("page.networkCheck", service.rawValue + " · " + AL(result.verdict.titleKey), status)
+                }
             } catch {
                 if !Task.isCancelled, requestID == id { issue = error.localizedDescription }
             }

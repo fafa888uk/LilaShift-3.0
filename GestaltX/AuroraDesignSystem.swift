@@ -3,6 +3,7 @@
 // Content surfaces are opaque. Native navigation and presentation
 // controls provide the glass treatment.
 import Foundation
+import Observation
 import SwiftUI
 import UIKit
 
@@ -441,6 +442,57 @@ enum LilaFeatureStatus: String, CaseIterable, Sendable {
     }
 }
 
+/// A registry entry says where to navigate. Only an observed operation may
+/// supply a live result. Readings are session-only and expire independently.
+@MainActor @Observable
+final class FeatureReadings {
+    static let shared = FeatureReadings()
+
+    struct Reading {
+        let title: String
+        let status: LilaFeatureStatus
+        let date: Date
+        let token: UUID
+    }
+    private(set) var results = [String: Reading]()
+    @ObservationIgnored private var expiry = [String: Task<Void, Never>]()
+
+    func record(_ id: String, _ title: String, _ status: LilaFeatureStatus, seconds: UInt64 = 300) {
+        let reading = Reading(title: title, status: status, date: Date(), token: UUID())
+        results[id] = reading
+        expiry[id]?.cancel()
+        expiry[id] = Task { [weak self] in
+            do { try await Task.sleep(nanoseconds: seconds * 1_000_000_000) } catch { return }
+            guard self?.results[id]?.token == reading.token else { return }
+            self?.clear(id)
+        }
+    }
+
+    func clear(_ id: String) {
+        expiry.removeValue(forKey: id)?.cancel()
+        results.removeValue(forKey: id)
+    }
+}
+
+struct FeatureResultLabel: View {
+    let feature: LilaFeature
+    var showUnknown = false
+
+    var body: some View {
+        if let reading = FeatureReadings.shared.results[feature.id] {
+            Label {
+                Text(reading.title + " · " + reading.date.formatted(date: .omitted, time: .shortened))
+            } icon: {
+                Image(systemName: reading.status.systemImage.replacingOccurrences(of: ".fill", with: ""))
+            }
+            .foregroundStyle(reading.status.color)
+            .font(.footnote)
+        } else if feature.status != .available || showUnknown {
+            LilaStatusBadge(status: feature.status == .available ? .notChecked : feature.status)
+        }
+    }
+}
+
 struct LilaStatusBadge: View {
     let status: LilaFeatureStatus
 
@@ -702,11 +754,7 @@ struct LilaFeatureCard: View {
                             .lineLimit(stacked ? nil : 2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if !compact && feature.status != .available {
-                        Label(feature.status.title, systemImage: feature.status.systemImage)
-                            .foregroundStyle(feature.status.color)
-                            .font(.footnote)
-                    }
+                    if !compact { FeatureResultLabel(feature: feature) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !stacked { disclosure }

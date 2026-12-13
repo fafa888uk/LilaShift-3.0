@@ -248,7 +248,7 @@ struct AuroraFeatureDetailView: View {
                             .font(LilaTypography.body)
                             .foregroundStyle(LilaColors.muted)
                         VStack(alignment: .leading, spacing: LilaSpacing.small) {
-                            LilaStatusBadge(status: feature.status == .available ? .notChecked : feature.status)
+                            FeatureResultLabel(feature: feature, showUnknown: true)
                             Label(feature.risk.title, systemImage: "exclamationmark.shield")
                                 .font(.subheadline)
                                 .foregroundStyle(feature.risk.color)
