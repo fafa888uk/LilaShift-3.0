@@ -1,0 +1,33 @@
+name: On-device signing tests
+on:
+  workflow_call:
+  push:
+    branches: [codex/5.7.0-aurora]
+    paths:
+      - 'SigningEngine/**'
+      - '.github/workflows/aurora-signing-checks.yml'
+      - 'GestaltX/Signing/**'
+permissions:
+  contents: read
+concurrency:
+  group: signing-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  signing:
+    if: github.repository == 'fafa888uk/LilaShift-3.0' && github.ref == 'refs/heads/codex/5.7.0-aurora'
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Prepare the pinned sources and run the signing tests
+        run: |
+          set -euo pipefail
+          python3 SigningEngine/prepare.py
+          swift test --package-path SigningEngine --force-resolved-versions
+      - name: Build the same library for iPhoneOS
+        working-directory: SigningEngine
+        run: |
+          set -euo pipefail
+          xcodebuild -scheme SigningEngine -destination 'generic/platform=iOS' -disableAutomaticPackageResolution CODE_SIGNING_ALLOWED=NO build

@@ -508,3 +508,11 @@ hardware features. A verified file write does not prove a feature works.
 - **LibYAML** (<https://github.com/yaml/libyaml>), as included in that same commit of Yams. Copyright (c) 2006–2016 Kirill Simonov and 2017–2020 Ingy döt Net. MIT license in [LibYAML-MIT.txt](GestaltX/Licenses/LibYAML-MIT.txt).
 - **sing-box v1.14.7** (<https://github.com/SagerNet/sing-box>), commit `36c518d82febfc36a2ce65ab5557ab14948e9afa`. Copyright (C) 2022 by nekohasekai. License: GPL-3.0-or-later with the upstream naming condition; full text in [sing-box-GPL-3.0-or-later.txt](GestaltX/Licenses/sing-box-GPL-3.0-or-later.txt). Corresponding source: <https://github.com/SagerNet/sing-box/tree/36c518d82febfc36a2ce65ab5557ab14948e9afa>. LilaShift is an independent project: it is not affiliated with, and is not endorsed by, sing-box or SagerNet, and the sing-box name is used only to identify this upstream component.
 - **Corresponding source (Network Hub Packet Flow core)**: the core shipped in the IPA is built from this repository's `NetworkHubTunnelCore/` source plus sing-box v1.14.7 at commit `36c518d82febfc36a2ce65ab5557ab14948e9afa` (<https://github.com/SagerNet/sing-box/tree/36c518d82febfc36a2ce65ab5557ab14948e9afa>); the full source-availability statement, including how to match a distributed version to its Git commit and the build instructions, is in [docs/CORRESPONDING-SOURCE.md](docs/CORRESPONDING-SOURCE.md).
+
+
+## On-device app signing
+
+- ZSign (zhlynn), MIT, https://github.com/zhlynn/zsign/tree/9299685bab7ef99827e06e5dfda93af747386590
+  The build imports the signing library only. Apple framework includes, cleanup of signing objects, exact bundle matching and removal of the desktop requirements printer are maintained in SigningEngine/prepare.py. License: ZSign-MIT.txt.
+- OpenSSL 3.6.5, Apache-2.0, https://github.com/openssl/openssl/tree/openssl-3.6.5
+  XCFramework distribution: https://github.com/krzyzanowskim/OpenSSL/tree/0a6149bff4fb00921ce0ec1811f726b166638095. License: OpenSSL-Apache-2.0.txt.
