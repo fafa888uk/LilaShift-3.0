@@ -1,13 +1,4 @@
 {
-  "pins": [
-    {
-      "identity": "openssl",
-      "kind": "remoteSourceControl",
-      "location": "https://github.com/krzyzanowskim/OpenSSL.git",
-      "state": {
-        "revision": "0a6149bff4fb00921ce0ec1811f726b166638095"
-      }
-    }
-  ],
+  "pins": [],
   "version": 2
 }

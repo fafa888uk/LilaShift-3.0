@@ -2,14 +2,6 @@
   "originHash": "b26c070fd1f0b029780331f3cefa3909a6d58ea6b3ae242bffe49d6011fe06fe",
   "pins": [
     {
-      "identity": "openssl",
-      "kind": "remoteSourceControl",
-      "location": "https://github.com/krzyzanowskim/OpenSSL.git",
-      "state": {
-        "revision": "0a6149bff4fb00921ce0ec1811f726b166638095"
-      }
-    },
-    {
       "identity": "swift-custom-dump",
       "kind": "remoteSourceControl",
       "location": "https://github.com/pointfreeco/swift-custom-dump",
