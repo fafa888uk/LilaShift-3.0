@@ -6,6 +6,7 @@ import UIKit
 
 @MainActor
 struct NetworkHubView: View {
+    @Environment(\.wifiDestination) private var wifiDestination
     @Environment(\.doctorSection) private var doctorSection
     let model: NetworkHubModel
     var isSelected = true
@@ -75,6 +76,9 @@ struct NetworkHubView: View {
             }
             if let doctorSection { doctorSection() }
             Section(hubText("检测与数据", "Diagnostics and data")) {
+                if let wifiDestination {
+                    NavigationLink { wifiDestination() } label: { Label(AL("wifi.title"), systemImage: "qrcode") }
+                }
                 NavigationLink(value: NetworkHubPage.bandwidth) {
                     Label(hubText("HTTPS 带宽测试", "HTTPS bandwidth"), systemImage: "gauge.with.dots.needle.50percent")
                 }

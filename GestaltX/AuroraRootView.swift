@@ -45,6 +45,7 @@ struct AuroraRootView: View {
                                         }))
         .modifier(UpdateNavigation())
         .environment(\.sideloadDestination, { AnyView(SideloadTrackingView()) })
+        .environment(\.wifiDestination, { AnyView(WiFiSharingView()) })
         .environment(\.doctorSection, { AnyView(DoctorSection()) })
         .environment(\.signingDestination, { AnyView(SigningView()) })
         .task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
@@ -329,6 +330,7 @@ struct AuroraFeatureDetailView: View {
 /// All document and product routes still resolve through the registry.
 extension EnvironmentValues {
     @Entry var sideloadDestination: (@MainActor () -> AnyView)? = nil
+    @Entry var wifiDestination: (@MainActor () -> AnyView)? = nil
     @Entry var doctorSection: (@MainActor () -> AnyView)? = nil
     @Entry var signingDestination: (@MainActor () -> AnyView)? = nil
 }
