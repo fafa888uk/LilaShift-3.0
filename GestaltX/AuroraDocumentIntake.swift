@@ -38,6 +38,7 @@ struct AuroraDocumentIntake: ViewModifier {
     let session: AppDocumentSession
     let selectHome: () -> Void
     let selectNetwork: () -> Void
+    let restoreNavigation: () -> Void
     @StateObject private var customizations = CustomizationModel()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("GestaltX.acceptedWelcome.v1") private var acceptedWelcome = false
@@ -67,11 +68,13 @@ struct AuroraDocumentIntake: ViewModifier {
     @State private var retryWhenActive = false
 
     init(model: GestaltManager, session: AppDocumentSession,
-         selectHome: @escaping () -> Void, selectNetwork: @escaping () -> Void) {
+         selectHome: @escaping () -> Void, selectNetwork: @escaping () -> Void,
+         restoreNavigation: @escaping () -> Void = {}) {
         _model = ObservedObject(wrappedValue: model)
         self.session = session
         self.selectHome = selectHome
         self.selectNetwork = selectNetwork
+        self.restoreNavigation = restoreNavigation
     }
 
     private func finishIntroduction(browsing: Bool) {
@@ -267,6 +270,7 @@ struct AuroraDocumentIntake: ViewModifier {
         case .dvtReturn:
             DVTLocationViewModel.shared.noteReturnedToForeground()
         case .sharedInbox:
+            restoreNavigation()
             Task { await resumeSharedImports() }
         case .file:
             do {

@@ -6,8 +6,10 @@ struct NetworkHubProtectedRoot: View {
     var rootRequest = 0
     var isSelected = true
     var showsCatalog = true
-    @State private var path: [NetworkHubPage]
+    @State private var path: [NetworkHubPage] = []
     @AppStorage("LilaShift.NetworkHub.path.v2") private var storedPath = ""
+    @AppStorage("LilaShift.NetworkHub.pendingRestore.v1") private var pendingRestore = false
+    @State private var pathTouched = false""
     @State private var model = NetworkHubModel()
     @State private var tunnel = NetworkHubTunnelController()
     @State private var hasOpened = false
@@ -22,11 +24,6 @@ struct NetworkHubProtectedRoot: View {
         self.rootRequest = rootRequest
         self.isSelected = isSelected
         self.showsCatalog = showsCatalog
-        // Restore the child page across a process relaunch (for example a
-        // passive share URL) so navigation is preserved, not reset.
-        let stored = UserDefaults.standard.string(forKey: "LilaShift.NetworkHub.path.v2") ?? ""
-        _path = State(initialValue: stored.split(separator: ",")
-            .compactMap { NetworkHubPage(rawValue: String($0)) })
     }
 
     var body: some View {
@@ -82,8 +79,17 @@ struct NetworkHubProtectedRoot: View {
             }
         }
         .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
+        .onAppear { restorePathIfPending() }
+        .onChange(of: pendingRestore) { _, pending in
+            if pending { restorePathIfPending() }
+        }
         .task(id: path) {
-            storedPath = path.map(\.rawValue).joined(separator: ",")
+            // Do not wipe the saved route before a pending restore runs;
+            // once the user (or a restore) touches the path, keep it saved.
+            if !path.isEmpty { pathTouched = true }
+            if pathTouched {
+                storedPath = path.map(\.rawValue).joined(separator: ",")
+            }
         }
         .onChange(of: rootRequest) { _, _ in popToRoot() }
         .onChange(of: required) { _, _ in lock(clearPath: true) }
@@ -96,6 +102,16 @@ struct NetworkHubProtectedRoot: View {
             let updated = LilaUsageStore.recordingUse(of: ExternalNetworkRoute.featureID, in: recentRaw)
             if updated != recentRaw { recentRaw = updated }
         }
+    }
+
+    /// Restore the saved child route only after a passive share reentry;
+    /// ordinary cold launches start at the network root.
+    private func restorePathIfPending() {
+        guard pendingRestore else { return }
+        pendingRestore = false
+        pathTouched = true
+        path = storedPath.split(separator: ",")
+            .compactMap { NetworkHubPage(rawValue: String($0)) }
     }
 
     private func popToRoot() {

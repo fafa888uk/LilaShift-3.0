@@ -11,15 +11,14 @@ struct AuroraRootView: View {
     // A passive share URL can relaunch the process; restoring the last
     // tab keeps that handoff from resetting the user's navigation.
     @AppStorage("LilaShift.aurora.selectedTab.v1") private var storedTab = LilaCategory.home.rawValue
+    @AppStorage("LilaShift.NetworkHub.pendingRestore.v1") private var pendingNetworkRestore = false
     @State private var navigation: AuroraProductNavigation
     @ObservedObject private var document: GestaltManager
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
 
     init(session: AppDocumentSession) {
         self.session = session
-        let restored = UserDefaults.standard.string(forKey: "LilaShift.aurora.selectedTab.v1")
-            .flatMap(LilaCategory.init(rawValue:)) ?? .home
-        _navigation = State(initialValue: AuroraProductNavigation(selectedTab: restored))
+        _navigation = State(initialValue: AuroraProductNavigation())
         _document = ObservedObject(wrappedValue: session.document)
         _diagnostics = ObservedObject(wrappedValue: session.diagnostics)
     }
@@ -30,6 +29,14 @@ struct AuroraRootView: View {
                                         selectHome: { navigation.selectedTab = .home },
                                         selectNetwork: {
                                             navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
+                                        },
+                                        restoreNavigation: {
+                                            // A passive share URL may relaunch the
+                                            // process; restore where the user was.
+                                            // Ordinary cold launches start on Home.
+                                            let tab = LilaCategory(rawValue: storedTab) ?? .home
+                                            if tab == .network { pendingNetworkRestore = true }
+                                            navigation.selectedTab = tab
                                         }))
         .environmentObject(document)
         .environment(\.appDocumentSession, session)
