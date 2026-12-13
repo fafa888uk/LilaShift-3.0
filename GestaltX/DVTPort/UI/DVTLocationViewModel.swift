@@ -482,8 +482,198 @@ final class DVTLocationViewModel: ObservableObject {
     /// Starts simulating at the selected coordinate. The
     /// guards are checked here and on the Start button, so a
     /// tap can never start a session the page said was blocked.
+    enum MotionMode: String, CaseIterable { case pin, joystick, route }
+    @Published var motionMode: MotionMode = .pin
+    @Published var joystick = CGSize.zero
+    @Published var speedPreset: RouteSpeedPreset = .walk
+    @Published var routeLoop: RouteLoopMode = .once
+    @Published private(set) var routePoints: [RoutePoint] = []
+    @Published private(set) var playbackProgress = 0.0
+    @Published private(set) var paused = false
+    @Published private(set) var routeEnded = false
+    @Published private(set) var locationReport = ""
+    @Published private(set) var movementError: String?
+    @Published private(set) var liveReading: DVTSession.ConfirmationState?
+    private let liveLocation = CLLocationManager()
+    private var routeEngine: RoutePlaybackEngine?
+    private var joystickMover: JoystickMover?
+    private var movement: Task<Void, Never>?
+    private var observation: Task<Void, Never>?
+    private var runID = UUID()
+    private var deployedPoint: RoutePoint?
+    private var reportLines: [String] = []
+    private var startedMotionAt = Date()
+
+    var validMotion: Bool {
+        if motionMode == .route {
+            return routePoints.count > 1 && RouteGeometry.totalDistance(of: routePoints) > 0
+        }
+        return selectedCoordinate != nil
+    }
+
+    func appendPin() {
+        guard !sessionPhase.isLive, !sessionPhase.isBusy, let pin = selectedCoordinate else { return }
+        let point = RoutePoint(latitude: pin.latitude, longitude: pin.longitude)
+        guard routePoints.last != point else { return }
+        routePoints.append(point)
+        motionMode = .route
+        gpxExportURL = nil
+    }
+
+    func clearRoute() {
+        guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
+        routePoints = []
+        motionMode = .pin
+        gpxExportURL = nil
+        playbackProgress = 0
+    }
+
+    private func report(_ text: String) {
+        let elapsed = Int(Date().timeIntervalSince(startedMotionAt))
+        reportLines.append("+\(elapsed)s · " + text)
+        if reportLines.count > 360 { reportLines.removeFirst() }
+        locationReport = reportLines.joined(separator: "\n")
+    }
+
+    private func beginObservation() {
+        observation?.cancel()
+        let token = runID
+        observation = Task { [weak self] in
+            let provider = DVTCoreLocationReadingProvider()
+            while !Task.isCancelled, let self, token == self.runID {
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled, token == self.runID, let point = self.deployedPoint else { return }
+                guard self.sessionPhase.isLive else { continue }
+                if !self.liveLocation.allowsBackgroundLocationUpdates,
+                   [.authorizedWhenInUse, .authorizedAlways].contains(self.liveLocation.authorizationStatus) {
+                    self.liveLocation.allowsBackgroundLocationUpdates = true
+                    self.liveLocation.showsBackgroundLocationIndicator = true
+                    self.liveLocation.pausesLocationUpdatesAutomatically = false
+                    self.liveLocation.startUpdatingLocation()
+                }
+                let reading = await DVTSessionConfirmation.confirm(requestedLatitude: point.latitude,
+                    requestedLongitude: point.longitude, provider: provider, timeout: 4)
+                guard !Task.isCancelled, self.runID == token, self.sessionPhase.isLive else { return }
+                switch reading {
+                case .confirmed:
+                    self.liveReading = .confirmed
+                    self.confirmedAt = Date()
+                    self.report("Core Location · " + L(DVTStrings.Status.confirmationConfirmed))
+                case .unconfirmed(let reason):
+                    self.liveReading = .unconfirmed(reason)
+                    self.confirmedAt = nil
+                    self.report("Core Location · " + L(self.confirmationFailureKey(reason)))
+                }
+            }
+        }
+    }
+
+    private func endObservation() {
+        observation?.cancel()
+        observation = nil
+        liveLocation.stopUpdatingLocation()
+        liveLocation.allowsBackgroundLocationUpdates = false
+        liveReading = nil
+    }
+
+    func pauseMovement() {
+        guard sessionPhase.isLive, motionMode != .pin else { return }
+        paused = true
+        joystick = .zero
+        routeEngine?.pause()
+        report(AL("route.pause"))
+    }
+
+    func resumeMovement() {
+        guard sessionPhase.isLive, motionMode != .pin, let session else { return }
+        if routeEnded { playbackProgress = 0 }
+        routeEnded = false
+        paused = false
+        movementError = nil
+        routeEngine?.play()
+        report(AL("route.resume"))
+        if movement == nil { startMovement(session) }
+    }
+
+    private func startMovement(_ session: DVTSession) {
+        guard motionMode != .pin else { return }
+        let token = runID
+        movement = Task { [weak self] in
+            var last = ContinuousClock.now
+            while !Task.isCancelled, let self, self.runID == token {
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                guard token == self.runID, !Task.isCancelled else { return }
+                let now = ContinuousClock.now
+                let delta = last.duration(to: now).components
+                last = now
+                let dt = min(1, Double(delta.seconds) + Double(delta.attoseconds) / 1e18)
+                guard self.sessionPhase.isLive, !self.paused else { continue }
+                var route = self.routeEngine
+                var mover = self.joystickMover
+                let candidate: RoutePoint?
+                if self.motionMode == .route {
+                    route?.speed = self.speedPreset.metersPerSecond
+                    candidate = route?.tick(dt: dt)
+                } else {
+                    mover?.maxSpeed = self.speedPreset.metersPerSecond
+                    candidate = mover?.tick(vectorX: Double(self.joystick.width),
+                                            vectorY: Double(self.joystick.height), dt: dt)
+                }
+                guard let candidate, candidate != self.deployedPoint || route?.isFinished == true else { continue }
+                do {
+                    try await session.move(latitude: candidate.latitude, longitude: candidate.longitude)
+                    guard !Task.isCancelled, self.runID == token else { return }
+                    self.deployedPoint = candidate
+                    self.selectedCoordinate = candidate.coordinate
+                    self.joystickMover = mover
+                    self.routeEngine = route
+                    if self.paused { self.routeEngine?.pause() }
+                    if let route {
+                        self.playbackProgress = route.progress
+                        if route.isFinished {
+                            self.paused = true
+                            self.routeEnded = true
+                            self.report(AL("route.ended"))
+                        }
+                    }
+                } catch {
+                    guard !Task.isCancelled, token == self.runID else { return }
+                    self.paused = true
+                    self.joystick = .zero
+                    self.movementError = L((error as? DVTError ?? .sessionLost).messageKey)
+                    self.report(self.movementError ?? AL("route.pause"))
+                    await self.syncSessionPhase(session: session)
+                }
+            }
+        }
+    }
+
+    private func beginMotion(_ session: DVTSession, at coordinate: CLLocationCoordinate2D) {
+        movement?.cancel()
+        movement = nil
+        runID = UUID()
+        startedMotionAt = Date()
+        reportLines = []
+        report("DVT · " + AL("route." + motionMode.rawValue))
+        movementError = nil
+        paused = false
+        routeEnded = false
+        playbackProgress = 0
+        joystick = .zero
+        liveReading = nil
+        selectedCoordinate = coordinate
+        let start = RoutePoint(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        deployedPoint = motionMode == .route ? routePoints.first : start
+        joystickMover = motionMode == .joystick ? JoystickMover(start: start) : nil
+        routeEngine = motionMode == .route ? RoutePlaybackEngine(points: routePoints,
+            speed: speedPreset.metersPerSecond, loopMode: routeLoop) : nil
+        routeEngine?.play()
+        beginObservation()
+        startMovement(session)
+    }
+
     func startSimulation() async {
-        guard let coordinate = selectedCoordinate else { return }
+        guard validMotion, let coordinate = motionMode == .route ? routePoints.first?.coordinate : selectedCoordinate else { return }
         if vpnState != .connected {
             await checkVPN()
             guard vpnState == .connected else { return }
@@ -494,11 +684,13 @@ final class DVTLocationViewModel: ObservableObject {
         // not as "recovering".
         recoveringAfterDisconnect = false
         let session = ensureSession()
+        sessionPhase = .verifying
         do {
             let result = try await session.start(
                 latitude: coordinate.latitude, longitude: coordinate.longitude)
             sessionPhase = .simulating
             confirmation = result.confirmation
+            beginMotion(session, at: coordinate)
             startPolling(session: session)
             confirmationTask?.cancel()
             confirmationTask = Task {
@@ -524,19 +716,42 @@ final class DVTLocationViewModel: ObservableObject {
         await syncSessionPhase(session: session)
     }
 
-    /// Stops the session and restores the real location
-    /// (best-effort clear; dropping the connection resets the
-    /// location anyway). Never throws. After it returns, no
-    /// coordinate is active — the page must not keep showing
-    /// the last simulated coordinate as "current location".
     func stopSimulation() async {
+        sessionPhase = .clearing
+        runID = UUID()
+        let stopID = runID
+        movement?.cancel()
+        movement = nil
+        joystick = .zero
+        paused = false
+        routeEnded = false
+        deployedPoint = nil
+        endObservation()
         statePollTask?.cancel()
         statePollTask = nil
         confirmationTask?.cancel()
         confirmationTask = nil
         recoveringAfterDisconnect = false
-        if let session {
-            await session.stop()
+        let clearError = await session?.stop()
+        movementError = clearError.map { L($0.messageKey) }
+        report(movementError ?? AL("route.cleared"))
+        let clearedAt = Date()
+        if [.authorizedWhenInUse, .authorizedAlways].contains(liveLocation.authorizationStatus) {
+            observation = Task { [weak self] in
+                let reader = DVTCoreLocationReadingProvider()
+                for _ in 0..<3 {
+                    try? await Task.sleep(for: .seconds(2))
+                    guard !Task.isCancelled, self?.runID == stopID else { return }
+                    let value = try? await reader.currentReading(timeout: 4)
+                    guard !Task.isCancelled, self?.runID == stopID else { return }
+                    if let value, value.timestamp >= clearedAt, !value.isSimulatedBySoftware {
+                        self?.report(AL("route.real"))
+                        return
+                    }
+                }
+                self?.movementError = AL("route.unverified")
+                self?.report(AL("route.unverified"))
+            }
         }
         sessionPhase = .idle
         confirmedAt = nil
@@ -563,6 +778,10 @@ final class DVTLocationViewModel: ObservableObject {
             }
             sessionPhase = .simulating
             confirmation = result.confirmation
+            if deployedPoint != nil {
+                beginObservation()
+                if motionMode != .pin { paused = true }
+            }
             startPolling(session: session)
             return true
         } catch let error as DVTError {
@@ -602,6 +821,7 @@ final class DVTLocationViewModel: ObservableObject {
 
     private func syncSessionPhase(session: DVTSession) async {
         let state = await session.state
+        guard !Task.isCancelled else { return }
         switch state {
         case .idle:
             recoveringAfterDisconnect = false
@@ -618,7 +838,7 @@ final class DVTLocationViewModel: ObservableObject {
         case let .simulating(location):
             recoveringAfterDisconnect = false
             sessionPhase = .simulating
-            confirmedAt = location.confirmedAt
+            if liveReading == nil { confirmedAt = location.confirmedAt }
             simulationStartedAt = location.startedAt
             confirmation = location.confirmation
         case .clearing:
@@ -629,6 +849,9 @@ final class DVTLocationViewModel: ObservableObject {
             lastError = error
             setMechanism(error.status())
         case let .failed(error):
+            movement?.cancel()
+            movement = nil
+            endObservation()
             recoveringAfterDisconnect = false
             sessionPhase = .failed
             lastError = error
@@ -639,6 +862,8 @@ final class DVTLocationViewModel: ObservableObject {
     // MARK: - Coordinate, favorites, GPX
 
     func setPin(latitude: Double, longitude: Double, name: String) {
+        guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
+        gpxExportURL = nil
         selectedCoordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
         selectedPlaceName = name
     }
@@ -660,14 +885,12 @@ final class DVTLocationViewModel: ObservableObject {
         favorites = all
     }
 
-    /// Imports one GPX file. A single waypoint (or a single
-    /// track point) becomes the pin. A multi-point route is
-    /// refused with an honest message: DVT v1 is fixed-pin
-    /// only, route playback does not exist.
     func importGPX(data: Data) {
+        guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
         do {
             let parsed = try GPXCodec.parse(data: data)
             if parsed.points.count == 1 {
+                clearRoute()
                 // A single-point file populates BOTH points and
                 // waypoints with the same coordinate (GPXCodec
                 // single-point branch); the waypoint carries the
@@ -679,7 +902,17 @@ final class DVTLocationViewModel: ObservableObject {
                 setPin(latitude: point.latitude, longitude: point.longitude, name: name)
                 gpxMessage = nil
             } else {
-                gpxMessage = L("dvt.map.gpx_route_unsupported")
+                guard let point = parsed.points.first, parsed.points.allSatisfy({
+                    CLLocationCoordinate2DIsValid($0.coordinate)
+                }), RouteGeometry.totalDistance(of: parsed.points) > 0 else {
+                    gpxMessage = AL("route.invalid")
+                    return
+                }
+                routePoints = parsed.points
+                playbackProgress = 0
+                motionMode = .route
+                setPin(latitude: point.latitude, longitude: point.longitude, name: parsed.name ?? "GPX")
+                gpxMessage = nil
             }
         } catch {
             gpxMessage = error.localizedDescription
@@ -691,7 +924,9 @@ final class DVTLocationViewModel: ObservableObject {
     func exportGPX() -> URL? {
         guard let coordinate = selectedCoordinate else { return nil }
         let name = selectedPlaceName.isEmpty ? "LilaShift DVT" : selectedPlaceName
-        let data = GPXCodec.exportWaypoint(
+        let data = motionMode == .route && routePoints.count > 1
+            ? GPXCodec.exportRoute(name: name, points: routePoints, speedMetersPerSecond: speedPreset.metersPerSecond)
+            : GPXCodec.exportWaypoint(
             name: name,
             location: TargetLocation(latitude: coordinate.latitude, longitude: coordinate.longitude))
         do {

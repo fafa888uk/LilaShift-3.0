@@ -95,6 +95,9 @@ actor DVTSession {
 
     private(set) var state: State = .idle
     private var lastKnownCoordinate: (latitude: Double, longitude: Double)?
+    private var writingLocation = false
+    private var writeWaiters: [CheckedContinuation<Void, Never>] = []
+    private var generation = UUID()
     private var confirmationTask: Task<DVTConfirmation, Never>?
     private var confirmationApplyTask: Task<Void, Never>?
 
@@ -161,7 +164,52 @@ actor DVTSession {
     /// clears the simulated location (best-effort), frees the
     /// handles. Never throws. After it returns, no coordinate
     /// is active.
-    func stop() async {
+    private func waitForWriter() async {
+        while writingLocation {
+            await withCheckedContinuation { writeWaiters.append($0) }
+        }
+    }
+
+    private func finishWrite() {
+        writingLocation = false
+        let waiters = writeWaiters
+        writeWaiters = []
+        waiters.forEach { $0.resume() }
+    }
+
+    /// Reuse the current device channel. A failed call cannot advance the
+    /// heartbeat, the recovery point, or the displayed position.
+    func move(latitude: Double, longitude: Double) async throws {
+        guard (-90...90).contains(latitude), (-180...180).contains(longitude)
+        else { throw DVTError.invalidArgument }
+        let token = generation
+        await waitForWriter()
+        try Task.checkCancellation()
+        guard token == generation, case .simulating(let last) = state else { throw DVTError.sessionLost }
+        writingLocation = true
+        defer { finishWrite() }
+        try await transport.setLocation(latitude: latitude, longitude: longitude)
+        guard token == generation, case .simulating = state else { throw DVTError.sessionLost }
+        lastKnownCoordinate = (latitude, longitude)
+        confirmationApplyTask?.cancel()
+        confirmationTask?.cancel()
+        confirmationTask = nil
+        confirmationApplyTask = nil
+        state = .simulating(SimulatedLocation(latitude: latitude, longitude: longitude,
+            startedAt: last.startedAt, confirmation: .pending))
+    }
+
+    private func heartbeat() async throws {
+        guard !writingLocation, case .simulating = state, let point = lastKnownCoordinate else { return }
+        writingLocation = true
+        defer { finishWrite() }
+        try await transport.setLocation(latitude: point.latitude, longitude: point.longitude)
+    }
+
+    @discardableResult
+    func stop() async -> DVTError? {
+        generation = UUID()
+        var failure: DVTError?
         keepAlive.stop()
         confirmationTask?.cancel()
         confirmationTask = nil
@@ -169,17 +217,18 @@ actor DVTSession {
         confirmationApplyTask = nil
         if case .simulating = state {
             state = .clearing
+            await waitForWriter()
             do {
                 try await transport.clearLocation()
             } catch {
-                DVTLogger.error(
-                    "DVT clear failed on stop; connection drop resets the location anyway",
-                    detail: String(describing: error))
+                failure = error as? DVTError ?? .sessionLost
+                DVTLogger.error("DVT clear was not acknowledged", detail: String(describing: error))
             }
         }
         await closeTransport()
         lastKnownCoordinate = nil
         state = .idle
+        return failure
     }
 
     /// Manual rebuild from M6 (UI retry button). Only valid
@@ -286,24 +335,24 @@ actor DVTSession {
         state = .simulating(SimulatedLocation(
             latitude: latitude, longitude: longitude,
             startedAt: Date(), confirmation: .pending))
-        startKeepAlive(latitude: latitude, longitude: longitude)
+        startKeepAlive()
         startConfirmation(latitude: latitude, longitude: longitude)
     }
 
-    private func startKeepAlive(latitude: Double, longitude: Double) {
+    private func startKeepAlive() {
         keepAlive.stop()
-        let transport = self.transport
+        let token = generation
         keepAlive.start(
-            beat: {
-                try await transport.setLocation(latitude: latitude, longitude: longitude)
-            },
+            beat: { [weak self] in try await self?.heartbeat() },
             onDisconnect: { [weak self] error in
                 guard let self else { return }
-                Task { await self.handleDisconnect(error) }
+                Task { await self.handleDisconnect(error, token: token) }
             })
     }
 
-    private func handleDisconnect(_ error: Error) async {
+    private func handleDisconnect(_ error: Error, token: UUID) async {
+        await waitForWriter()
+        guard token == generation else { return }
         // Only a live session can disconnect; a stop that raced
         // the beat leaves the state non-simulating and there is
         // nothing to rebuild.
@@ -320,6 +369,7 @@ actor DVTSession {
             detail: String(describing: mapped))
         state = .disconnected(mapped)
         await closeTransport()
+        guard token == generation else { return }
         // Exactly one automatic rebuild. If it fails, the
         // session is `.failed` and the UI offers a manual retry.
         do {
@@ -328,16 +378,23 @@ actor DVTSession {
                 longitude: coordinate.longitude,
                 clearFirst: true)
         } catch {
+            guard token == generation else { return }
             let rebuildError = error as? DVTError ?? .sessionLost
             state = .failed(rebuildError)
             await closeTransport()
+            return
+        }
+        guard token == generation else {
+            try? await transport.clearLocation()
+            await closeTransport()
+            state = .idle
             return
         }
         enterSimulating(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 
     func recheckLocation() {
-        guard case var .simulating(location) = state, location.confirmation != .pending else { return }
+        guard case var .simulating(location) = state, (location.confirmation != .pending || confirmationTask == nil) else { return }
         location.confirmation = .pending
         state = .simulating(location)
         startConfirmation(latitude: location.latitude, longitude: location.longitude)
@@ -357,12 +414,12 @@ actor DVTSession {
         confirmationApplyTask = Task {
             let result = await task.value
             guard !Task.isCancelled else { return }
-            await self.applyConfirmation(result)
+            self.applyConfirmation(result)
         }
     }
 
-    private func applyConfirmation(_ result: DVTConfirmation) async {
-        guard case var .simulating(location) = state else { return }
+    private func applyConfirmation(_ result: DVTConfirmation) {
+        guard !Task.isCancelled, case var .simulating(location) = state else { return }
         switch result {
         case .confirmed:
             location.confirmation = .confirmed

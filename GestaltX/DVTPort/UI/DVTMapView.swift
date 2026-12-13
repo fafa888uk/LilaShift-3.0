@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// DVT map view (audit §6). Fixed-pin only in v1: tap to
-// place a pin, search a place, or import one GPX waypoint.
-// No route playback, no joystick, no freehand drawing — the
-// DVT session moves the simulated location to exactly one
-// coordinate. Reuses GPXCodec + NominatimSearchClient from
+// DVT map, favorites and route preview. Reuses GPXCodec from
 // `GestaltX/LocationShared/`; Favorites reuse only the shared
 // `FavoriteLocation` list (UserDefaults key `reloc.favorites`,
 // kept for compatibility with favorites saved by 5.0.0 / 5.1.x).
@@ -53,12 +49,15 @@ struct DVTMapView: View {
         VStack(spacing: 10) {
             MapReader { proxy in
                 Map(position: $position) {
+                    if viewModel.motionMode == .route, viewModel.routePoints.count > 1 {
+                        MapPolyline(coordinates: viewModel.routePoints.map(\.coordinate))
+                            .stroke(Color.gestaltAccent, lineWidth: 3)
+                    }
                     if let coordinate = viewModel.selectedCoordinate {
                         Annotation(viewModel.selectedPlaceName, coordinate: coordinate) {
-                            Image(systemName: "mappin.circle.fill")
+                            Image(systemName: "mappin.circle")
                                 .font(.title)
                                 .foregroundStyle(Color.gestaltAccent)
-                                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                         }
                     }
                 }

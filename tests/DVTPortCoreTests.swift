@@ -773,6 +773,41 @@ final class DVTPortCoreTests: XCTestCase {
         }
     }
 
+    func testHeartbeatTracksAcceptedMovementAndStopClears() async throws {
+        let transport = DVTTransportFake()
+        let session = makeSession(transport: transport, keepAliveInterval: 0.1)
+        _ = try await session.start(latitude: 30, longitude: 105)
+        try await session.move(latitude: 31, longitude: 106)
+        let repeated = await waitUntil(timeout: 3) { await transport.setCount >= 4 }
+        XCTAssertTrue(repeated)
+        let failure = await session.stop()
+        XCTAssertNil(failure)
+        XCTAssertEqual(transport.openCount, 1)
+        XCTAssertEqual(transport.clearCount, 1)
+        let accepted = transport.setCoordinates.drop(while: { $0.0 != 31 })
+        XCTAssertGreaterThanOrEqual(accepted.count, 2)
+        XCTAssertTrue(accepted.allSatisfy { $0.0 == 31 && $0.1 == 106 })
+        do {
+            try await session.move(latitude: 40, longitude: 115)
+            XCTFail("A stopped session must reject movement")
+        } catch {}
+    }
+
+    func testRejectedMoveDoesNotAdvanceKeepAlive() async throws {
+        let transport = DVTTransportFake()
+        transport.failSetCalls = [2]
+        let session = makeSession(transport: transport, keepAliveInterval: 0.2)
+        _ = try await session.start(latitude: 30, longitude: 105)
+        do {
+            try await session.move(latitude: 31, longitude: 106)
+            XCTFail("Transport failure must propagate")
+        } catch {}
+        let repeated = await waitUntil(timeout: 3) { await transport.setCount >= 3 }
+        XCTAssertTrue(repeated)
+        await session.stop()
+        XCTAssertEqual(transport.setCoordinates.last?.0, 30)
+    }
+
     func testSessionRejectsInvalidCoordinates() async throws {
         let session = makeSession(transport: DVTTransportFake())
         do {

@@ -27,6 +27,8 @@ struct DVTLocationPage: View {
                 vpnCard
                 pairingCard
                 DVTMapView(viewModel: viewModel)
+                    .disabled(viewModel.sessionPhase.isBusy || viewModel.sessionPhase.isLive)
+                motionControls
                 sessionCard
                 mechanismsCard
                 launchToggle
@@ -49,6 +51,7 @@ struct DVTLocationPage: View {
             }
             Button(L("Cancel"), role: .cancel) {}
         }
+        .onDisappear { viewModel.joystick = .zero }
         .onAppear {
             viewModel.refreshAll()
             viewModel.maybeShowLaunchPrompt()
@@ -57,6 +60,7 @@ struct DVTLocationPage: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase != .active { viewModel.joystick = .zero }
             if phase == .active {
                 viewModel.noteReturnedToForeground()
             }
@@ -290,8 +294,73 @@ struct DVTLocationPage: View {
 
     // MARK: - Session
 
+    private var motionControls: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Picker(AL("route.mode"), selection: $viewModel.motionMode) {
+                ForEach(DVTLocationViewModel.MotionMode.allCases, id: \.self) { mode in
+                    Text(AL("route." + mode.rawValue)).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
+            if viewModel.motionMode != .pin {
+                Picker(AL("route.speed"), selection: $viewModel.speedPreset) {
+                    ForEach(RouteSpeedPreset.allCases, id: \.self) { item in
+                        Text(AL("route." + item.rawValue)).tag(item)
+                    }
+                }.pickerStyle(.segmented)
+                if viewModel.motionMode == .route {
+                    Picker(AL("route.repeat"), selection: $viewModel.routeLoop) {
+                        ForEach(RouteLoopMode.allCases, id: \.self) { item in
+                            Text(AL("route." + item.rawValue)).tag(item)
+                        }
+                    }.pickerStyle(.segmented)
+                        .disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
+                    LabeledContent(AL("route.points")) {
+                        Text("\(viewModel.routePoints.count) · " +
+                            RouteGeometry.formatDistance(RouteGeometry.totalDistance(of: viewModel.routePoints)))
+                    }
+                    if !viewModel.sessionPhase.isLive {
+                        HStack {
+                            Button(AL("route.append")) { viewModel.appendPin() }
+                                .disabled(viewModel.selectedCoordinate == nil)
+                            Spacer()
+                            Button(AL("route.clear")) { viewModel.clearRoute() }
+                                .disabled(viewModel.routePoints.isEmpty)
+                        }.disabled(viewModel.sessionPhase.isBusy)
+                    } else {
+                        ProgressView(value: viewModel.playbackProgress)
+                        if viewModel.routeEnded { Text(AL("route.ended")).font(.caption) }
+                    }
+                } else {
+                    JoystickView(vector: $viewModel.joystick)
+                        .frame(maxWidth: .infinity)
+                        .disabled(!viewModel.sessionPhase.isLive || viewModel.paused)
+                    Text(AL("route.hint")).font(.caption).foregroundStyle(.secondary)
+                }
+                if viewModel.sessionPhase.isLive {
+                    Button(viewModel.paused ? AL("route.resume") : AL("route.pause")) {
+                        if viewModel.paused { viewModel.resumeMovement() }
+                        else { viewModel.pauseMovement() }
+                    }.buttonStyle(.bordered)
+                }
+            }
+            if let error = viewModel.movementError { Text(error).foregroundStyle(GlassTokens.dangerColor) }
+            if !viewModel.locationReport.isEmpty {
+                Text(viewModel.locationReport.split(separator: "\n").suffix(3).joined(separator: "\n"))
+                    .font(.footnote.monospacedDigit())
+                ShareLink(item: viewModel.locationReport) {
+                    Label(AL("route.report"), systemImage: "square.and.arrow.up")
+                }
+            }
+        }
+        .padding(GlassTokens.cardPadding)
+        .background(.white, in: RoundedRectangle(cornerRadius: GlassTokens.cardRadius))
+        .overlay(RoundedRectangle(cornerRadius: GlassTokens.cardRadius).stroke(LilaColors.lavender, lineWidth: 0.6))
+    }
+
     private var canStart: Bool {
-        viewModel.selectedCoordinate != nil
+        viewModel.validMotion
             && viewModel.vpnState == .connected
             && (viewModel.sessionPhase == .idle
                 || viewModel.sessionPhase == .failed
@@ -300,6 +369,7 @@ struct DVTLocationPage: View {
 
     private var startBlockReason: String? {
         if viewModel.selectedCoordinate == nil { return L("dvt.session.no_coordinate") }
+        if !viewModel.validMotion { return AL("route.invalid") }
         if viewModel.vpnState != .connected { return L("dvt.session.vpn_required") }
         return nil
     }
@@ -322,7 +392,7 @@ struct DVTLocationPage: View {
     }
 
     private var confirmationText: String? {
-        guard let confirmation = viewModel.sessionPhase.visibleConfirmation(viewModel.confirmation) else { return nil }
+        guard let confirmation = viewModel.sessionPhase.visibleConfirmation(viewModel.liveReading ?? viewModel.confirmation) else { return nil }
         switch confirmation {
         case .pending: return L(DVTStrings.Status.confirmationPending)
         case .confirmed: return L(DVTStrings.Status.confirmationConfirmed)
@@ -388,7 +458,7 @@ struct DVTLocationPage: View {
                     } else if viewModel.sessionPhase == .disconnected
                                 || viewModel.sessionPhase == .failed {
                         Button(L("dvt.session.rebuild")) {
-                            Task { await viewModel.rebuildSimulation() }
+                            Task { if !(await viewModel.rebuildSimulation()), !viewModel.sessionPhase.isBusy { await viewModel.startSimulation() } }
                         }
                         .buttonStyle(GlassPrimaryButtonStyle())
                     } else {
