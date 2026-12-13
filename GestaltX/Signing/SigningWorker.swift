@@ -42,7 +42,6 @@ actor SigningWorker {
         guard !busy, pending() == nil else { throw SigningLocalError.renewalPending }
         let material = SigningMaterial(archive: archive, password: password, profiles: profiles, team: team)
         let identity = try material.identity()
-        guard team != nil || !profiles.isEmpty else { throw SigningLocalError.missingAccountOrProfiles }
         for raw in profiles {
             let profile = try SigningProfile(data: raw)
             guard profile.expiration > Date(), profile.certificates.contains(identity.certificate) else {

@@ -21,6 +21,14 @@ struct SigningView: View {
     @State private var confirmInstall = false
     @State private var confirmRenew = false
 
+    /// .p12 / .mobileprovision / .p8 / .ipa do not all conform to
+    /// public.data in Files and were greyed out; declare them by
+    /// extension so they are selectable.
+    private static var importTypes: [UTType] {
+        [.data, .item] + ["p12", "mobileprovision", "provisionprofile", "p8", "ipa", "cer", "crt"]
+            .compactMap { UTType(filenameExtension: $0) }
+    }
+
     private func pick(_ kind: Intake) {
         problem = ""
         picker = kind
@@ -88,8 +96,14 @@ struct SigningView: View {
         .tint(LilaColors.brand)
         .navigationTitle(signCopy("签名与续签", "Signing & Renewal"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await center.readOverview() }
-        .fileImporter(isPresented: $picking, allowedContentTypes: [.data], allowsMultipleSelection: picker == .profiles) { result in
+        .task {
+            await center.readOverview()
+            if device.isEmpty, let peer = try? DVTPairingStore().loadPeerDevice(),
+               !peer.udid.isEmpty {
+                device = peer.udid
+            }
+        }
+        .fileImporter(isPresented: $picking, allowedContentTypes: Self.importTypes, allowsMultipleSelection: picker == .profiles) { result in
             do {
                 let urls = try result.get()
                 guard let first = urls.first else { return }
@@ -156,7 +170,12 @@ struct SigningView: View {
                 Group {
                     TextField("Issuer ID", text: $issuer)
                     TextField("Key ID", text: $keyID)
-                    TextField(signCopy("本机已注册的 UDID", "Registered device UDID"), text: $device)
+                    TextField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: $device)
+                    if device.isEmpty {
+                        Text(signCopy("未识别到 UDID：先在虚拟定位页完成本机配对，返回这里会自动填入；也可以手动填写。iOS 不允许 App 直接读取 UDID，描述文件回跳获取需要服务器端点，本版本用配对记录自动识别。",
+                                      "UDID not detected yet: pair this device on the location page and it will auto-fill here, or enter it manually."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button(teamKey.isEmpty ? signCopy("导入团队 API 密钥 (.p8)", "Import team API key (.p8)") : signCopy("重新选择团队密钥", "Change team key")) { pick(.team) }
@@ -164,8 +183,17 @@ struct SigningView: View {
                               "When needed, request development profiles from Apple for this registered device and both extensions. No devices are added or certificates revoked."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
+            if archive != nil {
+                Text(signCopy("证书已选择。描述文件可稍后补导入；没有描述文件时只能保存证书，不能续签。",
+                              "Certificate selected. Profiles can be added later; renewal needs profiles."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if !profiles.isEmpty {
+                Text(signCopy("已选择 \(profiles.count) 个描述文件。", "\(profiles.count) profiles selected."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             Button(signCopy("验证并保存签名资料", "Validate and save")) { save() }
-                .disabled(archive == nil || (profiles.isEmpty && !teamEnabled))
+                .disabled(archive == nil)
         } header: {
             Text(signCopy("签名资料", "Signing material"))
         } footer: {
