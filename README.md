@@ -6,9 +6,11 @@
 
 **LilaShift is an open-source, all-in-one toolkit for iPhone and iPad, bringing together device capability exploration, system personalization, developer tools, network diagnostics, IPA security auditing, creative wallpapers, and configuration backup & restore. Free and open source, with a modern Liquid Glass interface and local, privacy-first diagnostics.**
 
+Development source 5.7.0 (57000001). Device acceptance pending. [Latest public release · 5.6.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.6.0).
+
 | Channel | Version | Download |
 | --- | --- | --- |
-| Latest release | **5.5.2** · `55020001` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.2/LilaShift_Aurora_5.5.2_55020001_unsigned.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) |
+| Archived OTA snapshot | **5.5.2** · `55020001` | [Download IPA](https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.2/LilaShift_Aurora_5.5.2_55020001_unsigned.ipa) · [Release notes](https://github.com/fafa888uk/LilaShift-3.0/releases/latest) |
 
 Unsigned IPA for iOS 26.0 or later. Sign with a compatible certificate before installing. Back up your data before changing signing identities.
 
@@ -23,9 +25,8 @@ SHA-256 · `12775fecfa7446ace63b2f34d88b402d862d8360dccd995a5eebd976952de085`
 
 Based on GestaltX. The repository name `LilaShift-3.0` is retained and is not the app version.
 
-Development source 5.6.0 (56000001). The published download above remains 5.5.2.
 
-[![Source](https://img.shields.io/badge/version-5.6.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
+[![Source](https://img.shields.io/badge/version-5.7.0-purple)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![Build](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/build.yml) [![Swift Tests](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/run-swift-tests.yml) [![Licenses](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/check-licenses.yml) [![SwiftLint](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml/badge.svg?branch=main)](https://github.com/fafa888uk/LilaShift-3.0/actions/workflows/swiftlint.yml) [![Stars](https://img.shields.io/github/stars/fafa888uk/LilaShift-3.0)](https://github.com/fafa888uk/LilaShift-3.0/stargazers) [![Downloads](https://img.shields.io/github/downloads/fafa888uk/LilaShift-3.0/total)](https://github.com/fafa888uk/LilaShift-3.0/releases) [![License](https://img.shields.io/github/license/fafa888uk/LilaShift-3.0)](LICENSE)
 
 ---
 

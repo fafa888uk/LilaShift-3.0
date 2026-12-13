@@ -2,7 +2,11 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [5.6.0] - Build 56000001 · Development source
+## [5.7.0] - Build 57000001 · Development candidate
+
+- Start from 5.6.0 and require the phone, tablet and package checks before delivering a candidate.
+
+## [5.6.0] - Build 56000001 · Released
 
 - Home now separates reported hardware facts, available storage and pending checks. All five tabs use a shared lavender background.
 - Shared-file discovery preserves the selected tab. Tools support categories, favorites, recently opened items, custom order and visibility.

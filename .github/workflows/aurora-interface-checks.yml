@@ -15,6 +15,8 @@ on:
       - 'Shared/SharedNetworkInbox.swift'
       - 'NetworkHubCore/**'
       - 'tests/**'
+      - 'README*.md'
+      - 'CHANGELOG*.md'
 
 permissions:
   contents: read
