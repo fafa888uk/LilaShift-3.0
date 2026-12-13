@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Joystick control for DVT virtual location. Apple HIG / Liquid
-// Glass: material thumb, 44pt+ touch target, VoiceOver adjustable.
+// DVT joystick with an opaque thumb and a thin lavender border.
 import SwiftUI
 
 public struct JoystickView: View {
@@ -18,12 +17,11 @@ public struct JoystickView: View {
             let radius = min(geo.size.width, geo.size.height) / 2
             ZStack {
                 Circle()
-                    .fill(.ultraThinMaterial)
-                    .overlay(Circle().strokeBorder(.white.opacity(0.18)))
+                    .fill(LilaColors.lightBackground)
+                    .overlay(Circle().strokeBorder(LilaColors.lavender, lineWidth: 1))
                 Circle()
-                    .fill(.regularMaterial)
+                    .fill(LilaColors.lavender)
                     .frame(width: radius * 0.92, height: radius * 0.92)
-                    .shadow(radius: 6, y: 2)
                     .offset(x: vector.width * radius * 0.52,
                             y: -vector.height * radius * 0.52)
             }
@@ -45,7 +43,7 @@ public struct JoystickView: View {
             )
         }
         .frame(width: diameter, height: diameter)
-        .accessibilityLabel("虚拟定位摇杆")
-        .accessibilityHint("拖动以移动模拟位置，松手停止")
+        .accessibilityLabel(Text(AL("route.joystick")))
+        .accessibilityHint(Text(AL("route.hint")))
     }
 }

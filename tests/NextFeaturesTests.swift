@@ -95,3 +95,45 @@ final class SideloadUpdateTrackerTests: XCTestCase {
         XCTAssertNotNil(update?.downloadURL)
     }
 }
+
+final class NextFeaturesEdgeTests: XCTestCase {
+    func testLongLoopAndPause() {
+        let points = [RoutePoint(latitude: 0, longitude: 0), RoutePoint(latitude: 0, longitude: 0.01)]
+        let meters = RouteGeometry.totalDistance(of: points)
+        var route = RoutePlaybackEngine(points: points, speed: meters, loopMode: .loop)
+        route.play()
+        route.tick(dt: 8.25)
+        XCTAssertEqual(route.progress, 0.25, accuracy: 1e-6)
+        route.pause()
+        XCTAssertNil(route.tick(dt: 50))
+        route.play()
+        route.tick(dt: 0.25)
+        XCTAssertEqual(route.progress, 0.5, accuracy: 1e-6)
+    }
+
+    func testNoPointCannotPlay() {
+        var route = RoutePlaybackEngine(points: [])
+        route.play()
+        XCTAssertFalse(route.isPlaying)
+    }
+
+    func testNoPingIsNotEvidenceOfAnUnreachableIP() {
+        var evidence = DoctorEvidence()
+        evidence.tcp443 = .failed(reason: "timeout")
+        XCTAssertEqual(NetworkDoctor.diagnose(evidence), .inconclusive)
+    }
+
+    func testAltSourceChannelAndStableAfterBeta() throws {
+        let raw = """
+        {"apps":[{"name":"App","bundleIdentifier":"test.app","versions":[
+        {"version":"2.0-beta.4"},{"version":"1.9"}]}]}
+        """
+        let source = try JSONDecoder().decode(SideloadUpdateTracker.AltStoreSource.self, from: Data(raw.utf8))
+        var app = TrackedApp(id: "test.app", name: "App", installedVersion: "1.8")
+        XCTAssertEqual(SideloadUpdateTracker.update(from: source, for: app)?.version, "1.9")
+        app.channel = .beta
+        XCTAssertTrue(SideloadUpdateTracker.update(from: source, for: app)?.isPrerelease == true)
+        XCTAssertTrue(VersionCompare.isNewer("2.0", than: "2.0-beta.4"))
+        XCTAssertTrue(VersionCompare.isNewer("2.0-beta.11", than: "2.0-beta.4"))
+    }
+}

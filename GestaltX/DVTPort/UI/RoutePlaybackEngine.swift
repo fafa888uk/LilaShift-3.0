@@ -59,12 +59,13 @@ public struct RoutePlaybackEngine: Sendable {
         guard points.count > 1, let here = currentPoint else { return nil }
         let ahead = RouteGeometry.samplePoint(
             along: points,
-            atProgress: min(1, progress + 0.001))
+            atProgress: min(1, max(0, progress + direction * 0.001)))
         guard let ahead, ahead != here else { return nil }
         return RouteGeometry.bearingDegrees(from: here, to: ahead)
     }
 
     public mutating func play() {
+        guard points.count > 1, totalDistance > 0 else { isPlaying = false; isFinished = true; return }
         if isFinished { distanceTravelled = 0; isFinished = false; direction = 1 }
         isPlaying = true
     }
@@ -80,7 +81,7 @@ public struct RoutePlaybackEngine: Sendable {
     /// paused/finished or the route has fewer than two points.
     @discardableResult
     public mutating func tick(dt: Double) -> RoutePoint? {
-        guard isPlaying, points.count > 1, dt > 0 else { return nil }
+        guard isPlaying, points.count > 1, dt > 0, dt.isFinite, speed >= 0, (dt * speed).isFinite else { return nil }
         let total = totalDistance
         guard total > 0 else { isPlaying = false; isFinished = true; return nil }
         distanceTravelled += direction * speed * dt
@@ -92,7 +93,7 @@ public struct RoutePlaybackEngine: Sendable {
                 isFinished = true
             }
         case .loop:
-            if distanceTravelled >= total { distanceTravelled -= total }
+            distanceTravelled = distanceTravelled.truncatingRemainder(dividingBy: total)
             if distanceTravelled < 0 { distanceTravelled += total }
         case .pingPong:
             if distanceTravelled >= total {
@@ -125,7 +126,7 @@ public struct JoystickMover: Sendable {
     @discardableResult
     public mutating func tick(vectorX: Double, vectorY: Double, dt: Double) -> RoutePoint {
         let magnitude = min(1, hypot(vectorX, vectorY))
-        guard magnitude > Self.deadZone, dt > 0 else { return point }
+        guard vectorX.isFinite, vectorY.isFinite, magnitude > Self.deadZone, dt > 0, (dt * maxSpeed).isFinite else { return point }
         // Screen y is up-positive here; bearing 0 = north.
         let bearing = atan2(vectorX, vectorY) * 180 / .pi
         let distance = maxSpeed * magnitude * dt

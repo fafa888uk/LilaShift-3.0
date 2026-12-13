@@ -49,11 +49,6 @@ public enum NetworkDoctor {
         if case .failed = e.dns {
             return e.dnsOverHTTPS.succeeded ? .dnsPolluted : .dnsFailure
         }
-        if e.dns.succeeded, case .failed = e.dnsOverHTTPS {
-            // DoH endpoint itself unreachable is not proof of pollution;
-            // only flag pollution when both answered but IPs differ,
-            // which the caller encodes as dns=.failed with DoH ok.
-        }
         // Full success path.
         if e.http.succeeded { return .healthy }
         // SNI filtering is the signature case: same IP, TLS dies only
@@ -64,6 +59,7 @@ public enum NetworkDoctor {
         }
         if e.tlsSNI.succeeded, case .failed = e.http { return .httpFailure }
         if case .failed = e.tcp443 {
+            if case .notRun = e.icmp { return .inconclusive }
             return e.icmp.succeeded ? .tcpBlocked : .ipUnreachable
         }
         if e.tcp443.succeeded, e.tlsSNI == .notRun, e.http == .notRun {

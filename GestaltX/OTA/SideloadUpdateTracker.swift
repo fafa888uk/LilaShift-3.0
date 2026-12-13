@@ -40,8 +40,8 @@ public struct AvailableUpdate: Identifiable, Sendable, Equatable {
 }
 
 public enum VersionCompare {
-    /// Numeric dotted-version compare; ignores leading "v" and
-    /// suffixes after "-"/"+". Returns -1/0/1.
+    /// Numeric dotted-version compare; ignores build metadata and ranks
+    /// prereleases below a stable release of the same version. Returns -1/0/1.
     public static func compare(_ a: String, _ b: String) -> Int {
         func parts(_ s: String) -> [Int] {
             var t = s.trimmingCharacters(in: .whitespaces)
@@ -55,7 +55,18 @@ public enum VersionCompare {
             let y = i < pb.count ? pb[i] : 0
             if x != y { return x < y ? -1 : 1 }
         }
-        return 0
+        func suffix(_ value: String) -> String? {
+            let label = value.split(separator: "+", maxSplits: 1).first ?? ""
+            return label.split(separator: "-", maxSplits: 1).dropFirst().first.map(String.init)
+        }
+        switch (suffix(a), suffix(b)) {
+        case (.none, .some): return 1
+        case (.some, .none): return -1
+        case let (.some(x), .some(y)):
+            let order = x.compare(y, options: [.numeric, .caseInsensitive])
+            return order == .orderedSame ? 0 : (order == .orderedAscending ? -1 : 1)
+        default: return 0
+        }
     }
 
     public static func isNewer(_ candidate: String, than installed: String) -> Bool {
@@ -87,12 +98,16 @@ public struct GitHubRelease: Decodable, Sendable {
 }
 
 public enum SideloadUpdateTracker {
+    static func prerelease(_ version: String) -> Bool {
+        version.split(separator: "+").first?.contains("-") == true
+    }
+
     /// Pick the newest applicable release for a tracked app.
     public static func update(from releases: [GitHubRelease],
                               for app: TrackedApp) -> AvailableUpdate? {
         let applicable = releases.filter { release in
             guard !release.draft else { return false }
-            if app.channel == .stable, release.prerelease { return false }
+            if app.channel == .stable, release.prerelease || prerelease(release.tagName) { return false }
             return VersionCompare.isNewer(release.tagName, than: app.installedVersion)
         }
         guard let best = applicable.max(by: {
@@ -102,7 +117,7 @@ public enum SideloadUpdateTracker {
         return AvailableUpdate(
             appID: app.id, appName: app.name, version: best.tagName,
             downloadURL: ipa?.browserDownloadURL,
-            releaseNotes: best.body, isPrerelease: best.prerelease)
+            releaseNotes: best.body, isPrerelease: best.prerelease || prerelease(best.tagName))
     }
 
     public static func releasesURL(repo: String) -> URL? {
@@ -133,6 +148,7 @@ public enum SideloadUpdateTracker {
         else { return nil }
         if let versions = entry.versions, !versions.isEmpty {
             let newer = versions.filter {
+                (app.channel == .beta || !prerelease($0.version)) &&
                 VersionCompare.isNewer($0.version, than: app.installedVersion)
             }
             guard let best = newer.max(by: {
@@ -141,15 +157,15 @@ public enum SideloadUpdateTracker {
             return AvailableUpdate(
                 appID: app.id, appName: entry.name, version: best.version,
                 downloadURL: best.downloadURL,
-                releaseNotes: best.localizedDescription, isPrerelease: false)
+                releaseNotes: best.localizedDescription, isPrerelease: prerelease(best.version))
         }
-        guard let v = entry.version,
+        guard let v = entry.version, app.channel == .beta || !prerelease(v),
               VersionCompare.isNewer(v, than: app.installedVersion)
         else { return nil }
         return AvailableUpdate(
             appID: app.id, appName: entry.name, version: v,
             downloadURL: entry.downloadURL,
-            releaseNotes: nil, isPrerelease: false)
+            releaseNotes: nil, isPrerelease: prerelease(v))
     }
 
     /// Local-notification content for a found update. The app layer

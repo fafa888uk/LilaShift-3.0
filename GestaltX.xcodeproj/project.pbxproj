@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A57000000000000000000005 /* SigningArchiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57000000000000000000004 /* SigningArchiveTests.swift */; };
+		A57000000000000000000007 /* NextFeaturesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A57000000000000000000006 /* NextFeaturesTests.swift */; };
 		A57000000000000000000001 /* SigningEngine in Frameworks */ = {isa = PBXBuildFile; productRef = A57000000000000000000003 /* SigningEngine */; };
 		B4744A96043D22FABB760005 /* AuroraNavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4744A96043D22FABB760004; };
 		B52000000000000000000101 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
@@ -217,6 +218,7 @@
 
 /* Begin PBXFileReference section */
 		A57000000000000000000004 /* SigningArchiveTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SigningArchiveTests.swift; sourceTree = "<group>"; };
+		A57000000000000000000006 /* NextFeaturesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NextFeaturesTests.swift; sourceTree = "<group>"; };
 		B4744A96043D22FABB760004 /* AuroraNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraNavigationUITests.swift; sourceTree = "<group>"; };
 		B4744A96043D22FABB760002 /* GestaltXUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = GestaltXUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B52000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNetworkInbox.swift; sourceTree = "<group>"; };
@@ -663,6 +665,7 @@
 				DD78421510B9FAF71B282E41 /* LocationSharedCoreTests.swift */,
 				DEDAD99F24174EB19B06EDDC /* DVTPortCoreTests.swift */,
 				A57000000000000000000004 /* SigningArchiveTests.swift */,
+				A57000000000000000000006 /* NextFeaturesTests.swift */,
 				EA42494581CE49F09906B493 /* DVTDarkContrastTests.swift */,
 			);
 			name = Tests;
@@ -1001,6 +1004,7 @@
 				BCCEC8C42A5F8594358F9449 /* LocationSharedCoreTests.swift in Sources */,
 				776A5BF88E524322BF870EC4 /* DVTPortCoreTests.swift in Sources */,
 				A57000000000000000000005 /* SigningArchiveTests.swift in Sources */,
+				A57000000000000000000007 /* NextFeaturesTests.swift in Sources */,
 				69E03E9150E14F51A653EBC9 /* DVTDarkContrastTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
