@@ -4,7 +4,7 @@ import SwiftUI
 /// Groups describe the user's goal. All items remain owned by the
 /// registry and use their original destination and persistence ID.
 enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
-    case device, intelligence, appearance, files, diagnosis, recovery, advanced
+    case intelligence, device, appearance, files, recovery, diagnosis, advanced
 
     var id: String { rawValue }
 
@@ -29,13 +29,13 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
             return .appearance
         case "page.fileBrowser", "page.plistWorkspace", "page.ipaAudit":
             return .files
-        case "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor", "page.liveCharts",
+        case "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor", "page.liveCharts", "page.dvtLocation",
              "dash.esimRegion", "dash.officialTools":
             return .device
         case "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore", "dash.presets":
             return .recovery
-        case "dash.advanced", "page.dvtLocation", "page.devicePairingGuide", "page.pairingFile",
-             "page.structuredLog", "page.sessionLog", "classic.fields":
+        case "dash.advanced", "page.devicePairingGuide", "page.pairingFile",
+             "page.structuredLog", "page.sessionLog", "page.safePatch", "classic.fields":
             return .advanced
         default: return .diagnosis
         }
@@ -43,13 +43,35 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum LilaToolDirectory {
+    // Compact links still participate in search, custom ordering and favorites.
+    static let shortLinks: Set<String> = ["dash.officialTools", "page.notificationSoundCaptureGuide", "page.devicePairingGuide"]
+
+    static func usesCard(_ feature: LilaFeature) -> Bool {
+        feature.category == .tools && !shortLinks.contains(feature.id)
+    }
+
+    private static let displayOrder = [
+        "dash.aiOnly", "dash.siriAIMode", "dash.unlock", "page.lilaIntelligence", "page.intelligenceReport",
+        "dash.esimRegion", "page.dvtLocation", "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor", "page.liveCharts", "dash.officialTools",
+        "page.personalization", "page.walletCardSkin", "page.passcodeTheme", "page.brightnessWrite", "page.notificationSoundCaptureGuide",
+        "page.fileBrowser", "page.plistWorkspace", "page.ipaAudit",
+        "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore", "dash.presets",
+        "dash.diagnostics", "page.healthScore", "page.faultDiagnosis", "page.faultTranslator", "page.diagnosticsExpansion", "page.reportLens", "page.dependencyAnalyzer", "page.acceptance",
+        "page.pairingFile", "page.devicePairingGuide", "page.structuredLog", "page.sessionLog", "page.safePatch", "dash.advanced", "classic.fields",
+    ]
+
     /// The Profile backup links are shortcuts with the same canonical
     /// IDs. The directory does not create registrations for them.
     static let defaults: [LilaFeature] = {
         let tools = LilaFeatureRegistry.features(in: .tools)
         let recovery = LilaFeatureRegistry.features(in: .profile).filter { LilaToolGroup.group(for: $0) == .recovery }
         let all = tools + recovery
-        return LilaToolGroup.allCases.flatMap { group in all.filter { LilaToolGroup.group(for: $0) == group } }
+        let positions = Dictionary(uniqueKeysWithValues: displayOrder.enumerated().map { ($1, $0) })
+        return LilaToolGroup.allCases.flatMap { group in
+            all.filter { LilaToolGroup.group(for: $0) == group }.sorted {
+                positions[$0.id, default: .max] < positions[$1.id, default: .max]
+            }
+        }
     }()
 
     static let ids = Set(defaults.map(\.id))
@@ -211,7 +233,19 @@ struct AuroraToolsView: View {
         ForEach(features) { feature in
             AuroraFeatureLink(feature: feature) {
                 VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                    LilaFeatureCard(feature: feature)
+                    if feature.category == .network || LilaToolDirectory.usesCard(feature) {
+                        LilaFeatureCard(feature: feature)
+                    } else {
+                        HStack(spacing: LilaSpacing.small) {
+                            Image(systemName: feature.systemImage.replacingOccurrences(of: ".fill", with: ""))
+                                .foregroundStyle(LilaColors.indigo).frame(width: 26)
+                            Text(feature.displayName).foregroundStyle(LilaColors.ink)
+                            Spacer()
+                            Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(LilaColors.muted)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
                     if professional {
                         Text(verbatim: feature.id)
                             .font(.caption)

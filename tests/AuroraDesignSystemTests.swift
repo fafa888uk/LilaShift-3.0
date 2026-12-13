@@ -282,6 +282,16 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     // MARK: Search
 
+    func testPrimaryToolsKeepAllRoutesAndCompactShortcuts() {
+        let tools = LilaFeatureRegistry.features(in: .tools)
+        let main = tools.filter(LilaToolDirectory.usesCard)
+        XCTAssertEqual(main.count, 32)
+        XCTAssertEqual(Set(tools.map(\.id)).subtracting(main.map(\.id)), LilaToolDirectory.shortLinks)
+        XCTAssertEqual(LilaToolDirectory.defaults.filter { $0.category == .profile }.count, 5)
+        XCTAssertEqual(LilaToolDirectory.defaults.count, Set(LilaToolDirectory.defaults.map(\.id)).count)
+        XCTAssertTrue(tools.allSatisfy { $0.auroraDestination != nil })
+    }
+
     func testToolDirectoryRetainsCustomOrderAndFillsInMissingItems() {
         let order = "classic.backups,unknown,page.backups,page.ipaAudit,extra.studio,page.ipaAudit"
         let ids = LilaToolDirectory.ordered(order).map(\.id)
