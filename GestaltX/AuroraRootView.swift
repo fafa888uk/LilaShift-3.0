@@ -44,10 +44,10 @@ struct AuroraRootView: View {
                                             navigation.selectedTab = tab
                                         }))
         .modifier(UpdateNavigation())
-        .environment(\.sideloadDestination, { AnyView(SideloadTrackingView()) })
-        .environment(\.wifiDestination, { AnyView(WiFiSharingView()) })
-        .environment(\.doctorSection, { AnyView(DoctorSection()) })
-        .environment(\.signingDestination, { AnyView(SigningView()) })
+        .environment(\.sideloadDestination, AuroraToolDestination(id: .sideload) { AnyView(SideloadTrackingView()) })
+        .environment(\.wifiDestination, AuroraToolDestination(id: .wifi) { AnyView(WiFiSharingView()) })
+        .environment(\.doctorSection, AuroraToolDestination(id: .doctor) { AnyView(DoctorSection()) })
+        .environment(\.signingDestination, AuroraToolDestination(id: .signing) { AnyView(SigningView()) })
         .task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             Task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
@@ -328,11 +328,19 @@ struct AuroraFeatureDetailView: View {
 // MARK: - Profile
 
 /// All document and product routes still resolve through the registry.
+struct AuroraToolDestination: Equatable, Sendable {
+    enum ID: Sendable, Equatable { case sideload, wifi, doctor, signing }
+    let id: ID
+    let build: @MainActor @Sendable () -> AnyView
+    static func == (left: Self, right: Self) -> Bool { left.id == right.id }
+    @MainActor func callAsFunction() -> AnyView { build() }
+}
+
 extension EnvironmentValues {
-    @Entry var sideloadDestination: (@MainActor () -> AnyView)? = nil
-    @Entry var wifiDestination: (@MainActor () -> AnyView)? = nil
-    @Entry var doctorSection: (@MainActor () -> AnyView)? = nil
-    @Entry var signingDestination: (@MainActor () -> AnyView)? = nil
+    @Entry var sideloadDestination: AuroraToolDestination? = nil
+    @Entry var wifiDestination: AuroraToolDestination? = nil
+    @Entry var doctorSection: AuroraToolDestination? = nil
+    @Entry var signingDestination: AuroraToolDestination? = nil
 }
 
 struct AuroraProfileView: View {
