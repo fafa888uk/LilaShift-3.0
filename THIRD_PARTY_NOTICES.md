@@ -516,3 +516,11 @@ hardware features. A verified file write does not prove a feature works.
   The build imports the signing library only. Apple framework includes, cleanup of signing objects, exact bundle matching and removal of the desktop requirements printer are maintained in SigningEngine/prepare.py. License: ZSign-MIT.txt.
 - OpenSSL 3.6.5, Apache-2.0, https://github.com/openssl/openssl/tree/openssl-3.6.5
   XCFramework distribution: https://github.com/krzyzanowskim/OpenSSL/tree/0a6149bff4fb00921ce0ec1811f726b166638095. License: OpenSSL-Apache-2.0.txt.
+
+5.7 development modules
+-----------------------
+RoutePlaybackEngine, JoystickView, NetworkDoctor, SideloadUpdateTracker
+and NextFeaturesTests retain AGPL-3.0-only. The license text is included
+in GestaltX/Licenses/Reloc-AGPL-3.0.txt. The project source, integration
+changes, and build scripts are available at
+https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
