@@ -1,5 +1,6 @@
 {
   "version": "5.7.0",
   "build": "57000001",
-  "channel": "development"
+  "channel": "development",
+  "attempt": 2
 }
