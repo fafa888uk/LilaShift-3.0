@@ -7,6 +7,7 @@ on:
       - GestaltX/LocationShared/RouteGeometry.swift
       - GestaltX/NetworkDoctor.swift
       - GestaltX/OTA/SideloadUpdateTracker.swift
+      - GestaltX/OTA/SideloadHTTPS.swift
       - tests/NextFeaturesTests.swift
       - .github/workflows/next-features.yml
 permissions:
@@ -23,7 +24,7 @@ jobs:
         run: |
           target="$RUNNER_TEMP/feature-tests"
           mkdir -p "$target/Sources/GestaltX" "$target/Tests/FeatureTests"
-          cp GestaltX/DVTPort/UI/RoutePlaybackEngine.swift GestaltX/LocationShared/RouteGeometry.swift GestaltX/NetworkDoctor.swift GestaltX/OTA/SideloadUpdateTracker.swift "$target/Sources/GestaltX/"
+          cp GestaltX/DVTPort/UI/RoutePlaybackEngine.swift GestaltX/LocationShared/RouteGeometry.swift GestaltX/NetworkDoctor.swift GestaltX/OTA/SideloadUpdateTracker.swift GestaltX/OTA/SideloadHTTPS.swift "$target/Sources/GestaltX/"
           cp tests/NextFeaturesTests.swift "$target/Tests/FeatureTests/"
           cd "$target"
           cat > Package.swift <<'SWIFT'
