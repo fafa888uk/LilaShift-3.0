@@ -24,6 +24,15 @@ struct NetworkHubProtectedRoot: View {
         self.rootRequest = rootRequest
         self.isSelected = isSelected
         self.showsCatalog = showsCatalog
+        // If the last session ended on the network tab (for example a
+        // share relaunch), restore its child route at first frame.
+        let defaults = UserDefaults.standard
+        if defaults.string(forKey: "LilaShift.aurora.selectedTab.v1") == LilaCategory.network.rawValue {
+            let stored = defaults.string(forKey: "LilaShift.NetworkHub.path.v2") ?? ""
+            _path = State(initialValue: stored.split(separator: ",")
+                .compactMap { NetworkHubPage(rawValue: String($0)) })
+            _pathTouched = State(initialValue: true)
+        }
     }
 
     var body: some View {
