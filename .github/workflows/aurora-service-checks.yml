@@ -1,0 +1,39 @@
+name: Public service and source verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/5.7.0-aurora]
+    paths:
+      - .github/scripts/CheckPublicServices.swift
+      - .github/workflows/aurora-service-checks.yml
+      - Distribution/AltSource.json
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build the production service checks on macOS
+        id: compile
+        run: |
+          set -euo pipefail
+          # RIPEstat and traceroute are iOS UI dependencies. Use the entire section
+          # that implements resolution and W5Pinger, without any replacement responses.
+          sed '/^\/\/ MARK: - Traceroute/,$d' GestaltX/W5NetworkProbe.swift > "$RUNNER_TEMP/Probe.swift"
+          swiftc -parse-as-library "$RUNNER_TEMP/Probe.swift" GestaltX/Localization.swift \
+            GestaltX/NetworkDoctor.swift GestaltX/NetworkDoctorService.swift GestaltX/OTA/SideloadUpdateTracker.swift \
+            .github/scripts/CheckPublicServices.swift -o "$RUNNER_TEMP/check-public"
+      - name: Compare live GitHub and AltStore results using actual release binaries
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --proto-redir '=https' --max-time 90 \
+            'https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.5.1/LilaShift_Aurora_5.5.1_55010001_unsigned.ipa' -o "$RUNNER_TEMP/reference.ipa"
+          unzip -p "$RUNNER_TEMP/reference.ipa" 'Payload/GestaltX.app/Info.plist' > "$RUNNER_TEMP/Reference.plist"
+          "$RUNNER_TEMP/check-public" feed "$RUNNER_TEMP/Reference.plist" "$GITHUB_SHA"
+      - name: Run the project's actual HTTPS diagnosis on the runner
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: '"$RUNNER_TEMP/check-public" network'
