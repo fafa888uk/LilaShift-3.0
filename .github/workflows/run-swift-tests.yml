@@ -31,18 +31,25 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-26
+    # Match the iPhone 17 rendering runtime of the existing references
+    # (successful validation run 47436592122). Do not follow latest-stable.
+    runs-on: xcode-27
     timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - name: Checkout source
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
+      - name: Verify the reference toolchain
+        run: |
+          set -euo pipefail
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcodebuild -version | grep -Fx "Xcode 27.2"
+          swift --version
 
       - name: Restore cached IDevice xcframework
         # The DVT engine does `import IDevice`; the xcframework is a
@@ -87,7 +94,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
-          key: packet-flow-xcode26.6-go1.26.11-${{ hashFiles('NetworkHubTunnelCore/*.go', 'NetworkHubTunnelCore/go.*', 'NetworkHubTunnelCore/third_party/sing-vmess/**', '.github/scripts/build-network-hub-tunnel.sh') }}
+          key: packet-flow-xcode27.2-go1.26.11-${{ hashFiles('NetworkHubTunnelCore/*.go', 'NetworkHubTunnelCore/go.*', 'NetworkHubTunnelCore/third_party/sing-vmess/**', '.github/scripts/build-network-hub-tunnel.sh') }}
 
       - name: Build the native Packet Flow core
         # The GestaltX project links HubPacketFlow.xcframework from the
@@ -105,7 +112,19 @@ jobs:
           key: ${{ steps.packet-cache.outputs.cache-primary-key }}
 
       - name: Resolve and verify committed package pins
-        run: bash .github/scripts/resolve-packages.sh
+        run: |
+          set -euo pipefail
+          cp .github/locks/xcode-27.2-Package.resolved \
+            GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          bash .github/scripts/resolve-packages.sh
+
+      - name: Boot an iPhone 17 on iOS 27.2
+        run: |
+          set -euo pipefail
+          device="$(xcrun simctl create "Swift tests" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-2)"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          echo "IOS_SIMULATOR_ID=$device" >> "$GITHUB_ENV"
 
       - name: Run unit tests
         id: unit
@@ -119,9 +138,17 @@ jobs:
             -project GestaltX.xcodeproj \
             -scheme GestaltX \
             -disableAutomaticPackageResolution \
-            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_ID" \
+            -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/GestaltXTests.xcresult" \
             -only-testing:GestaltXTests 2>&1 | tee "$RUNNER_TEMP/xcodebuild-test.log"
+
+      - name: Verify that no reference was written
+        if: always() && steps.unit.outcome != 'skipped' && steps.unit.outcome != ''
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD -- tests/__Snapshots__
+          test -z "$(git ls-files --others --exclude-standard -- tests/__Snapshots__)"
 
       - name: Upload snapshot references
         # The ViewSnapshotTests record their references on the first
