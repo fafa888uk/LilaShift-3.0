@@ -46,16 +46,13 @@ enum W11AppearanceMode: String, CaseIterable, Identifiable {
 /// Leave locale selection to iOS so all bundles, SwiftUI strings and
 /// system-owned sheets continue to agree. Opening Settings is not a switch.
 struct LilaAppLanguageSettingsRow: View {
+    @AppStorage(LilaLanguage.storageKey) private var language = LilaLanguage.systemDefault
     var body: some View {
-        if let url = URL(string: UIApplication.openSettingsURLString) {
-            Link(destination: url) {
-                LilaSettingsRow(title: L("Open App Language Settings"),
-                    subtitle: L("LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there."),
-                    systemImage: "globe") {
-                    EmptyView()
-                }
+        Picker(LilaCopy.localized("语言", "Language"), selection: $language) {
+            ForEach(LilaLanguage.options, id: \.code) { option in
+                Text(option.title).tag(option.code)
             }
-            .accessibilityIdentifier("lilashift.locale.system-settings")
         }
+        .accessibilityIdentifier("lilashift.locale.picker")
     }
 }

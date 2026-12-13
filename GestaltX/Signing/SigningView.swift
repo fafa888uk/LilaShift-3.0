@@ -61,6 +61,7 @@ struct SigningView: View {
                     if !problem.isEmpty { Text(problem).foregroundStyle(.red) }
                 }
             }
+            appleIDSection
             material
             Section {
                 Button { pick(.app) } label: {
@@ -115,6 +116,23 @@ struct SigningView: View {
         .confirmationDialog(signCopy("用当前签名资料覆盖安装本机紫序？", "Reinstall this copy of LilaShift?"),
                             isPresented: $confirmRenew, titleVisibility: .visible) {
             Button(signCopy("续签并安装", "Renew and install")) { Task { await center.install(renewSelf: true) } }
+        }
+    }
+
+
+    /// Free Apple ID signing needs Apple's anisette authentication
+    /// layer, which is not integrated yet. Show the entry and the
+    /// real status instead of a button that cannot work; certificate
+    /// import below is the working path today.
+    @ViewBuilder private var appleIDSection: some View {
+        Section {
+            Label(signCopy("Apple ID 签名（免费账号）", "Apple ID signing (free account)"),
+                  systemImage: "person.crop.circle.badge.checkmark")
+            Text(signCopy("尚未接通：免费 Apple ID 签名需要苹果 anisette 认证层，本版本还没有集成，不能假装可用。现在请用下方导入证书（.p12）+ 描述文件签名续签；接通后这里会直接登录 Apple ID 自动申请证书。",
+                          "Not connected yet: free Apple ID signing needs Apple's anisette authentication layer, which this build does not integrate. Use certificate import below for now."))
+                .font(.footnote).foregroundStyle(.secondary)
+        } header: {
+            Text(signCopy("Apple ID 签名", "Apple ID signing"))
         }
     }
 

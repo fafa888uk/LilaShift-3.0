@@ -511,6 +511,28 @@ final class DVTLocationViewModel: ObservableObject {
         return selectedCoordinate != nil
     }
 
+    /// Joystick is always operable. Before a live session it nudges
+    /// the selected pin; while live the movement loop consumes the
+    /// same vector and moves the simulated system location.
+    func joystickPreview(_ value: CGSize) {
+        guard !sessionPhase.isLive, motionMode == .joystick,
+              value != .zero, let pin = selectedCoordinate else { return }
+        let meters = speedPreset.metersPerSecond * 0.35
+        let dLat = Double(value.height) * meters / 111_320
+        let dLon = Double(value.width) * meters / max(1, 111_320 * cos(pin.latitude * .pi / 180))
+        selectedCoordinate = CLLocationCoordinate2D(latitude: pin.latitude + dLat,
+                                                    longitude: pin.longitude + dLon)
+    }
+
+    /// Switching pin/joystick/route while live restarts motion in
+    /// the new mode at the current coordinate instead of locking
+    /// the picker for the whole session.
+    func motionModeChanged() {
+        joystick = .zero
+        guard sessionPhase.isLive, let session, let coordinate = selectedCoordinate else { return }
+        beginMotion(session, at: coordinate)
+    }
+
     func appendPin() {
         guard !sessionPhase.isLive, !sessionPhase.isBusy, let pin = selectedCoordinate else { return }
         let point = RoutePoint(latitude: pin.latitude, longitude: pin.longitude)

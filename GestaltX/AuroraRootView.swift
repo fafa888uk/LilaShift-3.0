@@ -12,6 +12,7 @@ struct AuroraRootView: View {
     // tab keeps that handoff from resetting the user's navigation.
     @AppStorage("LilaShift.aurora.selectedTab.v1") private var storedTab = LilaCategory.home.rawValue
     @AppStorage("LilaShift.NetworkHub.pendingRestore.v1") private var pendingNetworkRestore = false
+    @AppStorage(LilaLanguage.storageKey) private var appLanguage = LilaLanguage.systemDefault
     @State private var navigation: AuroraProductNavigation
     @ObservedObject private var document: GestaltManager
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
@@ -44,6 +45,9 @@ struct AuroraRootView: View {
                                             navigation.selectedTab = tab
                                         }))
         .modifier(UpdateNavigation())
+        .modifier(OTAUpdatePrompt())
+        .environment(\.locale, Locale(identifier: appLanguage))
+        .id(appLanguage)
         .environment(\.sideloadDestination, AuroraToolDestination(id: .sideload) { AnyView(SideloadTrackingView()) })
         .environment(\.wifiDestination, AuroraToolDestination(id: .wifi) { AnyView(WiFiSharingView()) })
         .environment(\.doctorSection, AuroraToolDestination(id: .doctor) { AnyView(DoctorSection()) })

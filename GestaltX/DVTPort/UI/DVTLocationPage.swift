@@ -302,7 +302,8 @@ struct DVTLocationPage: View {
                 }
             }
             .pickerStyle(.segmented)
-            .disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
+            .disabled(viewModel.sessionPhase.isBusy)
+            .onChange(of: viewModel.motionMode) { _, _ in viewModel.motionModeChanged() }
             if viewModel.motionMode != .pin {
                 Picker(AL("route.speed"), selection: $viewModel.speedPreset) {
                     ForEach(RouteSpeedPreset.allCases, id: \.self) { item in
@@ -335,8 +336,14 @@ struct DVTLocationPage: View {
                 } else {
                     JoystickView(vector: $viewModel.joystick)
                         .frame(maxWidth: .infinity)
-                        .disabled(!viewModel.sessionPhase.isLive || viewModel.paused)
-                    Text(AL("route.hint")).font(.caption).foregroundStyle(.secondary)
+                        .onChange(of: viewModel.joystick) { _, value in
+                            viewModel.joystickPreview(value)
+                        }
+                    Text(viewModel.sessionPhase.isLive
+                         ? AL("route.hint")
+                         : LilaCopy.localized("未开始模拟时拖动摇杆可移动选点；开始后拖动直接移动系统定位。松手保持位置。",
+                                              "Drag to move the pin before starting; while live it moves the system location."))
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 if viewModel.sessionPhase.isLive {
                     Button(viewModel.paused ? AL("route.resume") : AL("route.pause")) {
