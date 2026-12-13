@@ -8,7 +8,15 @@ struct NetworkHubView: View {
     let model: NetworkHubModel
     var isSelected = true
     var showsCatalog = false
-    @State private var tunnel = NetworkHubTunnelController()
+    let tunnel: NetworkHubTunnelController
+
+    init(model: NetworkHubModel, isSelected: Bool = true, showsCatalog: Bool = false,
+         tunnel: NetworkHubTunnelController = NetworkHubTunnelController()) {
+        self.model = model
+        self.isSelected = isSelected
+        self.showsCatalog = showsCatalog
+        self.tunnel = tunnel
+    }
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsImport = false
     @State private var hasLoadedTunnel = false
@@ -69,7 +77,7 @@ struct NetworkHubView: View {
             }
             if showsCatalog {
                 Section {
-                    NavigationLink(value: NetworkHubCatalogPage.tools) {
+                    NavigationLink(value: NetworkHubPage.tools) {
                         Label(AL("Network Tools Catalog"), systemImage: "square.grid.2x2")
                     }
                 }
@@ -79,23 +87,6 @@ struct NetworkHubView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(hubText("网络中心", "Network Hub"))
         .accessibilityIdentifier("network-hub")
-        .navigationDestination(for: NetworkHubPage.self) { page in
-            Group {
-                switch page {
-                case .subscriptions: NetworkHubSubscriptionsView(model: model)
-                case .nodes: NetworkHubNodesView(model: model)
-                case .services: NetworkHubServicesView(model: model)
-                case .ip: NetworkHubIPView(model: model)
-                case .dns: NetworkHubDNSView()
-                case .events: NetworkHubEventView(model: model)
-                case .backup: NetworkHubBackupView(model: model, stopTunnel: tunnel.stop)
-                case .tunnel: NetworkHubTunnelView(model: model, tunnel: tunnel)
-                case .bandwidth: NetworkHubBandwidthView()
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(LilaAuroraBackground())
-        }
         .sheet(isPresented: $showsImport) { NetworkHubImportView(model: model) }
         .task(id: isSelected) {
             guard isSelected else { return }
@@ -237,10 +228,8 @@ struct HubLibraryLoading: View {
     }
 }
 
-enum NetworkHubCatalogPage: Hashable, Codable { case tools }
-
-private enum NetworkHubPage: String, Identifiable, Hashable, Codable {
-    case subscriptions, nodes, services, ip, dns, events, backup, tunnel, bandwidth
+enum NetworkHubPage: String, Identifiable, Hashable, Codable {
+    case subscriptions, nodes, services, ip, dns, events, backup, tunnel, bandwidth, tools
 
     static let diagnosticPages: [Self] = [.services, .ip, .dns, .events, .backup]
     var id: Self { self }
@@ -256,6 +245,7 @@ private enum NetworkHubPage: String, Identifiable, Hashable, Codable {
         case .backup: hubText("备份与隐私", "Backup and privacy")
         case .tunnel: hubText("代理连接", "Proxy connection")
         case .bandwidth: hubText("HTTPS 带宽测试", "HTTPS bandwidth")
+        case .tools: AL("Network Tools Catalog")
         }
     }
 
@@ -270,6 +260,7 @@ private enum NetworkHubPage: String, Identifiable, Hashable, Codable {
         case .backup: "lock.shield"
         case .tunnel: "lock.shield"
         case .bandwidth: "gauge.with.dots.needle.50percent"
+        case .tools: "square.grid.2x2"
         }
     }
 }

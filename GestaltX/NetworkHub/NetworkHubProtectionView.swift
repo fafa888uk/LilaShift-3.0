@@ -6,9 +6,10 @@ struct NetworkHubProtectedRoot: View {
     var rootRequest = 0
     var isSelected = true
     var showsCatalog = true
-    @State private var path: NavigationPath
-    @AppStorage("LilaShift.NetworkHub.path.v1") private var storedPath = Data()
+    @State private var path: [NetworkHubPage]
+    @AppStorage("LilaShift.NetworkHub.path.v2") private var storedPath = ""
     @State private var model = NetworkHubModel()
+    @State private var tunnel = NetworkHubTunnelController()
     @State private var hasOpened = false
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @AppStorage("LilaShift.NetworkHub.LockEnabled") private var required = false
@@ -23,13 +24,9 @@ struct NetworkHubProtectedRoot: View {
         self.showsCatalog = showsCatalog
         // Restore the child page across a process relaunch (for example a
         // passive share URL) so navigation is preserved, not reset.
-        let data: Data = UserDefaults.standard.data(forKey: "LilaShift.NetworkHub.path.v1") ?? Data()
-        var restored = NavigationPath()
-        if let representation = try? JSONDecoder().decode(
-            NavigationPath.CodableRepresentation.self, from: data) {
-            restored = NavigationPath(representation)
-        }
-        _path = State(initialValue: restored)
+        let stored = UserDefaults.standard.string(forKey: "LilaShift.NetworkHub.path.v2") ?? ""
+        _path = State(initialValue: stored.split(separator: ",")
+            .compactMap { NetworkHubPage(rawValue: String($0)) })
     }
 
     var body: some View {
@@ -52,25 +49,41 @@ struct NetworkHubProtectedRoot: View {
                     .toolbar {
                         if showsCatalog {
                             ToolbarItem(placement: .topBarTrailing) {
-                                NavigationLink(value: NetworkHubCatalogPage.tools) {
+                                NavigationLink(value: NetworkHubPage.tools) {
                                     Label(AL("Network Tools Catalog"), systemImage: "square.grid.2x2")
                                 }
                             }
                         }
                     }
                 } else if isSelected || hasOpened {
-                    NetworkHubView(model: model, isSelected: isSelected, showsCatalog: showsCatalog)
+                    NetworkHubView(model: model, isSelected: isSelected, showsCatalog: showsCatalog, tunnel: tunnel)
                 } else {
                     Color.clear
                 }
             }
-            .navigationDestination(for: NetworkHubCatalogPage.self) { _ in
-                if showsCatalog { AuroraToolsView(networkOnly: true) }
+            .navigationDestination(for: NetworkHubPage.self) { page in
+                Group {
+                    switch page {
+                    case .subscriptions: NetworkHubSubscriptionsView(model: model)
+                    case .nodes: NetworkHubNodesView(model: model)
+                    case .services: NetworkHubServicesView(model: model)
+                    case .ip: NetworkHubIPView(model: model)
+                    case .dns: NetworkHubDNSView()
+                    case .events: NetworkHubEventView(model: model)
+                    case .backup: NetworkHubBackupView(model: model, stopTunnel: tunnel.stop)
+                    case .tunnel: NetworkHubTunnelView(model: model, tunnel: tunnel)
+                    case .bandwidth: NetworkHubBandwidthView()
+                    case .tools:
+                        if showsCatalog { AuroraToolsView(networkOnly: true) }
+                    }
+                }
+                .scrollContentBackground(.hidden)
+                .background(LilaAuroraBackground())
             }
         }
         .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
-        .task(id: path.count) {
-            storedPath = (try? JSONEncoder().encode(path.codable)) ?? Data()
+        .task(id: path) {
+            storedPath = path.map(\.rawValue).joined(separator: ",")
         }
         .onChange(of: rootRequest) { _, _ in popToRoot() }
         .onChange(of: required) { _, _ in lock(clearPath: true) }
@@ -87,7 +100,7 @@ struct NetworkHubProtectedRoot: View {
 
     private func popToRoot() {
         guard !path.isEmpty else { return }
-        path = NavigationPath()
+        path = []
     }
 
     private func unlock() async {
