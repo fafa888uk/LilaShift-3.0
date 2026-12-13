@@ -32,12 +32,12 @@
           "com.apple.security.application-groups"
         ],
         "privacy": {
-          "FaceID": "解锁紫序网络中心。 Unlock the LilaShift Network Hub.",
-          "Camera": "扫描节点及订阅二维码。 Scan node and subscription QR codes.",
-          "LocalNetwork": "LilaShift 使用本地网络广播本机配对服务，让 iOS 开发者模式发现并连接 LilaShift；配对验证和开发者模拟定位也使用 LocalDevVPN 回环连接本机开发者服务（10.7.0.1）。",
-          "LocationAlwaysAndWhenInUse": "虚拟定位需要在后台持续运行才能保持模拟位置：切换到其他 App 或锁屏后仍需按设定坐标发送位置，否则定位会回落到真实位置。",
-          "LocationWhenInUse": "虚拟定位需要使用定位权限来读取真实位置、校准模拟位置并在后台保活；不开启则无法启动虚拟定位。",
-          "PhotoLibraryAdd": "Save launch images to your photo library."
+          "NSFaceIDUsageDescription": "解锁紫序网络中心。 Unlock the LilaShift Network Hub.",
+          "NSCameraUsageDescription": "扫描节点及订阅二维码。 Scan node and subscription QR codes.",
+          "NSLocalNetworkUsageDescription": "LilaShift 使用本地网络广播本机配对服务，让 iOS 开发者模式发现并连接 LilaShift；配对验证和开发者模拟定位也使用 LocalDevVPN 回环连接本机开发者服务（10.7.0.1）。",
+          "NSLocationAlwaysAndWhenInUseUsageDescription": "虚拟定位需要在后台持续运行才能保持模拟位置：切换到其他 App 或锁屏后仍需按设定坐标发送位置，否则定位会回落到真实位置。",
+          "NSLocationWhenInUseUsageDescription": "虚拟定位需要使用定位权限来读取真实位置、校准模拟位置并在后台保活；不开启则无法启动虚拟定位。",
+          "NSPhotoLibraryAddUsageDescription": "Save launch images to your photo library."
         }
       }
     }
