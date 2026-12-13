@@ -35,6 +35,7 @@ struct SideloadTrackingView: View {
                 if center.busy { ProgressView() }
                 Button(AL("tracker.refresh")) { Task { await center.refresh() } }
                     .disabled(center.busy || center.apps.isEmpty)
+                if center.alerts, !center.schedulingIssue.isEmpty { Text(center.schedulingIssue).font(.footnote) }
                 if !center.issue.isEmpty { Text(center.issue).font(.footnote) }
             } footer: { Text(AL("tracker.frequency")) }
             ForEach(center.apps) { app in
@@ -44,6 +45,9 @@ struct SideloadTrackingView: View {
                     LabeledContent(AL("tracker.channel"), value: AL(app.channel == .stable ? "tracker.stable" : "tracker.beta"))
                     if !app.installedVersion.isEmpty {
                         LabeledContent(AL("tracker.installed"), value: app.installedVersion)
+                    }
+                    if let verified = center.verifiedAt[app.id] {
+                        LabeledContent(AL("tracker.checked"), value: verified.formatted(date: .abbreviated, time: .shortened))
                     }
                     Text(center.status[app.id] ?? AL("doctor.untested"))
                     if let update = center.results[app.id] {

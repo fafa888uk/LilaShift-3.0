@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import BackgroundTasks
 import Combine
 import Foundation
 import UserNotifications
@@ -123,6 +124,38 @@ actor SideloadReader {
 @MainActor
 final class SideloadCenter: ObservableObject {
     static let shared = SideloadCenter()
+    private static let taskID = "com.fafa.lilashift.aurora.sideload.refresh"
+    private static let datesKey = "aurora.tracked.checkedAt.v1"
+    static func register() {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: taskID, using: nil) { task in
+            let work = Task { @MainActor in
+                guard shared.alerts, !shared.apps.isEmpty else { return true }
+                shared.scheduleNext()
+                let start = Date()
+                await shared.refresh()
+                guard !Task.isCancelled, shared.issue.isEmpty else { return false }
+                return shared.apps.allSatisfy { (shared.verifiedAt[$0.id] ?? .distantPast) >= start }
+            }
+            task.expirationHandler = { work.cancel() }
+            Task {
+                let success = await work.value
+                task.setTaskCompleted(success: success && !work.isCancelled)
+            }
+        }
+    }
+    private func scheduleNext() {
+        guard alerts, !apps.isEmpty else {
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.taskID)
+            return
+        }
+        let task = BGAppRefreshTaskRequest(identifier: Self.taskID)
+        task.earliestBeginDate = Date(timeIntervalSinceNow: 6 * 3600)
+        do { try BGTaskScheduler.shared.submit(task) }
+        catch { schedulingIssue = error.localizedDescription; return }
+        schedulingIssue = ""
+    }
+    @Published private(set) var schedulingIssue = ""
+    @Published private(set) var verifiedAt = [String: Date]()
     private static let storeKey = "aurora.tracked.v1"
     private static let alertsKey = "aurora.tracked.alerts"
     private let reader = SideloadReader()
@@ -138,6 +171,7 @@ final class SideloadCenter: ObservableObject {
     private var checked = Date.distantPast
 
     private init() {
+        verifiedAt = UserDefaults.standard.dictionary(forKey: Self.datesKey) as? [String: Date] ?? [:]
         if let data = UserDefaults.standard.data(forKey: Self.storeKey) {
             do { apps = try JSONDecoder().decode([TrackedApp].self, from: data) }
             catch { issue = error.localizedDescription }
@@ -145,6 +179,7 @@ final class SideloadCenter: ObservableObject {
     }
 
     private func persist() {
+        UserDefaults.standard.set(verifiedAt, forKey: Self.datesKey)
         do { UserDefaults.standard.set(try JSONEncoder().encode(apps), forKey: Self.storeKey) }
         catch { issue = error.localizedDescription }
     }
@@ -156,6 +191,7 @@ final class SideloadCenter: ObservableObject {
         remove(app.id)
         apps.append(app)
         persist()
+        scheduleNext()
     }
 
     func remove(_ id: String) {
@@ -163,6 +199,8 @@ final class SideloadCenter: ObservableObject {
         apps.removeAll { $0.id == id }
         results[id] = nil
         status[id] = nil
+        verifiedAt[id] = nil
+        scheduleNext()
         let key = "aurora.sideload." + id
         notifications.removeDeliveredNotifications(withIdentifiers: [key])
         notifications.removePendingNotificationRequests(withIdentifiers: [key])
@@ -181,6 +219,7 @@ final class SideloadCenter: ObservableObject {
             alerts = enabled
             UserDefaults.standard.set(enabled, forKey: Self.alertsKey)
             issue = ""
+            scheduleNext()
             if enabled { await refresh() }
         } catch { issue = error.localizedDescription }
     }
@@ -221,6 +260,7 @@ final class SideloadCenter: ObservableObject {
                 try Task.checkCancellation()
                 guard let position = apps.firstIndex(where: { $0.id == item.id }) else { continue }
                 apps[position] = result.app
+                verifiedAt[item.id] = Date()
                 persist()
                 results[item.id] = result.update
                 status[item.id] = result.update?.version ?? AL("tracker.current")
@@ -230,7 +270,7 @@ final class SideloadCenter: ObservableObject {
             } catch let error as DVTError { status[item.id] = L(error.messageKey) }
             catch { status[item.id] = error.localizedDescription }
         }
-        if id == nil { checked = Date() }
+        if id == nil, apps.allSatisfy({ verifiedAt[$0.id] != nil }) { checked = Date() }
     }
 
     func follow(id: String, version: String) async {

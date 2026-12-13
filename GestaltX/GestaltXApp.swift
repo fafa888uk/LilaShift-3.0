@@ -42,6 +42,7 @@ struct GestaltXApp: App {
         // OTA 更新中心：注册后台刷新任务，并在启动时节流自动检查；
         // 检查失败静默处理，不阻塞启动。
         SigningCenter.register()
+        SideloadCenter.register()
         OTAUpdateCenter.registerBackgroundTasks()
         OTAUpdateCenter.handleLaunch()
     }

@@ -64,6 +64,7 @@
 		<string>com.fafa.lilashift.aurora.dvt.pairing-keepalive</string>
 		<string>com.fafa.lilashift.aurora.ota.refresh</string>
 		<string>com.fafa.lilashift.aurora.signing.refresh</string>
+		<string>com.fafa.lilashift.aurora.sideload.refresh</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

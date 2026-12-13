@@ -8763,19 +8763,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When alerts are on, opening the app checks at most once every six hours. GitHub results cover the latest 20 releases."
+            "value": "Opening the app checks at most every six hours. Background refresh depends on iOS and local pairing. GitHub checks the latest 20 releases."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "启用提醒后，打开紫序时每六小时最多自动检查一次。GitHub 检查最近 20 条发布记录。"
+            "value": "启用提醒后，打开应用时每六小时最多自动检查一次。后台检查取决于系统调度和本机配对。GitHub 检查最近 20 条发布记录。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "啟用提醒後，打開紫序時每六小時最多自動檢查一次。GitHub 檢查最近 20 条發布記錄。"
+            "value": "啟用提醒後，開啟應用程式時每六小時最多自動檢查一次。背景檢查取決於系統排程和本機配對。GitHub 檢查最近 20 筆發佈記錄。"
           }
         }
       }
@@ -9443,6 +9443,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "清空"
+          }
+        }
+      }
+    },
+    "tracker.checked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last successful check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次核对成功"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次核對成功"
           }
         }
       }
