@@ -23,9 +23,12 @@ struct NetworkHubProtectedRoot: View {
         self.showsCatalog = showsCatalog
         // Restore the child page across a process relaunch (for example a
         // passive share URL) so navigation is preserved, not reset.
-        let data = UserDefaults.standard.data(forKey: "LilaShift.NetworkHub.path.v1") ?? Data()
-        let restored = (try? JSONDecoder().decode(NavigationPath.CodableRepresentation.self, from: data))
-            .map(NavigationPath.init) ?? NavigationPath()
+        let data: Data = UserDefaults.standard.data(forKey: "LilaShift.NetworkHub.path.v1") ?? Data()
+        var restored = NavigationPath()
+        if let representation = try? JSONDecoder().decode(
+            NavigationPath.CodableRepresentation.self, from: data) {
+            restored = NavigationPath(representation)
+        }
         _path = State(initialValue: restored)
     }
 
@@ -66,7 +69,7 @@ struct NetworkHubProtectedRoot: View {
             }
         }
         .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
-        .onChange(of: path) { _, newPath in
+        .onChange(of: path) { newPath in
             storedPath = (try? JSONEncoder().encode(newPath.codableRepresentation)) ?? Data()
         }
         .onChange(of: rootRequest) { _, _ in popToRoot() }
