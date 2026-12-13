@@ -43,6 +43,11 @@ struct AuroraRootView: View {
                                             if tab == .network { pendingNetworkRestore = true }
                                             navigation.selectedTab = tab
                                         }))
+        .environment(\.signingDestination, { AnyView(SigningView()) })
+        .task { await SigningCenter.shared.checkDue() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            Task { await SigningCenter.shared.checkDue() }
+        }
         .environmentObject(document)
         .environment(\.appDocumentSession, session)
         .environment(\.homeDiagnosticsCache, diagnostics)
@@ -319,7 +324,12 @@ struct AuroraFeatureDetailView: View {
 // MARK: - Profile
 
 /// All document and product routes still resolve through the registry.
+extension EnvironmentValues {
+    @Entry var signingDestination: (@MainActor () -> AnyView)? = nil
+}
+
 struct AuroraProfileView: View {
+    @Environment(\.signingDestination) private var signingDestination
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -345,6 +355,12 @@ struct AuroraProfileView: View {
             Section {
                 catalogRow("page.deviceDiagnostics", title: LilaCopy.localized("设备详情", "Device Details"))
                 catalogRow("extra.otaUpdateCenter")
+                if let signingDestination {
+                    NavigationLink { signingDestination() } label: {
+                        Label(LilaCopy.localized("签名与续签", "Signing & Renewal"), systemImage: "signature")
+                    }
+                    .accessibilityIdentifier("aurora-signing")
+                }
                 catalogRow("page.appearance", title: LilaCopy.localized("外观与偏好", "Appearance & Preferences"))
             }
 
