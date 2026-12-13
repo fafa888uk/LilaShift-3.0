@@ -40,6 +40,14 @@ struct LocalPlistWorkspaceView: View {
     var body: some View {
         List {
             Section {
+                NavigationLink { SelectedFileEditor() } label: {
+                    Label(LilaCopy.localized("编辑原文件与 APFS 保险库", "Edit originals & APFS vault"), systemImage: "externaldrive")
+                }
+                NavigationLink { MGCompareView() } label: {
+                    Label(LilaCopy.localized("MG 对照检查器", "MG comparison"), systemImage: "arrow.left.arrow.right")
+                }
+            }
+            Section {
                 Button("导入plist副本", systemImage: "doc.badge.plus") { importing = true }
                 ForEach(records) { record in
                     Button { select(record) } label: {
@@ -47,7 +55,7 @@ struct LocalPlistWorkspaceView: View {
                     }
                 }
             } footer: {
-                Text("只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。")
+                Text("本区只编辑独立副本。如需修改已授权的原件，请使用上方的原文件编辑器。")
                 if unreadableCopies > 0 {
                     Text("\(unreadableCopies) 个本地副本无法验证，文件仍原样保留。")
                 }
@@ -90,7 +98,7 @@ struct LocalPlistWorkspaceView: View {
 
             if let notice { Text(notice).foregroundStyle(.secondary) }
         }
-        .navigationTitle("本地plist工作区")
+        .navigationTitle(L("本地plist工作区"))
         .onChange(of: draft) { _, _ in proposal = nil }
         .task { refresh() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.propertyList]) { result in

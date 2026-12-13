@@ -332,3 +332,34 @@ final class LocalPlistWorkspaceTests: XCTestCase {
         try PropertyListSerialization.data(fromPropertyList: value, format: format, options: 0)
     }
 }
+
+extension LocalPlistWorkspaceTests {
+    func testAPFSOriginalRoundTripKeepsBinaryFormatAndRejectsStaleRevision() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let item = base.appendingPathComponent("sample.plist")
+        let vault = SelectedFileVault(root: base.appendingPathComponent("vault"))
+        let original = try plist(["key": 1], .binary)
+        try original.write(to: item)
+        let before = try vault.open(item)
+        let edited = try LocalPlistWorkspace.editableXML(plist(["key": 2], .binary))
+        let entry = try vault.write(before, draft: edited)
+        XCTAssertEqual(try vault.entries().first?.hash, before.hash)
+        let after = try vault.open(item)
+        XCTAssertTrue(after.bytes.starts(with: Data("bplist".utf8)))
+        XCTAssertNotEqual(after.hash, before.hash)
+        XCTAssertThrowsError(try vault.write(before, draft: edited))
+        _ = try vault.restore(entry, to: after)
+        XCTAssertEqual(try Data(contentsOf: item), original)
+        XCTAssertEqual(try vault.entries().count, 2)
+    }
+
+    func testMGComparisonDistinguishesBoolFromIntegerAndDetectsMissingValues() throws {
+        let a = try plist(["CacheExtra": ["a": true, "b": 3, "c": "old", "e": "same"]], .binary)
+        let b = try plist(["CacheExtra": ["a": 1, "c": "new", "d": "added", "e": "same"]], .xml)
+        let changes = try MGFileComparison.differences(a, b)
+        XCTAssertEqual(changes.map(\.id), ["a", "b", "c", "d"])
+        XCTAssertEqual(changes.map(\.change), [.type, .removed, .value, .added])
+    }
+}
