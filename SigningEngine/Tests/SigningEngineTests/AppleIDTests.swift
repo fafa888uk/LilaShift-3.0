@@ -73,7 +73,7 @@ final class AppleIDTests: XCTestCase {
                     username: username, password: password, deviceUDID: udid,
                     bundleIDs: ["com.example.app"], appGroup: nil,
                     state: AnisetteState(server: "https://example.invalid"),
-                    twoFactor: { _ in "000000" }, progress: { _ in })
+                    onState: { _ in }, twoFactor: { _ in "000000" }, progress: { _ in })
                 XCTFail("expected local rejection for \(username)/\(udid)")
             } catch let error as AppleIDError {
                 XCTAssertEqual(error, .invalidCredentials)
