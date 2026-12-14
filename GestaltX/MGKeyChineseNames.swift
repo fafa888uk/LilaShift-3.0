@@ -20,10 +20,18 @@ import Foundation
 /// Keys are the obfuscated 22-character keys, except
 /// `UIParallaxCapability`, which is a plaintext key.
 enum MGKeyChineseNames {
-    /// Shown in the UI when a key has no reviewed Chinese name yet.
-    /// This is a status label, not a name: search must never treat it
-    /// as one (see `MGKeysTable.matching`).
-    static var missingChineseNameLabel: String { LilaCopy.localized("暂无中文名", "No Chinese name yet") }
+    /// The missing-Chinese-name status, in Chinese: this feature's
+    /// subject is Chinese names, so the status value itself is the
+    /// stable Chinese source string (search must never treat it as
+    /// a name — see `MGKeysTable.matching`). UI surfaces that want
+    /// the label in the interface language use
+    /// `displayMissingChineseNameLabel`.
+    static let missingChineseNameLabel = "暂无中文名"
+
+    /// `missingChineseNameLabel` localized for display.
+    static var displayMissingChineseNameLabel: String {
+        LilaCopy.localized("暂无中文名", "No Chinese name yet")
+    }
 
     /// Number of keys with a reviewed Chinese name.
     static var translatedKeyCount: Int { names.count }

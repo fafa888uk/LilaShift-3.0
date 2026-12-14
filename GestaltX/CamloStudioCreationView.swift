@@ -173,7 +173,7 @@ struct CamloParticlesView: View {
             Section {
                 Picker(L("Particle Style"), selection: $style) {
                     ForEach(CamloParticleStyle.allCases) { style in
-                        Text(style.title).tag(style)
+                        Text(style.displayTitle).tag(style)
                     }
                 }
                 Stepper(value: $seed, in: 1...99) {
@@ -342,7 +342,7 @@ struct CamloVideoView: View {
                 .pickerStyle(.segmented)
                 Picker(L("Loop"), selection: $loop) {
                     ForEach(CamloVideoBudget.LoopMode.allCases) { loop in
-                        Text(loop.title).tag(loop)
+                        Text(loop.displayTitle).tag(loop)
                     }
                 }
                 LabeledContent(L("Frame Budget")) {

@@ -36,7 +36,18 @@ final class SigningArchiveTests: XCTestCase {
             let text = signingDescription(failure)
             XCTAssertFalse(text.isEmpty)
             XCTAssertNotEqual(text, failure.rawValue)
-            XCTAssertFalse(text.contains(failure.rawValue), text)
+            // A camelCase raw value is an identifier token and must
+            // never appear in user copy. A single lowercase word
+            // (`.expired`) is ordinary English: "has expired" in a
+            // full sentence is copy, not a leaked token, so for
+            // those the sentence check below is the guard instead
+            // of a substring ban on the word itself.
+            if failure.rawValue.contains(where: { $0.isUppercase }) {
+                XCTAssertFalse(text.contains(failure.rawValue), text)
+            }
+            XCTAssertTrue(
+                text.contains(" ") || text.contains("。"),
+                "Description must be a sentence, not a token: \(text)")
         }
         for error: Error in [
             ProvisioningError.configuration, ProvisioningError.device,

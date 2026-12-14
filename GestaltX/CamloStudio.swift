@@ -59,6 +59,9 @@ enum CamloStudio {
 /// One of Camlo's six morph curves. Titles follow Camlo's
 /// docs/FEATURES.md (Chinese name first, English in parentheses
 /// in the docs); `englishTitle` is the docs' English name.
+/// `title` is the Chinese source name (stable data, like
+/// `PresetEntry.chineseName`); views show `displayTitle`, which
+/// localizes at the display layer only.
 enum CamloMorphPreset: String, CaseIterable, Identifiable, Sendable {
     case curtainRise
     case burstAwaken
@@ -71,12 +74,12 @@ enum CamloMorphPreset: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .curtainRise: return LilaCopy.localized("上滑揭幕", "Curtain Rise")
-        case .burstAwaken: return LilaCopy.localized("破屏觉醒", "Burst Awaken")
-        case .silkCrossfade: return LilaCopy.localized("丝滑叠化", "Silk Crossfade")
-        case .flashMorph: return LilaCopy.localized("圣光瞬变", "Flash Morph")
-        case .holoFlip: return LilaCopy.localized("光栅幻卡", "Holo Flip")
-        case .aodGaze: return LilaCopy.localized("暗夜睁眼", "AOD Gaze")
+        case .curtainRise: return "上滑揭幕"
+        case .burstAwaken: return "破屏觉醒"
+        case .silkCrossfade: return "丝滑叠化"
+        case .flashMorph: return "圣光瞬变"
+        case .holoFlip: return "光栅幻卡"
+        case .aodGaze: return "暗夜睁眼"
         }
     }
 
@@ -90,6 +93,10 @@ enum CamloMorphPreset: String, CaseIterable, Identifiable, Sendable {
         case .aodGaze: return "AOD Gaze"
         }
     }
+
+    /// Localized name for display; `title`/`englishTitle` stay
+    /// the stable Chinese/English source pair.
+    var displayTitle: String { LilaCopy.localized(title, englishTitle) }
 }
 
 /// A morph plan: 2-3 frames (Sleep / Locked, plus Unlock),
@@ -249,14 +256,14 @@ enum CamloParticleStyle: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .starfall: return LilaCopy.localized("星河流星", "Starfall")
-        case .tyndall: return LilaCopy.localized("丁达尔晨光", "Tyndall Light")
-        case .aurora: return LilaCopy.localized("幻彩流光", "Aurora Flow")
-        case .petals: return LilaCopy.localized("落樱缤纷", "Falling Petals")
-        case .snow: return LilaCopy.localized("冰晶飞雪", "Crystal Snow")
-        case .starburst: return LilaCopy.localized("十字星芒", "Starburst")
-        case .embers: return LilaCopy.localized("流火飞星", "Flying Embers")
-        case .fireflies: return LilaCopy.localized("森系流萤", "Fireflies")
+        case .starfall: return "星河流星"
+        case .tyndall: return "丁达尔晨光"
+        case .aurora: return "幻彩流光"
+        case .petals: return "落樱缤纷"
+        case .snow: return "冰晶飞雪"
+        case .starburst: return "十字星芒"
+        case .embers: return "流火飞星"
+        case .fireflies: return "森系流萤"
         }
     }
 
@@ -272,6 +279,10 @@ enum CamloParticleStyle: String, CaseIterable, Identifiable, Sendable {
         case .fireflies: return "Fireflies"
         }
     }
+
+    /// Localized name for display; `title`/`englishTitle` stay
+    /// the stable Chinese/English source pair.
+    var displayTitle: String { LilaCopy.localized(title, englishTitle) }
 
     /// How many sprites the style draws in one still.
     var particleCount: Int {
@@ -447,12 +458,24 @@ enum CamloVideoBudget {
 
         var id: String { rawValue }
 
+        /// Chinese source name; views show `displayTitle`.
         var title: String {
             switch self {
-            case .pingPong: return LilaCopy.localized("无缝乒乓往返", "Seamless Ping-Pong")
-            case .standard: return LilaCopy.localized("标准单向循环", "Standard Loop")
+            case .pingPong: return "无缝乒乓往返"
+            case .standard: return "标准单向循环"
             }
         }
+
+        var englishTitle: String {
+            switch self {
+            case .pingPong: return "Seamless Ping-Pong"
+            case .standard: return "Standard Loop"
+            }
+        }
+
+        /// Localized name for display; `title`/`englishTitle`
+        /// stay the stable Chinese/English source pair.
+        var displayTitle: String { LilaCopy.localized(title, englishTitle) }
     }
 
     /// Frames needed for a clip of this length at this rate,

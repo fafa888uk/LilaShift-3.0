@@ -211,7 +211,7 @@ struct CamloMorphView: View {
             Section {
                 Picker(L("Morph Preset"), selection: $preset) {
                     ForEach(CamloMorphPreset.allCases) { preset in
-                        Text(preset.title).tag(preset)
+                        Text(preset.displayTitle).tag(preset)
                     }
                 }
                 Slider(value: $duration, in: 0.35...1.40, step: 0.05) {

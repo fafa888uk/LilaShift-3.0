@@ -303,13 +303,23 @@ enum FeatureCatalog {
     private static func item(for entry: PresetEntry) -> FeatureCatalogItem {
         let rank = Double(PresetCategory.allCases.firstIndex(of: entry.category)
                             ?? PresetCategory.allCases.count)
+        // `chineseName`/`chineseDescription` stay the Chinese
+        // source data, exactly as on `PresetEntry`: search matches
+        // Chinese queries in every UI language, and name/frequency
+        // ordering must agree with the catalog card
+        // (`PersonalizationCenter.sortedEntries`), which sorts by
+        // `entry.chineseName`. Localizing these fields to the
+        // English title broke both in English locales (and made
+        // the row show the English title twice). Display already
+        // pairs the Chinese name with `englishTitle` underneath,
+        // the same as the preset catalog rows.
         return FeatureCatalogItem(
             id: entry.featureID,
             kind: .preset,
             category: category(for: entry),
-            chineseName: LilaCopy.localized(entry.chineseName, entry.englishTitle),
+            chineseName: entry.chineseName,
             englishTitle: entry.englishTitle,
-            chineseDescription: LilaCopy.localized(entry.chineseDescription, entry.englishTitle),
+            chineseDescription: entry.chineseDescription,
             riskLevel: entry.riskLevel,
             destination: destination(for: entry),
             symbol: category(for: entry).symbol,
