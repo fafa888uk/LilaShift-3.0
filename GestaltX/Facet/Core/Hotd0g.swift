@@ -19,9 +19,9 @@ enum Hotd0gError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .xpc(let s): return L("Could not reach the helper service: ") + s
-        case .access(let s): return L("Could not obtain access: ") + s
-        case .io(let s): return L("Read/write failed: ") + s
+        case .xpc(let s): return L("Could not reach the helper service:") + " " + s
+        case .access(let s): return L("Could not obtain access:") + " " + s
+        case .io(let s): return L("Read/write failed:") + " " + s
         }
     }
 }

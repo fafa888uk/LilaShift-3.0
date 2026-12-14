@@ -408,7 +408,7 @@ final class SpringBoardModel: ObservableObject {
             }
         case .failure(let error):
             suggestRespring = false
-            alertMessage = L("Failed: ") + error.localizedDescription
+            alertMessage = L("Failed:") + " " + error.localizedDescription
         }
     }
 
@@ -448,7 +448,7 @@ final class SpringBoardModel: ObservableObject {
             }
         case .failure(let error):
             suggestRespring = false
-            alertMessage = L("Failed: ") + error.localizedDescription
+            alertMessage = L("Failed:") + " " + error.localizedDescription
         }
     }
 

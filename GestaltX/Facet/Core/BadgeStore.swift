@@ -411,7 +411,7 @@ final class BadgeModel: ObservableObject {
             alertMessage = L("Badges restored. Refresh SpringBoard to apply.")
         case .failure(let err):
             suggestRespring = false
-            alertMessage = L("Failed: ") + err.localizedDescription
+            alertMessage = L("Failed:") + " " + err.localizedDescription
         }
     }
 
@@ -436,7 +436,7 @@ final class BadgeModel: ObservableObject {
             items = list
             loaded = true
         case .failure(let err):
-            alertMessage = L("Failed: ") + err.localizedDescription
+            alertMessage = L("Failed:") + " " + err.localizedDescription
         }
     }
 
@@ -466,7 +466,7 @@ final class BadgeModel: ObservableObject {
             alertMessage = L("Badge updated. Refresh SpringBoard to apply (or force-restart if it doesn't update).")
         case .failure(let err):
             suggestRespring = false
-            alertMessage = L("Failed: ") + err.localizedDescription
+            alertMessage = L("Failed:") + " " + err.localizedDescription
         }
     }
 
@@ -493,7 +493,7 @@ final class BadgeModel: ObservableObject {
             alertMessage = L("All badges cleared. Refresh SpringBoard to apply (or force-restart if they don't clear).")
         case .failure(let err):
             suggestRespring = false
-            alertMessage = L("Failed: ") + err.localizedDescription
+            alertMessage = L("Failed:") + " " + err.localizedDescription
         }
     }
 }

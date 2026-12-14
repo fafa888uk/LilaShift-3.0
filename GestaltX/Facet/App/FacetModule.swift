@@ -163,7 +163,7 @@ final class FacetWalletModel: ObservableObject {
         case .success(let applied):
             alertMessage = String(format: L("Wrote %d files (sha256 %@…). Force-quit Wallet and reopen it to refresh the artwork."), applied.written, String(applied.artworkHash.prefix(12)))
         case .failure(let error):
-            alertMessage = L("Failed: ") + error.localizedDescription
+            alertMessage = L("Failed:") + " " + error.localizedDescription
         }
         await rescan(showSpinner: false)
     }
@@ -188,7 +188,7 @@ final class FacetWalletModel: ObservableObject {
         case .success(let count):
             alertMessage = String(format: L("Restored %d files. Force-quit Wallet and reopen it to apply."), count)
         case .failure(let error):
-            alertMessage = L("Restore failed: ") + error.localizedDescription
+            alertMessage = L("Restore failed:") + " " + error.localizedDescription
         }
         await rescan(showSpinner: false)
     }

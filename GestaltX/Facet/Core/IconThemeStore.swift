@@ -17,7 +17,7 @@ enum IconThemeError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidInput(let s): return s
-        case .io(let s): return L("Read/write failed: ") + s
+        case .io(let s): return L("Read/write failed:") + " " + s
         }
     }
 }
@@ -633,7 +633,7 @@ final class IconThemeModel: ObservableObject {
             alertMessage = L("Custom icon applied. Refresh SpringBoard to see it on your Home Screen.")
         case .failure(let error):
             offerRespring = false
-            alertMessage = L("Failed: ") + error.localizedDescription
+            alertMessage = L("Failed:") + " " + error.localizedDescription
         }
     }
 
@@ -661,7 +661,7 @@ final class IconThemeModel: ObservableObject {
             alertMessage = L("Original app icon restored. Refresh SpringBoard to apply.")
         case .failure(let error):
             offerRespring = false
-            alertMessage = L("Failed: ") + error.localizedDescription
+            alertMessage = L("Failed:") + " " + error.localizedDescription
         }
     }
 
@@ -689,7 +689,7 @@ final class IconThemeModel: ObservableObject {
             alertMessage = L("All custom icons removed and original layout restored. Refresh SpringBoard to apply.")
         case .failure(let error):
             offerRespring = false
-            alertMessage = L("Failed: ") + error.localizedDescription
+            alertMessage = L("Failed:") + " " + error.localizedDescription
         }
     }
 }

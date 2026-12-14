@@ -2490,6 +2490,144 @@ This device does not offer the log service (com.apple.os_trace_relay) over the t
 Verifying the pairing record…	正在验证配对记录…
 When pairing finishes, the DVT page shows this device's name and model and saves the pairing record in the Keychain. If the saved pairing record is missing, pair this iPhone again.	配对完成后，DVT 页会显示这台设备的名称与型号，并把配对记录存入钥匙串。如果已保存的配对记录丢失，请重新配对这台 iPhone。
 While capture is running, let the app send you a notification so its sound plays, then tap Stop Capture and review the list. Each entry shows the app and the sound file name with its location, such as Library/Sounds. A system default tone has no file to replace.	采集运行期间，让目标 App 给你发一条通知，使它的声音播放出来，然后点「停止采集」并查看列表。每条记录都会显示 App 与声音文件名及其位置，例如 Library/Sounds。系统默认提示音没有可替换的文件。
+%d apps	%d 个应用
+%d files	%d 个文件
+Add Custom Icon	新增自定义图标
+All backups are saved in-place inside the target system directories, so they can still be restored after reinstalling LilaShift.	所有备份都原地保存在目标系统目录里，卸载重装紫序后仍可还原。
+All badges cleared. Refresh SpringBoard to apply (or force-restart if they don't clear).	已清除全部角标，刷新 SpringBoard 生效（如未变化请强制重启）。
+All custom icons removed and original layout restored. Refresh SpringBoard to apply.	已清除全部自定义图标并恢复原始桌面布局，刷新 SpringBoard 生效。
+App Badges	应用红点角标
+App badge values	应用角标值
+Apple Card and Apple Cash render in real time with Metal and have no static artwork, so a replacement will not show.	Apple Card 和 Apple Cash 用 Metal 实时渲染，没有静态卡面，换了也不会显示。
+Applying changes…	正在应用…
+Applying custom icon…	正在应用自定义图标…
+Apps	应用列表
+Artwork replaced	已换卡面
+Auto-hide original app & replace in place	自动隐藏原图标并原地替换
+Backup History	备份记录
+Badge updated. Refresh SpringBoard to apply (or force-restart if it doesn't update).	角标已修改，刷新 SpringBoard 生效（如未变化请强制重启）。
+Badges restored. Refresh SpringBoard to apply.	应用角标已恢复，刷新 SpringBoard 生效。
+Bars	格数
+Battery percentage	电量百分比
+Breadcrumb text	面包屑文字
+Bundle ID (e.g. com.tencent.xin)	Bundle ID（如 com.tencent.xin）
+Card	卡片
+Card Info	卡片信息
+Cards	卡片
+Carrier	运营商
+Carrier name	运营商名称
+Carrier text	运营商文字
+Cellular bars	蜂窝信号格数
+Change Card Face	更换卡面
+Change Icon Image	更换图标图片
+Changes written directly to disk. Reboot your device immediately without respringing — cfprefsd ignores disk writes on respring and may overwrite them.	修改已写入。请立刻强制重启手机（音量+ → 音量- → 长按电源键），切勿普通关机或刷新 SpringBoard。
+Changes written. Refresh SpringBoard to apply them.	修改已写入，刷新 SpringBoard 生效。
+Checking access…	正在检查访问通道…
+Choose Icon Image	选择图标图片
+Choose from Home Screen	从桌面应用中选择
+Clear All	全部清除
+Clear All App Badges	一键清除全部红点角标
+Clear all app badges?	清除所有应用的红点角标？
+Clearing all badges…	正在清除全部角标…
+Clock text	时钟文字
+Could not list cards:	列不出卡片：
+Could not obtain a lease:	拿不到租约：
+Could not obtain access through the hotd0g sandbox escape. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.	无法通过 hotd0g 沙盒逃逸取得访问权限。此 iOS 版本可能已修复该漏洞，或应用签名不被辅助服务接受。紫序的其他功能不受影响。
+Could not obtain access:	拿不到访问权限：
+Could not reach the helper service:	连不上辅助服务：
+Crop & Preview	裁剪与预览
+Current badges are backed up first. Restoring that backup later clears every badge again — including new ones that arrive after the backup — then writes the backed-up values back.	会先备份当前角标。之后还原该备份时，会先清掉全部角标——包括备份之后新到的角标——再把备份值写回。
+Custom App Icons	自定义应用图标
+Custom icon applied. Refresh SpringBoard to see it on your Home Screen.	自定义图标已写入，刷新 SpringBoard 后在桌面生效。
+Display Name	图标显示名称
+Drag to reposition and pinch to zoom.	拖动图片调整位置，双指缩放调整范围。
+Enable at least one status bar override before applying.	请先开启至少一项状态栏覆盖再点应用。
+Enter a display name for the icon.	请输入图标显示名称。
+Enter a valid Bundle ID (for example com.tencent.xin).	请输入有效的 Bundle ID（例如 com.tencent.xin）。
+Failed:	失败：
+Hide Alarm	隐藏闹钟图标
+Hide Bluetooth	隐藏蓝牙图标
+Hide Focus	隐藏专注模式
+Hide Icons	隐藏图标
+Hide Location	隐藏定位箭头
+Hide Rotation Lock	隐藏方向锁定
+Hide Silent Bell	隐藏静音铃铛
+Hide VPN	隐藏 VPN 图标
+Home Screen Apps	桌面应用
+Home Screen icons and layout	主屏幕图标与布局
+Icon Image	图标图片
+Later	稍后
+Loading app badges…	正在读取应用角标…
+Moves the original app icon into the App Library and places the custom icon in its exact Home Screen spot after a SpringBoard refresh.	刷新 SpringBoard 后，原应用图标将自动移入 App 资源库，新图标直接出现在原位置。
+Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.	需要 hotd0g 访问通道；若此 iOS 版本已修复该漏洞，页面会说明不可用原因。
+Network type	网络制式
+New Custom Icon	新建自定义图标
+No .pkpass found in the Passes directory	Passes 目录里没有 .pkpass
+No badge backup found.	未找到角标备份。
+Not connected	未连接
+Number or text (empty to clear)	输入数字或文字（留空清除）
+Original app icon restored. Refresh SpringBoard to apply.	已还原原应用图标，刷新 SpringBoard 生效。
+Original preferences restored on disk. Reboot your device immediately without respringing so cfprefsd loads the restored file.	原始偏好已恢复。请立刻强制重启手机（音量+ → 音量- → 长按电源键），切勿普通关机或刷新 SpringBoard。
+Original preferences restored. Refresh SpringBoard to apply.	已还原原始偏好，刷新 SpringBoard 生效。
+Original status bar restored. Restart your device without refreshing SpringBoard.	已还原原始状态栏。请直接重启设备，不要刷新 SpringBoard。
+Output	输出
+Override the carrier name, clock, battery and signal bars, or hide status icons. Needs the hotd0g access channel; originals are backed up in place.	覆盖运营商名称、时钟、电量与信号格，或隐藏状态图标。需要 hotd0g 访问通道；原始状态原地备份。
+Override the cellular name shown in the status bar. The second SIM only appears on a dual-SIM device.	覆盖状态栏里显示的运营商名称。副卡只在双卡设备上显示。
+Personalization Backups	个性化备份
+Puts the original pre-write artwork files back.	把写入前的原始卡面文件放回去。
+Read/write failed:	读写失败：
+Refresh SpringBoard	刷新 SpringBoard
+Refreshing SpringBoard…	正在刷新 SpringBoard…
+Remove All Custom Icons & Restore Layout	移除所有自定义图标并还原布局
+Replace Home Screen app icons with your own images via WebClips. Needs the hotd0g access channel; the original layout is backed up in place.	用 WebClip 把主屏幕应用图标换成自己的图片。需要 hotd0g 访问通道；原始布局原地备份。
+Replace the artwork of a real Wallet card. Needs the hotd0g access channel; the original artwork is backed up in place before writing.	替换钱包里真实卡片的卡面。需要 hotd0g 访问通道；写入前原始卡面原地备份。
+Replaces the back-to-app breadcrumb shown at the top left.	替换左上角显示的返回应用面包屑。
+Reset Crop	重置裁剪
+Respring did not finish.	刷新未完成。
+Restore All & Original Layout	还原全部图标与原始布局
+Restore Original Card Face	还原原始卡面
+Restore all custom icons?	还原全部自定义图标？
+Restore backed-up app badges	还原备份的应用角标
+Restore failed:	还原失败：
+Restore from Personalization Backups, or the restore button on the tool page.	在「个性化备份」还原，或用工具页的还原按钮。
+Restore original status bar	还原原始状态栏
+Restore the in-place backups of the status bar, custom icons, app badges and wallet card faces — they survive reinstalling the app.	还原状态栏、自定义图标、应用角标与钱包卡面的原地备份——卸载重装后仍在。
+Restore this card?	还原这张卡面？
+Restored %d files. Force-quit Wallet and reopen it to apply.	已还原 %d 个文件。强退「钱包」再打开生效。
+Restores the four personalization backups	还原四项个性化备份
+Restoring	还原
+Restoring…	正在还原…
+Retry	重试
+Running diagnostics…	正在运行诊断…
+Satellite	卫星
+Scanning Wallet…	正在扫描钱包…
+Search apps or Bundle ID	搜索应用名或 Bundle ID
+Second SIM bars	副卡信号格数
+Second SIM name	副卡名称
+Set, change or clear the red notification badge on any app. Needs the hotd0g access channel; current badges are backed up before every change.	设置、修改或清除任意应用的红点角标。需要 hotd0g 访问通道；每次修改前先备份当前角标。
+Shown value	显示值
+Status Bar	状态栏
+Status bar archive removed. Reboot your device immediately without respringing — respringing causes SpringBoard to write the old override back from systemstatusd.	已删除状态栏覆盖归档。请立刻重启手机，切勿刷新 SpringBoard——刷新会让 SpringBoard 把 systemstatusd 内存里的旧覆盖重新写回磁盘。
+Status bar override file	状态栏覆盖文件
+Status bar overrides written. Refresh SpringBoard to apply.	状态栏覆盖已写入。刷新 SpringBoard 生效。
+Status bar overrides written. Refresh SpringBoard to apply. When restoring later, reboot immediately without respringing.	状态栏覆盖已写入，刷新 SpringBoard 生效。以后还原时请立刻重启手机，不要刷新 SpringBoard。
+Status bar restored. Refresh SpringBoard to apply.	已还原状态栏。刷新 SpringBoard 生效。
+Subtitle	副标题
+Target App	目标应用
+Themed Icons	已自定义图标
+This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches this app.	此构建的签名 application-identifier 属于其他应用，辅助服务拒绝连接。请用通配描述文件，或 app id 与本应用一致的描述文件重新签名。
+This removes all custom-icon WebClips and restores the Home Screen layout saved before the first custom icon was applied. Apps installed or rearranged since then will move back to that earlier layout.	这会移除全部自定义图标 WebClip，并恢复首次应用自定义图标前保存的主屏幕布局。此后安装或挪动过的应用会回到当时布局。
+Updating badge…	正在修改角标…
+Wallet Card Face	钱包卡面
+Wallet card artwork files	钱包卡面文件
+Wi-Fi bars	Wi-Fi 格数
+Writing	写入
+Wrote %d files (sha256 %@…). Force-quit Wallet and reopen it to refresh the artwork.	已写入 %d 个文件（sha256 %@…）。强退「钱包」再打开刷新卡面。
+applicationState.db not found.	未找到应用角标数据库。
+could not build StatusBarOverrides.archive	生成 StatusBarOverrides.archive 失败
+verification failed:	校验失败：
+verification failed: StatusBarOverrides.archive	回读校验失败：StatusBarOverrides.archive
+verification failed: statusBarOverrides	回读校验失败：statusBarOverrides
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

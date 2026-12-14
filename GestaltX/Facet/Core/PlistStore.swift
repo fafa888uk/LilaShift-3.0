@@ -22,7 +22,7 @@ enum PlistStoreError: LocalizedError {
     case io(String)
     var errorDescription: String? {
         switch self {
-        case .io(let s): return L("Read/write failed: ") + s
+        case .io(let s): return L("Read/write failed:") + " " + s
         }
     }
 }

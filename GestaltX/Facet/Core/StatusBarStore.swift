@@ -17,8 +17,8 @@ enum StatusBarStoreError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .lease(let s): return L("Could not obtain access: ") + s
-        case .io(let s): return L("Read/write failed: ") + s
+        case .lease(let s): return L("Could not obtain access:") + " " + s
+        case .io(let s): return L("Read/write failed:") + " " + s
         }
     }
 }
@@ -295,7 +295,7 @@ final class StatusBarStore {
         let activePath = usesArchive ? archiveFile : file
         if try Hotd0g.readOptional(activePath) != nil {
             let name = usesArchive ? "StatusBarOverrides.archive" : "statusBarOverrides"
-            throw StatusBarStoreError.io(L("verification failed: ") + name)
+            throw StatusBarStoreError.io(L("verification failed:") + " " + name)
         }
         try? Hotd0g.remove(inPlaceBackupPath)
         try? Hotd0g.remove(inPlaceArchiveBackupPath)
@@ -436,7 +436,7 @@ final class StatusBarModel: ObservableObject {
             }
         case .failure(let error):
             offerRespring = false
-            alertMessage = L("Failed: ") + error.localizedDescription
+            alertMessage = L("Failed:") + " " + error.localizedDescription
         }
     }
 
@@ -464,7 +464,7 @@ final class StatusBarModel: ObservableObject {
             }
         case .failure(let error):
             offerRespring = false
-            alertMessage = L("Failed: ") + error.localizedDescription
+            alertMessage = L("Failed:") + " " + error.localizedDescription
         }
     }
 
