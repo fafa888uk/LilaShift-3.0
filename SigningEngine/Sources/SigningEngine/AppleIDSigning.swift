@@ -800,8 +800,10 @@ public enum AppleIDProvisioner {
         progress("anisette")
         _ = try await headers()
         progress("grandslam")
-        var (session, authType) = try await GrandSlam.signIn(username: username, password: password,
-                                                             headers: headers)
+        var session: GrandSlamSession
+        var authType: String?
+        (session, authType) = try await GrandSlam.signIn(username: username, password: password,
+                                                         headers: headers)
         if let authType, authType.contains("secondaryAuth") || authType.contains("trustedDevice") {
             let smsOptions = try await GrandSlam.beginTwoFactor(session: session, headers: headers)
             if let sms = smsOptions.first, authType.lowercased().contains("sms") {

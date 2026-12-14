@@ -107,7 +107,7 @@ def stage(dest):
 
     catalog = APP / "FeatureCatalog.swift"
     data = catalog.read_text(encoding="utf-8")
-    pages = data[data.index("    static let pageItems:"):data.index("    private static func page(")]
+    pages = data[data.index("    static var pageItems:"):data.index("    private static func page(")]
     write(src / "CatalogPages.swift", imports +
           declaration("DashboardV3", "enum DashboardV3Destination:") +
           declaration("LilaIntelligence", "enum CapabilityRiskLevel:") +
