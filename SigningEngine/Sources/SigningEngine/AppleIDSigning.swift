@@ -801,10 +801,10 @@ public enum AppleIDProvisioner {
         _ = try await headers()
         progress("grandslam")
         var session: GrandSlamSession
-        var authType: String?
-        (session, authType) = try await GrandSlam.signIn(username: username, password: password,
+        var authTypeValue: String?
+        (session, authTypeValue) = try await GrandSlam.signIn(username: username, password: password,
                                                          headers: headers)
-        if let authType, authType.contains("secondaryAuth") || authType.contains("trustedDevice") {
+        if let authType = authTypeValue, authType.contains("secondaryAuth") || authType.contains("trustedDevice") {
             let smsOptions = try await GrandSlam.beginTwoFactor(session: session, headers: headers)
             if let sms = smsOptions.first, authType.lowercased().contains("sms") {
                 try await GrandSlam.sendSMS(session: session, phoneID: sms.id, headers: headers)
@@ -818,9 +818,9 @@ public enum AppleIDProvisioner {
             }
             // A fresh sign-in after verification returns a session Apple
             // accepts for token exchange on every account shape.
-            (session, authType) = try await GrandSlam.signIn(username: username, password: password,
+            (session, authTypeValue) = try await GrandSlam.signIn(username: username, password: password,
                                                              headers: headers)
-            if let authType, authType.contains("secondaryAuth") {
+            if let authType = authTypeValue, authType.contains("secondaryAuth") {
                 throw AppleIDError.twoFactorRejected
             }
         }
