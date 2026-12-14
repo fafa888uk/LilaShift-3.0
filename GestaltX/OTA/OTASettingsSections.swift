@@ -13,6 +13,26 @@ struct OTASettingsSections: View {
         return false
     }
 
+    // 无障碍文案先拼成显式 String，避免在 ViewBuilder 里做三元加多段拼接推断。
+    private var updateEntryLabel: String {
+        let title: String = L("软件更新")
+        if hasUpdate {
+            let badge: String = L("有新版本")
+            return "\(title)，\(badge)"
+        }
+        let version: String = center.currentVersionString
+        return "\(title)，\(version)"
+    }
+
+    private var messageEntryLabel: String {
+        let title: String = L("消息中心")
+        let unreadCount: Int = center.unreadAnnouncementCount
+        guard unreadCount > 0 else { return title }
+        let separator: String = LilaCopy.localized("，", ", ")
+        let suffix: String = LilaCopy.localized(" 条未读", " unread")
+        return "\(title)\(separator)\(unreadCount)\(suffix)"
+    }
+
     var body: some View {
         Group {
             Section {
@@ -30,7 +50,7 @@ struct OTASettingsSections: View {
                         }
                     }
                 }
-                .accessibilityLabel(hasUpdate ? L("软件更新") + "，" + L("有新版本") : L("软件更新") + "，\(center.currentVersionString)")
+                .accessibilityLabel(updateEntryLabel)
             } header: {
                 Text(L("软件更新"))
             }
@@ -63,9 +83,7 @@ struct OTASettingsSections: View {
                         }
                     }
                 }
-                .accessibilityLabel(center.unreadAnnouncementCount > 0
-                    ? L("消息中心") + LilaCopy.localized("，", ", ") + "\(center.unreadAnnouncementCount)" + LilaCopy.localized(" 条未读", " unread")
-                    : L("消息中心"))
+                .accessibilityLabel(messageEntryLabel)
             } header: {
                 Text(L("消息中心"))
             }

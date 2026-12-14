@@ -29,94 +29,167 @@ struct OTAResourceCenterView: View {
     // MARK: - 操作
 
     private var actionsSection: some View {
-        Section {
+        let refreshTitle: String = LilaCopy.localized("刷新资源清单", "Refresh Resource List")
+        let updateAllTitle: String = LilaCopy.localized("全部更新", "Update All")
+        let updateAllLabel: String = LilaCopy.localized("更新全部可更新资源", "Update all updatable resources")
+        let note: String = LilaCopy.localized("增量更新按文件哈希比对，只下载发生变化的资源项，未变化的资源不会重复下载。", "Incremental updates compare file hashes and download only changed resources.")
+        let header: String = LilaCopy.localized("操作", "Actions")
+        return Section {
             Button {
                 Task { await center.refreshResources() }
             } label: {
-                Label(LilaCopy.localized("刷新资源清单", "Refresh Resource List"), systemImage: "arrow.clockwise")
+                Label(refreshTitle, systemImage: "arrow.clockwise")
             }
-            .accessibilityLabel(LilaCopy.localized("刷新资源清单", "Refresh Resource List"))
+            .accessibilityLabel(refreshTitle)
 
             Button {
                 Task { await center.syncResources() }
             } label: {
-                Label(LilaCopy.localized("全部更新", "Update All"), systemImage: "arrow.down.to.line")
+                Label(updateAllTitle, systemImage: "arrow.down.to.line")
             }
-            .accessibilityLabel(LilaCopy.localized("更新全部可更新资源", "Update all updatable resources"))
+            .accessibilityLabel(updateAllLabel)
 
-            Text(LilaCopy.localized("增量更新按文件哈希比对，只下载发生变化的资源项，未变化的资源不会重复下载。", "Incremental updates compare file hashes and download only changed resources."))
+            Text(note)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         } header: {
-            Text(LilaCopy.localized("操作", "Actions"))
+            Text(header)
         }
     }
 
     // MARK: - 资源列表
 
     private var resourcesSection: some View {
-        Section {
+        let header: String = LilaCopy.localized("资源", "Resources")
+        return Section {
             if let resources = center.resourceIndex?.resources, !resources.isEmpty {
                 ForEach(Array(resources.enumerated()), id: \.offset) { _, entry in
                     resourceRow(entry)
                 }
             } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(LilaCopy.localized("暂无数据，下拉或点刷新获取最新资源清单。", "No data yet. Pull or tap Refresh to load the latest resource list."))
-                        .foregroundStyle(.secondary)
-                    Button(LilaCopy.localized("刷新", "Refresh")) {
-                        Task { await center.refreshResources() }
-                    }
-                    .accessibilityLabel(LilaCopy.localized("刷新资源清单", "Refresh Resource List"))
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(LilaCopy.localized("暂无资源数据", "No resource data"))
+                emptyResourcesView
             }
         } header: {
-            Text(LilaCopy.localized("资源", "Resources"))
+            Text(header)
         }
     }
 
+    private var emptyResourcesView: some View {
+        let message: String = LilaCopy.localized("暂无数据，下拉或点刷新获取最新资源清单。", "No data yet. Pull or tap Refresh to load the latest resource list.")
+        let refreshTitle: String = LilaCopy.localized("刷新", "Refresh")
+        let refreshLabel: String = LilaCopy.localized("刷新资源清单", "Refresh Resource List")
+        let emptyLabel: String = LilaCopy.localized("暂无资源数据", "No resource data")
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(message)
+                .foregroundStyle(.secondary)
+            Button(refreshTitle) {
+                Task { await center.refreshResources() }
+            }
+            .accessibilityLabel(refreshLabel)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(emptyLabel)
+    }
+
     private func resourceRow(_ entry: OTAResourceEntry) -> some View {
-        let record = center.resourceRecords[entry.id]
+        let record: OTAResourceSyncRecord? = center.resourceRecords[entry.id]
+        let status: String = statusText(for: entry, record: record)
+        let tint: Color = statusTint(for: entry, record: record)
+        let versionLine: String = versionLine(entry: entry, record: record)
+        let sizeLine: String = sizeLine(entry: entry)
+        let rowLabel: String = resourceRowLabel(entry: entry, status: status)
         return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.category.displayName)
-                        .font(.subheadline.weight(.semibold))
-                    Text(entry.id)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                GlassStatusBadge(text: statusText(for: entry, record: record),
-                                 tint: statusTint(for: entry, record: record))
-            }
-
-            Text(LilaCopy.localized("本地版本：", "Local: ") + (record?.version ?? LilaCopy.localized("未安装", "Not installed")) + LilaCopy.localized(" · 远程版本：", " · Remote: ") + entry.version)
+            resourceHeader(entry: entry, status: status, tint: tint)
+            Text(versionLine)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text(LilaCopy.localized("大小：", "Size: ") + Self.formatBytes(entry.fileSize) + LilaCopy.localized(" · 更新时间：", " · Updated: ") + Self.displayDateTime(entry.updatedAt))
+            Text(sizeLine)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-
-            HStack(spacing: 16) {
-                Button(LilaCopy.localized("回滚", "Roll Back")) {
-                    Task { await center.rollbackResource(entry) }
-                }
-                .disabled(record == nil)
-                .accessibilityLabel(LilaCopy.localized("回滚资源 ", "Roll back resource ") + entry.id + LilaCopy.localized(" 到上一版本", " to the previous version"))
-
-                Button(LilaCopy.localized("恢复默认", "Restore Default")) {
-                    Task { await center.restoreDefaultResource(entry) }
-                }
-                .accessibilityLabel(LilaCopy.localized("把资源 ", "Restore resource ") + entry.id + LilaCopy.localized(" 恢复为默认版本", " to the default version"))
-            }
-            .font(.subheadline.weight(.semibold))
+            resourceActions(entry: entry, hasRecord: record != nil)
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(LilaCopy.localized("资源 ", "Resource ") + entry.category.displayName + LilaCopy.localized("，标识 ", ", ID ") + entry.id + LilaCopy.localized("，", ", ") + statusText(for: entry, record: record))
+        .accessibilityLabel(rowLabel)
+    }
+
+    private func resourceHeader(entry: OTAResourceEntry, status: String, tint: Color) -> some View {
+        let categoryName: String = entry.category.displayName
+        let entryID: String = entry.id
+        return HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(categoryName)
+                    .font(.subheadline.weight(.semibold))
+                Text(entryID)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            GlassStatusBadge(text: status, tint: tint)
+        }
+    }
+
+    private func resourceActions(entry: OTAResourceEntry, hasRecord: Bool) -> some View {
+        let rollbackTitle: String = LilaCopy.localized("回滚", "Roll Back")
+        let restoreTitle: String = LilaCopy.localized("恢复默认", "Restore Default")
+        let rollbackLabel: String = rollbackLabel(entryID: entry.id)
+        let restoreLabel: String = restoreLabel(entryID: entry.id)
+        return HStack(spacing: 16) {
+            Button(rollbackTitle) {
+                Task { await center.rollbackResource(entry) }
+            }
+            .disabled(!hasRecord)
+            .accessibilityLabel(rollbackLabel)
+
+            Button(restoreTitle) {
+                Task { await center.restoreDefaultResource(entry) }
+            }
+            .accessibilityLabel(restoreLabel)
+        }
+        .font(.subheadline.weight(.semibold))
+    }
+
+    // MARK: - 资源行文案（先拼成显式 String，避免在 ViewBuilder 里做多段拼接推断）
+
+    private func versionLine(entry: OTAResourceEntry, record: OTAResourceSyncRecord?) -> String {
+        let localPrefix: String = LilaCopy.localized("本地版本：", "Local: ")
+        let localVersion: String
+        if let record {
+            localVersion = String(record.version)
+        } else {
+            localVersion = LilaCopy.localized("未安装", "Not installed")
+        }
+        let remotePrefix: String = LilaCopy.localized(" · 远程版本：", " · Remote: ")
+        let remoteVersion: String = String(entry.version)
+        return "\(localPrefix)\(localVersion)\(remotePrefix)\(remoteVersion)"
+    }
+
+    private func sizeLine(entry: OTAResourceEntry) -> String {
+        let sizePrefix: String = LilaCopy.localized("大小：", "Size: ")
+        let size: String = Self.formatBytes(entry.fileSize)
+        let updatedPrefix: String = LilaCopy.localized(" · 更新时间：", " · Updated: ")
+        let updatedAt: String = Self.displayDateTime(entry.updatedAt)
+        return "\(sizePrefix)\(size)\(updatedPrefix)\(updatedAt)"
+    }
+
+    private func rollbackLabel(entryID: String) -> String {
+        let prefix: String = LilaCopy.localized("回滚资源 ", "Roll back resource ")
+        let suffix: String = LilaCopy.localized(" 到上一版本", " to the previous version")
+        return "\(prefix)\(entryID)\(suffix)"
+    }
+
+    private func restoreLabel(entryID: String) -> String {
+        let prefix: String = LilaCopy.localized("把资源 ", "Restore resource ")
+        let suffix: String = LilaCopy.localized(" 恢复为默认版本", " to the default version")
+        return "\(prefix)\(entryID)\(suffix)"
+    }
+
+    private func resourceRowLabel(entry: OTAResourceEntry, status: String) -> String {
+        let prefix: String = LilaCopy.localized("资源 ", "Resource ")
+        let categoryName: String = entry.category.displayName
+        let idPrefix: String = LilaCopy.localized("，标识 ", ", ID ")
+        let separator: String = LilaCopy.localized("，", ", ")
+        return "\(prefix)\(categoryName)\(idPrefix)\(entry.id)\(separator)\(status)"
     }
 
     /// 资源同步状态文案：未安装 / 已是最新 / 可更新。
@@ -133,27 +206,57 @@ struct OTAResourceCenterView: View {
     // MARK: - 更新记录
 
     private var historySection: some View {
-        Section {
+        let header: String = LilaCopy.localized("更新记录", "Update History")
+        return Section {
             if center.resourceHistory.isEmpty {
-                Text(LilaCopy.localized("暂无更新记录", "No update history"))
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel(LilaCopy.localized("暂无资源更新记录", "No resource update history"))
+                emptyHistoryView
             } else {
                 ForEach(Array(center.resourceHistory.enumerated()), id: \.offset) { _, record in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(record.id)
-                            .font(.subheadline.weight(.semibold))
-                        Text(LilaCopy.localized("版本 ", "Version ") + record.version + " · " + Self.displayDateTime(record.appliedAt))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 2)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(LilaCopy.localized("资源 ", "Resource ") + record.id + LilaCopy.localized("，版本 ", ", version ") + record.version + LilaCopy.localized("，应用时间 ", ", applied ") + Self.displayDateTime(record.appliedAt))
+                    historyRow(record)
                 }
             }
         } header: {
-            Text(LilaCopy.localized("更新记录", "Update History"))
+            Text(header)
         }
+    }
+
+    private var emptyHistoryView: some View {
+        let message: String = LilaCopy.localized("暂无更新记录", "No update history")
+        let label: String = LilaCopy.localized("暂无资源更新记录", "No resource update history")
+        return Text(message)
+            .foregroundStyle(.secondary)
+            .accessibilityLabel(label)
+    }
+
+    private func historyRow(_ record: OTAResourceSyncRecord) -> some View {
+        let recordID: String = record.id
+        let detailLine: String = historyDetailLine(record)
+        let rowLabel: String = historyRowLabel(record)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(recordID)
+                .font(.subheadline.weight(.semibold))
+            Text(detailLine)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(rowLabel)
+    }
+
+    private func historyDetailLine(_ record: OTAResourceSyncRecord) -> String {
+        let versionPrefix: String = LilaCopy.localized("版本 ", "Version ")
+        let version: String = String(record.version)
+        let appliedAt: String = Self.displayDateTime(record.appliedAt)
+        return "\(versionPrefix)\(version) · \(appliedAt)"
+    }
+
+    private func historyRowLabel(_ record: OTAResourceSyncRecord) -> String {
+        let prefix: String = LilaCopy.localized("资源 ", "Resource ")
+        let versionPrefix: String = LilaCopy.localized("，版本 ", ", version ")
+        let version: String = String(record.version)
+        let appliedPrefix: String = LilaCopy.localized("，应用时间 ", ", applied ")
+        let appliedAt: String = Self.displayDateTime(record.appliedAt)
+        return "\(prefix)\(record.id)\(versionPrefix)\(version)\(appliedPrefix)\(appliedAt)"
     }
 }

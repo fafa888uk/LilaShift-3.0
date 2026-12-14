@@ -69,7 +69,17 @@ struct SideloadTrackingView: View {
         .confirmationDialog(AL("tracker.sign"), isPresented: Binding(get: { confirmed != nil },
             set: { if !$0 { confirmed = nil } }), presenting: confirmed) { item in
             Button(AL("tracker.download")) { Task { await center.importForSigning(item) } }
-        } message: { item in Text(item.appID + " · " + item.version + "\n" + (item.downloadURL?.host ?? "")) }
+        } message: { item in Text(Self.confirmationMessage(item)) }
+    }
+}
+
+extension SideloadTrackingView {
+    /// 确认弹窗文案先拼成显式 String，避免在 ViewBuilder 里做多段拼接推断。
+    fileprivate static func confirmationMessage(_ item: AvailableUpdate) -> String {
+        let appID: String = item.appID
+        let version: String = item.version
+        let host: String = item.downloadURL?.host ?? ""
+        return "\(appID) · \(version)\n\(host)"
     }
 }
 
@@ -99,6 +109,6 @@ struct UpdateNavigation: ViewModifier {
                         if !center.showSigning { center.showTracking = true }
                     }
                 }
-            } message: { item in Text(item.appID + " · " + item.version + "\n" + (item.downloadURL?.host ?? "")) }
+            } message: { item in Text(SideloadTrackingView.confirmationMessage(item)) }
     }
 }

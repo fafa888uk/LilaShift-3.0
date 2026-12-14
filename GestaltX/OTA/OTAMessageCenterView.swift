@@ -25,7 +25,7 @@ struct OTAMessageCenterView: View {
                     } label: {
                         announcementRow(announcement)
                     }
-                    .accessibilityLabel(LilaCopy.localized("公告：", "Announcement: ") + announcement.title.preferred(english: isEnglish))
+                    .accessibilityLabel(announcementLinkLabel(announcement))
                 }
             }
         }
@@ -33,9 +33,16 @@ struct OTAMessageCenterView: View {
         .task { await center.checkForUpdates() }
     }
 
+    private func announcementLinkLabel(_ announcement: OTAAnnouncement) -> String {
+        let prefix: String = LilaCopy.localized("公告：", "Announcement: ")
+        let title: String = announcement.title.preferred(english: isEnglish)
+        return "\(prefix)\(title)"
+    }
+
     private func announcementRow(_ announcement: OTAAnnouncement) -> some View {
         let isCritical = announcement.severity == .critical
         let isUnread = OTAAnnouncementFilter.isUnread(announcement, store: center.store)
+        let rowLabel: String = announcementRowLabel(announcement, isUnread: isUnread, isCritical: isCritical)
         return HStack(alignment: .top, spacing: GlassTokens.rowSpacing) {
             Image(systemName: Self.iconName(for: announcement.type))
                 .font(.title3)
@@ -65,7 +72,18 @@ struct OTAMessageCenterView: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(announcement.title.preferred(english: isEnglish))\(isUnread ? LilaCopy.localized("，未读", ", unread") : "")\(isCritical ? LilaCopy.localized("，紧急公告", ", urgent announcement") : "")")
+        .accessibilityLabel(rowLabel)
+    }
+
+    private func announcementRowLabel(_ announcement: OTAAnnouncement, isUnread: Bool, isCritical: Bool) -> String {
+        var label: String = announcement.title.preferred(english: isEnglish)
+        if isUnread {
+            label += LilaCopy.localized("，未读", ", unread")
+        }
+        if isCritical {
+            label += LilaCopy.localized("，紧急公告", ", urgent announcement")
+        }
+        return label
     }
 
     /// 公告时间为 ISO8601 字符串，解析后按本地格式展示，解析失败时原样显示。
@@ -119,15 +137,12 @@ private struct OTAAnnouncementDetailView: View {
             }
 
             Section {
-                LabeledContent(LilaCopy.localized("发布时间", "Published"), value: OTAMessageCenterView.displayDate(announcement.publishedAt))
-                    .accessibilityLabel(LilaCopy.localized("发布时间", "Published") + " " + OTAMessageCenterView.displayDate(announcement.publishedAt))
-                if let expiresAt = announcement.expiresAt {
-                    LabeledContent(LilaCopy.localized("失效时间", "Expires"), value: OTAMessageCenterView.displayDate(expiresAt))
-                        .accessibilityLabel(LilaCopy.localized("失效时间", "Expires") + " " + OTAMessageCenterView.displayDate(expiresAt))
+                publishedRow
+                if announcement.expiresAt != nil {
+                    expiresRow
                 }
-                if let relatedVersion = announcement.relatedVersion {
-                    LabeledContent(LilaCopy.localized("关联版本", "Related Version"), value: relatedVersion)
-                        .accessibilityLabel(LilaCopy.localized("关联版本", "Related Version") + " " + relatedVersion)
+                if announcement.relatedVersion != nil {
+                    relatedVersionRow
                 }
             } header: {
                 Text(LilaCopy.localized("公告信息", "Announcement Info"))
@@ -151,5 +166,33 @@ private struct OTAAnnouncementDetailView: View {
         }
         .navigationTitle(LilaCopy.localized("公告详情", "Announcement"))
         .onAppear { center.markAnnouncementRead(announcement) }
+    }
+
+    private var publishedRow: some View {
+        let title: String = LilaCopy.localized("发布时间", "Published")
+        let value: String = OTAMessageCenterView.displayDate(announcement.publishedAt)
+        let label: String = infoLabel(title: title, value: value)
+        return LabeledContent(title, value: value)
+            .accessibilityLabel(label)
+    }
+
+    private var expiresRow: some View {
+        let title: String = LilaCopy.localized("失效时间", "Expires")
+        let value: String = OTAMessageCenterView.displayDate(announcement.expiresAt ?? "")
+        let label: String = infoLabel(title: title, value: value)
+        return LabeledContent(title, value: value)
+            .accessibilityLabel(label)
+    }
+
+    private var relatedVersionRow: some View {
+        let title: String = LilaCopy.localized("关联版本", "Related Version")
+        let value: String = announcement.relatedVersion ?? ""
+        let label: String = infoLabel(title: title, value: value)
+        return LabeledContent(title, value: value)
+            .accessibilityLabel(label)
+    }
+
+    private func infoLabel(title: String, value: String) -> String {
+        "\(title) \(value)"
     }
 }

@@ -383,12 +383,18 @@ struct OTAUpdateView: View {
             }
             .accessibilityElement(children: .combine)
             if let remaining = Self.formatRemaining(progress.estimatedRemainingSeconds) {
-                Text(AL("Estimated Time Remaining") + " " + remaining)
-                    .font(.caption)
-                    .foregroundStyle(LilaColors.muted)
+                remainingTimeView(remaining)
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func remainingTimeView(_ remaining: String) -> some View {
+        let title: String = AL("Estimated Time Remaining")
+        let line: String = "\(title) \(remaining)"
+        return Text(line)
+            .font(.caption)
+            .foregroundStyle(LilaColors.muted)
     }
 
     // MARK: - ⑥ 下载完成
@@ -447,27 +453,38 @@ struct OTAUpdateView: View {
             }
             if !center.history.isEmpty {
                 ForEach(center.history) { entry in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(AL("Version") + " " + entry.version)
-                                .font(.subheadline.weight(.semibold))
-                            if isRevokedEntry(entry) {
-                                GlassStatusBadge(text: AL("Revoked"), tint: GlassTokens.dangerColor)
-                            } else if isIncompatibleEntry(entry) {
-                                GlassStatusBadge(text: AL("Incompatible"), tint: GlassTokens.warningColor)
-                            }
-                        }
-                        Text(AL("Build Number") + " \(entry.buildNumber) · \(Self.displayDate(entry.releaseDate)) · \(Self.formatBytes(entry.fileSize))")
-                            .font(.caption)
-                            .foregroundStyle(LilaColors.muted)
-                    }
-                    .padding(.vertical, 2)
-                    .accessibilityElement(children: .combine)
+                    historyRow(entry)
                 }
             }
         } header: {
             Text(AL("Version History"))
         }
+    }
+
+    private func historyRow(_ entry: OTAHistoryEntry) -> some View {
+        let versionTitle: String = AL("Version")
+        let versionLine: String = "\(versionTitle) \(entry.version)"
+        let buildTitle: String = AL("Build Number")
+        let buildNumber: String = String(entry.buildNumber)
+        let releaseDate: String = Self.displayDate(entry.releaseDate)
+        let fileSize: String = Self.formatBytes(entry.fileSize)
+        let buildLine: String = "\(buildTitle) \(buildNumber) · \(releaseDate) · \(fileSize)"
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(versionLine)
+                    .font(.subheadline.weight(.semibold))
+                if isRevokedEntry(entry) {
+                    GlassStatusBadge(text: AL("Revoked"), tint: GlassTokens.dangerColor)
+                } else if isIncompatibleEntry(entry) {
+                    GlassStatusBadge(text: AL("Incompatible"), tint: GlassTokens.warningColor)
+                }
+            }
+            Text(buildLine)
+                .font(.caption)
+                .foregroundStyle(LilaColors.muted)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 
     private var historyMessage: String {

@@ -319,10 +319,19 @@ enum FeatureCatalog {
     /// The forty-five page items. Each reuses the localized title and
     /// subtitle of the card or page it points at — no new strings,
     /// no invented descriptions.
+    ///
+    /// Built fresh on every access instead of served from the
+    /// language-keyed cache above: `page(...)` resolves its strings
+    /// through `L`/`AL` at build time, so a manual language switch
+    /// takes effect immediately with no cache to invalidate. The
+    /// only production caller is the registry's own language-keyed
+    /// cache refresh, so the rebuild cost is paid once per language
+    /// change, not per render. Keeping this slice free of the cache
+    /// members also keeps it self-contained for the presentation
+    /// test staging, which extracts `pageItems` + `buildPageItems`
+    /// without `PresetCatalog` or the cache state.
     static var pageItems: [FeatureCatalogItem] {
-        refreshCacheIfNeeded()
-        cacheLock.lock(); defer { cacheLock.unlock() }
-        return cachedPages
+        buildPageItems()
     }
 
     private static func buildPageItems() -> [FeatureCatalogItem] { [
