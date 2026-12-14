@@ -263,7 +263,9 @@ enum LilaFeatureRegistry {
             return .network
         case "page.backups", "page.appearance":
             return .profile
-        case "page.brightnessWrite", "page.personalization", "page.walletCardSkin", "page.passcodeTheme":
+        case "page.brightnessWrite", "page.personalization", "page.walletCardSkin", "page.passcodeTheme",
+             "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
+             "page.facetBackups":
             return .tools
         default:
             break

@@ -5,10 +5,10 @@
 // The catalog does not duplicate the preset database: every preset
 // item is a view of a `PresetEntry` from `PresetCatalog` (46 entries),
 // mapped onto one of the eleven feature categories below. Page items
-// are the forty-five non-preset destinations (diagnostics pages,
+// are the fifty non-preset destinations (diagnostics pages,
 // backups, modified values, personalization, launch artwork) that
 // have no `PresetEntry` of their own. Together they are the whole
-// browsable surface of the app: 91 items, each with a Simplified
+// browsable surface of the app: 96 items, each with a Simplified
 // Chinese name and description.
 //
 // The eleven categories are the task's list, in the task's order
@@ -326,7 +326,7 @@ enum FeatureCatalog {
             categorySortRank: rank)
     }
 
-    /// The forty-five page items. Each reuses the localized title and
+    /// The fifty page items. Each reuses the localized title and
     /// subtitle of the card or page it points at — no new strings,
     /// no invented descriptions.
     ///
@@ -562,6 +562,31 @@ enum FeatureCatalog {
         // DVT is the only virtual-location route: the former
         // Reloc page (MFi accessory GPS) retired in 5.1.2
         // stage 2.
+        // Facet optional module (v0.2.3, GPL-3.0, huami): four
+        // personalization tools over the hotd0g sandbox escape plus
+        // their unified in-place backups. Optional by design — if a
+        // future iOS patches the escape, each page shows why it is
+        // unavailable and the rest of LilaShift is unaffected.
+        page(id: "page.facetStatusBar", category: .personalization,
+             title: "Status Bar",
+             subtitle: "Override the carrier name, clock, battery and signal bars, or hide status icons. Needs the hotd0g access channel; originals are backed up in place.",
+             destination: .officialTools, symbol: "antenna.radiowaves.left.and.right"),
+        page(id: "page.facetIconTheme", category: .personalization,
+             title: "Custom App Icons",
+             subtitle: "Replace Home Screen app icons with your own images via WebClips. Needs the hotd0g access channel; the original layout is backed up in place.",
+             destination: .officialTools, symbol: "app.badge"),
+        page(id: "page.facetBadges", category: .personalization,
+             title: "App Badges",
+             subtitle: "Set, change or clear the red notification badge on any app. Needs the hotd0g access channel; current badges are backed up before every change.",
+             destination: .officialTools, symbol: "bell.badge"),
+        page(id: "page.facetWalletCard", category: .personalization,
+             title: "Wallet Card Face",
+             subtitle: "Replace the artwork of a real Wallet card. Needs the hotd0g access channel; the original artwork is backed up in place before writing.",
+             destination: .officialTools, symbol: "creditcard"),
+        page(id: "page.facetBackups", category: .backupRestore,
+             title: "Personalization Backups",
+             subtitle: "Restore the in-place backups of the status bar, custom icons, app badges and wallet card faces — they survive reinstalling the app.",
+             destination: .officialTools, symbol: "clock.arrow.circlepath"),
         page(id: "page.dvtLocation", category: .advancedTools,
              title: "dvt.catalog.title",
              subtitle: "dvt.catalog.subtitle",

@@ -139,6 +139,11 @@ struct AuroraFeatureRouteView: View {
         case .pairingFile: W10PairingFileView()
         case .devicePairingGuide: W12PairingGuideView(guide: W12PairingGuide.pairing)
         case .notificationSoundCaptureGuide: NotificationAudioPage()
+        case .facetStatusBar: FacetToolHost(title: L("Status Bar")) { StatusBarTool() }
+        case .facetIconTheme: FacetToolHost(title: L("Custom App Icons")) { IconThemeTool() }
+        case .facetBadges: FacetToolHost(title: L("App Badges")) { BadgeTool() }
+        case .facetWalletCard: FacetToolHost(title: L("Wallet Card Face")) { WalletCardTool() }
+        case .facetBackups: FacetToolHost(title: L("Personalization Backups")) { FacetBackupsView() }
         }
     }
 

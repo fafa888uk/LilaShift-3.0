@@ -42,10 +42,10 @@ final class FeatureCardDetailTests: XCTestCase {
             for: item, entry: entry, status: status, deviceRead: deviceRead)
     }
 
-    // MARK: - Completeness for all 91 items
+    // MARK: - Completeness for all 96 items
 
     func testEveryItemHasACompleteDetail() {
-        XCTAssertEqual(FeatureCatalog.allItems.count, 91)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 96)
         for item in FeatureCatalog.allItems {
             let detail = unreadDetail(for: item)
             XCTAssertEqual(detail.itemID, item.id)
@@ -124,7 +124,9 @@ final class FeatureCardDetailTests: XCTestCase {
     func testSystemWritingPages() throws {
         XCTAssertEqual(
             FeatureCardDetailBuilder.systemWritingPageIDs,
-            ["page.brightnessWrite", "page.dvtLocation"])
+            ["page.brightnessWrite", "page.dvtLocation",
+             "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
+             "page.facetWalletCard", "page.facetBackups"])
         for id in FeatureCardDetailBuilder.systemWritingPageIDs {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
                 XCTFail("System-writing page \(id) is not in the catalog")
@@ -133,10 +135,17 @@ final class FeatureCardDetailTests: XCTestCase {
             let detail = unreadDetail(for: item)
             XCTAssertTrue(detail.modifiesSystem, "\(id) must modify the system")
             XCTAssertFalse(detail.previewOnly, "\(id) must not be preview-only")
-            XCTAssertEqual(
-                detail.recovery, id == "page.dvtLocation"
-                    ? L("Stop the simulation on the DVT page.")
-                    : L("Restore from the Backups page."))
+            let expectedRecovery: String
+            switch id {
+            case "page.dvtLocation":
+                expectedRecovery = L("Stop the simulation on the DVT page.")
+            case "page.facetStatusBar", "page.facetIconTheme",
+                 "page.facetBadges", "page.facetWalletCard":
+                expectedRecovery = L("Restore from Personalization Backups, or the restore button on the tool page.")
+            default:
+                expectedRecovery = L("Restore from the Backups page.")
+            }
+            XCTAssertEqual(detail.recovery, expectedRecovery)
         }
         let brightnessItem = try XCTUnwrap(
             FeatureCatalog.pageItems.first { $0.id == "page.brightnessWrite" })

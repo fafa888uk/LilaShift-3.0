@@ -57,10 +57,11 @@ final class WiringTests: XCTestCase {
             XCTAssertFalse(item.symbol.isEmpty, "Missing symbol for \(expected.id)")
             XCTAssertNil(item.riskLevel, "Page item \(expected.id) must not carry a risk level")
         }
-        // fix26: 45 pages / 91 items — the Reloc page retired in
-        // 5.1.2 stage 2 (was 46/92 in 5.1.0). Same correction in
-        // W11LiquidGlassTests and W12PairingGuideTests.
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 45)
+        // 50 pages / 96 items — 45/91 after the Reloc page retired
+        // in 5.1.2 stage 2, plus the five Facet optional-module
+        // pages. Same correction in W11LiquidGlassTests and
+        // W12PairingGuideTests.
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 50)
     }
 
     func testNewPageIDsAreUniqueAcrossTheCatalog() {

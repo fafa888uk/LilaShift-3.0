@@ -25,14 +25,16 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         case "dash.aiOnly", "dash.siriAIMode", "dash.unlock", "page.lilaIntelligence", "page.intelligenceReport":
             return .intelligence
         case "page.personalization", "page.walletCardSkin", "page.passcodeTheme", "page.brightnessWrite",
-             "page.notificationSoundCaptureGuide":
+             "page.notificationSoundCaptureGuide",
+             "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard":
             return .appearance
         case "page.fileBrowser", "page.plistWorkspace", "page.ipaAudit":
             return .files
         case "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor", "page.liveCharts", "page.dvtLocation",
              "dash.esimRegion", "dash.officialTools":
             return .device
-        case "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore", "dash.presets":
+        case "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore", "dash.presets",
+             "page.facetBackups":
             return .recovery
         case "dash.advanced", "page.devicePairingGuide", "page.pairingFile",
              "page.structuredLog", "page.sessionLog", "page.safePatch", "classic.fields":
@@ -54,8 +56,9 @@ enum LilaToolDirectory {
         "dash.aiOnly", "dash.siriAIMode", "dash.unlock", "page.lilaIntelligence", "page.intelligenceReport",
         "dash.esimRegion", "page.dvtLocation", "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor", "page.liveCharts", "dash.officialTools",
         "page.personalization", "page.walletCardSkin", "page.passcodeTheme", "page.brightnessWrite", "page.notificationSoundCaptureGuide",
+        "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
         "page.fileBrowser", "page.plistWorkspace", "page.ipaAudit",
-        "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore", "dash.presets",
+        "page.backups", "page.facetBackups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore", "dash.presets",
         "dash.diagnostics", "page.healthScore", "page.faultDiagnosis", "page.faultTranslator", "page.diagnosticsExpansion", "page.reportLens", "page.dependencyAnalyzer", "page.acceptance",
         "page.pairingFile", "page.devicePairingGuide", "page.structuredLog", "page.sessionLog", "page.safePatch", "dash.advanced", "classic.fields",
     ]

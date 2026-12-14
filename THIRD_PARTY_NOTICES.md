@@ -532,3 +532,35 @@ and NextFeaturesTests retain AGPL-3.0-only. The license text is included
 in GestaltX/Licenses/Reloc-AGPL-3.0.txt. The project source, integration
 changes, and build scripts are available at
 https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
+
+## Facet transplant (5.7 development)
+
+- **Facet v0.2.3** (bundled code, GPL-3.0) — Copyright (C) 2026 huami.
+  Source: Facet v0.2.3 release tree. License: GNU GPL v3; full text:
+  GestaltX/Licenses/GestaltX-GPL-3.0.txt (identical to LICENSE).
+  Transplanted into GestaltX/Facet/: Access/Hotd0gShim.{h,m},
+  Access/StatusBar.{h,m}, Core/Hotd0g.swift, Core/PlistStore.swift,
+  Core/BinaryPlist.swift, Core/StoredFile.swift, Core/SpringBoard.swift,
+  Core/StatusBarStore.swift, Core/StatusBarArchive.swift,
+  Core/IconThemeStore.swift, Core/BadgeStore.swift, Core/CardStore.swift,
+  Core/WalletCard.swift, Core/Skins.swift, App/StatusBarTool.swift,
+  App/IconThemeTool.swift, App/BadgeTool.swift, App/WalletCardTool.swift,
+  App/NeoSpringView.swift, and App/FacetGlass.swift (Facet's
+  LiquidGlass.swift). App/FacetBackupsView.swift is Facet's
+  BackupsView cropped to the four transplanted modules (wallet card
+  face, custom icons, app badges, status bar); App/FacetModule.swift
+  is LilaShift's integration layer (availability gate, shared models,
+  wallet model trimmed from Facet's AppModel). Core/FacetSupport.swift
+  carries Facet's FacetLog core and LineCollector. NeoSpringView is
+  adapted from Nouvborne/Ketamine's GPL-3.0 respring implementation
+  (original WebKit technique: neonmodder123; Swift implementation:
+  skadz108; https://github.com/rooootdev/neospring). Facet's own
+  notices credit, for this layer:
+  hotd0g by Simon Münch (lostfnm), GPL-3.0,
+  https://github.com/lostfnm/hotd0g (the shim is based on it; see the
+  copyright header in Hotd0gShim.{h,m}); AirBeep by LinkPass888,
+  https://github.com/LinkPass888/AirBeep (hotd0g shim structure);
+  Nugget / GoldenNugget by leminlimez / GoldensHQ, GPL-3.0,
+  https://github.com/leminlimez/Nugget (status-bar override struct layout
+  and SpringBoard preference key references). No Facet widget or
+  TrollStore (.tipa) entitlement material is bundled.

@@ -42,6 +42,13 @@ enum AuroraOfficialPage: String, Equatable {
     case pairingFile
     case devicePairingGuide
     case notificationSoundCaptureGuide
+    // Facet optional module (hotd0g): status bar, custom icons,
+    // app badges, wallet card face, and their unified backups.
+    case facetStatusBar
+    case facetIconTheme
+    case facetBadges
+    case facetWalletCard
+    case facetBackups
 }
 
 enum AuroraCreativePage: String, Equatable {

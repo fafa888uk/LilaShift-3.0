@@ -142,6 +142,8 @@ enum FeatureCardDetailBuilder {
     /// never changes the source file.
     static let systemWritingPageIDs: Set<String> = [
         "page.brightnessWrite", "page.dvtLocation",
+        "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
+        "page.facetWalletCard", "page.facetBackups",
     ]
 
     /// Pages that need a device condition before they can do
@@ -151,6 +153,10 @@ enum FeatureCardDetailBuilder {
     /// the live status, not a page precondition).
     static let needsDeviceConditionPageIDs: Set<String> = [
         "page.dvtLocation",
+        // Facet optional module: needs the hotd0g access channel,
+        // which a future iOS update can patch away.
+        "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
+        "page.facetWalletCard", "page.facetBackups",
     ]
 
     /// The detail for one catalog item. `entry` is the preset
@@ -289,6 +295,16 @@ enum FeatureCardDetailBuilder {
                 return L("App Launch Images")
             case "page.dvtLocation":
                 return L("dvt.page.title")
+            case "page.facetStatusBar":
+                return L("Status bar override file")
+            case "page.facetIconTheme":
+                return L("Home Screen icons and layout")
+            case "page.facetBadges":
+                return L("App badge values")
+            case "page.facetWalletCard":
+                return L("Wallet card artwork files")
+            case "page.facetBackups":
+                return L("Restores the four personalization backups")
             default:
                 return L("Preview and export only — nothing is changed.")
             }
@@ -302,6 +318,9 @@ enum FeatureCardDetailBuilder {
     private static func pageDeviceRequirements(for item: FeatureCatalogItem) -> String {
         if item.id == "page.dvtLocation" {
             return L("dvt.catalog.subtitle")
+        }
+        if item.id.hasPrefix("page.facet") {
+            return L("Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.")
         }
         return L("None")
     }
@@ -337,6 +356,8 @@ enum FeatureCardDetailBuilder {
             return AL("Restore Local Preview")
         case "page.plistWorkspace":
             return L("Restore Original")
+        case "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard":
+            return L("Restore from Personalization Backups, or the restore button on the tool page.")
         default:
             if modifiesSystem {
                 return L("Restore from the Backups page.")
@@ -350,6 +371,9 @@ enum FeatureCardDetailBuilder {
     ) -> String? {
         switch status {
         case .needsDeviceCondition:
+            if item.id.hasPrefix("page.facet") {
+                return L("Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.")
+            }
             return L("dvt.catalog.subtitle")
         case .previewOnly:
             return item.chineseDescription
