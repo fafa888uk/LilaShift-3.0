@@ -9,6 +9,7 @@
 //  it actually takes effect after a respring.
 //
 
+import Combine
 import Foundation
 
 enum StatusBarStoreError: LocalizedError {

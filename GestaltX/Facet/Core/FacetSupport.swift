@@ -10,6 +10,7 @@
 //  See THIRD_PARTY_NOTICES.md.
 //
 
+import Combine
 import Foundation
 import SwiftUI
 

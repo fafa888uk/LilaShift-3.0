@@ -5,6 +5,7 @@
 //  `/private/var/mobile/Library/FrontBoard/applicationState.db` (`SBApplicationBadgeKey`).
 //
 
+import Combine
 import Foundation
 import SQLite3
 import SwiftUI

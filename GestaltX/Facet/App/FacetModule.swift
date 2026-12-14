@@ -14,6 +14,7 @@
 //  model is created and no probe runs until a Facet entry is opened).
 //
 
+import Combine
 import Foundation
 import SwiftUI
 import UIKit
