@@ -72,7 +72,7 @@ def stage(dest):
         "NetworkHub/NetworkHubTunnelView", "NetworkHub/NetworkHubVault", "NetworkHub/NetworkHubView",
         "OTA/OTAAnnouncements", "OTA/OTAClient", "OTA/OTADownloader", "OTA/OTAFeatureFlags",
         "OTA/OTAModels", "OTA/OTAResourceEngine", "OTA/OTASignature", "OTA/OTAStore",
-        "OTA/OTAUpdateCenter", "OTA/OTAUpdateView", "OTA/OTAVersion",
+        "OTA/OTAUpdateCenter", "OTA/OTAUpdatePrompt", "OTA/OTAUpdateView", "OTA/OTAVersion",
     ):
         shutil.copy2(APP / (name + ".swift"), src)
 
