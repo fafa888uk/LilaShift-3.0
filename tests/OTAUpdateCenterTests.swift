@@ -922,4 +922,31 @@ final class OTAResumeDataCompatibilityTests: XCTestCase {
             XCTFail("应抛出 OTAError，实际为 \(error)")
         }
     }
+
+    /// The update prompt's changelog follows the app language
+    /// and only falls back when the preferred list is empty.
+    func testPromptChangelogFollowsLanguage() {
+        let changelog = OTAChangelog(zh: ["修复摇杆", "修复签名"], en: ["Joystick fix"])
+        XCTAssertEqual(OTAUpdatePrompt.changelogLines(
+            changelog, chinese: true, traditional: false),
+            ["修复摇杆", "修复签名"])
+        XCTAssertEqual(OTAUpdatePrompt.changelogLines(
+            changelog, chinese: false, traditional: false),
+            ["Joystick fix"])
+        let chineseOnly = OTAChangelog(zh: ["仅中文"], en: [])
+        XCTAssertEqual(OTAUpdatePrompt.changelogLines(
+            chineseOnly, chinese: false, traditional: false), ["仅中文"])
+        let englishOnly = OTAChangelog(zh: [], en: ["English only"])
+        XCTAssertEqual(OTAUpdatePrompt.changelogLines(
+            englishOnly, chinese: true, traditional: false), ["English only"])
+        XCTAssertEqual(OTAUpdatePrompt.changelogLines(
+            OTAChangelog(zh: [], en: []), chinese: true, traditional: false), [])
+    }
+
+    func testPromptSnoozeKeyIsPerBuild() {
+        XCTAssertEqual(OTAUpdatePrompt.snoozeKey(build: 57000002),
+                       "LilaShift.ota.promptSnooze.57000002")
+        XCTAssertNotEqual(OTAUpdatePrompt.snoozeKey(build: 57000002),
+                          OTAUpdatePrompt.snoozeKey(build: 57000003))
+    }
 }

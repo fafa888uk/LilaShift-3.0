@@ -179,9 +179,37 @@ enum FeatureCatalog {
     /// All items: presets first in catalog order, then pages in
     /// category order. The order here is the input order for the
     /// stable sorts — it is not itself a display order.
-    static let allItems: [FeatureCatalogItem] = presetItems + pageItems
+    // Language-keyed cache: item names/descriptions are localized at
+    // build time, so a manual language switch must rebuild them
+    // instead of serving the launch language until restart.
+    private static let cacheLock = NSLock()
+    private static var cachedLanguage: String?
+    private static var cachedAll: [FeatureCatalogItem] = []
+    private static var cachedPresets: [FeatureCatalogItem] = []
+    private static var cachedPages: [FeatureCatalogItem] = []
 
-    static let presetItems: [FeatureCatalogItem] = PresetCatalog.all.map { item(for: $0) }
+    private static func refreshCacheIfNeeded() {
+        let language = LilaLanguage.selected
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        guard cachedLanguage != language else { return }
+        cachedPresets = PresetCatalog.all.map { item(for: $0) }
+        cachedPages = buildPageItems()
+        cachedAll = cachedPresets + cachedPages
+        cachedLanguage = language
+    }
+
+    static var allItems: [FeatureCatalogItem] {
+        refreshCacheIfNeeded()
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return cachedAll
+    }
+
+    static var presetItems: [FeatureCatalogItem] {
+        refreshCacheIfNeeded()
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return cachedPresets
+    }
 
     /// Every catalog id, for validating stored custom orders,
     /// hidden ids and recent-use lists.
@@ -279,9 +307,9 @@ enum FeatureCatalog {
             id: entry.featureID,
             kind: .preset,
             category: category(for: entry),
-            chineseName: entry.chineseName,
+            chineseName: LilaCopy.localized(entry.chineseName, entry.englishTitle),
             englishTitle: entry.englishTitle,
-            chineseDescription: entry.chineseDescription,
+            chineseDescription: LilaCopy.localized(entry.chineseDescription, entry.englishTitle),
             riskLevel: entry.riskLevel,
             destination: destination(for: entry),
             symbol: category(for: entry).symbol,
@@ -291,7 +319,13 @@ enum FeatureCatalog {
     /// The forty-five page items. Each reuses the localized title and
     /// subtitle of the card or page it points at — no new strings,
     /// no invented descriptions.
-    static let pageItems: [FeatureCatalogItem] = [
+    static var pageItems: [FeatureCatalogItem] {
+        refreshCacheIfNeeded()
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return cachedPages
+    }
+
+    private static func buildPageItems() -> [FeatureCatalogItem] { [
         page(id: "page.lilaIntelligence", category: .deviceDiagnostics,
              title: "Lila Intelligence",
              subtitle: "Personalized recommendations for this device, generated locally from real readings.",
@@ -513,7 +547,7 @@ enum FeatureCatalog {
              title: "dvt.catalog.title",
              subtitle: "dvt.catalog.subtitle",
              destination: .dvtLocation, symbol: "mappin.circle"),
-    ]
+    ] }
 
     private static func page(
         id: String, category: FeatureCatalogCategory,

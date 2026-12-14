@@ -56,12 +56,12 @@ struct NetworkHubManualNodeView: View {
                     if draft.tlsEnabled || draft.kind.requiresTLS {
                         TextField("SNI", text: $draft.sni)
                         TextField("ALPN", text: $draft.alpn)
-                        TextField("uTLS Fingerprint", text: $draft.fingerprint)
+                        TextField(LilaCopy.localized("uTLS 指纹", "uTLS Fingerprint"), text: $draft.fingerprint)
                         Text(hubText("启用服务器身份验证。", "Server identity verification is enabled."))
                             .foregroundStyle(LilaColors.muted)
                         if draft.kind == .vless {
-                            TextField("Reality Public Key", text: $draft.realityKey)
-                            TextField("Reality Short ID", text: $draft.shortID)
+                            TextField(LilaCopy.localized("Reality 公钥", "Reality Public Key"), text: $draft.realityKey)
+                            TextField(LilaCopy.localized("Reality Short ID", "Reality Short ID"), text: $draft.shortID)
                             Toggle("XTLS Vision", isOn: $draft.vision)
                         }
                     }

@@ -48,50 +48,50 @@ struct LocalPlistWorkspaceView: View {
                 }
             }
             Section {
-                Button("导入plist副本", systemImage: "doc.badge.plus") { importing = true }
+                Button(LilaCopy.localized("导入plist副本", "Import Plist Copy"), systemImage: "doc.badge.plus") { importing = true }
                 ForEach(records) { record in
                     Button { select(record) } label: {
                         Label(record.name, systemImage: record.id == selected?.id ? "checkmark.circle.fill" : "doc")
                     }
                 }
             } footer: {
-                Text("本区只编辑独立副本。如需修改已授权的原件，请使用上方的原文件编辑器。")
+                Text(LilaCopy.localized("本区只编辑独立副本。如需修改已授权的原件，请使用上方的原文件编辑器。", "This section edits independent copies only. To modify an authorized original, use the original-file editor above."))
                 if unreadableCopies > 0 {
-                    Text("\(unreadableCopies) 个本地副本无法验证，文件仍原样保留。")
+                    Text("\(unreadableCopies)" + LilaCopy.localized(" 个本地副本无法验证，文件仍原样保留。", " local copies could not be verified; the files were kept unchanged."))
                 }
             }
 
             if let selected {
-                Section("副本编辑") {
+                Section(LilaCopy.localized("副本编辑", "Edit Copy")) {
                     TextEditor(text: $draft)
                         .font(.system(.footnote, design: .monospaced))
                         .frame(minHeight: 180)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .accessibilityLabel("plist XML")
-                    Button("检查差异", systemImage: "arrow.left.arrow.right") { prepare(selected) }
+                    Button(LilaCopy.localized("检查差异", "Check Differences"), systemImage: "arrow.left.arrow.right") { prepare(selected) }
                 }
 
                 if let proposal {
-                    Section("写入前核对") {
-                        LabeledContent("变更字段", value: proposal.changedKeys.count.formatted())
+                    Section(LilaCopy.localized("写入前核对", "Review Before Writing")) {
+                        LabeledContent(LilaCopy.localized("变更字段", "Changed Fields"), value: proposal.changedKeys.count.formatted())
                         ForEach(proposal.changedKeys.prefix(25), id: \.self) { Text($0) }
-                        if proposal.changedKeys.count > 25 { Text("这里只列出前25项。") }
-                        Text("原 SHA256：\(proposal.beforeSHA)").font(.caption.monospaced())
-                        Text("新 SHA256：\(proposal.afterSHA)").font(.caption.monospaced())
-                        Button("写入副本并校验", systemImage: "checkmark.shield") { apply(proposal) }
+                        if proposal.changedKeys.count > 25 { Text(LilaCopy.localized("这里只列出前25项。", "Only the first 25 are listed here.")) }
+                        Text(LilaCopy.localized("原 SHA256：", "Original SHA256: ") + proposal.beforeSHA).font(.caption.monospaced())
+                        Text(LilaCopy.localized("新 SHA256：", "New SHA256: ") + proposal.afterSHA).font(.caption.monospaced())
+                        Button(LilaCopy.localized("写入副本并校验", "Write Copy and Verify"), systemImage: "checkmark.shield") { apply(proposal) }
                     }
                 }
 
-                Section("备份与恢复") {
-                    Button("导出当前副本") { export(selected.working) }
-                    Button("导出原始备份") { export(selected.original) }
+                Section(LilaCopy.localized("备份与恢复", "Backup & Restore")) {
+                    Button(LilaCopy.localized("导出当前副本", "Export Current Copy")) { export(selected.working) }
+                    Button(LilaCopy.localized("导出原始备份", "Export Original Backup")) { export(selected.original) }
                     if let before = selected.previous, selected.previousSHA != selected.workingSHA {
-                        Button("导出上次写入前的备份") { export(before) }
-                        Button("恢复上次写入前的备份", role: .destructive) { restoreLast = true; restoring = true }
+                        Button(LilaCopy.localized("导出上次写入前的备份", "Export Pre-Write Backup")) { export(before) }
+                        Button(LilaCopy.localized("恢复上次写入前的备份", "Restore Pre-Write Backup"), role: .destructive) { restoreLast = true; restoring = true }
                     }
                     if selected.workingSHA != selected.originalSHA {
-                        Button("恢复原始备份", role: .destructive) { restoreLast = false; restoring = true }
+                        Button(LilaCopy.localized("恢复原始备份", "Restore Original Backup"), role: .destructive) { restoreLast = false; restoring = true }
                     }
                 }
             }
@@ -106,11 +106,11 @@ struct LocalPlistWorkspaceView: View {
             Task { await importFile(url) }
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .propertyList, defaultFilename: "LilaShift-Local.plist") {
-            if case .success = $0 { notice = "文件已导出。" }
-            else { notice = "导出未完成。" }
+            if case .success = $0 { notice = LilaCopy.localized("文件已导出。", "File exported.") }
+            else { notice = LilaCopy.localized("导出未完成。", "Export did not complete.") }
             document = nil
         }
-        .confirmationDialog("用核对过的备份恢复当前副本？", isPresented: $restoring, titleVisibility: .visible) {
+        .confirmationDialog(LilaCopy.localized("用核对过的备份恢复当前副本？", "Restore the current copy from the verified backup?"), isPresented: $restoring, titleVisibility: .visible) {
             // W11: the standard destructive + cancel buttons. The
             // dialog used to rely on the system-provided Cancel;
             // the explicit cancel button states the choice.
@@ -119,7 +119,7 @@ struct LocalPlistWorkspaceView: View {
         } message: {
             if let selected {
                 let target = restoreLast ? selected.previousSHA : selected.originalSHA
-                Text("当前 SHA256：\(selected.workingSHA)\n恢复目标：\(target ?? "不可读")")
+                Text(LilaCopy.localized("当前 SHA256：", "Current SHA256: ") + selected.workingSHA + LilaCopy.localized("\n恢复目标：", "\nRestore target: ") + (target ?? LilaCopy.localized("不可读", "unreadable")))
             }
         }
     }
@@ -129,7 +129,7 @@ struct LocalPlistWorkspaceView: View {
             let listing = try store.listCopies()
             records = listing.records
             unreadableCopies = listing.unreadable
-        } catch { notice = "无法载入本地副本；未修改文件。" }
+        } catch { notice = LilaCopy.localized("无法载入本地副本；未修改文件。", "Could not load local copies; no files were modified.") }
     }
 
     private func importFile(_ url: URL) async {
@@ -139,11 +139,11 @@ struct LocalPlistWorkspaceView: View {
             let imported = try store.importCopy(data, name: url.lastPathComponent)
             select(imported)
             refresh()
-            notice = "副本与原始备份已写入并读回校验。"
-            operationLog.record(.plist, .info, "导入副本，已校验原始备份")
+            notice = LilaCopy.localized("副本与原始备份已写入并读回校验。", "The copy and original backup were written and verified by read-back.")
+            operationLog.record(.plist, .info, LilaCopy.localized("导入副本，已校验原始备份", "Imported a copy; original backup verified"))
         } catch {
-            operationLog.record(.plist, .error, "导入副本未完成")
-            notice = "导入未完成。需要不超过 1 MiB 的有效字典 plist，且不能是链接。"
+            operationLog.record(.plist, .error, LilaCopy.localized("导入副本未完成", "Copy import did not complete"))
+            notice = LilaCopy.localized("导入未完成。需要不超过 1 MiB 的有效字典 plist，且不能是链接。", "Import did not complete. A valid dictionary plist up to 1 MiB is required, and it must not be a link.")
         }
     }
 
@@ -153,13 +153,13 @@ struct LocalPlistWorkspaceView: View {
             selected = record
             proposal = nil
             notice = nil
-        } catch { notice = "无法打开此副本。" }
+        } catch { notice = LilaCopy.localized("无法打开此副本。", "Could not open this copy.") }
     }
 
     private func prepare(_ record: LocalPlistWorkspace.Record) {
         do { proposal = try store.stage(xml: draft, for: record); notice = nil }
-        catch LocalPlistWorkspace.Failure.noChange { proposal = nil; notice = "没有字段变化。" }
-        catch { proposal = nil; notice = "无法生成差异，请核对 XML 格式及大小。" }
+        catch LocalPlistWorkspace.Failure.noChange { proposal = nil; notice = LilaCopy.localized("没有字段变化。", "No fields changed.") }
+        catch { proposal = nil; notice = LilaCopy.localized("无法生成差异，请核对 XML 格式及大小。", "Could not generate the diff. Check the XML format and size.") }
     }
 
     private func apply(_ change: LocalPlistWorkspace.Change) {
@@ -168,12 +168,12 @@ struct LocalPlistWorkspaceView: View {
             selected = try store.apply(change)
             proposal = nil
             refresh()
-            notice = "副本已保存，读回的 SHA256 与本次差异一致。"
-            operationLog.record(.plist, .info, "保存副本，已读回核对")
+            notice = LilaCopy.localized("副本已保存，读回的 SHA256 与本次差异一致。", "Copy saved; the read-back SHA256 matches this diff.")
+            operationLog.record(.plist, .info, LilaCopy.localized("保存副本，已读回核对", "Saved a copy; verified by read-back"))
         } catch {
             proposal = nil
             notice = transactionNotice(error)
-            operationLog.record(.plist, .error, "副本写入未得到读回确认")
+            operationLog.record(.plist, .error, LilaCopy.localized("副本写入未得到读回确认", "Copy write was not confirmed by read-back"))
         }
     }
 
@@ -185,19 +185,19 @@ struct LocalPlistWorkspaceView: View {
                 : store.restoreOriginal(id: selected.id, expectedSHA: selected.workingSHA)
             select(verified)
             refresh()
-            notice = "恢复后读回的内容与所选备份一致。"
-            operationLog.record(.plist, .info, "恢复副本，已读回核对")
+            notice = LilaCopy.localized("恢复后读回的内容与所选备份一致。", "After restore, the read-back content matches the selected backup.")
+            operationLog.record(.plist, .info, LilaCopy.localized("恢复副本，已读回核对", "Restored a copy; verified by read-back"))
         } catch {
             notice = transactionNotice(error)
-            operationLog.record(.plist, .error, "副本恢复未得到读回确认")
+            operationLog.record(.plist, .error, LilaCopy.localized("副本恢复未得到读回确认", "Copy restore was not confirmed by read-back"))
         }
     }
 
     private func transactionNotice(_ error: Error) -> String {
         switch error as? LocalPlistWorkspace.Failure {
-        case .writeRolledBack: return "本次写入未通过验证；已恢复并核对操作前的副本。"
-        case .rollbackNotVerified: return "未能验证回滚。请暂停修改并重新核对本地副本。"
-        default: return "未能确认操作结果；请重新打开本地副本核对。"
+        case .writeRolledBack: return LilaCopy.localized("本次写入未通过验证；已恢复并核对操作前的副本。", "This write failed verification; the pre-operation copy was restored and verified.")
+        case .rollbackNotVerified: return LilaCopy.localized("未能验证回滚。请暂停修改并重新核对本地副本。", "Rollback could not be verified. Stop editing and re-check the local copy.")
+        default: return LilaCopy.localized("未能确认操作结果；请重新打开本地副本核对。", "The result could not be confirmed; reopen the local copy to check.")
         }
     }
 

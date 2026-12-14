@@ -9,15 +9,15 @@ struct OTAMessageCenterView: View {
 
     /// 当前界面是否为英文环境，决定公告标题/正文取英文还是中文。
     private var isEnglish: Bool {
-        locale.identifier.hasPrefix("en")
+        !LilaLanguage.isChinese
     }
 
     var body: some View {
         List {
             if center.announcements.isEmpty {
-                Text("暂无消息")
+                Text(LilaCopy.localized("暂无消息", "No messages"))
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("暂无消息")
+                    .accessibilityLabel(LilaCopy.localized("暂无消息", "No messages"))
             } else {
                 ForEach(Array(center.announcements.enumerated()), id: \.offset) { _, announcement in
                     NavigationLink {
@@ -25,11 +25,11 @@ struct OTAMessageCenterView: View {
                     } label: {
                         announcementRow(announcement)
                     }
-                    .accessibilityLabel("公告：\(announcement.title.preferred(english: isEnglish))")
+                    .accessibilityLabel(LilaCopy.localized("公告：", "Announcement: ") + announcement.title.preferred(english: isEnglish))
                 }
             }
         }
-        .navigationTitle("消息中心")
+        .navigationTitle(L("消息中心"))
         .task { await center.checkForUpdates() }
     }
 
@@ -49,7 +49,7 @@ struct OTAMessageCenterView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if isCritical {
-                    Text("紧急公告，请立即查看")
+                    Text(LilaCopy.localized("紧急公告，请立即查看", "Urgent announcement — please read now"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(GlassTokens.dangerColor)
                 }
@@ -60,12 +60,12 @@ struct OTAMessageCenterView: View {
                     .fill(Color.gestaltAccent)
                     .frame(width: 9, height: 9)
                     .padding(.top, 5)
-                    .accessibilityLabel("未读")
+                    .accessibilityLabel(LilaCopy.localized("未读", "Unread"))
             }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(announcement.title.preferred(english: isEnglish))\(isUnread ? "，未读" : "")\(isCritical ? "，紧急公告" : "")")
+        .accessibilityLabel("\(announcement.title.preferred(english: isEnglish))\(isUnread ? LilaCopy.localized("，未读", ", unread") : "")\(isCritical ? LilaCopy.localized("，紧急公告", ", urgent announcement") : "")")
     }
 
     /// 公告时间为 ISO8601 字符串，解析后按本地格式展示，解析失败时原样显示。
@@ -98,7 +98,7 @@ private struct OTAAnnouncementDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     private var isEnglish: Bool {
-        locale.identifier.hasPrefix("en")
+        !LilaLanguage.isChinese
     }
 
     private var isCritical: Bool { announcement.severity == .critical }
@@ -107,10 +107,10 @@ private struct OTAAnnouncementDetailView: View {
         List {
             Section {
                 if isCritical {
-                    Label("紧急公告", systemImage: "exclamationmark.octagon.fill")
+                    Label(LilaCopy.localized("紧急公告", "Urgent Announcement"), systemImage: "exclamationmark.octagon.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(GlassTokens.dangerColor)
-                        .accessibilityLabel("紧急公告")
+                        .accessibilityLabel(LilaCopy.localized("紧急公告", "Urgent Announcement"))
                 }
                 Text(announcement.body.preferred(english: isEnglish))
                     .accessibilityLabel(announcement.body.preferred(english: isEnglish))
@@ -119,37 +119,37 @@ private struct OTAAnnouncementDetailView: View {
             }
 
             Section {
-                LabeledContent("发布时间", value: OTAMessageCenterView.displayDate(announcement.publishedAt))
-                    .accessibilityLabel("发布时间 \(OTAMessageCenterView.displayDate(announcement.publishedAt))")
+                LabeledContent(LilaCopy.localized("发布时间", "Published"), value: OTAMessageCenterView.displayDate(announcement.publishedAt))
+                    .accessibilityLabel(LilaCopy.localized("发布时间", "Published") + " " + OTAMessageCenterView.displayDate(announcement.publishedAt))
                 if let expiresAt = announcement.expiresAt {
-                    LabeledContent("失效时间", value: OTAMessageCenterView.displayDate(expiresAt))
-                        .accessibilityLabel("失效时间 \(OTAMessageCenterView.displayDate(expiresAt))")
+                    LabeledContent(LilaCopy.localized("失效时间", "Expires"), value: OTAMessageCenterView.displayDate(expiresAt))
+                        .accessibilityLabel(LilaCopy.localized("失效时间", "Expires") + " " + OTAMessageCenterView.displayDate(expiresAt))
                 }
                 if let relatedVersion = announcement.relatedVersion {
-                    LabeledContent("关联版本", value: relatedVersion)
-                        .accessibilityLabel("关联版本 \(relatedVersion)")
+                    LabeledContent(LilaCopy.localized("关联版本", "Related Version"), value: relatedVersion)
+                        .accessibilityLabel(LilaCopy.localized("关联版本", "Related Version") + " " + relatedVersion)
                 }
             } header: {
-                Text("公告信息")
+                Text(LilaCopy.localized("公告信息", "Announcement Info"))
             }
 
             // 紧急公告不可关闭：不提供关闭类操作，保证警告持续可见。
             if announcement.dismissible && !isCritical {
                 Section {
-                    Button("关闭") {
+                    Button(LilaCopy.localized("关闭", "Close")) {
                         center.dismissAnnouncement(announcement)
                         dismiss()
                     }
-                    .accessibilityLabel("关闭这条公告")
-                    Button("不再提醒") {
+                    .accessibilityLabel(LilaCopy.localized("关闭这条公告", "Close this announcement"))
+                    Button(LilaCopy.localized("不再提醒", "Don't Remind Me")) {
                         center.silenceAnnouncement(announcement)
                         dismiss()
                     }
-                    .accessibilityLabel("不再提醒这类公告")
+                    .accessibilityLabel(LilaCopy.localized("不再提醒这类公告", "Don't remind me about announcements like this"))
                 }
             }
         }
-        .navigationTitle("公告详情")
+        .navigationTitle(LilaCopy.localized("公告详情", "Announcement"))
         .onAppear { center.markAnnouncementRead(announcement) }
     }
 }

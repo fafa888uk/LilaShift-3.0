@@ -101,7 +101,7 @@ struct AcceptanceReport: Equatable, Sendable {
     let summary: String
 
     /// The disclaimer every display of this report must carry.
-    static let disclaimer = L("Only fields that were re-read after a restart are claimed accepted. A value in the file does not prove the system uses it.")
+    static var disclaimer: String { L("Only fields that were re-read after a restart are claimed accepted. A value in the file does not prove the system uses it.") }
 }
 
 // MARK: - Acceptance

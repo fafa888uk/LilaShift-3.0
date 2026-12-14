@@ -7,26 +7,26 @@ struct NetworkCheckView: View {
     @EnvironmentObject private var operationLog: UnifiedOperationLog
     @State private var requestID: UUID?
     @State private var publicIP: String?
-    @State private var issue: LocalizedStringKey?
+    @State private var issue: String?
 
     var body: some View {
         List {
             DoctorSection()
             Section {
-                Button("network.check", systemImage: "network") {
+                Button(L("network.check"), systemImage: "network") {
                     publicIP = nil
                     issue = nil
                     requestID = UUID()
                 }
                 .disabled(requestID != nil)
                 if requestID != nil { ProgressView() }
-                if let publicIP { LabeledContent("network.result", value: publicIP) }
+                if let publicIP { LabeledContent(L("network.result"), value: publicIP) }
                 if let issue { Text(issue).foregroundStyle(.secondary) }
             } footer: {
-                Text("network.scope")
+                Text(L("network.scope"))
             }
         }
-        .navigationTitle("network.title")
+        .navigationTitle(L("network.title"))
         .task(id: requestID) {
             guard let id = requestID else { return }
             defer { if requestID == id { requestID = nil } }
@@ -34,12 +34,12 @@ struct NetworkCheckView: View {
                 let value = try await W5RIPEstatClient().publicIP()
                 if !Task.isCancelled {
                     publicIP = value
-                    operationLog.record(.network, .info, "网络出口查询完成")
+                    operationLog.record(.network, .info, LilaCopy.localized("网络出口查询完成", "Network egress check completed"))
                 }
             } catch {
                 if !Task.isCancelled {
-                    issue = "network.failed"
-                    operationLog.record(.network, .warning, "网络出口查询未完成")
+                    issue = L("network.failed")
+                    operationLog.record(.network, .warning, LilaCopy.localized("网络出口查询未完成", "Network egress check did not complete"))
                 }
             }
         }

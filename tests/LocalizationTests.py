@@ -215,6 +215,112 @@ class LocalizationTests(unittest.TestCase):
                     self.assertEqual(unit["state"], "translated")
                     self.assertEqual(unit["value"], value)
 
+    # --- 5.7.0 localization regression guards ---
+    # Root cause of the Traditional-Chinese English UI: string
+    # resolution pinned one .lproj bundle for every table, so Aurora /
+    # NetworkHub keys (generic zh-Hant only) missed inside the
+    # selected zh-Hant-TW bundle and rendered their English source.
+    # These tests pin the fix: per-table candidate resolution, complete
+    # module catalogs, no bare hardcoded UI copy, no launch-language
+    # static caches, and manual-switch persistence/mirroring.
+
+    MODULE_TABLES = ("Aurora", "NetworkHub", "W7Report", "W8Monitoring",
+                     "W9Studio", "W11Appearance")
+
+    def _catalog(self, table):
+        return json.loads((ROOT / f"GestaltX/{table}.xcstrings").read_text())["strings"]
+
+    def test_module_catalogs_cover_chinese_variants_and_english(self):
+        # Simplified-only characters that must never appear in a
+        # Traditional value (台/搜/索/典 are shared and excluded).
+        simplified_only = set("与没现开关这们个为时会国来过还进远运边选达适迁么点经结给红约级纪纯纸纹纽线练组细织终绍绑绕络绝统绣继绩绪续绿缩缴罗罚罢职联聪声肃肠肤肿胀胁胆胜胧胶脑脓脚脸腊肾脏临旧舍舒舔铺馆无")
+        for table in self.MODULE_TABLES:
+            for key, entry in self._catalog(table).items():
+                localizations = entry.get("localizations", {})
+                for language in ("en", "zh-Hans", "zh-Hant", "zh-Hant-TW", "zh-Hant-HK"):
+                    with self.subTest(table=table, key=key, language=language):
+                        self.assertIn(language, localizations)
+                        value = localizations[language]["stringUnit"]["value"]
+                        self.assertTrue(value.strip())
+                        if language.startswith("zh-Hant"):
+                            self.assertFalse(set(value) & simplified_only,
+                                             f"Simplified characters in Traditional value: {value!r}")
+                        if language.startswith("zh") and len(key.split()) >= 4:
+                            self.assertNotEqual(value, key, "English source in Chinese table")
+
+    def test_aurora_and_hub_keys_used_in_code_exist_with_chinese(self):
+        aurora = self._catalog("Aurora")
+        hub = self._catalog("NetworkHub")
+        al_keys, hub_keys = set(), set()
+        for path in (ROOT / "GestaltX").rglob("*.swift"):
+            source = path.read_text()
+            al_keys.update(re.findall(r'\bAL\("([^"\\]*(?:\\.[^"\\]*)*)"\)', source))
+            for match in re.finditer(
+                    r'hubText\("(?:[^"\\]|\\.)*",\s*"((?:[^"\\]|\\.)*)"'
+                    r'(?:\s*,\s*localizationKey:\s*"((?:[^"\\]|\\.)*)")?', source):
+                hub_keys.add(match.group(2) or match.group(1))
+        self.assertTrue(al_keys and hub_keys)
+        for key in al_keys:
+            if "\\(" in key:
+                continue
+            with self.subTest(table="Aurora", key=key):
+                self.assertIn(key, aurora)
+                for language in ("zh-Hans", "zh-Hant", "zh-Hant-TW"):
+                    self.assertIn(language, aurora[key]["localizations"])
+        for key in hub_keys:
+            if "\\(" in key:
+                continue
+            with self.subTest(table="NetworkHub", key=key):
+                self.assertIn(key, hub)
+                self.assertIn("zh-Hant", hub[key]["localizations"])
+
+    def test_no_bare_hardcoded_chinese_ui_copy(self):
+        # User-facing SwiftUI literals must go through L()/AL()/
+        # LilaCopy/hubText/signCopy. Bare Chinese in a UI constructor
+        # renders Simplified for every language (the OTA message /
+        # resource centers and session log shipped that way).
+        ui = re.compile(
+            r'\b(?:Text|Button|Label|Section|Toggle|Picker|LabeledContent|'
+            r'navigationTitle|alert|confirmationDialog|accessibilityLabel)'
+            r'\(\s*"([^"\\]*(?:\\.[^"\\]*)*)"')
+        allowed = {("GestaltX/OTA/OTAUpdateView.swift", "中文")}  # language-name picker tag
+        for directory in ("GestaltX", "ShareExtension"):
+            for path in (ROOT / directory).rglob("*.swift"):
+                relative = str(path.relative_to(ROOT))
+                for literal in ui.findall(path.read_text()):
+                    if re.search(r"[\u4e00-\u9fff]", literal):
+                        with self.subTest(file=relative, literal=literal):
+                            self.assertIn((relative, literal), allowed,
+                                          "Bare hardcoded Chinese UI copy")
+
+    def test_no_launch_language_static_localized_strings(self):
+        # A static let evaluated once keeps the launch language after a
+        # manual switch; localized copy must be a computed var or a
+        # language-keyed cache.
+        pattern = re.compile(r"static let \w+[^=\n]*=\s*(?:L|AL)\(|static let \w+[^=\n]*=\s*LilaCopy\.localized")
+        for path in (ROOT / "GestaltX").rglob("*.swift"):
+            for match in pattern.finditer(path.read_text()):
+                self.fail(f"{path.relative_to(ROOT)}: {match.group(0)!r} caches launch language")
+
+    def test_language_resolution_walks_candidates_and_persists(self):
+        shared = (ROOT / "Shared/SharedAppGroups.swift").read_text()
+        self.assertIn('case "zh-Hant": return ["zh-Hant-TW", "zh-Hant-HK", "zh-Hant", "en"]', shared)
+        self.assertIn("mirrorSelection", shared)
+        self.assertIn('"LilaShift.language.v1"', shared)
+        root = (ROOT / "GestaltX/AuroraRootView.swift").read_text()
+        self.assertIn(".id(appLanguage)", root)
+        self.assertIn("LilaLanguage.locale(for: appLanguage)", root)
+        self.assertIn("SharedLocalization.mirrorSelection", root)
+        localization = (ROOT / "GestaltX/Localization.swift").read_text()
+        self.assertIn('code == "zh-Hant" ? "zh-Hant-TW" : code', localization)
+        # Registry/catalog caches must key on the selected language.
+        for name in ("GestaltX/AuroraFeatureRegistry.swift", "GestaltX/FeatureCatalog.swift"):
+            source = (ROOT / name).read_text()
+            with self.subTest(file=name):
+                self.assertIn("refreshCacheIfNeeded", source)
+                self.assertIn("LilaLanguage.selected", source)
+
+
 
 if __name__ == "__main__":
     unittest.main()

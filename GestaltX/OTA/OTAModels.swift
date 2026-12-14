@@ -81,57 +81,57 @@ struct OTAReleaseManifest: Codable, Equatable, Sendable, Identifiable {
             throw OTAError.invalidManifest(reason)
         }
         if schemaVersion != 1 && schemaVersion != 2 {
-            try fail("清单架构版本不受支持：\(schemaVersion)")
+            try fail(LilaCopy.localized("清单架构版本不受支持：", "Unsupported manifest schema version: ") + "\(schemaVersion)")
         }
         if schemaVersion == 2 && bundleIdentifier != OTAConfig.releaseBundleIdentifier {
-            try fail("清单中的应用身份与紫序 Aurora 不一致")
+            try fail(LilaCopy.localized("清单中的应用身份与紫序 Aurora 不一致", "The manifest app identity does not match LilaShift Aurora"))
         }
         if schemaVersion == 1 && bundleIdentifier != nil {
-            try fail("带应用身份的清单必须使用架构版本 2")
+            try fail(LilaCopy.localized("带应用身份的清单必须使用架构版本 2", "A manifest with an app identity must use schema version 2"))
         }
         if sequence < 0 {
-            try fail("清单序号不能为负数")
+            try fail(LilaCopy.localized("清单序号不能为负数", "Manifest sequence must not be negative"))
         }
         if OTASemanticVersion(version) == nil {
-            try fail("版本号无法解析：\(version)")
+            try fail(LilaCopy.localized("版本号无法解析：", "Could not parse version: ") + version)
         }
         if OTASemanticVersion(minimumIOS) == nil {
-            try fail("最低系统版本无法解析：\(minimumIOS)")
+            try fail(LilaCopy.localized("最低系统版本无法解析：", "Could not parse minimum OS version: ") + minimumIOS)
         }
         if OTASemanticVersion(minimumSupportedVersion) == nil {
-            try fail("最低受支持版本无法解析：\(minimumSupportedVersion)")
+            try fail(LilaCopy.localized("最低受支持版本无法解析：", "Could not parse minimum supported version: ") + minimumSupportedVersion)
         }
         if buildNumber <= 0 {
-            try fail("构建号必须大于 0")
+            try fail(LilaCopy.localized("构建号必须大于 0", "Build number must be greater than 0"))
         }
         if ISO8601DateFormatter().date(from: releaseDate) == nil {
-            try fail("发布日期格式无效：\(releaseDate)")
+            try fail(LilaCopy.localized("发布日期格式无效：", "Invalid release date format: ") + releaseDate)
         }
         guard let download = URL(string: downloadURL),
               download.scheme == "https",
               let downloadHost = download.host,
               OTAConfig.allowedDownloadHosts.contains(downloadHost) else {
-            try fail("下载地址不在允许范围内：\(downloadURL)")
+            try fail(LilaCopy.localized("下载地址不在允许范围内：", "Download URL is outside the allowed range: ") + downloadURL)
             return
         }
         if fileSize < 1 || fileSize > OTAConfig.maxIPADownloadBytes {
-            try fail("安装包大小超出允许范围：\(fileSize)")
+            try fail(LilaCopy.localized("安装包大小超出允许范围：", "Package size is outside the allowed range: ") + "\(fileSize)")
         }
         if !OTAValidator.isHexSHA256(sha256) {
-            try fail("SHA-256 校验值格式无效")
+            try fail(LilaCopy.localized("SHA-256 校验值格式无效", "Invalid SHA-256 checksum format"))
         }
         if rolloutPercentage < 0 || rolloutPercentage > 100 {
-            try fail("灰度发布百分比超出范围：\(rolloutPercentage)")
+            try fail(LilaCopy.localized("灰度发布百分比超出范围：", "Rollout percentage is out of range: ") + "\(rolloutPercentage)")
         }
         guard let resource = URL(string: resourceManifestURL),
               resource.scheme == "https",
               let resourceHost = resource.host,
               OTAConfig.allowedManifestHosts.contains(resourceHost) else {
-            try fail("资源清单地址不在允许范围内：\(resourceManifestURL)")
+            try fail(LilaCopy.localized("资源清单地址不在允许范围内：", "Resource manifest URL is outside the allowed range: ") + resourceManifestURL)
             return
         }
         if keyID.isEmpty {
-            try fail("签名密钥标识不能为空")
+            try fail(LilaCopy.localized("签名密钥标识不能为空", "Signing key ID must not be empty"))
         }
     }
 
@@ -183,7 +183,7 @@ struct OTARootManifest: Codable, Equatable {
     /// 且主机在允许的清单主机集合内。
     func validate() throws {
         if schemaVersion != 1 {
-            throw OTAError.invalidManifest("根清单架构版本不受支持：\(schemaVersion)")
+            throw OTAError.invalidManifest(LilaCopy.localized("根清单架构版本不受支持：", "Unsupported root manifest schema version: ") + "\(schemaVersion)")
         }
         var urls = channels.map(\.url)
         urls.append(contentsOf: [resourceIndexURL, announcementsURL, featureFlagsURL, revokedVersionsURL])
@@ -192,7 +192,7 @@ struct OTARootManifest: Codable, Equatable {
                   url.scheme == "https",
                   let host = url.host,
                   OTAConfig.allowedManifestHosts.contains(host) else {
-                throw OTAError.invalidManifest("根清单地址不在允许范围内：\(string)")
+                throw OTAError.invalidManifest(LilaCopy.localized("根清单地址不在允许范围内：", "Root manifest URL is outside the allowed range: ") + string)
             }
         }
     }

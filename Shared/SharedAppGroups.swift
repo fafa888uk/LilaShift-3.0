@@ -39,3 +39,106 @@ enum SharedAppGroups {
         return pending.min { $0.1.created < $1.1.created }
     }
 }
+
+/// Single string-resolution path shared by the app and the share
+/// extension. The in-app language choice is mirrored into the App
+/// Group defaults so the extension follows the same manual selection;
+/// without a choice both processes follow the system language.
+///
+/// Resolution walks candidate `.lproj` bundles per table instead of
+/// pinning one bundle for every table. Pinning was the zh-Hant bug:
+/// the main catalog ships `zh-Hant-TW`/`zh-Hant-HK` while the Aurora,
+/// NetworkHub and W-series tables historically shipped only generic
+/// `zh-Hant`, so looking an Aurora key up inside the selected
+/// `zh-Hant-TW.lproj` found no Aurora table at all and the English
+/// key was shown (Home/Tools/Network/Battery/… on Traditional
+/// devices) while main-catalog strings rendered in Traditional.
+enum SharedLocalization {
+    static let storageKey = "LilaShift.language.v1"
+    static let supportedCodes = ["zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "vi", "ru", "fa"]
+
+    static var systemDefault: String {
+        let preferred = Locale.preferredLanguages.first ?? "en"
+        if preferred.hasPrefix("zh-Hans") || preferred == "zh-CN" || preferred == "zh-SG" {
+            return "zh-Hans"
+        }
+        if preferred.hasPrefix("zh") { return "zh-Hant" }
+        let base = String(preferred.prefix(2))
+        return supportedCodes.contains(base) ? base : "en"
+    }
+
+    /// Manual choice first (App Group mirror, then this process's
+    /// standard defaults, which is where the app stores it), then the
+    /// system language. Restart persistence comes from UserDefaults.
+    static var selected: String {
+        for group in GXEntitlementsReader.usableAppGroups() {
+            if let code = UserDefaults(suiteName: group)?.string(forKey: storageKey),
+               supportedCodes.contains(code) {
+                return code
+            }
+        }
+        if let code = UserDefaults.standard.string(forKey: storageKey),
+           supportedCodes.contains(code) {
+            return code
+        }
+        return systemDefault
+    }
+
+    /// Mirror the app's manual choice where the extension can read it.
+    static func mirrorSelection(_ code: String) {
+        for group in GXEntitlementsReader.usableAppGroups() {
+            UserDefaults(suiteName: group)?.set(code, forKey: storageKey)
+        }
+    }
+
+    /// Ordered `.lproj` candidates for a selection. Traditional walks
+    /// TW → HK → generic Hant so every table is found wherever it
+    /// ships; English is the final fallback for tables that do not
+    /// carry the selected language (their source language is English,
+    /// so this renders the source text, never a raw dotted key that
+    /// has an English value).
+    static func candidateCodes(for code: String) -> [String] {
+        switch code {
+        case "zh-Hant": return ["zh-Hant-TW", "zh-Hant-HK", "zh-Hant", "en"]
+        case "zh-Hans": return ["zh-Hans", "en"]
+        case "en": return ["en"]
+        default: return [code, "en"]
+        }
+    }
+
+    private static let cacheLock = NSLock()
+    private static var bundleCache: [String: Bundle] = [:]
+
+    private static func lprojBundle(_ code: String, in base: Bundle) -> Bundle? {
+        let cacheKey = base.bundlePath + "|" + code
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        if let cached = bundleCache[cacheKey] { return cached }
+        guard let path = base.path(forResource: code, ofType: "lproj"),
+              let bundle = Bundle(path: path) else { return nil }
+        bundleCache[cacheKey] = bundle
+        return bundle
+    }
+
+    /// Resolve `key` in `table` (nil = Localizable) for `code`,
+    /// trying each candidate bundle until one actually contains the
+    /// key. A sentinel distinguishes "missing" from a translation
+    /// that legitimately equals the key.
+    static func localized(_ key: String, table: String?, baseBundle: Bundle, code: String) -> String {
+        let sentinel = "\u{1}LilaShift.missingLocalization"
+        for candidate in candidateCodes(for: code) {
+            guard let bundle = lprojBundle(candidate, in: baseBundle) else { continue }
+            let value = bundle.localizedString(forKey: key, value: sentinel, table: table)
+            if value != sentinel { return value }
+        }
+        // No candidate table contains the key: fall back to the main
+        // bundle's own preferred localization, then the key itself
+        // (English source text for sentence keys).
+        let value = baseBundle.localizedString(forKey: key, value: sentinel, table: table)
+        return value == sentinel ? key : value
+    }
+
+    static func localized(_ key: String, table: String? = nil) -> String {
+        localized(key, table: table, baseBundle: .main, code: selected)
+    }
+}

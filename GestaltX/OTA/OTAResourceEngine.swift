@@ -25,24 +25,24 @@ enum OTAResourceCategory: String, Codable, CaseIterable {
     case diagnosticsRules = "diagnostics-rules"
     case recommendations
 
-    /// 分类的简体中文显示名。
+    /// Category display name in the selected language.
     var displayName: String {
         switch self {
-        case .networkRules: return "网络规则"
-        case .dnsTemplates: return "DNS 模板"
-        case .adRules: return "广告过滤规则"
-        case .wallpapers: return "壁纸"
-        case .deviceDatabase: return "设备数据库"
-        case .mgKeys: return "MG 键值库"
-        case .compatibility: return "兼容性数据"
-        case .tutorials: return "教程"
-        case .faq: return "常见问题"
-        case .announcements: return "公告"
-        case .localization: return "本地化文案"
-        case .featureFlags: return "功能开关"
-        case .themes: return "主题"
-        case .diagnosticsRules: return "诊断规则"
-        case .recommendations: return "推荐内容"
+        case .networkRules: return LilaCopy.localized("网络规则", "Network Rules")
+        case .dnsTemplates: return LilaCopy.localized("DNS 模板", "DNS Templates")
+        case .adRules: return LilaCopy.localized("广告过滤规则", "Ad-Blocking Rules")
+        case .wallpapers: return LilaCopy.localized("壁纸", "Wallpapers")
+        case .deviceDatabase: return LilaCopy.localized("设备数据库", "Device Database")
+        case .mgKeys: return LilaCopy.localized("MG 键值库", "MG Key Database")
+        case .compatibility: return LilaCopy.localized("兼容性数据", "Compatibility Data")
+        case .tutorials: return LilaCopy.localized("教程", "Tutorials")
+        case .faq: return LilaCopy.localized("常见问题", "FAQ")
+        case .announcements: return LilaCopy.localized("公告", "Announcements")
+        case .localization: return LilaCopy.localized("本地化文案", "Localization Copy")
+        case .featureFlags: return LilaCopy.localized("功能开关", "Feature Flags")
+        case .themes: return LilaCopy.localized("主题", "Themes")
+        case .diagnosticsRules: return LilaCopy.localized("诊断规则", "Diagnostics Rules")
+        case .recommendations: return LilaCopy.localized("推荐内容", "Recommendations")
         }
     }
 }
@@ -131,23 +131,23 @@ actor OTAResourceEngine {
         var results: [(entry: OTAResourceEntry, success: Bool, message: String)] = []
         for entry in index.resources where needsUpdate(entry, clientVersion: clientVersion) {
             guard let url = URL(string: entry.url) else {
-                results.append((entry, false, "资源地址无效"))
+                results.append((entry, false, LilaCopy.localized("资源地址无效", "Invalid resource URL")))
                 continue
             }
             do {
                 let data = try await client.fetchData(url)
                 if Int64(data.count) != entry.fileSize {
-                    results.append((entry, false, "资源大小与索引不一致"))
+                    results.append((entry, false, LilaCopy.localized("资源大小与索引不一致", "Resource size does not match the index")))
                     continue
                 }
                 if OTASHA256.hexDigest(data) != entry.sha256.lowercased() {
-                    results.append((entry, false, "资源校验值不一致"))
+                    results.append((entry, false, LilaCopy.localized("资源校验值不一致", "Resource checksum mismatch")))
                     continue
                 }
                 try apply(entry: entry, data: data)
-                results.append((entry, true, "已更新到版本 \(entry.version)"))
+                results.append((entry, true, LilaCopy.localized("已更新到版本 ", "Updated to version ") + "\(entry.version)"))
             } catch {
-                results.append((entry, false, "同步失败：\(error.localizedDescription)"))
+                results.append((entry, false, LilaCopy.localized("同步失败：", "Sync failed: ") + error.localizedDescription))
             }
         }
         return results
@@ -158,20 +158,20 @@ actor OTAResourceEngine {
     /// 再把临时文件原子替换为 current.json，最后写新记录并追加同步历史。
     func apply(entry: OTAResourceEntry, data: Data) throws {
         guard OTASHA256.hexDigest(data) == entry.sha256.lowercased() else {
-            throw OTAError.resourceCorrupted("资源 \(entry.id) 校验值不一致")
+            throw OTAError.resourceCorrupted(LilaCopy.localized("资源 ", "Resource ") + entry.id + LilaCopy.localized(" 校验值不一致", " checksum mismatch"))
         }
         let manager = FileManager.default
         let directory = directory(for: entry.id)
         do {
             try manager.createDirectory(at: directory, withIntermediateDirectories: true)
         } catch {
-            throw OTAError.io("创建资源目录失败：\(error.localizedDescription)")
+            throw OTAError.io(LilaCopy.localized("创建资源目录失败：", "Failed to create the resource directory: ") + error.localizedDescription)
         }
         let staging = directory.appendingPathComponent("staging-\(UUID().uuidString).json")
         do {
             try data.write(to: staging, options: [.atomic])
         } catch {
-            throw OTAError.io("写入资源临时文件失败：\(error.localizedDescription)")
+            throw OTAError.io(LilaCopy.localized("写入资源临时文件失败：", "Failed to write the resource temp file: ") + error.localizedDescription)
         }
         // 旧版本转存为 previous，供回滚使用。
         let current = currentURL(for: entry.id)
@@ -182,7 +182,7 @@ actor OTAResourceEngine {
                 try manager.moveItem(at: current, to: previous)
             } catch {
                 try? manager.removeItem(at: staging)
-                throw OTAError.io("备份旧资源失败：\(error.localizedDescription)")
+                throw OTAError.io(LilaCopy.localized("备份旧资源失败：", "Failed to back up the old resource: ") + error.localizedDescription)
             }
             if let oldRecord = try? Data(contentsOf: recordURL(for: entry.id)) {
                 try? oldRecord.write(to: previousRecordURL(for: entry.id), options: [.atomic])
@@ -191,7 +191,7 @@ actor OTAResourceEngine {
         do {
             try manager.moveItem(at: staging, to: current)
         } catch {
-            throw OTAError.io("替换资源文件失败：\(error.localizedDescription)")
+            throw OTAError.io(LilaCopy.localized("替换资源文件失败：", "Failed to replace the resource file: ") + error.localizedDescription)
         }
         let record = OTAResourceSyncRecord(id: entry.id,
                                            version: entry.version,
@@ -206,7 +206,7 @@ actor OTAResourceEngine {
         let manager = FileManager.default
         let previous = previousURL(for: id)
         guard manager.fileExists(atPath: previous.path) else {
-            throw OTAError.resourceCorrupted("资源 \(id) 没有可回滚的旧版本")
+            throw OTAError.resourceCorrupted(LilaCopy.localized("资源 ", "Resource ") + id + LilaCopy.localized(" 没有可回滚的旧版本", " has no previous version to roll back to"))
         }
         let current = currentURL(for: id)
         let temp = directory(for: id).appendingPathComponent("rollback-\(UUID().uuidString).json")
@@ -218,7 +218,7 @@ actor OTAResourceEngine {
             try manager.moveItem(at: previous, to: current)
             try? manager.removeItem(at: temp)
         } catch {
-            throw OTAError.io("回滚资源失败：\(error.localizedDescription)")
+            throw OTAError.io(LilaCopy.localized("回滚资源失败：", "Failed to roll back the resource: ") + error.localizedDescription)
         }
         if let previousRecord = try? Data(contentsOf: previousRecordURL(for: id)) {
             try? previousRecord.write(to: recordURL(for: id), options: [.atomic])
@@ -241,7 +241,7 @@ actor OTAResourceEngine {
                 try? manager.removeItem(at: current)
                 try manager.copyItem(at: bundled, to: current)
             } catch {
-                throw OTAError.io("恢复默认资源失败：\(error.localizedDescription)")
+                throw OTAError.io(LilaCopy.localized("恢复默认资源失败：", "Failed to restore the default resource: ") + error.localizedDescription)
             }
         } else {
             try? manager.removeItem(at: current)
@@ -264,7 +264,7 @@ actor OTAResourceEngine {
             let data = try JSONEncoder().encode(record)
             try data.write(to: url, options: [.atomic])
         } catch {
-            throw OTAError.io("写入资源同步记录失败：\(error.localizedDescription)")
+            throw OTAError.io(LilaCopy.localized("写入资源同步记录失败：", "Failed to write the resource sync record: ") + error.localizedDescription)
         }
     }
 

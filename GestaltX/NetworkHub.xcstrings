@@ -15,6 +15,24 @@
             "state": "translated",
             "value": "遠程訂閱更新時可能恢復源節點。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A remote subscription refresh may restore the source node."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遠程訂閱更新時可能恢復源節點。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遠程訂閱更新時可能恢復源節點。"
+          }
         }
       }
     },
@@ -28,6 +46,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一個訂閱將在 24 小時內到期。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A subscription expires within 24 hours."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一個訂閱將在 24 小時內到期。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "有一個訂閱將在 24 小時內到期。"
@@ -49,6 +85,24 @@
             "state": "translated",
             "value": "有一個訂閱的剩餘流量不足。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A subscription is low on remaining data."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一個訂閱的剩餘流量不足。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有一個訂閱的剩餘流量不足。"
+          }
         }
       }
     },
@@ -62,6 +116,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點、訂閱地址與測速歷史使用本地 AES-GCM 加密。裝置鑰匙串保存加密密鑰。日誌只保存事件類型、計數和時間。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AES-GCM encrypts nodes, subscription URLs and measurement history locally. The device Keychain holds the encryption key. Activity stores event types, counts and times."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點、訂閱地址與測速歷史使用本地 AES-GCM 加密。裝置鑰匙串保存加密密鑰。日誌只保存事件類型、計數和時間。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "節點、訂閱地址與測速歷史使用本地 AES-GCM 加密。裝置鑰匙串保存加密密鑰。日誌只保存事件類型、計數和時間。"
@@ -83,6 +155,24 @@
             "state": "translated",
             "value": "AI 與服務檢測"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI and service checks"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 與服務檢測"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 與服務檢測"
+          }
         }
       }
     },
@@ -96,6 +186,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次名錄未列出"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Absent from this snapshot"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次名錄未列出"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "本次名錄未列出"
@@ -117,6 +225,24 @@
             "state": "translated",
             "value": "已放行的規則命中"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accepted rule matches"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已放行的規則命中"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已放行的規則命中"
+          }
         }
       }
     },
@@ -130,6 +256,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訪問控制"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access control"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訪問控制"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "訪問控制"
@@ -151,6 +295,24 @@
             "state": "translated",
             "value": "記錄"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity records"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄"
+          }
         }
       }
     },
@@ -164,6 +326,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "添加"
@@ -185,6 +365,24 @@
             "state": "translated",
             "value": "使用添加按鈕匯入 URL、節點或本地檔案。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a URL, node link, or local file."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用添加按鈕匯入 URL、節點或本地檔案。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用添加按鈕匯入 URL、節點或本地檔案。"
+          }
         }
       }
     },
@@ -198,6 +396,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動添加節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add node manually"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動添加節點"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "手動添加節點"
@@ -219,6 +435,24 @@
             "state": "translated",
             "value": "地址"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地址"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地址"
+          }
         }
       }
     },
@@ -232,6 +466,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部分組"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All groups"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部分組"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "全部分組"
@@ -253,6 +505,24 @@
             "state": "translated",
             "value": "白名單"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow list"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白名單"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白名單"
+          }
         }
       }
     },
@@ -266,6 +536,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配額"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allowance"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配額"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "配額"
@@ -287,6 +575,24 @@
             "state": "translated",
             "value": "身份驗證"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authentication"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身份驗證"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身份驗證"
+          }
         }
       }
     },
@@ -300,6 +606,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動模式通過候選代理訪問 gstatic.com 做 HTTPS 可達性檢測，比較延遲並使用 100 毫秒容差。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic mode tests HTTPS reachability through your candidate proxies at gstatic.com. It compares latency with a 100 ms tolerance."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動模式通過候選代理訪問 gstatic.com 做 HTTPS 可達性檢測，比較延遲並使用 100 毫秒容差。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "自動模式通過候選代理訪問 gstatic.com 做 HTTPS 可達性檢測，比較延遲並使用 100 毫秒容差。"
@@ -321,6 +645,24 @@
             "state": "translated",
             "value": "前台自動更新"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic refresh in foreground"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前台自動更新"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前台自動更新"
+          }
         }
       }
     },
@@ -334,6 +676,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動優選與故障切換"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic selection and failover"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動優選與故障切換"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "自動優選與故障切換"
@@ -355,6 +715,24 @@
             "state": "translated",
             "value": "備份與隱私"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup and privacy"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份與隱私"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份與隱私"
+          }
         }
       }
     },
@@ -368,6 +746,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份恢復密鑰"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup recovery key"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份恢復密鑰"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "備份恢復密鑰"
@@ -389,6 +785,24 @@
             "state": "translated",
             "value": "備份無法驗證：檔案可能損壞，或恢復密鑰與此備份不匹配。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup verification failed. The file may be corrupt or the recovery key may not match."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份無法驗證：檔案可能損壞，或恢復密鑰與此備份不匹配。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份無法驗證：檔案可能損壞，或恢復密鑰與此備份不匹配。"
+          }
         }
       }
     },
@@ -402,6 +816,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基礎兼容模式"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basic compatibility mode"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基礎兼容模式"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "基礎兼容模式"
@@ -423,6 +855,24 @@
             "state": "translated",
             "value": "黑名單"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block list"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黑名單"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黑名單"
+          }
         }
       }
     },
@@ -436,6 +886,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "取消"
@@ -457,6 +925,24 @@
             "state": "translated",
             "value": "已取消"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canceled"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消"
+          }
         }
       }
     },
@@ -470,6 +956,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候選節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Candidate nodes"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "候選節點"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "候選節點"
@@ -491,6 +995,24 @@
             "state": "translated",
             "value": "蜂窩網路"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cellular"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蜂窩網路"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蜂窩網路"
+          }
         }
       }
     },
@@ -504,6 +1026,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改紫序網路中心鎖定設置"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the LilaShift Network Hub lock"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改紫序網路中心鎖定設置"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "更改紫序網路中心鎖定設置"
@@ -525,6 +1065,24 @@
             "state": "translated",
             "value": "查詢 IPv4 和 IPv6"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check IPv4 and IPv6"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查詢 IPv4 和 IPv6"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查詢 IPv4 和 IPv6"
+          }
         }
       }
     },
@@ -538,6 +1096,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測全部服務"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check all services"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測全部服務"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "檢測全部服務"
@@ -559,6 +1135,24 @@
             "state": "translated",
             "value": "核對公開名錄"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the public list"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核對公開名錄"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核對公開名錄"
+          }
         }
       }
     },
@@ -572,6 +1166,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測此服務"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check this service"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測此服務"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "檢測此服務"
@@ -593,6 +1205,24 @@
             "state": "translated",
             "value": "檢測時間"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測時間"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測時間"
+          }
         }
       }
     },
@@ -606,6 +1236,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查加密備份"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking encrypted backup"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查加密備份"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "檢查加密備份"
@@ -627,6 +1275,24 @@
             "state": "translated",
             "value": "查詢公網地址"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking public IP addresses"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查詢公網地址"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查詢公網地址"
+          }
         }
       }
     },
@@ -640,6 +1306,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測公開服務"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking public services"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測公開服務"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "檢測公開服務"
@@ -661,6 +1345,24 @@
             "state": "translated",
             "value": "查詢會向 ipify.org 與 ipinfo.io 發送請求，對方可以看到此次請求的出口 IP。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking sends requests to ipify.org and ipinfo.io. These providers can see the request’s egress IP."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查詢會向 ipify.org 與 ipinfo.io 發送請求，對方可以看到此次請求的出口 IP。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查詢會向 ipify.org 與 ipinfo.io 發送請求，對方可以看到此次請求的出口 IP。"
+          }
         }
       }
     },
@@ -674,6 +1376,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測向公開端點發送無賬號的 HTTPS 請求。響應只反映當前裝置網路路徑上的端點可達性。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks send unauthenticated HTTPS requests to public endpoints. Results describe endpoint reachability on the device’s current network path."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測向公開端點發送無賬號的 HTTPS 請求。響應只反映當前裝置網路路徑上的端點可達性。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "檢測向公開端點發送無賬號的 HTTPS 請求。響應只反映當前裝置網路路徑上的端點可達性。"
@@ -695,6 +1415,24 @@
             "state": "translated",
             "value": "選擇節點"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a node"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇節點"
+          }
         }
       }
     },
@@ -708,6 +1446,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選取只含一個可讀二維碼的照片。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a photo with one readable QR code."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請選取只含一個可讀二維碼的照片。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "請選取只含一個可讀二維碼的照片。"
@@ -729,6 +1485,24 @@
             "state": "translated",
             "value": "選擇並檢查備份"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose and check backup"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇並檢查備份"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇並檢查備份"
+          }
         }
       }
     },
@@ -742,6 +1516,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇候選節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose candidate nodes"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇候選節點"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "選擇候選節點"
@@ -763,6 +1555,24 @@
             "state": "translated",
             "value": "加密方式"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cipher"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密方式"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密方式"
+          }
         }
       }
     },
@@ -776,6 +1586,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "清除"
@@ -797,6 +1625,24 @@
             "state": "translated",
             "value": "清除網路日誌？"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Network Hub activity?"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除網路日誌？"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除網路日誌？"
+          }
         }
       }
     },
@@ -810,6 +1656,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理日誌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear activity"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理日誌"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "清理日誌"
@@ -831,6 +1695,24 @@
             "state": "translated",
             "value": "關閉"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
         }
       }
     },
@@ -844,6 +1726,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定備份"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configuration backup"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定備份"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "設定備份"
@@ -865,6 +1765,24 @@
             "state": "translated",
             "value": "連接"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接"
+          }
         }
       }
     },
@@ -878,6 +1796,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接時從來源下載 sing-box JSON 規則集。GEOIP 引用 CIDR 規則集，GEOSITE 引用域名規則集。來源可看到本次請求的出口 IP。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect downloads these sing-box JSON rule sets. GEOIP references CIDRs and GEOSITE references domains. The source can see the request’s egress IP."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接時從來源下載 sing-box JSON 規則集。GEOIP 引用 CIDR 規則集，GEOSITE 引用域名規則集。來源可看到本次請求的出口 IP。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "連接時從來源下載 sing-box JSON 規則集。GEOIP 引用 CIDR 規則集，GEOSITE 引用域名規則集。來源可看到本次請求的出口 IP。"
@@ -899,6 +1835,24 @@
             "state": "translated",
             "value": "已連接"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接"
+          }
         }
       }
     },
@@ -912,6 +1866,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected for"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "已連接"
@@ -933,6 +1905,24 @@
             "state": "translated",
             "value": "連接中"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接中"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接中"
+          }
         }
       }
     },
@@ -946,6 +1936,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接失敗"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection failed"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接失敗"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "連接失敗"
@@ -967,6 +1975,24 @@
             "state": "translated",
             "value": "連接被拒絕"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection refused"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接被拒絕"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接被拒絕"
+          }
         }
       }
     },
@@ -980,6 +2006,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建連成功率"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection success"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建連成功率"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "建連成功率"
@@ -1001,6 +2045,24 @@
             "state": "translated",
             "value": "無法載入節點"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load nodes"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法載入節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法載入節點"
+          }
         }
       }
     },
@@ -1014,6 +2076,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取規則來源或設定。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the rule source or configuration."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取規則來源或設定。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "無法讀取規則來源或設定。"
@@ -1035,6 +2115,24 @@
             "state": "translated",
             "value": "國家或地區"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Country or region"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "國家或地區"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "國家或地區"
+          }
         }
       }
     },
@@ -1048,6 +2146,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "創建加密備份"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create encrypted backup"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "創建加密備份"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "創建加密備份"
@@ -1069,6 +2185,24 @@
             "state": "translated",
             "value": "創建時間"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "創建時間"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "創建時間"
+          }
         }
       }
     },
@@ -1082,6 +2216,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "創建版本"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created with"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "創建版本"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "創建版本"
@@ -1103,6 +2255,24 @@
             "state": "translated",
             "value": "生成加密備份"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating encrypted backup"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成加密備份"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成加密備份"
+          }
         }
       }
     },
@@ -1116,6 +2286,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次測量"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current measurements"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次測量"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "本次測量"
@@ -1137,6 +2325,24 @@
             "state": "translated",
             "value": "自定義"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定義"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定義"
+          }
         }
       }
     },
@@ -1150,6 +2356,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定義名稱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom name"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定義名稱"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "自定義名稱"
@@ -1171,6 +2395,24 @@
             "state": "translated",
             "value": "自定義規則"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom rules"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定義規則"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定義規則"
+          }
         }
       }
     },
@@ -1184,6 +2426,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解析結果"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS answer"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解析結果"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "解析結果"
@@ -1205,6 +2465,24 @@
             "state": "translated",
             "value": "DNS 域名過濾"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS domain filtering"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 域名過濾"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 域名過濾"
+          }
         }
       }
     },
@@ -1218,6 +2496,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 失敗"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS failed"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 失敗"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "DNS 失敗"
@@ -1239,6 +2535,24 @@
             "state": "translated",
             "value": "DNS over HTTPS"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS over HTTPS"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS over HTTPS"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS over HTTPS"
+          }
         }
       }
     },
@@ -1252,6 +2566,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 解析檢測"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS resolver checks"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 解析檢測"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "DNS 解析檢測"
@@ -1273,6 +2605,24 @@
             "state": "translated",
             "value": "DNS 響應碼"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS response code"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 響應碼"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS 響應碼"
+          }
         }
       }
     },
@@ -1286,6 +2636,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "刪除"
@@ -1307,6 +2675,24 @@
             "state": "translated",
             "value": "刪除所選"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete selected"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除所選"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除所選"
+          }
         }
       }
     },
@@ -1320,6 +2706,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除所選節點？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete selected nodes?"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除所選節點？"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "刪除所選節點？"
@@ -1341,6 +2745,24 @@
             "state": "translated",
             "value": "刪除訂閱及其節點？"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this subscription and its nodes?"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除訂閱及其節點？"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除訂閱及其節點？"
+          }
         }
       }
     },
@@ -1354,6 +2776,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置認證未完成。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Device authentication did not complete."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置認證未完成。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "裝置認證未完成。"
@@ -1375,6 +2815,24 @@
             "state": "translated",
             "value": "檢測與資料"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics and data"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測與資料"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測與資料"
+          }
         }
       }
     },
@@ -1388,6 +2846,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直連 DNS"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct DNS"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直連 DNS"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "直連 DNS"
@@ -1409,6 +2885,24 @@
             "state": "translated",
             "value": "直連載荷 ↑ / ↓"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct payload ↑ / ↓"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直連載荷 ↑ / ↓"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直連載荷 ↑ / ↓"
+          }
         }
       }
     },
@@ -1422,6 +2916,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停用"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disabled"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停用"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "已停用"
@@ -1443,6 +2955,24 @@
             "state": "translated",
             "value": "丟棄"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丟棄"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丟棄"
+          }
         }
       }
     },
@@ -1456,6 +2986,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷開"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷開"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "斷開"
@@ -1477,6 +3025,24 @@
             "state": "translated",
             "value": "斷開 VPN"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect VPN"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷開 VPN"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷開 VPN"
+          }
         }
       }
     },
@@ -1490,6 +3056,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已斷開"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnected"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已斷開"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "已斷開"
@@ -1511,6 +3095,24 @@
             "state": "translated",
             "value": "斷開中"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnecting"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷開中"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷開中"
+          }
         }
       }
     },
@@ -1524,6 +3126,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "關閉"
@@ -1545,6 +3165,24 @@
             "state": "translated",
             "value": "域名"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Domain"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "域名"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "域名"
+          }
         }
       }
     },
@@ -1558,6 +3196,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "完成"
@@ -1579,6 +3235,24 @@
             "state": "translated",
             "value": "下載"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載"
+          }
         }
       }
     },
@@ -1592,6 +3266,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實時下載"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download rate"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實時下載"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "實時下載"
@@ -1613,6 +3305,24 @@
             "state": "translated",
             "value": "每次測試與 speed.cloudflare.com 傳輸 1 MB 應用資料，另有協議開銷。對方可看到本次測試的出口 IP。結果反映當前系統路徑的短時 HTTPS 吞吐量。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each test transfers 1 MB of application data with speed.cloudflare.com, plus protocol overhead. Cloudflare sees the egress IP. The result samples HTTPS throughput on the current system path."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次測試與 speed.cloudflare.com 傳輸 1 MB 應用資料，另有協議開銷。對方可看到本次測試的出口 IP。結果反映當前系統路徑的短時 HTTPS 吞吐量。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次測試與 speed.cloudflare.com 傳輸 1 MB 應用資料，另有協議開銷。對方可看到本次測試的出口 IP。結果反映當前系統路徑的短時 HTTPS 吞吐量。"
+          }
         }
       }
     },
@@ -1626,6 +3336,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "編輯"
@@ -1647,6 +3375,24 @@
             "state": "translated",
             "value": "編輯節點"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit node"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯節點"
+          }
         }
       }
     },
@@ -1660,6 +3406,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯訂閱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit subscription"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯訂閱"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "編輯訂閱"
@@ -1681,6 +3445,24 @@
             "state": "translated",
             "value": "啓用訂閱"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable subscription"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啓用訂閱"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啓用訂閱"
+          }
         }
       }
     },
@@ -1694,6 +3476,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密 DNS"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encrypted DNS"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加密 DNS"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "加密 DNS"
@@ -1715,6 +3515,24 @@
             "state": "translated",
             "value": "檢測端點"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endpoint"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測端點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測端點"
+          }
         }
       }
     },
@@ -1728,6 +3546,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入有效的 HTTPS 地址和域名。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid HTTPS resolver URL and domain."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入有效的 HTTPS 地址和域名。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "請輸入有效的 HTTPS 地址和域名。"
@@ -1749,6 +3585,24 @@
             "state": "translated",
             "value": "請輸入不含憑證的有效 HTTPS 訂閱地址。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid HTTPS subscription URL without embedded credentials."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入不含憑證的有效 HTTPS 訂閱地址。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入不含憑證的有效 HTTPS 訂閱地址。"
+          }
         }
       }
     },
@@ -1762,6 +3616,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動填寫節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter node details"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手動填寫節點"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "手動填寫節點"
@@ -1783,6 +3655,24 @@
             "state": "translated",
             "value": "請輸入匯出時提供的完整恢復密鑰。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the complete recovery key supplied when the backup was exported."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入匯出時提供的完整恢復密鑰。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入匯出時提供的完整恢復密鑰。"
+          }
         }
       }
     },
@@ -1796,6 +3686,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除全部網路中心資料"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase all Network Hub data"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除全部網路中心資料"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "清除全部網路中心資料"
@@ -1817,6 +3725,24 @@
             "state": "translated",
             "value": "永久清除"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erase permanently"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久清除"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久清除"
+          }
         }
       }
     },
@@ -1830,6 +3756,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除網路資料"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erasing Network Hub data"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除網路資料"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "清除網路資料"
@@ -1851,6 +3795,24 @@
             "state": "translated",
             "value": "僅異常"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errors only"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅異常"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅異常"
+          }
         }
       }
     },
@@ -1864,6 +3826,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以太網"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ethernet"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以太網"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "以太網"
@@ -1885,6 +3865,24 @@
             "state": "translated",
             "value": "已過期"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expired"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已過期"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已過期"
+          }
         }
       }
     },
@@ -1898,6 +3896,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到期時間"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expires"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到期時間"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "到期時間"
@@ -1919,6 +3935,24 @@
             "state": "translated",
             "value": "訂閱到期與低流量提醒"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expiry and low-data reminders"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱到期與低流量提醒"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱到期與低流量提醒"
+          }
         }
       }
     },
@@ -1932,6 +3966,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "匯出"
@@ -1953,6 +4005,24 @@
             "state": "translated",
             "value": "繼續匯出"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export configuration"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續匯出"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續匯出"
+          }
         }
       }
     },
@@ -1966,6 +4036,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出含憑據的設定？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export configuration with credentials?"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出含憑據的設定？"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "匯出含憑據的設定？"
@@ -1987,6 +4075,24 @@
             "state": "translated",
             "value": "匯出診斷"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export diagnostics"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出診斷"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出診斷"
+          }
         }
       }
     },
@@ -2000,6 +4106,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出到兼容客戶端"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export to compatible client"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出到兼容客戶端"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "匯出到兼容客戶端"
@@ -2021,6 +4145,24 @@
             "state": "translated",
             "value": "匯出的節點可能包含密碼或私鑰。請只分享給信任的接收方。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported nodes may include passwords or private keys. Share only with a trusted recipient."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出的節點可能包含密碼或私鑰。請只分享給信任的接收方。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出的節點可能包含密碼或私鑰。請只分享給信任的接收方。"
+          }
         }
       }
     },
@@ -2034,6 +4176,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擴展駐留內存"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extension resident memory"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擴展駐留內存"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "擴展駐留內存"
@@ -2055,6 +4215,24 @@
             "state": "translated",
             "value": "需要可用的 Face ID、Touch ID 或裝置密碼。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID, Touch ID, or the device passcode is required."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要可用的 Face ID、Touch ID 或裝置密碼。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要可用的 Face ID、Touch ID 或裝置密碼。"
+          }
         }
       }
     },
@@ -2068,6 +4246,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗原因"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failure"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失敗原因"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "失敗原因"
@@ -2089,6 +4285,24 @@
             "state": "translated",
             "value": "收藏"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorite"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏"
+          }
         }
       }
     },
@@ -2102,6 +4316,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅收藏"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorites only"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅收藏"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "僅收藏"
@@ -2123,6 +4355,24 @@
             "state": "translated",
             "value": "檔案匯入"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File import"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案匯入"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案匯入"
+          }
         }
       }
     },
@@ -2136,6 +4386,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "篩選"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "篩選"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "篩選"
@@ -2157,6 +4425,24 @@
             "state": "translated",
             "value": "備份格式 / 資料版本"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format / schema"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份格式 / 資料版本"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份格式 / 資料版本"
+          }
         }
       }
     },
@@ -2170,6 +4456,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整模式需要獲授權的網路擴展描述檔案。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full mode requires authorized Network Extension provisioning. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完整模式需要獲授權的網路擴展描述檔案。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "完整模式需要獲授權的網路擴展描述檔案。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
@@ -2191,6 +4495,24 @@
             "state": "translated",
             "value": "全局直連"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global direct"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局直連"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局直連"
+          }
         }
       }
     },
@@ -2204,6 +4526,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局代理"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global proxy"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局代理"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "全局代理"
@@ -2225,6 +4565,24 @@
             "state": "translated",
             "value": "分組"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分組"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分組"
+          }
         }
       }
     },
@@ -2238,6 +4596,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 帶寬測試"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS bandwidth"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 帶寬測試"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "HTTPS 帶寬測試"
@@ -2259,6 +4635,24 @@
             "state": "translated",
             "value": "HTTPS 耗時"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS latency"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 耗時"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 耗時"
+          }
         }
       }
     },
@@ -2272,6 +4666,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 規則集來源"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS rule-set sources"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 規則集來源"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "HTTPS 規則集來源"
@@ -2293,6 +4705,24 @@
             "state": "translated",
             "value": "HTTPS 來源"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS source"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 來源"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HTTPS 來源"
+          }
         }
       }
     },
@@ -2306,6 +4736,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "匯入"
@@ -2327,6 +4775,24 @@
             "state": "translated",
             "value": "匯入設定"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import configuration"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入設定"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入設定"
+          }
         }
       }
     },
@@ -2340,6 +4806,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入時會連接你提供的訂閱伺服器。訂閱地址和節點憑據僅保存在本機。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import contacts the subscription server you provide. LilaShift stores the URL and node credentials on this device."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入時會連接你提供的訂閱伺服器。訂閱地址和節點憑據僅保存在本機。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "匯入時會連接你提供的訂閱伺服器。訂閱地址和節點憑據僅保存在本機。"
@@ -2361,6 +4845,24 @@
             "state": "translated",
             "value": "從檔案匯入"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from Files"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從檔案匯入"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從檔案匯入"
+          }
         }
       }
     },
@@ -2374,6 +4876,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入節點或訂閱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import nodes or subscription"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入節點或訂閱"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "匯入節點或訂閱"
@@ -2395,6 +4915,24 @@
             "state": "translated",
             "value": "匯入類型"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import type"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入類型"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入類型"
+          }
         }
       }
     },
@@ -2408,6 +4946,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯入節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported nodes"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已匯入節點"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "已匯入節點"
@@ -2429,6 +4985,24 @@
             "state": "translated",
             "value": "匯入共享設定"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing shared configuration"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入共享設定"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入共享設定"
+          }
         }
       }
     },
@@ -2442,6 +5016,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入訂閱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing subscription"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入訂閱"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "匯入訂閱"
@@ -2463,6 +5055,24 @@
             "state": "translated",
             "value": "上次成功更新"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last successful refresh"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次成功更新"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次成功更新"
+          }
         }
       }
     },
@@ -2476,6 +5086,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latency"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "延遲"
@@ -2497,6 +5125,24 @@
             "state": "translated",
             "value": "資料庫"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資料庫"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資料庫"
+          }
         }
       }
     },
@@ -2510,6 +5156,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序訂閱提醒"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LilaShift subscription reminder"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫序訂閱提醒"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "紫序訂閱提醒"
@@ -2531,6 +5195,24 @@
             "state": "translated",
             "value": "名錄中列出"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listed"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名錄中列出"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名錄中列出"
+          }
         }
       }
     },
@@ -2544,6 +5226,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取本地資料"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading local data"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取本地資料"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "讀取本地資料"
@@ -2565,6 +5265,24 @@
             "state": "translated",
             "value": "正在載入節點"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading nodes"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在載入節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在載入節點"
+          }
         }
       }
     },
@@ -2578,6 +5296,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地隱私"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local privacy"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地隱私"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "本地隱私"
@@ -2599,6 +5335,24 @@
             "state": "translated",
             "value": "剩餘流量不足"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low remaining data"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩餘流量不足"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩餘流量不足"
+          }
         }
       }
     },
@@ -2612,6 +5366,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可管理訂閱、檢測網路並匯出節點。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage subscriptions, test the network, and export nodes."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可管理訂閱、檢測網路並匯出節點。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "可管理訂閱、檢測網路並匯出節點。"
@@ -2633,6 +5405,24 @@
             "state": "translated",
             "value": "按行匹配域名、關鍵詞、CIDR 和規則集。用 DIRECT、PROXY 或 REJECT，FINAL 位於末尾。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match domains, keywords, CIDRs and rule sets in order. Use DIRECT, PROXY or REJECT. FINAL goes last."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按行匹配域名、關鍵詞、CIDR 和規則集。用 DIRECT、PROXY 或 REJECT，FINAL 位於末尾。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按行匹配域名、關鍵詞、CIDR 和規則集。用 DIRECT、PROXY 或 REJECT，FINAL 位於末尾。"
+          }
         }
       }
     },
@@ -2646,6 +5436,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相鄰成功樣本的延遲變化"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mean change between successful samples"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相鄰成功樣本的延遲變化"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "相鄰成功樣本的延遲變化"
@@ -2667,6 +5475,24 @@
             "state": "translated",
             "value": "檢測代理出口與耗時"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure proxy egress and latency"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測代理出口與耗時"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測代理出口與耗時"
+          }
         }
       }
     },
@@ -2680,6 +5506,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器 TCP 測速"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure server TCP"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器 TCP 測速"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "伺服器 TCP 測速"
@@ -2701,6 +5545,24 @@
             "state": "translated",
             "value": "已測出口 IP"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measured egress IP"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已測出口 IP"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已測出口 IP"
+          }
         }
       }
     },
@@ -2714,6 +5576,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器 TCP 建連時間。代理端到端延遲尚不可測。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measures TCP connection time to the server. Proxy end-to-end latency is unavailable."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器 TCP 建連時間。代理端到端延遲尚不可測。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "伺服器 TCP 建連時間。代理端到端延遲尚不可測。"
@@ -2735,6 +5615,24 @@
             "state": "translated",
             "value": "測試伺服器 TCP"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measuring server TCP"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測試伺服器 TCP"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測試伺服器 TCP"
+          }
         }
       }
     },
@@ -2748,6 +5646,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中位延遲"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Median"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中位延遲"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "中位延遲"
@@ -2769,6 +5685,24 @@
             "state": "translated",
             "value": "模式"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模式"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模式"
+          }
         }
       }
     },
@@ -2782,6 +5716,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名稱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名稱"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "名稱"
@@ -2803,6 +5755,24 @@
             "state": "translated",
             "value": "網路中心"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network Hub"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路中心"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路中心"
+          }
         }
       }
     },
@@ -2820,6 +5790,24 @@
             "state": "translated",
             "value": "網路中心無法訪問受保護的存儲空間。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network Hub could not access its protected storage."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路中心無法訪問受保護的存儲空間。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路中心無法訪問受保護的存儲空間。"
+          }
         }
       }
     },
@@ -2833,6 +5821,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路中心已鎖定"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network Hub is locked"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路中心已鎖定"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "網路中心已鎖定"
@@ -2860,6 +5866,18 @@
             "state": "translated",
             "value": "nodes"
           }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個節點"
+          }
         }
       }
     },
@@ -2882,6 +5900,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nodes"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點"
           }
         }
       }
@@ -2906,6 +5936,18 @@
             "state": "translated",
             "value": "Protocol"
           }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "協議"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "協議"
+          }
         }
       }
     },
@@ -2929,6 +5971,18 @@
             "state": "translated",
             "value": "Type"
           }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "類型"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "類型"
+          }
         }
       }
     },
@@ -2942,6 +5996,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路日誌"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network activity"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路日誌"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "網路日誌"
@@ -2963,6 +6035,24 @@
             "state": "translated",
             "value": "本次會話的網路變化"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network changes this session"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次會話的網路變化"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次會話的網路變化"
+          }
         }
       }
     },
@@ -2976,6 +6066,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路資料已讀取驗證。未更改系統 VPN、DNS 或裝置鑰匙串設置。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network library read back. System VPN, DNS and device Keychain settings were not restored."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路資料已讀取驗證。未更改系統 VPN、DNS 或裝置鑰匙串設置。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "網路資料已讀取驗證。未更改系統 VPN、DNS 或裝置鑰匙串設置。"
@@ -2997,6 +6105,24 @@
             "state": "translated",
             "value": "網路組織"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network organization"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路組織"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路組織"
+          }
         }
       }
     },
@@ -3010,6 +6136,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當前網路"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network path"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當前網路"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "當前網路"
@@ -3031,6 +6175,24 @@
             "state": "translated",
             "value": "暫無記錄"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No activity yet"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無記錄"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無記錄"
+          }
         }
       }
     },
@@ -3044,6 +6206,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無匹配節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching nodes"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無匹配節點"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "暫無匹配節點"
@@ -3065,6 +6245,24 @@
             "state": "translated",
             "value": "檢測未取得結果。請確認已使用代理並間隔至少 15 秒重試。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No measurement was returned. Confirm a proxy is active and wait at least 15 seconds between checks."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測未取得結果。請確認已使用代理並間隔至少 15 秒重試。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測未取得結果。請確認已使用代理並間隔至少 15 秒重試。"
+          }
         }
       }
     },
@@ -3078,6 +6276,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無訂閱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No subscriptions"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫無訂閱"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "暫無訂閱"
@@ -3099,6 +6315,24 @@
             "state": "translated",
             "value": "找不到支持的節點列表。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No supported node collection was found."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到支持的節點列表。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到支持的節點列表。"
+          }
         }
       }
     },
@@ -3112,6 +6346,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無可用計時"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No timing available"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無可用計時"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "無可用計時"
@@ -3133,6 +6385,24 @@
             "state": "translated",
             "value": "節點"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點"
+          }
         }
       }
     },
@@ -3146,6 +6416,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點二維碼"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node QR code"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點二維碼"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "節點二維碼"
@@ -3167,6 +6455,24 @@
             "state": "translated",
             "value": "含憑據的節點二維碼"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node QR code containing credentials"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含憑據的節點二維碼"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "含憑據的節點二維碼"
+          }
         }
       }
     },
@@ -3180,6 +6486,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點設定"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node configuration"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點設定"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "節點設定"
@@ -3201,6 +6525,24 @@
             "state": "translated",
             "value": "節點或訂閱內容"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node or subscription text"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點或訂閱內容"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點或訂閱內容"
+          }
         }
       }
     },
@@ -3214,6 +6556,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點與設定文本"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nodes and configuration"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點與設定文本"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "節點與設定文本"
@@ -3235,6 +6595,24 @@
             "state": "translated",
             "value": "未設定"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not configured"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定"
+          }
         }
       }
     },
@@ -3248,6 +6626,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知權限不可用。可在系統設置中修改。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are unavailable. Review their permission in Settings."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知權限不可用。可在系統設置中修改。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "通知權限不可用。可在系統設置中修改。"
@@ -3269,6 +6665,24 @@
             "state": "translated",
             "value": "關閉"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
         }
       }
     },
@@ -3282,6 +6696,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離線"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離線"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "離線"
@@ -3303,6 +6735,24 @@
             "state": "translated",
             "value": "其他網路"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other network"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他網路"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他網路"
+          }
         }
       }
     },
@@ -3316,6 +6766,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密碼"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Password"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密碼"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "密碼"
@@ -3337,6 +6805,24 @@
             "state": "translated",
             "value": "從剪貼板粘貼"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste from clipboard"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從剪貼板粘貼"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從剪貼板粘貼"
+          }
         }
       }
     },
@@ -3350,6 +6836,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久清除網路中心資料？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permanently erase Network Hub data?"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永久清除網路中心資料？"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "永久清除網路中心資料？"
@@ -3371,6 +6875,24 @@
             "state": "translated",
             "value": "端口"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端口"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端口"
+          }
         }
       }
     },
@@ -3384,6 +6906,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "優先規則"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Priority rules"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "優先規則"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "優先規則"
@@ -3405,6 +6945,24 @@
             "state": "translated",
             "value": "服務端流量資料"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider usage"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服務端流量資料"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服務端流量資料"
+          }
         }
       }
     },
@@ -3418,6 +6976,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理 DNS"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy DNS"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理 DNS"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "代理 DNS"
@@ -3439,6 +7015,24 @@
             "state": "translated",
             "value": "代理連接"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy connection"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理連接"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理連接"
+          }
         }
       }
     },
@@ -3452,6 +7046,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理出口 IP"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy egress IP"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理出口 IP"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "代理出口 IP"
@@ -3473,6 +7085,24 @@
             "state": "translated",
             "value": "真實代理路徑"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy outbound"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "真實代理路徑"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "真實代理路徑"
+          }
         }
       }
     },
@@ -3486,6 +7116,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理載荷 ↑ / ↓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proxy payload ↑ / ↓"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理載荷 ↑ / ↓"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "代理載荷 ↑ / ↓"
@@ -3507,6 +7155,24 @@
             "state": "translated",
             "value": "公網 IP 與網路"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public IP and network"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公網 IP 與網路"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公網 IP 與網路"
+          }
         }
       }
     },
@@ -3520,6 +7186,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公網出口"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public egress"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公網出口"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "公網出口"
@@ -3541,6 +7225,24 @@
             "state": "translated",
             "value": "二維碼無法生成"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR code unavailable"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二維碼無法生成"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二維碼無法生成"
+          }
         }
       }
     },
@@ -3554,6 +7256,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查詢解析結果"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Query DNS"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查詢解析結果"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "查詢解析結果"
@@ -3575,6 +7295,24 @@
             "state": "translated",
             "value": "識別相冊二維碼"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read QR code from Photos"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "識別相冊二維碼"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "識別相冊二維碼"
+          }
         }
       }
     },
@@ -3588,6 +7326,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取節點檔案"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading node file"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取節點檔案"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "讀取節點檔案"
@@ -3609,6 +7365,24 @@
             "state": "translated",
             "value": "最近 TCP 可達"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently TCP-reachable"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 TCP 可達"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 TCP 可達"
+          }
         }
       }
     },
@@ -3622,6 +7396,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復中"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnecting"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復中"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "恢復中"
@@ -3643,6 +7435,24 @@
             "state": "translated",
             "value": "記錄類型"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record type"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄類型"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄類型"
+          }
         }
       }
     },
@@ -3656,6 +7466,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復密鑰"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery key"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復密鑰"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "恢復密鑰"
@@ -3677,6 +7505,24 @@
             "state": "translated",
             "value": "更新"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
         }
       }
     },
@@ -3690,6 +7536,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部更新"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh all"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部更新"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "全部更新"
@@ -3711,6 +7575,24 @@
             "state": "translated",
             "value": "已更新訂閱"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshed subscription"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已更新訂閱"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已更新訂閱"
+          }
         }
       }
     },
@@ -3724,6 +7606,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新訂閱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshing subscription"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新訂閱"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "更新訂閱"
@@ -3745,6 +7645,24 @@
             "state": "translated",
             "value": "更新訂閱"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshing subscriptions"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新訂閱"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新訂閱"
+          }
         }
       }
     },
@@ -3758,6 +7676,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩餘流量"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remaining"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩餘流量"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "剩餘流量"
@@ -3779,6 +7715,24 @@
             "state": "translated",
             "value": "根據上次更新時服務商提供的配額安排本地提醒。鎖定屏幕上的提醒省略訂閱名稱。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders use the latest provider quota. Lock Screen notifications omit subscription names."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根據上次更新時服務商提供的配額安排本地提醒。鎖定屏幕上的提醒省略訂閱名稱。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根據上次更新時服務商提供的配額安排本地提醒。鎖定屏幕上的提醒省略訂閱名稱。"
+          }
         }
       }
     },
@@ -3792,6 +7746,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求耗時"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Request time"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求耗時"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "請求耗時"
@@ -3813,6 +7785,24 @@
             "state": "translated",
             "value": "使用裝置認證鎖定網路中心"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Require device authentication"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用裝置認證鎖定網路中心"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用裝置認證鎖定網路中心"
+          }
         }
       }
     },
@@ -3826,6 +7816,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolver"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "伺服器"
@@ -3847,6 +7855,24 @@
             "state": "translated",
             "value": "恢復已檢查的備份"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore checked backup"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復已檢查的備份"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復已檢查的備份"
+          }
         }
       }
     },
@@ -3860,6 +7886,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復未完成；已回滾並驗證原網路資料。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore did not complete. The previous library was restored and verified."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復未完成；已回滾並驗證原網路資料。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "恢復未完成；已回滾並驗證原網路資料。"
@@ -3881,6 +7925,24 @@
             "state": "translated",
             "value": "已恢復備份"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored backup"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢復備份"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢復備份"
+          }
         }
       }
     },
@@ -3894,6 +7956,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復加密備份"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring encrypted backup"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復加密備份"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "恢復加密備份"
@@ -3915,6 +7995,24 @@
             "state": "translated",
             "value": "顯示並編輯節點設定"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reveal and edit node configuration"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示並編輯節點設定"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示並編輯節點設定"
+          }
         }
       }
     },
@@ -3928,6 +8026,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能驗證回滾。恢復前的加密安全副本已保留。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rollback could not be verified. The encrypted pre-restore copy was retained."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能驗證回滾。恢復前的加密安全副本已保留。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "未能驗證回滾。恢復前的加密安全副本已保留。"
@@ -3949,6 +8065,24 @@
             "state": "translated",
             "value": "智能分流"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能分流"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "智能分流"
+          }
         }
       }
     },
@@ -3962,6 +8096,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHA-256（備份內容）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHA-256 (backup contents)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHA-256（備份內容）"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "SHA-256（備份內容）"
@@ -3983,6 +8135,24 @@
             "state": "translated",
             "value": "樣本數"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samples"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "樣本數"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "樣本數"
+          }
         }
       }
     },
@@ -3996,6 +8166,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "保存"
@@ -4017,6 +8205,24 @@
             "state": "translated",
             "value": "保存或分享檔案"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save or share file"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存或分享檔案"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存或分享檔案"
+          }
         }
       }
     },
@@ -4030,6 +8236,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存變更"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving changes"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存變更"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "保存變更"
@@ -4051,6 +8275,24 @@
             "state": "translated",
             "value": "保存節點"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving node"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存節點"
+          }
         }
       }
     },
@@ -4064,6 +8306,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存訂閱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving subscription"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存訂閱"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "保存訂閱"
@@ -4085,6 +8345,24 @@
             "state": "translated",
             "value": "掃描二維碼"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan QR code"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描二維碼"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "掃描二維碼"
+          }
         }
       }
     },
@@ -4098,6 +8376,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索名稱、協議或伺服器"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search name, protocol, or host"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索名稱、協議或伺服器"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "搜索名稱、協議或伺服器"
@@ -4119,6 +8415,24 @@
             "state": "translated",
             "value": "已選"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已選"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已選"
+          }
         }
       }
     },
@@ -4132,6 +8446,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "伺服器"
@@ -4153,6 +8485,24 @@
             "state": "translated",
             "value": "伺服器 TCP 歷史"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server TCP history"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器 TCP 歷史"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器 TCP 歷史"
+          }
         }
       }
     },
@@ -4166,6 +8516,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器地址"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server address"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器地址"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "伺服器地址"
@@ -4187,6 +8555,24 @@
             "state": "translated",
             "value": "啓用伺服器身份驗證。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server identity verification is enabled."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啓用伺服器身份驗證。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啓用伺服器身份驗證。"
+          }
         }
       }
     },
@@ -4200,6 +8586,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享節點設定"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share node configuration"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享節點設定"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "分享節點設定"
@@ -4221,6 +8625,24 @@
             "state": "translated",
             "value": "共享設定待匯入"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared configuration waiting"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享設定待匯入"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享設定待匯入"
+          }
         }
       }
     },
@@ -4234,6 +8656,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared nodes"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享節點"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "共享節點"
@@ -4255,6 +8695,24 @@
             "state": "translated",
             "value": "顯示節點二維碼"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show node QR code"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示節點二維碼"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示節點二維碼"
+          }
         }
       }
     },
@@ -4268,6 +8726,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過無效 Reality 參數"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped invalid Reality parameters"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過無效 Reality 參數"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "跳過無效 Reality 參數"
@@ -4289,6 +8765,24 @@
             "state": "translated",
             "value": "跳過無效記錄"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped invalid entries"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過無效記錄"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過無效記錄"
+          }
         }
       }
     },
@@ -4302,6 +8796,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排序"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排序"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "排序"
@@ -4323,6 +8835,24 @@
             "state": "translated",
             "value": "狀態"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態"
+          }
         }
       }
     },
@@ -4336,6 +8866,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請將密鑰與備份檔案分開保存。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Store the recovery key separately from the backup file."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請將密鑰與備份檔案分開保存。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "請將密鑰與備份檔案分開保存。"
@@ -4357,6 +8905,24 @@
             "state": "translated",
             "value": "訂閱"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱"
+          }
         }
       }
     },
@@ -4370,6 +8936,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱名稱"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription name"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱名稱"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "訂閱名稱"
@@ -4391,6 +8975,24 @@
             "state": "translated",
             "value": "訂閱名稱（可選）"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription name (optional)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱名稱（可選）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱名稱（可選）"
+          }
         }
       }
     },
@@ -4404,6 +9006,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱更新失敗"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription refresh failed"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱更新失敗"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "訂閱更新失敗"
@@ -4425,6 +9045,24 @@
             "state": "translated",
             "value": "我的訂閱"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscriptions"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的訂閱"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的訂閱"
+          }
         }
       }
     },
@@ -4438,6 +9076,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新失敗的訂閱數"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscriptions that failed to refresh"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新失敗的訂閱數"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "更新失敗的訂閱數"
@@ -4459,6 +9115,24 @@
             "state": "translated",
             "value": "系統 VPN"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System VPN"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統 VPN"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統 VPN"
+          }
         }
       }
     },
@@ -4472,6 +9146,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成伺服器 TCP 測速"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TCP measurements finished"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成伺服器 TCP 測速"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "完成伺服器 TCP 測速"
@@ -4493,6 +9185,24 @@
             "state": "translated",
             "value": "TLS 失敗"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS failed"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS 失敗"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TLS 失敗"
+          }
         }
       }
     },
@@ -4506,6 +9216,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測試 TCP 連接"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test TCP connection"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測試 TCP 連接"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "測試 TCP 連接"
@@ -4527,6 +9255,24 @@
             "state": "translated",
             "value": "測試下載 · 1 MB"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test download · 1 MB"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測試下載 · 1 MB"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測試下載 · 1 MB"
+          }
         }
       }
     },
@@ -4540,6 +9286,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測試上傳 · 1 MB"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test upload · 1 MB"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測試上傳 · 1 MB"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "測試上傳 · 1 MB"
@@ -4561,6 +9325,24 @@
             "state": "translated",
             "value": "無法讀取照片中的二維碼。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The QR code could not be read from the photo."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取照片中的二維碼。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取照片中的二維碼。"
+          }
         }
       }
     },
@@ -4574,6 +9356,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VLESS Reality 節點的 TLS、傳輸層或 Vision 參數無效或不受支持。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The VLESS Reality node has invalid or unsupported TLS, transport, or Vision parameters."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VLESS Reality 節點的 TLS、傳輸層或 Vision 參數無效或不受支持。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "VLESS Reality 節點的 TLS、傳輸層或 Vision 參數無效或不受支持。"
@@ -4595,6 +9395,24 @@
             "state": "translated",
             "value": "備份檔案不完整，請重新選取原始匯出檔案。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup file is incomplete. Select the original export again."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份檔案不完整，請重新選取原始匯出檔案。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份檔案不完整，請重新選取原始匯出檔案。"
+          }
         }
       }
     },
@@ -4608,6 +9426,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份無效，或恢復密鑰不正確。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup is invalid or the recovery key is incorrect."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份無效，或恢復密鑰不正確。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "備份無效，或恢復密鑰不正確。"
@@ -4629,6 +9465,24 @@
             "state": "translated",
             "value": "選定的服務會收到域名及當前請求的出口 IP。此操作只發送一次檢測請求。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chosen resolver receives the domain and this request’s source IP. Each check sends one query."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選定的服務會收到域名及當前請求的出口 IP。此操作只發送一次檢測請求。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選定的服務會收到域名及當前請求的出口 IP。此操作只發送一次檢測請求。"
+          }
         }
       }
     },
@@ -4642,6 +9496,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定超出嵌套層數限制。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The configuration exceeds the nesting limit."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定超出嵌套層數限制。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "設定超出嵌套層數限制。"
@@ -4663,6 +9535,24 @@
             "state": "translated",
             "value": "輸入超出大小或節點數限制。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The input exceeds the size or node limit."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入超出大小或節點數限制。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入超出大小或節點數限制。"
+          }
         }
       }
     },
@@ -4676,6 +9566,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測量會通過所選代理請求 ipify.org。該服務可看到代理出口 IP。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The measurement uses the selected proxy to contact ipify.org, which can see the proxy egress IP."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測量會通過所選代理請求 ipify.org。該服務可看到代理出口 IP。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "測量會通過所選代理請求 ipify.org。該服務可看到代理出口 IP。"
@@ -4697,6 +9605,24 @@
             "state": "translated",
             "value": "未能完成網路請求。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The network request could not be completed."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成網路請求。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成網路請求。"
+          }
         }
       }
     },
@@ -4710,6 +9636,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路請求超時。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The network request timed out."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路請求超時。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "網路請求超時。"
@@ -4731,6 +9675,24 @@
             "state": "translated",
             "value": "節點的協議、伺服器地址或憑證無效。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The node has an unsupported protocol or invalid server and credentials."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點的協議、伺服器地址或憑證無效。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點的協議、伺服器地址或憑證無效。"
+          }
         }
       }
     },
@@ -4744,6 +9706,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當前簽名身份下找不到原網路資料密鑰，現有資料未改動。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original library key is missing under this signing identity. The existing library was left intact."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當前簽名身份下找不到原網路資料密鑰，現有資料未改動。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "當前簽名身份下找不到原網路資料密鑰，現有資料未改動。"
@@ -4765,6 +9745,24 @@
             "state": "translated",
             "value": "請求失敗或服務未返回完整傳輸計時。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The request failed or complete transfer timing was unavailable."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求失敗或服務未返回完整傳輸計時。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求失敗或服務未返回完整傳輸計時。"
+          }
         }
       }
     },
@@ -4778,6 +9776,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解析器返回錯誤或無法連接。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The resolver returned an error or could not be reached."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解析器返回錯誤或無法連接。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "解析器返回錯誤或無法連接。"
@@ -4799,6 +9815,24 @@
             "state": "translated",
             "value": "訂閱格式無效。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The subscription format is invalid."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱格式無效。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱格式無效。"
+          }
         }
       }
     },
@@ -4812,6 +9846,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱伺服器未能返回成功響應。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The subscription server returned an unsuccessful response."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱伺服器未能返回成功響應。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "訂閱伺服器未能返回成功響應。"
@@ -4833,6 +9885,24 @@
             "state": "translated",
             "value": "此二維碼包含節點憑據。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This QR code contains node credentials."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此二維碼包含節點憑據。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此二維碼包含節點憑據。"
+          }
         }
       }
     },
@@ -4846,6 +9916,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此資料需要更新版本的網路中心。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This data requires a newer version of Network Hub."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此資料需要更新版本的網路中心。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "此資料需要更新版本的網路中心。"
@@ -4867,6 +9955,24 @@
             "state": "translated",
             "value": "此操作從 Tor Project 下載公開名錄，並在裝置上比較已測得的 IPv4 地址。該站點可看到此次 HTTPS 請求的出口。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This downloads the public Tor Project list and compares it locally with the measured IPv4 address. Tor Project can see the egress IP of the download."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此操作從 Tor Project 下載公開名錄，並在裝置上比較已測得的 IPv4 地址。該站點可看到此次 HTTPS 請求的出口。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此操作從 Tor Project 下載公開名錄，並在裝置上比較已測得的 IPv4 地址。該站點可看到此次 HTTPS 請求的出口。"
+          }
         }
       }
     },
@@ -4880,6 +9986,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用恢復密鑰驗證此檔案。請確認這些資料來自您信任的備份。繼續將替換網路資料，並保留當前資料的加密安全副本。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file authenticated with the recovery key. Continue only if you trust the backup. Restoring replaces the library after keeping an encrypted safety copy."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用恢復密鑰驗證此檔案。請確認這些資料來自您信任的備份。繼續將替換網路資料，並保留當前資料的加密安全副本。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "已用恢復密鑰驗證此檔案。請確認這些資料來自您信任的備份。繼續將替換網路資料，並保留當前資料的加密安全副本。"
@@ -4901,6 +10025,24 @@
             "state": "translated",
             "value": "舊格式未記錄創建時間或應用版本。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This legacy format does not record a creation date or app version."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊格式未記錄創建時間或應用版本。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊格式未記錄創建時間或應用版本。"
+          }
         }
       }
     },
@@ -4914,6 +10056,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此頁面測試獨立請求路徑。系統 DNS 和洩漏狀態仍需在實際隧道路由中驗證。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page tests an independent request path. System DNS and leaks require verification on the actual tunnel route."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此頁面測試獨立請求路徑。系統 DNS 和洩漏狀態仍需在實際隧道路由中驗證。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "此頁面測試獨立請求路徑。系統 DNS 和洩漏狀態仍需在實際隧道路由中驗證。"
@@ -4935,6 +10095,24 @@
             "state": "translated",
             "value": "此訂閱已存在。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This subscription already exists."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此訂閱已存在。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此訂閱已存在。"
+          }
         }
       }
     },
@@ -4948,6 +10126,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此訂閱已不存在。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This subscription no longer exists."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此訂閱已不存在。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "此訂閱已不存在。"
@@ -4969,6 +10165,24 @@
             "state": "translated",
             "value": "超時"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timed out"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超時"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超時"
+          }
         }
       }
     },
@@ -4982,6 +10196,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tor Project IPv4"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tor Project IPv4"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tor Project IPv4"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "Tor Project IPv4"
@@ -5003,6 +10235,24 @@
             "state": "translated",
             "value": "Tor 出口名錄"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tor exit list"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tor 出口名錄"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tor 出口名錄"
+          }
         }
       }
     },
@@ -5016,6 +10266,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳輸"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transport"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳輸"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "傳輸"
@@ -5037,6 +10305,24 @@
             "state": "translated",
             "value": "本次隧道流量速率圖"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tunnel traffic rates for this session"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次隧道流量速率圖"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次隧道流量速率圖"
+          }
         }
       }
     },
@@ -5050,6 +10336,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次連接的隧道流量"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tunnel traffic this session"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次連接的隧道流量"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "本次連接的隧道流量"
@@ -5071,6 +10375,24 @@
             "state": "translated",
             "value": "未能讀取 Tor 名錄"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to read the Tor list"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能讀取 Tor 名錄"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能讀取 Tor 名錄"
+          }
         }
       }
     },
@@ -5084,6 +10406,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "未知"
@@ -5105,6 +10445,24 @@
             "state": "translated",
             "value": "解鎖"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖"
+          }
         }
       }
     },
@@ -5118,6 +10476,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖紫序網路中心"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock LilaShift Network Hub"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖紫序網路中心"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "解鎖紫序網路中心"
@@ -5139,6 +10515,24 @@
             "state": "translated",
             "value": "網路不可達"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreachable"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路不可達"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路不可達"
+          }
         }
       }
     },
@@ -5152,6 +10546,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過不支持或無效的記錄"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported or invalid entries skipped"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳過不支持或無效的記錄"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "跳過不支持或無效的記錄"
@@ -5173,6 +10585,24 @@
             "state": "translated",
             "value": "未測"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untested"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未測"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未測"
+          }
         }
       }
     },
@@ -5186,6 +10616,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上傳"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上傳"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "上傳"
@@ -5207,6 +10655,24 @@
             "state": "translated",
             "value": "實時上傳"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload rate"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實時上傳"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實時上傳"
+          }
         }
       }
     },
@@ -5220,6 +10686,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 TLS"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use TLS"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 TLS"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "使用 TLS"
@@ -5241,6 +10725,24 @@
             "state": "translated",
             "value": "啓用自定義過濾"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use custom filtering"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啓用自定義過濾"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啓用自定義過濾"
+          }
         }
       }
     },
@@ -5254,6 +10756,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用裝置認證解鎖。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use device authentication to unlock."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用裝置認證解鎖。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "使用裝置認證解鎖。"
@@ -5275,6 +10795,24 @@
             "state": "translated",
             "value": "每行一個域名。規則匹配該域名及其子域名，白名單和關鍵服務優先。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use one domain per line. Entries match the domain and its subdomains. Allow-listed and critical services take priority."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每行一個域名。規則匹配該域名及其子域名，白名單和關鍵服務優先。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每行一個域名。規則匹配該域名及其子域名，白名單和關鍵服務優先。"
+          }
         }
       }
     },
@@ -5288,6 +10826,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用戶名（可選）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Username (optional)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用戶名（可選）"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "用戶名（可選）"
@@ -5309,6 +10865,24 @@
             "state": "translated",
             "value": "無法讀取 VPN 設置。請檢查簽名和 VPN 權限。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN settings could not be read. Check the signature and VPN capability."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取 VPN 設置。請檢查簽名和 VPN 權限。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取 VPN 設置。請檢查簽名和 VPN 權限。"
+          }
         }
       }
     },
@@ -5322,6 +10896,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請間隔至少 10 秒再檢測"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait at least 10 seconds between checks."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請間隔至少 10 秒再檢測"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "請間隔至少 10 秒再檢測"
@@ -5343,6 +10935,24 @@
             "state": "translated",
             "value": "請間隔至少 2 秒再檢測。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wait at least two seconds between queries."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請間隔至少 2 秒再檢測。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請間隔至少 2 秒再檢測。"
+          }
         }
       }
     },
@@ -5356,6 +10966,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持 YAML 別名、錨點、標籤、重復鍵和複雜鍵。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YAML aliases, anchors, tags, duplicate keys and complex keys are unsupported."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持 YAML 別名、錨點、標籤、重復鍵和複雜鍵。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "不支持 YAML 別名、錨點、標籤、重復鍵和複雜鍵。"
@@ -5377,6 +11005,24 @@
             "state": "translated",
             "value": "小時"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hours"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小時"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小時"
+          }
         }
       }
     },
@@ -5394,6 +11040,24 @@
             "state": "translated",
             "value": "iOS 未能啓動 VPN。請檢查描述檔案中獲授權的網路擴展權限。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS could not start the VPN. Check the Network Extension entitlement in the provisioning profiles."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 未能啓動 VPN。請檢查描述檔案中獲授權的網路擴展權限。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 未能啓動 VPN。請檢查描述檔案中獲授權的網路擴展權限。"
+          }
         }
       }
     },
@@ -5407,6 +11071,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理連接取決於 iOS 授權。你也可以獨立管理訂閱和檢測網路。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS provisioning controls proxy access. Subscription management and network checks work independently."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代理連接取決於 iOS 授權。你也可以獨立管理訂閱和檢測網路。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "代理連接取決於 iOS 授權。你也可以獨立管理訂閱和檢測網路。"

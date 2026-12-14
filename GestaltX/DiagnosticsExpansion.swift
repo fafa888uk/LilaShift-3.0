@@ -59,8 +59,9 @@ struct BatteryStatus: Equatable, Sendable {
     /// The honest note every battery display must carry: health,
     /// cycle count and capacity are not available through public
     /// iOS APIs.
-    static let healthNotAvailable =
+    static var healthNotAvailable: String {
         L("Battery health, cycle count and capacity are not available through public iOS APIs.")
+    }
 
     /// The level as a whole percent, or `nil` when unknown.
     var levelPercent: Int? {
@@ -338,8 +339,9 @@ struct OperationLogSnapshot: Equatable, Sendable {
 
     /// The note the viewer shows about the gap: why write/restore
     /// events are missing, in plain language.
-    static let writeAndRestoreNote =
+    static var writeAndRestoreNote: String {
         L("Write, restore and guard events are not recorded yet: the only hook points are inside the write path, which this version must not touch.")
+    }
 
     var hasEvents: Bool { !events.isEmpty }
     var hasFreeTextLines: Bool { !freeTextLines.isEmpty }

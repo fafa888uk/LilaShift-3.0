@@ -86,7 +86,47 @@ struct LilaFeature: Identifiable, Equatable, Sendable {
 enum LilaFeatureRegistry {
     /// All registered features: catalog-generated first (in catalog
     /// order), then the Aurora-native and in-development entries.
-    static let all: [LilaFeature] = catalogFeatures + extraFeatures
+    /// Language-keyed cache: names/summaries are localized at build
+    /// time, so a manual language switch rebuilds the registry
+    /// instead of serving the launch language until restart.
+    private struct Cache {
+        var language: String?
+        var all: [LilaFeature] = []
+        var visible: [LilaFeature] = []
+        var byID: [String: LilaFeature] = [:]
+        var byCategory: [LilaCategory: [LilaFeature]] = [:]
+        var searchIndex: [String: [String]] = [:]
+    }
+    private static let cacheLock = NSLock()
+    private static var cache = Cache()
+
+    private static func refreshCacheIfNeeded() {
+        let language = LilaLanguage.selected
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        guard cache.language != language else { return }
+        let all = catalogFeatures + extraFeatures
+        let visible = all.filter { aliases[$0.id] == nil }
+        let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+        let aliasIDsByTarget = Dictionary(grouping: aliases.keys.sorted(), by: canonicalID)
+        cache = Cache(
+            language: language,
+            all: all,
+            visible: visible,
+            byID: byID,
+            byCategory: Dictionary(grouping: visible, by: \.category),
+            searchIndex: Dictionary(uniqueKeysWithValues: visible.map { feature in
+                let aliases = aliasIDsByTarget[feature.id] ?? []
+                let terms = feature.searchTerms + aliases.compactMap { byID[$0] }.flatMap(\.searchTerms)
+                return (feature.id, terms)
+            }))
+    }
+
+    static var all: [LilaFeature] {
+        refreshCacheIfNeeded()
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return cache.all
+    }
 
     static func features(in category: LilaCategory) -> [LilaFeature] {
         byCategory[category] ?? []
@@ -101,15 +141,26 @@ enum LilaFeatureRegistry {
         "extra.studio": "page.wallpaperStudio",
     ]
 
-    static let visible = all.filter { aliases[$0.id] == nil }
-    private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
-    private static let byCategory = Dictionary(grouping: visible, by: \.category)
-    private static let aliasIDsByTarget = Dictionary(grouping: aliases.keys.sorted(), by: canonicalID)
-    private static let searchIndex = Dictionary(uniqueKeysWithValues: visible.map { feature in
-        let aliases = aliasIDsByTarget[feature.id] ?? []
-        let terms = feature.searchTerms + aliases.compactMap { byID[$0] }.flatMap(\.searchTerms)
-        return (feature.id, terms)
-    })
+    static var visible: [LilaFeature] {
+        refreshCacheIfNeeded()
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return cache.visible
+    }
+    private static var byID: [String: LilaFeature] {
+        refreshCacheIfNeeded()
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return cache.byID
+    }
+    private static var byCategory: [LilaCategory: [LilaFeature]] {
+        refreshCacheIfNeeded()
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return cache.byCategory
+    }
+    private static var searchIndex: [String: [String]] {
+        refreshCacheIfNeeded()
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return cache.searchIndex
+    }
 
     static func canonicalID(_ id: String) -> String {
         aliases[id] ?? id

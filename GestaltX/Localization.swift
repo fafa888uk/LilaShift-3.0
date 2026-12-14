@@ -27,12 +27,18 @@ enum LilaResources {
     static let marketingVersion = info("CFBundleShortVersionString")
     static let buildNumber = info("CFBundleVersion")
 }
-/// In-app language selection. Default Simplified Chinese; the user
-/// can switch in Settings （我的 → 外观与偏好 → 语言） and it applies
-/// immediately without relying on the device region (zh-TW devices
-/// previously fell back to English for tables without that variant).
+/// In-app language selection. Default follows the system language;
+/// the user can switch in Settings （我的 → 外观与偏好 → 语言）, the
+/// choice applies immediately (the root view is rebuilt via
+/// `.id(appLanguage)`) and persists in UserDefaults across restarts.
+/// Every table resolves through `SharedLocalization`, which walks
+/// candidate `.lproj` bundles per table: pinning one bundle for all
+/// tables made Aurora/NetworkHub keys fall back to their English
+/// source on Traditional devices, because the selected
+/// `zh-Hant-TW.lproj` contained no Aurora/NetworkHub table while the
+/// generic `zh-Hant.lproj` that did was never consulted.
 enum LilaLanguage {
-    static let storageKey = "LilaShift.language.v1"
+    static let storageKey = SharedLocalization.storageKey
     static let options: [(code: String, title: String)] = [
         ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"), ("en", "English"),
         ("ja", "日本語"), ("ko", "한국어"), ("es", "Español"),
@@ -40,32 +46,32 @@ enum LilaLanguage {
     ]
     /// Default follows the system language; a Settings choice
     /// overrides it. Chinese variants map to Hans/Hant explicitly.
-    static var systemDefault: String {
-        let preferred = Locale.preferredLanguages.first ?? "en"
-        if preferred.hasPrefix("zh-Hans") || preferred == "zh-CN" || preferred == "zh-SG" {
-            return "zh-Hans"
-        }
-        if preferred.hasPrefix("zh") { return "zh-Hant" }
-        let base = String(preferred.prefix(2))
-        return options.contains { $0.code == base } ? base : "en"
-    }
+    static var systemDefault: String { SharedLocalization.systemDefault }
     static var selected: String {
-        UserDefaults.standard.string(forKey: storageKey) ?? systemDefault
+        if let code = UserDefaults.standard.string(forKey: storageKey),
+           options.contains(where: { $0.code == code }) {
+            return code
+        }
+        return systemDefault
     }
     static var isChinese: Bool { selected.hasPrefix("zh") }
     static var isTraditional: Bool { selected.hasPrefix("zh-Hant") }
-    static var locale: Locale { Locale(identifier: selected) }
-    static var bundle: Bundle {
-        let candidates = isTraditional
-            ? ["zh-Hant-TW", "zh-Hant-HK", "zh-Hant"] : [selected]
-        for code in candidates {
-            if let path = LilaResources.bundle.path(forResource: code, ofType: "lproj"),
-               let bundle = Bundle(path: path) { return bundle }
-        }
-        return LilaResources.bundle
+    /// Locale for the SwiftUI environment. Traditional maps to the
+    /// concrete `zh-Hant-TW` variant the catalogs ship: a bare
+    /// `zh-Hant` environment locale made SwiftUI `LocalizedStringKey`
+    /// lookups miss the main catalog (which has no generic zh-Hant
+    /// table) and render raw keys such as `screen.heading`.
+    static func locale(for code: String) -> Locale {
+        Locale(identifier: code == "zh-Hant" ? "zh-Hant-TW" : code)
+    }
+    static var locale: Locale { locale(for: selected) }
+    /// Resolve a key in any shipped table for the selected language.
+    static func localized(_ key: String, table: String? = nil) -> String {
+        SharedLocalization.localized(key, table: table,
+                                     baseBundle: LilaResources.bundle, code: selected)
     }
 }
-func L(_ key: String) -> String { NSLocalizedString(key, bundle: LilaLanguage.bundle, comment: "") }
+func L(_ key: String) -> String { LilaLanguage.localized(key) }
 
 /// Product copy that is new in 5.6. For migrated strings, continue
 /// to use the existing localization tables. Resolve the language from
@@ -94,7 +100,7 @@ enum LilaCopy {
 enum GestaltBrand {
     static let displayName = LilaResources.info("CFBundleDisplayName")
         ?? "紫序 Aurora"
-    static let productTitle = LilaCopy.localized("紫序 LilaShift", "LilaShift")
+    static var productTitle: String { LilaCopy.localized("紫序 LilaShift", "LilaShift") }
     static let help = URL(string: "https://fafa888.uk/help/")!
     static let englishName = "LilaShift"
     static let markAsset = "AppMark"

@@ -12,9 +12,9 @@ final class UnifiedOperationLog: ObservableObject {
         var id: Self { self }
         var title: String {
             switch self {
-            case .info: "信息"
-            case .warning: "警告"
-            case .error: "错误"
+            case .info: LilaCopy.localized("信息", "Info")
+            case .warning: LilaCopy.localized("警告", "Warning")
+            case .error: LilaCopy.localized("错误", "Error")
             }
         }
     }
@@ -67,20 +67,20 @@ struct UnifiedOperationLogView: View {
     var body: some View {
         List {
             Section {
-                Picker("日志级别", selection: $level) {
-                    Text("全部").tag(nil as UnifiedOperationLog.Level?)
+                Picker(LilaCopy.localized("日志级别", "Log Level"), selection: $level) {
+                    Text(LilaCopy.localized("全部", "All")).tag(nil as UnifiedOperationLog.Level?)
                     ForEach(UnifiedOperationLog.Level.allCases) { row in
                         Text(row.title).tag(Optional(row))
                     }
                 }
-                Button("导出当前筛选结果", systemImage: "square.and.arrow.up") { prepareExport() }
+                Button(LilaCopy.localized("导出当前筛选结果", "Export Filtered Results"), systemImage: "square.and.arrow.up") { prepareExport() }
                     .buttonStyle(LilaSecondaryButtonStyle())
                     .disabled(matched.isEmpty)
             } footer: {
-                Text("仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。")
+                Text(LilaCopy.localized("仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。", "Real actions from this app session only, up to 500 entries. File contents, paths and network addresses are not recorded."))
             }
             if matched.isEmpty {
-                Text(log.entries.isEmpty ? "本次会话还没有可记录的操作。" : "没有匹配的日志。")
+                Text(log.entries.isEmpty ? LilaCopy.localized("本次会话还没有可记录的操作。", "No recordable actions in this session yet.") : LilaCopy.localized("没有匹配的日志。", "No matching log entries."))
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(matched) { item in
@@ -92,7 +92,7 @@ struct UnifiedOperationLogView: View {
                 }
             }
         }
-        .navigationTitle("会话日志")
+        .navigationTitle(L("会话日志"))
         .searchable(text: $text)
         .fileExporter(isPresented: $exporting, document: document, contentType: .json, defaultFilename: "LilaShift-Session-Log") {
             if case .success = $0 { LilaHaptics.success() }
@@ -102,7 +102,7 @@ struct UnifiedOperationLogView: View {
             }
             document = nil
         }
-        .alert("未能导出日志", isPresented: $exportFailed) {
+        .alert(LilaCopy.localized("未能导出日志", "Could Not Export Log"), isPresented: $exportFailed) {
             // W11: the standard acknowledge button ("OK"); the old
             // hardcoded "好" is gone, so the alert localizes.
             LilaAlert.acknowledgeButton()

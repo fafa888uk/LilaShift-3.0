@@ -516,6 +516,14 @@ hardware features. A verified file write does not prove a feature works.
   The build imports the signing library only. Apple framework includes, cleanup of signing objects, exact bundle matching and removal of the desktop requirements printer are maintained in SigningEngine/prepare.py. License: ZSign-MIT.txt.
 - OpenSSL 3.6.5, Apache-2.0, https://github.com/openssl/openssl/tree/openssl-3.6.5
   XCFramework distribution: https://github.com/krzyzanowskim/OpenSSL/tree/0a6149bff4fb00921ce0ec1811f726b166638095. License: OpenSSL-Apache-2.0.txt.
+- isideload (nab138), MIT, https://crates.io/crates/isideload
+  Research reference only for the free Apple ID signing flow in
+  SigningEngine/Sources/SigningEngine/AppleIDSigning.swift: anisette v3
+  provisioning message names, GrandSlam field names and Xcode developer
+  service action/parameter names were cross-checked against its public
+  documentation. The Swift implementation is original; no isideload
+  code is copied or linked. AltStore, SideStore and Feather are not
+  used and no AGPL code was ported.
 
 5.7 development modules
 -----------------------

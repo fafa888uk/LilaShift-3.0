@@ -148,11 +148,11 @@ enum CustomizationArchive {
         if let archiveError = error as? Archive.ArchiveError {
             let hint: String
             switch archiveError {
-            case .unreadableArchive: hint = "文件损坏或无法读取"
-            case .invalidCRC32: hint = "校验和不匹配，包已损坏"
-            case .missingEndOfCentralDirectoryRecord: hint = "不是有效的 ZIP 包，或下载不完整/已截断"
-            case .uncontainedSymlink: hint = "包含指向外部的符号链接"
-            default: hint = "ZIP 结构错误"
+            case .unreadableArchive: hint = LilaCopy.localized("文件损坏或无法读取", "file is corrupt or unreadable")
+            case .invalidCRC32: hint = LilaCopy.localized("校验和不匹配，包已损坏", "checksum mismatch; package is corrupt")
+            case .missingEndOfCentralDirectoryRecord: hint = LilaCopy.localized("不是有效的 ZIP 包，或下载不完整/已截断", "not a valid ZIP package, or the download is incomplete/truncated")
+            case .uncontainedSymlink: hint = LilaCopy.localized("包含指向外部的符号链接", "contains a symlink pointing outside")
+            default: hint = LilaCopy.localized("ZIP 结构错误", "ZIP structure error")
             }
             return "\(archiveError)（\(hint)，code \(ns.code)）"
         }

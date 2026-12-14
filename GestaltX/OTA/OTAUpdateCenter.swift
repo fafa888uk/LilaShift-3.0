@@ -69,6 +69,7 @@ final class OTAUpdateCenter: ObservableObject {
     private var allAnnouncements: [OTAAnnouncement] = []
     private var downloadManifest: OTAReleaseManifest?
     private var checkingChannel: OTAChannel?
+    private var checkTask: Task<Void, Never>?
     private var pendingChannel: OTAChannel?
     private var historyTask: Task<Void, Never>?
     private var historyCache: (date: Date, document: OTAReleaseHistory)?
@@ -181,15 +182,37 @@ final class OTAUpdateCenter: ObservableObject {
         }
     }
 
-    /// Only explicit actions pass force. Concurrent requests for the same channel share the check.
+    /// Only explicit actions pass force. Concurrent requests share
+    /// the in-flight check and wait for it: returning early made
+    /// the launch prompt read a stale/nil manifest and never
+    /// present (57000002 audit). A forced request for another
+    /// channel queues one follow-up check, also awaited here.
     func checkForUpdates(force: Bool = false) async {
         guard store.allowsCheck(manual: force), !Task.isCancelled else { return }
-        if !force, latestManifest != nil, let last = store.lastCheckDate,
-           Date().timeIntervalSince(last) < OTAConfig.checkThrottleInterval { return }
         if isChecking {
-            if force { pendingChannel = checkingChannel == channel ? nil : channel }
+            if force, checkingChannel != channel { pendingChannel = channel }
+            await checkTask?.value
+            // A queued follow-up for the current channel may have
+            // started in the previous check's defer; wait for it
+            // too so callers always read the settled state.
+            if isChecking, checkingChannel == channel {
+                await checkTask?.value
+            }
             return
         }
+        if !force, latestManifest != nil, let last = store.lastCheckDate,
+           Date().timeIntervalSince(last) < OTAConfig.checkThrottleInterval { return }
+        // Claim the check synchronously so a concurrent caller
+        // always sees isChecking and waits on checkTask.
+        isChecking = true
+        checkingChannel = channel
+        let task = Task { @MainActor in await self.performCheck() }
+        checkTask = task
+        await task.value
+        if checkTask == task { checkTask = nil }
+    }
+
+    private func performCheck() async {
         FeatureReadings.shared.clear("extra.otaUpdateCenter")
         let requestedChannel = channel
         checkingChannel = requestedChannel
@@ -347,6 +370,12 @@ final class OTAUpdateCenter: ObservableObject {
     }
 
     func downloadLatest() async {
+        // "Update now" on a paused / waiting-for-Wi-Fi / interrupted
+        // transfer resumes it instead of silently doing nothing.
+        if transferPhase.canResume {
+            await resumeDownload()
+            return
+        }
         guard transferPhase.allowsStart else { return }
         await transfer(resuming: false)
     }
@@ -472,7 +501,7 @@ final class OTAUpdateCenter: ObservableObject {
               revokedList?.revoked.contains(where: {
                   $0.version == manifest.version && $0.buildNumber == manifest.buildNumber
               }) != true else {
-            throw OTAError.invalidManifest("安装包已撤销，或当前通道的清单已变更")
+            throw OTAError.invalidManifest(LilaCopy.localized("安装包已撤销，或当前通道的清单已变更", "The package was revoked, or the current channel manifest changed"))
         }
     }
 

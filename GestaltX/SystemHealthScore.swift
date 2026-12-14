@@ -90,7 +90,7 @@ struct SystemHealthScore: Equatable, Sendable {
     let summary: String
 
     /// The disclaimer every display of this score must carry.
-    static let disclaimer = L("This score is a diagnostic summary only. It does not guarantee safety or that any feature will work.")
+    static var disclaimer: String { L("This score is a diagnostic summary only. It does not guarantee safety or that any feature will work.") }
 
     func dimension(_ dimension: HealthDimension) -> HealthDimensionScore? {
         dimensions.first { $0.dimension == dimension }

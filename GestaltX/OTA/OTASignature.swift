@@ -32,7 +32,7 @@ enum OTASHA256 {
         do {
             handle = try FileHandle(forReadingFrom: url)
         } catch {
-            throw OTAError.io("无法打开文件读取摘要：\(error.localizedDescription)")
+            throw OTAError.io(LilaCopy.localized("无法打开文件读取摘要：", "Could not open the file to read its digest: ") + error.localizedDescription)
         }
         defer { try? handle.close() }
         let chunkSize = 1 << 20 // 1 MB
@@ -40,7 +40,7 @@ enum OTASHA256 {
             do {
                 return try handle.read(upToCount: chunkSize) ?? Data()
             } catch {
-                throw OTAError.io("读取文件计算摘要失败：\(error.localizedDescription)")
+                throw OTAError.io(LilaCopy.localized("读取文件计算摘要失败：", "Failed to read the file to compute its digest: ") + error.localizedDescription)
             }
         }
     }

@@ -4,11 +4,29 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct SigningView: View {
-    private enum Intake { case identity, profiles, team, app }
+    private enum Intake {
+        case identity, profiles, team, app
+
+        /// Each entry only offers its own file kind, so a profile
+        /// cannot be picked as a certificate (and vice versa).
+        /// Declared by extension because these kinds do not all
+        /// conform to public.data in Files and were greyed out.
+        var allowedTypes: [UTType] {
+            let extensions: [String]
+            switch self {
+            case .identity: extensions = ["p12"]
+            case .profiles: extensions = ["mobileprovision", "provisionprofile"]
+            case .team: extensions = ["p8"]
+            case .app: extensions = ["ipa"]
+            }
+            return extensions.compactMap { UTType(filenameExtension: $0) }
+        }
+    }
     @ObservedObject private var center = SigningCenter.shared
     @State private var picker: Intake = .identity
     @State private var picking = false
     @State private var archive: Data?
+    @State private var identityExpiry: Date?
     @State private var profiles: [Data] = []
     @State private var password = ""
     @State private var teamEnabled = false
@@ -20,13 +38,15 @@ struct SigningView: View {
     @State private var confirmingErase = false
     @State private var confirmInstall = false
     @State private var confirmRenew = false
+    @State private var appleUsername = ""
+    @State private var applePassword = ""
+    @State private var anisetteServer = AnisetteClient.defaultServers[0]
+    @State private var customServer = ""
+    @State private var twoFactorCode = ""
+    @State private var confirmingForgetAppleID = false
 
-    /// .p12 / .mobileprovision / .p8 / .ipa do not all conform to
-    /// public.data in Files and were greyed out; declare them by
-    /// extension so they are selectable.
-    private static var importTypes: [UTType] {
-        [.data, .item] + ["p12", "mobileprovision", "provisionprofile", "p8", "ipa", "cer", "crt"]
-            .compactMap { UTType(filenameExtension: $0) }
+    private func trimmed(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func pick(_ kind: Intake) {
@@ -87,7 +107,7 @@ struct SigningView: View {
                 Text(signCopy("仅导入有权签名的未加密应用。主程序和每个扩展都要有标识符匹配的描述文件。安装后请打开应用验证。",
                               "Import only unencrypted apps you are authorized to sign. Each app and extension needs a matching explicit profile. Open the installed app to verify it."))
             }
-            if center.overview.certificateExpiry != nil || center.overview.profileCount > 0 || center.overview.hasTeam {
+            if center.overview.certificateExpiry != nil || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil {
                 Button(signCopy("清除本机签名资料", "Remove signing material"), role: .destructive) { confirmingErase = true }
             }
         }
@@ -96,33 +116,99 @@ struct SigningView: View {
         .tint(LilaColors.brand)
         .navigationTitle(signCopy("签名与续签", "Signing & Renewal"))
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            await center.readOverview()
-            if device.isEmpty, let peer = try? DVTPairingStore().loadPeerDevice(),
-               !peer.udid.isEmpty {
-                device = peer.udid
-            }
-        }
-        .fileImporter(isPresented: $picking, allowedContentTypes: Self.importTypes, allowsMultipleSelection: picker == .profiles) { result in
+        .task { await center.readOverview() }
+        .onAppear { refillDeviceIfNeeded() }
+        .fileImporter(isPresented: $picking, allowedContentTypes: picker.allowedTypes, allowsMultipleSelection: picker == .profiles) { result in
             do {
                 let urls = try result.get()
                 guard let first = urls.first else { return }
                 switch picker {
-                case .identity: archive = try SigningArchive.read(first)
+                case .identity:
+                    let data = try SigningArchive.read(first)
+                    // Lightweight parse at pick time: a PKCS#12
+                    // file is a DER SEQUENCE. Full parsing needs
+                    // the password, checked as soon as one is
+                    // present (see validateIdentity).
+                    guard data.first == 0x30 else {
+                        throw SigningFailure.invalidIdentity
+                    }
+                    archive = data
+                    identityExpiry = nil
+                    if !password.isEmpty { validateIdentity() }
                 case .profiles:
                     guard urls.count <= 24 else { throw SigningLocalError.importLimit }
-                    profiles = try urls.map { try SigningArchive.read($0) }
+                    var accepted: [Data] = []
+                    var rejected = 0
+                    var expired = 0
+                    for url in urls {
+                        let data = try SigningArchive.read(url)
+                        guard let profile = try? SigningProfile(data: data) else {
+                            rejected += 1
+                            continue
+                        }
+                        if profile.expiration <= Date() {
+                            expired += 1
+                            continue
+                        }
+                        accepted.append(data)
+                    }
+                    profiles = SigningWorker.mergedProfiles(existing: profiles, adding: accepted)
+                    var notes: [String] = []
+                    if rejected > 0 {
+                        notes.append(signCopy("有 \(rejected) 个文件不是有效的描述文件（签名或设备授权检查未通过），已忽略。",
+                                              "\(rejected) files are not valid profiles and were ignored."))
+                    }
+                    if expired > 0 {
+                        notes.append(signCopy("有 \(expired) 个描述文件已过期，已忽略。",
+                                              "\(expired) profiles have expired and were ignored."))
+                    }
+                    problem = notes.joined(separator: " ")
                 case .team:
                     let key = try SigningArchive.read(first, limit: 16384)
-                    guard let pem = String(data: key, encoding: .utf8) else { throw ProvisioningError.configuration }
-                    teamKey = pem
+                    guard let pem = String(data: key, encoding: .utf8),
+                          DeveloperTeam.isValidTeamKeyPEM(trimmed(pem)) else {
+                        problem = signCopy("所选文件不是有效的团队 API 密钥（.p8），请重新选择。",
+                                           "The selected file is not a valid team API key (.p8). Choose again.")
+                        return
+                    }
+                    teamKey = trimmed(pem)
                 case .app: Task { await center.importIPA(first) }
                 }
             } catch { problem = signingDescription(error) }
         }
-        .confirmationDialog(signCopy("清除证书、密钥、描述文件和导入包并关闭自动续签？", "Delete local material and disable renewal?"),
+        .confirmationDialog(signCopy("清除证书、密钥、描述文件、导入包和 Apple ID 登录资料并关闭自动续签？", "Delete local material, Apple ID sign-in and disable renewal?"),
                             isPresented: $confirmingErase, titleVisibility: .visible) {
             Button(signCopy("清除", "Remove"), role: .destructive) { reset(); Task { await center.forget() } }
+        }
+        .sheet(isPresented: Binding(
+            get: { center.twoFactorPrompt != nil },
+            set: { presented in if !presented { center.cancelTwoFactor() } })) {
+            NavigationStack {
+                Form {
+                    Section {
+                        Text(center.twoFactorPrompt ?? "").foregroundStyle(.secondary)
+                        TextField(signCopy("6 位验证码", "6-digit code"), text: $twoFactorCode)
+                            .keyboardType(.numberPad).textContentType(.oneTimeCode)
+                            .accessibilityIdentifier("signing-two-factor-code")
+                        Button(signCopy("提交验证码", "Submit code")) {
+                            center.submitTwoFactor(trimmed(twoFactorCode))
+                            twoFactorCode = ""
+                        }
+                        .disabled(trimmed(twoFactorCode).count != 6)
+                    }
+                }
+                .navigationTitle(signCopy("双重验证", "Two-factor verification"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(signCopy("取消", "Cancel")) {
+                            center.cancelTwoFactor()
+                            twoFactorCode = ""
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium])
         }
         .confirmationDialog(center.overview.extraApp ?? "", isPresented: $confirmInstall, titleVisibility: .visible) {
             Button(signCopy("确认安装或覆盖", "Install or replace")) { Task { await center.install(renewSelf: false) } }
@@ -134,19 +220,83 @@ struct SigningView: View {
     }
 
 
-    /// Free Apple ID signing needs Apple's anisette authentication
-    /// layer, which is not integrated yet. Show the entry and the
-    /// real status instead of a button that cannot work; certificate
-    /// import below is the working path today.
+    /// Free Apple ID signing through an anisette server. The password
+    /// never leaves this device: it only proves knowledge in the SRP
+    /// exchange with Apple. The anisette server supplies the virtual
+    /// machine identity Apple requires and sees that identity, the
+    /// time and the IP address, but not the account or password.
     @ViewBuilder private var appleIDSection: some View {
         Section {
-            Label(signCopy("Apple ID 签名（免费账号）", "Apple ID signing (free account)"),
-                  systemImage: "person.crop.circle.badge.checkmark")
-            Text(signCopy("尚未接通：免费 Apple ID 签名需要苹果 anisette 认证层，本版本还没有集成，不能假装可用。现在请用下方导入证书（.p12）+ 描述文件签名续签；接通后这里会直接登录 Apple ID 自动申请证书。",
-                          "Not connected yet: free Apple ID signing needs Apple's anisette authentication layer, which this build does not integrate. Use certificate import below for now."))
-                .font(.footnote).foregroundStyle(.secondary)
+            if let username = center.overview.appleIDUsername {
+                LabeledContent(signCopy("已登录 Apple ID", "Signed in"), value: username)
+                if let team = center.overview.appleIDTeam {
+                    LabeledContent(signCopy("个人团队", "Personal team"), value: team)
+                }
+                Text(signCopy("续签或签名其他应用时会自动用这个账号向苹果申请新的描述文件（证书复用本机这张）。需要双重验证时会弹出验证码输入。",
+                              "Renewal and signing other apps request fresh profiles with this account, reusing the certificate on this device."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button(signCopy("退出并删除本机登录资料", "Sign out and remove saved sign-in"),
+                       role: .destructive) { confirmingForgetAppleID = true }
+            }
+            TextField(signCopy("Apple ID 邮箱", "Apple ID email"), text: $appleUsername)
+                .textContentType(.username).keyboardType(.emailAddress)
+            SecureField(signCopy("Apple ID 密码", "Apple ID password"), text: $applePassword)
+                .textContentType(.password)
+            TextField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: $device)
+            if trimmed(device).isEmpty { pairingHint }
+            Picker(signCopy("anisette 服务器", "Anisette server"), selection: $anisetteServer) {
+                ForEach(AnisetteClient.defaultServers, id: \.self) { server in
+                    Text(server.replacingOccurrences(of: "https://", with: "")).tag(server)
+                }
+                Text(signCopy("自定义…", "Custom…")).tag("")
+            }
+            if anisetteServer.isEmpty {
+                TextField("https://…", text: $customServer)
+                    .keyboardType(.URL)
+            }
+            if !problem.isEmpty {
+                Text(problem).font(.footnote).foregroundStyle(.red)
+            }
+            Button {
+                let username = trimmed(appleUsername)
+                let udid = trimmed(device)
+                let server = trimmed(anisetteServer.isEmpty ? customServer : anisetteServer)
+                guard username.contains("@") else {
+                    problem = signCopy("Apple ID 邮箱格式不正确，请核对后重试。",
+                                       "The Apple ID email looks invalid. Check it and retry.")
+                    return
+                }
+                guard DeveloperTeam.isValidDeviceUDID(udid) else {
+                    problem = signCopy("本机 UDID 格式不正确：应为 40 位十六进制，或 8 位-16 位十六进制。完成本机配对后会自动填入。",
+                                       "The device UDID format is invalid: 40 hex characters, or 8-16 hex. Pairing fills it in automatically.")
+                    return
+                }
+                problem = ""
+                Task {
+                    if await center.loginAppleID(username: username, password: applePassword,
+                                                 deviceUDID: udid, server: server) {
+                        applePassword = ""
+                    }
+                }
+            } label: {
+                Label(signCopy("登录并申请证书与描述文件", "Sign in and request certificate & profiles"),
+                      systemImage: "person.crop.circle.badge.checkmark")
+            }
+            .disabled(trimmed(appleUsername).isEmpty || applePassword.isEmpty || trimmed(device).isEmpty)
+            .accessibilityIdentifier("signing-apple-id-login")
         } header: {
-            Text(signCopy("Apple ID 签名", "Apple ID signing"))
+            Text(signCopy("Apple ID 签名（免费账号）", "Apple ID signing (free account)"))
+        } footer: {
+            Text(signCopy("密码只在本机用于向苹果证明身份（SRP），不会发给 anisette 服务器，也不会写入日志；登录资料只存本机钥匙串。anisette 服务器是外部依赖，会看到虚拟机器身份、时间和 IP，可改用自建服务器。登录会为紫序和两个扩展注册 3 个 App ID 并申请描述文件。免费账号限制：描述文件 7 天、同时最多 3 个应用、7 天内最多 10 个 App ID、1 张开发证书。重要：免费个人团队没有 Network Extension（packet-tunnel）权限，紫序的内置隧道需要付费团队权限；免费 Apple ID 可真实签名其他应用，续签紫序本身会在权限校验处失败并明确报错，不会假装成功。",
+                          "The password stays on this device and only proves knowledge to Apple via SRP; it is never sent to the anisette server or logged, and sign-in data lives only in the Keychain. The anisette server is an external dependency that sees a virtual machine identity, time and IP; you can use your own. Signing in registers 3 App IDs (LilaShift and its extensions) and requests their profiles. Free-account limits: 7-day profiles, 3 apps at once, 10 App IDs per 7 days, one development certificate. Important: free personal teams have no Network Extension (packet-tunnel) entitlement, which LilaShift's built-in tunnel needs; a free Apple ID can sign other apps, and renewing LilaShift itself will fail entitlement checks with a clear error."))
+        }
+        .textInputAutocapitalization(.never).autocorrectionDisabled()
+        .confirmationDialog(signCopy("删除本机保存的 Apple ID 登录资料？证书和描述文件仍保留。",
+                                     "Remove the saved Apple ID sign-in? Certificate and profiles are kept."),
+                            isPresented: $confirmingForgetAppleID, titleVisibility: .visible) {
+            Button(signCopy("删除", "Remove"), role: .destructive) {
+                Task { await center.forgetAppleID() }
+            }
         }
     }
 
@@ -162,6 +312,11 @@ struct SigningView: View {
                       systemImage: "checkmark.seal")
             }
             SecureField(signCopy("证书密码", "Certificate password"), text: $password)
+                .onSubmit { validateIdentity() }
+            if let identityExpiry {
+                LabeledContent(signCopy("所选证书到期日", "Selected certificate expires"),
+                               value: identityExpiry.formatted(date: .abbreviated, time: .omitted))
+            }
             Button { pick(.profiles) } label: {
                 Label(signCopy("选择描述文件", "Choose profiles") + " (\(profiles.count))", systemImage: "doc.on.doc")
             }
@@ -171,11 +326,7 @@ struct SigningView: View {
                     TextField("Issuer ID", text: $issuer)
                     TextField("Key ID", text: $keyID)
                     TextField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: $device)
-                    if device.isEmpty {
-                        Text(signCopy("未识别到 UDID：先在虚拟定位页完成本机配对，返回这里会自动填入；也可以手动填写。iOS 不允许 App 直接读取 UDID，描述文件回跳获取需要服务器端点，本版本用配对记录自动识别。",
-                                      "UDID not detected yet: pair this device on the location page and it will auto-fill here, or enter it manually."))
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
+                    if trimmed(device).isEmpty { pairingHint }
                 }
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button(teamKey.isEmpty ? signCopy("导入团队 API 密钥 (.p8)", "Import team API key (.p8)") : signCopy("重新选择团队密钥", "Change team key")) { pick(.team) }
@@ -184,44 +335,149 @@ struct SigningView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if archive != nil {
-                Text(signCopy("证书已选择。描述文件可稍后补导入；没有描述文件时只能保存证书，不能续签。",
-                              "Certificate selected. Profiles can be added later; renewal needs profiles."))
+                Text(signCopy("证书已选择。描述文件可稍后补导入；用同一张证书保存时，已保存的描述文件会保留合并，不会清空。没有描述文件时只能保存证书，不能续签。",
+                              "Certificate selected. Profiles can be added later; saving with the same certificate keeps and merges saved profiles. Renewal needs profiles."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            } else if center.overview.certificateExpiry != nil, !profiles.isEmpty {
+                Text(signCopy("未重新选择证书：保存时只把所选描述文件合并到已保存的证书下。",
+                              "No certificate re-selected: saving merges the selected profiles into the saved certificate."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if !profiles.isEmpty {
                 Text(signCopy("已选择 \(profiles.count) 个描述文件。", "\(profiles.count) profiles selected."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
+            if !problem.isEmpty {
+                Text(problem).font(.footnote).foregroundStyle(.red)
+            }
             Button(signCopy("验证并保存签名资料", "Validate and save")) { save() }
-                .disabled(archive == nil)
+                .disabled(archive == nil
+                          && !(center.overview.certificateExpiry != nil && !profiles.isEmpty))
         } header: {
             Text(signCopy("签名资料", "Signing material"))
         } footer: {
-            Text(signCopy("保存将替换旧资料并关闭自动续签。资料加密保存在本机，首次解锁后可供后台任务使用。请勿输入 Apple 账户密码。",
-                          "Saving replaces existing material and turns off automatic renewal. Files are encrypted on this device and accessible after first unlock. Never enter your Apple Account password."))
+            Text(signCopy("保存会关闭自动续签；换一张证书时旧描述文件不保留，同一张证书则合并保留。资料加密保存在本机，首次解锁后可供后台任务使用。Apple 账户密码只在上方 Apple ID 签名区输入，不要填到其他地方。",
+                          "Saving turns off automatic renewal. A different certificate drops old profiles; the same certificate merges and keeps them. Files are encrypted on this device and accessible after first unlock. Enter your Apple Account password only in the Apple ID section above."))
+        }
+    }
+
+    /// UDID not recognised yet: explain and link straight to the
+    /// pairing page instead of leaving the user to find it.
+    @ViewBuilder private var pairingHint: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(signCopy("未识别到 UDID：先完成本机配对，返回这里会自动填入；也可以手动填写。申请描述文件必须有 UDID。",
+                          "UDID not detected yet: pair this device and it will auto-fill here, or enter it manually. Profiles require a UDID."))
+                .font(.footnote).foregroundStyle(.secondary)
+            NavigationLink {
+                DVTLocationPage()
+            } label: {
+                Label(signCopy("去虚拟定位页配对", "Pair on the location page"),
+                      systemImage: "link")
+            }
+            .accessibilityIdentifier("signing-pairing-link")
+        }
+    }
+
+    private func refillDeviceIfNeeded() {
+        guard trimmed(device).isEmpty,
+              let peer = try? DVTPairingStore().loadPeerDevice(),
+              !peer.udid.isEmpty else { return }
+        device = peer.udid
+    }
+
+    /// Parse the selected certificate as soon as a password is
+    /// available, so a wrong password or an expired certificate
+    /// is reported here instead of at save/renewal time.
+    private func validateIdentity() {
+        guard let archive, !password.isEmpty else { return }
+        do {
+            let identity = try SigningIdentity(archive: archive, password: password)
+            identityExpiry = identity.validUntil
+            if identity.validUntil <= Date() {
+                problem = signCopy("所选证书已过期（到期日 \(identity.validUntil.formatted(date: .abbreviated, time: .omitted))），请换一张未过期的证书。",
+                                   "The selected certificate has expired. Choose an unexpired certificate.")
+            } else if problem.hasPrefix(signCopy("所选证书", "The selected"))
+                        || problem.hasPrefix(signCopy("证书文件", "The certificate")) {
+                problem = ""
+            }
+        } catch {
+            identityExpiry = nil
+            problem = signingDescription(error)
         }
     }
 
     private func save() {
-        guard let archive else { return }
-        do {
-            let team = teamEnabled ? try DeveloperTeam(issuer: issuer, keyID: keyID, deviceUDID: device, privateKeyPEM: teamKey) : nil
+        // Profiles-only top-up: merge into the saved certificate
+        // without re-importing the .p12.
+        guard let archive else {
+            guard !profiles.isEmpty else { return }
             problem = ""
             Task {
-                if await center.save(archive: archive, password: password, profiles: profiles, team: team) { reset() }
+                if await center.saveProfiles(profiles) { reset() }
             }
-        } catch { problem = signingDescription(error) }
+            return
+        }
+        let team: DeveloperTeam?
+        if teamEnabled {
+            let fields = (issuer: trimmed(issuer), keyID: trimmed(keyID),
+                          deviceUDID: trimmed(device), privateKeyPEM: trimmed(teamKey))
+            if let invalid = DeveloperTeam.validationError(
+                issuer: fields.issuer, keyID: fields.keyID,
+                deviceUDID: fields.deviceUDID, privateKeyPEM: fields.privateKeyPEM) {
+                switch invalid {
+                case .issuer:
+                    problem = signCopy("Issuer ID 格式不正确：应为 UUID 形式，在苹果开发者后台的密钥页查看。",
+                                       "Issuer ID is invalid: it should be a UUID from the developer portal keys page.")
+                case .keyID:
+                    problem = signCopy("Key ID 格式不正确：应为 10 位大写字母或数字。",
+                                       "Key ID is invalid: 10 uppercase letters or digits.")
+                case .deviceUDID:
+                    problem = signCopy("本机 UDID 格式不正确：应为 40 位十六进制，或 8 位-16 位十六进制。完成本机配对后会自动填入。",
+                                       "The device UDID format is invalid: 40 hex characters, or 8-16 hex. Pairing fills it in automatically.")
+                case .privateKey:
+                    problem = signCopy("团队 API 密钥无效：请重新导入 .p8 文件。",
+                                       "The team API key is invalid. Re-import the .p8 file.")
+                }
+                return
+            }
+            team = try? DeveloperTeam(issuer: fields.issuer, keyID: fields.keyID,
+                                      deviceUDID: fields.deviceUDID,
+                                      privateKeyPEM: fields.privateKeyPEM)
+            guard team != nil else {
+                problem = signingDescription(ProvisioningError.configuration)
+                return
+            }
+        } else {
+            team = nil
+        }
+        // Immediate certificate check before the save round-trip.
+        do {
+            let identity = try SigningIdentity(archive: archive, password: password)
+            identityExpiry = identity.validUntil
+            try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
+        } catch {
+            problem = signingDescription(error)
+            return
+        }
+        problem = ""
+        Task {
+            if await center.save(archive: archive, password: password, profiles: profiles, team: team) { reset() }
+        }
     }
 
     private func reset() {
         archive = nil
+        identityExpiry = nil
         password = ""
         profiles = []
         teamKey = ""
-        device = ""
         issuer = ""
         keyID = ""
         teamEnabled = false
         problem = ""
+        // The UDID identifies this device, not the saved
+        // material: keep it (or refill from pairing) so the
+        // next flow does not start from an empty field.
+        refillDeviceIfNeeded()
     }
 }

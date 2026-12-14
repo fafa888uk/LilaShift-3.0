@@ -10,12 +10,38 @@ public struct DeveloperTeam: Codable, Sendable {
     public let deviceUDID: String
     private let privateKeyPEM: String
 
+    /// The four team fields, validated one by one so the UI can
+    /// point at the exact field that is wrong instead of one
+    /// generic configuration error.
+    public enum Field: Sendable, Equatable {
+        case issuer, keyID, deviceUDID, privateKey
+    }
+
+    public static func isValidDeviceUDID(_ value: String) -> Bool {
+        value.range(of: #"^([a-fA-F0-9]{40}|[a-fA-F0-9]{8}-[a-fA-F0-9]{16})$"#,
+                    options: .regularExpression) != nil
+    }
+
+    public static func isValidTeamKeyPEM(_ value: String) -> Bool {
+        (try? P256.Signing.PrivateKey(pemRepresentation: value)) != nil
+    }
+
+    /// First invalid field, or nil when all four are usable.
+    /// Callers trim whitespace before validating.
+    public static func validationError(issuer: String, keyID: String,
+                                       deviceUDID: String, privateKeyPEM: String) -> Field? {
+        if UUID(uuidString: issuer) == nil { return .issuer }
+        if keyID.range(of: #"^[A-Z0-9]{10}$"#, options: .regularExpression) == nil { return .keyID }
+        if !isValidDeviceUDID(deviceUDID) { return .deviceUDID }
+        if !isValidTeamKeyPEM(privateKeyPEM) { return .privateKey }
+        return nil
+    }
+
     public init(issuer: String, keyID: String, deviceUDID: String, privateKeyPEM: String) throws {
-        guard UUID(uuidString: issuer) != nil, keyID.range(of: #"^[A-Z0-9]{10}$"#, options: .regularExpression) != nil,
-              deviceUDID.range(of: #"^([a-fA-F0-9]{40}|[a-fA-F0-9]{8}-[a-fA-F0-9]{16})$"#, options: .regularExpression) != nil else {
+        guard Self.validationError(issuer: issuer, keyID: keyID,
+                                   deviceUDID: deviceUDID, privateKeyPEM: privateKeyPEM) == nil else {
             throw ProvisioningError.configuration
         }
-        _ = try P256.Signing.PrivateKey(pemRepresentation: privateKeyPEM)
         self.issuer = issuer
         self.keyID = keyID
         self.deviceUDID = deviceUDID

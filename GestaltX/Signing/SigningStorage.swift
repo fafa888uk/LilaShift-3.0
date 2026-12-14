@@ -15,6 +15,17 @@ struct SigningMaterial: Codable, Sendable {
     }
 }
 
+/// Apple ID account for free-team signing. The password and anisette
+/// state live only in the Keychain (this device, after first unlock);
+/// they are never written to files, defaults or logs.
+struct AppleIDAccount: Codable, Sendable {
+    var username: String
+    var password: String
+    var deviceUDID: String
+    var teamID: String
+    var state: AnisetteState
+}
+
 enum SigningStorage {
     private static let service = "com.fafa.lilashift.aurora.signing.v1"
 
@@ -71,7 +82,50 @@ enum SigningStorage {
         return try PropertyListDecoder().decode(SigningMaterial.self, from: bytes)
     }
 
+    private static var accountQuery: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+         kSecAttrAccount as String: "apple-id-account", kSecAttrSynchronizable as String: false]
+    }
+
+    static func saveAccount(_ account: AppleIDAccount) throws {
+        let bytes = try PropertyListEncoder().encode(account)
+        var query = accountQuery
+        query[kSecReturnData as String] = true
+        var output: CFTypeRef?
+        let existing = SecItemCopyMatching(query as CFDictionary, &output)
+        if existing == errSecSuccess {
+            let update = [kSecValueData as String: bytes]
+            let result = SecItemUpdate(accountQuery as CFDictionary, update as CFDictionary)
+            guard result == errSecSuccess else { throw SigningLocalError.keychain(result) }
+            return
+        }
+        guard existing == errSecItemNotFound else { throw SigningLocalError.keychain(existing) }
+        var add = accountQuery
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        add[kSecValueData as String] = bytes
+        let result = SecItemAdd(add as CFDictionary, nil)
+        guard result == errSecSuccess else { throw SigningLocalError.keychain(result) }
+    }
+
+    static func loadAccount() -> AppleIDAccount? {
+        var query = accountQuery
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var output: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &output) == errSecSuccess,
+              let bytes = output as? Data else { return nil }
+        return try? PropertyListDecoder().decode(AppleIDAccount.self, from: bytes)
+    }
+
+    static func eraseAccount() throws {
+        let result = SecItemDelete(accountQuery as CFDictionary)
+        guard result == errSecSuccess || result == errSecItemNotFound else {
+            throw SigningLocalError.keychain(result)
+        }
+    }
+
     static func erase() throws {
+        try eraseAccount()
         let result = SecItemDelete(keyQuery as CFDictionary)
         guard result == errSecSuccess || result == errSecItemNotFound else { throw SigningLocalError.keychain(result) }
         if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }

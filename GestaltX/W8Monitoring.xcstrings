@@ -15,6 +15,24 @@
             "state": "translated",
             "value": "App 記憶體"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App memory"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 記憶體"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 記憶體"
+          }
         }
       }
     },
@@ -28,6 +46,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嚴重"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Critical"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "嚴重"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "嚴重"
@@ -49,6 +85,24 @@
             "state": "translated",
             "value": "僅統計此 App 的程序。此頁面在前景顯示時，約每兩秒取樣一次。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current process only. Samples about every two seconds while this page is active."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅統計此 App 的程序。此頁面在前景顯示時，約每兩秒取樣一次。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅統計此 App 的程序。此頁面在前景顯示時，約每兩秒取樣一次。"
+          }
         }
       }
     },
@@ -62,6 +116,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從開啟此監測頁面起經過的時間，與系統開機時間無關。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elapsed time since opening this monitor. It is not system uptime."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從開啟此監測頁面起經過的時間，與系統開機時間無關。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "從開啟此監測頁面起經過的時間，與系統開機時間無關。"
@@ -83,6 +155,24 @@
             "state": "translated",
             "value": "測得的網路流量"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measured network traffic"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測得的網路流量"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測得的網路流量"
+          }
         }
       }
     },
@@ -96,6 +186,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體（MiB）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory in MiB"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體（MiB）"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "記憶體（MiB）"
@@ -117,6 +225,24 @@
             "state": "translated",
             "value": "記憶體壓力事件"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory pressure events"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體壓力事件"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記憶體壓力事件"
+          }
         }
       }
     },
@@ -130,6 +256,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次監測"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitor session"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次監測"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "本次監測"
@@ -151,6 +295,24 @@
             "state": "translated",
             "value": "目前尚未觀測到記憶體壓力事件。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No memory pressure event observed yet."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前尚未觀測到記憶體壓力事件。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前尚未觀測到記憶體壓力事件。"
+          }
         }
       }
     },
@@ -164,6 +326,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正常"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "正常"
@@ -185,6 +365,24 @@
             "state": "translated",
             "value": "尚未測得"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not measured"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未測得"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未測得"
+          }
         }
       }
     },
@@ -198,6 +396,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接收"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Received"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接收"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "已接收"
@@ -219,6 +435,24 @@
             "state": "translated",
             "value": "常駐記憶體"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resident memory"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常駐記憶體"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常駐記憶體"
+          }
         }
       }
     },
@@ -232,6 +466,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資源監測"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resource Monitor"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資源監測"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "資源監測"
@@ -253,6 +505,24 @@
             "state": "translated",
             "value": "秒"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sec"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "秒"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "秒"
+          }
         }
       }
     },
@@ -266,6 +536,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "已傳送"
@@ -287,6 +575,24 @@
             "state": "translated",
             "value": "監測秒數"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session seconds"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監測秒數"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "監測秒數"
+          }
         }
       }
     },
@@ -300,6 +606,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 App 啟動起，僅累計 RIPEstat HTTPS 診斷所測得的 HTTP 請求與回應標頭及本文。不包含快取命中、Ping、路由追蹤或其他 App 的流量。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Since app launch, for RIPEstat HTTPS diagnostics only. Includes measured HTTP headers and bodies. Does not include cache hits, ping, traceroute, or other apps."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 App 啟動起，僅累計 RIPEstat HTTPS 診斷所測得的 HTTP 請求與回應標頭及本文。不包含快取命中、Ping、路由追蹤或其他 App 的流量。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "從 App 啟動起，僅累計 RIPEstat HTTPS 診斷所測得的 HTTP 請求與回應標頭及本文。不包含快取命中、Ping、路由追蹤或其他 App 的流量。"
@@ -321,6 +645,24 @@
             "state": "translated",
             "value": "顯示前景監測期間最近觀測到的 12 次變化。清單空白不代表狀態正常。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The latest 12 observed changes during foreground monitoring; an empty list does not mean normal."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示前景監測期間最近觀測到的 12 次變化。清單空白不代表狀態正常。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示前景監測期間最近觀測到的 12 次變化。清單空白不代表狀態正常。"
+          }
         }
       }
     },
@@ -334,6 +676,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "警告"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warning"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "警告"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "警告"

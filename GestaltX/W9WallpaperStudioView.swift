@@ -50,7 +50,7 @@ struct W9WallpaperStudioView: View {
         }
     }
 
-    static var title: String { String(localized: "Parallax Wallpaper Studio", table: "W9Studio") }
+    static var title: String { LilaLanguage.localized("Parallax Wallpaper Studio", table: "W9Studio") }
 
     var body: some View {
         List {
@@ -65,7 +65,7 @@ struct W9WallpaperStudioView: View {
                     }
                 }
             } footer: {
-                Text("Use a JPG, PNG, or HEIC background and an optional PNG with transparency. Images stay on this device.", tableName: "W9Studio")
+                Text(LilaLanguage.localized("Use a JPG, PNG, or HEIC background and an optional PNG with transparency. Images stay on this device.", table: "W9Studio"))
             }
             .disabled(isRendering || request != nil)
 
@@ -79,7 +79,7 @@ struct W9WallpaperStudioView: View {
                         .accessibilityHidden(true)
                     if foreground != nil {
                         Slider(value: $shift, in: -1...1, step: 0.02) {
-                            Text("Horizontal Framing", tableName: "W9Studio")
+                            Text(LilaLanguage.localized("Horizontal Framing", table: "W9Studio"))
                         }
                         if shift != 0 {
                             Button(label("Center Layers")) { shift = 0 }
@@ -96,7 +96,7 @@ struct W9WallpaperStudioView: View {
                 .disabled(background == nil || request != nil || isRendering)
                 if let status { Text(status).foregroundStyle(.secondary) }
             } footer: {
-                Text("Exports a static 1080 × 1920 PNG. It does not set your wallpaper or create a Live Photo.", tableName: "W9Studio")
+                Text(LilaLanguage.localized("Exports a static 1080 × 1920 PNG. It does not set your wallpaper or create a Live Photo.", table: "W9Studio"))
             }
         }
         .navigationTitle(Self.title)
@@ -177,8 +177,8 @@ struct W9WallpaperStudioView: View {
         }
     }
 
-    private func label(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "W9Studio")
+    private func label(_ key: String) -> String {
+        LilaLanguage.localized(key, table: "W9Studio")
     }
 
     private func message(_ issue: W9WallpaperStudio.Failure?) -> String {

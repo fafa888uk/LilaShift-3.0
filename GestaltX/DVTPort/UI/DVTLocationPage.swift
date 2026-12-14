@@ -341,9 +341,14 @@ struct DVTLocationPage: View {
                         }
                     Text(viewModel.sessionPhase.isLive
                          ? AL("route.hint")
-                         : LilaCopy.localized("未开始模拟时拖动摇杆可移动选点；开始后拖动直接移动系统定位。松手保持位置。",
-                                              "Drag to move the pin before starting; while live it moves the system location."))
+                         : LilaCopy.localized("未开始模拟时按住摇杆可持续移动选点；开始后拖动直接移动系统定位。松手保持位置。",
+                                              "Hold the joystick to keep moving the pin before starting; while live it moves the system location."))
                         .font(.caption).foregroundStyle(.secondary)
+                    if let hint = viewModel.joystickHint {
+                        Text(hint)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(GlassTokens.warningColor)
+                    }
                 }
                 if viewModel.sessionPhase.isLive {
                     Button(viewModel.paused ? AL("route.resume") : AL("route.pause")) {

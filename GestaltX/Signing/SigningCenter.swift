@@ -11,12 +11,16 @@ func signingDescription(_ error: Error) -> String {
     switch error {
     case let issue as SigningFailure:
         switch issue {
-        case .invalidIdentity: return signCopy("证书已过期，或密码与证书不匹配。", "Certificate expired or incorrect password.")
+        case .invalidIdentity: return signCopy("证书文件无法解析，或密码与证书不匹配。请重新选择 .p12 并核对密码。", "The certificate file could not be read, or the password does not match. Re-select the .p12 and check the password.")
         case .untrustedProfile: return signCopy("描述文件未通过签名或设备授权检查。", "Profile signature or device authorization check failed.")
-        case .profileMismatch: return signCopy("请核对证书、团队及每个 App 和扩展的标识符。", "Check the certificate, team and each app and extension identifier.")
+        case .profileMismatch: return signCopy("描述文件与证书不匹配，或已过期。请核对证书、团队及每个 App 和扩展的标识符。", "A profile does not match the certificate, or has expired. Check the certificate, team and each app and extension identifier.")
         case .missingCapability: return signCopy("描述文件缺少应用组或网络扩展权限。", "Missing app group or network extension entitlement.")
-        case .noExtension, .expired: return signCopy("新证书和描述文件未延长有效期。", "The new identity and profiles do not extend validity.")
-        default: return issue.rawValue
+        case .expired: return signCopy("证书或描述文件已过期，请换未过期的证书或描述文件。", "The certificate or a profile has expired. Use unexpired material.")
+        case .noExtension: return signCopy("新证书和描述文件未延长有效期。", "The new identity and profiles do not extend validity.")
+        case .invalidPackage: return signCopy("安装包结构不完整或无法检查。", "The package is incomplete or could not be inspected.")
+        case .duplicateBundle: return signCopy("安装包里有重复的应用标识符。", "The package contains duplicate bundle identifiers.")
+        case .signingFailed: return signCopy("签名执行失败，请核对证书与描述文件后重试。", "Signing failed. Check the certificate and profiles, then retry.")
+        case .readbackFailed: return signCopy("签名后回读校验未通过，未提交安装。", "Post-signing verification failed; nothing was installed.")
         }
     case let issue as SigningLocalError:
         switch issue {
@@ -30,18 +34,86 @@ func signingDescription(_ error: Error) -> String {
         case .reminderMissing: return signCopy("未能确认到期提醒。", "Could not confirm the scheduled reminder.")
         case .wrongTeam: return signCopy("应用标识或开发团队与当前安装不符。", "The app or team differs from this installation.")
         case .storage: return signCopy("无法保存签名资料。", "Could not save the signing material.")
-        case .keychain(let status): return "Keychain (\(status))"
+        case .keychain(let status):
+            return signCopy("本机钥匙串读写失败（错误码 \(status)），请解锁设备后重试。",
+                            "Keychain access failed (code \(status)). Unlock the device and retry.")
+        }
+    case let issue as AppleIDError:
+        switch issue {
+        case .invalidCredentials:
+            return signCopy("Apple ID 或密码不正确，或账号已被苹果锁定。请先在苹果官网确认能登录，再回来重试，不要反复尝试。",
+                            "Apple ID or password rejected, or the account is locked. Confirm you can sign in on Apple's site before retrying.")
+        case .twoFactorRejected:
+            return signCopy("双重验证未通过。重新登录并输入最新验证码。",
+                            "Two-factor verification failed. Sign in again with a fresh code.")
+        case .invalidServer:
+            return signCopy("anisette 服务器地址无效，需要 https 地址。",
+                            "Invalid anisette server address; an https URL is required.")
+        case .anisette:
+            return signCopy("anisette 服务器出错，可换一个服务器重试。",
+                            "Anisette server error. Try another server.")
+        case .grandSlam(let code, _):
+            return signCopy("苹果登录服务返回错误（代码 \(code)），稍后重试；反复出现时先在苹果官网确认账号状态。",
+                            "Apple sign-in returned error \(code). Retry later, or check the account on Apple's site.")
+        case .developer(let code, _):
+            return signCopy("苹果开发者服务返回错误（代码 \(code)），稍后重试。",
+                            "Apple Developer service returned error \(code). Retry later.")
+        case .http(let status):
+            return signCopy("苹果服务器返回 HTTP ", "Apple returned HTTP ") + String(status)
+                + signCopy("，稍后重试或换网络。", ". Retry later or on another network.")
+        case .noPersonalTeam:
+            return signCopy("这个 Apple ID 没有可用的个人团队。", "No personal team on this Apple ID.")
+        case .certificateLimit:
+            return signCopy("免费团队已有一张开发证书，苹果不允许再申请。不会替你吊销它（吊销会让用它签的应用失效）；请用原证书导入，或在苹果开发者网站吊销后重试。",
+                            "The free team already has a development certificate. It will not be revoked for you; import it, or revoke it on Apple's developer site and retry.")
+        case .appIDLimit:
+            return signCopy("免费账号的 App ID 数量已达上限（7 天内最多 10 个），等旧的过期后再试。",
+                            "Free-account App ID limit reached (10 per 7 days). Wait for old ones to expire.")
+        case .invalidResponse:
+            return signCopy("苹果返回了无法识别的响应，稍后重试。", "Unrecognised response from Apple. Retry later.")
         }
     case let issue as ProvisioningError:
-        if case let .apple(status, code) = issue { return "Apple Developer · HTTP \(status) · \(code)" }
-        return "Apple Developer · \(issue)"
+        switch issue {
+        case .configuration:
+            return signCopy("团队资料填写有误，请逐项核对 Issuer ID、Key ID、本机 UDID 和 .p8 密钥。",
+                            "Team details are invalid. Check the Issuer ID, Key ID, device UDID and .p8 key.")
+        case .device:
+            return signCopy("苹果开发者账号里没有这台已注册且启用的设备，请核对 UDID。",
+                            "This device is not registered and enabled on the developer account. Check the UDID.")
+        case .certificate:
+            return signCopy("苹果开发者账号里找不到与本机证书对应的证书。",
+                            "No matching certificate was found on the developer account.")
+        case .bundle:
+            return signCopy("苹果开发者账号里缺少紫序或其扩展的 App ID。",
+                            "An App ID for LilaShift or an extension is missing on the developer account.")
+        case .invalidResponse:
+            return signCopy("苹果开发者服务返回了无法识别的响应，稍后重试。",
+                            "Unrecognised response from the developer service. Retry later.")
+        case .apple(let status, _):
+            return signCopy("苹果开发者服务返回 HTTP \(status)，稍后重试或换网络。",
+                            "The developer service returned HTTP \(status). Retry later or on another network.")
+        }
     case let issue as DVTError: return L(issue.messageKey)
     case let issue as DVTInstallError:
-        if case let .transport(stage, underlying) = issue { return stage.rawValue + " · " + L(underlying.messageKey) }
-        return "Install · \(issue)"
+        switch issue {
+        case .transport(_, let underlying): return L(underlying.messageKey)
+        case .invalidPackage:
+            return signCopy("安装包检查未通过，未提交安装。", "Package inspection failed; nothing was installed.")
+        case .fairPlayEncrypted:
+            return signCopy("该应用带有 FairPlay 加密，无法签名安装。", "This app is FairPlay-encrypted and cannot be signed.")
+        case .alreadyInProgress:
+            return signCopy("已有签名或安装任务正在进行，请等它结束。", "Another signing or install task is already running.")
+        case .cancelled:
+            return signCopy("操作已取消。", "The operation was cancelled.")
+        case .lookupMismatch:
+            return signCopy("安装后回读的版本与预期不符，请打开应用核对。", "The installed version does not match expectations. Open the app to check.")
+        case .generic:
+            return signCopy("本机安装通道出错，请确认配对与回环连接后重试。", "The local install channel failed. Check pairing and the loopback, then retry.")
+        }
     default:
         let ns = error as NSError
-        return "\(ns.domain) (\(ns.code))"
+        return signCopy("操作失败（错误码 \(ns.code)），请重试；若反复出现，请导出诊断后反馈。",
+                        "The operation failed (code \(ns.code)). Retry, or export diagnostics if it keeps happening.")
     }
 }
 
@@ -88,6 +160,8 @@ final class SigningCenter: ObservableObject {
     @Published private(set) var automatic = UserDefaults.standard.bool(forKey: autoKey)
     @Published private(set) var alerts = UserDefaults.standard.bool(forKey: alertKey)
     @Published private(set) var deliveryWarning = ""
+    @Published private(set) var twoFactorPrompt: String?
+    private var twoFactorContinuation: CheckedContinuation<String, Error>?
 
     static func register() {
         let center = UNUserNotificationCenter.current()
@@ -248,10 +322,26 @@ final class SigningCenter: ObservableObject {
         busy = true
         defer { busy = false }
         do {
-            try await worker.configure(archive: archive, password: password, profiles: profiles, team: team)
+            let count = try await worker.configure(archive: archive, password: password, profiles: profiles, team: team)
             disableAuto()
             await readOverview()
-            record(signCopy("签名资料已加密保存在本机。", "Signing material saved encrypted on this device."))
+            record(signCopy("签名资料已加密保存在本机，描述文件共 \(count) 个。",
+                            "Signing material saved encrypted on this device with \(count) profiles."))
+            return true
+        } catch { record(signingDescription(error)); return false }
+    }
+
+    /// Adds profiles to the saved certificate (no .p12 re-import).
+    func saveProfiles(_ profiles: [Data]) async -> Bool {
+        guard !busy else { return false }
+        busy = true
+        defer { busy = false }
+        do {
+            let count = try await worker.addProfiles(profiles)
+            disableAuto()
+            await readOverview()
+            record(signCopy("描述文件已合并保存，描述文件共 \(count) 个。",
+                            "Profiles merged and saved; \(count) profiles in total."))
             return true
         } catch { record(signingDescription(error)); return false }
     }
@@ -278,7 +368,12 @@ final class SigningCenter: ObservableObject {
         message = signCopy("正在检查签名资料…", "Checking identity…")
         if renewSelf { defaults.set(Date().addingTimeInterval(4 * 3600), forKey: Self.retryKey) }
         do {
-            let receipt = try await worker.signAndInstall(renewSelf: renewSelf) { [weak self] stage in
+            let receipt = try await worker.signAndInstall(
+                renewSelf: renewSelf,
+                twoFactor: { [weak self] kind in
+                    guard let self, !scheduled else { throw AppleIDError.twoFactorRejected }
+                    return try await self.requestTwoFactor(kind)
+                }) { [weak self] stage in
                 Task { @MainActor [weak self] in
                     if let self, self.busy { self.message = stage }
                 }
@@ -298,6 +393,84 @@ final class SigningCenter: ObservableObject {
             } else { record(detail) }
             return false
         }
+    }
+
+    /// Suspends the login flow until the user enters the verification
+    /// code in the signing page.
+    private func requestTwoFactor(_ kind: TwoFactorKind) async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            twoFactorContinuation = continuation
+            switch kind {
+            case .trustedDevice:
+                twoFactorPrompt = signCopy("已向你的受信任设备发送验证码，请输入 6 位数字。",
+                                           "A code was sent to your trusted devices. Enter the 6 digits.")
+            case .sms(let label):
+                twoFactorPrompt = signCopy("已向 ", "A code was sent by SMS to ") + label
+                    + signCopy(" 发送短信验证码，请输入 6 位数字。", ". Enter the 6 digits.")
+            }
+        }
+    }
+
+    func submitTwoFactor(_ code: String) {
+        twoFactorPrompt = nil
+        twoFactorContinuation?.resume(returning: code)
+        twoFactorContinuation = nil
+    }
+
+    func cancelTwoFactor() {
+        twoFactorPrompt = nil
+        twoFactorContinuation?.resume(throwing: AppleIDError.twoFactorRejected)
+        twoFactorContinuation = nil
+    }
+
+    func loginAppleID(username: String, password: String, deviceUDID: String, server: String) async -> Bool {
+        guard !busy else { return false }
+        busy = true
+        defer { busy = false; cancelTwoFactor() }
+        message = signCopy("正在登录 Apple ID…", "Signing in to Apple ID…")
+        do {
+            try await worker.configureAppleID(
+                username: username, password: password, deviceUDID: deviceUDID, server: server,
+                twoFactor: { [weak self] kind in
+                    guard let self else { throw AppleIDError.twoFactorRejected }
+                    return try await self.requestTwoFactor(kind)
+                },
+                progress: { [weak self] stage in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.busy else { return }
+                        switch stage {
+                        case "anisette":
+                            self.message = signCopy("正在连接 anisette 服务器…", "Contacting anisette server…")
+                        case "grandslam":
+                            self.message = signCopy("正在登录 Apple ID…", "Signing in to Apple ID…")
+                        case "token":
+                            self.message = signCopy("正在获取开发者令牌…", "Fetching developer token…")
+                        case "developer":
+                            self.message = signCopy("正在申请证书和描述文件…", "Requesting certificate and profiles…")
+                        default:
+                            self.message = stage
+                        }
+                    }
+                })
+            disableAuto()
+            await readOverview()
+            record(signCopy("Apple ID 登录成功，证书和描述文件已保存到本机。现在可以签名其他应用；续签紫序本身需要付费团队的隧道权限，见本页说明。",
+                            "Apple ID signed in. Certificate and profiles saved on this device. Other apps can be signed now; renewing LilaShift itself needs paid-team tunnel entitlement."))
+            return true
+        } catch {
+            record(signingDescription(error))
+            return false
+        }
+    }
+
+    func forgetAppleID() async {
+        guard !busy else { return }
+        do {
+            try await worker.forgetAppleID()
+            await readOverview()
+            record(signCopy("已删除本机保存的 Apple ID 登录资料。证书和描述文件仍保留。",
+                            "Saved Apple ID sign-in removed. Certificate and profiles kept."))
+        } catch { record(signingDescription(error)) }
     }
 
     func forget() async {

@@ -255,7 +255,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         let data = inMemory ?? (try? Data(contentsOf: resumeFileURL))
         guard let data else {
             // Some responses provide no range support. Restart only from the original checked URL.
-            guard let url = locked({ lastDownloadURL }) else { throw OTAError.io("没有可继续的下载数据") }
+            guard let url = locked({ lastDownloadURL }) else { throw OTAError.io(LilaCopy.localized("没有可继续的下载数据", "No resumable download data")) }
             return try await download(url: url, expectedSize: expectedSize, expectedSHA256: expectedSHA256)
         }
         // 日志只记阶段与判定结果，不记 resumeData 内容与地址细节。
@@ -265,7 +265,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
             discardResumeData()
             guard let url = locked({ lastDownloadURL }) else {
                 // 进程重启后地址不在内存：数据已丢弃，交由上层重新发起下载。
-                throw OTAError.io("没有可继续的下载数据")
+                throw OTAError.io(LilaCopy.localized("没有可继续的下载数据", "No resumable download data"))
             }
             return try await download(url: url, expectedSize: expectedSize, expectedSHA256: expectedSHA256)
         }
@@ -443,7 +443,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
             try FileManager.default.moveItem(at: location, to: destination)
             lock.lock(); finishedFileURL = destination; lock.unlock()
         } catch {
-            lock.lock(); finishError = OTAError.io("保存下载文件失败：\(error.localizedDescription)"); lock.unlock()
+            lock.lock(); finishError = OTAError.io(LilaCopy.localized("保存下载文件失败：", "Failed to save the downloaded file: ") + error.localizedDescription); lock.unlock()
         }
     }
 
@@ -472,7 +472,7 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
         } else if let file {
             completeContinuation(returning: file)
         } else {
-            completeContinuation(throwing: OTAError.network("下载结束但未找到本地文件"))
+            completeContinuation(throwing: OTAError.network(LilaCopy.localized("下载结束但未找到本地文件", "Download finished but the local file was not found")))
         }
     }
 }

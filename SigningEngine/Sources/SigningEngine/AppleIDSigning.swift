@@ -1,0 +1,885 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import CryptoKit
+import Foundation
+import ZSignBridge
+
+/// Free Apple ID signing: anisette v3 provisioning, GrandSlam SRP sign-in,
+/// two-factor verification and Xcode developer-services provisioning.
+///
+/// Protocol behaviour follows the public wire formats also implemented by
+/// MIT-licensed isideload (nab138); no third-party code is copied here, and
+/// no AGPL code (AltStore/SideStore) is used. The Apple ID password is only
+/// ever used locally to derive the SRP proof; it is never sent to the
+/// anisette server or to Apple, and nothing in this file logs credentials.
+
+public enum AppleIDError: Error, Equatable, Sendable {
+    case invalidServer
+    case invalidCredentials
+    case twoFactorRejected
+    case anisette(String)
+    case grandSlam(Int, String)
+    case developer(Int, String)
+    case http(Int)
+    case invalidResponse
+    case noPersonalTeam
+    case certificateLimit
+    case appIDLimit
+}
+
+public enum TwoFactorKind: Sendable {
+    case trustedDevice
+    case sms(String)
+}
+
+/// Persisted anisette identity. Contains no Apple ID credential: the
+/// identifier and adi.pb blob only prove a provisioned virtual machine to
+/// GrandSlam. Store it with the account material, never in logs.
+public struct AnisetteState: Codable, Sendable, Equatable {
+    public var server: String
+    public var identifier: Data
+    public var adiPb: Data?
+    public var clientInfo: String
+    public var userAgent: String
+
+    public init(server: String) {
+        self.server = server
+        self.identifier = Data((0..<16).map { _ in UInt8.random(in: .min ... .max) })
+        self.adiPb = nil
+        self.clientInfo = ""
+        self.userAgent = ""
+    }
+
+    public var deviceID: String {
+        let b = [UInt8](identifier)
+        guard b.count == 16 else { return UUID().uuidString }
+        return UUID(uuid: (b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7],
+                           b[8], b[9], b[10], b[11], b[12], b[13], b[14], b[15])).uuidString
+    }
+
+    public var localUserID: String {
+        SHA256.hash(data: identifier).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+public struct AppleIDProvisionResult: Sendable {
+    public let archive: Data
+    public let archivePassword: String
+    public let profiles: [Data]
+    public let teamID: String
+    public let teamName: String
+    public let state: AnisetteState
+}
+
+// MARK: - Small helpers
+
+enum ApplePlist {
+    static func parse(_ data: Data) throws -> [String: Any] {
+        guard data.count <= 8 << 20,
+              let value = try? PropertyListSerialization.propertyList(from: data, format: nil),
+              let dict = value as? [String: Any] else { throw AppleIDError.invalidResponse }
+        return dict
+    }
+
+    static func data(_ dict: [String: Any]) throws -> Data {
+        try PropertyListSerialization.data(fromPropertyList: dict, format: .xml, options: 0)
+    }
+}
+
+func sha256(_ parts: Data...) -> Data {
+    var hasher = SHA256()
+    for part in parts { hasher.update(data: part) }
+    return Data(hasher.finalize())
+}
+
+func hmacSHA256(key: Data, message: Data) -> Data {
+    Data(HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: key)))
+}
+
+/// PBKDF2-HMAC-SHA256 with a 32-byte output (single block), as GrandSlam's
+/// s2k password derivation requires.
+func pbkdf2SHA256(password: Data, salt: Data, iterations: Int) -> Data {
+    var block = salt
+    block.append(contentsOf: [0, 0, 0, 1])
+    var u = hmacSHA256(key: password, message: block)
+    var result = u
+    for _ in 1..<max(1, iterations) {
+        u = hmacSHA256(key: password, message: u)
+        for i in result.indices { result[i] ^= u[i] }
+    }
+    return result
+}
+
+private final class SameHostRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    func urlSession(_ session: URLSession, task: URLSessionTask,
+                    willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+                    completionHandler: @escaping (URLRequest?) -> Void) {
+        // Never carry identity headers to a different host.
+        completionHandler(request.url?.host == task.originalRequest?.url?.host ? request : nil)
+    }
+}
+
+/// One ephemeral session per request: GrandSlam's edge answers at most two
+/// requests per keep-alive connection and then returns an HTML 503, and a
+/// fresh session also keeps cookies and credentials from pooling.
+func appleRequest(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    let config = URLSessionConfiguration.ephemeral
+    config.httpCookieStorage = nil
+    config.urlCredentialStorage = nil
+    config.urlCache = nil
+    config.timeoutIntervalForRequest = 45
+    let session = URLSession(configuration: config, delegate: SameHostRedirects(), delegateQueue: nil)
+    defer { session.finishTasksAndInvalidate() }
+    let (data, response) = try await session.data(for: request)
+    guard let http = response as? HTTPURLResponse, data.count <= 8 << 20 else {
+        throw AppleIDError.invalidResponse
+    }
+    return (data, http)
+}
+
+// MARK: - Anisette v3
+
+/// Reference type so one headers provider can serve every request in a
+/// flow. State is only mutated from that flow's serial execution.
+public final class AnisetteClient: @unchecked Sendable {
+    var state: AnisetteState
+    let onState: @Sendable (AnisetteState) -> Void
+
+    init(state: AnisetteState, onState: @escaping @Sendable (AnisetteState) -> Void) {
+        self.state = state
+        self.onState = onState
+    }
+
+    /// Fresh one-time anisette headers for a single Apple request.
+    func provider() -> @Sendable () async throws -> [String: String] {
+        { try await self.headers() }
+    }
+
+    public static let defaultServers = [
+        "https://mac-ani.jkcoxson.com",
+        "https://new.ani.sidestore.io",
+        "https://ani3.stikstore.app",
+    ]
+
+    var baseURL: URL? {
+        guard let url = URL(string: state.server), url.scheme == "https", url.host != nil,
+              url.user == nil, url.password == nil else { return nil }
+        return url
+    }
+
+    func fetchClientInfo() async throws {
+        guard let base = baseURL else { throw AppleIDError.invalidServer }
+        var request = URLRequest(url: base.appendingPathComponent("v3/client_info"))
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        let (data, http) = try await appleRequest(request)
+        guard http.statusCode == 200,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let info = json["client_info"] as? String, !info.isEmpty, info.count <= 512,
+              let agent = json["user_agent"] as? String, !agent.isEmpty, agent.count <= 512 else {
+            throw AppleIDError.anisette("client_info HTTP \(http.statusCode)")
+        }
+        // Since 2026-10 Apple rejects anisette whose claimed platform does
+        // not match the ADI that produced it (-80045), and refuses Xcode
+        // tokens for Android claims (-80046). Only accept identities that
+        // claim a Mac or Windows machine, and always send exactly the
+        // client_info/user_agent pair the server reports.
+        let lowered = info.lowercased()
+        guard lowered.contains("mac") || lowered.contains("windows") else {
+            throw AppleIDError.anisette("unsupported client_info platform")
+        }
+        if state.clientInfo != info || state.userAgent != agent {
+            state.clientInfo = info
+            state.userAgent = agent
+            state.adiPb = nil
+            onState(state)
+        }
+    }
+
+    /// Headers every Apple request carries. `otp` adds the one-time
+    /// anisette values; provisioning requests go without them.
+    func metaHeaders(otp: [String: String]? = nil) -> [String: String] {
+        var headers = [
+            "X-MMe-Client-Info": state.clientInfo,
+            "User-Agent": state.userAgent,
+            "X-Apple-I-MD-LU": state.localUserID,
+            "X-Mme-Device-Id": state.deviceID,
+            "X-Apple-I-Client-Time": ISO8601DateFormatter().string(from: Date()),
+            "X-Apple-Locale": "en_US",
+            "X-Apple-I-TimeZone": "UTC",
+            // GrandSlam's edge rejects text/x-xml-plist on the provisioning
+            // host and application/x-xml-plist on the sign-in host;
+            // text/xml is accepted by both (observed 2026-10-30).
+            "Content-Type": "text/xml",
+            "Accept": "*/*",
+            "Connection": "close",
+        ]
+        if let otp { for (key, value) in otp { headers[key] = value } }
+        return headers
+    }
+
+    func headers() async throws -> [String: String] {
+        try await fetchClientInfo()
+        if state.adiPb == nil { try await provision() }
+        do {
+            return try await fetchHeaders()
+        } catch AppleIDError.anisette(let message) where message.contains("-45061") {
+            // Server no longer recognises this identity: reprovision once.
+            state.adiPb = nil
+            onState(state)
+            try await provision()
+            return try await fetchHeaders()
+        }
+    }
+
+    private func fetchHeaders() async throws -> [String: String] {
+        guard let base = baseURL, let adiPb = state.adiPb else { throw AppleIDError.invalidServer }
+        var request = URLRequest(url: base.appendingPathComponent("v3/get_headers"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "identifier": state.identifier.base64EncodedString(),
+            "adi_pb": adiPb.base64EncodedString(),
+        ])
+        let (data, http) = try await appleRequest(request)
+        guard http.statusCode == 200,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw AppleIDError.anisette("get_headers HTTP \(http.statusCode)")
+        }
+        if json["result"] as? String == "GetHeadersError" {
+            throw AppleIDError.anisette(String((json["message"] as? String ?? "get_headers").prefix(160)))
+        }
+        var otp: [String: String] = [:]
+        for key in ["X-Apple-I-MD", "X-Apple-I-MD-M", "X-Apple-I-MD-RINFO"] {
+            guard let value = json[key] as? String, !value.isEmpty, value.count <= 4096 else {
+                throw AppleIDError.anisette("get_headers missing \(key)")
+            }
+            otp[key] = value
+        }
+        return metaHeaders(otp: otp)
+    }
+
+    /// Provisions a dedicated anisette identity through the server's
+    /// websocket, relaying Apple's machine-provisioning exchange. The
+    /// server sees only this virtual identity, never the Apple ID.
+    private func provision() async throws {
+        guard let base = baseURL, var components = URLComponents(url: base, resolvingAgainstBaseURL: false) else {
+            throw AppleIDError.invalidServer
+        }
+        components.scheme = "wss"
+        components.path = (components.path.hasSuffix("/") ? String(components.path.dropLast()) : components.path)
+            + "/v3/provisioning_session"
+        guard let socketURL = components.url else { throw AppleIDError.invalidServer }
+        let bag = try await GrandSlam.urlBag(headers: { self.metaHeaders() })
+        guard let start = bag["midStartProvisioning"], let finish = bag["midFinishProvisioning"] else {
+            throw AppleIDError.invalidResponse
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.httpCookieStorage = nil
+        config.urlCredentialStorage = nil
+        let session = URLSession(configuration: config)
+        defer { session.finishTasksAndInvalidate() }
+        let socket = session.webSocketTask(with: socketURL)
+        socket.resume()
+        defer { socket.cancel(with: .goingAway, reason: nil) }
+        for _ in 0..<8 {
+            try Task.checkCancellation()
+            let message = try await socket.receive()
+            let text: String
+            switch message {
+            case .string(let value): text = value
+            case .data(let value): text = String(decoding: value, as: UTF8.self)
+            @unknown default: throw AppleIDError.invalidResponse
+            }
+            guard let json = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
+                  let result = json["result"] as? String else { throw AppleIDError.invalidResponse }
+            switch result {
+            case "GiveIdentifier":
+                try await socket.send(.string(jsonText(["identifier": state.identifier.base64EncodedString()])))
+            case "GiveStartProvisioningData":
+                let response = try await GrandSlam.plistPost(start, body: ["Header": [:], "Request": [:]],
+                                                             headers: { self.metaHeaders() })
+                guard let spim = (response["Response"] as? [String: Any])?["spim"] as? String
+                        ?? response["spim"] as? String else { throw AppleIDError.invalidResponse }
+                try await socket.send(.string(jsonText(["spim": spim])))
+            case "GiveEndProvisioningData":
+                guard let cpim = json["cpim"] as? String else { throw AppleIDError.invalidResponse }
+                let response = try await GrandSlam.plistPost(
+                    finish, body: ["Header": [:], "Request": ["cpim": cpim]],
+                    headers: { self.metaHeaders() })
+                let inner = (response["Response"] as? [String: Any]) ?? response
+                guard let ptm = inner["ptm"] as? String, let tk = inner["tk"] as? String else {
+                    throw AppleIDError.invalidResponse
+                }
+                try await socket.send(.string(jsonText(["ptm": ptm, "tk": tk])))
+            case "ProvisioningSuccess":
+                guard let encoded = json["adi_pb"] as? String,
+                      let adiPb = Data(base64Encoded: encoded), !adiPb.isEmpty, adiPb.count <= 1 << 20 else {
+                    throw AppleIDError.invalidResponse
+                }
+                state.adiPb = adiPb
+                onState(state)
+                return
+            default:
+                let detail = (json["message"] as? String) ?? result
+                throw AppleIDError.anisette(String(detail.prefix(160)))
+            }
+        }
+        throw AppleIDError.anisette("provisioning did not finish")
+    }
+
+    private func jsonText(_ object: [String: String]) -> String {
+        let data = (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
+        return String(decoding: data, as: UTF8.self)
+    }
+}
+
+// MARK: - GrandSlam SRP
+
+enum SRP {
+    // RFC 5054 2048-bit group, generator 2: the group GrandSlam uses.
+    static let modulusHex =
+        "FFFFFFFFFFFFFFFFC90FDAA22168C234C4C6628B80DC1CD129024E088A67CC74020BBEA63B139B225" +
+        "14A087982E3404DDEF9519B3CD3A431B302B0A6DF25F14374FE1356D6D51C245E485B576625E7EC6F44C42E9A637ED6B" +
+        "0BFF5CB6F406B7EDEE386BFB5A899FA5AE9F24117C4B1FE649286651ECE45B3DC2007CB8A163BF0598DA48361C55D39A" +
+        "69163FA8FD24CF5F83655D23DCA3AD961C62F356208552BB9ED529077096966D670C354E4ABC9804F1746C08CA18217C" +
+        "32905E462E36CE3BE39E772C180E86039B2783A2EC07A28FB5C55DF06F4C52C9DE2BCBF6955817183995497CEA956AE" +
+        "15D2261898FA051015728E5A8AACAA68FFFFFFFFFFFFFFFF"
+    static var modulus: Data { Data(hex: modulusHex) }
+    static let generator = Data([2])
+
+    static func padded(_ data: Data) -> Data {
+        data.count >= 256 ? data : Data(repeating: 0, count: 256 - data.count) + data
+    }
+
+    static func multiplier() -> Data {
+        sha256(padded(modulus), padded(generator))
+    }
+
+    /// s2k derivation: PBKDF2-HMAC-SHA256 over SHA256(password), then
+    /// x = SHA256(salt || derived). Only s2k is offered in `ps`, so the
+    /// server cannot select a derivation this client does not implement.
+    static func privateKey(password: String, salt: Data, iterations: Int) -> Data {
+        let derived = pbkdf2SHA256(password: sha256(Data(password.utf8)), salt: salt,
+                                   iterations: iterations)
+        return sha256(salt, derived)
+    }
+
+    struct Proof {
+        let clientProof: Data
+        let sessionKey: Data
+        let expectedServerProof: Data
+    }
+
+    static func proof(username: String, salt: Data, privateKey x: Data,
+                      serverPublic B: Data, privateEphemeral a: Data, publicEphemeral A: Data) throws -> Proof {
+        guard let verifier = LSModPow(generator, x, modulus) else { throw AppleIDError.invalidResponse }
+        let u = sha256(padded(A), padded(B))
+        guard let secret = LSSRPSharedSecret(B, multiplier(), verifier, a, u, x, modulus) else {
+            throw AppleIDError.invalidResponse
+        }
+        let sessionKey = sha256(secret)
+        let xor = zip(sha256(padded(modulus)), sha256(padded(generator))).map { $0 ^ $1 }
+        let clientProof = sha256(Data(xor), sha256(Data(username.utf8)), salt, A, B, sessionKey)
+        let serverProof = sha256(A, clientProof, sessionKey)
+        return Proof(clientProof: clientProof, sessionKey: sessionKey, expectedServerProof: serverProof)
+    }
+}
+
+extension Data {
+    init(hex: String) {
+        var bytes: [UInt8] = []
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2, limitedBy: hex.endIndex) ?? hex.endIndex
+            bytes.append(UInt8(hex[index..<next], radix: 16) ?? 0)
+            index = next
+        }
+        self.init(bytes)
+    }
+}
+
+struct GrandSlamSession {
+    let adsid: String
+    let idmsToken: String
+    let sessionKey: Data
+    let cookie: Data
+}
+
+enum GrandSlam {
+    static let service = URL(string: "https://gsa.apple.com/grandslam/GsService2")!
+
+    static func urlBag(headers: @Sendable () async throws -> [String: String]) async throws -> [String: String] {
+        var request = URLRequest(url: service.appendingPathComponent("lookup"))
+        for (key, value) in try await headers() { request.setValue(value, forHTTPHeaderField: key) }
+        request.setValue(nil, forHTTPHeaderField: "Content-Type")
+        let (data, http) = try await appleRequest(request)
+        guard http.statusCode == 200 else { throw AppleIDError.http(http.statusCode) }
+        let plist = try ApplePlist.parse(data)
+        let urls = (plist["urls"] as? [String: Any]) ?? plist
+        var result: [String: String] = [:]
+        for (key, value) in urls {
+            if let value = value as? String, value.hasPrefix("https://") { result[key] = value }
+        }
+        return result
+    }
+
+    static func plistPost(_ urlString: String, body: [String: Any],
+                          headers: @Sendable () async throws -> [String: String]) async throws -> [String: Any] {
+        guard let url = URL(string: urlString), url.scheme == "https" else {
+            throw AppleIDError.invalidResponse
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        for (key, value) in try await headers() { request.setValue(value, forHTTPHeaderField: key) }
+        request.httpBody = try ApplePlist.data(body)
+        let (data, http) = try await appleRequest(request)
+        guard http.statusCode == 200 else { throw AppleIDError.http(http.statusCode) }
+        return try ApplePlist.parse(data)
+    }
+
+    private static func operation(_ name: String, parameters: [String: Any],
+                                  headers: @Sendable () async throws -> [String: String]) async throws -> [String: Any] {
+        var request = parameters
+        request["o"] = name
+        request["cpd"] = ["bootstrap": true, "icscrec": true, "pbe": false,
+                          "prkgen": true, "svct": "iCloud"]
+        let response = try await plistPost(service.absoluteString,
+                                           body: ["Header": ["Version": "1.0.1"], "Request": request],
+                                           headers: headers)
+        guard let inner = response["Response"] as? [String: Any] else {
+            throw AppleIDError.invalidResponse
+        }
+        if let status = inner["Status"] as? [String: Any],
+           let code = (status["ec"] as? NSNumber)?.intValue, code != 0 {
+            let message = String(((status["em"] as? String) ?? "").prefix(160))
+            if code == -5000 || code == -20101 { throw AppleIDError.invalidCredentials }
+            throw AppleIDError.grandSlam(code, message)
+        }
+        return inner
+    }
+
+    /// SRP sign-in. Returns the session plus whether a second factor is
+    /// still required (`au` in the complete response).
+    static func signIn(username: String, password: String,
+                       headers: @Sendable () async throws -> [String: String]) async throws -> (GrandSlamSession, String?) {
+        let ephemeral = Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
+        guard let publicEphemeral = LSModPow(SRP.generator, ephemeral, SRP.modulus) else {
+            throw AppleIDError.invalidResponse
+        }
+        let initResponse = try await operation("init", parameters: [
+            "u": username, "A2k": publicEphemeral, "ps": ["s2k"],
+        ], headers: headers)
+        guard let salt = initResponse["s"] as? Data,
+              let serverPublic = initResponse["B"] as? Data, !serverPublic.isEmpty,
+              let challenge = initResponse["c"] as? String,
+              let iterations = (initResponse["i"] as? NSNumber)?.intValue,
+              (1...1_000_000).contains(iterations),
+              (initResponse["sp"] as? String) == "s2k" else {
+            throw AppleIDError.invalidResponse
+        }
+        let x = SRP.privateKey(password: password, salt: salt, iterations: iterations)
+        let proof = try SRP.proof(username: username, salt: salt, privateKey: x,
+                                  serverPublic: serverPublic, privateEphemeral: ephemeral,
+                                  publicEphemeral: publicEphemeral)
+        let complete = try await operation("complete", parameters: [
+            "u": username, "c": challenge, "M1": proof.clientProof,
+        ], headers: headers)
+        if let serverProof = complete["np"] as? Data, serverProof != proof.expectedServerProof {
+            throw AppleIDError.invalidResponse
+        }
+        guard let encrypted = complete["spd"] as? Data else { throw AppleIDError.invalidResponse }
+        let spd = try decryptSessionData(encrypted, sessionKey: proof.sessionKey)
+        guard let adsid = spd["adsid"] as? String ?? (spd["dsid"] as? NSNumber)?.stringValue,
+              let token = spd["GsIdmsToken"] as? String,
+              let sessionKey = spd["sk"] as? Data, sessionKey.count == 32 else {
+            throw AppleIDError.invalidResponse
+        }
+        let cookie = complete["c"] as? Data ?? Data()
+        return (GrandSlamSession(adsid: adsid, idmsToken: token, sessionKey: sessionKey, cookie: cookie),
+                complete["au"] as? String)
+    }
+
+    static func decryptSessionData(_ encrypted: Data, sessionKey: Data) throws -> [String: Any] {
+        let key = hmacSHA256(key: sessionKey, message: Data("extra data key:".utf8))
+        let iv = hmacSHA256(key: sessionKey, message: Data("extra data iv:".utf8)).prefix(16)
+        guard let plain = LSAES256CBCDecrypt(encrypted, key, Data(iv)) else {
+            throw AppleIDError.invalidResponse
+        }
+        // spd is an XML plist fragment without the outer plist element in
+        // some responses; accept both shapes.
+        if let parsed = try? ApplePlist.parse(plain) { return parsed }
+        let wrapped = Data("<plist version=\"1.0\">".utf8) + plain + Data("</plist>".utf8)
+        return try ApplePlist.parse(wrapped)
+    }
+
+    static func appTokenChecksum(sessionKey: Data, adsid: String, apps: [String]) -> Data {
+        hmacSHA256(key: sessionKey, message: Data(("apptokens" + adsid + apps.joined()).utf8))
+    }
+
+    /// Decrypts the `et` blob: 3-byte AAD, 16-byte IV, AES-256-GCM
+    /// ciphertext with the tag appended, keyed by the session key.
+    static func decryptAppToken(_ encrypted: Data, sessionKey: Data) throws -> [String: Any] {
+        guard encrypted.count > 3 + 16 + 16 else { throw AppleIDError.invalidResponse }
+        let aad = Data(encrypted.prefix(3))
+        let iv = Data(encrypted.dropFirst(3).prefix(16))
+        let sealed = encrypted.dropFirst(3 + 16)
+        // CryptoKit only accepts 12-byte GCM nonces; Apple's IV is 16
+        // bytes, so decryption goes through the OpenSSL bridge.
+        guard let plain = LSAES256GCMDecrypt(Data(sealed.dropLast(16)), sessionKey, iv,
+                                             aad, Data(sealed.suffix(16))) else {
+            throw AppleIDError.invalidResponse
+        }
+        return try ApplePlist.parse(plain)
+    }
+
+    static func xcodeToken(session: GrandSlamSession, headers: @Sendable () async throws -> [String: String]) async throws -> String {
+        let app = "com.apple.gs.xcode.auth"
+        let response = try await operation("apptokens", parameters: [
+            "u": session.adsid, "t": session.idmsToken, "app": [app],
+            "c": session.cookie,
+            "checksum": appTokenChecksum(sessionKey: session.sessionKey, adsid: session.adsid, apps: [app]),
+        ], headers: headers)
+        guard let encrypted = response["et"] as? Data else { throw AppleIDError.invalidResponse }
+        let tokens = try decryptAppToken(encrypted, sessionKey: session.sessionKey)
+        // Shape: {app: {token: "...", expiry: ...}} or {tokens: {...}}.
+        let entry = (tokens[app] as? [String: Any])
+            ?? ((tokens["tokens"] as? [String: Any])?[app] as? [String: Any])
+        guard let token = entry?["token"] as? String, !token.isEmpty else {
+            throw AppleIDError.invalidResponse
+        }
+        return token
+    }
+
+    // MARK: Two-factor
+
+    private static func identityHeaders(session: GrandSlamSession,
+                                        headers: @Sendable () async throws -> [String: String]) async throws -> [String: String] {
+        var result = try await headers()
+        let identity = Data("\(session.adsid):\(session.idmsToken)".utf8).base64EncodedString()
+        result["X-Apple-Identity-Token"] = identity
+        result["X-Apple-App-Info"] = "com.apple.gs.xcode.auth"
+        result["Content-Type"] = "text/xml"
+        return result
+    }
+
+    /// Triggers the trusted-device prompt and/or discovers SMS numbers.
+    /// Returns the SMS options Apple offers (empty when trusted-device
+    /// verification is the only route).
+    static func beginTwoFactor(session: GrandSlamSession,
+                               headers: @Sendable () async throws -> [String: String]) async throws -> [(id: Int, label: String)] {
+        let identity = try await identityHeaders(session: session, headers: headers)
+        var request = URLRequest(url: URL(string: "https://gsa.apple.com/auth/verify/trusteddevice")!)
+        for (key, value) in identity { request.setValue(value, forHTTPHeaderField: key) }
+        _ = try? await appleRequest(request)
+        var smsRequest = URLRequest(url: URL(string: "https://gsa.apple.com/auth")!)
+        for (key, value) in try await identityHeaders(session: session, headers: headers) {
+            smsRequest.setValue(value, forHTTPHeaderField: key)
+        }
+        guard let (data, http) = try? await appleRequest(smsRequest), http.statusCode == 200,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let numbers = (json["phoneNumbers"] as? [[String: Any]])
+                ?? ((json["trustedPhoneNumbers"] as? [[String: Any]])) else { return [] }
+        return numbers.compactMap { entry in
+            guard let id = (entry["id"] as? NSNumber)?.intValue else { return nil }
+            let label = (entry["numberWithDialCode"] as? String) ?? (entry["obfuscatedNumber"] as? String) ?? "SMS"
+            return (id, label)
+        }
+    }
+
+    static func sendSMS(session: GrandSlamSession, phoneID: Int,
+                        headers: @Sendable () async throws -> [String: String]) async throws {
+        var request = URLRequest(url: URL(string: "https://gsa.apple.com/auth/verify/phone")!)
+        request.httpMethod = "PUT"
+        for (key, value) in try await identityHeaders(session: session, headers: headers) {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "phoneNumber": ["id": phoneID], "mode": "sms",
+        ])
+        let (_, http) = try await appleRequest(request)
+        guard (200...299).contains(http.statusCode) else { throw AppleIDError.http(http.statusCode) }
+    }
+
+    static func submitTwoFactor(session: GrandSlamSession, code: String, phoneID: Int?,
+                                headers: @Sendable () async throws -> [String: String]) async throws {
+        let trimmed = code.filter(\.isNumber)
+        guard trimmed.count == 6 else { throw AppleIDError.twoFactorRejected }
+        var request: URLRequest
+        if let phoneID {
+            request = URLRequest(url: URL(string: "https://gsa.apple.com/auth/verify/phone/securitycode")!)
+            request.httpMethod = "POST"
+            for (key, value) in try await identityHeaders(session: session, headers: headers) {
+                request.setValue(value, forHTTPHeaderField: key)
+            }
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: [
+                "securityCode": ["code": trimmed], "phoneNumber": ["id": phoneID], "mode": "sms",
+            ])
+        } else {
+            request = URLRequest(url: URL(string: "https://gsa.apple.com/grandslam/GsService2/validate")!)
+            for (key, value) in try await identityHeaders(session: session, headers: headers) {
+                request.setValue(value, forHTTPHeaderField: key)
+            }
+            request.setValue(trimmed, forHTTPHeaderField: "security-code")
+        }
+        let (_, http) = try await appleRequest(request)
+        guard (200...299).contains(http.statusCode) else { throw AppleIDError.twoFactorRejected }
+    }
+}
+
+// MARK: - Developer services (Xcode channel)
+
+struct DeveloperServices {
+    let adsid: String
+    let token: String
+    let headers: @Sendable () async throws -> [String: String]
+
+    private func call(_ action: String, parameters: [String: Any]) async throws -> [String: Any] {
+        var body = parameters
+        body["requestId"] = UUID().uuidString
+        body["protocolVersion"] = "QH65B2"
+        let url = URL(string: "https://developerservices2.apple.com/services/QH65B2/\(action).action?clientId=XABBG36SBA")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        for (key, value) in try await headers() { request.setValue(value, forHTTPHeaderField: key) }
+        request.setValue(adsid, forHTTPHeaderField: "X-Apple-I-Identity-Id")
+        request.setValue(token, forHTTPHeaderField: "X-Apple-GS-Token")
+        request.setValue("com.apple.gs.xcode.auth", forHTTPHeaderField: "X-Apple-App-Info")
+        request.setValue("11.2 (11B41)", forHTTPHeaderField: "X-Xcode-Version")
+        request.setValue("text/xml", forHTTPHeaderField: "Content-Type")
+        request.setValue("text/xml", forHTTPHeaderField: "Accept")
+        request.httpBody = try ApplePlist.data(body)
+        let (data, http) = try await appleRequest(request)
+        guard http.statusCode == 200 else { throw AppleIDError.http(http.statusCode) }
+        let plist = try ApplePlist.parse(data)
+        if let code = (plist["resultCode"] as? NSNumber)?.intValue, code != 0 {
+            let message = String(((plist["userString"] as? String)
+                ?? (plist["resultString"] as? String) ?? "").prefix(200))
+            if code == 7460 { throw AppleIDError.certificateLimit }
+            if code == 9120 || code == 9412 { throw AppleIDError.appIDLimit }
+            throw AppleIDError.developer(code, message)
+        }
+        return plist
+    }
+
+    struct Team {
+        let id: String
+        let name: String
+        let isFree: Bool
+    }
+
+    func personalTeam() async throws -> Team {
+        _ = try? await call("viewDeveloper", parameters: [:])
+        let response = try await call("listTeams", parameters: [:])
+        let teams = (response["teams"] as? [[String: Any]]) ?? []
+        let parsed = teams.compactMap { entry -> Team? in
+            guard let id = entry["teamId"] as? String else { return nil }
+            let free = (entry["type"] as? String) == "Personal"
+                || (entry["isFreeProvisioningTeam"] as? Bool) == true
+            return Team(id: id, name: (entry["name"] as? String) ?? id, isFree: free)
+        }
+        guard let team = parsed.first(where: \.isFree) ?? parsed.first else {
+            throw AppleIDError.noPersonalTeam
+        }
+        return team
+    }
+
+    func ensureDevice(teamID: String, udid: String, name: String) async throws {
+        let response = try await call("listDevices", parameters: ["teamId": teamID])
+        let devices = (response["devices"] as? [[String: Any]]) ?? []
+        if devices.contains(where: { ($0["deviceNumber"] as? String)?.uppercased() == udid.uppercased() }) {
+            return
+        }
+        _ = try await call("addDevice", parameters: [
+            "teamId": teamID, "deviceNumber": udid, "name": name, "platform": "ios",
+        ])
+    }
+
+    /// Returns the App ID record id for an explicit bundle identifier,
+    /// registering it when needed. Free teams are limited to a handful of
+    /// App IDs per week; Apple reports that as an error we surface.
+    func ensureAppID(teamID: String, bundleID: String, name: String) async throws -> String {
+        let response = try await call("listAppIds", parameters: ["teamId": teamID])
+        let appIDs = (response["appIds"] as? [[String: Any]]) ?? []
+        if let existing = appIDs.first(where: { ($0["identifier"] as? String) == bundleID }),
+           let id = existing["appIdId"] as? String {
+            return id
+        }
+        let created = try await call("addAppId", parameters: [
+            "teamId": teamID, "identifier": bundleID, "name": name,
+        ])
+        guard let id = (created["appId"] as? [String: Any])?["appIdId"] as? String else {
+            throw AppleIDError.invalidResponse
+        }
+        return id
+    }
+
+    func ensureAppGroup(teamID: String, identifier: String, name: String) async throws -> String {
+        let response = try await call("listApplicationGroups", parameters: ["teamId": teamID])
+        let groups = (response["applicationGroupList"] as? [[String: Any]]) ?? []
+        if let existing = groups.first(where: { ($0["identifier"] as? String) == identifier }),
+           let group = existing["applicationGroup"] as? String {
+            return group
+        }
+        let created = try await call("addApplicationGroup", parameters: [
+            "teamId": teamID, "identifier": identifier, "name": name,
+        ])
+        guard let group = (created["applicationGroup"] as? [String: Any])?["applicationGroup"] as? String else {
+            throw AppleIDError.invalidResponse
+        }
+        return group
+    }
+
+    func assignAppGroup(teamID: String, group: String, appID: String) async throws {
+        _ = try await call("assignApplicationGroupToAppId", parameters: [
+            "teamId": teamID, "applicationGroups": group, "appIdId": appID,
+        ])
+    }
+
+    /// Requests a development certificate for a locally generated CSR.
+    /// Free teams may hold one development certificate; when Apple refuses
+    /// because one already exists, the caller must not silently revoke it
+    /// (that would break apps signed elsewhere), so the error surfaces.
+    func certificate(teamID: String, csrPEM: Data) async throws -> Data {
+        let response = try await call("submitDevelopmentCSR", parameters: [
+            "teamId": teamID,
+            "csrContent": String(decoding: csrPEM, as: UTF8.self),
+            "machineId": UUID().uuidString,
+            "machineName": "LilaShift",
+        ])
+        guard let cert = response["certRequest"] as? [String: Any],
+              let content = cert["certContent"] as? Data, !content.isEmpty else {
+            throw AppleIDError.invalidResponse
+        }
+        return content
+    }
+
+    func profile(teamID: String, appID: String) async throws -> Data {
+        let response = try await call("downloadProvisioningProfile", parameters: [
+            "teamId": teamID, "appIdId": appID,
+        ])
+        guard let profile = response["provisioningProfile"] as? [String: Any],
+              let content = profile["encodedProfile"] as? Data, !content.isEmpty else {
+            throw AppleIDError.invalidResponse
+        }
+        return content
+    }
+}
+
+// MARK: - Orchestration
+
+public enum AppleIDProvisioner {
+    /// Full free-account flow: anisette headers, SRP sign-in, optional
+    /// two-factor, Xcode token, personal team, device registration,
+    /// certificate and one explicit profile per bundle identifier (with
+    /// the shared app group assigned when requested).
+    ///
+    /// Note on capabilities: Apple does not grant the Network Extension
+    /// packet-tunnel entitlement to free personal teams. Profiles returned
+    /// here are real, but signing LilaShift itself will then fail the
+    /// existing entitlement policy with `missingCapability` instead of
+    /// producing a build whose tunnel cannot start. Other apps without
+    /// that entitlement sign and renew normally.
+    public static func provision(
+        username: String, password: String, deviceUDID: String,
+        bundleIDs: [String], appGroup: String?,
+        state: AnisetteState,
+        existing: (archive: Data, password: String, teamID: String)? = nil,
+        onState: @escaping @Sendable (AnisetteState) -> Void,
+        twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String,
+        progress: @escaping @Sendable (String) -> Void
+    ) async throws -> AppleIDProvisionResult {
+        guard !username.isEmpty, !password.isEmpty,
+              deviceUDID.range(of: #"^([a-fA-F0-9]{40}|[a-fA-F0-9]{8}-[a-fA-F0-9]{16})$"#,
+                               options: .regularExpression) != nil,
+              !bundleIDs.isEmpty, bundleIDs.allSatisfy(SigningPolicy.validID) else {
+            throw AppleIDError.invalidCredentials
+        }
+        let anisette = AnisetteClient(state: state, onState: onState)
+        let headers = anisette.provider()
+        progress("anisette")
+        _ = try await headers()
+        progress("grandslam")
+        var (session, authType) = try await GrandSlam.signIn(username: username, password: password,
+                                                             headers: headers)
+        if let authType, authType.contains("secondaryAuth") || authType.contains("trustedDevice") {
+            let smsOptions = try await GrandSlam.beginTwoFactor(session: session, headers: headers)
+            if let sms = smsOptions.first, authType.lowercased().contains("sms") {
+                try await GrandSlam.sendSMS(session: session, phoneID: sms.id, headers: headers)
+                let code = try await twoFactor(.sms(sms.label))
+                try await GrandSlam.submitTwoFactor(session: session, code: code, phoneID: sms.id,
+                                                    headers: headers)
+            } else {
+                let code = try await twoFactor(.trustedDevice)
+                try await GrandSlam.submitTwoFactor(session: session, code: code, phoneID: nil,
+                                                    headers: headers)
+            }
+            // A fresh sign-in after verification returns a session Apple
+            // accepts for token exchange on every account shape.
+            (session, authType) = try await GrandSlam.signIn(username: username, password: password,
+                                                             headers: headers)
+            if let authType, authType.contains("secondaryAuth") {
+                throw AppleIDError.twoFactorRejected
+            }
+        }
+        progress("token")
+        let token = try await GrandSlam.xcodeToken(session: session, headers: headers)
+        progress("developer")
+        let developer = DeveloperServices(adsid: session.adsid, token: token, headers: headers)
+        let team = try await developer.personalTeam()
+        try await developer.ensureDevice(teamID: team.id, udid: deviceUDID, name: "LilaShift")
+        // Free teams hold a single development certificate. Reuse the
+        // identity already on this device when it belongs to the same
+        // team and is still valid, instead of requesting a new CSR on
+        // every renewal and hitting Apple's certificate limit. Nothing
+        // is ever revoked silently: revoking would break apps signed
+        // with that certificate elsewhere.
+        var archive: Data
+        var archivePassword: String
+        if let existing, existing.teamID == team.id,
+           let identity = try? SigningIdentity(archive: existing.archive, password: existing.password),
+           identity.validUntil > Date().addingTimeInterval(3600) {
+            archive = existing.archive
+            archivePassword = existing.password
+        } else {
+            guard let generated = LSGenerateCSR("LilaShift"),
+                  let csr = generated["csr"], let key = generated["key"] else {
+                throw AppleIDError.invalidResponse
+            }
+            let certificate = try await developer.certificate(teamID: team.id, csrPEM: csr)
+            archivePassword = Data((0..<24).map { _ in UInt8.random(in: .min ... .max) })
+                .base64EncodedString()
+            guard let created = LSCreatePKCS12(certificate, key, archivePassword) else {
+                throw AppleIDError.invalidResponse
+            }
+            archive = created
+        }
+        // Validate the identity locally before anything is saved.
+        let identity = try SigningIdentity(archive: archive, password: archivePassword)
+        var groupID: String?
+        if let appGroup {
+            groupID = try await developer.ensureAppGroup(teamID: team.id, identifier: appGroup,
+                                                         name: "LilaShift")
+        }
+        var profiles: [Data] = []
+        for bundleID in bundleIDs {
+            let appID = try await developer.ensureAppID(
+                teamID: team.id, bundleID: bundleID,
+                name: "LilaShift " + (bundleID.split(separator: ".").last.map(String.init) ?? "App")
+                    .filter { $0.isLetter || $0.isNumber || $0 == " " })
+            if let groupID {
+                try await developer.assignAppGroup(teamID: team.id, group: groupID, appID: appID)
+            }
+            let profile = try await developer.profile(teamID: team.id, appID: appID)
+            let parsed = try SigningProfile(data: profile)
+            guard parsed.identifier == bundleID, parsed.team == team.id,
+                  parsed.certificates.contains(identity.certificate) else {
+                throw SigningFailure.profileMismatch
+            }
+            profiles.append(profile)
+        }
+        return AppleIDProvisionResult(archive: archive, archivePassword: archivePassword,
+                                      profiles: profiles, teamID: team.id, teamName: team.name,
+                                      state: anisette.state)
+    }
+}

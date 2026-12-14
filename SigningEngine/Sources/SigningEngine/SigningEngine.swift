@@ -113,6 +113,12 @@ public enum SigningPolicy {
         return max(now.addingTimeInterval(1), expiry.addingTimeInterval(-3 * 86400))
     }
 
+    /// An expired certificate must be refused when material is
+    /// saved, not discovered later at renewal time.
+    public static func checkIdentityNotExpired(validUntil: Date, now: Date = Date()) throws {
+        guard validUntil > now else { throw SigningFailure.expired }
+    }
+
     public static func checkRenewal(current: Date, proposed: Date, now: Date) throws {
         guard proposed > now else { throw SigningFailure.expired }
         guard proposed > current else { throw SigningFailure.noExtension }

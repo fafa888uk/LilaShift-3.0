@@ -7,12 +7,15 @@ import Observation
 import SwiftUI
 import UIKit
 
-/// Localized string from the Aurora table (en source, zh-Hans and
-/// zh-Hant translations ship in GestaltX/Aurora.xcstrings; other
-/// locales fall back to the English source, the same pattern as the
-/// W11Appearance / W7Report / W9Studio tables).
+/// Localized string from the Aurora table (en source; zh-Hans,
+/// zh-Hant, zh-Hant-TW and zh-Hant-HK ship in
+/// GestaltX/Aurora.xcstrings; other locales fall back to the English
+/// source). Resolution walks candidate bundles per table via
+/// `LilaLanguage.localized` — looking the key up in one pinned
+/// bundle is what left tab titles and home sections in English on
+/// Traditional devices.
 func AL(_ key: String) -> String {
-    String(localized: String.LocalizationValue(key), table: "Aurora", bundle: LilaLanguage.bundle)
+    LilaLanguage.localized(key, table: "Aurora")
 }
 
 // MARK: - Theme

@@ -51,7 +51,7 @@ enum CompatibilityMatrix {
     static let iosColumns = ["iOS 27.x", "iOS 26.x", "iOS 25.x and earlier"]
 
     /// The doc's verification disclaimer, shown above the matrix.
-    static let verificationDisclaimer = L("This build was not verified device-by-device on real hardware. The matrix below states the designed support range from the repository source and documentation, not a per-device test result. Anything marked “unverified” has not been confirmed on a real device with this build.")
+    static var verificationDisclaimer: String { L("This build was not verified device-by-device on real hardware. The matrix below states the designed support range from the repository source and documentation, not a per-device test result. Anything marked “unverified” has not been confirmed on a real device with this build.") }
 
     /// Feature × iOS version. Sources cite `docs/COMPATIBILITY_ZH-CN.md`
     /// sections unless noted.

@@ -46,13 +46,13 @@ struct AuroraRootView: View {
                                         }))
         .modifier(UpdateNavigation())
         .modifier(OTAUpdatePrompt())
-        .environment(\.locale, Locale(identifier: appLanguage))
+        .environment(\.locale, LilaLanguage.locale(for: appLanguage))
         .id(appLanguage)
         .environment(\.sideloadDestination, AuroraToolDestination(id: .sideload) { AnyView(SideloadTrackingView()) })
         .environment(\.wifiDestination, AuroraToolDestination(id: .wifi) { AnyView(WiFiSharingView()) })
         .environment(\.doctorSection, AuroraToolDestination(id: .doctor) { AnyView(DoctorSection()) })
         .environment(\.signingDestination, AuroraToolDestination(id: .signing) { AnyView(SigningView()) })
-        .task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
+        .task { if UserDefaults.standard.string(forKey: LilaLanguage.storageKey) != nil { SharedLocalization.mirrorSelection(appLanguage) }; _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             Task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
         }
@@ -63,6 +63,7 @@ struct AuroraRootView: View {
             navigation.openExternalNetwork(route)
         })
         .onChange(of: navigation.selectedTab) { _, tab in storedTab = tab.rawValue }
+        .onChange(of: appLanguage) { _, code in SharedLocalization.mirrorSelection(code) }
         .onChange(of: document.snapshot?.data, initial: true) { _, _ in refreshDiagnostics() }
         .onChange(of: document.backups) { _, _ in refreshDiagnostics() }
         .onChange(of: document.changeCount) { _, _ in refreshDiagnostics() }

@@ -1052,14 +1052,19 @@ final class NetworkHubModel {
     }
 }
 
+/// Network Hub copy. Follows the in-app language selection (manual
+/// choice included), not the bundle's preferred localizations:
+/// reading `preferredLocalizations` meant a manual switch never
+/// reached the Network tab. Traditional resolves through the
+/// NetworkHub table; Simplified uses the inline Chinese source.
 nonisolated func hubText(_ chinese: String, _ english: String, localizationKey: String? = nil) -> String {
-    let language = LilaResources.bundle.preferredLocalizations.first ?? "en"
+    let language = LilaLanguage.selected
     if language.hasPrefix("zh-Hant") { return hubLocalized(localizationKey ?? english) }
     return language.hasPrefix("zh") ? chinese : english
 }
 
 private nonisolated func hubLocalized(_ english: String) -> String {
-    String(localized: String.LocalizationValue(english), table: "NetworkHub", bundle: LilaResources.bundle)
+    LilaLanguage.localized(english, table: "NetworkHub")
 }
 
 extension HubError {

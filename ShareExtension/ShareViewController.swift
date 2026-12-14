@@ -207,5 +207,5 @@ final class ShareViewController: UIViewController {
         work?.cancel()
         extensionContext?.completeRequest(returningItems: nil)
     }
-    private func text(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+    private func text(_ key: String) -> String { SharedLocalization.localized(key) }
 }

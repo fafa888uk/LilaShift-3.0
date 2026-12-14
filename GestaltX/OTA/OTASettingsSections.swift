@@ -64,7 +64,7 @@ struct OTASettingsSections: View {
                     }
                 }
                 .accessibilityLabel(center.unreadAnnouncementCount > 0
-                    ? L("消息中心") + "，\(center.unreadAnnouncementCount) 条未读"
+                    ? L("消息中心") + LilaCopy.localized("，", ", ") + "\(center.unreadAnnouncementCount)" + LilaCopy.localized(" 条未读", " unread")
                     : L("消息中心"))
             } header: {
                 Text(L("消息中心"))

@@ -25,9 +25,9 @@ enum W11AppearanceMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .light: String(localized: "Light", table: "W11Appearance")
-        case .dark: String(localized: "Dark", table: "W11Appearance")
-        case .system: String(localized: "Follow System", table: "W11Appearance")
+        case .light: LilaLanguage.localized("Light", table: "W11Appearance")
+        case .dark: LilaLanguage.localized("Dark", table: "W11Appearance")
+        case .system: LilaLanguage.localized("Follow System", table: "W11Appearance")
         }
     }
 
@@ -57,9 +57,9 @@ struct LilaAppLanguageSettingsRow: View {
             .accessibilityIdentifier("lilashift.locale.picker")
             if let url = URL(string: UIApplication.openSettingsURLString) {
                 Link(destination: url) {
-                    Text(String(localized: "Open App Language Settings"))
+                    Text(L("Open App Language Settings"))
                 }
-                Text(String(localized: "LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there."))
+                Text(L("LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

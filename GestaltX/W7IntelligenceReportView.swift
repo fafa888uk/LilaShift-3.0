@@ -15,7 +15,7 @@ struct W7IntelligenceReportView: View {
         let url: URL
     }
 
-    static var title: String { String(localized: "Apple Intelligence Report", table: "W7Report") }
+    static var title: String { LilaLanguage.localized("Apple Intelligence Report", table: "W7Report") }
 
     var body: some View {
         List {
@@ -23,12 +23,12 @@ struct W7IntelligenceReportView: View {
                 Button {
                     choosing = true
                 } label: {
-                    Label(String(localized: "Choose report JSON", table: "W7Report"), systemImage: "doc.text")
+                    Label(LilaLanguage.localized("Choose report JSON", table: "W7Report"), systemImage: "doc.text")
                 }
                 if request != nil { ProgressView() }
                 if let issue { Text(issue).foregroundStyle(.secondary) }
             } footer: {
-                Text("Export from Settings → Privacy & Security → Apple Intelligence Report. This app only reads the file you choose and does not upload or retain it.", tableName: "W7Report")
+                Text(LilaLanguage.localized("Export from Settings → Privacy & Security → Apple Intelligence Report. This app only reads the file you choose and does not upload or retain it.", table: "W7Report"))
             }
 
             if let summary {
@@ -36,9 +36,9 @@ struct W7IntelligenceReportView: View {
                     LabeledContent(label("Private Cloud Compute records"), value: displayCount(summary.privateCloudComputeRequests))
                     LabeledContent(label("Model request records"), value: displayCount(summary.modelRequests))
                 } header: {
-                    Text("Records found in this file", tableName: "W7Report")
+                    Text(LilaLanguage.localized("Records found in this file", table: "W7Report"))
                 } footer: {
-                    Text("A zero count describes this file only. The app does not verify the report's origin, server attestation, or device eligibility.", tableName: "W7Report")
+                    Text(LilaLanguage.localized("A zero count describes this file only. The app does not verify the report's origin, server attestation, or device eligibility.", table: "W7Report"))
                 }
             }
         }
@@ -84,7 +84,7 @@ struct W7IntelligenceReportView: View {
         }
     }
 
-    private func label(_ value: String.LocalizationValue) -> String {
-        String(localized: value, table: "W7Report")
+    private func label(_ value: String) -> String {
+        LilaLanguage.localized(value, table: "W7Report")
     }
 }

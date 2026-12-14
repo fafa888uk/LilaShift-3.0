@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import CoreLocation
 import XCTest
 @testable import GestaltX
 
@@ -38,6 +39,38 @@ final class RoutePlaybackEngineTests: XCTestCase {
         XCTAssertEqual(mover.tick(vectorX: 0.05, vectorY: 0.05, dt: 1), route[0])
         let moved = mover.tick(vectorX: 0, vectorY: 1, dt: 1)
         XCTAssertGreaterThan(moved.latitude, route[0].latitude)
+    }
+
+    /// Pre-start preview: a held vector is consumed per 350 ms
+    /// tick, so repeated steps keep moving the pin; the dead
+    /// zone produces no step and coordinates clamp at the poles
+    /// and the antimeridian.
+    func testJoystickPreviewStepDeadZoneHoldAndClamp() {
+        let pin = CLLocationCoordinate2D(latitude: 35, longitude: 139)
+        XCTAssertNil(DVTLocationViewModel.joystickPreviewStep(
+            from: pin, vector: CGSize(width: 0.05, height: 0.05), speed: 1.4))
+        XCTAssertNil(DVTLocationViewModel.joystickPreviewStep(
+            from: pin, vector: .zero, speed: 1.4))
+        var current = pin
+        for _ in 0..<10 {
+            let next = DVTLocationViewModel.joystickPreviewStep(
+                from: current, vector: CGSize(width: 0, height: 1), speed: 1.4)
+            XCTAssertNotNil(next)
+            current = next!
+        }
+        // 10 ticks x 0.35 s at walk speed, due north.
+        XCTAssertEqual(current.latitude, 35 + 10 * 1.4 * 0.35 / 111_320, accuracy: 1e-9)
+        XCTAssertEqual(current.longitude, 139, accuracy: 1e-12)
+        let pole = DVTLocationViewModel.joystickPreviewStep(
+            from: CLLocationCoordinate2D(latitude: 89.999999, longitude: 179.999999),
+            vector: CGSize(width: 1, height: 1), speed: 13.9)
+        XCTAssertEqual(pole?.latitude, 90)
+        XCTAssertEqual(pole?.longitude, 180)
+        let south = DVTLocationViewModel.joystickPreviewStep(
+            from: CLLocationCoordinate2D(latitude: -89.999999, longitude: -179.999999),
+            vector: CGSize(width: -1, height: -1), speed: 13.9)
+        XCTAssertEqual(south?.latitude, -90)
+        XCTAssertEqual(south?.longitude, -180)
     }
 }
 

@@ -6,7 +6,7 @@ struct SharedPlistError: LocalizedError {
     let key: String
     let retryable: Bool
     init(key: String, retryable: Bool = false) { self.key = key; self.retryable = retryable }
-    var errorDescription: String? { NSLocalizedString(key, comment: "") }
+    var errorDescription: String? { SharedLocalization.localized(key) }
 
     static func canRetry(_ error: Error, depth: Int = 0) -> Bool {
         if error is CancellationError { return true }

@@ -231,7 +231,7 @@ struct FaultDiagnosisReport: Equatable, Sendable {
     let eventsConnected: Bool
 
     /// The disclaimer every display of this report must carry.
-    static let disclaimer = L("A suggested fix is a suggestion, not a guarantee. It may not work on this device.")
+    static var disclaimer: String { L("A suggested fix is a suggestion, not a guarantee. It may not work on this device.") }
 
     var errorCount: Int { diagnoses.filter { $0.severity == .error }.count }
     var warningCount: Int { diagnoses.filter { $0.severity == .warning }.count }

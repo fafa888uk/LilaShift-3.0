@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import CryptoKit
 import XCTest
 @testable import SigningEngine
 
@@ -56,6 +57,45 @@ final class PolicyTests: XCTestCase {
         XCTAssertNil(SigningPolicy.futureReminder(expiry: now, now: now))
         XCTAssertEqual(SigningPolicy.futureReminder(expiry: now.addingTimeInterval(2), now: now), now.addingTimeInterval(1))
         XCTAssertEqual(SigningPolicy.futureReminder(expiry: now.addingTimeInterval(5 * 86400), now: now), now.addingTimeInterval(2 * 86400))
+    }
+    func testExpiredCertificateIsRefusedAtSaveTime() {
+        XCTAssertThrowsError(try SigningPolicy.checkIdentityNotExpired(
+            validUntil: now.addingTimeInterval(-1), now: now)) {
+            XCTAssertEqual($0 as? SigningFailure, .expired)
+        }
+        XCTAssertThrowsError(try SigningPolicy.checkIdentityNotExpired(validUntil: now, now: now))
+        XCTAssertNoThrow(try SigningPolicy.checkIdentityNotExpired(
+            validUntil: now.addingTimeInterval(60), now: now))
+    }
+    func testTeamFieldsAreValidatedOneByOne() {
+        let pem = P256.Signing.PrivateKey().pemRepresentation
+        let issuer = UUID().uuidString
+        let udid = "01234567-89ABCDEF01234567"
+        XCTAssertNil(DeveloperTeam.validationError(
+            issuer: issuer, keyID: "ABC123XYZ0", deviceUDID: udid, privateKeyPEM: pem))
+        XCTAssertNil(DeveloperTeam.validationError(
+            issuer: issuer, keyID: "ABC123XYZ0",
+            deviceUDID: String(repeating: "a", count: 40), privateKeyPEM: pem))
+        XCTAssertEqual(DeveloperTeam.validationError(
+            issuer: "not-a-uuid", keyID: "ABC123XYZ0", deviceUDID: udid,
+            privateKeyPEM: pem), .issuer)
+        XCTAssertEqual(DeveloperTeam.validationError(
+            issuer: issuer, keyID: "abc123xyz0", deviceUDID: udid,
+            privateKeyPEM: pem), .keyID)
+        XCTAssertEqual(DeveloperTeam.validationError(
+            issuer: issuer, keyID: "ABC123XYZ", deviceUDID: udid,
+            privateKeyPEM: pem), .keyID)
+        XCTAssertEqual(DeveloperTeam.validationError(
+            issuer: issuer, keyID: "ABC123XYZ0", deviceUDID: "01234567",
+            privateKeyPEM: pem), .deviceUDID)
+        XCTAssertEqual(DeveloperTeam.validationError(
+            issuer: issuer, keyID: "ABC123XYZ0", deviceUDID: udid,
+            privateKeyPEM: "-----BEGIN PRIVATE KEY-----\ninvalid\n-----END PRIVATE KEY-----"),
+            .privateKey)
+        XCTAssertTrue(DeveloperTeam.isValidDeviceUDID(udid))
+        XCTAssertFalse(DeveloperTeam.isValidDeviceUDID(" " + udid))
+        XCTAssertTrue(DeveloperTeam.isValidTeamKeyPEM(pem))
+        XCTAssertFalse(DeveloperTeam.isValidTeamKeyPEM(""))
     }
     func testReceiptRequiresEveryExtensionAndExactBuild() {
         let expected = SignedReceipt(identifiers: ["app": "hash", "share": "new"], expiry: now, team: team, version: "5.7.0", build: "57000001")

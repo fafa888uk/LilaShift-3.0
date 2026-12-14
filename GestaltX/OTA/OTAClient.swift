@@ -39,7 +39,7 @@ actor OTAClient {
     /// - 网络错误与 5xx 最多重试 3 次，退避间隔 1、2、4 秒。
     /// - 其他非 2xx 状态码直接抛出 `OTAError.httpStatus`。
     func fetchData(_ url: URL) async throws -> Data {
-        var lastError: Error = OTAError.network("未知网络错误")
+        var lastError: Error = OTAError.network(LilaCopy.localized("未知网络错误", "Unknown network error"))
         let maxAttempts = 3
         for attempt in 0..<maxAttempts {
             if attempt > 0 {
@@ -77,7 +77,7 @@ actor OTAClient {
             throw OTAError.network(error.localizedDescription)
         }
         guard let http = response as? HTTPURLResponse else {
-            throw OTAError.network("服务器响应格式异常")
+            throw OTAError.network(LilaCopy.localized("服务器响应格式异常", "Malformed server response"))
         }
         switch http.statusCode {
         case 200..<300:
@@ -89,7 +89,7 @@ actor OTAClient {
             }
             // 服务器声称未修改但本地无缓存：去掉协商头重新请求一次。
             guard allowNotModifiedRetry else {
-                throw OTAError.network("服务器返回 304 但本地无缓存")
+                throw OTAError.network(LilaCopy.localized("服务器返回 304 但本地无缓存", "Server returned 304 but there is no local cache"))
             }
             var plain = URLRequest(url: url)
             plain.cachePolicy = .reloadIgnoringLocalCacheData
@@ -113,7 +113,7 @@ actor OTAClient {
         do {
             return try JSONDecoder().decode(T.self, from: data)
         } catch {
-            throw OTAError.network("文档解析失败：\(error.localizedDescription)")
+            throw OTAError.network(LilaCopy.localized("文档解析失败：", "Document parsing failed: ") + error.localizedDescription)
         }
     }
 
@@ -140,7 +140,7 @@ actor OTAClient {
         do {
             manifest = try JSONDecoder().decode(OTARootManifest.self, from: data)
         } catch {
-            throw OTAError.network("文档解析失败：\(error.localizedDescription)")
+            throw OTAError.network(LilaCopy.localized("文档解析失败：", "Document parsing failed: ") + error.localizedDescription)
         }
         try manifest.validate()
         let signatureData: Data
@@ -168,10 +168,10 @@ actor OTAClient {
         try manifest.validate()
         guard manifest.schemaVersion == 2,
               manifest.bundleIdentifier == Bundle.main.bundleIdentifier else {
-            throw OTAError.invalidManifest("更新需要当前安装身份的 Aurora 清单")
+            throw OTAError.invalidManifest(LilaCopy.localized("更新需要当前安装身份的 Aurora 清单", "The update requires an Aurora manifest for the current install identity"))
         }
         guard manifest.channel == channel else {
-            throw OTAError.invalidManifest("通道清单与请求通道不一致")
+            throw OTAError.invalidManifest(LilaCopy.localized("通道清单与请求通道不一致", "The channel manifest does not match the requested channel"))
         }
         try await verifyReleaseSignature(manifest)
         try acceptVerifiedSequence(manifest.sequence, for: .channel(channel))
@@ -226,12 +226,12 @@ actor OTAClient {
     /// 单项失败记录为该项的异常状态，不影响其他项。
     func checkEndpointHealth(channel: OTAChannel) async -> [OTAEndpointHealth] {
         let probes: [(String, URL)] = [
-            ("根清单", OTAConfig.manifestURL),
-            ("根清单签名", OTAConfig.manifestSignatureURL),
-            ("通道清单", OTAConfig.channelURL(channel)),
-            ("资源索引", OTAConfig.resourcesIndexURL),
-            ("公告", OTAConfig.announcementsURL),
-            ("撤销列表", OTAConfig.revokedURL),
+            (LilaCopy.localized("根清单", "Root manifest"), OTAConfig.manifestURL),
+            (LilaCopy.localized("根清单签名", "Root manifest signature"), OTAConfig.manifestSignatureURL),
+            (LilaCopy.localized("通道清单", "Channel manifest"), OTAConfig.channelURL(channel)),
+            (LilaCopy.localized("资源索引", "Resource index"), OTAConfig.resourcesIndexURL),
+            (LilaCopy.localized("公告", "Announcements"), OTAConfig.announcementsURL),
+            (LilaCopy.localized("撤销列表", "Revocation list"), OTAConfig.revokedURL),
         ]
         var results: [OTAEndpointHealth] = []
         for (name, url) in probes {
@@ -240,7 +240,7 @@ actor OTAClient {
                 _ = try await fetchData(url)
                 let ms = Int(Date().timeIntervalSince(start) * 1000)
                 results.append(OTAEndpointHealth(name: name, url: url, status: .ok,
-                                                 detail: "正常", latencyMilliseconds: ms))
+                                                 detail: LilaCopy.localized("正常", "OK"), latencyMilliseconds: ms))
             } catch let error as OTAError {
                 let ms = Int(Date().timeIntervalSince(start) * 1000)
                 if case .httpStatus(let code) = error {

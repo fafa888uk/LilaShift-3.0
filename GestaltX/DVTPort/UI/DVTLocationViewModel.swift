@@ -493,11 +493,18 @@ final class DVTLocationViewModel: ObservableObject {
     @Published private(set) var routeEnded = false
     @Published private(set) var locationReport = ""
     @Published private(set) var movementError: String?
+    /// Shown when the joystick is dragged before any pin is
+    /// selected: preview movement needs a starting point, so
+    /// the page asks for a pin instead of silently doing
+    /// nothing (57000002 audit).
+    @Published private(set) var joystickHint: String?
     @Published private(set) var liveReading: DVTSession.ConfirmationState?
     private let liveLocation = CLLocationManager()
     private var routeEngine: RoutePlaybackEngine?
     private var joystickMover: JoystickMover?
     private var movement: Task<Void, Never>?
+    private var joystickPreviewTask: Task<Void, Never>?
+    private var joystickPreviewToken = UUID()
     private var observation: Task<Void, Never>?
     private var runID = UUID()
     private var deployedPoint: RoutePoint?
@@ -511,23 +518,85 @@ final class DVTLocationViewModel: ObservableObject {
         return selectedCoordinate != nil
     }
 
-    /// Joystick is always operable. Before a live session it nudges
+    /// One preview step for a held joystick vector. Returns nil
+    /// inside the dead zone (thumb rest drift) or for non-finite
+    /// input; latitude/longitude are clamped to valid ranges.
+    nonisolated static func joystickPreviewStep(
+        from pin: CLLocationCoordinate2D, vector: CGSize,
+        speed: Double, dt: Double = 0.35
+    ) -> CLLocationCoordinate2D? {
+        let magnitude = hypot(Double(vector.width), Double(vector.height))
+        guard magnitude.isFinite, magnitude > JoystickMover.deadZone,
+              speed.isFinite, speed > 0, dt > 0 else { return nil }
+        let meters = speed * dt
+        let dLat = Double(vector.height) * meters / 111_320
+        let dLon = Double(vector.width) * meters
+            / max(1, 111_320 * cos(pin.latitude * .pi / 180))
+        return CLLocationCoordinate2D(
+            latitude: min(90, max(-90, pin.latitude + dLat)),
+            longitude: min(180, max(-180, pin.longitude + dLon)))
+    }
+
+    /// Joystick is always operable. Before a live session it moves
     /// the selected pin; while live the movement loop consumes the
     /// same vector and moves the simulated system location.
+    /// `onChange` only fires while the thumb moves, so holding a
+    /// deflection must be consumed by a 350 ms tick that keeps
+    /// reading the current vector until it returns to the dead
+    /// zone — otherwise a held joystick moved the pin once and
+    /// stopped (57000002 audit).
     func joystickPreview(_ value: CGSize) {
-        guard !sessionPhase.isLive, motionMode == .joystick,
-              value != .zero, let pin = selectedCoordinate else { return }
-        let meters = speedPreset.metersPerSecond * 0.35
-        let dLat = Double(value.height) * meters / 111_320
-        let dLon = Double(value.width) * meters / max(1, 111_320 * cos(pin.latitude * .pi / 180))
-        selectedCoordinate = CLLocationCoordinate2D(latitude: pin.latitude + dLat,
-                                                    longitude: pin.longitude + dLon)
+        guard !sessionPhase.isLive, motionMode == .joystick else {
+            stopJoystickPreview()
+            return
+        }
+        guard hypot(Double(value.width), Double(value.height)) > JoystickMover.deadZone else {
+            stopJoystickPreview()
+            return
+        }
+        guard selectedCoordinate != nil else {
+            stopJoystickPreview()
+            joystickHint = LilaCopy.localized(
+                "先在地图上选一个点，再拖动摇杆移动选点。",
+                "Pick a point on the map first, then drag the joystick to move it.")
+            return
+        }
+        joystickHint = nil
+        guard joystickPreviewTask == nil else { return }
+        let token = UUID()
+        joystickPreviewToken = token
+        joystickPreviewTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.joystickPreviewToken == token,
+                      !self.sessionPhase.isLive,
+                      self.motionMode == .joystick,
+                      let pin = self.selectedCoordinate,
+                      let next = Self.joystickPreviewStep(
+                        from: pin, vector: self.joystick,
+                        speed: self.speedPreset.metersPerSecond)
+                else { break }
+                self.selectedCoordinate = next
+                do { try await Task.sleep(for: .milliseconds(350)) }
+                catch { break }
+            }
+            if let self, self.joystickPreviewToken == token {
+                self.joystickPreviewTask = nil
+            }
+        }
+    }
+
+    private func stopJoystickPreview() {
+        joystickPreviewToken = UUID()
+        joystickPreviewTask?.cancel()
+        joystickPreviewTask = nil
     }
 
     /// Switching pin/joystick/route while live restarts motion in
     /// the new mode at the current coordinate instead of locking
     /// the picker for the whole session.
     func motionModeChanged() {
+        stopJoystickPreview()
+        joystickHint = nil
         joystick = .zero
         guard sessionPhase.isLive, let session, let coordinate = selectedCoordinate else { return }
         beginMotion(session, at: coordinate)
@@ -674,6 +743,8 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     private func beginMotion(_ session: DVTSession, at coordinate: CLLocationCoordinate2D) {
+        stopJoystickPreview()
+        joystickHint = nil
         movement?.cancel()
         movement = nil
         runID = UUID()
@@ -889,6 +960,7 @@ final class DVTLocationViewModel: ObservableObject {
 
     func setPin(latitude: Double, longitude: Double, name: String) {
         guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
+        joystickHint = nil
         gpxExportURL = nil
         selectedCoordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
         selectedPlaceName = name

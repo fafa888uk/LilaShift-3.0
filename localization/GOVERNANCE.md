@@ -25,12 +25,14 @@ _第一批（任务 20261210-1542）：`AL(...)` → `L(...)` 等价收敛 + 全
 | --- | --- | --- | --- |
 | Localizable.xcstrings（主目录） | 2488 | 10（全量） | — |
 | InfoPlist.xcstrings | 1 | 10（全量） | — |
-| Aurora.xcstrings | 286 | 3（en / zh-Hans / zh-Hant） | 缺 es / fa / ja / ko / ru / vi；zh-Hant 未拆分 HK/TW |
-| NetworkHub.xcstrings | 317 | 3（en / zh-Hans / zh-Hant） | 同上 |
-| W7Report.xcstrings | 13 | 1（zh-Hans） | 其余 9 种走 fallback |
-| W8Monitoring.xcstrings | 20 | 1（zh-Hans） | 同上 |
-| W9Studio.xcstrings | 15 | 1（zh-Hans） | 同上 |
-| W11Appearance.xcstrings | 5 | 1（zh-Hans） | 同上 |
+| Aurora.xcstrings | 457 | en / zh-Hans / zh-Hant / zh-Hant-HK / zh-Hant-TW（11 键另有 es / fa / ja / ko / ru / vi） | 缺 es / fa / ja / ko / ru / vi 全量，走英文源文案 |
+| NetworkHub.xcstrings | 317 | en / zh-Hans / zh-Hant / zh-Hant-HK / zh-Hant-TW | 同上 |
+| W7Report.xcstrings | 13 | en / zh-Hans / zh-Hant / zh-Hant-HK / zh-Hant-TW | 同上 |
+| W8Monitoring.xcstrings | 20 | en / zh-Hans / zh-Hant / zh-Hant-HK / zh-Hant-TW | 同上 |
+| W9Studio.xcstrings | 15 | en / zh-Hans / zh-Hant / zh-Hant-HK / zh-Hant-TW | 同上 |
+| W11Appearance.xcstrings | 5 | en / zh-Hans / zh-Hant / zh-Hant-HK / zh-Hant-TW | 同上 |
+
+2026-12-14（5.7.0 本地化修复）：模块目录补齐 en 与 zh-Hant-HK / zh-Hant-TW（值同 zh-Hant，未改既有译文；Aurora 20 条繁体混入简体字已修正）。解析统一走 `SharedLocalization` 按表遍历候选 `.lproj`（zh-Hant → TW → HK → 通用 zh-Hant → en），不再把全部表钉在一个 bundle——钉死正是繁体设备上 Aurora/NetworkHub 文案回退英文的根因。手动语言选择存 UserDefaults（重启保持）并镜像到 App Group 供分享扩展跟随；根视图 `.id(appLanguage)` 重建整界面，注册表/目录缓存按语言键控。防回归测试见 `tests/LocalizationTests.py` 新增 5 项。
 
 源表：`localization/` 下 8 个语言 JSON（es / fa / ja / ko / ru / vi / zh-Hant-HK / zh-Hant-TW）。
 

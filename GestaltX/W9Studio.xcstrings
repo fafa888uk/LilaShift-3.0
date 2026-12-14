@@ -15,6 +15,24 @@
             "state": "translated",
             "value": "圖層置中"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Center Layers"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖層置中"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "圖層置中"
+          }
         }
       }
     },
@@ -28,6 +46,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇背景"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Background"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇背景"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "選擇背景"
@@ -49,6 +85,24 @@
             "state": "translated",
             "value": "選擇 PNG 前景"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose PNG Foreground"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇 PNG 前景"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇 PNG 前景"
+          }
         }
       }
     },
@@ -62,6 +116,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟此影像。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open this image."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟此影像。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "無法開啟此影像。"
@@ -83,6 +155,24 @@
             "state": "translated",
             "value": "無法算繪 PNG。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not render PNG."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法算繪 PNG。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法算繪 PNG。"
+          }
         }
       }
     },
@@ -96,6 +186,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存 PNG。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save PNG."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存 PNG。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "無法儲存 PNG。"
@@ -117,6 +225,24 @@
             "state": "translated",
             "value": "匯出 1080 × 1920 的靜態 PNG。此操作不會設定系統背景圖片，也不會產生原況照片。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exports a static 1080 × 1920 PNG. It does not set your wallpaper or create a Live Photo."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出 1080 × 1920 的靜態 PNG。此操作不會設定系統背景圖片，也不會產生原況照片。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯出 1080 × 1920 的靜態 PNG。此操作不會設定系統背景圖片，也不會產生原況照片。"
+          }
         }
       }
     },
@@ -130,6 +256,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水平取景"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal Framing"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水平取景"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "水平取景"
@@ -151,6 +295,24 @@
             "state": "translated",
             "value": "雙層背景圖片工作室"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parallax Wallpaper Studio"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙層背景圖片工作室"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雙層背景圖片工作室"
+          }
         }
       }
     },
@@ -164,6 +326,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已儲存 PNG。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG saved."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已儲存 PNG。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "已儲存 PNG。"
@@ -185,6 +365,24 @@
             "state": "translated",
             "value": "移除前景"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Foreground"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除前景"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除前景"
+          }
         }
       }
     },
@@ -198,6 +396,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 PNG 儲存至「檔案」"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save PNG to Files"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 PNG 儲存至「檔案」"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "將 PNG 儲存至「檔案」"
@@ -219,6 +435,24 @@
             "state": "translated",
             "value": "不支援此影像的格式、尺寸或前景透明色版。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image format, dimensions, or foreground alpha channel are not supported."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支援此影像的格式、尺寸或前景透明色版。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支援此影像的格式、尺寸或前景透明色版。"
+          }
         }
       }
     },
@@ -236,6 +470,24 @@
             "state": "translated",
             "value": "影像檔案超過 20 MiB。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This image exceeds 20 MiB."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影像檔案超過 20 MiB。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影像檔案超過 20 MiB。"
+          }
         }
       }
     },
@@ -249,6 +501,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景支援 JPG、PNG 或 HEIC，也可加入帶透明色版的 PNG 前景。影像只會在此裝置上處理。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a JPG, PNG, or HEIC background and an optional PNG with transparency. Images stay on this device."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景支援 JPG、PNG 或 HEIC，也可加入帶透明色版的 PNG 前景。影像只會在此裝置上處理。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "背景支援 JPG、PNG 或 HEIC，也可加入帶透明色版的 PNG 前景。影像只會在此裝置上處理。"

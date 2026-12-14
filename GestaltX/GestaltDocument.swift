@@ -5,7 +5,7 @@ import CoreFoundation
 
 struct GestaltFailure: LocalizedError, Sendable {
     let key: String
-    var errorDescription: String? { NSLocalizedString(key, comment: "") }
+    var errorDescription: String? { L(key) }
     init(_ key: String) { self.key = key }
 }
 

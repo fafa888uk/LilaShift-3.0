@@ -35,9 +35,9 @@ struct SystemPreferenceValue: Codable, Equatable, Sendable {
         return GestaltDocument.valuesEqual(a, b)
     }
     var display: String {
-        guard let value = try? decoded() else { return NSLocalizedString("System Default", comment: "") }
-        if let value = value as? String { return value.isEmpty ? NSLocalizedString("Empty", comment: "") : value }
-        return NSLocalizedString("System Default", comment: "")
+        guard let value = try? decoded() else { return L("System Default") }
+        if let value = value as? String { return value.isEmpty ? L("Empty") : value }
+        return L("System Default")
     }
 }
 

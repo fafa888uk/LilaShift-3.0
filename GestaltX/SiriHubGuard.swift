@@ -49,8 +49,8 @@ enum SiriHubGuard {
 
     /// User-facing reason for a conflict, for the staging guard and
     /// the diagnostics view.
-    static let conflictReason = L("SiriHub routing is on. Enabling Siri AI while SiriHub is on can hang at “Adding Siri support”. Turn SiriHub off first, then try again.")
+    static var conflictReason: String { L("SiriHub routing is on. Enabling Siri AI while SiriHub is on can hang at “Adding Siri support”. Turn SiriHub off first, then try again.") }
 
     /// User-facing note for an unknown probe.
-    static let unknownNote = L("The live SiriHub probe could not answer on this device, so SiriHub routing is unverified. Staging is not blocked on an unverified probe.")
+    static var unknownNote: String { L("The live SiriHub probe could not answer on this device, so SiriHub routing is unverified. Staging is not blocked on an unverified probe.") }
 }

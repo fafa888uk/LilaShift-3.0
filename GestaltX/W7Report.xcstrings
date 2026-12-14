@@ -15,6 +15,24 @@
             "state": "translated",
             "value": "報告中有欄位使用不支援的格式。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A report section had an unsupported format."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告中有欄位使用不支援的格式。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告中有欄位使用不支援的格式。"
+          }
         }
       }
     },
@@ -28,6 +46,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筆數為零只表示這份檔案中沒有對應記錄。此 App 不會驗證報告來源、伺服器證明或裝置是否符合資格。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A zero count describes this file only. The app does not verify the report's origin, server attestation, or device eligibility."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筆數為零只表示這份檔案中沒有對應記錄。此 App 不會驗證報告來源、伺服器證明或裝置是否符合資格。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "筆數為零只表示這份檔案中沒有對應記錄。此 App 不會驗證報告來源、伺服器證明或裝置是否符合資格。"
@@ -49,6 +85,24 @@
             "state": "translated",
             "value": "Apple Intelligence 報告"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence Report"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence 報告"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence 報告"
+          }
         }
       }
     },
@@ -62,6 +116,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇 JSON 報告"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose report JSON"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇 JSON 報告"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "選擇 JSON 報告"
@@ -83,6 +155,24 @@
             "state": "translated",
             "value": "無法開啟此檔案。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open this file."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟此檔案。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟此檔案。"
+          }
         }
       }
     },
@@ -96,6 +186,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請前往「設定」→「隱私權與安全性」→「Apple Intelligence 報告」匯出。此 App 僅讀取你選取的檔案，不會上傳或保留原文。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export from Settings → Privacy & Security → Apple Intelligence Report. This app only reads the file you choose and does not upload or retain it."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請前往「設定」→「隱私權與安全性」→「Apple Intelligence 報告」匯出。此 App 僅讀取你選取的檔案，不會上傳或保留原文。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "請前往「設定」→「隱私權與安全性」→「Apple Intelligence 報告」匯出。此 App 僅讀取你選取的檔案，不會上傳或保留原文。"
@@ -117,6 +225,24 @@
             "state": "translated",
             "value": "模型請求記錄"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model request records"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型請求記錄"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型請求記錄"
+          }
         }
       }
     },
@@ -130,6 +256,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此檔案未提供"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in this file"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此檔案未提供"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "此檔案未提供"
@@ -151,6 +295,24 @@
             "state": "translated",
             "value": "私密雲端運算記錄"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute records"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私密雲端運算記錄"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私密雲端運算記錄"
+          }
         }
       }
     },
@@ -164,6 +326,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到支援的報告欄位。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognized report sections were not found."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到支援的報告欄位。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "找不到支援的報告欄位。"
@@ -185,6 +365,24 @@
             "state": "translated",
             "value": "在此檔案中找到的記錄"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records found in this file"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此檔案中找到的記錄"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此檔案中找到的記錄"
+          }
         }
       }
     },
@@ -202,6 +400,24 @@
             "state": "translated",
             "value": "檔案大小超過 4 MiB。"
           }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is larger than 4 MiB."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案大小超過 4 MiB。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案大小超過 4 MiB。"
+          }
         }
       }
     },
@@ -215,6 +431,24 @@
           }
         },
         "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案的 JSON 格式無效。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is not valid JSON."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案的 JSON 格式無效。"
+          }
+        },
+        "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
             "value": "檔案的 JSON 格式無效。"

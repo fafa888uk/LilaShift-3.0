@@ -125,7 +125,7 @@ class GeneratorTests(unittest.TestCase):
         self.assertTrue(all(value.strip() for value in descriptions.values()))
         # No fabricated "translation" for untranslated keys: the map
         # only lists reviewed keys, and the missing-name label is separate.
-        self.assertIn('static let missingChineseNameLabel = "暂无中文名"', text)
+        self.assertIn('LilaCopy.localized("暂无中文名", "No Chinese name yet")', text)
 
     def test_notices(self):
         text = NOTICES.read_text(encoding="utf-8")

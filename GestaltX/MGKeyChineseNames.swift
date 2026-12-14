@@ -23,7 +23,7 @@ enum MGKeyChineseNames {
     /// Shown in the UI when a key has no reviewed Chinese name yet.
     /// This is a status label, not a name: search must never treat it
     /// as one (see `MGKeysTable.matching`).
-    static let missingChineseNameLabel = "暂无中文名"
+    static var missingChineseNameLabel: String { LilaCopy.localized("暂无中文名", "No Chinese name yet") }
 
     /// Number of keys with a reviewed Chinese name.
     static var translatedKeyCount: Int { names.count }
@@ -289,12 +289,14 @@ enum MGKeyChineseNames {
     /// has translated it yet. Callers must show
     /// `missingChineseNameLabel` for `nil`, never a guess.
     static func chineseName(forKey key: String) -> String? {
-        names[key]
+        // Reviewed names are Simplified source; Traditional UI gets
+        // the Hans-Hant transform, matching LilaCopy behaviour.
+        names[key].map { LilaCopy.localized($0, $0) }
     }
 
     /// The reviewed Chinese description for a key, or `nil` when the
     /// key has no reviewed Chinese name.
     static func chineseDescription(forKey key: String) -> String? {
-        descriptions[key]
+        descriptions[key].map { LilaCopy.localized($0, $0) }
     }
 }

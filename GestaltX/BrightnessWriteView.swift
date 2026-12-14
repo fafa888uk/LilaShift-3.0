@@ -43,26 +43,26 @@ struct BrightnessWriteView: View {
         Form {
             Section {
                 if let observed {
-                    LabeledContent("screen.actual", value: observed.formatted(.percent.precision(.fractionLength(1))))
+                    LabeledContent(L("screen.actual"), value: observed.formatted(.percent.precision(.fractionLength(1))))
                 } else {
-                    Text(LocalizedStringKey(isPhysicalDevice ? "screen.unavailable" : "screen.physicalOnly"))
+                    Text(L(isPhysicalDevice ? "screen.unavailable" : "screen.physicalOnly"))
                         .foregroundStyle(.secondary)
                 }
 
                 if observed != nil && !transaction.canRestore {
-                    LabeledContent("screen.target", value: requested.formatted(.percent))
+                    LabeledContent(L("screen.target"), value: requested.formatted(.percent))
                     Slider(value: $requested, in: 0.15...1, step: 0.01) {
-                        Text("screen.target")
+                        Text(L("screen.target"))
                     }
-                    Button("screen.apply", systemImage: "sun.max") {
+                    Button(L("screen.apply"), systemImage: "sun.max") {
                         confirming = true
                     }
                 }
 
                 if transaction.canRestore {
-                    Button("screen.restore", systemImage: "arrow.uturn.backward") { restore() }
+                    Button(L("screen.restore"), systemImage: "arrow.uturn.backward") { restore() }
                     if result == .externallyChanged || result == .restoreUnverified {
-                        Button("screen.discard", systemImage: "xmark.circle") {
+                        Button(L("screen.discard"), systemImage: "xmark.circle") {
                             transaction.discard()
                             selectedScreen = nil
                             result = nil
@@ -75,17 +75,17 @@ struct BrightnessWriteView: View {
                     Text(status(result)).font(.footnote).foregroundStyle(.secondary)
                 }
             } header: {
-                Text("screen.heading")
+                Text(L("screen.heading"))
             } footer: {
-                Text("screen.footer")
+                Text(L("screen.footer"))
             }
         }
-        .navigationTitle("screen.heading")
-        .alert("screen.confirmTitle", isPresented: $confirming) {
-            Button("screen.confirmWrite") { apply() }
-            Button("common.cancel", role: .cancel) {}
+        .navigationTitle(L("screen.heading"))
+        .alert(L("screen.confirmTitle"), isPresented: $confirming) {
+            Button(L("screen.confirmWrite")) { apply() }
+            Button(L("common.cancel"), role: .cancel) {}
         } message: {
-            Text("screen.confirmBody")
+            Text(L("screen.confirmBody"))
         }
         .task { refresh() }
         .onChange(of: scenePhase) { _, newPhase in
@@ -128,11 +128,11 @@ struct BrightnessWriteView: View {
         result = outcome
         switch outcome {
         case .applied:
-            operationLog.record(.screen, .info, "屏幕亮度写入已读回核对")
+            operationLog.record(.screen, .info, LilaCopy.localized("屏幕亮度写入已读回核对", "Brightness write verified by read-back"))
         case .unchanged:
-            operationLog.record(.screen, .info, "屏幕亮度已相同，没有写入")
+            operationLog.record(.screen, .info, LilaCopy.localized("屏幕亮度已相同，没有写入", "Brightness already matched; nothing written"))
         default:
-            operationLog.record(.screen, .warning, "屏幕亮度写入未获确认")
+            operationLog.record(.screen, .warning, LilaCopy.localized("屏幕亮度写入未获确认", "Brightness write not confirmed"))
             LilaHaptics.warning()
         }
         transaction = change
@@ -149,9 +149,9 @@ struct BrightnessWriteView: View {
         )
         result = outcome
         if outcome == .restored {
-            operationLog.record(.screen, .info, "原始屏幕亮度已恢复并读回")
+            operationLog.record(.screen, .info, LilaCopy.localized("原始屏幕亮度已恢复并读回", "Original brightness restored and read back"))
         } else {
-            operationLog.record(.screen, .warning, "屏幕亮度恢复未获确认")
+            operationLog.record(.screen, .warning, LilaCopy.localized("屏幕亮度恢复未获确认", "Brightness restore not confirmed"))
             LilaHaptics.warning()
         }
         transaction = change
@@ -159,16 +159,16 @@ struct BrightnessWriteView: View {
         refresh()
     }
 
-    private func status(_ result: VerifiedChange<Double>.Result) -> LocalizedStringKey {
+    private func status(_ result: VerifiedChange<Double>.Result) -> String {
         switch result {
-        case .applied: "status.applied"
-        case .restored: "status.restored"
-        case .unchanged: "status.unchanged"
-        case .busy: "status.busy"
-        case .unavailable: "status.unavailable"
-        case .writeRejectedAndOriginalRecovered: "status.rejected"
-        case .restoreUnverified: "status.unverified"
-        case .externallyChanged: "status.conflict"
+        case .applied: L("status.applied")
+        case .restored: L("status.restored")
+        case .unchanged: L("status.unchanged")
+        case .busy: L("status.busy")
+        case .unavailable: L("status.unavailable")
+        case .writeRejectedAndOriginalRecovered: L("status.rejected")
+        case .restoreUnverified: L("status.unverified")
+        case .externallyChanged: L("status.conflict")
         }
     }
 }

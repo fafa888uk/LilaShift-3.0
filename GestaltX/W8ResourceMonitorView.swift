@@ -37,7 +37,7 @@ struct W8ResourceMonitorView: View {
         let level: W8PressureLevel
     }
 
-    static var title: String { String(localized: "Resource Monitor", table: "W8Monitoring") }
+    static var title: String { LilaLanguage.localized("Resource Monitor", table: "W8Monitoring") }
 
     var body: some View {
         List {
@@ -59,14 +59,14 @@ struct W8ResourceMonitorView: View {
                     .frame(height: 146)
                 }
             } header: {
-                Text("App memory", tableName: "W8Monitoring")
+                Text(LilaLanguage.localized("App memory", table: "W8Monitoring"))
             } footer: {
-                Text("Current process only. Samples about every two seconds while this page is active.", tableName: "W8Monitoring")
+                Text(LilaLanguage.localized("Current process only. Samples about every two seconds while this page is active.", table: "W8Monitoring"))
             }
 
             Section {
                 if pressurePoints.isEmpty {
-                    Text("No memory pressure event observed yet.", tableName: "W8Monitoring")
+                    Text(LilaLanguage.localized("No memory pressure event observed yet.", table: "W8Monitoring"))
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(pressurePoints.reversed()) { point in
@@ -74,24 +74,24 @@ struct W8ResourceMonitorView: View {
                     }
                 }
             } header: {
-                Text("Memory pressure events", tableName: "W8Monitoring")
+                Text(LilaLanguage.localized("Memory pressure events", table: "W8Monitoring"))
             } footer: {
-                Text("The latest 12 observed changes during foreground monitoring; an empty list does not mean normal.", tableName: "W8Monitoring")
+                Text(LilaLanguage.localized("The latest 12 observed changes during foreground monitoring; an empty list does not mean normal.", table: "W8Monitoring"))
             }
 
             Section {
                 LabeledContent(text("Sent"), value: byteText(network.sent))
                 LabeledContent(text("Received"), value: byteText(network.received))
             } header: {
-                Text("Measured network traffic", tableName: "W8Monitoring")
+                Text(LilaLanguage.localized("Measured network traffic", table: "W8Monitoring"))
             } footer: {
-                Text("Since app launch, for RIPEstat HTTPS diagnostics only. Includes measured HTTP headers and bodies. Does not include cache hits, ping, traceroute, or other apps.", tableName: "W8Monitoring")
+                Text(LilaLanguage.localized("Since app launch, for RIPEstat HTTPS diagnostics only. Includes measured HTTP headers and bodies. Does not include cache hits, ping, traceroute, or other apps.", table: "W8Monitoring"))
             }
 
             Section {
                 LabeledContent(text("Monitor session"), value: secondsText(elapsed))
             } footer: {
-                Text("Elapsed time since opening this monitor. It is not system uptime.", tableName: "W8Monitoring")
+                Text(LilaLanguage.localized("Elapsed time since opening this monitor. It is not system uptime.", table: "W8Monitoring"))
             }
         }
         .navigationTitle(Self.title)
@@ -156,7 +156,7 @@ struct W8ResourceMonitorView: View {
         }
     }
 
-    private func text(_ key: String.LocalizationValue) -> String {
-        String(localized: key, table: "W8Monitoring")
+    private func text(_ key: String) -> String {
+        LilaLanguage.localized(key, table: "W8Monitoring")
     }
 }

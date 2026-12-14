@@ -26,7 +26,7 @@ struct OfficialToolsPage: View {
                 NavigationLink {
                     BrightnessWriteView()
                 } label: {
-                    Label("屏幕亮度写入", systemImage: "sun.max")
+                    Label(L("屏幕亮度写入"), systemImage: "sun.max")
                 }
                 NavigationLink {
                     W7IntelligenceReportView()
@@ -46,7 +46,7 @@ struct OfficialToolsPage: View {
                 NavigationLink {
                     NetworkCheckView()
                 } label: {
-                    Label("network.title", systemImage: "network")
+                    Label(L("network.title"), systemImage: "network")
                 }
                 NavigationLink {
                     W9WallpaperStudioView()
@@ -61,7 +61,7 @@ struct OfficialToolsPage: View {
                 NavigationLink {
                     LocalPlistWorkspaceView()
                 } label: {
-                    Label("本地plist工作区", systemImage: "doc.badge.gearshape")
+                    Label(L("本地plist工作区"), systemImage: "doc.badge.gearshape")
                 }
                 NavigationLink {
                     W10WalletCardView()
@@ -81,7 +81,7 @@ struct OfficialToolsPage: View {
                 NavigationLink {
                     UnifiedOperationLogView()
                 } label: {
-                    Label("会话日志", systemImage: "list.bullet.rectangle")
+                    Label(L("会话日志"), systemImage: "list.bullet.rectangle")
                 }
             }
 
@@ -89,12 +89,12 @@ struct OfficialToolsPage: View {
                 NavigationLink {
                     W12PairingGuideView(guide: W12PairingGuide.pairing)
                 } label: {
-                    Label("设备配对指引", systemImage: "link")
+                    Label(L("Device Pairing Guide"), systemImage: "link")
                 }
                 NavigationLink {
                     W12PairingGuideView(guide: W12PairingGuide.capture)
                 } label: {
-                    Label("通知声音捕获指引", systemImage: "dot.radiowaves.left.and.right")
+                    Label(AL("Notification Sound Guide"), systemImage: "dot.radiowaves.left.and.right")
                 }
             } header: {
                 Text(L("Device Pairing & Sound Capture"))
@@ -107,7 +107,7 @@ struct OfficialToolsPage: View {
                     Label(AL("Settings"), systemImage: "gearshape")
                 }
             } header: {
-                Text("appearance.heading")
+                Text(L("appearance.heading"))
             }
 
         }
