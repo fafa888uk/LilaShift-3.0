@@ -5,7 +5,7 @@
 //  that reads, toggles and applies them.
 //
 //  Key names and target domains are taken from leminlimez/Nugget's tweak_loader
-//  (GPL-3.0). Nugget delivers them through the Managed Preferences domain via a
+//  (AGPL-3.0). Nugget delivers them through the Managed Preferences domain via a
 //  backup restore; Facet writes the matching user-domain preference file through
 //  hotd0g instead. These are private keys: a project using one does not mean it
 //  is honored on every iOS version or device.

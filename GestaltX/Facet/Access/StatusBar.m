@@ -6,7 +6,7 @@
 #import "StatusBar.h"
 #import <string.h>
 
-// Layout from leminlimez/Nugget (src/cpp/status_setter.cpp), GPL-3.0.
+// Layout from leminlimez/Nugget (src/cpp/status_setter.cpp), AGPL-3.0.
 struct StatusBarRawData {
     bool itemIsEnabled[46];
     char timeString[64];

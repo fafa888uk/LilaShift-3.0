@@ -559,8 +559,19 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   hotd0g by Simon Münch (lostfnm), GPL-3.0,
   https://github.com/lostfnm/hotd0g (the shim is based on it; see the
   copyright header in Hotd0gShim.{h,m}); AirBeep by LinkPass888,
-  https://github.com/LinkPass888/AirBeep (hotd0g shim structure);
-  Nugget / GoldenNugget by leminlimez / GoldensHQ, GPL-3.0,
-  https://github.com/leminlimez/Nugget (status-bar override struct layout
-  and SpringBoard preference key references). No Facet widget or
+  GPL-3.0, https://github.com/LinkPass888/AirBeep (hotd0g shim
+  structure; Facet's call-recording tone paths and silent audio assets
+  were NOT transplanted); NeoSpring / Ketamine, GPL-3.0 (see above);
+  Nugget by leminlimez and GoldenNugget by GoldensHQ, AGPL-3.0
+  (verified against both repositories' LICENSE files, 2026-12-15;
+  Facet's own notice does not state their license),
+  https://github.com/leminlimez/Nugget and
+  https://github.com/GoldensHQ/GoldenNugget — reused material is
+  limited to the status-bar override struct layout (Access/StatusBar
+  {h,m}), SpringBoard preference key names/domains
+  (Core/SpringBoard.swift), and iOS 27 archive layout/defaults
+  (Core/StatusBarArchive.swift); no Nugget/GoldenNugget code is copied
+  verbatim. AGPL-3.0 material is combined with this GPL-3.0 work under
+  GPLv3 section 13; the AGPL-3.0 full text ships as
+  GestaltX/Licenses/Reloc-AGPL-3.0.txt. No Facet widget or
   TrollStore (.tipa) entitlement material is bundled.

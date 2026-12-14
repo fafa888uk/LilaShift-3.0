@@ -4,7 +4,7 @@
 //  Builds the raw `StatusBarOverrideData` blob SpringBoard reads from
 //  /var/mobile/Library/SpringBoard/statusBarOverrides.
 //
-//  The struct layout is taken from leminlimez/Nugget (GPL-3.0). We fill it with
+//  The struct layout is taken from leminlimez/Nugget (AGPL-3.0). We fill it with
 //  the real C compiler, so the bitfield packing matches SpringBoard's own ABI
 //  on arm64 — no hand-packing like Nugget's cross-platform CLI needs.
 //
