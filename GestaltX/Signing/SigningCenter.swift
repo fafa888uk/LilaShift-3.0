@@ -9,6 +9,11 @@ func signCopy(_ zh: String, _ en: String) -> String { LilaCopy.localized(zh, en)
 
 func signingDescription(_ error: Error) -> String {
     switch error {
+    case let failure as URLError:
+        if failure.code == .cancelled {
+            return signCopy("操作已取消。", "Canceled.")
+        }
+        return signCopy("网络请求未完成，请检查连接。", "The network request did not complete. Check your connection.")
     case let issue as SigningFailure:
         switch issue {
         case .invalidIdentity: return signCopy("证书文件无法解析，或密码与证书不匹配。请重新选择 .p12 并核对密码。", "The certificate file could not be read, or the password does not match. Re-select the .p12 and check the password.")
@@ -41,8 +46,8 @@ func signingDescription(_ error: Error) -> String {
     case let issue as AppleIDError:
         switch issue {
         case .invalidCredentials:
-            return signCopy("Apple ID 或密码不正确，或账号已被苹果锁定。须用账号主密码，不要用 App 专用密码；先在苹果官网确认能登录，再回来重试，不要反复尝试。",
-                            "Apple ID or password rejected, or the account is locked. Confirm you can sign in on Apple's site before retrying.")
+            return signCopy("Apple 账户验证失败。请通过 Apple 官方渠道确认账户状态，避免连续重试。",
+                            "Apple Account verification failed. Check your account with Apple before retrying.")
         case .twoFactorRejected:
             return signCopy("双重验证未通过。重新登录并输入最新验证码。",
                             "Two-factor verification failed. Sign in again with a fresh code.")
@@ -53,6 +58,10 @@ func signingDescription(_ error: Error) -> String {
             return signCopy("anisette 服务器出错，可换一个服务器重试。",
                             "Anisette server error. Try another server.")
         case .grandSlam(let code, _):
+            if String(describing: code) == "-22406" {
+                return signCopy("Apple 未完成账户验证（-22406）。请先通过 Apple 官方渠道确认账户状态，避免连续重试。",
+                                "Apple did not complete account verification (-22406). Check your Apple Account before trying again.")
+            }
             return signCopy("苹果登录服务返回错误（代码 \(code)），稍后重试；反复出现时先在苹果官网确认账号状态。",
                             "Apple sign-in returned error \(code). Retry later, or check the account on Apple's site.")
         case .developer(let code, _):
@@ -89,6 +98,8 @@ func signingDescription(_ error: Error) -> String {
         case .invalidResponse:
             return signCopy("苹果开发者服务返回了无法识别的响应，稍后重试。",
                             "Unrecognised response from the developer service. Retry later.")
+        case .apple(let status, _) where status == 401 || status == 403:
+            return signCopy("开发者服务未授权此操作，请核对团队和权限。", "The developer service did not authorize this action. Check your team and permissions.")
         case .apple(let status, _):
             return signCopy("苹果开发者服务返回 HTTP \(status)，稍后重试或换网络。",
                             "The developer service returned HTTP \(status). Retry later or on another network.")
@@ -448,7 +459,8 @@ final class SigningCenter: ObservableObject {
                         case "developer":
                             self.message = signCopy("正在申请证书和描述文件…", "Requesting certificate and profiles…")
                         default:
-                            self.message = stage
+                            // Keep arbitrary service text out of presentation and history.
+                            break
                         }
                     }
                 })
