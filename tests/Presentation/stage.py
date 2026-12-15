@@ -63,6 +63,8 @@ def stage(dest):
         "DeviceDiagnosticsViews", "W1Registration", "LilaMotion", "LilaSystemEffects",
         "LiquidGlass", "LilaUnifiedStyles", "Localization", "W11AppearanceMode", "SearchDebouncer",
         "LilaPreferencesBackup", "LilaPreferencesBackupView", "TemporaryExport", "PreviewImageCache",
+        "Signing/SigningFormInput", "LocationShared/RouteGeometry", "LocationShared/GPXCodec",
+        "DVTPort/UI/RoutePlaybackEngine",
         "WallpaperLibrary", "WallpaperLibraryViews", "WallpaperLibraryPreviewQueue",
         "NetworkHub/NetworkHubDNSView", "NetworkHub/NetworkHubDiagnosticsView",
         "NetworkHub/NetworkHubImportView", "NetworkHub/NetworkHubManualNodeView",

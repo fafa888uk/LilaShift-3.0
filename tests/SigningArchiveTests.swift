@@ -4,6 +4,25 @@ import XCTest
 @testable import GestaltX
 
 final class SigningArchiveTests: XCTestCase {
+    func testDeveloperAndNetworkFailureMessagesAreDistinctAndRedacted() {
+        let marker = "private-response-must-not-appear"
+        let denied = signingDescription(ProvisioningError.apple(403, marker))
+        let unavailable = signingDescription(ProvisioningError.apple(503, marker))
+        XCTAssertNotEqual(denied, unavailable)
+        XCTAssertFalse(denied.contains(marker))
+        XCTAssertFalse(unavailable.contains(marker))
+        let disconnected = signingDescription(URLError(.notConnectedToInternet))
+        XCTAssertNotEqual(disconnected, denied)
+        XCTAssertNotEqual(disconnected, signingDescription(URLError(.cancelled)))
+        XCTAssertNotEqual(signingDescription(AppleIDError.twoFactorRejected), disconnected)
+        XCTAssertNotEqual(signingDescription(SigningFailure.untrustedProfile), signingDescription(SigningFailure.expired))
+        XCTAssertNotEqual(signingDescription(SigningFailure.profileMismatch), signingDescription(SigningFailure.missingCapability))
+    }
+
+    func testANonCertificateDERSequenceIsRejected() {
+        XCTAssertThrowsError(try SigningIdentity(archive: Data([0x30, 0x03, 0x02, 0x01, 0x01]), password: ""))
+    }
+
     func testRejectsEscapingOrAmbiguousPaths() throws {
         for value in ["../", "/Payload/app", "Payload//x", "Payload/../file", "Payload/./app",
                       "Payload/a\\b", "Payload/file\0x", String(repeating: "a/", count: 60)] {

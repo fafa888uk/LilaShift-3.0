@@ -469,3 +469,71 @@ final class NetworkHubEntryTests: XCTestCase {
         XCTAssertEqual(NetworkHubEntry(selected: true, request: 0, resume: true).action(after: 0), .restore)
     }
 }
+
+final class ImportFormTests: XCTestCase {
+    func testFileKindsStaySeparateEvenWithDataFallback() {
+        let samples: [(SigningIntake, String)] = [
+            (.identity, "a.P12"), (.profiles, "b.mobileprovision"), (.profiles, "c.PROVISIONPROFILE"),
+            (.team, "d.p8"), (.app, "e.ipa")
+        ]
+        for kind in [SigningIntake.identity, .profiles, .team, .app] {
+            for (expected, file) in samples {
+                XCTAssertEqual(kind.accepts(URL(fileURLWithPath: "/tmp/" + file)), kind == expected)
+            }
+            XCTAssertFalse(kind.accepts(URL(fileURLWithPath: "/tmp/other.p12.txt")))
+            XCTAssertFalse(kind.accepts(URL(fileURLWithPath: "/tmp/directory.p12", isDirectory: true)))
+            XCTAssertFalse(kind.accepts(URL(string: "https://example.org/a.p12")!))
+        }
+    }
+
+    func testPairingRefreshTracksOnlyAutomaticValues() {
+        var field = PairingField()
+        field.refresh(validatedPeer: nil)
+        XCTAssertTrue(field.value.isEmpty)
+        field.refresh(validatedPeer: "A")
+        XCTAssertEqual(field.value, "A")
+        field.refresh(validatedPeer: "B")
+        XCTAssertEqual(field.value, "B")
+        field.edit("B")
+        field.refresh(validatedPeer: "C")
+        XCTAssertEqual(field.value, "B")
+        field.refresh(validatedPeer: nil)
+        XCTAssertEqual(field.value, "B")
+        field.edit(" ")
+        field.refresh(validatedPeer: "C")
+        XCTAssertEqual(field.value, "C")
+        field.refresh(validatedPeer: nil)
+        XCTAssertTrue(field.value.isEmpty)
+    }
+}
+
+final class GPXJourneyTests: XCTestCase {
+    func testTwoSegmentsRoundTripAndPlaybackState() throws {
+        let input = """
+        <gpx version="1.1" creator="XCTest"><trk><name>Lake</name>
+        <trkseg><trkpt lat="35" lon="139"/><trkpt lat="35.001" lon="139"/></trkseg>
+        <trkseg><trkpt lat="35.002" lon="139"/><trkpt lat="35.003" lon="139"/></trkseg>
+        </trk></gpx>
+        """
+        let decoded = try GPXCodec.parse(data: Data(input.utf8))
+        XCTAssertEqual(decoded.points.map(\.latitude), [35, 35.001, 35.002, 35.003])
+        let exported = GPXCodec.exportRoute(name: "Lake", points: decoded.points)
+        let points = try GPXCodec.parse(data: exported).points
+        XCTAssertEqual(points.map(\.latitude), decoded.points.map(\.latitude))
+        let distance = RouteGeometry.totalDistance(of: points)
+        var engine = RoutePlaybackEngine(points: points, speed: distance, loopMode: .once)
+        engine.play()
+        XCTAssertNotNil(engine.tick(dt: 0.2))
+        let saved = engine.progress
+        engine.pause()
+        XCTAssertNil(engine.tick(dt: 1))
+        XCTAssertEqual(engine.progress, saved)
+        engine.play()
+        XCTAssertNotNil(engine.tick(dt: 0.8))
+        XCTAssertEqual(engine.progress, 1, accuracy: 1e-8)
+        engine.pause()
+        XCTAssertNil(engine.tick(dt: 1))
+        XCTAssertThrowsError(try GPXCodec.parse(data: Data("<gpx>".utf8)))
+        XCTAssertThrowsError(try GPXCodec.parse(data: Data("<gpx/>".utf8)))
+    }
+}
