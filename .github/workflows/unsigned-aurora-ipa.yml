@@ -55,6 +55,15 @@ jobs:
             if [[ "$changed" == Configuration/AuroraCandidate.json ]]; then package=true; fi
           fi
           echo "package=$package" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Build summary"
+            echo
+            if [[ "$package" == true ]]; then
+              echo "IPA: will be generated in this run (packaging requested)."
+            else
+              echo "IPA: not generated in this run (verification only)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
   test:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
@@ -62,7 +71,7 @@ jobs:
     uses: ./.github/workflows/ios-ci.yml
     with:
       source_sha: ${{ github.sha }}
-      compatibility_runner: macos-26
+      compatibility_runner: macos-26-intel
 
   interface:
     if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private && github.ref == 'refs/heads/codex/5.7.0-aurora'
