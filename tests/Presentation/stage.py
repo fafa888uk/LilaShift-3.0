@@ -64,6 +64,7 @@ def stage(dest):
         "LiquidGlass", "LilaUnifiedStyles", "Localization", "W11AppearanceMode", "SearchDebouncer",
         "LilaPreferencesBackup", "LilaPreferencesBackupView", "TemporaryExport", "PreviewImageCache",
         "Signing/SigningFormInput", "LocationShared/RouteGeometry", "LocationShared/GPXCodec",
+        "LocationShared/TargetLocation",
         "DVTPort/UI/RoutePlaybackEngine",
         "WallpaperLibrary", "WallpaperLibraryViews", "WallpaperLibraryPreviewQueue",
         "NetworkHub/NetworkHubDNSView", "NetworkHub/NetworkHubDiagnosticsView",
