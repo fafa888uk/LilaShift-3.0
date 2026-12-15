@@ -37,9 +37,21 @@ final class InterfaceJourneyTests: XCTestCase {
         add(attachment)
     }
 
+    /// Only numeric timing and source locations. No screen contents or account values.
+    @MainActor
+    private func recordStep(_ kind: String, _ line: UInt, since start: TimeInterval) {
+        let elapsed = (ProcessInfo.processInfo.systemUptime - start) * 1000
+        let record = XCTAttachment(string: "\(kind) line \(line): \(Int(elapsed)) ms")
+        record.lifetime = .keepAlways
+        record.name = "LilaShift-step-\(kind)-\(line)"
+        add(record)
+    }
+
     @MainActor
     private func visible(_ element: XCUIElement, in app: XCUIApplication,
                          file: StaticString = #filePath, line: UInt = #line) {
+        let start = ProcessInfo.processInfo.systemUptime
+        defer { recordStep("visible", line, since: start) }
         guard element.waitForExistence(timeout: 12) else {
             capture("missing-\(line)")
             XCTFail("Element not visible: \(element). \(app.debugDescription.prefix(5000))", file: file, line: line)
@@ -52,6 +64,8 @@ final class InterfaceJourneyTests: XCTestCase {
                      file: StaticString = #filePath, line: UInt = #line) {
         visible(element, in: app, file: file, line: line)
         XCTAssertTrue(element.wait(for: \.isHittable, toEqual: true, timeout: 4), "Not hittable: \(element)", file: file, line: line)
+        let start = ProcessInfo.processInfo.systemUptime
+        defer { recordStep("tap", line, since: start) }
         element.tap()
     }
 
@@ -132,10 +146,12 @@ final class InterfaceJourneyTests: XCTestCase {
         tap(app.buttons["network-route-subscriptions"], in: app)
         visible(app.navigationBars["我的订阅"], in: app)
         tab("首页", app: app)
-        tap(shortcut, in: app)
+        // This is a new accessibility hierarchy after the tab change.
+        tap(app.buttons["aurora-quick-action.extra.networkHub"], in: app)
         visible(app.navigationBars["网络中心"], in: app)
         XCTAssertTrue(app.tabBars.buttons["网络"].isSelected)
         XCTAssertFalse(app.navigationBars["我的订阅"].exists)
+        XCTAssertEqual(app.navigationBars.count, 1)
     }
 
     @MainActor
@@ -167,7 +183,8 @@ final class InterfaceJourneyTests: XCTestCase {
         let copy = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "preferences-backup-preview.")).firstMatch
         visible(copy, in: app)
         let savedID = copy.identifier
-        tap(copy, in: app)
+        XCTAssertTrue(savedID.hasPrefix("preferences-backup-preview."))
+        tap(app.buttons[savedID], in: app)
         visible(app.navigationBars["恢复预览"], in: app)
         visible(app.staticTexts["偏好相同，无需恢复。"], in: app)
         XCTAssertFalse(app.buttons["恢复这些偏好"].exists)
@@ -192,7 +209,7 @@ final class InterfaceJourneyTests: XCTestCase {
         XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
         visible(copy, in: app)
         XCTAssertEqual(copy.identifier, savedID)
-        tap(copy, in: app)
+        tap(app.buttons[savedID], in: app)
         visible(app.staticTexts["偏好相同，无需恢复。"], in: app)
     }
 }

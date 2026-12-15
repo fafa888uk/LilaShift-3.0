@@ -453,3 +453,19 @@ final class LanguagePreferenceTests: XCTestCase {
         XCTAssertEqual(defaults.string(forKey: key), "system")
     }
 }
+
+final class NetworkHubEntryTests: XCTestCase {
+    func testExplicitShortcutWinsOverPendingRestoreOnlyOnce() {
+        let pending = NetworkHubEntry(selected: true, request: 3, resume: true)
+        XCTAssertEqual(pending.action(after: 2), .root)
+        XCTAssertEqual(NetworkHubEntry(selected: true, request: 3, resume: false).action(after: 3), .keep)
+        XCTAssertEqual(pending.action(after: 3), .restore)
+    }
+
+    func testTabSwitchAndHiddenHubDoNotConsumeRequests() {
+        XCTAssertEqual(NetworkHubEntry(selected: false, request: 9, resume: true).action(after: 8), .keep)
+        XCTAssertEqual(NetworkHubEntry(selected: true, request: 9, resume: false).action(after: 8), .root)
+        XCTAssertEqual(NetworkHubEntry(selected: true, request: 0, resume: false).action(after: 0), .keep)
+        XCTAssertEqual(NetworkHubEntry(selected: true, request: 0, resume: true).action(after: 0), .restore)
+    }
+}
