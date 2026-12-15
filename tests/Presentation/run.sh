@@ -47,8 +47,9 @@ xcodebuild build-for-testing "${options[@]}" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO
 # Three independent first attempts. Every failure is retained and is fatal
 # even when later attempts or the complete suite pass.
+suite="${AURORA_SUITE:-$(cat tests/Presentation/suite.txt 2>/dev/null || echo all)}"
 focus_status=0
-if [[ "${AURORA_FOCUSED_JOURNEYS:-0}" == 1 ]]; then
+if [[ "$suite" == all || "$suite" == focus ]]; then
   for pass in 1 2 3; do
     report="$RESULT_ROOT/focus-$pass"
     mkdir -p "$report"
@@ -78,14 +79,18 @@ PY
     xcrun simctl shutdown "$focus"
   done
 fi
+if [[ "$suite" == focus ]]; then exit "$focus_status"; fi
 xcrun simctl bootstatus "$device" -b
 phone_status=0
+if [[ "$suite" != ipad ]]; then
 xcodebuild test-without-building "${options[@]}" \
   -destination "platform=iOS Simulator,id=$device" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
   -testLanguage zh-Hans -testRegion CN \
   -resultBundlePath "$RUNNER_TEMP/presentation.xcresult" || phone_status=$?
+fi
 echo "Phone test result: $phone_status"
+if [[ "$suite" == phone ]]; then exit "$phone_status"; fi
 
 # Reuse this exact simulator build for the same eight screens on iPad.
 # This second run has an independent result bundle and attachment manifest.

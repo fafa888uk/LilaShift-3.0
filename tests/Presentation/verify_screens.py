@@ -52,5 +52,8 @@ def check(folder: Path, *, tablet: bool) -> None:
 
 if __name__ == "__main__":
     root = Path(sys.argv[1])
-    check(root, tablet=False)
-    check(root / "ipad", tablet=True)
+    mode = sys.argv[2] if len(sys.argv) > 2 else Path(__file__).with_name("suite.txt").read_text().strip() if Path(__file__).with_name("suite.txt").exists() else "all"
+    if mode in ("all", "phone"):
+        check(root, tablet=False)
+    if mode in ("all", "ipad"):
+        check(root / "ipad", tablet=True)
