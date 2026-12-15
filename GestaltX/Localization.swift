@@ -79,7 +79,6 @@ func L(_ key: String) -> String { LilaLanguage.localized(key) }
 /// the app's chosen localization, including per-app language settings.
 enum LilaCopy {
     private static var language: String { LilaLanguage.selected }
-    private static var traditional: Bool { LilaLanguage.isTraditional }
     private static let traditionalStrings: NSCache<NSString, NSString> = {
         let cache = NSCache<NSString, NSString>()
         cache.countLimit = 512
@@ -88,8 +87,9 @@ enum LilaCopy {
     }()
 
     static func localized(_ chinese: String, _ english: String) -> String {
-        guard language.hasPrefix("zh") else { return english }
-        guard traditional else { return chinese }
+        let selection = language
+        guard selection.hasPrefix("zh") else { return english }
+        guard selection == "zh-Hant" else { return chinese }
         let key = chinese as NSString
         if let cached = traditionalStrings.object(forKey: key) { return cached as String }
         let text = chinese.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? chinese

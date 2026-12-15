@@ -57,19 +57,39 @@ enum SharedLocalization {
     static let storageKey = "LilaShift.language.v2"
     static let supportedCodes = ["zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "vi", "ru", "fa"]
 
-    static var systemDefault: String {
-        for raw in Locale.preferredLanguages {
-            let preferred = raw.replacingOccurrences(of: "_", with: "-").lowercased()
-            if preferred.hasPrefix("zh") {
-                if preferred.contains("hant") || preferred.contains("-tw") || preferred.contains("-hk") || preferred.contains("-mo") {
-                    return "zh-Hant"
+    /// Resolve the script before the region. A Hong Kong region is valid
+    /// alongside an explicitly requested Simplified Chinese script.
+    static func resolve(preferences: [String]) -> String {
+        for tag in preferences {
+            let parts = tag.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" })
+            guard let language = parts.first else { continue }
+            if language == "zh" {
+                // A singleton starts an extension (e.g. u or x). Its values
+                // are not part of the language/script/region selection.
+                let subtags = parts.dropFirst().prefix(while: { $0.count > 1 })
+                if let script = subtags.first(where: { $0.count == 4 }) {
+                    if script == "hans" { return "zh-Hans" }
+                    if script == "hant" { return "zh-Hant" }
+                    continue
                 }
-                return "zh-Hans"
+                let region = subtags.first(where: { $0.count == 2 })
+                return region == "hk" || region == "tw" || region == "mo" ? "zh-Hant" : "zh-Hans"
             }
-            let base = String(preferred.prefix(2))
-            if supportedCodes.contains(base) { return base }
+            if supportedCodes.contains(String(language)) { return String(language) }
         }
         return "en"
+    }
+
+    static var systemDefault: String { resolve(preferences: Locale.preferredLanguages) }
+
+    /// Only a persisted app preference counts as a legacy selection.
+    /// The extension mirror and registered defaults may hold a stale locale.
+    static func migrateLanguage(in defaults: UserDefaults, domain: String) {
+        let stored = defaults.persistentDomain(forName: domain) ?? [:]
+        guard stored[storageKey] == nil,
+              let previous = stored["LilaShift.language.v1"] as? String,
+              supportedCodes.contains(previous) else { return }
+        defaults.set(previous, forKey: storageKey)
     }
 
     /// Manual choice first (App Group mirror, then this process's

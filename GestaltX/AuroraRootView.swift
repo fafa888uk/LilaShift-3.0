@@ -18,6 +18,9 @@ struct AuroraRootView: View {
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
 
     init(session: AppDocumentSession) {
+        if let domain = Bundle.main.bundleIdentifier {
+            SharedLocalization.migrateLanguage(in: .standard, domain: domain)
+        }
         self.session = session
         // Restore the network tab at first frame so a share relaunch does
         // not flash/reset navigation; other tabs start on Home.
@@ -52,7 +55,11 @@ struct AuroraRootView: View {
         .environment(\.wifiDestination, AuroraToolDestination(id: .wifi) { AnyView(WiFiSharingView()) })
         .environment(\.doctorSection, AuroraToolDestination(id: .doctor) { AnyView(DoctorSection()) })
         .environment(\.signingDestination, AuroraToolDestination(id: .signing) { AnyView(SigningView()) })
-        .task { if UserDefaults.standard.string(forKey: LilaLanguage.storageKey) != nil { SharedLocalization.mirrorSelection(appLanguage) }; _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
+        .task {
+            SharedLocalization.mirrorSelection(appLanguage)
+            _ = await SigningCenter.shared.checkDue()
+            await SideloadCenter.shared.refreshIfDue()
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             Task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
         }
