@@ -207,13 +207,23 @@ class ProjectVersionTests(unittest.TestCase):
             pr.read_project_version("/nonexistent/project.pbxproj"))
 
     def test_read_real_project_version(self):
-        expected = pr.read_project_version()
-        self.assertIsNotNone(expected)
-        self.assertRegex(expected[0], r"^\d+\.\d+\.\d+$")
-        self.assertGreaterEqual(expected[1], 57000005)
+        # Deliberately independent of the three sources under test.
+        expected = ("5.7.0", 57000005)
+        self.assertEqual(pr.read_project_version(), expected)
+        candidate = json.loads((ROOT / "Configuration/AuroraCandidate.json").read_text(encoding="utf-8"))
+        self.assertEqual((candidate["version"], candidate["build"], candidate["channel"]),
+                         (expected[0], str(expected[1]), "development"))
         workflow = (ROOT / ".github/workflows/unsigned-aurora-ipa.yml").read_text(encoding="utf-8")
         self.assertIn(f"AURORA_VERSION: '{expected[0]}'", workflow)
         self.assertIn(f"AURORA_BUILD: '{expected[1]}'", workflow)
+        magic = (ROOT / "codemagic.yaml").read_text(encoding="utf-8").split("\n  lilashift-unsigned:\n", 1)
+        self.assertEqual(len(magic), 2)
+        for key, value in zip(("VERSION", "BUILD"), expected):
+            marker = f"AURORA_{key}:"
+            for config in (workflow, magic[1]):
+                values = [line.strip().removeprefix(marker).strip().strip("\"'")
+                          for line in config.splitlines() if line.strip().startswith(marker)]
+                self.assertEqual(values, [str(value)])
 
     def test_bump_project_version_updates_all_occurrences(self):
         with tempfile.TemporaryDirectory() as tmp:
