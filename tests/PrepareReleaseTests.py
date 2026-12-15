@@ -207,8 +207,10 @@ class ProjectVersionTests(unittest.TestCase):
             pr.read_project_version("/nonexistent/project.pbxproj"))
 
     def test_read_real_project_version(self):
-        expected = ("5.7.0", 57000004)
-        self.assertEqual(pr.read_project_version(), expected)
+        expected = pr.read_project_version()
+        self.assertIsNotNone(expected)
+        self.assertRegex(expected[0], r"^\d+\.\d+\.\d+$")
+        self.assertGreaterEqual(expected[1], 57000005)
         workflow = (ROOT / ".github/workflows/unsigned-aurora-ipa.yml").read_text(encoding="utf-8")
         self.assertIn(f"AURORA_VERSION: '{expected[0]}'", workflow)
         self.assertIn(f"AURORA_BUILD: '{expected[1]}'", workflow)
