@@ -95,11 +95,11 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(counts[.esimRegion], 4)
         XCTAssertEqual(counts[.screenLock], 15)
         XCTAssertEqual(counts[.systemSettings], 14)
-        XCTAssertEqual(counts[.personalization], 2)
+        XCTAssertEqual(counts[.personalization], 6)
         XCTAssertEqual(counts[.launchArtwork], 11)
         XCTAssertEqual(counts[.deviceDiagnostics], 21)
         XCTAssertEqual(counts[.modifiedRecords], 1)
-        XCTAssertEqual(counts[.backupRestore], 2)
+        XCTAssertEqual(counts[.backupRestore], 3)
         XCTAssertEqual(counts[.advancedTools], 10)
         XCTAssertEqual(FeatureCatalogCategory.allCases.count, 11)
     }

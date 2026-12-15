@@ -10,7 +10,6 @@
 
 import Foundation
 import UIKit
-import CryptoKit
 
 enum CardStoreError: LocalizedError {
     case lease(String)
@@ -526,7 +525,7 @@ final class CardStore {
     }
 
     private static func digest(_ data: Data) -> String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        BackupEngine.sha256Hex(of: data)
     }
 
     private static func stamp() -> String {
