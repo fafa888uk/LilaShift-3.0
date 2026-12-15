@@ -33,6 +33,7 @@ struct LilaPreferencesBackupView: View {
     @State private var listingFailed = false
     @State private var preview: LilaPreferencePreview?
     @State private var task: Task<Void, Never>?
+    @State private var operation = 0
     @State private var retry: Action?
     @State private var notice: String?
     @State private var confirmRestore = false
@@ -56,9 +57,14 @@ struct LilaPreferencesBackupView: View {
             }
             if let preview { review(preview) } else { library }
         }
-        .id(preview == nil)
+        // Keep one list alive while the contents and title switch together.
         .disabled(task != nil)
-        .overlay { if task != nil { ProgressView().padding().background(.regularMaterial, in: Capsule()) } }
+        .overlay {
+            if task != nil {
+                ProgressView().padding().background(.regularMaterial, in: Capsule())
+                    .allowsHitTesting(false)
+            }
+        }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(LilaColors.lightBackground.ignoresSafeArea())
@@ -69,7 +75,11 @@ struct LilaPreferencesBackupView: View {
                          : LilaCopy.localized("恢复预览", "Restore preview"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { if copies == nil && preview == nil { start(.refresh) } }
-        .onDisappear { task?.cancel() }
+        .onDisappear {
+            operation &+= 1
+            task?.cancel()
+            task = nil
+        }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.json]) { result in
             switch result {
             case .success(let url): start(.open(url))
@@ -283,15 +293,21 @@ struct LilaPreferencesBackupView: View {
     private func start(_ action: Action) {
         guard task == nil else { return }
         managingCopyID = nil
-        notice = nil
+        // Keep the tapped row in place until the preview is ready.
+        switch action {
+        case .review: break
+        default: notice = nil
+        }
         retry = nil
+        operation &+= 1
+        let ticket = operation
         task = Task { @MainActor in
-            defer { task = nil }
+            defer { if ticket == operation { task = nil } }
             do {
+                try Task.checkCancellation()
                 switch action {
                 case .save:
                     try await store.files.save(store.snapshot())
-                    notice = LilaCopy.localized("本机备份已保存并校验。", "Local backup saved and verified.")
                 case .export(let copy):
                     let data: Data
                     if let copy { data = try await store.files.data(copy) }
@@ -305,10 +321,15 @@ struct LilaPreferencesBackupView: View {
                     return
                 case .open(let url):
                     let bytes = try await store.files.importedData(url)
-                    preview = try await store.preview(bytes)
+                    let plan = try await store.preview(bytes)
+                    try Task.checkCancellation()
+                    preview = plan
                     return
                 case .review(let copy):
-                    preview = try await store.preview(copy)
+                    let plan = try await store.preview(copy)
+                    try Task.checkCancellation()
+                    notice = nil
+                    preview = plan
                     return
                 case .recheck(let previous):
                     preview = try store.recheck(previous)
@@ -316,6 +337,7 @@ struct LilaPreferencesBackupView: View {
                 case .restore:
                     guard let preview else { return }
                     try await store.restore(preview)
+                    try Task.checkCancellation()
                     self.preview = nil
                     notice = LilaCopy.localized("已恢复并读回校验。", "Preferences restored and verified.")
                     if preview.changes.contains(.quotaReminders), preview.after.enabled(.quotaReminders) {
@@ -324,11 +346,12 @@ struct LilaPreferencesBackupView: View {
                     }
                 case .remove(let copy):
                     try await store.files.remove(copy)
+                    try Task.checkCancellation()
                     notice = LilaCopy.localized("本机备份已删除。", "Local backup deleted.")
                 case .refresh: break
                 }
             } catch {
-                if error is CancellationError { return }
+                if Task.isCancelled || ticket != operation || error is CancellationError { return }
                 switch action {
                 case .restore:
                     let previous = preview
@@ -344,8 +367,11 @@ struct LilaPreferencesBackupView: View {
                 try Task.checkCancellation()
                 copies = latest
                 listingFailed = false
+                if case .save = action, retry == nil, notice == nil {
+                    notice = LilaCopy.localized("本机备份已保存并校验。", "Local backup saved and verified.")
+                }
             } catch {
-                if error is CancellationError { return }
+                if Task.isCancelled || ticket != operation || error is CancellationError { return }
                 copies = nil
                 listingFailed = true
             }
