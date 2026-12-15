@@ -32,7 +32,7 @@ if pins(sys.argv[1]) != pins(sys.argv[2]):
 PY
 cat "$RESULT_ROOT/schemes.json"
 device="$(xcrun simctl create 'Aurora view tests' com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
-# Xcode boots the chosen simulator when it actually launches the test bundle.
+# Confirm simulator boot separately from XCTest event and query timings.
 # Collect diagnostics from independent compilation batches on supported IDEs.
 options=(-quiet -project PresentationRunner.xcodeproj -scheme PresentationRunner -disableAutomaticPackageResolution)
 if xcodebuild -help 2>&1 | grep -F -- '-continueBuildingAfterErrors' >/dev/null; then
@@ -45,6 +45,40 @@ fi
 xcodebuild build-for-testing "${options[@]}" \
   -destination "platform=iOS Simulator,id=$device" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO
+# Three independent first attempts. Every failure is retained and is fatal
+# even when later attempts or the complete suite pass.
+focus_status=0
+if [[ "${AURORA_FOCUSED_JOURNEYS:-0}" == 1 ]]; then
+  for pass in 1 2 3; do
+    report="$RESULT_ROOT/focus-$pass"
+    mkdir -p "$report"
+    focus="$(xcrun simctl create "Aurora journeys $pass" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
+    xcrun simctl bootstatus "$focus" -b
+    result="$RUNNER_TEMP/focus-$pass.xcresult"
+    xcodebuild test-without-building "${options[@]}" \
+      -destination "platform=iOS Simulator,id=$focus" \
+      -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
+      -only-testing:InterfaceJourneyTests/InterfaceJourneyTests/testCustomHomeShortcutReturnsToTheSingleNetworkRoot \
+      -only-testing:InterfaceJourneyTests/InterfaceJourneyTests/testLocalPreferenceCopyCanBeSavedReviewedAndKept \
+      -testLanguage zh-Hans -testRegion CN -resultBundlePath "$result" || focus_status=1
+    xcrun xcresulttool get test-results summary --path "$result" > "$report/summary.json"
+    xcrun xcresulttool get test-results tests --path "$result" > "$report/tests.json"
+    xcrun xcresulttool export attachments --path "$result" --output-path "$report/attachments"
+    python3 - "$report" <<'PY' || focus_status=1
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+data = json.loads((root / "summary.json").read_text())
+tests = (root / "tests.json").read_text()
+print(root.name, {k: data.get(k) for k in ("result","passedTests","skippedTests","failedTests","totalTestCount")})
+expected = ["testCustomHomeShortcutReturnsToTheSingleNetworkRoot", "testLocalPreferenceCopyCanBeSavedReviewedAndKept"]
+if (data.get("result") != "Passed" or data.get("passedTests") != 2 or data.get("totalTestCount") != 2
+        or data.get("skippedTests") or data.get("failedTests") or any(name not in tests for name in expected)):
+    raise SystemExit("Both original journeys must pass independently")
+PY
+    xcrun simctl shutdown "$focus"
+  done
+fi
+xcrun simctl bootstatus "$device" -b
 phone_status=0
 xcodebuild test-without-building "${options[@]}" \
   -destination "platform=iOS Simulator,id=$device" \
@@ -70,10 +104,12 @@ PY
 )"
 echo "iPad simulator $tablet_type"
 tablet="$(xcrun simctl create 'Aurora iPad interface' "$tablet_type" com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
+xcrun simctl bootstatus "$tablet" -b
 xcodebuild test-without-building "${options[@]}" \
   -destination "platform=iOS Simulator,id=$tablet" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
   -only-testing:PresentationTests/PresentationTests/testFiveTabScreensAndPreferenceDetails \
   -testLanguage zh-Hans -testRegion CN \
   -resultBundlePath "$RUNNER_TEMP/ipad.xcresult"
+if [[ "$focus_status" != 0 ]]; then exit "$focus_status"; fi
 exit "$phone_status"

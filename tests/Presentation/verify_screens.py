@@ -21,6 +21,9 @@ def check(folder: Path, *, tablet: bool) -> None:
     if (summary["result"] != "Passed" or summary["failedTests"] or summary["skippedTests"]
             or not summary["passedTests"] or summary["passedTests"] != summary["totalTestCount"]):
         raise ValueError(f"{model} did not pass every selected test")
+    required_count = 1 if tablet else 246
+    if summary["totalTestCount"] < required_count:
+        raise ValueError(f"{model} selected fewer than {required_count} baseline tests")
     shots = set()
     attachments = folder / "attachments"
     for case in json.loads((attachments / "manifest.json").read_bytes()):
