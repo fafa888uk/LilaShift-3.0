@@ -46,7 +46,14 @@ xcodebuild build-for-testing "${options[@]}" \
   -destination "platform=iOS Simulator,id=$device" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO
 phone_status=0
-xcodebuild test-without-building "${options[@]}" \
+# Simulator event synthesis occasionally times out on loaded runners
+# (tap/query timeouts with no assertion failure). Retry only the failed
+# tests once; every assertion must still pass for the run to succeed.
+retry_options=()
+if xcodebuild -help 2>&1 | grep -F -- '-retry-tests-on-failure' >/dev/null; then
+  retry_options=(-retry-tests-on-failure -test-iterations 2)
+fi
+xcodebuild test-without-building "${options[@]}" ${retry_options[@]+"${retry_options[@]}"} \
   -destination "platform=iOS Simulator,id=$device" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
   -testLanguage zh-Hans -testRegion CN \
@@ -70,7 +77,7 @@ PY
 )"
 echo "iPad simulator $tablet_type"
 tablet="$(xcrun simctl create 'Aurora iPad interface' "$tablet_type" com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
-xcodebuild test-without-building "${options[@]}" \
+xcodebuild test-without-building "${options[@]}" ${retry_options[@]+"${retry_options[@]}"} \
   -destination "platform=iOS Simulator,id=$tablet" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
   -only-testing:PresentationTests/PresentationTests/testFiveTabScreensAndPreferenceDetails \

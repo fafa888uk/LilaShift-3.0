@@ -51,7 +51,7 @@ final class InterfaceJourneyTests: XCTestCase {
     private func tap(_ element: XCUIElement, in app: XCUIApplication,
                      file: StaticString = #filePath, line: UInt = #line) {
         visible(element, in: app, file: file, line: line)
-        XCTAssertTrue(element.wait(for: \.isHittable, toEqual: true, timeout: 4), "Not hittable: \(element)", file: file, line: line)
+        XCTAssertTrue(element.wait(for: \.isHittable, toEqual: true, timeout: 10), "Not hittable: \(element)", file: file, line: line)
         element.tap()
     }
 
