@@ -297,3 +297,37 @@ workflows:
       - $CM_BUILD_DIR/ci-evidence/*.log
       - $CM_BUILD_DIR/ci-evidence/*.json
       - $CM_BUILD_DIR/ci-evidence/*.zip
+  lilashift-unsigned:
+    name: LilaShift Aurora unsigned IPA (free M2)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: "27.2"
+      vars:
+        AURORA_VERSION: "5.7.0"
+        AURORA_BUILD: "57000005"
+    scripts:
+      - name: Prepare and package unsigned IPA
+        script: |
+          set -euo pipefail
+          cp .github/locks/xcode-27.2-Package.resolved GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          bash .github/scripts/build-idevice-xcframework.sh
+          bash .github/scripts/build-network-hub-tunnel.sh || true
+          python3 scripts/check-aurora-ota-identity.py "$AURORA_VERSION" "$AURORA_BUILD"
+          bash .github/scripts/prepare-ios-product.sh
+          build_root="$CM_BUILD_DIR/build-root"; staging="$CM_BUILD_DIR/staging"; output="$CM_BUILD_DIR/unsigned-output"
+          git show -s --format=%cs HEAD | tr -d '\n' > GestaltX/BuildDate.txt
+          python3 scripts/generate_localization.py
+          xcodebuild -quiet -project GestaltX.xcodeproj -target GestaltX -configuration Release -sdk iphoneos -disableAutomaticPackageResolution SYMROOT="$build_root" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
+          mkdir -p "$staging/Payload" "$output"
+          ditto "$build_root/Release-iphoneos/GestaltX.app" "$staging/Payload/GestaltX.app"
+          app="$staging/Payload/GestaltX.app"
+          python3 scripts/verify-product-target.py --app "$app"
+          find "$app" -type d -name _CodeSignature -prune -exec rm -rf {} +
+          find "$app" -name embedded.mobileprovision -type f -delete
+          ipa="$output/LilaShift_Aurora_${AURORA_VERSION}_${AURORA_BUILD}_unsigned.ipa"
+          (cd "$staging" && zip -qry "$ipa" Payload)
+          python3 scripts/verify-aurora-unsigned.py "$ipa" --version "$AURORA_VERSION" --build "$AURORA_BUILD" --source "$(git rev-parse HEAD)" --xcode "$(xcodebuild -version)"
+          shasum -a 256 "$ipa" | tee "$output/SHA256SUMS"
+    artifacts:
+      - unsigned-output/*
