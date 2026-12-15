@@ -3,33 +3,32 @@ import SigningEngine
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct SigningView: View {
-    private enum Intake {
-        case identity, profiles, team, app
-
-        /// Files greys these files out when the picker only lists
-        /// the extension-derived dynamic types: iOS assigns
-        /// .p12/.mobileprovision/.p8/.ipa files public.data (or an
-        /// undeclared type), which does not conform to the dynamic
-        /// type, so nothing was selectable on device. The kinds
-        /// are declared as imported types in App-Info.plist and
-        /// listed here, with public.data as the selectable
-        /// fallback; the pick handler parses and rejects files of
-        /// the wrong kind, so a profile still cannot be imported
-        /// as a certificate (and vice versa).
-        var allowedTypes: [UTType] {
-            let identifiers: [String]
-            switch self {
-            case .identity: identifiers = ["com.fafa.lilashift.pkcs12"]
-            case .profiles: identifiers = ["com.fafa.lilashift.mobileprovision"]
-            case .team: identifiers = ["com.fafa.lilashift.teamkey"]
-            case .app: identifiers = ["com.fafa.lilashift.ipa"]
-            }
-            return identifiers.map { UTType(importedAs: $0, conformingTo: .data) } + [.data]
+private extension SigningIntake {
+    /// Files greys these files out when the picker only lists
+    /// the extension-derived dynamic types: iOS assigns
+    /// .p12/.mobileprovision/.p8/.ipa files public.data (or an
+    /// undeclared type), which does not conform to the dynamic
+    /// type, so nothing was selectable on device. The kinds
+    /// are declared as imported types in App-Info.plist and
+    /// listed here, with public.data as the selectable
+    /// fallback; the pick handler parses and rejects files of
+    /// the wrong kind, so a profile still cannot be imported
+    /// as a certificate (and vice versa).
+    var allowedTypes: [UTType] {
+        let identifiers: [String]
+        switch self {
+        case .identity: identifiers = ["com.fafa.lilashift.pkcs12"]
+        case .profiles: identifiers = ["com.fafa.lilashift.mobileprovision"]
+        case .team: identifiers = ["com.fafa.lilashift.teamkey"]
+        case .app: identifiers = ["com.fafa.lilashift.ipa"]
         }
+        return identifiers.map { UTType(importedAs: $0, conformingTo: .data) } + [.data]
     }
+}
+
+struct SigningView: View {
     @ObservedObject private var center = SigningCenter.shared
-    @State private var picker: Intake = .identity
+    @State private var picker: SigningIntake = .identity
     @State private var picking = false
     @State private var archive: Data?
     @State private var identityExpiry: Date?
@@ -38,7 +37,11 @@ struct SigningView: View {
     @State private var teamEnabled = false
     @State private var issuer = ""
     @State private var keyID = ""
-    @State private var device = ""
+    @State private var deviceField = PairingField()
+    private var device: String { deviceField.value }
+    private var deviceInput: Binding<String> {
+        Binding(get: { deviceField.value }, set: { deviceField.edit($0) })
+    }
     @State private var teamKey = ""
     @State private var problem = ""
     @State private var confirmingErase = false
@@ -55,7 +58,7 @@ struct SigningView: View {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private func pick(_ kind: Intake) {
+    private func pick(_ kind: SigningIntake) {
         problem = ""
         picker = kind
         picking = true
@@ -124,20 +127,22 @@ struct SigningView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await center.readOverview() }
         .onAppear { refillDeviceIfNeeded() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            refillDeviceIfNeeded()
+        }
         .fileImporter(isPresented: $picking, allowedContentTypes: picker.allowedTypes, allowsMultipleSelection: picker == .profiles) { result in
             do {
                 let urls = try result.get()
                 guard let first = urls.first else { return }
+                guard urls.allSatisfy({ picker.accepts($0) }) else {
+                    problem = signCopy("文件类型不符，请按当前导入项重新选择。", "Choose a file matching this import type.")
+                    return
+                }
                 switch picker {
                 case .identity:
                     let data = try SigningArchive.read(first)
-                    // Lightweight parse at pick time: a PKCS#12
-                    // file is a DER SEQUENCE. Full parsing needs
-                    // the password, checked as soon as one is
-                    // present (see validateIdentity).
-                    guard data.first == 0x30 else {
-                        throw SigningFailure.invalidIdentity
-                    }
+                    // A choice is only pending input. Full parsing, expiry and
+                    // profile checks must succeed before any storage change.
                     archive = data
                     identityExpiry = nil
                     if !password.isEmpty { validateIdentity() }
@@ -180,7 +185,9 @@ struct SigningView: View {
                     teamKey = trimmed(pem)
                 case .app: Task { await center.importIPA(first) }
                 }
-            } catch { problem = signingDescription(error) }
+            } catch {
+                if (error as? CocoaError)?.code != .userCancelled { problem = signingDescription(error) }
+            }
         }
         .confirmationDialog(signCopy("清除证书、密钥、描述文件、导入包和 Apple ID 登录资料并关闭自动续签？", "Delete local material, Apple ID sign-in and disable renewal?"),
                             isPresented: $confirmingErase, titleVisibility: .visible) {
@@ -248,7 +255,7 @@ struct SigningView: View {
                 .textContentType(.username).keyboardType(.emailAddress)
             SecureField(signCopy("Apple ID 密码", "Apple ID password"), text: $applePassword)
                 .textContentType(.password)
-            TextField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: $device)
+            SecureField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
             if trimmed(device).isEmpty { pairingHint }
             Picker(signCopy("anisette 服务器", "Anisette server"), selection: $anisetteServer) {
                 ForEach(AnisetteClient.defaultServers, id: \.self) { server in
@@ -314,11 +321,16 @@ struct SigningView: View {
                 if center.overview.hasTeam { Text(signCopy("已配置团队密钥", "Team key configured")) }
             }
             Button { pick(.identity) } label: {
-                Label(archive == nil ? signCopy("导入证书 (.p12)", "Import certificate (.p12)") : signCopy("已选证书，重新选择", "Replace selection"),
+                Label(archive == nil ? signCopy("导入证书 (.p12)", "Import certificate (.p12)") : signCopy("已选文件，重新选择", "Replace selection"),
                       systemImage: "checkmark.seal")
             }
             SecureField(signCopy("证书密码", "Certificate password"), text: $password)
+                .onChange(of: password) { _, _ in identityExpiry = nil }
                 .onSubmit { validateIdentity() }
+            if archive != nil && identityExpiry == nil {
+                Text(signCopy("文件尚未验证。请核对证书密码后点“验证并保存签名资料”。", "File not verified yet. Check the certificate password, then tap Validate and save."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             if let identityExpiry {
                 LabeledContent(signCopy("所选证书到期日", "Selected certificate expires"),
                                value: identityExpiry.formatted(date: .abbreviated, time: .omitted))
@@ -331,7 +343,7 @@ struct SigningView: View {
                 Group {
                     TextField("Issuer ID", text: $issuer)
                     TextField("Key ID", text: $keyID)
-                    TextField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: $device)
+                    SecureField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
                     if trimmed(device).isEmpty { pairingHint }
                 }
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -341,8 +353,8 @@ struct SigningView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if archive != nil {
-                Text(signCopy("证书已选择。描述文件可稍后补导入；用同一张证书保存时，已保存的描述文件会保留合并，不会清空。没有描述文件时只能保存证书，不能续签。",
-                              "Certificate selected. Profiles can be added later; saving with the same certificate keeps and merges saved profiles. Renewal needs profiles."))
+                Text(signCopy("描述文件可稍后补导入；用同一张证书保存时，已保存的描述文件会保留合并，不会清空。没有描述文件时只能保存证书，不能续签。",
+                              "Profiles can be added later; saving with the same certificate keeps and merges saved profiles. Renewal needs profiles."))
                     .font(.footnote).foregroundStyle(.secondary)
             } else if center.overview.certificateExpiry != nil, !profiles.isEmpty {
                 Text(signCopy("未重新选择证书：保存时只把所选描述文件合并到已保存的证书下。",
@@ -385,10 +397,9 @@ struct SigningView: View {
     }
 
     private func refillDeviceIfNeeded() {
-        guard trimmed(device).isEmpty,
-              let peer = try? DVTPairingStore().loadPeerDevice(),
-              !peer.udid.isEmpty else { return }
-        device = peer.udid
+        let peer = try? DVTPairingStore().loadPeerDevice()
+        let candidate = trimmed(peer?.udid ?? "")
+        deviceField.refresh(validatedPeer: DeveloperTeam.isValidDeviceUDID(candidate) ? candidate : nil)
     }
 
     /// Parse the selected certificate as soon as a password is
