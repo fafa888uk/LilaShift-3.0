@@ -47,7 +47,7 @@ xcodebuild build-for-testing "${options[@]}" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO
 # Three independent first attempts. Every failure is retained and is fatal
 # even when later attempts or the complete suite pass.
-suite="${AURORA_SUITE:-$(cat tests/Presentation/suite.txt 2>/dev/null || echo all)}"
+suite="${AURORA_SUITE:-$(cat "$root/tests/Presentation/suite.txt" 2>/dev/null || echo all)}"
 focus_status=0
 if [[ "$suite" == all || "$suite" == focus ]]; then
   for pass in 1 2 3; do
