@@ -419,3 +419,37 @@ final class PresentationTests: XCTestCase {
                           size: CGSize(width: 820, height: 1180))
     }
 }
+
+final class LanguagePreferenceTests: XCTestCase {
+    func testExplicitScriptWinsBeforeRegionAndExtensions() {
+        let cases = [
+            "zh-Hans": "zh-Hans", "zh-Hans-CN": "zh-Hans", "zh-Hans-HK": "zh-Hans",
+            "zh-Hans-MO": "zh-Hans", "zh-Hans-TW": "zh-Hans", "zh-Hant-CN": "zh-Hant",
+            "zh-Hant-HK": "zh-Hant", "zh-CN": "zh-Hans", "zh-SG": "zh-Hans", "zh-HK": "zh-Hant",
+            "zh_hAnS_hk": "zh-Hans", "zh-TW": "zh-Hant", "zh-MO": "zh-Hant",
+            "zh-CN-x-hant": "zh-Hans", "zh-Hans-HK-u-nu-latn": "zh-Hans"
+        ]
+        for (tag, expected) in cases {
+            XCTAssertEqual(SharedLocalization.resolve(preferences: [tag]), expected, tag)
+        }
+        XCTAssertEqual(SharedLocalization.resolve(preferences: ["it-IT", "ko-KR", "en"]), "ko")
+        XCTAssertEqual(SharedLocalization.resolve(preferences: ["zh-Latn", "ja-JP"]), "ja")
+        XCTAssertEqual(SharedLocalization.resolve(preferences: []), "en")
+    }
+
+    func testOnlyExplicitLegacyChoiceMigratesAndNeverReplacesSystem() throws {
+        let suite = "LilaShift.language.tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let key = SharedLocalization.storageKey
+        let old = "LilaShift.language.v1"
+        SharedLocalization.migrateLanguage(in: defaults, domain: suite)
+        XCTAssertNil(defaults.persistentDomain(forName: suite)?[key])
+        defaults.set("zh-Hans", forKey: old)
+        SharedLocalization.migrateLanguage(in: defaults, domain: suite)
+        XCTAssertEqual(defaults.string(forKey: key), "zh-Hans")
+        defaults.set("system", forKey: key)
+        SharedLocalization.migrateLanguage(in: defaults, domain: suite)
+        XCTAssertEqual(defaults.string(forKey: key), "system")
+    }
+}
