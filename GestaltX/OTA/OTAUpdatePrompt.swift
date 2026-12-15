@@ -6,29 +6,31 @@ import SwiftUI
 /// signer flow) or 稍后 (snoozed per build for 24 hours).
 struct OTAUpdatePrompt: ViewModifier {
     @ObservedObject private var center = OTAUpdateCenter.shared
-    @State private var presentedBuild: Int?
+    @State private var presented: OTAReleaseManifest?
     @State private var shareURL: URL?
     @State private var pendingShareURL: URL?
     @State private var closingForShare = false
 
     private var manifest: OTAReleaseManifest? {
-        guard case .updateAvailable? = center.updateStatus else { return nil }
-        return center.latestManifest
+        guard center.store.autoCheckEnabled, case .updateAvailable? = center.updateStatus,
+              let latest = center.latestManifest, latest.channel == center.channel,
+              !latest.revoked, center.store.ignoredVersions(matching: latest).isEmpty else { return nil }
+        return latest
     }
 
     private var promptBinding: Binding<OTAReleaseManifest?> {
         Binding(
-            get: { presentedBuild.flatMap { _ in manifest } },
+            get: { presented == manifest ? presented : nil },
             set: { newValue in
                 // Swipe-to-dismiss counts as 稍后： snooze this
                 // build instead of re-prompting on every
                 // foreground. Closing to hand off to the share
                 // sheet is not a dismissal.
                 if newValue == nil {
-                    if !closingForShare, let build = presentedBuild {
-                        Self.snooze(build: build)
+                    if !closingForShare, let item = presented, item == manifest {
+                        Self.snooze(item)
                     }
-                    presentedBuild = nil
+                    presented = nil
                 }
             }
         )
@@ -54,6 +56,9 @@ struct OTAUpdatePrompt: ViewModifier {
             // losing the prompt until the next foreground.
             .onChange(of: center.isChecking) { _, checking in
                 if !checking { presentIfNeeded() }
+            }
+            .onChange(of: center.channel) { _, _ in
+                presented = nil
             }
             .onChange(of: center.updateStatus) { _, _ in
                 presentIfNeeded()
@@ -84,10 +89,21 @@ struct OTAUpdatePrompt: ViewModifier {
         "LilaShift.ota.promptSnooze.\(build)"
     }
 
-    private static func snooze(build: Int) {
+    static func snoozeKey(build: Int, channel: OTAChannel) -> String {
+        let legacy = snoozeKey(build: build)
+        return channel == .stable ? legacy : legacy + "." + channel.rawValue
+    }
+
+    static func isSnoozed(build: Int, channel: OTAChannel, defaults: UserDefaults, now: Date) -> Bool {
+        let key = snoozeKey(build: build, channel: channel)
+        guard let until = defaults.object(forKey: key) as? Date else { return false }
+        return until > now
+    }
+
+    private static func snooze(_ item: OTAReleaseManifest) {
         UserDefaults.standard.set(
             Date().addingTimeInterval(24 * 3600),
-            forKey: snoozeKey(build: build))
+            forKey: snoozeKey(build: item.buildNumber, channel: item.channel))
     }
 
     /// Changelog lines in the app language, falling back to the
@@ -113,12 +129,14 @@ struct OTAUpdatePrompt: ViewModifier {
     }
 
     private func presentIfNeeded() {
-        guard center.store.autoCheckEnabled, presentedBuild == nil,
-              let item = manifest else { return }
-        if let until = UserDefaults.standard.object(
-            forKey: Self.snoozeKey(build: item.buildNumber)) as? Date,
-           until > Date() { return }
-        presentedBuild = item.buildNumber
+        guard !center.isChecking, !closingForShare, shareURL == nil, pendingShareURL == nil else { return }
+        guard let item = manifest else {
+            presented = nil
+            return
+        }
+        guard presented != item else { return }
+        presented = Self.isSnoozed(build: item.buildNumber, channel: item.channel,
+                                   defaults: .standard, now: Date()) ? nil : item
     }
 
     private var updateButtonTitle: String {
@@ -199,8 +217,8 @@ struct OTAUpdatePrompt: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(LilaCopy.localized("稍后", "Later")) {
-                        Self.snooze(build: item.buildNumber)
-                        presentedBuild = nil
+                        Self.snooze(item)
+                        presented = nil
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -223,7 +241,7 @@ struct OTAUpdatePrompt: ViewModifier {
                             if let url = await center.packageForInstaller() {
                                 pendingShareURL = url
                                 closingForShare = true
-                                presentedBuild = nil
+                                presented = nil
                             }
                         }
                     }
