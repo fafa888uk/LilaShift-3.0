@@ -357,9 +357,12 @@ enum SRP {
     /// s2k derivation: PBKDF2-HMAC-SHA256 over SHA256(password), then
     /// x = SHA256(salt || derived). Only s2k is offered in `ps`, so the
     /// server cannot select a derivation this client does not implement.
-    static func privateKey(password: String, salt: Data, iterations: Int) -> Data {
-        let derived = pbkdf2SHA256(password: sha256(Data(password.utf8)), salt: salt,
-                                   iterations: iterations)
+    static func privateKey(password: String, salt: Data, iterations: Int, protocolName: String = "s2k") -> Data {
+        let digest = sha256(Data(password.utf8))
+        let input = protocolName == "s2k_fo"
+            ? Data(digest.map { String(format: "%02x", $0) }.joined().utf8)
+            : digest
+        let derived = pbkdf2SHA256(password: input, salt: salt, iterations: iterations)
         return sha256(salt, derived)
     }
 
@@ -451,7 +454,7 @@ enum GrandSlam {
         if let status = inner["Status"] as? [String: Any],
            let code = (status["ec"] as? NSNumber)?.intValue, code != 0 {
             let message = String(((status["em"] as? String) ?? "").prefix(160))
-            if code == -5000 || code == -20101 { throw AppleIDError.invalidCredentials }
+            if code == -5000 || code == -20101 || code == -22406 { throw AppleIDError.invalidCredentials }
             throw AppleIDError.grandSlam(code, message)
         }
         return inner
@@ -461,22 +464,23 @@ enum GrandSlam {
     /// still required (`au` in the complete response).
     static func signIn(username: String, password: String,
                        headers: @Sendable () async throws -> [String: String]) async throws -> (GrandSlamSession, String?) {
+        let username = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let ephemeral = Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
         guard let publicEphemeral = LSModPow(SRP.generator, ephemeral, SRP.modulus) else {
             throw AppleIDError.invalidResponse
         }
         let initResponse = try await operation("init", parameters: [
-            "u": username, "A2k": publicEphemeral, "ps": ["s2k"],
+            "u": username, "A2k": publicEphemeral, "ps": ["s2k", "s2k_fo"],
         ], headers: headers)
         guard let salt = initResponse["s"] as? Data,
               let serverPublic = initResponse["B"] as? Data, !serverPublic.isEmpty,
               let challenge = initResponse["c"] as? String,
               let iterations = (initResponse["i"] as? NSNumber)?.intValue,
               (1...1_000_000).contains(iterations),
-              (initResponse["sp"] as? String) == "s2k" else {
+              ["s2k", "s2k_fo"].contains(initResponse["sp"] as? String ?? "") else {
             throw AppleIDError.invalidResponse
         }
-        let x = SRP.privateKey(password: password, salt: salt, iterations: iterations)
+        let x = SRP.privateKey(password: password, salt: salt, iterations: iterations, protocolName: initResponse["sp"] as? String ?? "s2k")
         let proof = try SRP.proof(username: username, salt: salt, privateKey: x,
                                   serverPublic: serverPublic, privateEphemeral: ephemeral,
                                   publicEphemeral: publicEphemeral)

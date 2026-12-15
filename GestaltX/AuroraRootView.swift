@@ -12,7 +12,7 @@ struct AuroraRootView: View {
     // tab keeps that handoff from resetting the user's navigation.
     @AppStorage("LilaShift.aurora.selectedTab.v1") private var storedTab = LilaCategory.home.rawValue
     @AppStorage("LilaShift.NetworkHub.pendingRestore.v1") private var pendingNetworkRestore = false
-    @AppStorage(LilaLanguage.storageKey) private var appLanguage = LilaLanguage.systemDefault
+    @AppStorage(LilaLanguage.storageKey) private var appLanguage = "system"
     @State private var navigation: AuroraProductNavigation
     @ObservedObject private var document: GestaltManager
     @ObservedObject private var diagnostics: HomeDiagnosticsCache

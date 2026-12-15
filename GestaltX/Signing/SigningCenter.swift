@@ -13,7 +13,7 @@ func signingDescription(_ error: Error) -> String {
         switch issue {
         case .invalidIdentity: return signCopy("证书文件无法解析，或密码与证书不匹配。请重新选择 .p12 并核对密码。", "The certificate file could not be read, or the password does not match. Re-select the .p12 and check the password.")
         case .untrustedProfile: return signCopy("描述文件未通过签名或设备授权检查。", "Profile signature or device authorization check failed.")
-        case .profileMismatch: return signCopy("描述文件与证书不匹配，或已过期。请核对证书、团队及每个 App 和扩展的标识符。", "A profile does not match the certificate, or has expired. Check the certificate, team and each app and extension identifier.")
+        case .profileMismatch: return signCopy("描述文件与证书不匹配：证书不在描述文件内，或团队/标识符不同。通配描述文件可直接导入。", "A profile does not match the certificate, or has expired. Check the certificate, team and each app and extension identifier.")
         case .missingCapability: return signCopy("描述文件缺少应用组或网络扩展权限。", "Missing app group or network extension entitlement.")
         case .expired: return signCopy("证书或描述文件已过期，请换未过期的证书或描述文件。", "The certificate or a profile has expired. Use unexpired material.")
         case .noExtension: return signCopy("新证书和描述文件未延长有效期。", "The new identity and profiles do not extend validity.")
@@ -41,7 +41,7 @@ func signingDescription(_ error: Error) -> String {
     case let issue as AppleIDError:
         switch issue {
         case .invalidCredentials:
-            return signCopy("Apple ID 或密码不正确，或账号已被苹果锁定。请先在苹果官网确认能登录，再回来重试，不要反复尝试。",
+            return signCopy("Apple ID 或密码不正确，或账号已被苹果锁定。须用账号主密码，不要用 App 专用密码；先在苹果官网确认能登录，再回来重试，不要反复尝试。",
                             "Apple ID or password rejected, or the account is locked. Confirm you can sign in on Apple's site before retrying.")
         case .twoFactorRejected:
             return signCopy("双重验证未通过。重新登录并输入最新验证码。",

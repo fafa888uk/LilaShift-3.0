@@ -46,7 +46,7 @@ enum W11AppearanceMode: String, CaseIterable, Identifiable {
 /// Leave locale selection to iOS so all bundles, SwiftUI strings and
 /// system-owned sheets continue to agree. Opening Settings is not a switch.
 struct LilaAppLanguageSettingsRow: View {
-    @AppStorage(LilaLanguage.storageKey) private var language = LilaLanguage.systemDefault
+    @AppStorage(LilaLanguage.storageKey) private var language = "system"
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Picker(LilaCopy.localized("语言", "Language"), selection: $language) {

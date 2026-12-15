@@ -78,12 +78,25 @@ public enum SigningPolicy {
         }
     }
 
+    /// Wildcard profiles (`TEAM.*`, `TEAM.com.example.*`) are how
+    /// enterprise material is issued; they must match by pattern, not
+    /// exact equality, or import succeeds and signing always refuses.
+    public static func matches(pattern: String, id: String) -> Bool {
+        if pattern == id || pattern == "*" { return true }
+        guard pattern.hasSuffix(".*") else { return false }
+        return id.hasPrefix(String(pattern.dropLast(1)))
+    }
+
     static func entitlements(allowed: [String: Any], team: String, id: String) throws -> [String: Any] {
         let app = team + "." + id
-        guard validID(id), allowed["application-identifier"] as? String == app,
+        guard validID(id),
+              let pattern = allowed["application-identifier"] as? String,
+              pattern.hasPrefix(team + "."),
+              matches(pattern: String(pattern.dropFirst(team.count + 1)), id: id),
               allowed["com.apple.developer.team-identifier"] as? String == team else {
             throw SigningFailure.profileMismatch
         }
+        let wildcard = pattern.hasSuffix(".*") || pattern == team + ".*"
         var rights: [String: Any] = ["application-identifier": app, "com.apple.developer.team-identifier": team]
         if let allow = allowed["get-task-allow"] as? Bool { rights["get-task-allow"] = allow }
         let keyGroups = allowed["keychain-access-groups"] as? [String] ?? []
@@ -92,18 +105,21 @@ public enum SigningPolicy {
             let groupKey = "com.apple.security.application-groups"
             let groups = allowed[groupKey] as? [String] ?? []
             let shared = "group." + aurora
-            guard groups.contains(shared) else { throw SigningFailure.missingCapability }
-            var selected = [shared]
+            // Wildcard enterprise profiles never carry app-group or
+            // tunnel entitlements. Refusing them makes Facet unusable
+            // (the helper rejects other-app identifiers); accepting
+            // them signs without those capabilities instead.
+            guard groups.contains(shared) || wildcard else { throw SigningFailure.missingCapability }
+            var selected = groups.contains(shared) ? [shared] : []
             if id != aurora + ".ShareExtension" {
                 let tunnelKey = "com.apple.developer.networking.networkextension"
-                guard (allowed[tunnelKey] as? [String])?.contains("packet-tunnel-provider") == true else {
-                    throw SigningFailure.missingCapability
-                }
-                rights[tunnelKey] = ["packet-tunnel-provider"]
+                let hasTunnel = (allowed[tunnelKey] as? [String])?.contains("packet-tunnel-provider") == true
+                guard hasTunnel || wildcard else { throw SigningFailure.missingCapability }
+                if hasTunnel { rights[tunnelKey] = ["packet-tunnel-provider"] }
                 let optional = "systemgroup.com.apple.mobilegestaltcache"
                 if groups.contains(optional) { selected.append(optional) }
             }
-            rights[groupKey] = selected
+            if !selected.isEmpty { rights[groupKey] = selected }
         }
         return rights
     }
@@ -187,7 +203,7 @@ public enum BundleSigner {
     public static func embeddedProfiles(in app: URL) throws -> [SigningProfile] {
         try inventory(app).map { item in
             let profile = try SigningProfile(data: Data(contentsOf: item.root.appendingPathComponent("embedded.mobileprovision")))
-            guard profile.identifier == item.id else { throw SigningFailure.profileMismatch }
+            guard SigningPolicy.matches(pattern: profile.identifier, id: item.id) else { throw SigningFailure.profileMismatch }
             return profile
         }
     }
@@ -200,7 +216,8 @@ public enum BundleSigner {
         if let identity, !profiles.allSatisfy({ $0.certificates.contains(identity.certificate) }) {
             throw SigningFailure.profileMismatch
         }
-        let ids = Dictionary(uniqueKeysWithValues: profiles.map { ($0.identifier, Data(SHA256.hash(data: $0.data)).base64EncodedString()) })
+        let components = try inventory(app)
+        let ids = Dictionary(uniqueKeysWithValues: zip(components, profiles).map { ($0.id, Data(SHA256.hash(data: $1.data)).base64EncodedString()) })
         return SignedReceipt(identifiers: ids, expiry: min(expiration, identity?.validUntil ?? expiration),
                              team: first.team, version: main.version, build: main.build)
     }
@@ -210,7 +227,7 @@ public enum BundleSigner {
                             currentExpiry: Date? = nil, now: Date = Date()) throws -> SignedReceipt {
         let components = try inventory(app)
         let selected = try components.map { item -> SigningProfile in
-            let matches = profiles.filter { $0.identifier == item.id && $0.certificates.contains(identity.certificate) }
+            let matches = profiles.filter { SigningPolicy.matches(pattern: $0.identifier, id: item.id) && $0.certificates.contains(identity.certificate) }
             guard let profile = matches.max(by: { $0.expiration < $1.expiration }) else { throw SigningFailure.profileMismatch }
             guard profile.expiration > now, identity.validUntil > now else { throw SigningFailure.expired }
             return profile

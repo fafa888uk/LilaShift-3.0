@@ -84,7 +84,11 @@ actor SigningWorker {
                 if isNew { throw SigningFailure.untrustedProfile }
                 continue
             }
-            guard profile.expiration > Date(), profile.certificates.contains(identity.certificate) else {
+            guard profile.expiration > Date() else {
+                if isNew { throw SigningFailure.expired }
+                continue
+            }
+            guard profile.certificates.contains(identity.certificate) else {
                 if isNew { throw SigningFailure.profileMismatch }
                 continue
             }
@@ -108,7 +112,8 @@ actor SigningWorker {
         try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
         for raw in profiles {
             let profile = try SigningProfile(data: raw)
-            guard profile.expiration > Date(), profile.certificates.contains(identity.certificate) else {
+            guard profile.expiration > Date() else { throw SigningFailure.expired }
+            guard profile.certificates.contains(identity.certificate) else {
                 throw SigningFailure.profileMismatch
             }
         }

@@ -306,7 +306,7 @@ class LocalizationTests(unittest.TestCase):
         shared = (ROOT / "Shared/SharedAppGroups.swift").read_text()
         self.assertIn('case "zh-Hant": return ["zh-Hant-TW", "zh-Hant-HK", "zh-Hant", "en"]', shared)
         self.assertIn("mirrorSelection", shared)
-        self.assertIn('"LilaShift.language.v1"', shared)
+        self.assertIn('"LilaShift.language.v2"', shared)
         root = (ROOT / "GestaltX/AuroraRootView.swift").read_text()
         self.assertIn(".id(appLanguage)", root)
         self.assertIn("LilaLanguage.locale(for: appLanguage)", root)

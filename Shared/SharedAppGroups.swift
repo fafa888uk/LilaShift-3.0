@@ -54,17 +54,22 @@ enum SharedAppGroups {
 /// key was shown (Home/Tools/Network/Battery/… on Traditional
 /// devices) while main-catalog strings rendered in Traditional.
 enum SharedLocalization {
-    static let storageKey = "LilaShift.language.v1"
+    static let storageKey = "LilaShift.language.v2"
     static let supportedCodes = ["zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "vi", "ru", "fa"]
 
     static var systemDefault: String {
-        let preferred = Locale.preferredLanguages.first ?? "en"
-        if preferred.hasPrefix("zh-Hans") || preferred == "zh-CN" || preferred == "zh-SG" {
-            return "zh-Hans"
+        for raw in Locale.preferredLanguages {
+            let preferred = raw.replacingOccurrences(of: "_", with: "-").lowercased()
+            if preferred.hasPrefix("zh") {
+                if preferred.contains("hant") || preferred.contains("-tw") || preferred.contains("-hk") || preferred.contains("-mo") {
+                    return "zh-Hant"
+                }
+                return "zh-Hans"
+            }
+            let base = String(preferred.prefix(2))
+            if supportedCodes.contains(base) { return base }
         }
-        if preferred.hasPrefix("zh") { return "zh-Hant" }
-        let base = String(preferred.prefix(2))
-        return supportedCodes.contains(base) ? base : "en"
+        return "en"
     }
 
     /// Manual choice first (App Group mirror, then this process's
@@ -87,7 +92,11 @@ enum SharedLocalization {
     /// Mirror the app's manual choice where the extension can read it.
     static func mirrorSelection(_ code: String) {
         for group in GXEntitlementsReader.usableAppGroups() {
-            UserDefaults(suiteName: group)?.set(code, forKey: storageKey)
+            if code == "system" {
+                UserDefaults(suiteName: group)?.removeObject(forKey: storageKey)
+            } else {
+                UserDefaults(suiteName: group)?.set(code, forKey: storageKey)
+            }
         }
     }
 

@@ -93,13 +93,13 @@ final class FacetModuleModel: ObservableObject {
         if Hotd0g.isUnsandboxed {
             return .available
         }
-        if Hotd0g.bundleMismatch() {
-            return .unavailable(L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches this app."))
-        }
         do {
             try Hotd0g.grant("/private/var/mobile/Library/SpringBoard")
             return .available
         } catch {
+            if Hotd0g.bundleMismatch() {
+                return .unavailable(L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches this app."))
+            }
             return .unavailable(
                 L("Could not obtain access through the hotd0g sandbox escape. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.")
                 + "\n\n" + error.localizedDescription)

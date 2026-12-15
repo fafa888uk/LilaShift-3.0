@@ -25,7 +25,10 @@ final class PolicyTests: XCTestCase {
         for id in ["", "../foo", "a/b", "a..b", ".a", "xyz.", "a*", "x\0y", "x\\y"] {
             XCTAssertFalse(SigningPolicy.validID(id))
         }
-        XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: allowed("*"), team: team, id: bundle))
+        XCTAssertNoThrow(try SigningPolicy.entitlements(allowed: allowed("*"), team: team, id: bundle))
+        XCTAssertTrue(SigningPolicy.matches(pattern: "com.fafa.*", id: bundle))
+        XCTAssertFalse(SigningPolicy.matches(pattern: "com.other.*", id: bundle))
+        XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: allowed("com.other.app"), team: team, id: bundle))
     }
     func testGroupAndTunnelAreRequiredForAurora() throws {
         for id in SigningPolicy.requiredIDs {

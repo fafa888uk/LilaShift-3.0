@@ -40,7 +40,7 @@ enum LilaResources {
 enum LilaLanguage {
     static let storageKey = SharedLocalization.storageKey
     static let options: [(code: String, title: String)] = [
-        ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"), ("en", "English"),
+        ("system", "跟随系统"), ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"), ("en", "English"),
         ("ja", "日本語"), ("ko", "한국어"), ("es", "Español"),
         ("vi", "Tiếng Việt"), ("ru", "Русский"), ("fa", "فارسی"),
     ]
@@ -49,6 +49,7 @@ enum LilaLanguage {
     static var systemDefault: String { SharedLocalization.systemDefault }
     static var selected: String {
         if let code = UserDefaults.standard.string(forKey: storageKey),
+           code != "system",
            options.contains(where: { $0.code == code }) {
             return code
         }
@@ -62,7 +63,7 @@ enum LilaLanguage {
     /// lookups miss the main catalog (which has no generic zh-Hant
     /// table) and render raw keys such as `screen.heading`.
     static func locale(for code: String) -> Locale {
-        Locale(identifier: code == "zh-Hant" ? "zh-Hant-TW" : code)
+        Locale(identifier: code == "system" ? systemDefault : (code == "zh-Hant" ? "zh-Hant-TW" : code))
     }
     static var locale: Locale { locale(for: selected) }
     /// Resolve a key in any shipped table for the selected language.
