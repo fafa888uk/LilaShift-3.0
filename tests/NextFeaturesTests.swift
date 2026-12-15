@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import CoreLocation
+import Foundation
 import XCTest
 @testable import GestaltX
 
@@ -34,6 +35,24 @@ final class RoutePlaybackEngineTests: XCTestCase {
         XCTAssertLessThan(engine.progress, 1)
     }
 
+    func testPreviewRejectsInvalidSamplesAndLimitsSpeed() throws {
+        let origin = CLLocationCoordinate2D(latitude: 0, longitude: 0)
+        let north = CGSize(width: 0, height: 1)
+        XCTAssertEqual(JoystickMover.deadZone, 0.12)
+        XCTAssertEqual(JoystickPreview.stepMilliseconds, 350)
+        XCTAssertNil(JoystickPreview.step(from: origin, vector: CGSize(width: 0.12, height: 0), speed: 1))
+        XCTAssertNil(JoystickPreview.step(from: origin, vector: north, speed: 0))
+        XCTAssertNil(JoystickPreview.step(from: origin, vector: north, speed: .nan))
+        XCTAssertNil(JoystickPreview.step(from: origin, vector: north, speed: 1, dt: .infinity))
+        XCTAssertNil(JoystickPreview.step(from: origin, vector: north, speed: 1, dt: -1))
+        XCTAssertNil(JoystickPreview.step(from: origin, vector: CGSize(width: CGFloat.nan, height: 1), speed: 1))
+        XCTAssertNil(JoystickPreview.step(from: .init(latitude: 95, longitude: 0), vector: north, speed: 1))
+        let diagonal = try XCTUnwrap(JoystickPreview.step(from: origin, vector: .init(width: 1, height: -1), speed: 5, dt: 1))
+        XCTAssertLessThan(diagonal.latitude, 0)
+        XCTAssertGreaterThan(diagonal.longitude, 0)
+        XCTAssertEqual(hypot(diagonal.latitude, diagonal.longitude) * 111_320, 5, accuracy: 1e-9)
+    }
+
     func testJoystickDeadZoneAndMove() {
         var mover = JoystickMover(start: route[0], maxSpeed: 10)
         XCTAssertEqual(mover.tick(vectorX: 0.05, vectorY: 0.05, dt: 1), route[0])
@@ -47,13 +66,13 @@ final class RoutePlaybackEngineTests: XCTestCase {
     /// and the antimeridian.
     func testJoystickPreviewStepDeadZoneHoldAndClamp() {
         let pin = CLLocationCoordinate2D(latitude: 35, longitude: 139)
-        XCTAssertNil(DVTLocationViewModel.joystickPreviewStep(
+        XCTAssertNil(JoystickPreview.step(
             from: pin, vector: CGSize(width: 0.05, height: 0.05), speed: 1.4))
-        XCTAssertNil(DVTLocationViewModel.joystickPreviewStep(
+        XCTAssertNil(JoystickPreview.step(
             from: pin, vector: .zero, speed: 1.4))
         var current = pin
         for _ in 0..<10 {
-            let next = DVTLocationViewModel.joystickPreviewStep(
+            let next = JoystickPreview.step(
                 from: current, vector: CGSize(width: 0, height: 1), speed: 1.4)
             XCTAssertNotNil(next)
             current = next!
@@ -61,12 +80,12 @@ final class RoutePlaybackEngineTests: XCTestCase {
         // 10 ticks x 0.35 s at walk speed, due north.
         XCTAssertEqual(current.latitude, 35 + 10 * 1.4 * 0.35 / 111_320, accuracy: 1e-9)
         XCTAssertEqual(current.longitude, 139, accuracy: 1e-12)
-        let pole = DVTLocationViewModel.joystickPreviewStep(
+        let pole = JoystickPreview.step(
             from: CLLocationCoordinate2D(latitude: 89.999999, longitude: 179.999999),
             vector: CGSize(width: 1, height: 1), speed: 13.9)
         XCTAssertEqual(pole?.latitude, 90)
         XCTAssertEqual(pole?.longitude, 180)
-        let south = DVTLocationViewModel.joystickPreviewStep(
+        let south = JoystickPreview.step(
             from: CLLocationCoordinate2D(latitude: -89.999999, longitude: -179.999999),
             vector: CGSize(width: -1, height: -1), speed: 13.9)
         XCTAssertEqual(south?.latitude, -90)
