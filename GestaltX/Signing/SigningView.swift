@@ -7,19 +7,25 @@ struct SigningView: View {
     private enum Intake {
         case identity, profiles, team, app
 
-        /// Each entry only offers its own file kind, so a profile
-        /// cannot be picked as a certificate (and vice versa).
-        /// Declared by extension because these kinds do not all
-        /// conform to public.data in Files and were greyed out.
+        /// Files greys these files out when the picker only lists
+        /// the extension-derived dynamic types: iOS assigns
+        /// .p12/.mobileprovision/.p8/.ipa files public.data (or an
+        /// undeclared type), which does not conform to the dynamic
+        /// type, so nothing was selectable on device. The kinds
+        /// are declared as imported types in App-Info.plist and
+        /// listed here, with public.data as the selectable
+        /// fallback; the pick handler parses and rejects files of
+        /// the wrong kind, so a profile still cannot be imported
+        /// as a certificate (and vice versa).
         var allowedTypes: [UTType] {
-            let extensions: [String]
+            let identifiers: [String]
             switch self {
-            case .identity: extensions = ["p12"]
-            case .profiles: extensions = ["mobileprovision", "provisionprofile"]
-            case .team: extensions = ["p8"]
-            case .app: extensions = ["ipa"]
+            case .identity: identifiers = ["com.fafa.lilashift.pkcs12"]
+            case .profiles: identifiers = ["com.fafa.lilashift.mobileprovision"]
+            case .team: identifiers = ["com.fafa.lilashift.teamkey"]
+            case .app: identifiers = ["com.fafa.lilashift.ipa"]
             }
-            return extensions.compactMap { UTType(filenameExtension: $0) }
+            return identifiers.map { UTType(importedAs: $0, conformingTo: .data) } + [.data]
         }
     }
     @ObservedObject private var center = SigningCenter.shared
