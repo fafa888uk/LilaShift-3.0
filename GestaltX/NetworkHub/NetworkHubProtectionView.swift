@@ -2,6 +2,21 @@
 import LocalAuthentication
 import SwiftUI
 
+/// A shortcut is an explicit request to focus the root. Passive returns to
+/// a tab must not replay it or replace the user's current child page.
+struct NetworkHubEntry: Equatable {
+    let selected: Bool
+    let request: Int
+    let resume: Bool
+    enum Action { case root, restore, keep }
+
+    func action(after consumed: Int) -> Action {
+        guard selected else { return .keep }
+        if request != consumed { return .root }
+        return resume ? .restore : .keep
+    }
+}
+
 struct NetworkHubProtectedRoot: View {
     var rootRequest = 0
     var isSelected = true
@@ -10,6 +25,7 @@ struct NetworkHubProtectedRoot: View {
     @AppStorage("LilaShift.NetworkHub.path.v2") private var storedPath = ""
     @AppStorage("LilaShift.NetworkHub.pendingRestore.v1") private var pendingRestore = false
     @State private var pathTouched = false
+    @State private var consumedRequest = 0
     @State private var model = NetworkHubModel()
     @State private var tunnel = NetworkHubTunnelController()
     @State private var hasOpened = false
@@ -27,7 +43,7 @@ struct NetworkHubProtectedRoot: View {
         // If the last session ended on the network tab (for example a
         // share relaunch), restore its child route at first frame.
         let defaults = UserDefaults.standard
-        if defaults.string(forKey: "LilaShift.aurora.selectedTab.v1") == LilaCategory.network.rawValue {
+        if rootRequest == 0, defaults.string(forKey: "LilaShift.aurora.selectedTab.v1") == LilaCategory.network.rawValue {
             let stored = defaults.string(forKey: "LilaShift.NetworkHub.path.v2") ?? ""
             _path = State(initialValue: stored.split(separator: ",")
                 .compactMap { NetworkHubPage(rawValue: String($0)) })
@@ -88,19 +104,29 @@ struct NetworkHubProtectedRoot: View {
             }
         }
         .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
-        .onAppear { restorePathIfPending() }
-        .onChange(of: pendingRestore) { _, pending in
-            if pending { restorePathIfPending() }
-        }
-        .task(id: path) {
-            // Do not wipe the saved route before a pending restore runs;
-            // once the user (or a restore) touches the path, keep it saved.
-            if !path.isEmpty { pathTouched = true }
-            if pathTouched {
-                storedPath = path.map(\.rawValue).joined(separator: ",")
+        .onChange(of: NetworkHubEntry(selected: isSelected, request: rootRequest, resume: pendingRestore),
+                  initial: true) { _, entry in
+            switch entry.action(after: consumedRequest) {
+            case .root:
+                consumedRequest = entry.request
+                pendingRestore = false
+                pathTouched = true
+                if !storedPath.isEmpty { storedPath = "" }
+                popToRoot()
+            case .restore:
+                restorePathIfPending()
+            case .keep:
+                break
             }
         }
-        .onChange(of: rootRequest) { _, _ in popToRoot() }
+        .onChange(of: path, initial: true) { _, current in
+            // Only commit the current path, never a late task from an older tab.
+            guard current == path, !pendingRestore, consumedRequest == rootRequest else { return }
+            if !current.isEmpty { pathTouched = true }
+            guard pathTouched else { return }
+            let serialized = current.map(\.rawValue).joined(separator: ",")
+            if serialized != storedPath { storedPath = serialized }
+        }
         .onChange(of: required) { _, _ in lock(clearPath: true) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { lock(clearPath: required) }
