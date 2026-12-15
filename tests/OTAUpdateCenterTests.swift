@@ -943,6 +943,22 @@ final class OTAResumeDataCompatibilityTests: XCTestCase {
             OTAChangelog(zh: [], en: []), chinese: true, traditional: false), [])
     }
 
+    @MainActor
+    func testPromptSnoozeHonorsChannelBuildAndExpiry() throws {
+        let suite = "LilaShift.prompt.tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let expiry = now.addingTimeInterval(24 * 3600)
+        let key = OTAUpdatePrompt.snoozeKey(build: 99, channel: .stable)
+        XCTAssertEqual(key, OTAUpdatePrompt.snoozeKey(build: 99))
+        defaults.set(expiry, forKey: key)
+        XCTAssertTrue(OTAUpdatePrompt.isSnoozed(build: 99, channel: .stable, defaults: defaults, now: now))
+        XCTAssertFalse(OTAUpdatePrompt.isSnoozed(build: 99, channel: .beta, defaults: defaults, now: now))
+        XCTAssertFalse(OTAUpdatePrompt.isSnoozed(build: 100, channel: .stable, defaults: defaults, now: now))
+        XCTAssertFalse(OTAUpdatePrompt.isSnoozed(build: 99, channel: .stable, defaults: defaults, now: expiry))
+    }
+
     func testPromptSnoozeKeyIsPerBuild() {
         XCTAssertEqual(OTAUpdatePrompt.snoozeKey(build: 57000002),
                        "LilaShift.ota.promptSnooze.57000002")
