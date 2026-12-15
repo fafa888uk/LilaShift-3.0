@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   workflow_call:
   push:
-    branches: [codex/5.6.0-lavender-redesign]
+    branches: [codex/5.6.0-lavender-redesign, codex/5.7.0-aurora-ui-qa-57000005]
     paths:
       - '.github/workflows/aurora-interface-checks.yml'
       - 'GestaltX/**/*.swift'
@@ -26,14 +26,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  isolated:
+    if: github.ref == 'refs/heads/codex/5.7.0-aurora-ui-qa-57000005'
+    uses: ./.github/workflows/next-features.yml
   interface:
-    if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private && (github.ref == 'refs/heads/codex/5.6.0-lavender-redesign' || github.ref == 'refs/heads/codex/5.7.0-aurora')
-    # Standard public Intel image with the same Xcode and iOS runtime as
-    # the arm64 image. Both simulator passes reuse one build on this host.
-    runs-on: macos-26-intel
+    if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private && (github.ref == 'refs/heads/codex/5.6.0-lavender-redesign' || github.ref == 'refs/heads/codex/5.7.0-aurora' || github.ref == 'refs/heads/codex/5.7.0-aurora-ui-qa-57000005')
+    # Keep the same simulator and Xcode while isolating host resource pressure.
+    runs-on: ${{ github.ref == 'refs/heads/codex/5.7.0-aurora-ui-qa-57000005' && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 100
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      AURORA_FOCUSED_JOURNEYS: '1'
       BASELINE: 1249d897a905e83f38f88dfdd37078b8eed657ba
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -54,6 +57,14 @@ jobs:
             python3 --version
             node --version
           } | tee "$RUNNER_TEMP/evidence/tools.txt"
+      - name: Check simulator runtime and host pressure
+        run: |
+          uname -m
+          sysctl hw.ncpu hw.memsize
+          uptime
+          df -h "$RUNNER_TEMP"
+          xcrun simctl list runtimes
+          bash -n tests/Presentation/run.sh
       - name: Parse changed Swift with the Apple compiler
         run: |
           set -euo pipefail
