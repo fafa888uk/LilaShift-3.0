@@ -518,25 +518,6 @@ final class DVTLocationViewModel: ObservableObject {
         return selectedCoordinate != nil
     }
 
-    /// One preview step for a held joystick vector. Returns nil
-    /// inside the dead zone (thumb rest drift) or for non-finite
-    /// input; latitude/longitude are clamped to valid ranges.
-    nonisolated static func joystickPreviewStep(
-        from pin: CLLocationCoordinate2D, vector: CGSize,
-        speed: Double, dt: Double = 0.35
-    ) -> CLLocationCoordinate2D? {
-        let magnitude = hypot(Double(vector.width), Double(vector.height))
-        guard magnitude.isFinite, magnitude > JoystickMover.deadZone,
-              speed.isFinite, speed > 0, dt > 0 else { return nil }
-        let meters = speed * dt
-        let dLat = Double(vector.height) * meters / 111_320
-        let dLon = Double(vector.width) * meters
-            / max(1, 111_320 * cos(pin.latitude * .pi / 180))
-        return CLLocationCoordinate2D(
-            latitude: min(90, max(-90, pin.latitude + dLat)),
-            longitude: min(180, max(-180, pin.longitude + dLon)))
-    }
-
     /// Joystick is always operable. Before a live session it moves
     /// the selected pin; while live the movement loop consumes the
     /// same vector and moves the simulated system location.
@@ -571,12 +552,12 @@ final class DVTLocationViewModel: ObservableObject {
                       !self.sessionPhase.isLive,
                       self.motionMode == .joystick,
                       let pin = self.selectedCoordinate,
-                      let next = Self.joystickPreviewStep(
+                      let next = JoystickPreview.step(
                         from: pin, vector: self.joystick,
                         speed: self.speedPreset.metersPerSecond)
                 else { break }
                 self.selectedCoordinate = next
-                do { try await Task.sleep(for: .milliseconds(350)) }
+                do { try await Task.sleep(for: .milliseconds(JoystickPreview.stepMilliseconds)) }
                 catch { break }
             }
             if let self, self.joystickPreviewToken == token {
