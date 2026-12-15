@@ -1,10 +1,14 @@
 name: Route, network and update tests
 on:
+  workflow_call:
   push:
     branches: [codex/5.7.0-aurora]
     paths:
       - GestaltX/DVTPort/UI/RoutePlaybackEngine.swift
       - GestaltX/LocationShared/RouteGeometry.swift
+      - GestaltX/LocationShared/JoystickPreview.swift
+      - GestaltX/DVTPort/UI/DVTLocationViewModel.swift
+      - GestaltX/DVTPort/UI/JoystickView.swift
       - GestaltX/NetworkDoctor.swift
       - GestaltX/OTA/SideloadUpdateTracker.swift
       - GestaltX/OTA/SideloadHTTPS.swift
@@ -24,7 +28,7 @@ jobs:
         run: |
           target="$RUNNER_TEMP/feature-tests"
           mkdir -p "$target/Sources/GestaltX" "$target/Tests/FeatureTests"
-          cp GestaltX/DVTPort/UI/RoutePlaybackEngine.swift GestaltX/LocationShared/RouteGeometry.swift GestaltX/NetworkDoctor.swift GestaltX/OTA/SideloadUpdateTracker.swift GestaltX/OTA/SideloadHTTPS.swift "$target/Sources/GestaltX/"
+          cp GestaltX/DVTPort/UI/RoutePlaybackEngine.swift GestaltX/LocationShared/RouteGeometry.swift GestaltX/LocationShared/JoystickPreview.swift GestaltX/NetworkDoctor.swift GestaltX/OTA/SideloadUpdateTracker.swift GestaltX/OTA/SideloadHTTPS.swift "$target/Sources/GestaltX/"
           cp tests/NextFeaturesTests.swift "$target/Tests/FeatureTests/"
           cd "$target"
           cat > Package.swift <<'SWIFT'
