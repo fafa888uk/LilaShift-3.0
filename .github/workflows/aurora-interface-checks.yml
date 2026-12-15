@@ -31,8 +31,8 @@ jobs:
     uses: ./.github/workflows/next-features.yml
   interface:
     if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private && (github.ref == 'refs/heads/codex/5.6.0-lavender-redesign' || github.ref == 'refs/heads/codex/5.7.0-aurora' || github.ref == 'refs/heads/codex/5.7.0-aurora-ui-qa-57000005')
-    # Keep the same simulator and Xcode while isolating host resource pressure.
-    runs-on: ${{ github.ref == 'refs/heads/codex/5.7.0-aurora-ui-qa-57000005' && 'macos-26' || 'macos-26-intel' }}
+    # Use the same available host class, Xcode and OS as the original pair.
+    runs-on: macos-26-intel
     timeout-minutes: 100
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
