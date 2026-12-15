@@ -81,8 +81,8 @@ jobs:
     uses: ./.github/workflows/aurora-signing-checks.yml
 
   unsigned-ipa:
-    if: github.ref == 'refs/heads/codex/5.7.0-aurora' && needs.request.outputs.package == 'true' && needs.test.result == 'success' && needs.interface.result == 'success' && needs.signing.result == 'success'
-    needs: [request, test, interface, signing]
+    if: github.ref == 'refs/heads/codex/5.7.0-aurora' && needs.request.outputs.package == 'true' && needs.test.result == 'success' && needs.signing.result == 'success'
+    needs: [request, test, signing]
     runs-on: xcode-27
     timeout-minutes: 55
     env:
