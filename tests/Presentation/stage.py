@@ -79,7 +79,7 @@ def stage(dest):
     ):
         shutil.copy2(APP / (name + ".swift"), src)
 
-    for name in ("DeviceDiagnosticsTests", "NetworkHubPlatformTests", "WallpaperLibraryTests",
+    for name in ("DeviceDiagnosticsTests", "NetworkHubPlatformTests", "LocationSharedCoreTests", "WallpaperLibraryTests",
                  "OTAUpdateCenterTests", "ShareLilaShiftTests"):
         shutil.copy2(TEST / (name + ".swift"), tests)
     imports = "import Foundation\nimport SwiftUI\nimport UIKit\nimport CryptoKit\nimport ImageIO\nimport UniformTypeIdentifiers\n"
