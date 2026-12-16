@@ -96,10 +96,45 @@ final class OTAStore: @unchecked Sendable {
 
     // The legacy key held version numbers without a channel or build.
     // Preserve it for rollback, but never guess which new artifact it covered.
-    private var ignoredBuildsKey: String { "ota.ignoredBuilds.v2." + channel.rawValue }
+    // v2 分通道，v3 再分包型：同构建号 Free 与 Full 的忽略
+    // 状态互不影响，手动换包型安装不会把忽略带到另一包型。
+    /// 当前安装包型（由 OTAUpdateCenter 注入）；nil 时沿用
+    /// v2 分通道键，保持旧调用与测试口径。
+    var packageVariant: OTAPackageVariant?
+
+    private func ignoredBuildsKey(channel: OTAChannel,
+                                  variant: OTAPackageVariant?) -> String {
+        guard let variant else { return "ota.ignoredBuilds.v2." + channel.rawValue }
+        return "ota.ignoredBuilds.v3." + channel.rawValue + "." + variant.rawValue
+    }
+
+    private var ignoredBuildsKey: String {
+        ignoredBuildsKey(channel: channel, variant: packageVariant)
+    }
+
+    /// 读取指定包型桶；首次读取时把 v2 分通道忽略迁移到
+    /// 当前包型桶（升级时用户忽略的正是其安装包型的构建），
+    /// 迁移只发生一次，另一包型桶从空开始不继承。
+    private func ignoredBuilds(channel: OTAChannel,
+                               variant: OTAPackageVariant?) -> [String] {
+        let key = ignoredBuildsKey(channel: channel, variant: variant)
+        if let saved = defaults.stringArray(forKey: key) {
+            return saved.sorted()
+        }
+        guard variant != nil else { return [] }
+        let migratedKey = "ota.ignoredBuilds.v3.migrated." + channel.rawValue
+        guard !defaults.bool(forKey: migratedKey) else { return [] }
+        let legacy = defaults.stringArray(
+            forKey: ignoredBuildsKey(channel: channel, variant: nil)) ?? []
+        defaults.set(true, forKey: migratedKey)
+        if !legacy.isEmpty {
+            defaults.set(legacy.sorted(), forKey: key)
+        }
+        return legacy.sorted()
+    }
 
     var ignoredBuilds: [String] {
-        (defaults.stringArray(forKey: ignoredBuildsKey) ?? []).sorted()
+        ignoredBuilds(channel: channel, variant: packageVariant)
     }
 
     static func buildLabel(_ release: OTAReleaseManifest) -> String {
@@ -109,9 +144,11 @@ final class OTAStore: @unchecked Sendable {
     func ignoreBuild(_ release: OTAReleaseManifest) {
         lock.lock(); defer { lock.unlock() }
         guard release.channel == channel else { return }
-        var saved = Set(ignoredBuilds)
+        let variant = packageVariant == nil ? nil : release.effectiveVariant
+        var saved = Set(ignoredBuilds(channel: channel, variant: variant))
         saved.insert(Self.buildLabel(release))
-        defaults.set(saved.sorted(), forKey: ignoredBuildsKey)
+        defaults.set(saved.sorted(),
+                     forKey: ignoredBuildsKey(channel: channel, variant: variant))
     }
 
     func restoreBuild(_ label: String) {
@@ -120,7 +157,10 @@ final class OTAStore: @unchecked Sendable {
     }
 
     func ignoredVersions(matching release: OTAReleaseManifest) -> Set<String> {
-        guard release.channel == channel, ignoredBuilds.contains(Self.buildLabel(release)) else { return [] }
+        guard release.channel == channel else { return [] }
+        let variant = packageVariant == nil ? nil : release.effectiveVariant
+        guard ignoredBuilds(channel: channel, variant: variant)
+            .contains(Self.buildLabel(release)) else { return [] }
         return [release.version]
     }
 
@@ -159,25 +199,40 @@ final class OTAStore: @unchecked Sendable {
         lastCheckDate = Date()
     }
 
-    /// 根文件与每个分发通道各自按独立的发布序号防重放。
+    /// 根文件、每个通道、每个通道的每个包型各自按独立的
+    /// 发布序号防重放：Free 与 Full 清单序号互不抬高对方
+    /// 下限，同构建号双包发布不会互相判为重放。
     enum SequenceStream {
         case root
+        /// 历史 Aurora 单包通道流（旧键，保留作迁移下限）。
         case channel(OTAChannel)
+        case channelVariant(OTAChannel, OTAPackageVariant)
 
         fileprivate var suffix: String {
             switch self {
             case .root: "root"
             case .channel(let channel): "channel.\(channel.rawValue)"
+            case .channelVariant(let channel, let variant):
+                "channel.\(channel.rawValue).\(variant.rawValue)"
             }
         }
     }
 
-    /// 将旧版共享计数保留为每条流的迁移下限，不再更新旧键。
+    /// 迁移下限：旧版共享计数对所有流生效；历史 Aurora 通道
+    /// 计数只作 Full 流下限（Aurora 正式包为 Full 形态，
+    /// Full 清单序号须延续历史单包序号单调递增），不抬高
+    /// Free 流，避免 Free 首份清单被旧序号误判重放。
     func highestSeenSequence(for stream: SequenceStream) -> Int64 {
         let key = Keys.highestSeenSequence + "." + stream.suffix
         let legacy = Int64(defaults.integer(forKey: Keys.highestSeenSequence))
-        let current = (defaults.object(forKey: key) as? NSNumber)?.int64Value ?? 0
-        return max(legacy, current)
+        var floor = max(legacy,
+                        (defaults.object(forKey: key) as? NSNumber)?.int64Value ?? 0)
+        if case .channelVariant(let channel, .full) = stream {
+            let auroraKey = Keys.highestSeenSequence + ".channel." + channel.rawValue
+            floor = max(floor,
+                        (defaults.object(forKey: auroraKey) as? NSNumber)?.int64Value ?? 0)
+        }
+        return floor
     }
 
     /// 只能由验签成功的调用路径调用。同一流的比较与写入必须原子化。

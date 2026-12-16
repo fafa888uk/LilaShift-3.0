@@ -6,6 +6,7 @@
 import Foundation
 import Combine
 import BackgroundTasks
+import SigningEngine
 
 enum OTATransferPhase: Equatable {
     case idle, checkingNetwork, waitingForWiFi, downloading, pausing, paused
@@ -52,7 +53,8 @@ final class OTAUpdateCenter: ObservableObject {
     var downloader: OTADownloader {
         if let existing = transfers[channel] { return existing }
         let lane = channel
-        let instance = OTADownloader(store: store, channel: lane)
+        let instance = OTADownloader(store: store, channel: lane,
+                                     variant: installedVariant ?? .aurora)
         instance.onProgress = { [weak self] progress in
             Task { @MainActor [weak self] in
                 guard let self, self.channel == lane, self.transferPhase == .downloading,
@@ -161,10 +163,46 @@ final class OTAUpdateCenter: ObservableObject {
 
     // MARK: - 初始化
 
-    init(store: OTAStore = OTAStore()) {
+    /// 当前安装包型来源（测试可注入）；正式路径读已安装包
+    /// 的组件清单判定，见 `detectInstalledVariant`。
+    private let installedVariantProvider: () -> OTAPackageVariant?
+
+    /// 当前安装包的真实包型；无法识别时为 nil，更新检查
+    /// 失败关闭，绝不猜测包型去下载。
+    var installedVariant: OTAPackageVariant? { installedVariantProvider() }
+
+    /// 由已安装包组件判定包型：优先复用签名侧同一事实源
+    /// `BundleSigner.variant`（主程序+分享=Free，再加隧道=
+    /// Full）；其严格清单校验失败时回退扫描 PlugIns 扩展
+    /// 标识再判定；仍不匹配返回 nil。
+    static func detectInstalledVariant(
+        bundleURL: URL = Bundle.main.bundleURL) -> OTAPackageVariant? {
+        if let variant = (try? BundleSigner.variant(in: bundleURL)) ?? nil {
+            return variant == .free ? .free : .full
+        }
+        guard Bundle(url: bundleURL)?.bundleIdentifier
+                == OTAConfig.releaseBundleIdentifier else { return nil }
+        var identifiers: Set<String> = [OTAConfig.releaseBundleIdentifier]
+        let plugins = bundleURL.appendingPathComponent("PlugIns", isDirectory: true)
+        let appexes = (try? FileManager.default.contentsOfDirectory(
+            at: plugins, includingPropertiesForKeys: nil)) ?? []
+        for appex in appexes where appex.pathExtension == "appex" {
+            guard let identifier = Bundle(url: appex)?.bundleIdentifier else {
+                return nil
+            }
+            identifiers.insert(identifier)
+        }
+        return OTAPackageVariant.installed(componentIDs: identifiers)
+    }
+
+    init(store: OTAStore = OTAStore(),
+         installedVariantProvider: (() -> OTAPackageVariant?)? = nil) {
         self.store = store
         self.client = OTAClient(store: store)
         self.resourceEngine = OTAResourceEngine(store: store, client: client)
+        self.installedVariantProvider = installedVariantProvider
+            ?? { Self.detectInstalledVariant() }
+        store.packageVariant = self.installedVariantProvider()
         self.channel = store.channel
         self.lastCheckDate = store.lastCheckDate
         self.ignoredBuilds = store.ignoredBuilds
@@ -226,9 +264,22 @@ final class OTAUpdateCenter: ObservableObject {
                 Task { if next == channel { await checkForUpdates(force: true) } }
             }
         }
+        guard let installed = installedVariant else {
+            // 包型无法识别时失败关闭：宁可不提示更新，也不
+            // 猜测包型下载可能装不上的包。
+            guard requestedChannel == channel else { return }
+            cancelDownload()
+            latestManifest = nil
+            updateStatus = nil
+            lastError = LilaCopy.localized(
+                "无法识别当前安装包类型（Free / Full），已暂停更新检查，避免下载错误包型。",
+                "The installed package type (Free / Full) could not be identified, so update checks are paused to avoid downloading the wrong package.")
+            return
+        }
         let manifest: OTAReleaseManifest
         do {
-            manifest = try await client.fetchChannelManifest(requestedChannel)
+            manifest = try await client.fetchChannelManifest(
+                requestedChannel, installedVariant: installed)
         } catch {
             guard requestedChannel == channel else { return }
             cancelDownload()
@@ -284,7 +335,8 @@ final class OTAUpdateCenter: ObservableObject {
 
     /// 接口健康检测（供设置与诊断展示）：转发客户端探测结果。
     func endpointHealth() async -> [OTAEndpointHealth] {
-        await client.checkEndpointHealth(channel: channel)
+        await client.checkEndpointHealth(channel: channel,
+                                         variant: installedVariant ?? .aurora)
     }
 
     func loadHistory(force: Bool = false) async {
@@ -321,9 +373,16 @@ final class OTAUpdateCenter: ObservableObject {
     }
 
     private func displayHistory(_ document: OTAReleaseHistory) {
+        let variant = installedVariant
         var seen = Set<String>()
-        history = document.entries(for: channel).filter { seen.insert($0.id).inserted }
-        let expected = document.releases.lazy.filter { $0.channel == self.channel }.count
+        history = document.entries(for: channel, variant: variant)
+            .filter { seen.insert($0.id).inserted }
+        // 期望条数按同一包型隔离口径计算，其他包型的记录
+        // 不算缺失；同构建号 Free/Full 各自成条不去重。
+        let expected = document.releases.filter { entry in
+            entry.channel == self.channel
+                && (variant.map { entry.effectiveVariant.accepts(installed: $0) } ?? true)
+        }.count
         historyState = history.count == expected ? .loaded : .partial
     }
 
@@ -342,15 +401,14 @@ final class OTAUpdateCenter: ObservableObject {
         FeatureReadings.shared.clear("extra.otaUpdateCenter")
         ignoredBuilds = store.ignoredBuilds
         guard let manifest = latestManifest else { return }
-        if revokedList?.revoked.contains(where: {
-            $0.version == manifest.version && $0.buildNumber == manifest.buildNumber
-        }) == true {
+        if revokedList?.revoked.contains(where: { $0.applies(to: manifest) }) == true {
             updateStatus = .revokedWarning
             cancelDownload()
             return
         }
         updateStatus = OTAUpdateEvaluator.evaluate(currentVersion: currentVersion, currentBuild: currentBuild,
-            manifest: manifest, installID: store.installID, ignoredVersions: store.ignoredVersions(matching: manifest))
+            manifest: manifest, installID: store.installID, ignoredVersions: store.ignoredVersions(matching: manifest),
+            installedVariant: installedVariant)
         if case .updateAvailable? = updateStatus {
             FeatureReadings.shared.record("extra.otaUpdateCenter", AL("Update Available"), .updateAvailable)
         } else if case .upToDate? = updateStatus {
@@ -498,9 +556,7 @@ final class OTAUpdateCenter: ObservableObject {
         guard downloadManifest == manifest, latestManifest == manifest,
               manifest.channel == channel,
               !manifest.revoked,
-              revokedList?.revoked.contains(where: {
-                  $0.version == manifest.version && $0.buildNumber == manifest.buildNumber
-              }) != true else {
+              revokedList?.revoked.contains(where: { $0.applies(to: manifest) }) != true else {
             throw OTAError.invalidManifest(LilaCopy.localized("安装包已撤销，或当前通道的清单已变更", "The package was revoked, or the current channel manifest changed"))
         }
     }

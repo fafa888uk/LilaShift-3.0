@@ -130,7 +130,7 @@ extension OTAError {
             return .manifestVerify
         case .staleManifest, .httpStatus, .network:
             return .manifestFetch
-        case .checksumMismatch, .packageIdentityMismatch, .resourceCorrupted:
+        case .checksumMismatch, .packageIdentityMismatch, .variantMismatch, .resourceCorrupted:
             return .packageVerify
         case .fileTooLarge, .cancelled, .notOnWiFi:
             return .download
@@ -149,6 +149,7 @@ extension OTAError {
         case .signatureInvalid: return "signatureInvalid"
         case .checksumMismatch: return "checksumMismatch"
         case .packageIdentityMismatch: return "packageIdentityMismatch"
+        case .variantMismatch: return "variantMismatch"
         case .httpStatus: return "httpStatus"
         case .network: return "network"
         case .insufficientStorage: return "insufficientStorage"

@@ -439,6 +439,21 @@ final class OTAUpdateCenterTests: XCTestCase {
                              uncompressedSize: Int64(plist.count)) { position, size in
             plist.subdata(in: Int(position)..<(Int(position) + size))
         }
+        // 历史 Aurora 正式包为 Full 形态：分享+隧道扩展齐全，
+        // 包型组件校验才放行。
+        for (appex, identifier) in [
+            ("GestaltXShare", OTAConfig.releaseBundleIdentifier + ".ShareExtension"),
+            ("LilaShiftPacketTunnel", OTAConfig.releaseBundleIdentifier + ".PacketTunnel"),
+        ] {
+            let appexPlist = try PropertyListSerialization.data(fromPropertyList: [
+                "CFBundleIdentifier": identifier,
+            ], format: .binary, options: 0)
+            try archive.addEntry(
+                with: "Payload/Aurora.app/PlugIns/\(appex).appex/Info.plist",
+                type: .file, uncompressedSize: Int64(appexPlist.count)) { position, size in
+                appexPlist.subdata(in: Int(position)..<(Int(position) + size))
+            }
+        }
         let bytes = try Data(contentsOf: url)
         manifest.fileSize = Int64(bytes.count)
         manifest.sha256 = OTASHA256.hexDigest(bytes)
@@ -964,5 +979,499 @@ final class OTAResumeDataCompatibilityTests: XCTestCase {
                        "LilaShift.ota.promptSnooze.57000002")
         XCTAssertNotEqual(OTAUpdatePrompt.snoozeKey(build: 57000002),
                           OTAUpdatePrompt.snoozeKey(build: 57000003))
+    }
+}
+
+// MARK: - Free / Full / Aurora 包型闭环
+
+/// 模拟清单服务器：按路径返回预置响应，记录请求路径，
+/// 验证客户端按安装包型选清单文件、404 迁移回退与拦截。
+final class OTAVariantMockProtocol: URLProtocol, @unchecked Sendable {
+    final class Box: @unchecked Sendable {
+        private let lock = NSLock()
+        private var responses: [String: (Int, Data)] = [:]
+        private var paths: [String] = []
+
+        func reset(responses: [String: (Int, Data)]) {
+            lock.lock(); defer { lock.unlock() }
+            self.responses = responses
+            paths = []
+        }
+
+        func record(_ path: String) -> (Int, Data) {
+            lock.lock(); defer { lock.unlock() }
+            paths.append(path)
+            return responses[path] ?? (404, Data())
+        }
+
+        var requestedPaths: [String] {
+            lock.lock(); defer { lock.unlock() }
+            return paths
+        }
+    }
+
+    static let box = Box()
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let path = request.url?.path ?? ""
+        let (status, data) = Self.box.record(path)
+        let response = HTTPURLResponse(url: request.url!, statusCode: status,
+                                       httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+final class OTAVariantTests: XCTestCase {
+    private var defaultsSuiteName: String!
+    private var defaults: UserDefaults!
+    private var tempDirectory: URL!
+    private let aurora = OTAConfig.releaseBundleIdentifier
+
+    override func setUp() {
+        super.setUp()
+        defaultsSuiteName = "OTAVariantTests-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: defaultsSuiteName)
+        tempDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("OTAVariantTests-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
+        OTAVariantMockProtocol.box.reset(responses: [:])
+    }
+
+    override func tearDown() {
+        defaults?.removePersistentDomain(forName: defaultsSuiteName)
+        if let tempDirectory { try? FileManager.default.removeItem(at: tempDirectory) }
+        defaults = nil
+        tempDirectory = nil
+        super.tearDown()
+    }
+
+    private func makeStore() -> OTAStore {
+        OTAStore(defaults: defaults, baseDirectory: tempDirectory)
+    }
+
+    private func makeManifest(variant: OTAPackageVariant?,
+                              named: String,
+                              version: String = "5.7.0",
+                              build: Int = 57000010,
+                              sequence: Int64 = 10) -> OTAReleaseManifest {
+        OTAReleaseManifest(
+            schemaVersion: 2, sequence: sequence, version: version,
+            buildNumber: build, channel: .stable,
+            releaseDate: "2026-12-17T00:00:00Z", minimumIOS: "26.0",
+            minimumSupportedVersion: "5.4.0",
+            downloadURL: "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v\(version)/LilaShift_\(named)_\(version)_\(build)_unsigned.ipa",
+            fileSize: 1024, sha256: OTASHA256.hexDigest(Data("abc".utf8)),
+            signature: "", keyID: "ota-2026-01",
+            changelog: OTAChangelog(zh: ["测试"], en: ["Test"]),
+            rolloutPercentage: 100, revoked: false,
+            resourceManifestURL: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
+            bundleIdentifier: Bundle.main.bundleIdentifier ?? aurora,
+            variant: variant)
+    }
+
+    func testInstalledVariantFromComponentIDs() {
+        XCTAssertEqual(OTAPackageVariant.installed(
+            componentIDs: [aurora, aurora + ".ShareExtension"]), .free)
+        XCTAssertEqual(OTAPackageVariant.installed(
+            componentIDs: [aurora, aurora + ".ShareExtension",
+                           aurora + ".PacketTunnel"]), .full)
+        XCTAssertNil(OTAPackageVariant.installed(componentIDs: [aurora]))
+        XCTAssertNil(OTAPackageVariant.installed(
+            componentIDs: [aurora, aurora + ".PacketTunnel"]))
+        XCTAssertNil(OTAPackageVariant.installed(
+            componentIDs: [aurora, aurora + ".ShareExtension", "com.example.extra"]))
+        XCTAssertNil(OTAPackageVariant.installed(componentIDs: []))
+    }
+
+    func testDetectInstalledVariantFromBundleFixture() throws {
+        func fixture(appexes: [(String, String)]) throws -> URL {
+            let app = tempDirectory.appendingPathComponent(
+                "Fixture-\(UUID().uuidString).app", isDirectory: true)
+            let plugins = app.appendingPathComponent("PlugIns", isDirectory: true)
+            try FileManager.default.createDirectory(at: plugins, withIntermediateDirectories: true)
+            let mainPlist = try PropertyListSerialization.data(fromPropertyList: [
+                "CFBundleIdentifier": aurora,
+                "CFBundleShortVersionString": "5.7.0",
+                "CFBundleVersion": "57000010",
+            ], format: .xml, options: 0)
+            try mainPlist.write(to: app.appendingPathComponent("Info.plist"))
+            for (name, identifier) in appexes {
+                let appex = plugins.appendingPathComponent("\(name).appex", isDirectory: true)
+                try FileManager.default.createDirectory(at: appex, withIntermediateDirectories: true)
+                let plist = try PropertyListSerialization.data(fromPropertyList: [
+                    "CFBundleIdentifier": identifier,
+                ], format: .xml, options: 0)
+                try plist.write(to: appex.appendingPathComponent("Info.plist"))
+            }
+            return app
+        }
+        let share = ("GestaltXShare", aurora + ".ShareExtension")
+        let tunnel = ("LilaShiftPacketTunnel", aurora + ".PacketTunnel")
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(
+            bundleURL: try fixture(appexes: [share])), .free)
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(
+            bundleURL: try fixture(appexes: [share, tunnel])), .full)
+        XCTAssertNil(OTAUpdateCenter.detectInstalledVariant(
+            bundleURL: try fixture(appexes: [])))
+        XCTAssertNil(OTAUpdateCenter.detectInstalledVariant(
+            bundleURL: try fixture(appexes: [tunnel])))
+    }
+
+    func testManifestVariantValidationAndEffectiveVariant() throws {
+        try makeManifest(variant: .free, named: "Free").validate()
+        try makeManifest(variant: .full, named: "Full").validate()
+        // 历史 Aurora 文件名可承载显式双包字段。
+        try makeManifest(variant: .free, named: "Aurora").validate()
+        // 显式字段与 Free/Full 文件名矛盾一律拒绝。
+        XCTAssertThrowsError(try makeManifest(variant: .free, named: "Full").validate())
+        XCTAssertThrowsError(try makeManifest(variant: .full, named: "Free").validate())
+        XCTAssertThrowsError(try makeManifest(variant: .aurora, named: "Free").validate())
+        // 文件名版本/构建与清单不一致拒绝。
+        var mismatched = makeManifest(variant: .free, named: "Free")
+        mismatched.buildNumber += 1
+        XCTAssertThrowsError(try mismatched.validate())
+        // schema 1 不得带 variant。
+        var legacySchema = makeManifest(variant: .free, named: "Free")
+        legacySchema.schemaVersion = 1
+        legacySchema.bundleIdentifier = nil
+        XCTAssertThrowsError(try legacySchema.validate())
+        // 有效包型：显式 > 文件名 > Aurora。
+        XCTAssertEqual(makeManifest(variant: nil, named: "Free").effectiveVariant, .free)
+        XCTAssertEqual(makeManifest(variant: nil, named: "Full").effectiveVariant, .full)
+        XCTAssertEqual(makeManifest(variant: nil, named: "Aurora").effectiveVariant, .aurora)
+        XCTAssertEqual(makeManifest(variant: .full, named: "Aurora").effectiveVariant, .full)
+    }
+
+    func testCanonicalDataExcludesVariantButBindsDownloadURL() throws {
+        let privateKey = Curve25519.Signing.PrivateKey()
+        let key = OTAPublicKey(
+            keyID: "ota-2026-01",
+            base64: privateKey.publicKey.rawRepresentation.base64EncodedString(),
+            revoked: false)
+        var free = makeManifest(variant: .free, named: "Aurora")
+        var full = makeManifest(variant: .full, named: "Aurora")
+        XCTAssertEqual(OTAReleaseManifest.canonicalData(for: free),
+                       OTAReleaseManifest.canonicalData(for: full))
+        let signature = try privateKey.signature(
+            for: OTAReleaseManifest.canonicalData(for: free)).base64EncodedString()
+        free.signature = signature
+        full.signature = signature
+        // 同一份签名可被新旧客户端共同验签；篡改下载地址必失败。
+        XCTAssertTrue(OTASignatureVerifier.verifyManifest(free, keys: [key]))
+        XCTAssertTrue(OTASignatureVerifier.verifyManifest(full, keys: [key]))
+        var tampered = free
+        tampered.downloadURL = tampered.downloadURL.replacingOccurrences(
+            of: "Aurora", with: "Full")
+        XCTAssertFalse(OTASignatureVerifier.verifyManifest(tampered, keys: [key]))
+        XCTAssertThrowsError(try tampered.validate())
+    }
+
+    func testResolvedForInstalledMatrix() {
+        let free = makeManifest(variant: .free, named: "Free")
+        let full = makeManifest(variant: .full, named: "Full")
+        let legacy = makeManifest(variant: nil, named: "Aurora")
+        XCTAssertEqual(free.resolvedForInstalled(.free)?.variant, .free)
+        XCTAssertNil(free.resolvedForInstalled(.full))
+        XCTAssertEqual(full.resolvedForInstalled(.full)?.variant, .full)
+        XCTAssertNil(full.resolvedForInstalled(.free))
+        // 旧 Aurora 只迁移到 Full，解析后绑定 Full。
+        XCTAssertEqual(legacy.resolvedForInstalled(.full)?.variant, .full)
+        XCTAssertNil(legacy.resolvedForInstalled(.free))
+    }
+
+    func testEvaluatorSameBuildWrongVariantIsNotUpdate() {
+        let current = OTASemanticVersion("5.7.0")!
+        func evaluate(_ manifest: OTAReleaseManifest,
+                      installed: OTAPackageVariant) -> OTAUpdateStatus {
+            OTAUpdateEvaluator.evaluate(
+                currentVersion: current, currentBuild: 57000010,
+                manifest: manifest, installID: "test",
+                ignoredVersions: [], installedVariant: installed)
+        }
+        // 同构建号另一包型：拦截，绝不算更新。
+        XCTAssertEqual(evaluate(makeManifest(variant: .full, named: "Full", build: 57000011),
+                                installed: .free), .variantMismatch)
+        XCTAssertEqual(evaluate(makeManifest(variant: .free, named: "Free", build: 57000011),
+                                installed: .full), .variantMismatch)
+        // 同构建号同包型：已最新；更高构建号同包型：有更新。
+        XCTAssertEqual(evaluate(makeManifest(variant: .free, named: "Free"),
+                                installed: .free), .upToDate)
+        XCTAssertEqual(evaluate(makeManifest(variant: .free, named: "Free", build: 57000011),
+                                installed: .free), .updateAvailable(forced: false))
+        XCTAssertEqual(evaluate(makeManifest(variant: .full, named: "Full", build: 57000011),
+                                installed: .full), .updateAvailable(forced: false))
+    }
+
+    func testChannelURLsPerVariant() {
+        XCTAssertEqual(OTAConfig.channelURL(.stable, variant: .free).path,
+                       "/LilaShift-3.0/ota/aurora/channels/stable-free.json")
+        XCTAssertEqual(OTAConfig.channelURL(.stable, variant: .full).path,
+                       "/LilaShift-3.0/ota/aurora/channels/stable-full.json")
+        XCTAssertEqual(OTAConfig.channelURL(.beta, variant: .free).path,
+                       "/LilaShift-3.0/ota/aurora/channels/beta-free.json")
+        XCTAssertEqual(OTAConfig.channelURL(.stable, variant: .aurora),
+                       OTAConfig.channelURL(.stable))
+    }
+
+    /// 模拟清单服务器：Free/Full 各取正确包，同构建号不串包。
+    func testClientFetchesVariantManifestForInstalledPackage() async throws {
+        let privateKey = Curve25519.Signing.PrivateKey()
+        let key = OTAPublicKey(
+            keyID: "ota-2026-01",
+            base64: privateKey.publicKey.rawRepresentation.base64EncodedString(),
+            revoked: false)
+        func signed(_ manifest: OTAReleaseManifest) throws -> Data {
+            var copy = manifest
+            copy.signature = try privateKey.signature(
+                for: OTAReleaseManifest.canonicalData(for: copy)).base64EncodedString()
+            return try JSONEncoder().encode(copy)
+        }
+        OTAVariantMockProtocol.box.reset(responses: [
+            "/LilaShift-3.0/ota/aurora/channels/stable-free.json":
+                (200, try signed(makeManifest(variant: .free, named: "Free"))),
+            "/LilaShift-3.0/ota/aurora/channels/stable-full.json":
+                (200, try signed(makeManifest(variant: .full, named: "Full"))),
+        ])
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [OTAVariantMockProtocol.self]
+        let client = OTAClient(store: makeStore(),
+                               session: URLSession(configuration: configuration),
+                               keys: [key])
+        let free = try await client.fetchChannelManifest(.stable, installedVariant: .free)
+        XCTAssertEqual(free.effectiveVariant, .free)
+        XCTAssertTrue(free.downloadURL.contains("LilaShift_Free_"))
+        let full = try await client.fetchChannelManifest(.stable, installedVariant: .full)
+        XCTAssertEqual(full.effectiveVariant, .full)
+        XCTAssertTrue(full.downloadURL.contains("LilaShift_Full_"))
+        XCTAssertEqual(free.buildNumber, full.buildNumber)
+    }
+
+    /// 包型清单未发布时回退历史 Aurora：Full 迁移成功，
+    /// Free 被拦截且不把 Aurora 包当更新。
+    func testClientLegacyFallbackMigratesFullAndBlocksFree() async throws {
+        let privateKey = Curve25519.Signing.PrivateKey()
+        let key = OTAPublicKey(
+            keyID: "ota-2026-01",
+            base64: privateKey.publicKey.rawRepresentation.base64EncodedString(),
+            revoked: false)
+        var legacy = makeManifest(variant: nil, named: "Aurora")
+        legacy.signature = try privateKey.signature(
+            for: OTAReleaseManifest.canonicalData(for: legacy)).base64EncodedString()
+        OTAVariantMockProtocol.box.reset(responses: [
+            "/LilaShift-3.0/ota/aurora/channels/stable.json":
+                (200, try JSONEncoder().encode(legacy)),
+        ])
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [OTAVariantMockProtocol.self]
+        let client = OTAClient(store: makeStore(),
+                               session: URLSession(configuration: configuration),
+                               keys: [key])
+        let migrated = try await client.fetchChannelManifest(.stable, installedVariant: .full)
+        XCTAssertEqual(migrated.variant, .full)
+        do {
+            _ = try await client.fetchChannelManifest(.stable, installedVariant: .free)
+            XCTFail("Free 不得接受历史 Aurora 单包清单")
+        } catch OTAError.variantMismatch {
+            // 预期拦截。
+        }
+        XCTAssertTrue(OTAVariantMockProtocol.box.requestedPaths.contains(
+            "/LilaShift-3.0/ota/aurora/channels/stable-free.json"))
+    }
+
+    /// 包型清单里放错包型（服务器配错）直接拦截，不回退。
+    func testClientBlocksWrongVariantInVariantFile() async throws {
+        let privateKey = Curve25519.Signing.PrivateKey()
+        let key = OTAPublicKey(
+            keyID: "ota-2026-01",
+            base64: privateKey.publicKey.rawRepresentation.base64EncodedString(),
+            revoked: false)
+        var wrong = makeManifest(variant: .full, named: "Full")
+        wrong.signature = try privateKey.signature(
+            for: OTAReleaseManifest.canonicalData(for: wrong)).base64EncodedString()
+        OTAVariantMockProtocol.box.reset(responses: [
+            "/LilaShift-3.0/ota/aurora/channels/stable-free.json":
+                (200, try JSONEncoder().encode(wrong)),
+        ])
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [OTAVariantMockProtocol.self]
+        let client = OTAClient(store: makeStore(),
+                               session: URLSession(configuration: configuration),
+                               keys: [key])
+        do {
+            _ = try await client.fetchChannelManifest(.stable, installedVariant: .free)
+            XCTFail("错误变体清单必须拦截")
+        } catch OTAError.variantMismatch {
+            // 预期拦截，且不回退历史清单掩盖配错。
+        }
+        XCTAssertFalse(OTAVariantMockProtocol.box.requestedPaths.contains(
+            "/LilaShift-3.0/ota/aurora/channels/stable.json"))
+    }
+
+    func testHistoryIsolationSameBuildBothVariants() {
+        func entry(_ variant: OTAPackageVariant?, _ named: String) -> OTAHistoryEntry {
+            OTAHistoryEntry(
+                version: "5.7.0", buildNumber: 57000010, channel: .stable,
+                releaseDate: "2026-12-17T00:00:00Z",
+                downloadURL: "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.7.0/LilaShift_\(named)_5.7.0_57000010_unsigned.ipa",
+                fileSize: 1024, sha256: OTASHA256.hexDigest(Data("abc".utf8)),
+                changelog: OTAChangelog(zh: [], en: []), variant: variant)
+        }
+        let history = OTAReleaseHistory(schemaVersion: 1, releases: [
+            entry(.free, "Free"), entry(.full, "Full"), entry(nil, "Aurora"),
+        ])
+        XCTAssertEqual(history.entries(for: .stable, variant: .free).map(\.effectiveVariant),
+                       [.free])
+        XCTAssertEqual(history.entries(for: .stable, variant: .full).map(\.effectiveVariant),
+                       [.full, .aurora])
+        XCTAssertEqual(Set(history.releases.map(\.id)).count, 3)
+    }
+
+    func testRevokedAppliesPerVariant() {
+        func revoked(_ variant: OTAPackageVariant?) -> OTARevokedEntry {
+            OTARevokedEntry(version: "5.7.0", buildNumber: 57000010,
+                            reason: OTALocalizedText(zh: "撤销", en: "Revoked"),
+                            revokedAt: "2026-12-17T00:00:00Z", variant: variant)
+        }
+        let free = makeManifest(variant: .free, named: "Free")
+        let full = makeManifest(variant: .full, named: "Full")
+        XCTAssertTrue(revoked(.free).applies(to: free))
+        XCTAssertFalse(revoked(.free).applies(to: full))
+        XCTAssertTrue(revoked(.full).applies(to: full))
+        XCTAssertFalse(revoked(.full).applies(to: free))
+        XCTAssertTrue(revoked(.aurora).applies(to: full))
+        XCTAssertFalse(revoked(.aurora).applies(to: free))
+        XCTAssertTrue(revoked(nil).applies(to: free))
+        XCTAssertTrue(revoked(nil).applies(to: full))
+    }
+
+    func testSequenceStreamsIsolatedPerVariant() {
+        let store = makeStore()
+        XCTAssertTrue(store.recordSequence(10, for: .channelVariant(.stable, .free)))
+        XCTAssertTrue(store.recordSequence(3, for: .channelVariant(.stable, .full)))
+        XCTAssertFalse(store.recordSequence(9, for: .channelVariant(.stable, .free)))
+        XCTAssertFalse(store.recordSequence(2, for: .channelVariant(.stable, .full)))
+        // 历史 Aurora 通道序号只抬高 Full 下限，不挡 Free。
+        let legacyStore = OTAStore(defaults: defaults, baseDirectory: tempDirectory)
+        XCTAssertTrue(legacyStore.recordSequence(7, for: .channel(.beta)))
+        XCTAssertEqual(legacyStore.highestSeenSequence(for: .channelVariant(.beta, .full)), 7)
+        XCTAssertEqual(legacyStore.highestSeenSequence(for: .channelVariant(.beta, .free)), 0)
+    }
+
+    func testIgnoredBuildsIsolatedPerVariantWithMigration() {
+        // 旧 v2 分通道忽略先存在。
+        defaults.set(["5.7.0 (57000010)"], forKey: "ota.ignoredBuilds.v2.stable")
+        let store = makeStore()
+        store.packageVariant = .free
+        let free = makeManifest(variant: .free, named: "Free")
+        let full = makeManifest(variant: .full, named: "Full")
+        // 首次读取迁移到当前包型（Free）桶。
+        XCTAssertEqual(store.ignoredVersions(matching: free), ["5.7.0"])
+        // 同构建号 Full 不继承 Free 的忽略。
+        XCTAssertTrue(store.ignoredVersions(matching: full).isEmpty)
+        store.packageVariant = .full
+        XCTAssertTrue(store.ignoredBuilds.isEmpty)
+        store.ignoreBuild(full)
+        XCTAssertEqual(store.ignoredVersions(matching: full), ["5.7.0"])
+        store.packageVariant = .free
+        XCTAssertEqual(store.ignoredBuilds, ["5.7.0 (57000010)"])
+        store.restoreBuild("5.7.0 (57000010)")
+        XCTAssertTrue(store.ignoredVersions(matching: free).isEmpty)
+        store.packageVariant = .full
+        XCTAssertEqual(store.ignoredVersions(matching: full), ["5.7.0"])
+    }
+
+    func testSnoozeIsolatedPerVariant() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let freeKey = OTAUpdatePrompt.snoozeKey(build: 57000010, channel: .stable, variant: .free)
+        let fullKey = OTAUpdatePrompt.snoozeKey(build: 57000010, channel: .stable, variant: .full)
+        XCTAssertNotEqual(freeKey, fullKey)
+        // Full 沿用历史 Aurora 键。
+        XCTAssertEqual(fullKey, OTAUpdatePrompt.snoozeKey(build: 57000010, channel: .stable))
+        defaults.set(now.addingTimeInterval(3600), forKey: freeKey)
+        XCTAssertTrue(OTAUpdatePrompt.isSnoozed(
+            build: 57000010, channel: .stable, variant: .free, defaults: defaults, now: now))
+        XCTAssertFalse(OTAUpdatePrompt.isSnoozed(
+            build: 57000010, channel: .stable, variant: .full, defaults: defaults, now: now))
+    }
+
+    func testDownloaderLanesIsolatedPerVariant() throws {
+        XCTAssertEqual(OTADownloader.sessionID(channel: .stable, wifiOnly: false, variant: .full),
+                       OTADownloader.backgroundSessionIdentifier)
+        XCTAssertNotEqual(OTADownloader.sessionID(channel: .stable, wifiOnly: false, variant: .free),
+                          OTADownloader.backgroundSessionIdentifier)
+        XCTAssertEqual(OTADownloader.resumeName(for: .stable, variant: .full), "resume.dat")
+        XCTAssertEqual(OTADownloader.resumeName(for: .stable, variant: .free), "resume-free.dat")
+        XCTAssertEqual(OTADownloader.resumeName(for: .beta, variant: .free), "resume-beta-free.dat")
+        let freeData = try PropertyListSerialization.data(fromPropertyList: [
+            OTADownloader.resumeInfoBackgroundIdentifierKey:
+                OTADownloader.sessionID(channel: .stable, wifiOnly: false, variant: .free),
+        ], format: .binary, options: 0)
+        XCTAssertEqual(OTADownloader.resumeDataCompatibility(
+            freeData, wifiOnly: false, channel: .stable, variant: .free), .compatible)
+        XCTAssertEqual(OTADownloader.resumeDataCompatibility(
+            freeData, wifiOnly: false, channel: .stable, variant: .full),
+            .incompatibleDiscarded)
+    }
+
+    /// 包内组件最终确认：清单与真实形态不符一律拦截。
+    func testValidatePackageBlocksWrongVariantBytes() throws {
+        func package(appexes: [String]) throws -> URL {
+            let url = tempDirectory.appendingPathComponent("fixture-\(UUID().uuidString).ipa")
+            let archive = try Archive(url: url, accessMode: .create)
+            let mainPlist = try PropertyListSerialization.data(fromPropertyList: [
+                "CFBundleIdentifier": aurora,
+                "CFBundleShortVersionString": "5.7.0",
+                "CFBundleVersion": "57000010",
+            ], format: .binary, options: 0)
+            try archive.addEntry(with: "Payload/Aurora.app/Info.plist", type: .file,
+                                 uncompressedSize: Int64(mainPlist.count)) { position, size in
+                mainPlist.subdata(in: Int(position)..<(Int(position) + size))
+            }
+            for identifier in appexes {
+                let plist = try PropertyListSerialization.data(fromPropertyList: [
+                    "CFBundleIdentifier": identifier,
+                ], format: .binary, options: 0)
+                let name = identifier.split(separator: ".").last.map(String.init) ?? "Appex"
+                try archive.addEntry(
+                    with: "Payload/Aurora.app/PlugIns/\(name).appex/Info.plist",
+                    type: .file, uncompressedSize: Int64(plist.count)) { position, size in
+                    plist.subdata(in: Int(position)..<(Int(position) + size))
+                }
+            }
+            return url
+        }
+        func manifest(_ variant: OTAPackageVariant?, _ named: String,
+                      for url: URL) throws -> OTAReleaseManifest {
+            var manifest = makeManifest(variant: variant, named: named)
+            manifest.bundleIdentifier = aurora
+            let bytes = try Data(contentsOf: url)
+            manifest.fileSize = Int64(bytes.count)
+            manifest.sha256 = OTASHA256.hexDigest(bytes)
+            return manifest
+        }
+        let share = aurora + ".ShareExtension"
+        let tunnel = aurora + ".PacketTunnel"
+        let freePackage = try package(appexes: [share])
+        let fullPackage = try package(appexes: [share, tunnel])
+        try OTADownloader.validatePackage(
+            freePackage, against: try manifest(.free, "Free", for: freePackage))
+        try OTADownloader.validatePackage(
+            fullPackage, against: try manifest(.full, "Full", for: fullPackage))
+        // 历史 Aurora 清单只接受 Full 形态。
+        try OTADownloader.validatePackage(
+            fullPackage, against: try manifest(nil, "Aurora", for: fullPackage))
+        XCTAssertThrowsError(try OTADownloader.validatePackage(
+            freePackage, against: try manifest(.full, "Full", for: freePackage)))
+        XCTAssertThrowsError(try OTADownloader.validatePackage(
+            fullPackage, against: try manifest(.free, "Free", for: fullPackage)))
+        XCTAssertThrowsError(try OTADownloader.validatePackage(
+            freePackage, against: try manifest(nil, "Aurora", for: freePackage)))
     }
 }

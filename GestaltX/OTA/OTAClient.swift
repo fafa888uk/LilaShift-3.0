@@ -162,9 +162,30 @@ actor OTAClient {
         return manifest
     }
 
-    /// 通道、字段和签名全部验证通过后，才更新该通道的防重放水位。
-    func fetchChannelManifest(_ channel: OTAChannel) async throws -> OTAReleaseManifest {
-        let manifest: OTAReleaseManifest = try await fetchJSON(OTAConfig.channelURL(channel))
+    /// 按当前安装包型获取更新清单：Free 只读 stable-free 类
+    /// 包型清单、Full 只读 stable-full 类，包型不符的清单在
+    /// 验签与序号推进之前即拦截。包型清单尚未发布（404）时
+    /// 回退历史 Aurora 单包清单作迁移：同型清单可接受，
+    /// Aurora 单包只迁移到 Full，Free 遇到 Aurora/Full 清单
+    /// 一律拦截并说明，不会下载错误包型。
+    func fetchChannelManifest(_ channel: OTAChannel,
+                              installedVariant: OTAPackageVariant) async throws -> OTAReleaseManifest {
+        do {
+            return try await fetchManifest(channel, installedVariant: installedVariant,
+                                           legacyFallback: false)
+        } catch OTAError.httpStatus(404) {
+            return try await fetchManifest(channel, installedVariant: installedVariant,
+                                           legacyFallback: true)
+        }
+    }
+
+    private func fetchManifest(_ channel: OTAChannel,
+                               installedVariant: OTAPackageVariant,
+                               legacyFallback: Bool) async throws -> OTAReleaseManifest {
+        let url = legacyFallback
+            ? OTAConfig.channelURL(channel)
+            : OTAConfig.channelURL(channel, variant: installedVariant)
+        let manifest: OTAReleaseManifest = try await fetchJSON(url)
         try manifest.validate()
         guard manifest.schemaVersion == 2,
               manifest.bundleIdentifier == Bundle.main.bundleIdentifier else {
@@ -173,9 +194,15 @@ actor OTAClient {
         guard manifest.channel == channel else {
             throw OTAError.invalidManifest(LilaCopy.localized("通道清单与请求通道不一致", "The channel manifest does not match the requested channel"))
         }
+        guard let resolved = manifest.resolvedForInstalled(installedVariant) else {
+            throw OTAError.variantMismatch(LilaCopy.localized(
+                "服务器提供的更新包是 \(manifest.effectiveVariant.displayName) 包，当前安装的是 \(installedVariant.displayName) 包，已拦截，不会下载错误包型。",
+                "The server offered a \(manifest.effectiveVariant.displayName) package but the installed package is \(installedVariant.displayName). It was blocked; nothing will be downloaded."))
+        }
         try await verifyReleaseSignature(manifest)
-        try acceptVerifiedSequence(manifest.sequence, for: .channel(channel))
-        return manifest
+        try acceptVerifiedSequence(manifest.sequence,
+                                   for: .channelVariant(channel, installedVariant))
+        return resolved
     }
 
     func verifyReleaseSignature(_ manifest: OTAReleaseManifest) async throws {
@@ -224,11 +251,12 @@ actor OTAClient {
     /// 逐一探测 OTA 接口可用性（根清单、根签名、当前通道清单、资源
     /// 索引、公告、撤销列表），返回每项状态与耗时；本方法不抛错，
     /// 单项失败记录为该项的异常状态，不影响其他项。
-    func checkEndpointHealth(channel: OTAChannel) async -> [OTAEndpointHealth] {
+    func checkEndpointHealth(channel: OTAChannel,
+                             variant: OTAPackageVariant = .aurora) async -> [OTAEndpointHealth] {
         let probes: [(String, URL)] = [
             (LilaCopy.localized("根清单", "Root manifest"), OTAConfig.manifestURL),
             (LilaCopy.localized("根清单签名", "Root manifest signature"), OTAConfig.manifestSignatureURL),
-            (LilaCopy.localized("通道清单", "Channel manifest"), OTAConfig.channelURL(channel)),
+            (LilaCopy.localized("通道清单", "Channel manifest"), OTAConfig.channelURL(channel, variant: variant)),
             (LilaCopy.localized("资源索引", "Resource index"), OTAConfig.resourcesIndexURL),
             (LilaCopy.localized("公告", "Announcements"), OTAConfig.announcementsURL),
             (LilaCopy.localized("撤销列表", "Revocation list"), OTAConfig.revokedURL),

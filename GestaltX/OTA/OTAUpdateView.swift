@@ -212,6 +212,17 @@ struct OTAUpdateView: View {
             if let manifest = center.latestManifest {
                 LabeledContent(AL("Ignored Version"), value: manifest.version)
             }
+        case .variantMismatch:
+            VStack(alignment: .leading, spacing: 4) {
+                Label(LilaCopy.localized("更新包类型不一致", "Package Type Mismatch"),
+                      systemImage: "shippingbox.and.arrow.backward")
+                    .foregroundStyle(GlassTokens.warningColor)
+                    .font(.subheadline.weight(.semibold))
+                Text(LilaCopy.localized("服务器提供的更新包与当前安装包类型（Free / Full）不一致，已拦截，不会下载。", "The update offered by the server does not match the installed package type (Free / Full) and was blocked. Nothing will be downloaded."))
+                    .font(.caption)
+                    .foregroundStyle(LilaColors.muted)
+            }
+            .accessibilityElement(children: .combine)
         case .rolloutExcluded:
             Label(AL("Device Outside Current Rollout"), systemImage: "person.crop.circle.badge.clock")
                 .foregroundStyle(LilaColors.muted)
@@ -230,6 +241,8 @@ struct OTAUpdateView: View {
             LabeledContent(AL("Latest Version"), value: manifest.version)
             LabeledContent(AL("Build Number"), value: "\(manifest.buildNumber)")
             LabeledContent(AL("Release Channel"), value: manifest.channel.displayName)
+            LabeledContent(LilaCopy.localized("包类型", "Package Type"),
+                           value: manifest.effectiveVariant.displayName)
             LabeledContent(AL("Release Date"), value: Self.displayDate(manifest.releaseDate))
             LabeledContent(AL("Package Size"), value: Self.formatBytes(manifest.fileSize))
             LabeledContent(AL("Minimum OS"), value: "iOS \(manifest.minimumIOS)")
@@ -499,6 +512,7 @@ struct OTAUpdateView: View {
     private func isRevokedEntry(_ entry: OTAHistoryEntry) -> Bool {
         guard let manifest = center.latestManifest, manifest.revoked else { return false }
         return entry.version == manifest.version && entry.buildNumber == manifest.buildNumber
+            && entry.effectiveVariant.accepts(installed: manifest.effectiveVariant)
     }
 
     /// 历史条目与当前最新清单为同一版本且当前状态为设备不兼容时，标注不兼容。
@@ -506,6 +520,7 @@ struct OTAUpdateView: View {
         guard case .incompatibleDevice = center.updateStatus,
               let manifest = center.latestManifest else { return false }
         return entry.version == manifest.version && entry.buildNumber == manifest.buildNumber
+            && entry.effectiveVariant.accepts(installed: manifest.effectiveVariant)
     }
 }
 
