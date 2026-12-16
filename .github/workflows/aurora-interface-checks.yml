@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   workflow_call:
   push:
-    branches: [codex/5.6.0-lavender-redesign, codex/5.7.0-aurora-ui-qa-57000005]
+    branches: [codex/5.6.0-lavender-redesign, codex/5.7.0-aurora-ui-qa-57000005, codex/5.7.0-aurora-review-20261216]
     paths:
       - '.github/workflows/aurora-interface-checks.yml'
       - 'GestaltX/**/*.swift'
@@ -12,7 +12,11 @@ on:
       - 'GestaltX/Licenses/**'
       - 'GestaltX.xcodeproj/project.pbxproj'
       - 'GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved'
-      - 'Shared/SharedNetworkInbox.swift'
+      - 'Shared/**'
+      - '.github/workflows/aurora-portable-ui.yml'
+      - '.github/workflows/next-features.yml'
+      - 'scripts/**'
+      - 'THIRD_PARTY_NOTICES.md'
       - 'NetworkHubCore/**'
       - 'tests/**'
       - 'README*.md'
@@ -22,21 +26,29 @@ permissions:
   contents: read
 
 concurrency:
-  group: aurora-interface-${{ github.workflow }}-${{ (github.ref == 'refs/heads/codex/5.7.0-aurora' && github.sha) || github.ref }}
-  cancel-in-progress: true
+  group: aurora-interface-${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
+  portable:
+    uses: ./.github/workflows/aurora-portable-ui.yml
   isolated:
-    if: github.ref == 'refs/heads/codex/5.7.0-aurora-ui-qa-57000005'
     uses: ./.github/workflows/next-features.yml
   interface:
-    if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private && (github.ref == 'refs/heads/codex/5.6.0-lavender-redesign' || github.ref == 'refs/heads/codex/5.7.0-aurora' || github.ref == 'refs/heads/codex/5.7.0-aurora-ui-qa-57000005')
+    outputs:
+      source: ${{ steps.identity.outputs.source }}
+    if: >-
+      github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
+      (github.ref == 'refs/heads/codex/5.6.0-lavender-redesign' ||
+       github.ref == 'refs/heads/codex/5.7.0-aurora' ||
+       github.ref == 'refs/heads/codex/5.7.0-aurora-ui-qa-57000005' ||
+       github.ref == 'refs/heads/codex/5.7.0-aurora-review-20261216')
     # Use the same available host class, Xcode and OS as the original pair.
     runs-on: macos-26-intel
-    timeout-minutes: 100
+    timeout-minutes: 125
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-      AURORA_FOCUSED_JOURNEYS: '1'
+      AURORA_SUITE: all
       BASELINE: 1249d897a905e83f38f88dfdd37078b8eed657ba
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -44,9 +56,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Record tools and confirm ancestry
+        id: identity
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "source=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
           test "$(git rev-parse 'refs/tags/v5.6.0^{commit}')" = "$BASELINE"
           git merge-base --is-ancestor "$BASELINE" HEAD
           mkdir -p "$RUNNER_TEMP/evidence"
@@ -68,8 +82,8 @@ jobs:
       - name: Parse changed Swift with the Apple compiler
         run: |
           set -euo pipefail
-          git diff --name-only --diff-filter=ACMR -z "$BASELINE" HEAD -- 'GestaltX/*.swift' 'tests/*.swift' 'UITests/*.swift' |
-            xargs -0 xcrun swiftc -frontend -parse 2>&1 | tee "$RUNNER_TEMP/evidence/syntax.log"
+          git diff --name-only --diff-filter=ACMR -z "$BASELINE" HEAD -- 'GestaltX/*.swift' 'tests/*.swift' 'UITests/*.swift' 'Shared/*.swift' |
+            xargs -0 -n 1 xcrun swiftc -frontend -parse 2>&1 | tee "$RUNNER_TEMP/evidence/syntax.log"
       - name: Repository and localization tests
         run: |
           set -euo pipefail
@@ -80,7 +94,9 @@ jobs:
         run: |
           set -euo pipefail
           swift test --package-path NetworkHubCore --force-resolved-versions 2>&1 | tee "$RUNNER_TEMP/evidence/network.log"
-      - name: XCTest for the UI library on an iOS 26.5 simulator
+          python3 tests/Presentation/verify_xctest.py "$RUNNER_TEMP/evidence/network.log" 56
+      - name: Independent focused rounds and unfiltered iPhone and iPad captures
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           export RESULT_ROOT="$RUNNER_TEMP/evidence"
@@ -102,6 +118,7 @@ jobs:
             fi
           done
       - name: Require real phone journeys and tablet captures
+        if: ${{ !cancelled() }}
         run: python3 tests/Presentation/verify_screens.py "$RUNNER_TEMP/evidence"
       - name: Check localized text in Xcode-compiled string tables
         if: ${{ !cancelled() }}
@@ -112,7 +129,31 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: interface-evidence-${{ github.sha }}-${{ github.run_id }}
+          name: interface-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/evidence/
           if-no-files-found: error
           retention-days: 14
+  acceptance:
+    if: always()
+    needs: [portable, isolated, interface]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require successful handoffs and complete evidence from this exact SHA
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ["JOBS"])
+          sha = os.environ["GITHUB_SHA"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              print("### Independent checks:", sha, file=out)
+              for name, job in jobs.items():
+                  print(name, job["result"], job["outputs"].get("source", "missing"))
+                  print("-", name, job["result"], job["outputs"].get("source", "missing"), file=out)
+          if set(jobs) != {"portable", "isolated", "interface"} or any(
+              j["result"] != "success" or j["outputs"].get("source") != sha for j in jobs.values()
+          ):
+              raise SystemExit("Missing, mixed-source, failed or incomplete stage; not accepted")
+          PY

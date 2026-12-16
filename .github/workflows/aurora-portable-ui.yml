@@ -1,62 +1,64 @@
 name: Portable simulator input checks
 on:
-  push:
-    branches: [codex/5.7.0-aurora-ui-qa-57000005]
+  workflow_call:
+    outputs:
+      source:
+        value: ${{ jobs.portable-ui.outputs.source }}
 permissions:
   contents: read
 jobs:
   portable-ui:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
+    outputs:
+      source: ${{ steps.identity.outputs.source }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check source identity, test selection and Swift syntax
+      - name: Check source identity
+        id: identity
         run: |
-          set -eu
-          git rev-parse HEAD
+          set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git diff --check f4a35f61b8ad18e195943a677eb7c03a41a7ebd2 HEAD
-          swift --version
-          git diff --name-only --diff-filter=ACMR -z f4a35f61b8ad18e195943a677eb7c03a41a7ebd2 HEAD -- '*.swift' | xargs -0 swiftc -frontend -parse
-          bash -n tests/Presentation/run.sh
-          python3 tests/Presentation/stage.py "$RUNNER_TEMP/check/Library" > "$RUNNER_TEMP/inputs.json"
-      - name: Run real language, input and navigation logic on a second platform
+          echo "source=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/portable"
+          echo "$GITHUB_SHA" | tee "$RUNNER_TEMP/portable/source.txt"
+      - name: Check test selection and Swift syntax
         run: |
-          set -eu
-          python3 - <<'PY'
-          import os, pathlib, sys
-          sys.path.insert(0, 'tests/Presentation')
-          from stage import block
-          from pathlib import Path
-          scratch = Path(os.environ["RUNNER_TEMP"]) / "pure"
-          sources = scratch / "Sources/GestaltX"
-          tests = scratch / "Tests/Portable"
-          for p in (sources, tests):
-              p.mkdir(parents=True)
-          (scratch / "Package.swift").write_text("""// swift-tools-version: 5.9
-          import PackageDescription
-          let package = Package(name: "PortableUI", targets: [
-              .target(name: "GestaltX"), .testTarget(name: "Portable", dependencies: ["GestaltX"])
-          ])
-          """)
-          # Copy production definitions exactly, without UIKit or device services.
-          ui = Path("tests/Presentation/PresentationTests.swift")
-          locale = block(Path("Shared/SharedAppGroups.swift"), "enum SharedLocalization {")
-          cutoff = locale.index("    /// Manual choice first")
-          core = locale[:cutoff] + "}\n" + block(Path("GestaltX/NetworkHub/NetworkHubProtectionView.swift"), "struct NetworkHubEntry:")
-          (sources / "Rules.swift").write_text("import Foundation\n" + core)
-          (sources / "Input.swift").write_bytes(Path("GestaltX/Signing/SigningFormInput.swift").read_bytes())
-          selected = ["LanguagePreferenceTests", "NetworkHubEntryTests", "ImportFormTests"]
-          (tests / "PortableTests.swift").write_text("import Foundation\nimport XCTest\n@testable import GestaltX\n" +
-              "\n".join(block(ui, "final class " + name + ":") for name in selected))
-          PY
-          swift test --package-path "$RUNNER_TEMP/pure" -j 2
-      - name: Regression tests for metadata, language resources and contracts
+          set -euo pipefail
+          base=ca85544a5d4d914c2b6b01a29db3b824b08fbf5f
+          if ! git merge-base --is-ancestor "$base" HEAD; then base=f4a35f61b8ad18e195943a677eb7c03a41a7ebd2; fi
+          git diff --check "$base" HEAD
+          swift --version
+          git diff --name-only --diff-filter=ACMR -z "$base" HEAD -- '*.swift' | xargs -0 -r -n 1 swiftc -frontend -parse
+          bash -n tests/Presentation/run.sh
+          test "$(python3 tests/Presentation/verify_screens.py --print-mode)" = all
+          python3 tests/Presentation/stage.py "$RUNNER_TEMP/check/Library" > "$RUNNER_TEMP/portable/inputs.json"
+      - name: Run real language, input and navigation logic on Linux
         if: ${{ !cancelled() }}
         run: |
-          set -eu
-          python3 -m unittest discover -s tests -p '*Tests.py'
-          node --test tests/*.cjs
+          set -euo pipefail
+          python3 tests/Presentation/stage_portable.py "$RUNNER_TEMP/pure"
+          swift test --package-path "$RUNNER_TEMP/pure" -j 2 2>&1 | tee "$RUNNER_TEMP/portable/foundation.log"
+          python3 tests/Presentation/verify_xctest.py "$RUNNER_TEMP/portable/foundation.log" 11
+      - name: Metadata, language resources and contracts
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          python3 scripts/check-licenses.py 2>&1 | tee "$RUNNER_TEMP/portable/licenses.log"
+          python3 -m unittest discover -s tests -p '*Tests.py' 2>&1 | tee "$RUNNER_TEMP/portable/repository.log"
+      - name: Node regression tests
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          node --test tests/*.cjs 2>&1 | tee "$RUNNER_TEMP/portable/node.log"
+      - name: Preserve portable evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: portable-ui-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/portable/
+          if-no-files-found: error
+          retention-days: 14
