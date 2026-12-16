@@ -94,8 +94,25 @@ struct OTAUpdatePrompt: ViewModifier {
         return channel == .stable ? legacy : legacy + "." + channel.rawValue
     }
 
+    /// 稍后提醒按包型隔离：同构建号 Free 与 Full 各自计时。
+    /// Full 沿用历史 Aurora 键（迁移脉络，旧提醒不失效），
+    /// Free 使用独立后缀，不继承 Full 的稍后状态。
+    static func snoozeKey(build: Int, channel: OTAChannel,
+                          variant: OTAPackageVariant?) -> String {
+        let base = snoozeKey(build: build, channel: channel)
+        guard let variant, variant == .free else { return base }
+        return base + ".free"
+    }
+
     static func isSnoozed(build: Int, channel: OTAChannel, defaults: UserDefaults, now: Date) -> Bool {
-        let key = snoozeKey(build: build, channel: channel)
+        isSnoozed(build: build, channel: channel, variant: nil,
+                  defaults: defaults, now: now)
+    }
+
+    static func isSnoozed(build: Int, channel: OTAChannel,
+                          variant: OTAPackageVariant?,
+                          defaults: UserDefaults, now: Date) -> Bool {
+        let key = snoozeKey(build: build, channel: channel, variant: variant)
         guard let until = defaults.object(forKey: key) as? Date else { return false }
         return until > now
     }
@@ -103,7 +120,8 @@ struct OTAUpdatePrompt: ViewModifier {
     private static func snooze(_ item: OTAReleaseManifest) {
         UserDefaults.standard.set(
             Date().addingTimeInterval(24 * 3600),
-            forKey: snoozeKey(build: item.buildNumber, channel: item.channel))
+            forKey: snoozeKey(build: item.buildNumber, channel: item.channel,
+                              variant: item.effectiveVariant))
     }
 
     /// Changelog lines in the app language, falling back to the
@@ -136,6 +154,7 @@ struct OTAUpdatePrompt: ViewModifier {
         }
         guard presented != item else { return }
         presented = Self.isSnoozed(build: item.buildNumber, channel: item.channel,
+                                   variant: item.effectiveVariant,
                                    defaults: .standard, now: Date()) ? nil : item
     }
 

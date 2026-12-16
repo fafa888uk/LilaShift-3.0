@@ -201,6 +201,7 @@ final class OTAUpdateCenter: ObservableObject {
         self.resourceEngine = OTAResourceEngine(store: store, client: client)
         self.installedVariantProvider = installedVariantProvider
             ?? { Self.detectInstalledVariant() }
+        store.packageVariant = self.installedVariantProvider()
         self.channel = store.channel
         self.lastCheckDate = store.lastCheckDate
         self.ignoredBuilds = store.ignoredBuilds

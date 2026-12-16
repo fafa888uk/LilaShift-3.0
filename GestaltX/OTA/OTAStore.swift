@@ -96,10 +96,45 @@ final class OTAStore: @unchecked Sendable {
 
     // The legacy key held version numbers without a channel or build.
     // Preserve it for rollback, but never guess which new artifact it covered.
-    private var ignoredBuildsKey: String { "ota.ignoredBuilds.v2." + channel.rawValue }
+    // v2 分通道，v3 再分包型：同构建号 Free 与 Full 的忽略
+    // 状态互不影响，手动换包型安装不会把忽略带到另一包型。
+    /// 当前安装包型（由 OTAUpdateCenter 注入）；nil 时沿用
+    /// v2 分通道键，保持旧调用与测试口径。
+    var packageVariant: OTAPackageVariant?
+
+    private func ignoredBuildsKey(channel: OTAChannel,
+                                  variant: OTAPackageVariant?) -> String {
+        guard let variant else { return "ota.ignoredBuilds.v2." + channel.rawValue }
+        return "ota.ignoredBuilds.v3." + channel.rawValue + "." + variant.rawValue
+    }
+
+    private var ignoredBuildsKey: String {
+        ignoredBuildsKey(channel: channel, variant: packageVariant)
+    }
+
+    /// 读取指定包型桶；首次读取时把 v2 分通道忽略迁移到
+    /// 当前包型桶（升级时用户忽略的正是其安装包型的构建），
+    /// 迁移只发生一次，另一包型桶从空开始不继承。
+    private func ignoredBuilds(channel: OTAChannel,
+                               variant: OTAPackageVariant?) -> [String] {
+        let key = ignoredBuildsKey(channel: channel, variant: variant)
+        if let saved = defaults.stringArray(forKey: key) {
+            return saved.sorted()
+        }
+        guard variant != nil else { return [] }
+        let migratedKey = "ota.ignoredBuilds.v3.migrated." + channel.rawValue
+        guard !defaults.bool(forKey: migratedKey) else { return [] }
+        let legacy = defaults.stringArray(
+            forKey: ignoredBuildsKey(channel: channel, variant: nil)) ?? []
+        defaults.set(true, forKey: migratedKey)
+        if !legacy.isEmpty {
+            defaults.set(legacy.sorted(), forKey: key)
+        }
+        return legacy.sorted()
+    }
 
     var ignoredBuilds: [String] {
-        (defaults.stringArray(forKey: ignoredBuildsKey) ?? []).sorted()
+        ignoredBuilds(channel: channel, variant: packageVariant)
     }
 
     static func buildLabel(_ release: OTAReleaseManifest) -> String {
@@ -109,9 +144,11 @@ final class OTAStore: @unchecked Sendable {
     func ignoreBuild(_ release: OTAReleaseManifest) {
         lock.lock(); defer { lock.unlock() }
         guard release.channel == channel else { return }
-        var saved = Set(ignoredBuilds)
+        let variant = packageVariant == nil ? nil : release.effectiveVariant
+        var saved = Set(ignoredBuilds(channel: channel, variant: variant))
         saved.insert(Self.buildLabel(release))
-        defaults.set(saved.sorted(), forKey: ignoredBuildsKey)
+        defaults.set(saved.sorted(),
+                     forKey: ignoredBuildsKey(channel: channel, variant: variant))
     }
 
     func restoreBuild(_ label: String) {
@@ -120,7 +157,10 @@ final class OTAStore: @unchecked Sendable {
     }
 
     func ignoredVersions(matching release: OTAReleaseManifest) -> Set<String> {
-        guard release.channel == channel, ignoredBuilds.contains(Self.buildLabel(release)) else { return [] }
+        guard release.channel == channel else { return [] }
+        let variant = packageVariant == nil ? nil : release.effectiveVariant
+        guard ignoredBuilds(channel: channel, variant: variant)
+            .contains(Self.buildLabel(release)) else { return [] }
         return [release.version]
     }
 
