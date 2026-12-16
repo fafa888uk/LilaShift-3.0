@@ -77,6 +77,8 @@ struct SigningView: View {
     @State private var customServer = ""
     @State private var twoFactorCode = ""
     @State private var confirmingForgetAppleID = false
+    @State private var lastProfileAdded = 0
+    @State private var copiedDeviceID = false
 
     private func trimmed(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -91,6 +93,11 @@ struct SigningView: View {
     var body: some View {
         Form {
             Section {
+                Text(signCopy("轻松签名，自动续签，到期提前提醒",
+                              "Easy signing, auto-renewal, expiry reminders"))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            Section {
                 if let installed = center.overview.installed {
                     LabeledContent(signCopy("当前描述文件到期日", "Current profiles expire"),
                                    value: installed.expiry.formatted(date: .abbreviated, time: .shortened))
@@ -103,6 +110,14 @@ struct SigningView: View {
                     get: { center.alerts }, set: { value in Task { await center.setAlerts(value) } }))
                 Toggle(signCopy("到期前自动续签", "Renew automatically"), isOn: Binding(
                     get: { center.automatic }, set: { value in Task { await center.setAutomatic(value) } }))
+                Picker(signCopy("到期提醒提前", "Remind before expiry"), selection: Binding(
+                    get: { center.reminderLeadDays },
+                    set: { value in Task { await center.setReminderLeadDays(value) } })) {
+                    ForEach([1, 2, 3, 5], id: \.self) { days in
+                        Text(signCopy("\(days) 天", "\(days) days")).tag(days)
+                    }
+                }
+                .accessibilityIdentifier("signing-reminder-lead")
                 Button { confirmRenew = true } label: {
                     Label(signCopy("立即续签紫序", "Renew LilaShift now"), systemImage: "arrow.triangle.2.circlepath")
                 }
@@ -111,8 +126,8 @@ struct SigningView: View {
             } header: {
                 Text(GestaltBrand.productTitle)
             } footer: {
-                Text(signCopy("到期前 3 天提醒，前 2 天起在系统允许的后台时段或返回前台时尝试续签。需完成本机配对并连接回环。重新打开后才确认续签结果。",
-                              "Alerts start three days before expiry. In the last two days, renewal runs when iOS grants background time or you reopen the app. Pair this device and connect the loopback first. Reopen to verify."))
+                Text(signCopy("到期前 \(center.reminderLeadDays) 天提醒，前 2 天起在系统允许的后台时段或返回前台时尝试续签。需完成本机配对并连接回环。重新打开后才确认续签结果。",
+                              "Alerts start \(center.reminderLeadDays) days before expiry. In the last two days, renewal runs when iOS grants background time or you reopen the app. Pair this device and connect the loopback first. Reopen to verify."))
             }
             if center.busy || !center.message.isEmpty || !center.deliveryWarning.isEmpty || !problem.isEmpty {
                 Section {
@@ -134,11 +149,25 @@ struct SigningView: View {
                     Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
                         .disabled(center.overview.certificateExpiry == nil)
                 }
+                ForEach(center.overview.signedApps) { app in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(app.bundleID).font(.footnote.monospaced())
+                        Text(signCopy("版本 \(app.version) (\(app.build)) · 签名有效期至 ",
+                                      "Version \(app.version) (\(app.build)) · signing valid through ")
+                             + app.expiry.formatted(date: .abbreviated, time: .shortened))
+                            .font(.footnote).foregroundStyle(.secondary)
+                        Button(signCopy("立即续签", "Renew now")) {
+                            Task { await center.renewSignedApp(app.bundleID) }
+                        }
+                        .disabled(center.overview.certificateExpiry == nil)
+                        .accessibilityIdentifier("signing-renew-app")
+                    }
+                }
             } header: {
                 Text(signCopy("其他应用", "Other apps"))
             } footer: {
-                Text(signCopy("仅导入有权签名的未加密应用。主程序和每个扩展都要有标识符匹配的描述文件。安装后请打开应用验证。",
-                              "Import only unencrypted apps you are authorized to sign. Each app and extension needs a matching explicit profile. Open the installed app to verify it."))
+                Text(signCopy("仅导入有权签名的未加密应用。主程序和每个扩展都要有标识符匹配的描述文件。安装成功后 IPA 保存在本机并记录有效期，开启自动续签后到期前自动重签安装并通知结果；续签必须延长有效期，否则明确失败。安装后请打开应用验证。",
+                              "Import only unencrypted apps you are authorized to sign. Each app and extension needs a matching profile. After a verified install the IPA is kept on this device with its expiry; with auto-renewal on it is re-signed before expiry and the result notified. Renewal must extend validity or it fails clearly. Open the installed app to verify."))
             }
             if center.overview.certificateExpiry != nil || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil {
                 Button(signCopy("清除本机签名资料", "Remove signing material"), role: .destructive) { confirmingErase = true }
@@ -149,7 +178,7 @@ struct SigningView: View {
         .tint(LilaColors.brand)
         .navigationTitle(signCopy("应用签名", "App Signing"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await center.readOverview() }
+        .task { await center.readOverview(); refillDeviceIfNeeded() }
         .onAppear { refillDeviceIfNeeded() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             refillDeviceIfNeeded()
@@ -218,10 +247,14 @@ struct SigningView: View {
                 // profile checks must succeed before any storage change.
                 archive = data
                 identityExpiry = nil
-                if !password.isEmpty { validateIdentity() }
+                // Validate immediately, including empty-password
+                // archives; a failure with no password yet only
+                // means "enter the password", not a bad file.
+                validateIdentity()
             case .profiles:
                 guard urls.count <= 24 else { throw SigningLocalError.importLimit }
                 var accepted: [Data] = []
+                var acceptedProfiles: [SigningProfile] = []
                 var rejected = 0
                 var expired = 0
                 for url in urls {
@@ -235,8 +268,19 @@ struct SigningView: View {
                         continue
                     }
                     accepted.append(data)
+                    acceptedProfiles.append(profile)
                 }
+                let before = profiles.count
                 profiles = SigningWorker.mergedProfiles(existing: profiles, adding: accepted)
+                lastProfileAdded = max(0, profiles.count - before)
+                // UDID fallback: profiles issued for exactly one
+                // device identify it when pairing has not.
+                if trimmed(device).isEmpty,
+                   let udid = SigningPolicy.singleProvisionedDevice(
+                       acceptedProfiles.map(\.devices)),
+                   DeveloperTeam.isValidDeviceUDID(udid) {
+                    deviceField.edit(udid)
+                }
                 var notes: [String] = []
                 if rejected > 0 {
                     notes.append(signCopy("有 \(rejected) 个文件不是有效的描述文件（签名或设备授权检查未通过），已忽略。",
@@ -273,7 +317,12 @@ struct SigningView: View {
             if let username = center.overview.appleIDUsername {
                 LabeledContent(signCopy("已登录 Apple ID", "Signed in"), value: username)
                 if let team = center.overview.appleIDTeam {
-                    LabeledContent(signCopy("个人团队", "Personal team"), value: team)
+                    LabeledContent(signCopy("团队", "Team"), value: team)
+                    if let free = center.overview.appleIDTeamIsFree {
+                        LabeledContent(signCopy("团队类型", "Team type"),
+                                       value: free ? signCopy("免费个人团队（无隧道权限）", "Free personal team (no tunnel entitlement)")
+                                                   : signCopy("付费团队", "Paid team"))
+                    }
                 }
                 Text(signCopy("续签或签名其他应用时会自动用这个账号向苹果申请新的描述文件（证书复用本机这张）。需要双重验证时会弹出验证码输入。",
                               "Renewal and signing other apps request fresh profiles with this account, reusing the certificate on this device."))
@@ -285,8 +334,8 @@ struct SigningView: View {
                 .textContentType(.username).keyboardType(.emailAddress)
             SecureField(signCopy("Apple ID 密码", "Apple ID password"), text: $applePassword)
                 .textContentType(.password)
-            SecureField(signCopy("设备标识（UDID，配对后自动获取）", "Device Identifier (UDID, auto-filled after pairing)"), text: deviceInput).privacySensitive()
-            if trimmed(device).isEmpty { pairingHint }
+            SecureField(signCopy("设备标识 UDID（配对后自动获取）", "Device identifier UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
+            if trimmed(device).isEmpty { pairingHint } else { deviceIDRow }
             Picker(signCopy("anisette 服务器", "Anisette server"), selection: $anisetteServer) {
                 ForEach(AnisetteClient.defaultServers, id: \.self) { server in
                     Text(server.replacingOccurrences(of: "https://", with: "")).tag(server)
@@ -348,6 +397,10 @@ struct SigningView: View {
             if let expiry = center.overview.certificateExpiry {
                 LabeledContent(signCopy("证书到期日", "Certificate expires"), value: expiry.formatted(date: .abbreviated, time: .omitted))
                 LabeledContent(signCopy("已保存描述文件", "Saved profiles"), value: String(center.overview.profileCount))
+                if let earliest = center.overview.earliestProfileExpiry {
+                    LabeledContent(signCopy("描述文件最早到期", "Earliest profile expiry"),
+                                   value: earliest.formatted(date: .abbreviated, time: .shortened))
+                }
                 if center.overview.hasTeam { Text(signCopy("已配置团队密钥", "Team key configured")) }
             }
             Button { pick(.identity) } label: {
@@ -373,7 +426,7 @@ struct SigningView: View {
                 Group {
                     TextField("Issuer ID", text: $issuer)
                     TextField("Key ID", text: $keyID)
-                    SecureField(signCopy("设备标识（UDID，配对后自动获取）", "Device Identifier (UDID, auto-filled after pairing)"), text: deviceInput).privacySensitive()
+                    SecureField(signCopy("设备标识 UDID（配对后自动获取）", "Device identifier UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
                     if trimmed(device).isEmpty { pairingHint }
                 }
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -392,7 +445,8 @@ struct SigningView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if !profiles.isEmpty {
-                Text(signCopy("已选择 \(profiles.count) 个描述文件。", "\(profiles.count) profiles selected."))
+                Text(signCopy("已选择 \(profiles.count) 个描述文件（本次新增 \(lastProfileAdded) 个，重复的已合并）。",
+                              "\(profiles.count) profiles selected (\(lastProfileAdded) new this time; duplicates merged)."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if !problem.isEmpty {
@@ -409,12 +463,39 @@ struct SigningView: View {
         }
     }
 
+    /// Recognised device identifier with one-tap copy. Shown
+    /// truncated; the copy button copies the full value.
+    @ViewBuilder private var deviceIDRow: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(signCopy("设备标识", "Device identifier"))
+                Text(maskedDeviceID).font(.footnote.monospaced()).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button {
+                UIPasteboard.general.string = trimmed(device)
+                copiedDeviceID = true
+            } label: {
+                Label(copiedDeviceID ? signCopy("已复制", "Copied") : signCopy("复制", "Copy"),
+                      systemImage: copiedDeviceID ? "checkmark" : "doc.on.doc")
+            }
+            .accessibilityIdentifier("signing-copy-udid")
+        }
+        .onChange(of: device) { _, _ in copiedDeviceID = false }
+    }
+
+    private var maskedDeviceID: String {
+        let value = trimmed(device)
+        guard value.count > 12 else { return value }
+        return String(value.prefix(8)) + "…" + String(value.suffix(4))
+    }
+
     /// UDID not recognised yet: explain and link straight to the
     /// pairing page instead of leaving the user to find it.
     @ViewBuilder private var pairingHint: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(signCopy("未识别到 UDID：先完成本机配对，返回这里会自动填入；也可以手动填写。申请描述文件必须有 UDID。",
-                          "UDID not detected yet: pair this device and it will auto-fill here, or enter it manually. Profiles require a UDID."))
+            Text(signCopy("未识别到设备标识（UDID），三种办法：①完成本机配对，返回这里自动填入；②导入只含本机的描述文件，会自动识别填入；③把手机连电脑，在访达/Apple 设备里点序列号切换显示 UDID 后手动填写。申请描述文件必须有 UDID。",
+                          "UDID not detected yet. Pair this device to auto-fill it, import a profile issued for only this device to auto-fill it, or connect to a computer and click the serial number in Finder/Apple Devices to reveal the UDID. Profiles require a UDID."))
                 .font(.footnote).foregroundStyle(.secondary)
             NavigationLink {
                 DVTLocationPage()
@@ -428,7 +509,11 @@ struct SigningView: View {
 
     private func refillDeviceIfNeeded() {
         let peer = try? DVTPairingStore().loadPeerDevice()
-        let candidate = trimmed(peer?.udid ?? "")
+        let paired = trimmed(peer?.udid ?? "")
+        // Pairing first, then the UDID saved with the Apple ID
+        // sign-in; manual input is never overwritten.
+        let candidate = DeveloperTeam.isValidDeviceUDID(paired)
+            ? paired : trimmed(center.overview.appleIDDeviceUDID ?? "")
         deviceField.refresh(validatedPeer: DeveloperTeam.isValidDeviceUDID(candidate) ? candidate : nil)
     }
 
@@ -436,7 +521,7 @@ struct SigningView: View {
     /// available, so a wrong password or an expired certificate
     /// is reported here instead of at save/renewal time.
     private func validateIdentity() {
-        guard let archive, !password.isEmpty else { return }
+        guard let archive else { return }
         do {
             let identity = try SigningIdentity(archive: archive, password: password)
             identityExpiry = identity.validUntil
@@ -449,7 +534,8 @@ struct SigningView: View {
             }
         } catch {
             identityExpiry = nil
-            problem = signingDescription(error)
+            // No password entered yet: the file may still be fine.
+            problem = password.isEmpty ? "" : signingDescription(error)
         }
     }
 
@@ -517,6 +603,7 @@ struct SigningView: View {
         identityExpiry = nil
         password = ""
         profiles = []
+        lastProfileAdded = 0
         teamKey = ""
         issuer = ""
         keyID = ""

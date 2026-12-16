@@ -35,6 +35,10 @@ public struct SigningProfile: Sendable {
     public let expiration: Date
     public let uuid: String
     public let certificates: [Data]
+    /// Devices this profile may install on (empty for
+    /// all-device/enterprise profiles).
+    public let devices: [String]
+    public let provisionsAllDevices: Bool
     private let entitlementData: Data
 
     public init(data: Data) throws {
@@ -55,12 +59,29 @@ public struct SigningProfile: Sendable {
         self.uuid = uuid
         self.expiration = end
         self.certificates = certs
+        self.devices = (doc["ProvisionedDevices"] as? [String]) ?? []
+        self.provisionsAllDevices = (doc["ProvisionsAllDevices"] as? Bool) == true
         self.entitlementData = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
     }
 
-    func rights(bundleID: String) throws -> Data {
+    /// Real entitlement validation for import: the profile's
+    /// allowlist must actually produce rights for its identifier
+    /// (app group / packet-tunnel included for LilaShift ids),
+    /// not merely parse. Wildcard profiles are probed with a
+    /// concrete id under the pattern.
+    /// `allowMissingTunnel` is for free-team LilaShift profiles:
+    /// Apple never grants them packet-tunnel, and refusing them
+    /// at import/login would block signing other apps too. The
+    /// missing tunnel still fails clearly at self-renewal time.
+    public func checkEntitlements(allowMissingTunnel: Bool = false) throws {
+        _ = try rights(bundleID: SigningPolicy.probeID(pattern: identifier),
+                       allowMissingTunnel: allowMissingTunnel)
+    }
+
+    func rights(bundleID: String, allowMissingTunnel: Bool = false) throws -> Data {
         let values = try PropertyListSerialization.propertyList(from: entitlementData, format: nil) as? [String: Any] ?? [:]
-        let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID)
+        let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID,
+                                                    allowMissingTunnel: allowMissingTunnel)
         return try PropertyListSerialization.data(fromPropertyList: rights, format: .xml, options: 0)
     }
 }
@@ -87,7 +108,14 @@ public enum SigningPolicy {
         return id.hasPrefix(String(pattern.dropLast(1)))
     }
 
-    static func entitlements(allowed: [String: Any], team: String, id: String) throws -> [String: Any] {
+    public static func probeID(pattern: String) -> String {
+        if pattern == "*" { return "probe" }
+        if pattern.hasSuffix(".*") { return String(pattern.dropLast(1)) + "probe" }
+        return pattern
+    }
+
+    static func entitlements(allowed: [String: Any], team: String, id: String,
+                             allowMissingTunnel: Bool = false) throws -> [String: Any] {
         let app = team + "." + id
         guard validID(id),
               let pattern = allowed["application-identifier"] as? String,
@@ -114,7 +142,7 @@ public enum SigningPolicy {
             if id != aurora + ".ShareExtension" {
                 let tunnelKey = "com.apple.developer.networking.networkextension"
                 let hasTunnel = (allowed[tunnelKey] as? [String])?.contains("packet-tunnel-provider") == true
-                guard hasTunnel || wildcard else { throw SigningFailure.missingCapability }
+                guard hasTunnel || wildcard || allowMissingTunnel else { throw SigningFailure.missingCapability }
                 if hasTunnel { rights[tunnelKey] = ["packet-tunnel-provider"] }
                 let optional = "systemgroup.com.apple.mobilegestaltcache"
                 if groups.contains(optional) { selected.append(optional) }
@@ -124,9 +152,25 @@ public enum SigningPolicy {
         return rights
     }
 
-    public static func futureReminder(expiry: Date, now: Date) -> Date? {
+    /// The one device every profile agrees on, if any: lets an
+    /// imported profile supply the UDID when pairing has not.
+    /// Ambiguous (multi-device) sets return nil, never a guess.
+    public static func singleProvisionedDevice(_ groups: [[String]]) -> String? {
+        var seen: [String: String] = [:]
+        for device in groups.flatMap({ $0 }) {
+            let key = device.uppercased()
+            if seen[key] == nil { seen[key] = device }
+        }
+        return seen.count == 1 ? seen.values.first : nil
+    }
+
+    /// Reminder moment `leadDays` before expiry (clamped to
+    /// 1...6: free-team profiles live 7 days), never in the past
+    /// and never after expiry.
+    public static func futureReminder(expiry: Date, now: Date, leadDays: Int = 3) -> Date? {
         guard expiry > now.addingTimeInterval(1) else { return nil }
-        return max(now.addingTimeInterval(1), expiry.addingTimeInterval(-3 * 86400))
+        let lead = TimeInterval(min(6, max(1, leadDays))) * 86400
+        return max(now.addingTimeInterval(1), expiry.addingTimeInterval(-lead))
     }
 
     /// An expired certificate must be refused when material is

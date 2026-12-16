@@ -60,6 +60,16 @@ final class PolicyTests: XCTestCase {
         XCTAssertNil(SigningPolicy.futureReminder(expiry: now, now: now))
         XCTAssertEqual(SigningPolicy.futureReminder(expiry: now.addingTimeInterval(2), now: now), now.addingTimeInterval(1))
         XCTAssertEqual(SigningPolicy.futureReminder(expiry: now.addingTimeInterval(5 * 86400), now: now), now.addingTimeInterval(2 * 86400))
+        XCTAssertEqual(SigningPolicy.futureReminder(
+            expiry: now.addingTimeInterval(5 * 86400), now: now, leadDays: 1),
+            now.addingTimeInterval(4 * 86400))
+        // Lead is clamped: 0 behaves as 1, 99 as 6 (never past).
+        XCTAssertEqual(SigningPolicy.futureReminder(
+            expiry: now.addingTimeInterval(5 * 86400), now: now, leadDays: 0),
+            now.addingTimeInterval(4 * 86400))
+        XCTAssertEqual(SigningPolicy.futureReminder(
+            expiry: now.addingTimeInterval(5 * 86400), now: now, leadDays: 99),
+            now.addingTimeInterval(1))
     }
     func testExpiredCertificateIsRefusedAtSaveTime() {
         XCTAssertThrowsError(try SigningPolicy.checkIdentityNotExpired(
@@ -99,6 +109,20 @@ final class PolicyTests: XCTestCase {
         XCTAssertFalse(DeveloperTeam.isValidDeviceUDID(" " + udid))
         XCTAssertTrue(DeveloperTeam.isValidTeamKeyPEM(pem))
         XCTAssertFalse(DeveloperTeam.isValidTeamKeyPEM(""))
+    }
+    func testProbeIDForWildcardProfiles() {
+        XCTAssertEqual(SigningPolicy.probeID(pattern: "*"), "probe")
+        XCTAssertEqual(SigningPolicy.probeID(pattern: "com.example.*"), "com.example.probe")
+        XCTAssertEqual(SigningPolicy.probeID(pattern: bundle), bundle)
+        XCTAssertTrue(SigningPolicy.validID(SigningPolicy.probeID(pattern: "com.example.*")))
+    }
+    func testSingleProvisionedDeviceOnlyWhenUnambiguous() {
+        XCTAssertEqual(SigningPolicy.singleProvisionedDevice(
+            [["00008150-000C0C5A14D2401C"], ["00008150-000c0c5a14d2401c"]]),
+            "00008150-000C0C5A14D2401C")
+        XCTAssertNil(SigningPolicy.singleProvisionedDevice([["a"], ["b"]]))
+        XCTAssertNil(SigningPolicy.singleProvisionedDevice([[], []]))
+        XCTAssertNil(SigningPolicy.singleProvisionedDevice([]))
     }
     func testReceiptRequiresEveryExtensionAndExactBuild() {
         let expected = SignedReceipt(identifiers: ["app": "hash", "share": "new"], expiry: now, team: team, version: "5.7.0", build: "57000001")

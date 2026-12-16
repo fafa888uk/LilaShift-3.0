@@ -38,6 +38,13 @@ final class SigningArchiveTests: XCTestCase {
         }
         XCTAssertNotEqual(local, password)
         XCTAssertNotEqual(anisette, password)
+        // Identity rejections must not read as password failures.
+        for code in [-23782, -22410, -80046] {
+            let identity = signingDescription(AppleIDError.anisetteIdentity(code))
+            XCTAssertTrue(identity.contains(String(code)), identity)
+            XCTAssertNotEqual(identity, locked)
+            XCTAssertNotEqual(identity, password)
+        }
     }
 
     func testANonCertificateDERSequenceIsRejected() {

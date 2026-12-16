@@ -64,6 +64,62 @@ final class AppleIDTests: XCTestCase {
             tampered, sessionKey: Data((0..<32).map { UInt8($0) })))
     }
 
+    func testGrandSlamErrorClassification() {
+        // -22406 is a wrong password, identity codes are not.
+        XCTAssertEqual(AppleIDError.classifyGrandSlam(code: -22406, message: ""),
+                       .invalidCredentials(-22406))
+        XCTAssertEqual(AppleIDError.classifyGrandSlam(code: -20101, message: ""),
+                       .invalidCredentials(-20101))
+        for code in [-23782, -22410, -80009, -80044, -80045, -80046] {
+            XCTAssertEqual(AppleIDError.classifyGrandSlam(code: code, message: "x"),
+                           .anisetteIdentity(code))
+        }
+        XCTAssertEqual(AppleIDError.classifyGrandSlam(code: -9999, message: "x"),
+                       .grandSlam(-9999, "x"))
+    }
+
+    func testClientInfoSanitizingAndLegacyDetection() {
+        let stale = "<MacBookPro11,3> <Mac OS X;10.12.6;16G29> <com.apple.AuthKit/1 (com.apple.dt.Xcode/3594.4.19)>"
+        let cleaned = AnisetteClient.sanitizedClientInfo(stale)
+        XCTAssertFalse(cleaned.contains("com.apple.dt.Xcode"), cleaned)
+        XCTAssertTrue(cleaned.contains("com.apple.akd/1.0"), cleaned)
+        XCTAssertTrue(cleaned.contains("10.12.6"), cleaned)
+        XCTAssertTrue(AnisetteClient.isLegacyMacClientInfo(stale))
+        XCTAssertFalse(AnisetteClient.isLegacyMacClientInfo(AnisetteClient.modernClientInfo))
+        XCTAssertFalse(AnisetteClient.isLegacyMacClientInfo(
+            "<PC> <Windows;10.0;19045> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"))
+        XCTAssertFalse(AnisetteClient.isLegacyMacClientInfo("garbage"))
+    }
+
+    func testModernIdentityAdoptionPersistsAndOldStateDecodes() throws {
+        let client = AnisetteClient(state: AnisetteState(server: "https://example.invalid")) { _ in }
+        client.adoptModernIdentity()
+        XCTAssertEqual(client.state.effectiveClientInfo, AnisetteClient.modernClientInfo)
+        let identifier = client.state.identifier
+        client.resetIdentity()
+        XCTAssertNotEqual(client.state.identifier, identifier)
+        XCTAssertNil(client.state.adiPb)
+        XCTAssertEqual(client.state.effectiveClientInfo, AnisetteClient.modernClientInfo)
+        // State persisted before clientInfoOverride existed.
+        let legacy: [String: Any] = ["server": "https://example.invalid",
+                                     "identifier": Data(repeating: 1, count: 16),
+                                     "clientInfo": "old", "userAgent": "agent"]
+        let data = try PropertyListSerialization.data(fromPropertyList: legacy, format: .binary, options: 0)
+        let decoded = try PropertyListDecoder().decode(AnisetteState.self, from: data)
+        XCTAssertNil(decoded.clientInfoOverride)
+        XCTAssertEqual(decoded.effectiveClientInfo, "old")
+    }
+
+    func testSRPRejectsZeroServerPublic() {
+        let salt = Data(hex: "00112233445566778899aabbccddeeff")
+        let x = SRP.privateKey(password: "pw", salt: salt, iterations: 10)
+        XCTAssertThrowsError(try SRP.proof(
+            username: "user@example.com", salt: salt, privateKey: x,
+            serverPublic: Data(repeating: 0, count: 256),
+            privateEphemeral: Data(repeating: 1, count: 32),
+            publicEphemeral: Data(repeating: 2, count: 256)))
+    }
+
     func testProvisionRejectsBadInputsLocally() async {
         for (username, password, udid, field) in [("", "x", "00000000-0000000000000001", "username"),
                                            ("user@example.com", "", "00000000-0000000000000001", "password"),

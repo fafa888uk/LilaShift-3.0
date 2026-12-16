@@ -61,11 +61,19 @@ func signingDescription(_ error: Error) -> String {
                                 "Local check failed: invalid app identifier. Nothing was sent to Apple.")
             }
         case .invalidCredentials(let code) where code == -22406:
-            return signCopy("Apple 未完成账户验证（代码 -22406，登录阶段）：账号可能被锁定或需要先在 Apple 官方渠道完成验证。请先在苹果官网确认账号状态，不要反复重试，也不要用 App 专用密码。",
-                            "Apple did not complete account verification (code -22406, sign-in stage): the account may be locked or need verification with Apple first. Check the account on Apple's site; do not keep retrying, and do not use an app-specific password.")
+            // -22406 is Apple's "enter the correct password" at the
+            // SRP proof step, not a lockout or anisette failure.
+            return signCopy("Apple ID 密码不正确（代码 -22406，登录阶段）。请核对主密码，不要用 App 专用密码；连续输错会锁定账号，不要反复重试。若确认密码无误仍出现，先在苹果官网登录确认账号状态。",
+                            "The Apple ID password is incorrect (code -22406, sign-in stage). Check the main password, not an app-specific password; repeated failures can lock the account. If the password is certainly right, check the account on Apple's site first.")
         case .invalidCredentials(let code):
-            return signCopy("Apple ID 邮箱或密码不正确（代码 \(code)，登录阶段）。请核对主密码，不要用 App 专用密码；连续失败会锁定账号，不要反复重试。",
-                            "The Apple ID email or password is incorrect (code \(code), sign-in stage). Check the main password, not an app-specific password; repeated failures can lock the account.")
+            return signCopy("Apple 未识别这个账号或密码（代码 \(code)，登录阶段）。请核对 Apple ID 邮箱与主密码，不要用 App 专用密码；连续失败会锁定账号，不要反复重试。",
+                            "Apple did not recognise this account or password (code \(code), sign-in stage). Check the Apple ID email and main password, not an app-specific password; repeated failures can lock the account.")
+        case .anisetteIdentity(let code) where code == -23782:
+            return signCopy("苹果拒绝了 anisette 服务器的老 Mac 身份（代码 -23782，anisette 阶段），已自动换新身份重试仍未通过，与账号密码无关。换一个 anisette 服务器再试，不要反复重试登录。",
+                            "Apple rejected the anisette server's old Mac identity (code -23782, anisette stage), and the automatic newer-identity retry did not pass either. This is not a password problem. Try another anisette server; do not keep retrying sign-in.")
+        case .anisetteIdentity(let code):
+            return signCopy("苹果拒绝了 anisette 机器身份（代码 \(code)，anisette 阶段），与账号密码无关。换一个 anisette 服务器或换网络再试，不要反复重试登录。",
+                            "Apple rejected the anisette machine identity (code \(code), anisette stage); this is not a password problem. Try another anisette server or network; do not keep retrying sign-in.")
         case .twoFactorRejected:
             return signCopy("双重验证未通过。重新登录并输入最新验证码。",
                             "Two-factor verification failed. Sign in again with a fresh code.")
@@ -80,10 +88,6 @@ func signingDescription(_ error: Error) -> String {
             return signCopy("anisette 服务器出错（anisette 阶段），与账号密码无关。可换一个服务器或换网络重试。",
                             "Anisette server error (anisette stage); this is not a password problem. Try another server or network.")
         case .grandSlam(let code, _):
-            if String(describing: code) == "-22406" {
-                return signCopy("Apple 未完成账户验证（-22406）。请先通过 Apple 官方渠道确认账户状态，避免连续重试。",
-                                "Apple did not complete account verification (-22406). Check your Apple Account before trying again.")
-            }
             return signCopy("苹果登录服务返回错误（代码 \(code)，登录阶段），稍后重试；反复出现时先在苹果官网确认账号状态，不要连续重试。",
                             "Apple sign-in returned error \(code) (sign-in stage). Retry later, or check the account on Apple's site.")
         case .developer(let code, _):
@@ -180,6 +184,7 @@ final class SigningCenter: ObservableObject {
     private static let reminderID = "aurora.signing.expiry"
     private static let autoKey = "aurora.signing.auto"
     private static let alertKey = "aurora.signing.notifications"
+    private static let leadKey = "aurora.signing.reminderLeadDays"
     private static let retryKey = "aurora.signing.retry"
     private static let lastKey = "aurora.signing.lastResult"
     private let worker = SigningWorker()
@@ -192,6 +197,10 @@ final class SigningCenter: ObservableObject {
     @Published private(set) var message = UserDefaults.standard.string(forKey: SigningCenter.lastKey) ?? ""
     @Published private(set) var automatic = UserDefaults.standard.bool(forKey: autoKey)
     @Published private(set) var alerts = UserDefaults.standard.bool(forKey: alertKey)
+    @Published private(set) var reminderLeadDays: Int = {
+        let saved = UserDefaults.standard.integer(forKey: SigningCenter.leadKey)
+        return (1...6).contains(saved) ? saved : 3
+    }()
     @Published private(set) var deliveryWarning = ""
     @Published private(set) var twoFactorPrompt: String?
     private var twoFactorContinuation: CheckedContinuation<String, Error>?
@@ -239,11 +248,24 @@ final class SigningCenter: ObservableObject {
         try await notifications.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
+    /// Earliest expiry among LilaShift and signed other apps.
+    private var earliestExpiry: (expiry: Date, label: String)? {
+        var candidates: [(Date, String)] = []
+        if let installed = overview.installed {
+            candidates.append((installed.expiry, GestaltBrand.productTitle))
+        }
+        for app in overview.signedApps { candidates.append((app.expiry, app.bundleID)) }
+        return candidates.min { $0.0 < $1.0 }.map { (expiry: $0.0, label: $0.1) }
+    }
+
     private func syncReminder() async throws {
-        guard let expiry = overview.installed?.expiry,
-              let date = SigningPolicy.futureReminder(expiry: expiry, now: Date()) else { throw SigningFailure.expired }
+        guard let earliest = earliestExpiry else { throw SigningFailure.expired }
+        let expiry = earliest.expiry
+        guard let date = SigningPolicy.futureReminder(expiry: expiry, now: Date(),
+                                                      leadDays: reminderLeadDays) else { throw SigningFailure.expired }
         let id = Self.reminderID
-        let text = signCopy("紫序的描述文件即将到期，请检查续签结果。", "LilaShift’s profile expires soon. Check renewal.") + " " + expiry.formatted()
+        let text = signCopy("\(earliest.label) 的签名将在 \(reminderLeadDays) 天内到期，请检查续签结果。",
+                            "\(earliest.label) signing expires within \(reminderLeadDays) days. Check renewal.") + " " + expiry.formatted()
         let pending = await notifications.pendingNotificationRequests()
         if pending.contains(where: { $0.identifier == id && $0.content.body == text }) { return }
         let marker = "aurora.signing.reminded"
@@ -265,6 +287,21 @@ final class SigningCenter: ObservableObject {
         } catch { deliveryWarning = signingDescription(error) }
     }
 
+    /// Changing the lead time reschedules the pending reminder;
+    /// the already-reminded marker is cleared so an earlier lead
+    /// can still fire for the same expiry.
+    func setReminderLeadDays(_ days: Int) async {
+        let clamped = min(6, max(1, days))
+        guard clamped != reminderLeadDays else { return }
+        reminderLeadDays = clamped
+        defaults.set(clamped, forKey: Self.leadKey)
+        guard alerts else { return }
+        notifications.removePendingNotificationRequests(withIdentifiers: [Self.reminderID])
+        defaults.removeObject(forKey: "aurora.signing.reminded")
+        do { try await syncReminder(); deliveryWarning = "" }
+        catch { deliveryWarning = signingDescription(error) }
+    }
+
     func setAlerts(_ enabled: Bool) async {
         do {
             if enabled {
@@ -282,7 +319,7 @@ final class SigningCenter: ObservableObject {
     }
 
     private func schedule() throws {
-        guard let expiry = overview.installed?.expiry else { throw SigningFailure.untrustedProfile }
+        guard let expiry = earliestExpiry?.expiry else { throw SigningFailure.untrustedProfile }
         let request = BGProcessingTaskRequest(identifier: Self.taskID)
         request.requiresExternalPower = false
         request.requiresNetworkConnectivity = overview.hasTeam
@@ -344,10 +381,22 @@ final class SigningCenter: ObservableObject {
         }
         guard automatic else { return true }
         do { try schedule() } catch { deliveryWarning = signingDescription(error) }
-        guard let expiry = overview.installed?.expiry else { return false }
+        // Other apps first: renewing LilaShift reinstalls this
+        // process and may terminate it before they run.
+        var appsOK = true
+        for app in overview.signedApps where app.expiry.timeIntervalSinceNow <= 2 * 86400 {
+            let key = "aurora.signing.appRetry." + app.bundleID
+            let retry = defaults.object(forKey: key) as? Date ?? .distantPast
+            guard retry <= Date() else { continue }
+            defaults.set(Date().addingTimeInterval(4 * 3600), forKey: key)
+            if await renewSignedApp(app.bundleID, scheduled: true) {
+                defaults.removeObject(forKey: key)
+            } else { appsOK = false }
+        }
+        guard let expiry = overview.installed?.expiry else { return appsOK }
         let retry = defaults.object(forKey: Self.retryKey) as? Date ?? .distantPast
-        guard retry <= Date(), expiry.timeIntervalSinceNow <= 2 * 86400 else { return true }
-        return await install(renewSelf: true, scheduled: true)
+        guard retry <= Date(), expiry.timeIntervalSinceNow <= 2 * 86400 else { return appsOK }
+        return await install(renewSelf: true, scheduled: true) && appsOK
     }
 
     func save(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?) async -> Bool {
@@ -355,11 +404,12 @@ final class SigningCenter: ObservableObject {
         busy = true
         defer { busy = false }
         do {
+            let before = overview.profileCount
             let count = try await worker.configure(archive: archive, password: password, profiles: profiles, team: team)
             disableAuto()
             await readOverview()
-            record(signCopy("签名资料已加密保存在本机，描述文件共 \(count) 个。",
-                            "Signing material saved encrypted on this device with \(count) profiles."))
+            record(signCopy("签名资料已加密保存在本机，描述文件 \(before) → \(count) 个（已校验与证书匹配及权限）。",
+                            "Signing material saved encrypted on this device; profiles \(before) → \(count), verified against the certificate and entitlements."))
             return true
         } catch { record(signingDescription(error)); return false }
     }
@@ -370,11 +420,12 @@ final class SigningCenter: ObservableObject {
         busy = true
         defer { busy = false }
         do {
+            let before = overview.profileCount
             let count = try await worker.addProfiles(profiles)
             disableAuto()
             await readOverview()
-            record(signCopy("描述文件已合并保存，描述文件共 \(count) 个。",
-                            "Profiles merged and saved; \(count) profiles in total."))
+            record(signCopy("描述文件已合并保存，描述文件 \(before) → \(count) 个（已校验与证书匹配及权限）。",
+                            "Profiles merged and saved; \(before) → \(count) profiles, verified against the certificate and entitlements."))
             return true
         } catch { record(signingDescription(error)); return false }
     }
@@ -392,8 +443,17 @@ final class SigningCenter: ObservableObject {
         return true
     }
 
+    /// Renew one previously signed other app from its kept IPA.
     @discardableResult
-    func install(renewSelf: Bool, scheduled: Bool = false) async -> Bool {
+    func renewSignedApp(_ bundleID: String, scheduled: Bool = false) async -> Bool {
+        guard !busy else { return false }
+        do { try await worker.stageSignedApp(bundleID) }
+        catch { record(signingDescription(error)); return false }
+        return await install(renewSelf: false, scheduled: scheduled, appID: bundleID)
+    }
+
+    @discardableResult
+    func install(renewSelf: Bool, scheduled: Bool = false, appID: String? = nil) async -> Bool {
         guard !busy else { return false }
         busy = true
         defer { busy = false }
@@ -414,8 +474,12 @@ final class SigningCenter: ObservableObject {
             if renewSelf {
                 record(signCopy("已提交安装，重新打开紫序后核对有效期。", "Install submitted. Reopen LilaShift to verify expiry."))
             } else {
-                record(signCopy("设备已回读安装版本 ", "Device reports installed version ") + receipt.version + " (\(receipt.build))")
                 await readOverview()
+                let expiry = overview.signedApps.first(where: { $0.bundleID == appID })?.expiry
+                let text = signCopy("设备已回读安装版本 ", "Device reports installed version ")
+                    + receipt.version + " (\(receipt.build))"
+                    + (expiry.map { signCopy("，签名有效期至 ", ", signing valid through ") + $0.formatted() } ?? "")
+                if appID != nil { await notifyResult(text) } else { record(text) }
             }
             return true
         } catch {
@@ -423,6 +487,8 @@ final class SigningCenter: ObservableObject {
             if renewSelf {
                 await notifyResult(signCopy("紫序续签失败 · ", "Renewal failed · ") + detail)
                 if automatic { try? schedule() }
+            } else if let appID {
+                await notifyResult(signCopy("\(appID) 续签失败 · ", "\(appID) renewal failed · ") + detail)
             } else { record(detail) }
             return false
         }
@@ -462,7 +528,7 @@ final class SigningCenter: ObservableObject {
         defer { busy = false; cancelTwoFactor() }
         message = signCopy("正在登录 Apple ID…", "Signing in to Apple ID…")
         do {
-            try await worker.configureAppleID(
+            let teamIsFree = try await worker.configureAppleID(
                 username: username, password: password, deviceUDID: deviceUDID, server: server,
                 twoFactor: { [weak self] kind in
                     guard let self else { throw AppleIDError.twoFactorRejected }
@@ -474,6 +540,8 @@ final class SigningCenter: ObservableObject {
                         switch stage {
                         case "anisette":
                             self.message = signCopy("正在连接 anisette 服务器…", "Contacting anisette server…")
+                        case "anisette-modern":
+                            self.message = signCopy("苹果拒绝了旧机器身份，正在换新身份重试一次…", "Apple rejected the old machine identity; retrying once with a newer one…")
                         case "grandslam":
                             self.message = signCopy("正在登录 Apple ID…", "Signing in to Apple ID…")
                         case "token":
@@ -488,8 +556,11 @@ final class SigningCenter: ObservableObject {
                 })
             disableAuto()
             await readOverview()
-            record(signCopy("Apple ID 登录成功，证书和描述文件已保存到本机。现在可以签名其他应用；续签紫序本身需要付费团队的隧道权限，见本页说明。",
-                            "Apple ID signed in. Certificate and profiles saved on this device. Other apps can be signed now; renewing LilaShift itself needs paid-team tunnel entitlement."))
+            record(teamIsFree
+                ? signCopy("Apple ID 登录成功（免费个人团队），证书和描述文件已保存到本机。现在可以签名其他应用；免费团队没有隧道权限，续签紫序本身会明确失败，见本页说明。",
+                           "Apple ID signed in (free personal team). Certificate and profiles saved. Other apps can be signed now; free teams have no tunnel entitlement, so renewing LilaShift itself will fail clearly.")
+                : signCopy("Apple ID 登录成功（付费团队），证书和描述文件已保存到本机。现在可以签名其他应用并续签紫序。",
+                           "Apple ID signed in (paid team). Certificate and profiles saved. Other apps can be signed and LilaShift renewed."))
             return true
         } catch {
             record(signingDescription(error))
