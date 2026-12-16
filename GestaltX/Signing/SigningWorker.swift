@@ -1288,7 +1288,7 @@ actor SigningWorker {
                     }
                     return .any
                 }()
-                try await pipeline.install(packageAt: output, expectation: expectation) { progress in
+                return try await pipeline.install(packageAt: output, expectation: expectation) { progress in
                     if progress.fraction == 0 || progress.fraction == 1 {
                         report(progress.stage.rawValue)
                     }
