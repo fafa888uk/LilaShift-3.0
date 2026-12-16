@@ -167,6 +167,7 @@ struct AuroraFeatureRouteView: View {
         ScrollView {
             content().padding()
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(GlassBackground())
         .navigationTitle(feature.displayName)
     }
@@ -344,6 +345,7 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
                                     Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
                                 }
                                 .buttonStyle(.bordered)
+                                .frame(minHeight: LilaSpacing.minTapTarget)
                             }
                         }
                     }
@@ -362,6 +364,7 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
                             showsFileImporter = true
                         }
                         .buttonStyle(.bordered)
+                        .frame(minHeight: LilaSpacing.minTapTarget)
                     }
                 }
                 .font(.subheadline)

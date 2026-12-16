@@ -1,14 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Home diagnostics section + detail pages.
+// Diagnostics section ids + detail pages.
 //
-// The Tools home used to inline every diagnostics card (eleven full
-// cards, ~16 glass cards in one scroll view). That made the home long,
-// duplicated the same summaries in several cards, and forced every
-// card to build and lay out at once. The home now shows only a
-// compact diagnostics summary plus one row per diagnostic area; the
-// full card lives on a secondary page behind a NavigationLink. The
-// full cards themselves are unchanged (the SwiftUI snapshot tests
-// render them in isolation), only where they are hosted changed.
+// The full diagnostics cards live on secondary pages behind the
+// More Tools diagnostics rows (AuroraAdvancedToolsView); the cards
+// themselves are unchanged (the SwiftUI snapshot tests render them
+// in isolation), only where they are hosted changed.
 //
 // The section ids are stable: they are the ordering keys stored in
 // PersonalizationSettings (`homeSectionOrder`). The categories are
@@ -17,7 +13,7 @@
 // reordered them in the System Personalization.
 import SwiftUI
 
-/// One diagnostic area on the Tools home. The raw value is the
+/// One diagnostic area on the More Tools page. The raw value is the
 /// stable id stored in PersonalizationSettings.
 enum HomeDiagnosticsSectionID: String, CaseIterable, Identifiable, Sendable {
     case lilaIntelligence
@@ -167,123 +163,6 @@ enum HomeDiagnosticsSectionID: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// The compact diagnostics summary shown on the home: the health
-/// score, the one-tap simulation verdict and the recorded-change
-/// count, all from the shared cache (no recomputation). It is a
-/// summary only — the full cards live on the detail pages below.
-/// Unknown stays unknown: an unread device shows "Unknown", never a
-/// fabricated score.
-struct DiagnosticsSummaryCard: View {
-    @EnvironmentObject private var model: GestaltManager
-    @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
-
-    var body: some View {
-        GlassCard(cornerRadius: GlassTokens.cardRadius) {
-            VStack(alignment: .leading, spacing: GlassTokens.rowSpacing) {
-                HStack(spacing: GlassTokens.rowSpacing) {
-                    GlassIconPedestal(systemImage: "heart.text.square", tint: .gestaltAccent, size: GlassTokens.iconSize)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("Diagnostics Summary"))
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                        Text(L("Health, simulation and recorded changes at a glance. Details are on the pages below."))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                if model.snapshot == nil {
-                    Text(L("Read the device first to see the diagnostics summary."))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    HStack(spacing: GlassTokens.rowSpacing) {
-                        summaryChip(
-                            value: healthScoreText,
-                            label: L("Health Score"),
-                            color: .gestaltAccent)
-                        summaryChip(
-                            value: simulationText,
-                            label: L("Simulation"),
-                            color: simulationColor)
-                        summaryChip(
-                            value: "\(recordCount)",
-                            label: L("Recorded Changes"),
-                            color: .secondary)
-                    }
-                }
-            }
-        }
-    }
-
-    private var healthScoreText: String {
-        guard let score = diagnostics?.healthScore?.overallScore else { return L("Unknown") }
-        return "\(score)"
-    }
-
-    private var simulationText: String {
-        guard let simulation = diagnostics?.oneTapSimulation else { return L("Unknown") }
-        return simulation.canProceed ? L("Passed") : L("Blocked")
-    }
-
-    private var simulationColor: Color {
-        guard let simulation = diagnostics?.oneTapSimulation else { return .secondary }
-        return simulation.canProceed ? .green : .red
-    }
-
-    private var recordCount: Int {
-        diagnostics?.records.count ?? 0
-    }
-
-    @ViewBuilder
-    private func summaryChip(value: String, label: String, color: Color) -> some View {
-        VStack(spacing: 1) {
-            Text(value)
-                .font(.headline)
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
-        .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-    }
-}
-
-/// One row per diagnostic area: the area's icon, title and subtitle,
-/// linking to the full card on a secondary page. The rows render in
-/// `order` (the user's preferred order from PersonalizationSettings,
-/// or the default order). Hidden sections are omitted by the caller.
-struct HomeDiagnosticsSection: View {
-    let order: [HomeDiagnosticsSectionID]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: GlassTokens.rowSpacing) {
-            Text(L("Diagnostics"))
-                .font(.headline)
-            ForEach(order) { section in
-                NavigationLink {
-                    HomeDiagnosticsDetailPage(section: section)
-                } label: {
-                    GlassCard(cornerRadius: GlassTokens.tileRadius) {
-                        GlassCategoryTile(
-                            title: section.title,
-                            detail: section.subtitle,
-                            symbol: section.symbol,
-                            tint: .gestaltAccent)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-}
-
 /// A secondary page hosting one full diagnostics card. The card
 /// itself is unchanged; it reads the same GestaltManager and the
 /// same shared diagnostics cache as it did on the home. Hosted by
@@ -314,6 +193,7 @@ struct HomeDiagnosticsDetailPage: View {
                 section.detailContent
                     .padding()
             }
+            .scrollDismissesKeyboard(.interactively)
         }
     }
 }

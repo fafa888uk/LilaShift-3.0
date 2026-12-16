@@ -207,21 +207,28 @@ struct PersonalizationCenterCard: View {
                     Text(section.title)
                         .font(.subheadline)
                         .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
                     Button { moveHomeSection(section, by: -1) } label: {
                         Image(systemName: "chevron.up")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(!canMoveHomeSection(section, by: -1))
+                    .accessibilityLabel(L("Move Up") + ": " + section.title)
                     Button { moveHomeSection(section, by: 1) } label: {
                         Image(systemName: "chevron.down")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(!canMoveHomeSection(section, by: 1))
+                    .accessibilityLabel(L("Move Down") + ": " + section.title)
                     Toggle("", isOn: Binding(
                         get: { !settings.hiddenHomeSections.contains(section.rawValue) },
                         set: { newValue in
@@ -234,7 +241,9 @@ struct PersonalizationCenterCard: View {
                         }
                     ))
                     .labelsHidden()
+                    .accessibilityLabel(section.title)
                 }
+                .frame(minHeight: 44)
             }
         }
     }
@@ -336,6 +345,7 @@ struct PersonalizationCenterCard: View {
                     }
                 }
                 .font(.subheadline)
+                .frame(minHeight: 44)
             }
 
             Text(L("Custom presets are plans only. They are not connected to staging or applying."))
@@ -365,11 +375,13 @@ struct PersonalizationCenterCard: View {
                                 startEditing(preset)
                             }
                             .font(.caption)
+                            .frame(minWidth: 44, minHeight: 44)
                             Button(L("Delete")) {
                                 deletingPresetID = preset.id
                             }
                             .font(.caption)
                             .foregroundStyle(.red)
+                            .frame(minWidth: 44, minHeight: 44)
                         }
                         if !preset.chineseDescription.isEmpty {
                             Text(preset.chineseDescription)
@@ -446,11 +458,15 @@ struct PersonalizationCenterCard: View {
                             Text(entry.chineseName)
                                 .font(.subheadline)
                                 .foregroundStyle(.primary)
-                            Spacer()
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 8)
                             Text(entry.englishTitle)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }

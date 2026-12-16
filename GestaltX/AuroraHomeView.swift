@@ -175,6 +175,8 @@ struct AuroraHomeView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: AuroraCatalogRoute(featureID: "page.appearance")) {
                     Image(systemName: "gearshape")
+                        .frame(minWidth: LilaSpacing.minTapTarget, minHeight: LilaSpacing.minTapTarget)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(AL("Settings"))
             }
@@ -276,7 +278,7 @@ struct AuroraHomeView: View {
                         .foregroundStyle(LilaColors.muted)
                         .accessibilityHidden(true)
                 }
-                let metrics = textSize.isAccessibilitySize
+                let metrics = (textSize.isAccessibilitySize || textSize >= .xxxLarge)
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.small))
                     : AnyLayout(HStackLayout(alignment: .top, spacing: LilaSpacing.small))
                 metrics {
@@ -529,7 +531,6 @@ struct AuroraHomeView: View {
                     Text(entry.subtitle)
                         .font(.footnote)
                         .foregroundStyle(LilaColors.muted)
-                        .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .topLeading)
@@ -757,19 +758,20 @@ struct AuroraHomeView: View {
     private func statusRow(_ route: AuroraStatusRoute, label: String, status: LilaFeatureStatus, detail: String?) -> some View {
         if let feature = LilaFeatureRegistry.feature(id: route.rawValue) {
             AuroraFeatureLink(feature: feature) {
-                let layout = textSize.isAccessibilitySize
+                let stacked = textSize.isAccessibilitySize || textSize >= .xxxLarge
+                let layout = stacked
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.xSmall))
                     : AnyLayout(HStackLayout(spacing: LilaSpacing.small))
                 layout {
                     Label(label, systemImage: feature.systemImage)
                         .font(.body)
                         .foregroundStyle(LilaColors.ink)
-                    if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
+                    if !stacked { Spacer(minLength: 0) }
                     HStack(spacing: LilaSpacing.xSmall) {
                         Text(detail ?? status.title)
                             .font(.subheadline)
                             .foregroundStyle(status == .failed ? LilaColors.error : LilaColors.muted)
-                            .multilineTextAlignment(textSize.isAccessibilitySize ? .leading : .trailing)
+                            .multilineTextAlignment(stacked ? .leading : .trailing)
                             .fixedSize(horizontal: false, vertical: true)
                         Image(systemName: "chevron.forward")
                             .font(.caption)

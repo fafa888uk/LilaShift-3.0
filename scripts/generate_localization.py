@@ -2636,6 +2636,8 @@ Customize the first screen when an app opens	自定义应用开启时的第一�
 Customize the system look and experience	自定义系统外观与使用体验
 Check the network in one tap and pinpoint connection issues	一键检测网络，快速定位连接问题
 Explore more practical features	探索更多实用功能
+Move Up	上移
+Move Down	下移
 More Tools Cards	更多工具卡片
 Show or hide each group on the More Tools page. Advanced diagnostics always stays.	选择在更多工具页显示哪些分组。高级诊断始终保留。
 Diagnostics Sections	诊断分区

@@ -195,7 +195,7 @@ struct AuroraToolsView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 if !networkOnly && !searching {
-                    if textSize.isAccessibilitySize {
+                    if textSize.isAccessibilitySize || textSize >= .xxxLarge {
                         scopePicker.pickerStyle(.menu)
                     } else {
                         scopePicker.pickerStyle(.segmented)
@@ -293,7 +293,8 @@ struct AuroraToolsView: View {
                             Image(systemName: feature.systemImage.replacingOccurrences(of: ".fill", with: ""))
                                 .foregroundStyle(LilaColors.indigo).frame(width: 26)
                             Text(feature.displayName).foregroundStyle(LilaColors.ink)
-                            Spacer()
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
                             Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(LilaColors.muted)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -303,6 +304,7 @@ struct AuroraToolsView: View {
                         Text(verbatim: feature.id)
                             .font(.caption)
                             .foregroundStyle(LilaColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.leading, LilaSpacing.small)
                     }
                 }
