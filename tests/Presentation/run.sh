@@ -3,6 +3,11 @@
 set -euo pipefail
 : "${RESULT_ROOT:?}" "${RUNNER_TEMP:?}"
 root="$(pwd)"
+suite="$(python3 tests/Presentation/verify_screens.py --print-mode)"
+source_sha="$(git rev-parse HEAD)"
+[[ "$source_sha" == "${GITHUB_SHA:-$source_sha}" ]]
+echo "Selected $suite on $source_sha"
+printf '%s\n' "$source_sha" > "$RESULT_ROOT/source.txt"
 package="$RUNNER_TEMP/simulator-checks/AuroraPresentation"
 python3 tests/Presentation/stage.py "$package" > "$RESULT_ROOT/inputs.json"
 cd "$package"
@@ -47,24 +52,32 @@ xcodebuild build-for-testing "${options[@]}" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO
 # Three independent first attempts. Every failure is retained and is fatal
 # even when later attempts or the complete suite pass.
-suite="${AURORA_SUITE:-$(cat "$root/tests/Presentation/suite.txt" 2>/dev/null || echo all)}"
 focus_status=0
 if [[ "$suite" == all || "$suite" == focus ]]; then
   for pass in 1 2 3; do
     report="$RESULT_ROOT/focus-$pass"
     mkdir -p "$report"
     focus="$(xcrun simctl create "Aurora journeys $pass" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
+    printf '%s\n' "$source_sha" > "$report/source.txt"
+    printf '%s\n' "$focus" > "$report/simulator.txt"
     xcrun simctl bootstatus "$focus" -b
     result="$RUNNER_TEMP/focus-$pass.xcresult"
-    xcodebuild test-without-building "${options[@]}" \
+    python3 "$root/tests/Presentation/record_journeys.py" "$focus" "$report/journeys.mov" \
+      xcodebuild test-without-building "${options[@]}" \
       -destination "platform=iOS Simulator,id=$focus" \
       -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
       -only-testing:InterfaceJourneyTests/InterfaceJourneyTests/testCustomHomeShortcutReturnsToTheSingleNetworkRoot \
       -only-testing:InterfaceJourneyTests/InterfaceJourneyTests/testLocalPreferenceCopyCanBeSavedReviewedAndKept \
       -testLanguage zh-Hans -testRegion CN -resultBundlePath "$result" || focus_status=1
-    xcrun xcresulttool get test-results summary --path "$result" > "$report/summary.json"
-    xcrun xcresulttool get test-results tests --path "$result" > "$report/tests.json"
-    xcrun xcresulttool export attachments --path "$result" --output-path "$report/attachments"
+    if [[ ! -d "$result" ]]; then
+      echo "No XCTest result for focus-$pass"
+      focus_status=1
+      xcrun simctl shutdown "$focus"
+      continue
+    fi
+    xcrun xcresulttool get test-results summary --path "$result" > "$report/summary.json" || focus_status=1
+    xcrun xcresulttool get test-results tests --path "$result" > "$report/tests.json" || focus_status=1
+    xcrun xcresulttool export attachments --path "$result" --output-path "$report/attachments" || focus_status=1
     python3 - "$report" <<'PY' || focus_status=1
 import json, pathlib, sys
 root = pathlib.Path(sys.argv[1])
@@ -80,9 +93,10 @@ PY
   done
 fi
 if [[ "$suite" == focus ]]; then exit "$focus_status"; fi
-xcrun simctl bootstatus "$device" -b
 phone_status=0
 if [[ "$suite" != ipad ]]; then
+printf '%s\n' "$device" > "$RESULT_ROOT/simulator.txt"
+xcrun simctl bootstatus "$device" -b
 xcodebuild test-without-building "${options[@]}" \
   -destination "platform=iOS Simulator,id=$device" \
   -derivedDataPath "$RUNNER_TEMP/SwiftUI" -parallel-testing-enabled NO \
@@ -94,7 +108,9 @@ if [[ "$suite" == phone ]]; then exit "$phone_status"; fi
 
 # Reuse this exact simulator build for the same eight screens on iPad.
 # This second run has an independent result bundle and attachment manifest.
-xcrun simctl shutdown "$device" 2>/dev/null || xcrun simctl list devices | grep -F "$device) (Shutdown)"
+if [[ "$suite" != ipad ]]; then
+  xcrun simctl shutdown "$device" 2>/dev/null || xcrun simctl list devices | grep -F "$device) (Shutdown)"
+fi
 xcrun simctl list devicetypes --json > "$RUNNER_TEMP/device-types.json"
 tablet_type="$(python3 - "$RUNNER_TEMP/device-types.json" <<'PY'
 import json, pathlib, sys
@@ -109,6 +125,9 @@ PY
 )"
 echo "iPad simulator $tablet_type"
 tablet="$(xcrun simctl create 'Aurora iPad interface' "$tablet_type" com.apple.CoreSimulator.SimRuntime.iOS-26-5)"
+mkdir -p "$RESULT_ROOT/ipad"
+printf '%s\n' "$source_sha" > "$RESULT_ROOT/ipad/source.txt"
+printf '%s\n' "$tablet" > "$RESULT_ROOT/ipad/simulator.txt"
 xcrun simctl bootstatus "$tablet" -b
 xcodebuild test-without-building "${options[@]}" \
   -destination "platform=iOS Simulator,id=$tablet" \
