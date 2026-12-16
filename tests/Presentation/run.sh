@@ -72,7 +72,7 @@ if [[ "$suite" == all || "$suite" == focus ]]; then
     if [[ ! -d "$result" ]]; then
       echo "No XCTest result for focus-$pass"
       focus_status=1
-      xcrun simctl shutdown "$focus"
+      xcrun simctl shutdown "$focus" 2>/dev/null || xcrun simctl list devices | grep -F "$focus) (Shutdown)" >/dev/null || focus_status=1
       continue
     fi
     xcrun xcresulttool get test-results summary --path "$result" > "$report/summary.json" || focus_status=1
@@ -89,7 +89,7 @@ if (data.get("result") != "Passed" or data.get("passedTests") != 2 or data.get("
         or data.get("skippedTests") or data.get("failedTests") or any(name not in tests for name in expected)):
     raise SystemExit("Both original journeys must pass independently")
 PY
-    xcrun simctl shutdown "$focus"
+    xcrun simctl shutdown "$focus" 2>/dev/null || xcrun simctl list devices | grep -F "$focus) (Shutdown)" >/dev/null || focus_status=1
   done
 fi
 if [[ "$suite" == focus ]]; then exit "$focus_status"; fi
