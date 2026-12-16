@@ -39,7 +39,7 @@
 
 1. 在 Codemagic 对目标分支手动触发 workflow `lilashift-unsigned`（`codemagic.yaml`，`mac_mini_m2`，Xcode 27.2）。
 2. 该流程依次：冻结包锁 → 构建 IDevice → 安装钉版 Go 1.26.11 并构建隧道核心 `HubPacketFlow.xcframework`（失败即停，不再 `|| true` 掩盖）→ `prepare-ios-product.sh` → 无签名编译主应用（嵌入分享+隧道扩展）→ 断言 `LilaShiftPacketTunnel.appex` 存在 → 打包并跑 `verify-aurora-unsigned.py`。
-3. 产物在 `unsigned-output/`：`LilaShift_Aurora_5.7.0_<build>_unsigned.ipa`、`SHA256SUMS`、`build-manifest.json`。触发前确认 `codemagic.yaml` 里 `AURORA_BUILD` 与工程 `CURRENT_PROJECT_VERSION`、`Configuration/AuroraCandidate.json` 三处一致（当前均为 57000008），否则身份校验失败。
+3. 产物在 `unsigned-output/`：`LilaShift_Aurora_5.7.0_<build>_unsigned.ipa`、`SHA256SUMS`、`build-manifest.json`。触发前确认 `codemagic.yaml` 里 `AURORA_BUILD` 与工程 `CURRENT_PROJECT_VERSION`、`Configuration/AuroraCandidate.json` 三处一致（当前均为 57000009），否则身份校验失败。
 4. 拿到 IPA 后用带 `packet-tunnel-provider` 的证书与描述文件签名安装（见第 2 节）；免费 Apple ID 签名装得上也起不了隧道。
 
 历史故障说明：此前该流程用镜像自带 Go 1.25.1 直接跑断言 go1.26.11 的隧道核心脚本，且以 `|| true` 掩盖失败，随后在 `prepare-ios-product.sh` 再次构建隧道核心时失败，表现为「打包步静默失败、无 IPA」。本分支已修复。
@@ -48,7 +48,7 @@
 
 该 workflow（`.github/workflows/unsigned-aurora-ipa.yml`）当前产不出包的原因，逐项核对如下；**改 `.github/workflows/*` 须经 GitHub 网页 UI**（现有令牌无 Workflows 权限），不要硬改：
 
-1. **构建号过期**：`unsigned-ipa` job 的环境变量 `AURORA_BUILD: '57000006'` 与工程/AuroraCandidate 的 `57000008` 不一致，身份校验（`Candidate identity mismatch`）必然失败。网页 UI 改为 `'57000008'`，或改为从 `Configuration/AuroraCandidate.json` 读取，避免每次升构建号都要改 workflow。注意：以后每次升构建号，`codemagic.yaml` 的 `AURORA_BUILD` 也要同步。
+1. **构建号过期**：`unsigned-ipa` job 的环境变量 `AURORA_BUILD: '57000006'` 与工程/AuroraCandidate 的 `57000009` 不一致，身份校验（`Candidate identity mismatch`）必然失败。网页 UI 改为 `'57000009'`，或改为从 `Configuration/AuroraCandidate.json` 读取，避免每次升构建号都要改 workflow。注意：以后每次升构建号，`codemagic.yaml` 的 `AURORA_BUILD` 也要同步。
 2. **runner 标签**：`unsigned-ipa` job 用 `runs-on: xcode-27`（非 GitHub 托管的标准标签），无可用自托管 runner 时 job 会长期排队直至被取消——这与「多轮 runner 取消、零步骤」的现象一致。若无该自托管 runner，网页 UI 改为 GitHub 托管的 macOS 标签并相应调整 `DEVELOPER_DIR`（当前写死 `/Applications/Xcode_27.2.app`，托管镜像未必有此版本，须以镜像实际 Xcode 为准）。
 3. **出包门禁**：仅当 `workflow_dispatch` 手动触发、或本次推送改了 `Configuration/AuroraCandidate.json` 时才打包（`request` job 的 `package` 输出），且须 `test`、`interface`、`signing` 三个 job 全部成功、分支为 `codex/5.7.0-aurora`。普通推送只做校验不出包，不要误判为构建失败。
 4. 改完后在 Actions 页手动 `Run workflow`（分支选 `codex/5.7.0-aurora`），产物 artifact 名 `LilaShift-Aurora-<build>-UNSIGNED`，内含与路径 A 相同的 IPA 与校验文件。
