@@ -149,11 +149,25 @@ struct SigningView: View {
                     Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
                         .disabled(center.overview.certificateExpiry == nil)
                 }
+                ForEach(center.overview.signedApps) { app in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(app.bundleID).font(.footnote.monospaced())
+                        Text(signCopy("版本 \(app.version) (\(app.build)) · 签名有效期至 ",
+                                      "Version \(app.version) (\(app.build)) · signing valid through ")
+                             + app.expiry.formatted(date: .abbreviated, time: .shortened))
+                            .font(.footnote).foregroundStyle(.secondary)
+                        Button(signCopy("立即续签", "Renew now")) {
+                            Task { await center.renewSignedApp(app.bundleID) }
+                        }
+                        .disabled(center.overview.certificateExpiry == nil)
+                        .accessibilityIdentifier("signing-renew-app")
+                    }
+                }
             } header: {
                 Text(signCopy("其他应用", "Other apps"))
             } footer: {
-                Text(signCopy("仅导入有权签名的未加密应用。主程序和每个扩展都要有标识符匹配的描述文件。安装后请打开应用验证。",
-                              "Import only unencrypted apps you are authorized to sign. Each app and extension needs a matching explicit profile. Open the installed app to verify it."))
+                Text(signCopy("仅导入有权签名的未加密应用。主程序和每个扩展都要有标识符匹配的描述文件。安装成功后 IPA 保存在本机并记录有效期，开启自动续签后到期前自动重签安装并通知结果；续签必须延长有效期，否则明确失败。安装后请打开应用验证。",
+                              "Import only unencrypted apps you are authorized to sign. Each app and extension needs a matching profile. After a verified install the IPA is kept on this device with its expiry; with auto-renewal on it is re-signed before expiry and the result notified. Renewal must extend validity or it fails clearly. Open the installed app to verify."))
             }
             if center.overview.certificateExpiry != nil || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil {
                 Button(signCopy("清除本机签名资料", "Remove signing material"), role: .destructive) { confirmingErase = true }

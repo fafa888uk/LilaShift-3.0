@@ -13,7 +13,20 @@ struct SigningOverview: Sendable {
     var appleIDTeamIsFree: Bool?
     var appleIDDeviceUDID: String?
     var extraApp: String?
+    var signedApps: [SignedAppRecord] = []
     var installedError: String?
+}
+
+/// An other-app install kept for renewal: the imported IPA stays
+/// on this device so expiry renewal re-signs the same package
+/// instead of asking for a re-import.
+struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
+    var bundleID: String
+    var version: String
+    var build: String
+    var expiry: Date
+    var signedAt: Date
+    var id: String { bundleID }
 }
 
 struct PendingRenewal: Codable, Sendable {
@@ -28,6 +41,36 @@ actor SigningWorker {
     private var imported: (id: String, version: String, build: String)?
     private var ipa: URL { SigningStorage.folder.appendingPathComponent("input.ipa") }
     private var pendingURL: URL { SigningStorage.folder.appendingPathComponent("pending.plist") }
+    private var registryURL: URL { SigningStorage.folder.appendingPathComponent("signed-apps.plist") }
+    private func storedIPA(_ bundleID: String) -> URL {
+        SigningStorage.folder.appendingPathComponent("apps", isDirectory: true)
+            .appendingPathComponent(bundleID + ".ipa")
+    }
+
+    func signedApps() -> [SignedAppRecord] {
+        guard let data = try? Data(contentsOf: registryURL),
+              let records = try? PropertyListDecoder().decode([SignedAppRecord].self, from: data)
+        else { return [] }
+        return records.sorted { $0.expiry < $1.expiry }
+    }
+
+    private func saveSignedApps(_ records: [SignedAppRecord]) throws {
+        try SigningStorage.prepare()
+        try PropertyListEncoder().encode(records).write(to: registryURL, options: .atomic)
+    }
+
+    /// Stage a previously signed app for renewal from its kept IPA.
+    func stageSignedApp(_ bundleID: String) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        guard let record = signedApps().first(where: { $0.bundleID == bundleID }),
+              fm.fileExists(atPath: storedIPA(bundleID).path) else {
+            throw SigningLocalError.invalidArchive
+        }
+        try SigningStorage.prepare()
+        if fm.fileExists(atPath: ipa.path) { try fm.removeItem(at: ipa) }
+        try fm.copyItem(at: storedIPA(bundleID), to: ipa)
+        imported = (record.bundleID, record.version, record.build)
+    }
 
     func overview() throws -> SigningOverview {
         var result = SigningOverview()
@@ -48,6 +91,7 @@ actor SigningWorker {
         do { result.installed = try BundleSigner.receipt(in: Bundle.main.bundleURL) }
         catch { result.installedError = signingDescription(error) }
         if let imported { result.extraApp = "\(imported.id) · \(imported.version) (\(imported.build))" }
+        result.signedApps = signedApps()
         return result
     }
 
@@ -370,9 +414,12 @@ actor SigningWorker {
         }
         if !renewSelf, let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
             let saved = try material.profiles.map { try SigningProfile(data: $0) }
+            // Renewal must extend validity: a profile that merely
+            // has not expired yet would re-sign to the same expiry.
+            let recordedExpiry = signedApps().first(where: { $0.bundleID == id })?.expiry
             let usable = saved.contains {
                 $0.identifier == id && $0.certificates.contains(identity.certificate)
-                    && $0.expiration > Date()
+                    && $0.expiration > max(Date(), recordedExpiry ?? .distantPast)
             }
             if !usable {
                 report("Apple ID")
@@ -389,7 +436,9 @@ actor SigningWorker {
             guard let prior else { return true }
             return profile.team == prior.team
         }
-        let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles, currentExpiry: prior?.expiry)
+        let currentExpiry = prior?.expiry
+            ?? (renewSelf ? nil : signedApps().first(where: { $0.bundleID == id })?.expiry)
+        let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles, currentExpiry: currentExpiry)
         if let prior {
             guard receipt.team == prior.team, receipt.version == prior.version, receipt.build == prior.build else {
                 throw SigningLocalError.wrongTeam
@@ -426,8 +475,20 @@ actor SigningWorker {
             }
             await transport.close()
             if !renewSelf {
-                imported = nil
-                try? fm.removeItem(at: ipa)
+                // Keep the IPA and record for expiry renewal and
+                // validity display; only a verified install (device
+                // readback above) is recorded, never a submission.
+                try SigningStorage.prepare()
+                let stored = storedIPA(id)
+                try fm.createDirectory(at: stored.deletingLastPathComponent(),
+                                       withIntermediateDirectories: true)
+                if fm.fileExists(atPath: stored.path) { try fm.removeItem(at: stored) }
+                try fm.copyItem(at: ipa, to: stored)
+                var records = signedApps().filter { $0.bundleID != id }
+                records.append(SignedAppRecord(
+                    bundleID: id, version: receipt.version, build: receipt.build,
+                    expiry: receipt.expiry, signedAt: Date()))
+                try saveSignedApps(records)
             }
             return receipt
         } catch {

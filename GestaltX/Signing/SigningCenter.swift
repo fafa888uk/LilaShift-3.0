@@ -248,13 +248,24 @@ final class SigningCenter: ObservableObject {
         try await notifications.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
+    /// Earliest expiry among LilaShift and signed other apps.
+    private var earliestExpiry: (expiry: Date, label: String)? {
+        var candidates: [(Date, String)] = []
+        if let installed = overview.installed {
+            candidates.append((installed.expiry, GestaltBrand.productTitle))
+        }
+        for app in overview.signedApps { candidates.append((app.expiry, app.bundleID)) }
+        return candidates.min { $0.0 < $1.0 }.map { (expiry: $0.0, label: $0.1) }
+    }
+
     private func syncReminder() async throws {
-        guard let expiry = overview.installed?.expiry,
-              let date = SigningPolicy.futureReminder(expiry: expiry, now: Date(),
+        guard let earliest = earliestExpiry else { throw SigningFailure.expired }
+        let expiry = earliest.expiry
+        guard let date = SigningPolicy.futureReminder(expiry: expiry, now: Date(),
                                                       leadDays: reminderLeadDays) else { throw SigningFailure.expired }
         let id = Self.reminderID
-        let text = signCopy("紫序的描述文件将在 \(reminderLeadDays) 天内到期，请检查续签结果。",
-                            "LilaShift’s profile expires within \(reminderLeadDays) days. Check renewal.") + " " + expiry.formatted()
+        let text = signCopy("\(earliest.label) 的签名将在 \(reminderLeadDays) 天内到期，请检查续签结果。",
+                            "\(earliest.label) signing expires within \(reminderLeadDays) days. Check renewal.") + " " + expiry.formatted()
         let pending = await notifications.pendingNotificationRequests()
         if pending.contains(where: { $0.identifier == id && $0.content.body == text }) { return }
         let marker = "aurora.signing.reminded"
@@ -308,7 +319,7 @@ final class SigningCenter: ObservableObject {
     }
 
     private func schedule() throws {
-        guard let expiry = overview.installed?.expiry else { throw SigningFailure.untrustedProfile }
+        guard let expiry = earliestExpiry?.expiry else { throw SigningFailure.untrustedProfile }
         let request = BGProcessingTaskRequest(identifier: Self.taskID)
         request.requiresExternalPower = false
         request.requiresNetworkConnectivity = overview.hasTeam
@@ -370,10 +381,22 @@ final class SigningCenter: ObservableObject {
         }
         guard automatic else { return true }
         do { try schedule() } catch { deliveryWarning = signingDescription(error) }
-        guard let expiry = overview.installed?.expiry else { return false }
+        // Other apps first: renewing LilaShift reinstalls this
+        // process and may terminate it before they run.
+        var appsOK = true
+        for app in overview.signedApps where app.expiry.timeIntervalSinceNow <= 2 * 86400 {
+            let key = "aurora.signing.appRetry." + app.bundleID
+            let retry = defaults.object(forKey: key) as? Date ?? .distantPast
+            guard retry <= Date() else { continue }
+            defaults.set(Date().addingTimeInterval(4 * 3600), forKey: key)
+            if await renewSignedApp(app.bundleID, scheduled: true) {
+                defaults.removeObject(forKey: key)
+            } else { appsOK = false }
+        }
+        guard let expiry = overview.installed?.expiry else { return appsOK }
         let retry = defaults.object(forKey: Self.retryKey) as? Date ?? .distantPast
-        guard retry <= Date(), expiry.timeIntervalSinceNow <= 2 * 86400 else { return true }
-        return await install(renewSelf: true, scheduled: true)
+        guard retry <= Date(), expiry.timeIntervalSinceNow <= 2 * 86400 else { return appsOK }
+        return await install(renewSelf: true, scheduled: true) && appsOK
     }
 
     func save(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?) async -> Bool {
@@ -418,8 +441,17 @@ final class SigningCenter: ObservableObject {
         return true
     }
 
+    /// Renew one previously signed other app from its kept IPA.
     @discardableResult
-    func install(renewSelf: Bool, scheduled: Bool = false) async -> Bool {
+    func renewSignedApp(_ bundleID: String, scheduled: Bool = false) async -> Bool {
+        guard !busy else { return false }
+        do { try await worker.stageSignedApp(bundleID) }
+        catch { record(signingDescription(error)); return false }
+        return await install(renewSelf: false, scheduled: scheduled, appID: bundleID)
+    }
+
+    @discardableResult
+    func install(renewSelf: Bool, scheduled: Bool = false, appID: String? = nil) async -> Bool {
         guard !busy else { return false }
         busy = true
         defer { busy = false }
@@ -440,8 +472,12 @@ final class SigningCenter: ObservableObject {
             if renewSelf {
                 record(signCopy("已提交安装，重新打开紫序后核对有效期。", "Install submitted. Reopen LilaShift to verify expiry."))
             } else {
-                record(signCopy("设备已回读安装版本 ", "Device reports installed version ") + receipt.version + " (\(receipt.build))")
                 await readOverview()
+                let expiry = overview.signedApps.first(where: { $0.bundleID == appID })?.expiry
+                let text = signCopy("设备已回读安装版本 ", "Device reports installed version ")
+                    + receipt.version + " (\(receipt.build))"
+                    + (expiry.map { signCopy("，签名有效期至 ", ", signing valid through ") + $0.formatted() } ?? "")
+                if appID != nil { await notifyResult(text) } else { record(text) }
             }
             return true
         } catch {
@@ -449,6 +485,8 @@ final class SigningCenter: ObservableObject {
             if renewSelf {
                 await notifyResult(signCopy("紫序续签失败 · ", "Renewal failed · ") + detail)
                 if automatic { try? schedule() }
+            } else if let appID {
+                await notifyResult(signCopy("\(appID) 续签失败 · ", "\(appID) renewal failed · ") + detail)
             } else { record(detail) }
             return false
         }
