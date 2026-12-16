@@ -515,6 +515,46 @@ public enum SigningPolicy {
         guard proposed > now else { throw SigningFailure.expired }
         guard proposed > current else { throw SigningFailure.noExtension }
     }
+
+    /// What one signing job is doing, decided from the
+    /// recorded package versus the package being signed.
+    /// Only renewals must extend validity: a first install
+    /// or an ordinary upgrade to a different version must
+    /// not fail merely because the new profiles end at the
+    /// same time as the old record.
+    public enum InstallKind: Sendable, Equatable {
+        case firstInstall
+        case upgrade
+        case renewal
+        case selfRenewal
+
+        public var requiresExtension: Bool {
+            self == .renewal || self == .selfRenewal
+        }
+    }
+
+    public static func installKind(isSelf: Bool, record: AppSnapshot?,
+                                   package: AppSnapshot) -> InstallKind {
+        if isSelf { return .selfRenewal }
+        guard let record, record.bundleID == package.bundleID else {
+            return .firstInstall
+        }
+        if record.version == package.version, record.build == package.build {
+            return .renewal
+        }
+        return .upgrade
+    }
+
+    /// Validity gate per install kind. The proposed expiry
+    /// must always be in the future; extension beyond the
+    /// current expiry is required only for renewals.
+    public static func checkValidity(kind: InstallKind, current: Date?,
+                                     proposed: Date, now: Date) throws {
+        guard proposed > now else { throw SigningFailure.expired }
+        if kind.requiresExtension, let current, proposed <= current {
+            throw SigningFailure.noExtension
+        }
+    }
 }
 
 public struct SignedReceipt: Codable, Equatable, Sendable {
@@ -613,8 +653,11 @@ public enum BundleSigner {
     }
 
     /// The caller owns a private disposable copy, never the live application.
+    /// `renewalExpiry` is the current expiry a renewal must
+    /// extend beyond; pass nil for first installs and
+    /// ordinary upgrades, which only need a future expiry.
     public static func sign(copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
-                            currentExpiry: Date? = nil, now: Date = Date()) throws -> SignedReceipt {
+                            renewalExpiry: Date? = nil, now: Date = Date()) throws -> SignedReceipt {
         let components = try inventory(app)
         let selected = try components.map { item -> SigningProfile in
             let matches = profiles.filter { SigningPolicy.matches(pattern: $0.identifier, id: item.id) && $0.certificates.contains(identity.certificate) }
@@ -626,7 +669,9 @@ public enum BundleSigner {
             throw SigningFailure.profileMismatch
         }
         let expiry = min(identity.validUntil, minDate)
-        if let currentExpiry { try SigningPolicy.checkRenewal(current: currentExpiry, proposed: expiry, now: now) }
+        try SigningPolicy.checkValidity(
+            kind: renewalExpiry == nil ? .firstInstall : .renewal,
+            current: renewalExpiry, proposed: expiry, now: now)
         let fm = FileManager.default
         let working = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try fm.createDirectory(at: working, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])

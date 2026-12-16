@@ -153,6 +153,60 @@ final class PolicyTests: XCTestCase {
     /// recorded package and exactly that version is still
     /// installed. Uninstalled and externally upgraded apps
     /// pause instead of being reinstalled or overwritten.
+    /// P1-03: first install and ordinary upgrade do not
+    /// require extended validity; same-version renewal and
+    /// self-renewal do. An already-expired proposal fails
+    /// for every kind.
+    func testInstallKindClassificationAndValidity() {
+        let record = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: "1.0", build: "10")
+        let same = record
+        let newer = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: "2.0", build: "20")
+        let other = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.b", version: "1.0", build: "10")
+        XCTAssertEqual(SigningPolicy.installKind(
+            isSelf: true, record: record, package: same), .selfRenewal)
+        XCTAssertEqual(SigningPolicy.installKind(
+            isSelf: false, record: nil, package: same), .firstInstall)
+        XCTAssertEqual(SigningPolicy.installKind(
+            isSelf: false, record: record, package: other), .firstInstall)
+        XCTAssertEqual(SigningPolicy.installKind(
+            isSelf: false, record: record, package: same), .renewal)
+        XCTAssertEqual(SigningPolicy.installKind(
+            isSelf: false, record: record, package: newer), .upgrade)
+
+        let current = now.addingTimeInterval(3 * 86400)
+        // Upgrade keeping the same expiry, or even ending
+        // sooner but still in the future, is allowed.
+        XCTAssertNoThrow(try SigningPolicy.checkValidity(
+            kind: .upgrade, current: current, proposed: current, now: now))
+        XCTAssertNoThrow(try SigningPolicy.checkValidity(
+            kind: .upgrade, current: current,
+            proposed: now.addingTimeInterval(86400), now: now))
+        XCTAssertNoThrow(try SigningPolicy.checkValidity(
+            kind: .firstInstall, current: nil, proposed: current, now: now))
+        // Renewals must extend.
+        XCTAssertThrowsError(try SigningPolicy.checkValidity(
+            kind: .renewal, current: current, proposed: current, now: now)) {
+            XCTAssertEqual($0 as? SigningFailure, .noExtension)
+        }
+        XCTAssertThrowsError(try SigningPolicy.checkValidity(
+            kind: .selfRenewal, current: current,
+            proposed: now.addingTimeInterval(86400), now: now))
+        XCTAssertNoThrow(try SigningPolicy.checkValidity(
+            kind: .renewal, current: current,
+            proposed: current.addingTimeInterval(60), now: now))
+        // Expired proposals fail for every kind.
+        for kind: SigningPolicy.InstallKind in
+            [.firstInstall, .upgrade, .renewal, .selfRenewal] {
+            XCTAssertThrowsError(try SigningPolicy.checkValidity(
+                kind: kind, current: current, proposed: now, now: now)) {
+                XCTAssertEqual($0 as? SigningFailure, .expired)
+            }
+        }
+    }
+
     func testRenewalGuardInstalledState() {
         let record = SigningPolicy.AppSnapshot(
             bundleID: "com.example.a", version: "1.0", build: "10")

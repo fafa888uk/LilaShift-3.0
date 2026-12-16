@@ -658,9 +658,24 @@ final class SigningCenter: ObservableObject {
             if renewSelf {
                 record(signCopy("已提交安装，重新打开紫序后核对有效期。", "Install submitted. Reopen LilaShift to verify expiry."))
             } else {
+                // Wording follows the install kind decided
+                // before the task: first install, ordinary
+                // upgrade, or same-version renewal.
+                let previous = overview.signedApps.first(where: { $0.bundleID == appID })
+                let kindText: String
+                if isRenewal {
+                    kindText = signCopy("续签完成，设备已回读安装版本 ", "Renewed; device reports installed version ")
+                } else if let previous,
+                          previous.version != receipt.version || previous.build != receipt.build {
+                    kindText = signCopy("升级完成，设备已回读安装版本 ", "Upgraded; device reports installed version ")
+                } else if previous != nil {
+                    kindText = signCopy("重新安装完成，设备已回读安装版本 ", "Reinstalled; device reports installed version ")
+                } else {
+                    kindText = signCopy("安装完成，设备已回读安装版本 ", "Installed; device reports installed version ")
+                }
                 await readOverview()
                 let expiry = overview.signedApps.first(where: { $0.bundleID == appID })?.expiry
-                let text = signCopy("设备已回读安装版本 ", "Device reports installed version ")
+                let text = kindText
                     + receipt.version + " (\(receipt.build))"
                     + (expiry.map { signCopy("，签名有效期至 ", ", signing valid through ") + $0.formatted() } ?? "")
                 if isRenewal {

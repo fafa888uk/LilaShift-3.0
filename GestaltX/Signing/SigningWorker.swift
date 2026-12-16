@@ -1018,6 +1018,19 @@ actor SigningWorker {
                 bundleID: info.bundleID, version: info.version, build: info.build)
             app = try SigningArchive.extract(snapshot, in: staging)
         }
+        let recordedApp = signedApps().first(where: { $0.bundleID == id })
+        let installKind: SigningPolicy.InstallKind = {
+            switch task {
+            case .renewSelf:
+                return .selfRenewal
+            case .renewApp:
+                return .renewal
+            case .manual:
+                guard let cacheSnapshot else { return .firstInstall }
+                return SigningPolicy.installKind(
+                    isSelf: false, record: recordedApp?.snapshot, package: cacheSnapshot)
+            }
+        }()
         if case .renewApp(let record) = task, let cacheSnapshot {
             try Task.checkCancellation()
             try await verifyRenewalInstalled(record: record, cache: cacheSnapshot)
@@ -1026,10 +1039,17 @@ actor SigningWorker {
             let saved = try material.profiles.map { try SigningProfile(data: $0) }
             // Renewal must extend validity: a profile that merely
             // has not expired yet would re-sign to the same expiry.
-            let recordedExpiry = signedApps().first(where: { $0.bundleID == id })?.expiry
+            // Only a renewal needs a profile that extends
+            // the recorded expiry; a first install or an
+            // ordinary upgrade only needs an unexpired one,
+            // so it must not trigger (or fail on) a refresh
+            // that cannot extend validity.
+            let extensionFloor = installKind.requiresExtension
+                ? (recordedApp?.expiry ?? .distantPast) : .distantPast
             let usable = saved.contains {
-                $0.identifier == id && $0.certificates.contains(identity.certificate)
-                    && $0.expiration > max(Date(), recordedExpiry ?? .distantPast)
+                SigningPolicy.matches(pattern: $0.identifier, id: id)
+                    && $0.certificates.contains(identity.certificate)
+                    && $0.expiration > max(Date(), extensionFloor)
             }
             if !usable {
                 report("Apple ID")
@@ -1046,9 +1066,9 @@ actor SigningWorker {
             guard let prior else { return true }
             return profile.team == prior.team
         }
-        let currentExpiry = prior?.expiry
-            ?? (renewSelf ? nil : signedApps().first(where: { $0.bundleID == id })?.expiry)
-        let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles, currentExpiry: currentExpiry)
+        let renewalExpiry = installKind.requiresExtension
+            ? (prior?.expiry ?? recordedApp?.expiry) : nil
+        let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles, renewalExpiry: renewalExpiry)
         if let prior {
             guard receipt.team == prior.team, receipt.version == prior.version, receipt.build == prior.build else {
                 throw SigningLocalError.wrongTeam
