@@ -14875,19 +14875,19 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "侧載更新追踪"
+            "value": "側載更新追蹤"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "侧載更新追踪"
+            "value": "側載更新追蹤"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "侧載更新追踪"
+            "value": "側載更新追蹤"
           }
         }
       }
@@ -14939,25 +14939,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "作者/仓库 或 HTTPS AltStore 源"
+            "value": "所有者/仓库名或 AltStore 的 HTTPS 来源"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "作者/倉庫 或 HTTPS AltStore 源"
+            "value": "擁有者/儲存庫名稱或 AltStore 的 HTTPS 來源"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "作者/倉庫 或 HTTPS AltStore 源"
+            "value": "擁有者/儲存庫名稱或 AltStore 的 HTTPS 來源"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "作者/倉庫 或 HTTPS AltStore 源"
+            "value": "擁有者/儲存庫名稱或 AltStore 的 HTTPS 來源"
           }
         }
       }
@@ -15038,31 +15038,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Include betas"
+            "value": "Stable and prerelease"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "包含测试版"
+            "value": "正式版及预发布版"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "包含測試版"
+            "value": "正式版及預發佈版"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "包含測試版"
+            "value": "正式版及預發佈版"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "包含測試版"
+            "value": "正式版及預發佈版"
           }
         }
       }
@@ -15079,25 +15079,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存并检测"
+            "value": "保存并检查"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存并檢測"
+            "value": "儲存並檢查"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存并檢測"
+            "value": "儲存並檢查"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存并檢測"
+            "value": "儲存並檢查"
           }
         }
       }
@@ -15108,31 +15108,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reads the installed version from the paired device. Enter an app identifier and a public source without credentials."
+            "value": "Enter the app identifier and a public source without credentials. The installed version is read from the paired device. GitHub checks up to 10 pages of 100 releases. Only a single matching IPA can be selected."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "通过本机配对回读安装版本。请输入应用标识符和不含凭据的公开更新源。"
+            "value": "请输入应用标识符和不含凭据的公开更新源。紫序从配对设备读取已安装版本，仅提供唯一匹配的 IPA。GitHub 发布记录每页 100 条，最多检查 10 页。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "通過本機配對回讀安裝版本。請輸入應用程式識別碼和不含憑據的公開更新源。"
+            "value": "請輸入應用程式識別碼及不含憑證的公開更新來源。已安裝版本由配對裝置讀取。GitHub 每頁檢查 100 筆發佈記錄，最多 10 頁。僅在唯一符合時提供 IPA。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "通過本機配對回讀安裝版本。請輸入應用程式識別碼和不含憑據的公開更新源。"
+            "value": "請輸入應用程式識別碼及不含憑證的公開更新來源。已安裝版本由配對裝置讀取。GitHub 每頁檢查 100 筆發佈記錄，最多 10 頁。僅在唯一符合時提供 IPA。"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "通過本機配對回讀安裝版本。請輸入應用程式識別碼和不含憑據的公開更新源。"
+            "value": "請輸入應用程式識別碼及不含憑證的公開更新來源。已安裝版本由配對裝置讀取。GitHub 每頁檢查 100 筆發佈記錄，最多 10 頁。僅在唯一符合時提供 IPA。"
           }
         }
       }
@@ -15178,7 +15178,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check installed apps"
+            "value": "Check tracked apps"
           }
         },
         "zh-Hans": {
@@ -15190,19 +15190,19 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "檢查追踪列表"
+            "value": "檢查追蹤清單"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "檢查追踪列表"
+            "value": "檢查追蹤清單"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "檢查追踪列表"
+            "value": "檢查追蹤清單"
           }
         }
       }
@@ -15213,31 +15213,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opening the app checks at most every six hours. Background refresh depends on iOS and local pairing. GitHub checks the latest 20 releases."
+            "value": "With alerts enabled, each app is eligible for another automatic check after 6 hours on success or 15 minutes on failure. Background checks depend on iOS scheduling and pairing."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "启用提醒后，打开应用时每六小时最多自动检查一次。后台检查取决于系统调度和本机配对。GitHub 检查最近 20 条发布记录。"
+            "value": "启用提醒后，各应用独立检查。检查成功 6 小时后或失败 15 分钟后，可再次自动检查。后台检查时间取决于 iOS 调度和设备配对状态。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "啟用提醒後，開啟應用程式時每六小時最多自動檢查一次。背景檢查取決於系統排程和本機配對。GitHub 檢查最近 20 筆發佈記錄。"
+            "value": "啟用提醒後，各應用程式獨立檢查。檢查成功 6 小時後或失敗 15 分鐘後，可再次自動檢查。背景檢查時間取決於 iOS 排程與裝置配對狀態。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "啟用提醒後，開啟應用程式時每六小時最多自動檢查一次。背景檢查取決於系統排程和本機配對。GitHub 檢查最近 20 筆發佈記錄。"
+            "value": "啟用提醒後，各應用程式獨立檢查。檢查成功 6 小時後或失敗 15 分鐘後，可再次自動檢查。背景檢查時間取決於 iOS 排程與裝置配對狀態。"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "啟用提醒後，開啟應用程式時每六小時最多自動檢查一次。背景檢查取決於系統排程和本機配對。GitHub 檢查最近 20 筆發佈記錄。"
+            "value": "啟用提醒後，各應用程式獨立檢查。檢查成功 6 小時後或失敗 15 分鐘後，可再次自動檢查。背景檢查時間取決於 iOS 排程與裝置配對狀態。"
           }
         }
       }
@@ -15248,31 +15248,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last installed version read"
+            "value": "Last known installed version"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上次回读版本"
+            "value": "上次读取的已安装版本"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "上次回讀版本"
+            "value": "上次讀取的已安裝版本"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "上次回讀版本"
+            "value": "上次讀取的已安裝版本"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "上次回讀版本"
+            "value": "上次讀取的已安裝版本"
           }
         }
       }
@@ -15318,31 +15318,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No IPA attached"
+            "value": "No unique matching IPA. Version information only."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "该版本未附 IPA"
+            "value": "未找到唯一匹配的 IPA，仅显示版本信息。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "該版本未附 IPA"
+            "value": "找不到唯一符合的 IPA，僅顯示版本資訊。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "該版本未附 IPA"
+            "value": "找不到唯一符合的 IPA，僅顯示版本資訊。"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "該版本未附 IPA"
+            "value": "找不到唯一符合的 IPA，僅顯示版本資訊。"
           }
         }
       }
@@ -15365,19 +15365,19 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "停止追踪"
+            "value": "停止追蹤"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "停止追踪"
+            "value": "停止追蹤"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "停止追踪"
+            "value": "停止追蹤"
           }
         }
       }
@@ -15400,19 +15400,19 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "下載并核對 IPA"
+            "value": "下載並核對 IPA"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "下載并核對 IPA"
+            "value": "下載並核對 IPA"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "下載并核對 IPA"
+            "value": "下載並核對 IPA"
           }
         }
       }
@@ -15458,31 +15458,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beta available"
+            "value": "Prerelease available"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "测试版更新可用"
+            "value": "有新的预发布版"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "測試版更新可用"
+            "value": "有新的預發佈版"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "測試版更新可用"
+            "value": "有新的預發佈版"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "測試版更新可用"
+            "value": "有新的預發佈版"
           }
         }
       }
@@ -15534,25 +15534,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "检测中…"
+            "value": "正在检查…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "檢測中…"
+            "value": "正在檢查…"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "檢測中…"
+            "value": "正在檢查…"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "檢測中…"
+            "value": "正在檢查…"
           }
         }
       }
@@ -15569,25 +15569,25 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本次返回的版本中没有更新"
+            "value": "此来源暂无更新"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "本次傳回的版本中沒有更新"
+            "value": "此來源暫無更新"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "本次傳回的版本中沒有更新"
+            "value": "此來源暫無更新"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "本次傳回的版本中沒有更新"
+            "value": "此來源暫無更新"
           }
         }
       }
@@ -15890,19 +15890,19 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "安裝包與追踪的應用標識或版本不匹配。"
+            "value": "安裝包與追蹤的應用程式識別碼或版本不符。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "安裝包與追踪的應用標識或版本不匹配。"
+            "value": "安裝包與追蹤的應用程式識別碼或版本不符。"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "安裝包與追踪的應用標識或版本不匹配。"
+            "value": "安裝包與追蹤的應用程式識別碼或版本不符。"
           }
         }
       }
@@ -16269,25 +16269,515 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上次核对成功"
+            "value": "上次成功检查"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "上次核對成功"
+            "value": "上次成功檢查"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "上次核對成功"
+            "value": "上次成功檢查"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "上次核對成功"
+            "value": "上次成功檢查"
+          }
+        }
+      }
+    },
+    "tracker.attempt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last attempt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次尝试"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次嘗試"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次嘗試"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次嘗試"
+          }
+        }
+      }
+    },
+    "tracker.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next eligible check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次可检查"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次可檢查"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次可檢查"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次可檢查"
+          }
+        }
+      }
+    },
+    "tracker.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This check failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次检查失败"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次檢查失敗"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次檢查失敗"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本次檢查失敗"
+          }
+        }
+      }
+    },
+    "tracker.previous": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last successful result"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次成功结果"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次成功結果"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次成功結果"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次成功結果"
+          }
+        }
+      }
+    },
+    "tracker.ignore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignore this version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忽略此版本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忽略此版本"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忽略此版本"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "忽略此版本"
+          }
+        }
+      }
+    },
+    "tracker.ignored": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignored"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已忽略"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已忽略"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已忽略"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已忽略"
+          }
+        }
+      }
+    },
+    "tracker.resume": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume alerts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复提醒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復提醒"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復提醒"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢復提醒"
+          }
+        }
+      }
+    },
+    "tracker.error.incomplete": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source exceeds the check limit. The result was not updated."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源数据超出检查范围，未更新结果。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來源資料超出檢查範圍，未更新結果。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來源資料超出檢查範圍，未更新結果。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來源資料超出檢查範圍，未更新結果。"
+          }
+        }
+      }
+    },
+    "tracker.error.network": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not reach the source. Check your network connection."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接来源失败，请检查网络。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接來源失敗，請檢查網路。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接來源失敗，請檢查網路。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接來源失敗，請檢查網路。"
+          }
+        }
+      }
+    },
+    "tracker.error.interrupted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check was interrupted."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查已中断。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查已中斷。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查已中斷。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查已中斷。"
+          }
+        }
+      }
+    },
+    "tracker.error.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update source is unavailable or its contents are invalid."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新来源失效或内容格式错误。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新來源失效或內容格式錯誤。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新來源失效或內容格式錯誤。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新來源失效或內容格式錯誤。"
+          }
+        }
+      }
+    },
+    "tracker.error.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check did not finish. Verify the source and device connection."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成检查，请确认来源及设备连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成檢查，請確認來源及裝置連線。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成檢查，請確認來源及裝置連線。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成檢查，請確認來源及裝置連線。"
+          }
+        }
+      }
+    },
+    "tracker.error.schedule": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not schedule a background check. Check manually later."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后台检查未能安排，请稍后手动检查。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景檢查未能安排，請稍後手動檢查。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景檢查未能安排，請稍後手動檢查。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景檢查未能安排，請稍後手動檢查。"
+          }
+        }
+      }
+    },
+    "tracker.error.storage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read or save the check history."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查记录读写失败。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查記錄讀寫失敗。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查記錄讀寫失敗。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查記錄讀寫失敗。"
           }
         }
       }

@@ -1,37 +1,38 @@
 name: Route, network and update tests
 on:
   workflow_call:
-  push:
-    branches: [codex/5.7.0-aurora]
-    paths:
-      - GestaltX/DVTPort/UI/RoutePlaybackEngine.swift
-      - GestaltX/LocationShared/RouteGeometry.swift
-      - GestaltX/LocationShared/JoystickPreview.swift
-      - GestaltX/DVTPort/UI/DVTLocationViewModel.swift
-      - GestaltX/DVTPort/UI/JoystickView.swift
-      - GestaltX/NetworkDoctor.swift
-      - GestaltX/OTA/SideloadUpdateTracker.swift
-      - GestaltX/OTA/SideloadHTTPS.swift
-      - tests/NextFeaturesTests.swift
-      - .github/workflows/next-features.yml
+    outputs:
+      source:
+        value: ${{ jobs.core.outputs.source }}
 permissions:
   contents: read
 jobs:
   core:
-    runs-on: ${{ github.ref == 'refs/heads/codex/5.7.0-aurora-ui-qa-57000005' && 'macos-26-intel' || 'macos-26' }}
-    timeout-minutes: 10
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    outputs:
+      source: ${{ steps.identity.outputs.source }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Record source identity
+        id: identity
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "source=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/isolated"
+          echo "$GITHUB_SHA" | tee "$RUNNER_TEMP/isolated/source.txt"
+          swift --version
       - name: Test the production Swift sources in isolation
         run: |
+          set -euo pipefail
           target="$RUNNER_TEMP/feature-tests"
           mkdir -p "$target/Sources/GestaltX" "$target/Tests/FeatureTests"
           cp GestaltX/DVTPort/UI/RoutePlaybackEngine.swift GestaltX/LocationShared/RouteGeometry.swift GestaltX/LocationShared/JoystickPreview.swift GestaltX/NetworkDoctor.swift GestaltX/OTA/SideloadUpdateTracker.swift GestaltX/OTA/SideloadHTTPS.swift "$target/Sources/GestaltX/"
-          cp tests/NextFeaturesTests.swift "$target/Tests/FeatureTests/"
-          cd "$target"
-          cat > Package.swift <<'SWIFT'
+          cp tests/NextFeaturesTests.swift tests/RoutePreviewTests.swift "$target/Tests/FeatureTests/"
+          cat > "$target/Package.swift" <<'SWIFT'
           // swift-tools-version: 6.0
           import PackageDescription
           let package = Package(name: "FeatureTests", platforms: [.macOS(.v14)], targets: [
@@ -39,4 +40,13 @@ jobs:
               .testTarget(name: "FeatureTests", dependencies: ["GestaltX"])
           ])
           SWIFT
-          swift test
+          swift test --package-path "$target" 2>&1 | tee "$RUNNER_TEMP/isolated/features.log"
+          python3 tests/Presentation/verify_xctest.py "$RUNNER_TEMP/isolated/features.log" 24
+      - name: Preserve independent XCTest output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: next-features-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/isolated/
+          if-no-files-found: error
+          retention-days: 14

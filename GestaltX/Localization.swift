@@ -39,22 +39,22 @@ enum LilaResources {
 /// generic `zh-Hant.lproj` that did was never consulted.
 enum LilaLanguage {
     static let storageKey = SharedLocalization.storageKey
-    static let options: [(code: String, title: String)] = [
-        ("system", "跟随系统"), ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"), ("en", "English"),
+    static let languages: [(code: String, title: String)] = [
+        ("zh-Hans", "简体中文"), ("zh-Hant", "繁體中文"), ("en", "English"),
         ("ja", "日本語"), ("ko", "한국어"), ("es", "Español"),
         ("vi", "Tiếng Việt"), ("ru", "Русский"), ("fa", "فارسی"),
     ]
+    static var options: [(code: String, title: String)] {
+        [("system", localized("Follow System", table: "W11Appearance"))] + languages
+    }
     /// Default follows the system language; a Settings choice
     /// overrides it. Chinese variants map to Hans/Hant explicitly.
     static var systemDefault: String { SharedLocalization.systemDefault }
-    static var selected: String {
-        if let code = SharedLocalization.normalizedSelection(
-            UserDefaults.standard.string(forKey: storageKey)),
-           code != "system" {
-            return code
-        }
-        return systemDefault
-    }
+
+    /// Delegates to `SharedLocalization`: the host owns the
+    /// selection, stored variants are normalized to picker
+    /// codes, and the extension follows the App Group mirror.
+    static var selected: String { SharedLocalization.selected }
     static var isChinese: Bool { selected.hasPrefix("zh") }
     static var isTraditional: Bool { selected.hasPrefix("zh-Hant") }
     /// Locale for the SwiftUI environment. Traditional maps to the
@@ -62,8 +62,9 @@ enum LilaLanguage {
     /// `zh-Hant` environment locale made SwiftUI `LocalizedStringKey`
     /// lookups miss the main catalog (which has no generic zh-Hant
     /// table) and render raw keys such as `screen.heading`.
-    static func locale(for code: String) -> Locale {
-        Locale(identifier: code == "system" ? systemDefault : (code == "zh-Hant" ? "zh-Hant-TW" : code))
+    static func locale(for selection: String, preferences: [String] = Locale.preferredLanguages) -> Locale {
+        let code = SharedLocalization.effectiveCode(stored: selection, preferences: preferences)
+        return Locale(identifier: code == "zh-Hant" ? "zh-Hant-TW" : code)
     }
     static var locale: Locale { locale(for: selected) }
     /// One-line source diagnostic for Settings, so a device report
@@ -72,8 +73,11 @@ enum LilaLanguage {
     static var diagnostic: String {
         let stored = UserDefaults.standard.string(forKey: storageKey)
         let manual = SharedLocalization.isManualSelection(stored)
-        let title = options.first(where: { $0.code == selected })?.title ?? selected
-        let systemFirst = Locale.preferredLanguages.first ?? "—"
+        let code = selected
+        let title = languages.first(where: { $0.code == code })?.title ?? code
+        let systemFirst = Locale.preferredLanguages.first.map {
+            locale.localizedString(forIdentifier: $0) ?? $0
+        } ?? "—"
         if manual {
             return LilaCopy.localized(
                 "当前：\(title) · 来源：手动选择 · 系统首选：\(systemFirst)",

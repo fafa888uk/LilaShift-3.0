@@ -39,6 +39,14 @@ func signingDescription(_ error: Error) -> String {
         case .reminderMissing: return signCopy("未能确认到期提醒。", "Could not confirm the scheduled reminder.")
         case .wrongTeam: return signCopy("应用标识或开发团队与当前安装不符。", "The app or team differs from this installation.")
         case .storage: return signCopy("无法保存签名资料。", "Could not save the signing material.")
+        case .readback: return signCopy("签名资料保存后读回校验未通过，未确认保存成功，请重试。",
+                                        "Saved signing material failed readback verification; the save is not confirmed. Retry.")
+        case .profileTeamMismatch: return signCopy("所选描述文件不属于同一个开发团队，未保存。请只选择同一团队的描述文件。",
+                                                   "The selected profiles belong to different teams; nothing was saved. Choose profiles from one team.")
+        case .profileDeviceMismatch: return signCopy("描述文件未包含本机 UDID（也不是全设备描述文件），未保存。请换包含本机的描述文件。",
+                                                     "A profile does not include this device's UDID and is not an all-device profile; nothing was saved.")
+        case .profileDeviceUnknown: return signCopy("尚未识别本机 UDID，无法校验描述文件是否包含本机，未保存。请先完成配对识别或填写 UDID 后重试。",
+                                                    "This device's UDID is not known yet, so profiles cannot be checked against it; nothing was saved. Pair or enter the UDID first.")
         case .keychain(let status):
             return signCopy("本机钥匙串读写失败（错误码 \(status)），请解锁设备后重试。",
                             "Keychain access failed (code \(status)). Unlock the device and retry.")
@@ -154,6 +162,14 @@ func signingDescription(_ error: Error) -> String {
     }
 }
 
+/// Decides the message after a save: success is claimed only
+/// when the post-save overview readback also succeeded. An
+/// overview error is never overwritten by a "saved" message.
+func signingSaveOutcome(success: String, overviewError: String?) -> (message: String, ok: Bool) {
+    if let overviewError { return (overviewError, false) }
+    return (success, true)
+}
+
 private final class SigningNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = SigningNotificationDelegate()
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
@@ -218,9 +234,18 @@ final class SigningCenter: ObservableObject {
         }
     }
 
-    func readOverview() async {
-        do { overview = try await worker.overview() }
-        catch { message = signingDescription(error) }
+    /// Returns the error description when the overview could
+    /// not be read, so save flows can refuse to claim success
+    /// on top of it. The message is still set for plain
+    /// refresh callers that ignore the result.
+    @discardableResult
+    func readOverview() async -> String? {
+        do { overview = try await worker.overview(); return nil }
+        catch {
+            let description = signingDescription(error)
+            message = description
+            return description
+        }
     }
 
     private func record(_ value: String) {
@@ -399,34 +424,44 @@ final class SigningCenter: ObservableObject {
         return await install(renewSelf: true, scheduled: true) && appsOK
     }
 
-    func save(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?) async -> Bool {
+    func save(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?,
+              deviceUDID: String? = nil) async -> Bool {
         guard !busy else { return false }
         busy = true
         defer { busy = false }
         do {
             let before = overview.profileCount
-            let count = try await worker.configure(archive: archive, password: password, profiles: profiles, team: team)
+            let count = try await worker.configure(archive: archive, password: password, profiles: profiles, team: team,
+                                     deviceUDID: deviceUDID)
             disableAuto()
-            await readOverview()
-            record(signCopy("签名资料已加密保存在本机，描述文件 \(before) → \(count) 个（已校验与证书匹配及权限）。",
-                            "Signing material saved encrypted on this device; profiles \(before) → \(count), verified against the certificate and entitlements."))
-            return true
+            let overviewError = await readOverview()
+                ?? (overview.profileCount == count ? nil : signingDescription(SigningLocalError.readback))
+            let outcome = signingSaveOutcome(
+                success: signCopy("签名资料已加密保存在本机，描述文件 \(before) → \(overview.profileCount) 个（已校验与证书匹配及权限）。",
+                                  "Signing material saved encrypted on this device; profiles \(before) → \(overview.profileCount), verified against the certificate and entitlements."),
+                overviewError: overviewError)
+            record(outcome.message)
+            return outcome.ok
         } catch { record(signingDescription(error)); return false }
     }
 
     /// Adds profiles to the saved certificate (no .p12 re-import).
-    func saveProfiles(_ profiles: [Data]) async -> Bool {
+    func saveProfiles(_ profiles: [Data], deviceUDID: String? = nil) async -> Bool {
         guard !busy else { return false }
         busy = true
         defer { busy = false }
         do {
             let before = overview.profileCount
-            let count = try await worker.addProfiles(profiles)
+            let count = try await worker.addProfiles(profiles, deviceUDID: deviceUDID)
             disableAuto()
-            await readOverview()
-            record(signCopy("描述文件已合并保存，描述文件 \(before) → \(count) 个（已校验与证书匹配及权限）。",
-                            "Profiles merged and saved; \(before) → \(count) profiles, verified against the certificate and entitlements."))
-            return true
+            let overviewError = await readOverview()
+                ?? (overview.profileCount == count ? nil : signingDescription(SigningLocalError.readback))
+            let outcome = signingSaveOutcome(
+                success: signCopy("描述文件已合并保存，描述文件 \(before) → \(overview.profileCount) 个（已校验与证书匹配及权限）。",
+                                  "Profiles merged and saved; \(before) → \(overview.profileCount) profiles, verified against the certificate and entitlements."),
+                overviewError: overviewError)
+            record(outcome.message)
+            return outcome.ok
         } catch { record(signingDescription(error)); return false }
     }
 
@@ -555,13 +590,20 @@ final class SigningCenter: ObservableObject {
                     }
                 })
             disableAuto()
-            await readOverview()
-            record(teamIsFree
-                ? signCopy("Apple ID 登录成功（免费个人团队），证书和描述文件已保存到本机。现在可以签名其他应用；免费团队没有隧道权限，续签紫序本身会明确失败，见本页说明。",
-                           "Apple ID signed in (free personal team). Certificate and profiles saved. Other apps can be signed now; free teams have no tunnel entitlement, so renewing LilaShift itself will fail clearly.")
-                : signCopy("Apple ID 登录成功（付费团队），证书和描述文件已保存到本机。现在可以签名其他应用并续签紫序。",
-                           "Apple ID signed in (paid team). Certificate and profiles saved. Other apps can be signed and LilaShift renewed."))
-            return true
+
+            let overviewError = await readOverview()
+                ?? (overview.appleIDUsername == username && overview.appleIDTeam != nil
+                    && overview.appleIDTeamIsFree == teamIsFree
+                    ? nil : signingDescription(SigningLocalError.readback))
+            let outcome = signingSaveOutcome(
+                success: teamIsFree
+                    ? signCopy("Apple ID 登录成功（免费个人团队），证书和描述文件已保存到本机。现在可以签名其他应用；免费团队没有隧道权限，续签紫序本身会明确失败，见本页说明。",
+                               "Apple ID signed in (free personal team). Certificate and profiles saved. Other apps can be signed now; free teams have no tunnel entitlement, so renewing LilaShift itself will fail clearly.")
+                    : signCopy("Apple ID 登录成功（付费团队），证书和描述文件已保存到本机。现在可以签名其他应用并续签紫序。",
+                               "Apple ID signed in (paid team). Certificate and profiles saved. Other apps can be signed and LilaShift renewed."),
+                overviewError: overviewError)
+            record(outcome.message)
+            return outcome.ok
         } catch {
             record(signingDescription(error))
             return false
@@ -572,9 +614,13 @@ final class SigningCenter: ObservableObject {
         guard !busy else { return }
         do {
             try await worker.forgetAppleID()
-            await readOverview()
-            record(signCopy("已删除本机保存的 Apple ID 登录资料。证书和描述文件仍保留。",
-                            "Saved Apple ID sign-in removed. Certificate and profiles kept."))
+            let overviewError = await readOverview()
+                ?? (overview.appleIDUsername == nil ? nil : signingDescription(SigningLocalError.readback))
+            let outcome = signingSaveOutcome(
+                success: signCopy("已删除本机保存的 Apple ID 登录资料。证书和描述文件仍保留。",
+                                  "Saved Apple ID sign-in removed. Certificate and profiles kept."),
+                overviewError: overviewError)
+            record(outcome.message)
         } catch { record(signingDescription(error)) }
     }
 

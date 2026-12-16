@@ -159,6 +159,8 @@ workflows:
               raise SystemExit("Dark screenshots must execute and pass the five-tab capture test.")
           PY
           ditto -c -k --keepParent "$evidence/Dark.xcresult" "$evidence/Dark.xcresult.zip"
+      - name: Reject reserved Aurora build numbers
+        script: python3 scripts/check-aurora-ota-identity.py --project
       - name: Export the signed Aurora candidate
         script: |
           set -euo pipefail

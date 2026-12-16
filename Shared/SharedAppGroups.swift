@@ -54,14 +54,10 @@ enum SharedAppGroups {
 /// key was shown (Home/Tools/Network/Battery/… on Traditional
 /// devices) while main-catalog strings rendered in Traditional.
 enum SharedLocalization {
-    /// Manual-choice-only key. v1/v2 values were written by older
-    /// builds that auto-detected a language (e.g. zh-Hant from a
-    /// region-only tag) and then treated that guess as a manual
-    /// choice, locking the UI against the system language. v3 is
-    /// only ever written by the Settings picker, so a stored v3
-    /// value is a real manual selection.
+    /// A confirmed preference, including an explicit "system" selection.
     static let storageKey = "LilaShift.language.v3"
-    static let legacyStorageKeys = ["LilaShift.language.v1", "LilaShift.language.v2"]
+    private static let v1Key = "LilaShift.language.v1"
+    private static let v2Key = "LilaShift.language.v2"
     static let supportedCodes = ["zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "vi", "ru", "fa"]
 
     /// Resolve the script before the region. A Hong Kong region is valid
@@ -114,69 +110,100 @@ enum SharedLocalization {
         return resolve(preferences: [stored])
     }
 
-    /// Reset the old migration: legacy v1/v2 values may be an
-    /// auto-detected guess, never a proven manual choice, so they
-    /// must not be carried into v3. Clearing them makes the app
-    /// follow the system language again until the user picks a
-    /// language in Settings (which writes v3). A stored v3 manual
-    /// choice is preserved, normalized to a picker code; an
-    /// unusable v3 value is dropped back to Follow System.
-    static func migrateLanguage(in defaults: UserDefaults, domain: String) {
+    /// Settle the stored language choice.
+    ///
+    /// 57000005 wrote v2 from the picker OR by copying a supported
+    /// v1 value verbatim. A distinct persisted v2 (including
+    /// "system") is therefore a choice and is promoted to v3; a
+    /// copied value or v1 alone may be an auto-detected guess, so
+    /// it is returned for one-time confirmation instead of being
+    /// imported silently. The legacy originals stay intact until
+    /// the choice is settled (v3 written or already present);
+    /// only then are they cleared. A stored v3 variant is
+    /// normalized to a picker code, and an unusable v3 value is
+    /// dropped so the legacy/prompt logic can still run. Do not
+    /// mistake registered defaults or extension mirrors for
+    /// evidence: only the persistent domain is read.
+    @discardableResult
+    static func migrateLanguage(in defaults: UserDefaults, domain: String) -> String? {
         let stored = defaults.persistentDomain(forName: domain) ?? [:]
-        for key in legacyStorageKeys where stored[key] != nil {
-            defaults.removeObject(forKey: key)
-        }
-        if let raw = stored[storageKey] as? String {
-            if let normalized = normalizedSelection(raw) {
-                if normalized != raw { defaults.set(normalized, forKey: storageKey) }
-            } else {
-                defaults.removeObject(forKey: storageKey)
-            }
-        }
         if stored[appleLanguagesResetKey] == nil {
             if stored["AppleLanguages"] != nil {
                 defaults.removeObject(forKey: "AppleLanguages")
             }
             defaults.set(true, forKey: appleLanguagesResetKey)
         }
-    }
-
-    /// True only for a real manual selection stored under v3.
-    static func isManualSelection(_ stored: String?) -> Bool {
-        guard let stored, stored != "system" else { return false }
-        return supportedCodes.contains(stored)
-    }
-
-    /// Effective language for a stored value: manual choice first,
-    /// otherwise follow the system preferences.
-    static func effectiveCode(stored: String?, preferences: [String]) -> String {
-        if isManualSelection(stored), let stored { return stored }
-        return resolve(preferences: preferences)
-    }
-
-    /// Manual choice first (App Group mirror, then this process's
-    /// standard defaults, which is where the app stores it), then the
-    /// system language. Restart persistence comes from UserDefaults.
-    static var selected: String {
-        for group in GXEntitlementsReader.usableAppGroups() {
-            if let code = normalizedSelection(
-                UserDefaults(suiteName: group)?.string(forKey: storageKey)),
-               code != "system" {
-                return code
+        func clearLegacy() {
+            for key in [v1Key, v2Key] where stored[key] != nil {
+                defaults.removeObject(forKey: key)
             }
         }
-        return effectiveCode(stored: UserDefaults.standard.string(forKey: storageKey),
-                             preferences: Locale.preferredLanguages)
+        if let raw = stored[storageKey] as? String {
+            if let normalized = normalizedSelection(raw) {
+                if normalized != raw { defaults.set(normalized, forKey: storageKey) }
+                clearLegacy()
+                return nil
+            }
+            defaults.removeObject(forKey: storageKey)
+        }
+        let v1 = normalizedSelection(stored[v1Key] as? String)
+        if let v2 = normalizedSelection(stored[v2Key] as? String),
+           v2 == "system" || v2 != v1 {
+            defaults.set(v2, forKey: storageKey)
+            clearLegacy()
+            return nil
+        }
+        return isManualSelection(v1) ? v1 : nil
     }
 
-    /// Mirror the app's manual choice where the extension can read it.
+    /// Valid manual choice, never a region-derived fallback.
+    /// Regional/script variants count once normalized.
+    static func isManualSelection(_ stored: String?) -> Bool {
+        guard let code = normalizedSelection(stored) else { return false }
+        return code != "system"
+    }
+
+    /// Effective language for a stored value: manual choice first
+    /// (normalized to a picker code), otherwise follow the
+    /// system preferences.
+    static func effectiveCode(stored: String?, preferences: @autoclosure () -> [String]) -> String {
+        if let code = normalizedSelection(stored), code != "system" { return code }
+        return resolve(preferences: preferences())
+    }
+
+    private static let isExtension = Bundle.main.bundleURL.pathExtension == "appex"
+    private static let groupDefaults = GXEntitlementsReader.usableAppGroups().compactMap {
+        UserDefaults(suiteName: $0)
+    }
+
+    /// The host owns the setting, never the group mirror. An extension
+    /// without a usable mirror follows iOS, not a stale process preference.
+    /// Stored variants are normalized to picker codes on read.
+    static func selection(in defaults: UserDefaults, extensionMirrors: [UserDefaults]? = nil) -> String? {
+        guard let mirrors = extensionMirrors else {
+            return normalizedSelection(defaults.string(forKey: storageKey))
+        }
+        for mirror in mirrors {
+            if let code = normalizedSelection(mirror.string(forKey: storageKey)) { return code }
+        }
+        return nil
+    }
+
+    static var selected: String {
+        let code = selection(in: .standard, extensionMirrors: isExtension ? groupDefaults : nil)
+        return effectiveCode(stored: code, preferences: Locale.preferredLanguages)
+    }
+
     static func mirrorSelection(_ code: String) {
-        for group in GXEntitlementsReader.usableAppGroups() {
-            if code == "system" {
-                UserDefaults(suiteName: group)?.removeObject(forKey: storageKey)
-            } else {
-                UserDefaults(suiteName: group)?.set(code, forKey: storageKey)
-            }
+        mirrorSelection(code, to: groupDefaults)
+    }
+
+    /// Mirror the choice, not its resolved language, so "system" continues
+    /// following changed preferences without a subsequent app launch.
+    static func mirrorSelection(_ code: String, to mirrors: [UserDefaults]) {
+        let choice = normalizedSelection(code) ?? "system"
+        for mirror in mirrors where mirror.string(forKey: storageKey) != choice {
+            mirror.set(choice, forKey: storageKey)
         }
     }
 

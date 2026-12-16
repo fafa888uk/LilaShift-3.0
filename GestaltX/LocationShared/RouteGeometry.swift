@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Route geometry types kept for the DVT virtual-location page
-// (GPX import/export + pin coordinates). Ported verbatim from
+// (GPX import/export + pin coordinates). Originally ported from
 // Reukix/Reloc v1.0.6 (`GestaltX/RelocPort/Core/TrajectoryEngine.swift`);
 // moved to `GestaltX/LocationShared/` when the Reloc MFi route
 // retired (LilaShift 5.1.2 stage 2). The route engine itself
@@ -11,14 +11,20 @@ import CoreLocation
 import Foundation
 
 public struct RoutePoint: Codable, Equatable, Sendable {
+    /// Marks the first point *after* a gap. A missing value keeps
+    /// pre-segmentation Codable routes and hand-added points contiguous.
+    public enum Boundary: String, Codable, Sendable { case segment, track }
+
     public var latitude: Double
     public var longitude: Double
     public var altitude: Double
+    public var boundary: Boundary?
 
-    public init(latitude: Double, longitude: Double, altitude: Double = 10.0) {
+    public init(latitude: Double, longitude: Double, altitude: Double = 10.0, boundary: Boundary? = nil) {
         self.latitude = latitude
         self.longitude = longitude
         self.altitude = altitude
+        self.boundary = boundary
     }
 
     public var coordinate: CLLocationCoordinate2D {
@@ -112,42 +118,117 @@ public enum RouteGeometry {
         )
     }
 
+    /// The distance between two coordinates is independent of the route.
+    /// A marked break, however, contributes no edge to the route.
+    static func edgeLength(from a: RoutePoint, to b: RoutePoint) -> Double {
+        b.boundary == nil ? distanceMeters(from: a, to: b) : 0
+    }
+
     public static func totalDistance(of points: [RoutePoint]) -> Double {
-        guard points.count >= 2 else { return 0 }
         var total = 0.0
-        for i in 0..<(points.count - 1) {
-            total += distanceMeters(from: points[i], to: points[i + 1])
+        for index in points.indices.dropFirst() {
+            total += edgeLength(from: points[index - 1], to: points[index])
         }
         return total
     }
 
-    /// Samples an interpolated point along `points` at normalized progress `t` in `[0, 1]`.
-    public static func samplePoint(along points: [RoutePoint], atProgress t: Double) -> RoutePoint? {
-        guard let first = points.first else { return nil }
-        guard points.count >= 2 else { return first }
-        let clamped = min(1.0, max(0.0, t))
-        if clamped <= 0.0 { return first }
-        if clamped >= 1.0 { return points.last }
+    /// Immutable distance index. Duplicate vertices and segment starts have
+    /// equal offsets. Lower-bound lookup always finds a real, nonzero edge,
+    /// never an interpolation or compass bearing across a recording gap.
+    struct Path: Sendable {
+        let points: [RoutePoint]
+        private let offsets: [Double]
+        var totalDistance: Double { offsets.last ?? 0 }
 
-        let total = totalDistance(of: points)
-        guard total > 1e-6 else { return first }
-        let targetDist = total * clamped
-        var accum = 0.0
-        for i in 0..<(points.count - 1) {
-            let a = points[i]
-            let b = points[i + 1]
-            let seg = distanceMeters(from: a, to: b)
-            if accum + seg >= targetDist {
-                let frac = seg > 1e-6 ? min(1.0, max(0.0, (targetDist - accum) / seg)) : 0.0
-                return RoutePoint(
-                    latitude: a.latitude + (b.latitude - a.latitude) * frac,
-                    longitude: a.longitude + (b.longitude - a.longitude) * frac,
-                    altitude: a.altitude + (b.altitude - a.altitude) * frac
-                )
+        init(points: [RoutePoint]) {
+            self.points = points
+            var offsets = [Double](repeating: 0, count: points.count)
+            for index in points.indices.dropFirst() {
+                offsets[index] = offsets[index - 1] + edgeLength(from: points[index - 1], to: points[index])
             }
-            accum += seg
+            self.offsets = offsets
         }
-        return points.last
+
+        private func edgeEnd(at meters: Double) -> Int {
+            var low = 1
+            var high = offsets.count - 1
+            while low < high {
+                let middle = low + (high - low) / 2
+                if offsets[middle] < meters {
+                    low = middle + 1
+                } else {
+                    high = middle
+                }
+            }
+            return low
+        }
+
+        func sample(at meters: Double) -> RoutePoint? {
+            guard meters.isFinite, let first = points.first else { return nil }
+            guard meters > 0, totalDistance > 0 else { return first }
+            if meters >= totalDistance { return points.last }
+            let end = edgeEnd(at: meters)
+            let a = points[end - 1]
+            let b = points[end]
+            if meters == offsets[end] { return b }
+            let fraction = (meters - offsets[end - 1]) / (offsets[end] - offsets[end - 1])
+            // Use the shorter arc across the antimeridian.
+            var delta = b.longitude - a.longitude
+            if delta > 180 { delta -= 360 }
+            if delta < -180 { delta += 360 }
+            var longitude = a.longitude + delta * fraction
+            if longitude > 180 { longitude -= 360 }
+            if longitude < -180 { longitude += 360 }
+            return RoutePoint(
+                latitude: a.latitude + (b.latitude - a.latitude) * fraction,
+                longitude: longitude,
+                altitude: a.altitude + (b.altitude - a.altitude) * fraction
+            )
+        }
+
+        func heading(at meters: Double, returning: Bool) -> Double? {
+            guard totalDistance > 0, meters.isFinite else { return nil }
+            let ahead = returning ? meters : meters.nextUp
+            guard ahead > 0, ahead <= totalDistance else { return nil }
+            let end = edgeEnd(at: ahead)
+            let a = points[end - 1], b = points[end]
+            return returning ? bearingDegrees(from: b, to: a) : bearingDegrees(from: a, to: b)
+        }
+    }
+
+    public static func samplePoint(along points: [RoutePoint], atProgress t: Double) -> RoutePoint? {
+        guard t.isFinite else { return nil }
+        let path = Path(points: points)
+        return path.sample(at: path.totalDistance * min(1, max(0, t)))
+    }
+
+    /// Split once per map edit, not during every SwiftUI redraw. Downsample
+    /// the drawing only; GPX export, distance and timing use the source points.
+    struct PreviewSegment: Identifiable, Sendable {
+        let id: Int
+        let coordinates: [CLLocationCoordinate2D]
+    }
+
+    /// Limit only the number of map overlays, not the imported route.
+    /// The caller displays a notice when the drawing is incomplete.
+    static let maximumMapSegments = 512
+
+    static func previewSegments(of points: [RoutePoint], vertexBudget: Int = 2_000) -> [PreviewSegment] {
+        guard !points.isEmpty else { return [] }
+        let stride = max(1, Int(ceil(Double(points.count) / Double(max(2, vertexBudget)))))
+        var result: [PreviewSegment] = []
+        var start = 0
+        for end in 1...points.count where end == points.count || points[end].boundary != nil {
+            guard result.count < maximumMapSegments else { break }
+            var coordinates = [CLLocationCoordinate2D]()
+            for index in Swift.stride(from: start, to: end - 1, by: stride) {
+                coordinates.append(points[index].coordinate)
+            }
+            coordinates.append(points[end - 1].coordinate)
+            result.append(PreviewSegment(id: start, coordinates: coordinates))
+            start = end
+        }
+        return result
     }
 
     /// Formats a true compass bearing `[0, 360)` as cardinal + degrees, e.g. `"NE 045°"`.

@@ -77,7 +77,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅统计本应用进程。此页在前台时约每两秒采样。"
+            "value": "仅统计本应用进程。此页面在前台时，约每 2 秒采样一次。"
           }
         },
         "zh-Hant": {
@@ -112,7 +112,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从打开此监控页开始计算，不是系统运行时间。"
+            "value": "从打开此页面开始计时，不代表系统运行时长。"
           }
         },
         "zh-Hant": {
@@ -147,7 +147,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已观测流量"
+            "value": "实测流量"
           }
         },
         "zh-Hant": {
@@ -287,7 +287,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前尚未收到内存压力事件。"
+            "value": "暂未收到内存压力事件。"
           }
         },
         "zh-Hant": {
@@ -567,7 +567,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "会话秒数"
+            "value": "会话时长（秒）"
           }
         },
         "zh-Hant": {
@@ -637,7 +637,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示前台监控期间最近收到的 12 条变化。列表为空不代表正常。"
+            "value": "显示前台监控期间最近 12 条变化记录。列表为空时，仍需结合其他指标判断。"
           }
         },
         "zh-Hant": {

@@ -2,7 +2,7 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [5.7.0] - Build 57000001 · Development candidate
+## [5.7.0] - Build 57000006 · Development candidate
 
 - Start from 5.6.0 and require the phone, tablet and package checks before delivering a candidate.
 

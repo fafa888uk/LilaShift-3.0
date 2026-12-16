@@ -1,3 +1,4 @@
+import ast
 import json
 from pathlib import Path
 import re
@@ -105,7 +106,7 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("Save Backup Note", catalog["strings"])
 
     def test_all_locales_have_complete_valid_translations(self):
-        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())
+        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text(encoding="utf-8"))
         self.assertEqual(catalog["sourceLanguage"], "en")
         placeholders = re.compile(r"%(?:\d+\$)?(?:ll|l)?[diufsg@]")
         for key, entry in catalog["strings"].items():
@@ -134,21 +135,21 @@ class LocalizationTests(unittest.TestCase):
                         self.assertNotEqual(value, key, "Untranslated prose")
 
     def test_directly_used_localization_keys_exist(self):
-        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text(encoding="utf-8"))["strings"]
         pattern = re.compile(
             r'\b(?:(?:L|text|GestaltFailure|CustomizationFailure)\(|SharedPlistError\(key:\s*)'
             r'"([^"\\]*(?:\\.[^"\\]*)*)"'
         )
         for directory in ("GestaltX", "ShareExtension", "Shared"):
             for path in (ROOT / directory).rglob("*.swift"):
-                for key in pattern.findall(path.read_text()):
+                for key in pattern.findall(path.read_text(encoding="utf-8")):
                     if "\\(" not in key:
                         with self.subTest(file=str(path.relative_to(ROOT)), key=key):
                             self.assertTrue(key in catalog, f"Missing localization key: {key!r}")
 
     def test_capability_translations_use_locale_script(self):
         for locale, script in LOCALE_SCRIPTS.items():
-            translations = json.loads((ROOT / "localization" / f"{locale}.json").read_text())
+            translations = json.loads((ROOT / "localization" / f"{locale}.json").read_text(encoding="utf-8"))
             for key in CAPABILITY_KEYS:
                 with self.subTest(locale=locale, key=key):
                     scripts = {
@@ -164,13 +165,13 @@ class LocalizationTests(unittest.TestCase):
         # introKey/footerKey data, not as L("...") literals, so
         # the L()-literal scan above cannot see them. Pin every
         # W12 key against the catalog.
-        source = (ROOT / "GestaltX/W12PairingGuide.swift").read_text()
+        source = (ROOT / "GestaltX/W12PairingGuide.swift").read_text(encoding="utf-8")
         keys = re.findall(
             r'(?:titleKey|bodyKey|introKey|footerKey):\s*"([^"\\]*(?:\\.[^"\\]*)*)"',
             source)
         self.assertTrue(keys, "No W12 guide keys found")
         self.assertEqual(len(keys), len(set(keys)), "Duplicate W12 guide key")
-        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text(encoding="utf-8"))["strings"]
         for key in keys:
             with self.subTest(key=key):
                 self.assertTrue(key in catalog, f"Missing localization key: {key!r}")
@@ -182,7 +183,7 @@ class LocalizationTests(unittest.TestCase):
         # two coexistence keys and the backup/lock-screen copy)
         # explicitly. The retired Camlo titles must be gone from
         # the catalog entirely, not just unused.
-        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text(encoding="utf-8"))["strings"]
         for key in (
             "dvt.status.recovering",
             "dvt.coexistence.exclusive",
@@ -205,9 +206,9 @@ class LocalizationTests(unittest.TestCase):
                 self.assertTrue(key not in catalog, f"Retired Camlo title still present: {key!r}")
 
     def test_catalog_matches_translation_sources(self):
-        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text())["strings"]
+        catalog = json.loads((ROOT / "GestaltX/Localizable.xcstrings").read_text(encoding="utf-8"))["strings"]
         for path in sorted((ROOT / "localization").glob("*.json")):
-            translations = json.loads(path.read_text())
+            translations = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(set(translations), set(catalog), path.stem)
             for key, value in translations.items():
                 with self.subTest(locale=path.stem, key=key):
@@ -228,7 +229,69 @@ class LocalizationTests(unittest.TestCase):
                      "W9Studio", "W11Appearance")
 
     def _catalog(self, table):
-        return json.loads((ROOT / f"GestaltX/{table}.xcstrings").read_text())["strings"]
+        return json.loads((ROOT / f"GestaltX/{table}.xcstrings").read_bytes())["strings"]
+
+    def test_all_catalogs_have_reviewed_simplified_text_not_raw_keys(self):
+        tables = {p.stem for p in (ROOT / "GestaltX").glob("*.xcstrings")}
+        self.assertLessEqual(set(self.MODULE_TABLES) | {"InfoPlist", "Localizable"}, tables)
+        # Common unambiguous traditional forms, not shared glyphs or names.
+        traditional = set("還圖標裝體載開閉設啟檔夾軟刪識別傳統較選擇轉網絡錄離區調試認證書錯誤參數顯階語詞舊訊聯繫檢視儲變縮掃場時臨據間應鏈響頻類隱動濾鏡邊淺顏簡議點關順風彈許無強權")
+        for table in sorted(tables):
+            for key, entry in self._catalog(table).items():
+                if entry.get("shouldTranslate") is False:
+                    continue
+                with self.subTest(table=table, key=key):
+                    unit = entry["localizations"]["zh-Hans"]["stringUnit"]
+                    self.assertEqual(unit["state"], "translated")
+                    text = unit["value"]
+                    self.assertTrue(text and text == text.strip())
+                    self.assertFalse(set(text) & traditional, f"Traditional glyphs: {text!r}")
+                    self.assertNotRegex(text, r"^[a-z]\w*(?:\.[a-zA-Z_]\w*)+$")
+
+    def test_generator_matches_committed_simplified_and_english_values(self):
+        # zh-Hans and en are sourced from the generator, not localization/*.json.
+        script = (ROOT / "scripts/generate_localization.py").read_text(encoding="utf-8")
+        chunks = [ast.literal_eval(node.value) for node in ast.parse(script).body
+                  if isinstance(node, ast.Assign) and any(
+                      isinstance(target, ast.Name) and target.id == "TRANSLATIONS"
+                      for target in node.targets)]
+        self.assertEqual(len(chunks), 1)
+        catalog = self._catalog("Localizable")
+        seen = set()
+        for row in chunks[0].splitlines():
+            if not row.strip():
+                continue
+            key, simplified, *source = row.split("\t")
+            with self.subTest(key=key):
+                self.assertNotIn(key, seen)
+                seen.add(key)
+                self.assertLessEqual(len(source), 1)
+                locales = catalog[key]["localizations"]
+                self.assertEqual(locales["zh-Hans"]["stringUnit"]["value"], simplified)
+                self.assertEqual(locales["en"]["stringUnit"]["value"], source[0] if source else key)
+        self.assertSetEqual(seen, set(catalog))
+
+    def test_tracker_state_and_dynamic_error_keys_have_translations(self):
+        catalog = self._catalog("Aurora")
+        keys = {"tracker." + name for name in (
+            "attempt", "checked", "next", "failed", "previous", "ignore", "ignored", "resume",
+            "error.incomplete", "error.network", "error.interrupted", "error.invalid",
+            "error.other", "error.schedule", "error.storage")}
+        for path in (ROOT / "GestaltX/OTA").glob("Sideload*.swift"):
+            source = path.read_text(encoding="utf-8")
+            keys.update(re.findall(r'"(tracker\.\w+(?:\.\w+)*)"', source))
+            # The error prefix is joined to a raw enum value at runtime.
+            for enum in re.findall(r'enum SideloadIssue\b[^{]+\{(.*?)\n\}', source, re.S):
+                for cases in re.findall(r"^\s*case ([\w, ]+)$", enum, re.M):
+                    keys.update("tracker.error." + name.strip() for name in cases.split(",") if name.strip())
+        for key in keys:
+            with self.subTest(key=key):
+                for language in ("en", "zh-Hans", "zh-Hant", "zh-Hant-TW", "zh-Hant-HK"):
+                    value = catalog[key]["localizations"][language]["stringUnit"]["value"]
+                    self.assertNotEqual(value, key)
+                    self.assertTrue(value.strip())
+        for entry in catalog["tracker.frequency"]["localizations"].values():
+            self.assertNotRegex(entry["stringUnit"]["value"], r"latest 20 releases|最近 20 [条筆]")
 
     def test_module_catalogs_cover_chinese_variants_and_english(self):
         # Simplified-only characters that must never appear in a
@@ -253,7 +316,7 @@ class LocalizationTests(unittest.TestCase):
         hub = self._catalog("NetworkHub")
         al_keys, hub_keys = set(), set()
         for path in (ROOT / "GestaltX").rglob("*.swift"):
-            source = path.read_text()
+            source = path.read_text(encoding="utf-8")
             al_keys.update(re.findall(r'\bAL\("([^"\\]*(?:\\.[^"\\]*)*)"\)', source))
             for match in re.finditer(
                     r'hubText\("(?:[^"\\]|\\.)*",\s*"((?:[^"\\]|\\.)*)"'
@@ -286,8 +349,8 @@ class LocalizationTests(unittest.TestCase):
         allowed = {("GestaltX/OTA/OTAUpdateView.swift", "中文")}  # language-name picker tag
         for directory in ("GestaltX", "ShareExtension"):
             for path in (ROOT / directory).rglob("*.swift"):
-                relative = str(path.relative_to(ROOT))
-                for literal in ui.findall(path.read_text()):
+                relative = path.relative_to(ROOT).as_posix()
+                for literal in ui.findall(path.read_text(encoding="utf-8")):
                     if re.search(r"[\u4e00-\u9fff]", literal):
                         with self.subTest(file=relative, literal=literal):
                             self.assertIn((relative, literal), allowed,
@@ -299,23 +362,42 @@ class LocalizationTests(unittest.TestCase):
         # language-keyed cache.
         pattern = re.compile(r"static let \w+[^=\n]*=\s*(?:L|AL)\(|static let \w+[^=\n]*=\s*LilaCopy\.localized")
         for path in (ROOT / "GestaltX").rglob("*.swift"):
-            for match in pattern.finditer(path.read_text()):
+            for match in pattern.finditer(path.read_text(encoding="utf-8")):
                 self.fail(f"{path.relative_to(ROOT)}: {match.group(0)!r} caches launch language")
 
+    def test_no_untranslated_english_prose_in_literal_interface_labels(self):
+        ui = re.compile(
+            r'\b(?:Text|Button|Label|Section|Toggle|Picker|LabeledContent|ProgressView|'
+            r'ContentUnavailableView|navigationTitle|alert|confirmationDialog|accessibilityLabel)'
+            r'\(\s*(?:verbatim:\s*)?"([^"\\]*(?:\\.[^"\\]*)*)"')
+        prose = re.compile(r"\b[A-Za-z]{2,}\s+[A-Za-z]{2,}\s+[A-Za-z]{2,}\b")
+        main = self._catalog("Localizable")
+        for directory in ("GestaltX", "ShareExtension"):
+            for path in (ROOT / directory).rglob("*.swift"):
+                for literal in ui.findall(path.read_text(encoding="utf-8")):
+                    if prose.search(literal):
+                        with self.subTest(file=path.relative_to(ROOT), literal=literal):
+                            self.assertIn(literal, main, "English UI prose outside the localization catalog")
+
     def test_language_resolution_walks_candidates_and_persists(self):
-        shared = (ROOT / "Shared/SharedAppGroups.swift").read_text()
+        shared = (ROOT / "Shared/SharedAppGroups.swift").read_text(encoding="utf-8")
         self.assertIn('case "zh-Hant": return ["zh-Hant-TW", "zh-Hant-HK", "zh-Hant", "en"]', shared)
         self.assertIn("mirrorSelection", shared)
+        self.assertIn('"LilaShift.language.v1"', shared)
         self.assertIn('"LilaShift.language.v2"', shared)
-        root = (ROOT / "GestaltX/AuroraRootView.swift").read_text()
+        self.assertIn('"LilaShift.language.v3"', shared)
+        self.assertIn("persistentDomain(forName: domain)", shared)
+        root = (ROOT / "GestaltX/AuroraRootView.swift").read_text(encoding="utf-8")
+        self.assertIn("SharedLocalization.migrateLanguage", root)
+        self.assertIn("LilaLanguageMigrationPrompt(", root)
         self.assertIn(".id(appLanguage)", root)
         self.assertIn("LilaLanguage.locale(for: appLanguage)", root)
         self.assertIn("SharedLocalization.mirrorSelection", root)
-        localization = (ROOT / "GestaltX/Localization.swift").read_text()
+        localization = (ROOT / "GestaltX/Localization.swift").read_text(encoding="utf-8")
         self.assertIn('code == "zh-Hant" ? "zh-Hant-TW" : code', localization)
         # Registry/catalog caches must key on the selected language.
         for name in ("GestaltX/AuroraFeatureRegistry.swift", "GestaltX/FeatureCatalog.swift"):
-            source = (ROOT / name).read_text()
+            source = (ROOT / name).read_text(encoding="utf-8")
             with self.subTest(file=name):
                 self.assertIn("refreshCacheIfNeeded", source)
                 self.assertIn("LilaLanguage.selected", source)

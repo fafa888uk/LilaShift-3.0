@@ -119,12 +119,17 @@ actor AppSoundStore {
             // that throw as "no backup" would silently adopt a foreign
             // backup as the original; selection must fail instead.
             let saved = try directory.original(entry.path, app: app.id)
+            // A verified sibling backup is enough to offer restore.
+            // The app (or a previous edit) may legitimately have
+            // changed the current bytes; the saved original is still
+            // the thing the user asked to put back. The ledger only
+            // records main-container named overrides (createNamed
+            // never writes a group container), so it must not make
+            // a same-path App Group file look restorable.
+            let ledgerRestore = saved == nil && entry.group == nil
+                ? try ledger(app.id).contains(entry.path) : false
             return AppSoundSelection(entry: entry, current: current, duration: info.duration,
-                                     // A verified sibling backup is enough to offer restore.
-                                     // The app (or a previous edit) may legitimately have
-                                     // changed the current bytes; the saved original is still
-                                     // the thing the user asked to put back.
-                                     canRestore: saved != nil || ledger(app.id).contains(entry.path))
+                                     canRestore: saved != nil || ledgerRestore)
         }
     }
     func prepare(_ url: URL, selection: AppSoundSelection) throws -> Data {
@@ -143,18 +148,28 @@ actor AppSoundStore {
     /// Same-name overrides created by GestaltX have no original bytes. The
     /// sibling `.bak` marker is the primary record; this small ledger is a
     /// fallback if an app update or container migration drops that marker.
-    private func ledger(_ app: String) -> Set<String> {
-        let url = storage.appendingPathComponent(app, isDirectory: true).appendingPathComponent("named-overrides.plist")
-        guard let data = try? Data(contentsOf: url),
-              let paths = try? PropertyListDecoder().decode([String].self, from: data) else { return [] }
-        return Set(paths)
+    /// It records main-container overrides only: `createNamed` never
+    /// writes an App Group container, so no group entry may consult,
+    /// consume, or clear a ledger record for its (same) path.
+    private func ledgerURL(_ app: String) -> URL {
+        storage.appendingPathComponent(app, isDirectory: true).appendingPathComponent("named-overrides.plist")
     }
-    private func markLedger(_ app: String, path: String, present: Bool) {
-        var paths = ledger(app)
+    private func ledger(_ app: String) throws -> Set<String> {
+        let url = ledgerURL(app)
+        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+        // A present but unreadable or corrupt ledger is not an empty
+        // one: reading it as empty would let the next write silently
+        // drop every recorded override.
+        return Set(try PropertyListDecoder().decode([String].self, from: Data(contentsOf: url)))
+    }
+    private func markLedger(_ app: String, path: String, present: Bool) throws {
+        var paths = try ledger(app)
         if present { paths.insert(path) } else { paths.remove(path) }
-        let url = storage.appendingPathComponent(app, isDirectory: true).appendingPathComponent("named-overrides.plist")
-        guard let data = try? PropertyListEncoder().encode(Array(paths).sorted()) else { return }
-        try? data.write(to: url, options: .atomic)
+        let url = ledgerURL(app)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // Never swallow a ledger write failure: the caller must learn
+        // that the fallback record was not persisted.
+        try PropertyListEncoder().encode(Array(paths).sorted()).write(to: url, options: .atomic)
     }
     private func readImport(_ url: URL) throws -> (Data, String) {
         let scoped = url.startAccessingSecurityScopedResource()
@@ -177,7 +192,7 @@ actor AppSoundStore {
         guard Self.validNewName(name) else { throw CustomizationFailure("Enter the notification sound's exact filename, including its extension.") }
         _ = try AppSoundCodec.inspect(data, extension: (name as NSString).pathExtension)
         try access(app) { _, directory in try directory.createNamedSound(name, app: app.id, data: data) }
-        markLedger(app.id, path: "Library/Sounds/" + name, present: true)
+        try markLedger(app.id, path: "Library/Sounds/" + name, present: true)
         log("[Audio] named override saved: \(app.id)/\(name)")
     }
     func apply(_ data: Data, selection: AppSoundSelection, app: LaunchArtworkApp) throws {
@@ -204,11 +219,15 @@ actor AppSoundStore {
             // a refusal, not "no backup". Only a missing .bak may fall
             // through to the ledger / no-original branches below.
             let saved = try directory.original(path, app: app.id)
-            if saved == nil, ledger(app.id).contains(path) {
+            // The ledger covers main-container overrides only. A
+            // group file at the same path is a different identity:
+            // it must not be deleted as a ledger override, and its
+            // restore must not clear the main container's record.
+            if saved == nil, selection.entry.group == nil, try ledger(app.id).contains(path) {
                 // The marker was lost, but GestaltX created this same-name
                 // override and knows the original state was "absent".
                 try directory.removeAddedSound(path, expected: current)
-                markLedger(app.id, path: path, present: false)
+                try markLedger(app.id, path: path, present: false)
                 log("[Audio] named override removed via ledger \(app.id)/\(path)")
                 return
             }
@@ -217,7 +236,7 @@ actor AppSoundStore {
             }
             if saved.originallyAbsent { try directory.removeAddedSound(path, expected: current) }
             else if current.data != saved.data { try directory.replace(path, expected: current, data: saved.data, mode: saved.mode, protection: saved.protection) }
-            markLedger(app.id, path: path, present: false)
+            if selection.entry.group == nil { try markLedger(app.id, path: path, present: false) }
             log("[Audio] original restored \(app.id)/\(path)")
         }
     }

@@ -178,19 +178,23 @@ final class InterfaceJourneyTests: XCTestCase {
         tab("我的", app: app, title: "我的")
         tap(app.buttons["aurora-profile-preferences-backup"], in: app)
         visible(app.navigationBars["偏好备份"], in: app)
+        let saveStarted = ProcessInfo.processInfo.systemUptime
         tap(app.buttons["备份到本机"], in: app)
         visible(app.staticTexts["本机备份已保存并校验。"], in: app)
+        recordStep("preferences-save", #line, since: saveStarted)
         let copy = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "preferences-backup-preview.")).firstMatch
         visible(copy, in: app)
         let savedID = copy.identifier
         XCTAssertTrue(savedID.hasPrefix("preferences-backup-preview."))
+        let reviewStarted = ProcessInfo.processInfo.systemUptime
         tap(app.buttons[savedID], in: app)
         visible(app.navigationBars["恢复预览"], in: app)
         visible(app.staticTexts["偏好相同，无需恢复。"], in: app)
+        recordStep("preferences-preview", #line, since: reviewStarted)
         XCTAssertFalse(app.buttons["恢复这些偏好"].exists)
         capture("preferences-identical")
         tap(app.buttons["返回备份列表"], in: app)
-        tap(app.buttons["管理备份"].firstMatch, in: app)
+        managePreferenceCopy(savedID, in: app)
         let export = app.buttons["导出"].firstMatch
         let delete = app.buttons["删除"].firstMatch
         visible(export, in: app)
@@ -211,5 +215,84 @@ final class InterfaceJourneyTests: XCTestCase {
         XCTAssertEqual(copy.identifier, savedID)
         tap(app.buttons[savedID], in: app)
         visible(app.staticTexts["偏好相同，无需恢复。"], in: app)
+    }
+
+    @MainActor
+    private func managePreferenceCopy(_ id: String, in app: XCUIApplication) {
+        let identifier = id.replacingOccurrences(of: "preferences-backup-preview.", with: "preferences-backup-manage.")
+        let button = app.buttons[identifier]
+        visible(button, in: app)
+        XCTAssertEqual(button.label, "管理备份")
+        tap(button, in: app)
+    }
+
+    @MainActor
+    private func preferenceIDs(in app: XCUIApplication) -> Set<String> {
+        let save = app.buttons["备份到本机"]
+        visible(save, in: app)
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: true, timeout: 4))
+        let query = NSPredicate(format: "identifier BEGINSWITH %@", "preferences-backup-preview.")
+        return Set(app.buttons.matching(query).allElementsBoundByIndex.map(\.identifier))
+    }
+
+    @MainActor
+    private func professionalMode(in app: XCUIApplication) -> XCUIElement {
+        tab("我的", app: app, title: "我的")
+        tap(app.buttons["aurora-profile-link.page.appearance"], in: app)
+        visible(app.navigationBars["设置"], in: app)
+        let control = app.switches["专业模式"].firstMatch
+        visible(control, in: app)
+        return control.switches.firstMatch.exists ? control.switches.firstMatch : control
+    }
+
+    @MainActor
+    func testPreferenceBackupRestoresChangedSettingAcrossRelaunch() throws {
+        let app = launch()
+        let mode = professionalMode(in: app)
+        let original = try XCTUnwrap(mode.value as? String)
+        XCTAssertTrue(["0", "1"].contains(original))
+        tap(app.buttons["偏好备份与恢复"], in: app)
+        let prior = preferenceIDs(in: app)
+        tap(app.buttons["备份到本机"], in: app)
+        visible(app.staticTexts["本机备份已保存并校验。"], in: app)
+        let saved = preferenceIDs(in: app).subtracting(prior)
+        XCTAssertEqual(saved.count, 1)
+        let savedID = try XCTUnwrap(saved.first)
+
+        tap(app.navigationBars["偏好备份"].buttons.element(boundBy: 0), in: app)
+        visible(app.navigationBars["设置"], in: app)
+        tap(mode, in: app)
+        XCTAssertEqual(mode.value as? String, original == "1" ? "0" : "1")
+        tap(app.buttons["偏好备份与恢复"], in: app)
+        tap(app.buttons[savedID], in: app)
+        visible(app.navigationBars["恢复预览"], in: app)
+        let change = app.descendants(matching: .any)["preferences-backup-change.professional"]
+        visible(change, in: app)
+        XCTAssertTrue(change.label.contains("专业模式"))
+        XCTAssertTrue(change.label.contains("当前"))
+        XCTAssertTrue(change.label.contains("恢复后"))
+        tap(app.buttons["恢复这些偏好"], in: app)
+        tap(app.alerts.firstMatch.buttons["备份当前偏好并恢复"], in: app)
+        visible(app.staticTexts["已恢复并读回校验。"], in: app)
+        let created = preferenceIDs(in: app).subtracting(prior)
+        XCTAssertEqual(created.count, 2, "Expected the saved copy and pre-restore backup")
+        XCTAssertTrue(created.contains(savedID))
+
+        // A new process must load the restored value, not a cached view model.
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 4))
+        let relaunched = launch(scenario: "preferences-relaunch")
+        XCTAssertEqual(professionalMode(in: relaunched).value as? String, original)
+        tap(relaunched.buttons["偏好备份与恢复"], in: relaunched)
+        XCTAssertEqual(preferenceIDs(in: relaunched), prior.union(created))
+        // Only remove copies this journey actually created.
+        for id in created.sorted() {
+            managePreferenceCopy(id, in: relaunched)
+            tap(relaunched.buttons["删除"].firstMatch, in: relaunched)
+            tap(relaunched.alerts.firstMatch.buttons["删除"], in: relaunched)
+            visible(relaunched.staticTexts["本机备份已删除。"], in: relaunched)
+            XCTAssertTrue(relaunched.buttons[id].waitForNonExistence(timeout: 4))
+        }
+        XCTAssertEqual(preferenceIDs(in: relaunched), prior)
     }
 }

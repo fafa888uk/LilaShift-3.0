@@ -7,8 +7,8 @@ import CoreFoundation
 
 enum LilaPreferenceError: Error, Equatable {
     case missing, empty, oversized, unreadable, invalid, incompatible, checksum, invalidCurrent(LilaPreferenceField)
-    case stale, busy, notificationsUnavailable, updateInProgress, couldNotSave
-    case rolledBack, externalChange, recoveryRequired
+    case stale, sourceChanged, busy, notificationsUnavailable, updateInProgress, couldNotSave
+    case rolledBack, externalChange, recoveryRequired, changedAfterRestore
 }
 
 enum LilaPreferenceField: String, CaseIterable, Codable, Sendable {
@@ -160,9 +160,14 @@ struct LilaPreferenceBackup: Codable, Sendable {
 struct LilaPreferencePreview: Sendable {
     let before: LilaPreferenceSnapshot
     let archive: LilaPreferenceBackup
-    fileprivate init(before: LilaPreferenceSnapshot, archive: LilaPreferenceBackup) {
+    // A picked document is a validated, in-memory import. A local preview
+    // also binds to the copy so a moved or replaced backup cannot be used.
+    fileprivate let localCopy: LilaPreferenceFiles.LocalCopy?
+    fileprivate init(before: LilaPreferenceSnapshot, archive: LilaPreferenceBackup,
+                     localCopy: LilaPreferenceFiles.LocalCopy?) {
         self.before = before
         self.archive = archive
+        self.localCopy = localCopy
     }
     var after: LilaPreferenceSnapshot { archive.snapshot }
     var changes: [LilaPreferenceField] {
@@ -174,9 +179,20 @@ struct LilaPreferencePreview: Sendable {
 // All local snapshots stay in the app's own Application Support. Imported
 // files contribute no destination, filename, defaults key or deletion path.
 actor LilaPreferenceFiles {
-    struct LocalCopy: Identifiable, Sendable {
+    struct LocalCopy: Identifiable, Equatable, Sendable {
         let id: UUID
         let date: Date
+        fileprivate let origin: URL
+        fileprivate let fileNumber: UInt64
+        fileprivate let modified: Date
+        fileprivate let size: UInt64
+    }
+
+    // Do not hash the whole library on every refresh. Pin the exact contents
+    // of the chosen row *before* presenting the destructive confirmation.
+    struct PendingDeletion: Sendable {
+        let copy: LocalCopy
+        fileprivate let digest: String
     }
 
     private let directory: URL
@@ -192,30 +208,65 @@ actor LilaPreferenceFiles {
     private func ensureDirectory() throws {
         let manager = FileManager.default
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
-        let flags = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        guard flags.isDirectory == true, flags.isSymbolicLink != true else {
+        let flags = try manager.attributesOfItem(atPath: directory.path)
+        guard flags[.type] as? FileAttributeType == .typeDirectory else {
             throw LilaPreferenceError.unreadable
         }
     }
 
-    func list() throws -> [LocalCopy] {
-        try ensureDirectory()
-        let urls = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.creationDateKey])
-        return try urls.compactMap { url -> LocalCopy? in
-            guard let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent),
-                  url.lastPathComponent == location(id).lastPathComponent else { return nil }
-            let date = try url.resourceValues(forKeys: [.creationDateKey]).creationDate ?? .distantPast
-            return LocalCopy(id: id, date: date)
-        }.sorted { $0.date > $1.date }
+    // Use fresh attributes; cached URL values and creation time alone can
+    // survive an in-place edit or a replacement by a file provider.
+    private func identify(_ id: UUID) throws -> LocalCopy {
+        let attributes = try FileManager.default.attributesOfItem(atPath: location(id).path)
+        guard attributes[.type] as? FileAttributeType == .typeRegular,
+              let fileNumber = attributes[.systemFileNumber] as? NSNumber,
+              let modified = attributes[.modificationDate] as? Date,
+              let size = attributes[.size] as? NSNumber
+        else { throw LilaPreferenceError.unreadable }
+        return LocalCopy(id: id, date: attributes[.creationDate] as? Date ?? modified,
+                         origin: directory.standardizedFileURL, fileNumber: fileNumber.uint64Value,
+                         modified: modified, size: size.uint64Value)
     }
 
-    func remove(_ copy: LocalCopy) throws {
+    func list() throws -> [LocalCopy] {
         try ensureDirectory()
-        let url = location(copy.id)
-        let flags = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .creationDateKey])
-        guard flags.isRegularFile == true, flags.isSymbolicLink != true,
-              (flags.creationDate ?? .distantPast) == copy.date else { throw LilaPreferenceError.stale }
-        try FileManager.default.removeItem(at: url)
+        let urls = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [])
+        return try urls.compactMap { url -> LocalCopy? in
+            try Task.checkCancellation()
+            guard let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent),
+                  url.lastPathComponent == location(id).lastPathComponent else { return nil }
+            do { return try identify(id) }
+            catch LilaPreferenceError.unreadable { return nil } // Not a regular backup.
+            catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+                return nil // Removed between enumeration and inspection.
+            }
+        }.sorted { $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date > $1.date }
+    }
+
+    func prepareDeletion(_ copy: LocalCopy) throws -> PendingDeletion {
+        let bytes = try localBytes(copy, allowEmpty: true)
+        return PendingDeletion(copy: copy, digest: BackupEngine.sha256Hex(of: bytes))
+    }
+
+    func remove(_ request: PendingDeletion) throws {
+        try Task.checkCancellation()
+        guard request.copy.origin == directory.standardizedFileURL else { throw LilaPreferenceError.stale }
+        let url = location(request.copy.id)
+        var coordinatorError: NSError?
+        var result: Result<Void, Error> = .failure(LilaPreferenceError.unreadable)
+        let coordinator = NSFileCoordinator(filePresenter: nil)
+        coordinator.coordinate(writingItemAt: url, options: .forDeleting, error: &coordinatorError) { current in
+            result = Result {
+                guard current.resolvingSymlinksInPath() == url.resolvingSymlinksInPath(),
+                      try self.prepareDeletion(request.copy).digest == request.digest else {
+                    throw LilaPreferenceError.stale
+                }
+                try Task.checkCancellation()
+                try FileManager.default.removeItem(at: current)
+            }
+        }
+        if let coordinatorError { throw coordinatorError }
+        try result.get()
     }
 
     // Keep JSON validation and hashing off the main actor. A canceled
@@ -237,10 +288,25 @@ actor LilaPreferenceFiles {
             try ensureDirectory()
             let id = UUID()
             let url = location(id)
-            try bytes.write(to: url, options: [.atomic, .completeFileProtection])
+            // Publish a verified new file, never replace an existing copy.
+            let staging = FileManager.default.temporaryDirectory.appendingPathComponent("LilaPreferences-\(id.uuidString).pending")
+            try Task.checkCancellation()
+            try bytes.write(to: staging, options: [.withoutOverwriting, .completeFileProtection])
+            var published = false
+            defer {
+                // Cancellation can race the first read. Clean up only our
+                // unchanged staging bytes, never a replacement or directory.
+                if !published, (try? read(staging, checkCancellation: false)) == bytes {
+                    try? FileManager.default.removeItem(at: staging)
+                }
+            }
+            guard try read(staging) == bytes else { throw LilaPreferenceError.couldNotSave }
+            try FileManager.default.moveItem(at: staging, to: url)
+            published = true
             guard try read(url) == bytes else { throw LilaPreferenceError.couldNotSave }
-            let date = try url.resourceValues(forKeys: [.creationDateKey]).creationDate ?? .distantPast
-            return LocalCopy(id: id, date: date)
+            return try identify(id)
+        } catch is CancellationError {
+            throw CancellationError()
         } catch { throw LilaPreferenceError.couldNotSave }
     }
 
@@ -250,16 +316,44 @@ actor LilaPreferenceFiles {
         return bytes
     }
 
-    fileprivate func localBytes(_ copy: LocalCopy) throws -> Data {
+    func archive(_ copy: LocalCopy) throws -> LilaPreferenceBackup {
+        try validate(localBytes(copy))
+    }
+
+    // Keep source verification and the pre-write backup in one file-actor
+    // turn. A second window cannot delete the source between these checks.
+    func prepareRestore(_ plan: LilaPreferencePreview) throws {
+        if let copy = plan.localCopy {
+            do {
+                guard try archive(copy).sha256 == plan.archive.sha256 else { throw LilaPreferenceError.sourceChanged }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                throw LilaPreferenceError.sourceChanged
+            }
+        }
+        try save(plan.before)
+    }
+
+    private func localBytes(_ copy: LocalCopy, allowEmpty: Bool = false) throws -> Data {
+        try Task.checkCancellation()
+        guard copy.origin == directory.standardizedFileURL else { throw LilaPreferenceError.stale }
         try ensureDirectory()
         let url = location(copy.id)
         do {
-            let date = try url.resourceValues(forKeys: [.creationDateKey]).creationDate ?? .distantPast
-            guard date == copy.date else { throw LilaPreferenceError.stale }
-            return try read(url)
+            guard try identify(copy.id) == copy else { throw LilaPreferenceError.stale }
+            let bytes = try read(url, allowEmpty: allowEmpty)
+            guard try identify(copy.id) == copy else { throw LilaPreferenceError.stale }
+            return bytes
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
             throw LilaPreferenceError.missing
         }
+    }
+
+    func verifyExport(_ url: URL, expected: Data) throws {
+        let bytes = try importedData(url)
+        guard bytes == expected else { throw LilaPreferenceError.checksum }
+        _ = try validate(bytes)
     }
 
     func importedData(_ url: URL) throws -> Data {
@@ -272,20 +366,20 @@ actor LilaPreferenceFiles {
         }
     }
 
-    private func read(_ url: URL) throws -> Data {
+    private func read(_ url: URL, allowEmpty: Bool = false, checkCancellation: Bool = true) throws -> Data {
         let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
         // A picker can hand us the same URL after its file has changed.
         // URL resource values may still contain the previous selection's size.
         guard attributes[.type] as? FileAttributeType == .typeRegular,
               let size = (attributes[.size] as? NSNumber)?.intValue, size >= 0
         else { throw LilaPreferenceError.unreadable }
-        guard size > 0 else { throw LilaPreferenceError.empty }
+        guard size > 0 || allowEmpty else { throw LilaPreferenceError.empty }
         guard size <= LilaPreferenceBackup.maxBytes else { throw LilaPreferenceError.oversized }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var bytes = Data()
         while bytes.count <= size {
-            try Task.checkCancellation()
+            if checkCancellation { try Task.checkCancellation() }
             guard let chunk = try handle.read(upToCount: size + 1 - bytes.count), !chunk.isEmpty else { break }
             bytes.append(chunk)
         }
@@ -342,24 +436,21 @@ final class LilaPreferenceStore {
     }
 
     func preview(_ copy: LilaPreferenceFiles.LocalCopy) async throws -> LilaPreferencePreview {
-        let bytes = try await files.localBytes(copy)
-        return try await preview(bytes)
+        let archive = try await files.archive(copy)
+        try Task.checkCancellation()
+        return LilaPreferencePreview(before: try snapshot(), archive: archive, localCopy: copy)
     }
 
     func preview(_ data: Data) async throws -> LilaPreferencePreview {
         let archive = try await files.validate(data)
         try Task.checkCancellation()
-        return try recheck(archive)
+        return LilaPreferencePreview(before: try snapshot(), archive: archive, localCopy: nil)
     }
 
     // Retry only with the immutable archive validated for the previous preview.
     // No picker URL or unvalidated file contents survive the validation step.
-    private func recheck(_ archive: LilaPreferenceBackup) throws -> LilaPreferencePreview {
-        LilaPreferencePreview(before: try snapshot(), archive: archive)
-    }
-
     func recheck(_ previous: LilaPreferencePreview) throws -> LilaPreferencePreview {
-        try recheck(previous.archive)
+        LilaPreferencePreview(before: try snapshot(), archive: previous.archive, localCopy: previous.localCopy)
     }
 
     private func write(_ value: Value, to field: Field) {
@@ -401,7 +492,8 @@ final class LilaPreferenceStore {
             }
         }
         try Task.checkCancellation()
-        try await files.save(before)
+        guard try snapshot() == before else { throw LilaPreferenceError.stale }
+        try await files.prepareRestore(preview)
         try Task.checkCancellation()
         guard try snapshot() == before else { throw LilaPreferenceError.stale }
         if live, before.enabled(.wifiOnly) != target.enabled(.wifiOnly) {
@@ -433,12 +525,15 @@ final class LilaPreferenceStore {
                 write(before[field], to: field)
                 if (try? current(field)) != before[field] { failed = true }
             }
-            if failed { throw LilaPreferenceError.recoveryRequired }
-            if (try? snapshot()) != before { throw LilaPreferenceError.externalChange }
+            guard !failed, let recovered = try? snapshot() else { throw LilaPreferenceError.recoveryRequired }
+            if recovered != before { throw LilaPreferenceError.externalChange }
             throw LilaPreferenceError.rolledBack
         }
         if live, remindersChanged, !target.enabled(.quotaReminders) {
             await NetworkHubQuotaReminders.disable()
+            // An observer can edit preferences during the notification await.
+            // The transaction already committed; do not revert the new edit.
+            guard (try? snapshot()) == target else { throw LilaPreferenceError.changedAfterRestore }
         }
     }
 }

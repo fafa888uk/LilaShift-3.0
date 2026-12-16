@@ -35,8 +35,9 @@ public struct SigningProfile: Sendable {
     public let expiration: Date
     public let uuid: String
     public let certificates: [Data]
-    /// Devices this profile may install on (empty for
-    /// all-device/enterprise profiles).
+
+    /// Devices this profile may install on; empty only for
+    /// all-device (enterprise) profiles.
     public let devices: [String]
     public let provisionsAllDevices: Bool
     private let entitlementData: Data
@@ -59,9 +60,16 @@ public struct SigningProfile: Sendable {
         self.uuid = uuid
         self.expiration = end
         self.certificates = certs
-        self.devices = (doc["ProvisionedDevices"] as? [String]) ?? []
+
+        self.devices = doc["ProvisionedDevices"] as? [String] ?? []
         self.provisionsAllDevices = (doc["ProvisionsAllDevices"] as? Bool) == true
         self.entitlementData = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
+    }
+
+
+    public var scope: SigningPolicy.ProfileScope {
+        SigningPolicy.ProfileScope(team: team, devices: devices,
+                                   provisionsAllDevices: provisionsAllDevices)
     }
 
     /// Real entitlement validation for import: the profile's
@@ -108,10 +116,60 @@ public enum SigningPolicy {
         return id.hasPrefix(String(pattern.dropLast(1)))
     }
 
+
     public static func probeID(pattern: String) -> String {
         if pattern == "*" { return "probe" }
         if pattern.hasSuffix(".*") { return String(pattern.dropLast(1)) + "probe" }
         return pattern
+    }
+
+    /// The team/device scope of one profile, separated from
+    /// the signed profile itself so import checks are testable
+    /// without Apple-signed fixtures.
+    public struct ProfileScope: Sendable, Equatable {
+        public let team: String
+        public let devices: [String]
+        public let provisionsAllDevices: Bool
+        public init(team: String, devices: [String], provisionsAllDevices: Bool) {
+            self.team = team
+            self.devices = devices
+            self.provisionsAllDevices = provisionsAllDevices
+        }
+    }
+
+    public enum ProfileImportCheck: Sendable, Equatable {
+        case ok, teamMismatch, deviceMismatch, deviceUnknown
+    }
+
+    /// UDIDs appear dashed or bare, upper or lower case,
+    /// depending on the source; compare the hex digits only.
+    public static func normalizedUDID(_ value: String) -> String {
+        value.uppercased().filter { $0 != "-" }
+    }
+
+    public static func coversDevice(_ scope: ProfileScope, deviceUDID: String) -> Bool {
+        scope.provisionsAllDevices
+            || scope.devices.contains { normalizedUDID($0) == normalizedUDID(deviceUDID) }
+    }
+
+    /// Import-stage gate for a batch of profiles: one team
+    /// across the whole batch, and every profile must cover
+    /// this device (or provision all devices). Without a
+    /// known UDID, only all-device profiles can pass; the
+    /// caller must surface that instead of saving blind.
+    public static func checkProfiles(_ scopes: [ProfileScope],
+                                     deviceUDID: String?) -> ProfileImportCheck {
+        guard let first = scopes.first else { return .ok }
+        guard scopes.allSatisfy({ $0.team == first.team }) else { return .teamMismatch }
+        let scoped = scopes.filter { !$0.provisionsAllDevices }
+        if scoped.isEmpty { return .ok }
+        guard let deviceUDID, DeveloperTeam.isValidDeviceUDID(deviceUDID) else {
+            return .deviceUnknown
+        }
+        guard scoped.allSatisfy({ coversDevice($0, deviceUDID: deviceUDID) }) else {
+            return .deviceMismatch
+        }
+        return .ok
     }
 
     static func entitlements(allowed: [String: Any], team: String, id: String,
@@ -158,7 +216,7 @@ public enum SigningPolicy {
     public static func singleProvisionedDevice(_ groups: [[String]]) -> String? {
         var seen: [String: String] = [:]
         for device in groups.flatMap({ $0 }) {
-            let key = device.uppercased()
+            let key = normalizedUDID(device)
             if seen[key] == nil { seen[key] = device }
         }
         return seen.count == 1 ? seen.values.first : nil

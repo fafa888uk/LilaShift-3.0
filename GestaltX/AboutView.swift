@@ -7,12 +7,12 @@ import SwiftUI
 import UIKit
 
 struct AboutView: View {
-    private static let changelog = GestaltBrand.lilashift.appending(path: "blob/main/CHANGELOG_ZH-CN.md")
+    private static var changelog: URL {
+        GestaltBrand.lilashift.appending(path: LilaLanguage.isChinese
+                                        ? "blob/main/CHANGELOG_ZH-CN.md" : "blob/main/CHANGELOG.md")
+    }
     private static let help = GestaltBrand.help
     private static let feedback = GestaltBrand.lilashift.appending(path: "issues/new/choose")
-    /// Pre-filled feedback subject (design plan §4.2), URL-encoded
-    /// once here: 「紫序 LilaShift 用户反馈」.
-    private static let mailSubject = "%E7%B4%AB%E5%BA%8F%20LilaShift%20%E7%94%A8%E6%88%B7%E5%8F%8D%E9%A6%88"
 
     @State private var mailFallbackAddress: String?
     @State private var showsSafetyNotice = false
@@ -197,7 +197,12 @@ struct AboutView: View {
     }
 
     private func openMail(to address: String) {
-        guard let url = URL(string: "mailto:\(address)?subject=\(Self.mailSubject)") else {
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = address
+        let subject = LilaCopy.localized("紫序 LilaShift 用户反馈", "LilaShift feedback")
+        components.queryItems = [URLQueryItem(name: "subject", value: subject)]
+        guard let url = components.url else {
             mailFallbackAddress = address
             return
         }
@@ -260,13 +265,14 @@ struct OpenSourceLegalView: View {
                     .font(.footnote)
                     .foregroundStyle(LilaColors.muted)
                     .padding(.vertical, 4)
-                Text("Based on GestaltX by huamidev")
+                Text(LilaCopy.localized("紫序基于 huamidev 的开源项目 GestaltX 开发。",
+                                        "Based on GestaltX by huamidev"))
                     .font(.subheadline)
                     .foregroundStyle(LilaColors.muted)
                     .padding(.vertical, 4)
             }
             Section {
-                licenseRow("Third-Party Notices", file: "ThirdPartyNotices")
+                licenseRow(L("Third-Party Notices"), file: "ThirdPartyNotices")
                 licenseRow("GNU GPL v3", file: "GestaltX-GPL-3.0")
                 licenseRow("Erosion · GPL v3", file: "Erosion-GPL-3.0")
                 licenseRow("Gester · MIT", file: "Gester-MIT")
@@ -324,9 +330,11 @@ struct OpenSourceLegalView: View {
         return VStack(spacing: 8) {
             Text("\(L("LilaShift")) \(GestaltBrand.version) (\(GestaltBrand.build))")
                 .foregroundStyle(LilaColors.muted)
-            Text("Based on GestaltX by huamidev · Enhanced by @steam8871")
+            Text(LilaCopy.localized("原项目：huamidev 的 GestaltX · 增强版：\(GestaltBrand.developer)",
+                                    "Based on GestaltX by huamidev · Enhanced by \(GestaltBrand.developer)"))
                 .foregroundStyle(LilaColors.muted)
-            Text("© \(String(year)) huamidev. Licensed under the GNU GPL v3.")
+            Text(LilaCopy.localized("© \(String(year)) huamidev。遵循 GNU GPL v3 许可。",
+                                    "© \(String(year)) huamidev. Licensed under the GNU GPL v3."))
                 .foregroundStyle(LilaColors.muted)
         }
         .font(.caption)

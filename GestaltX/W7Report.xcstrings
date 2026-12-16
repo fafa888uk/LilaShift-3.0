@@ -42,7 +42,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "零条仅描述此文件。本应用不核验报告来源、服务器证明或设备准入。"
+            "value": "记录数为 0 仅表示此文件中没有相关记录。紫序不核验报告来源、服务器证明或设备资格。"
           }
         },
         "zh-Hant": {
@@ -112,7 +112,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择报告 JSON"
+            "value": "选择 JSON 报告文件"
           }
         },
         "zh-Hant": {
@@ -182,7 +182,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请从「设置 → 隐私与安全性 → Apple 智能报告」导出。本应用只读你选中的文件，不上传、不留存原文。"
+            "value": "请从“设置 → 隐私与安全性 → Apple 智能报告”导出报告。紫序仅读取你选择的文件，不上传或保留原文。"
           }
         },
         "zh-Hant": {
@@ -357,7 +357,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "文件内找到的记录"
+            "value": "文件中的记录"
           }
         },
         "zh-Hant": {
@@ -392,7 +392,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "文件超过 4 MiB。"
+            "value": "文件大小超过 4 MiB。"
           }
         },
         "zh-Hant": {
@@ -427,7 +427,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "文件不是有效的 JSON。"
+            "value": "文件的 JSON 格式无效。"
           }
         },
         "zh-Hant": {

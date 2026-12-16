@@ -253,13 +253,29 @@ struct SigningView: View {
                 validateIdentity()
             case .profiles:
                 guard urls.count <= 24 else { throw SigningLocalError.importLimit }
+                // One consistent partial-success rule for the
+                // whole picker: a single bad file (empty,
+                // oversize, unparseable, expired, or not
+                // covering this device) is counted and skipped
+                // without discarding the rest of the batch.
+                // A batch spanning two teams is the one
+                // batch-level rejection, because there is no
+                // way to know which team was intended; the
+                // previous selection stays untouched. The
+                // save path re-checks team and device and
+                // saves nothing on failure.
                 var accepted: [Data] = []
+
                 var acceptedProfiles: [SigningProfile] = []
+                var acceptedScopes: [SigningPolicy.ProfileScope] = []
                 var rejected = 0
                 var expired = 0
+                var wrongDevice = 0
+                let udid = trimmed(device)
+                let knownUDID = DeveloperTeam.isValidDeviceUDID(udid) ? udid : nil
                 for url in urls {
-                    let data = try SigningArchive.read(url)
-                    guard let profile = try? SigningProfile(data: data) else {
+                    guard let data = try? SigningArchive.read(url),
+                          let profile = try? SigningProfile(data: data) else {
                         rejected += 1
                         continue
                     }
@@ -267,8 +283,23 @@ struct SigningView: View {
                         expired += 1
                         continue
                     }
+                    if let knownUDID,
+                       !SigningPolicy.coversDevice(profile.scope, deviceUDID: knownUDID) {
+                        wrongDevice += 1
+                        continue
+                    }
                     accepted.append(data)
+
                     acceptedProfiles.append(profile)
+                    acceptedScopes.append(profile.scope)
+                }
+                let selectedTeams = Set(profiles.compactMap {
+                    (try? SigningProfile(data: $0))?.team
+                })
+                let batchTeams = Set(acceptedScopes.map(\.team))
+                if selectedTeams.union(batchTeams).count > 1 {
+                    problem = signingDescription(SigningLocalError.profileTeamMismatch)
+                    return
                 }
                 let before = profiles.count
                 profiles = SigningWorker.mergedProfiles(existing: profiles, adding: accepted)
@@ -283,12 +314,20 @@ struct SigningView: View {
                 }
                 var notes: [String] = []
                 if rejected > 0 {
-                    notes.append(signCopy("有 \(rejected) 个文件不是有效的描述文件（签名或设备授权检查未通过），已忽略。",
+                    notes.append(signCopy("有 \(rejected) 个文件不是有效的描述文件（为空、超限，或签名/设备授权检查未通过），已忽略。",
                                           "\(rejected) files are not valid profiles and were ignored."))
                 }
                 if expired > 0 {
                     notes.append(signCopy("有 \(expired) 个描述文件已过期，已忽略。",
                                           "\(expired) profiles have expired and were ignored."))
+                }
+                if wrongDevice > 0 {
+                    notes.append(signCopy("有 \(wrongDevice) 个描述文件未包含本机 UDID，已忽略。",
+                                          "\(wrongDevice) profiles do not include this device and were ignored."))
+                }
+                if knownUDID == nil, acceptedScopes.contains(where: { !$0.provisionsAllDevices }) {
+                    notes.append(signCopy("尚未识别本机 UDID，所选描述文件将在保存时校验是否包含本机；未识别前无法保存。",
+                                          "Device UDID not known yet; selected profiles are checked against this device at save time."))
                 }
                 problem = notes.joined(separator: " ")
             case .team:
@@ -546,7 +585,7 @@ struct SigningView: View {
             guard !profiles.isEmpty else { return }
             problem = ""
             Task {
-                if await center.saveProfiles(profiles) { reset() }
+                if await center.saveProfiles(profiles, deviceUDID: trimmed(device)) { reset() }
             }
             return
         }
@@ -594,7 +633,8 @@ struct SigningView: View {
         }
         problem = ""
         Task {
-            if await center.save(archive: archive, password: password, profiles: profiles, team: team) { reset() }
+            if await center.save(archive: archive, password: password, profiles: profiles, team: team,
+                                 deviceUDID: trimmed(device)) { reset() }
         }
     }
 

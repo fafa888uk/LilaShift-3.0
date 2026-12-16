@@ -637,7 +637,7 @@ extension BackupRestorePipelineTests {
 
     @MainActor
     func testPreferenceBackupRollsBackItsWritesAndPreservesExternalEditsAndRemovals() async throws {
-        enum Scenario: CaseIterable { case failure, edit, removal, unreadable }
+        enum Scenario: CaseIterable { case failure, edit, removal, unreadable, unrelatedUnreadable }
         for scenario in Scenario.allCases {
             try await withPreferenceStore { defaults, store, _ in
                 defaults.set("page.backups", forKey: LilaUsageStore.favoritesKey)
@@ -654,6 +654,7 @@ extension BackupRestorePipelineTests {
                     case .edit: defaults.set("extra.networkHub", forKey: LilaUsageStore.favoritesKey)
                     case .removal: defaults.removeObject(forKey: LilaUsageStore.favoritesKey)
                     case .unreadable: defaults.set(["other"], forKey: LilaUsageStore.favoritesKey)
+                    case .unrelatedUnreadable: defaults.set(2, forKey: LilaPreferenceField.wifiOnly.key)
                     }
                     throw CocoaError(.fileWriteUnknown)
                 }
@@ -664,7 +665,7 @@ extension BackupRestorePipelineTests {
                     switch scenario {
                     case .failure: expected = .rolledBack
                     case .edit, .removal: expected = .externalChange
-                    case .unreadable: expected = .recoveryRequired
+                    case .unreadable, .unrelatedUnreadable: expected = .recoveryRequired
                     }
                     XCTAssertEqual(error as? LilaPreferenceError, expected)
                 }
@@ -675,6 +676,9 @@ extension BackupRestorePipelineTests {
                 case .edit: XCTAssertEqual(defaults.string(forKey: LilaUsageStore.favoritesKey), "extra.networkHub")
                 case .removal: XCTAssertNil(defaults.object(forKey: LilaUsageStore.favoritesKey))
                 case .unreadable: XCTAssertEqual(defaults.stringArray(forKey: LilaUsageStore.favoritesKey), ["other"])
+                case .unrelatedUnreadable:
+                    XCTAssertEqual(defaults.integer(forKey: LilaPreferenceField.wifiOnly.key), 2)
+                    XCTAssertEqual(defaults.string(forKey: LilaUsageStore.favoritesKey), "page.backups")
                 }
                 let copies = try await store.files.list()
                 XCTAssertEqual(copies.count, 1)
@@ -713,7 +717,8 @@ extension BackupRestorePipelineTests {
             XCTAssertEqual(try LilaPreferenceBackup.decode(stored).snapshot, LilaPreferenceSnapshot())
             let preview = try await store.preview(copy)
             XCTAssertTrue(preview.changes.isEmpty)
-            try await files.remove(copy)
+            let removal = try await files.prepareDeletion(copy)
+            try await files.remove(removal)
             do { _ = try await store.preview(copy); XCTFail("Read a deleted backup") }
             catch { XCTAssertEqual(error as? LilaPreferenceError, .missing) }
             let fresh = try store.recheck(preview)
@@ -721,6 +726,176 @@ extension BackupRestorePipelineTests {
             let copies = try await files.list()
             XCTAssertTrue(copies.isEmpty)
             XCTAssertTrue(FileManager.default.fileExists(atPath: picked.path))
+        }
+    }
+
+    @MainActor
+    func testPreferenceDocumentWritesReimportsAndRestoresOnlyTheTenPortableSettings() async throws {
+        try await withPreferenceStore { defaults, store, root in
+            defaults.set("", forKey: LilaUsageStore.shortcutsKey)
+            defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+            defaults.set("zh-Hans", forKey: "LilaShift.language.v3")
+            for key in ["password", "privateKey", "deviceIdentifier", "accessToken", "ota.channel"] {
+                defaults.set("excluded-\(key)", forKey: key)
+            }
+            let original = try store.snapshot()
+            let copy = try await store.files.save(original)
+            let bytes = try await store.files.data(copy)
+            let encoded = String(decoding: bytes, as: UTF8.self)
+            XCTAssertFalse(encoded.contains("excluded-"))
+            XCTAssertFalse(encoded.contains("zh-Hans"))
+            XCTAssertEqual(try LilaPreferenceBackup.decode(bytes).payload.entries.count, 10)
+
+            // Write the production document's FileWrapper to disk. This is
+            // not a simulated success callback from the system file picker.
+            let url = root.appendingPathComponent("Preferences.json")
+            let document = LilaPreferenceDocument(data: bytes)
+            try document.exportWrapper().write(to: url, options: .atomic, originalContentsURL: nil)
+            try await store.files.verifyExport(url, expected: bytes)
+            let reimported = try await store.files.importedData(url)
+            XCTAssertEqual(reimported, bytes)
+
+            defaults.set(false, forKey: LilaUsageStore.professionalModeKey)
+            defaults.set("zh-Hant", forKey: "LilaShift.language.v3")
+            let plan = try await store.preview(reimported)
+            XCTAssertEqual(plan.changes, [.professional])
+            XCTAssertEqual(plan.before[.professional], .toggle(false))
+            XCTAssertEqual(plan.after[.professional], .toggle(true))
+            XCTAssertFalse(defaults.bool(forKey: LilaUsageStore.professionalModeKey))
+            try await store.restore(plan)
+            let reopened = LilaPreferenceStore(defaults: defaults, files: store.files)
+            XCTAssertEqual(try reopened.snapshot(), original)
+            XCTAssertEqual(defaults.string(forKey: "LilaShift.language.v3"), "zh-Hant")
+            XCTAssertEqual(defaults.string(forKey: "privateKey"), "excluded-privateKey")
+            let same = try await reopened.preview(reimported)
+            XCTAssertTrue(same.changes.isEmpty)
+
+            let replacement = try LilaPreferenceBackup.data(for: plan.before)
+            try replacement.write(to: url, options: .atomic)
+            do {
+                try await store.files.verifyExport(url, expected: bytes)
+                XCTFail("A different but valid file was reported as the export")
+            } catch { XCTAssertEqual(error as? LilaPreferenceError, .checksum) }
+            XCTAssertEqual(try Data(contentsOf: url), replacement)
+        }
+    }
+
+    @MainActor
+    func testPreferenceLocalPreviewRejectsMovedDamagedOrReplacedSourcesBeforeWriting() async throws {
+        enum Change: CaseIterable { case moved, damaged, replaced }
+        for change in Change.allCases {
+            try await withPreferenceStore { defaults, store, root in
+                let copy = try await store.files.save(store.snapshot())
+                let url = root.appendingPathComponent("Copies/\(copy.id.uuidString).json")
+                defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+                let current = try store.snapshot()
+                let preview = try await store.preview(copy)
+                XCTAssertEqual(preview.changes, [.professional])
+                let moved = root.appendingPathComponent("moved.json")
+                let original = try Data(contentsOf: url)
+                switch change {
+                case .moved: try FileManager.default.moveItem(at: url, to: moved)
+                case .damaged: try Data(original.dropLast()).write(to: url)
+                case .replaced: try LilaPreferenceBackup.data(for: current).write(to: url, options: .atomic)
+                }
+                let remaining = change == .moved ? moved : url
+                let kept = try Data(contentsOf: remaining)
+                for plan in [preview, try store.recheck(preview)] {
+                    do { try await store.restore(plan); XCTFail("Restored a changed local source") }
+                    catch { XCTAssertEqual(error as? LilaPreferenceError, .sourceChanged) }
+                }
+                XCTAssertEqual(try store.snapshot(), current)
+                XCTAssertEqual(try Data(contentsOf: remaining), kept)
+                let copies = try await store.files.list()
+                XCTAssertEqual(copies.count, change == .moved ? 0 : 1, "Failed preflight must not create a new backup")
+            }
+        }
+    }
+
+    @MainActor
+    func testPreferenceDeletionRequiresTheSameDirectoryAndConfirmedBytes() async throws {
+        try await withPreferenceStore { _, store, root in
+            let left = store.files
+            let rightDirectory = root.appendingPathComponent("Other", isDirectory: true)
+            try FileManager.default.createDirectory(at: rightDirectory, withIntermediateDirectories: false)
+            let right = LilaPreferenceFiles(directory: rightDirectory)
+            let copy = try await left.save(store.snapshot())
+            let name = copy.id.uuidString + ".json"
+            let a = root.appendingPathComponent("Copies").appendingPathComponent(name)
+            let b = rightDirectory.appendingPathComponent(name)
+            try FileManager.default.copyItem(at: a, to: b)
+            let original = try Data(contentsOf: a)
+            let request = try await left.prepareDeletion(copy)
+            // A canceled confirmation performs no write at all.
+            XCTAssertEqual(try Data(contentsOf: a), original)
+            do { try await right.remove(request); XCTFail("Deleted a same-name copy in a different library") }
+            catch { XCTAssertEqual(error as? LilaPreferenceError, .stale) }
+            do { _ = try await right.data(copy); XCTFail("Exported another library's copy") }
+            catch { XCTAssertEqual(error as? LilaPreferenceError, .stale) }
+
+            let metadata = try FileManager.default.attributesOfItem(atPath: a.path)
+            var edited = original
+            edited[0] ^= 1
+            try edited.write(to: a)
+            let modified = try XCTUnwrap(metadata[.modificationDate] as? Date)
+            try FileManager.default.setAttributes([.modificationDate: modified], ofItemAtPath: a.path)
+            do { try await left.remove(request); XCTFail("Deleted bytes changed while confirmation was open") }
+            catch { XCTAssertEqual(error as? LilaPreferenceError, .stale) }
+            XCTAssertEqual(try Data(contentsOf: a), edited)
+            XCTAssertEqual(try Data(contentsOf: b), original)
+
+            let copies = try await right.list()
+            let ownCopy = try XCTUnwrap(copies.first)
+            let confirmed = try await right.prepareDeletion(ownCopy)
+            try await right.remove(confirmed)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: b.path))
+            XCTAssertEqual(try Data(contentsOf: a), edited)
+        }
+    }
+
+    @MainActor
+    func testPreferenceEmptyFileIsNotMissingAndCanceledDeletionLeavesItIntact() async throws {
+        try await withPreferenceStore { _, store, root in
+            let copy = try await store.files.save(store.snapshot())
+            let url = root.appendingPathComponent("Copies/\(copy.id.uuidString).json")
+            try Data().write(to: url)
+            let copies = try await store.files.list()
+            let empty = try XCTUnwrap(copies.first)
+            do { _ = try await store.preview(empty); XCTFail("Empty archive accepted") }
+            catch { XCTAssertEqual(error as? LilaPreferenceError, .empty) }
+            _ = try await store.files.prepareDeletion(empty)
+            XCTAssertEqual(try Data(contentsOf: url), Data())
+            try FileManager.default.removeItem(at: url)
+            do { _ = try await store.preview(empty); XCTFail("Removed archive accepted") }
+            catch { XCTAssertEqual(error as? LilaPreferenceError, .missing) }
+        }
+    }
+
+    @MainActor
+    func testPreferencePartialFailureRestoresEmptyAndAbsentValuesWithoutOverwritingLaterEdits() async throws {
+        try await withPreferenceStore { defaults, store, _ in
+            defaults.set("", forKey: LilaUsageStore.shortcutsKey)
+            let before = try store.snapshot()
+            var target = before
+            target[.recent] = .ids(["page.backups"])
+            target[.shortcuts] = .ids(["page.backups"])
+            target[.professional] = .toggle(false)
+            let writer = LilaPreferenceStore(defaults: defaults, files: store.files) { field in
+                if field == .shortcuts {
+                    // Simulate another writer changing a not-yet-written field.
+                    defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+                }
+            }
+            let plan = try await writer.preview(LilaPreferenceBackup.data(for: target))
+            do { try await writer.restore(plan); XCTFail("Overwrote a concurrent edit") }
+            catch { XCTAssertEqual(error as? LilaPreferenceError, .externalChange) }
+            XCTAssertNil(defaults.object(forKey: LilaUsageStore.recentKey))
+            XCTAssertEqual(defaults.string(forKey: LilaUsageStore.shortcutsKey), "")
+            XCTAssertTrue(defaults.bool(forKey: LilaUsageStore.professionalModeKey))
+            let copies = try await store.files.list()
+            XCTAssertEqual(copies.count, 1)
+            let retained = try await store.files.archive(XCTUnwrap(copies.first))
+            XCTAssertEqual(retained.snapshot, before)
         }
     }
 }

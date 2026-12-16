@@ -26,11 +26,17 @@ enum PersonalizationCenter {
     static func setHomeWallpaperID(_ id: UUID?) -> String? { preconditionFailure("No legacy preference store") }
 }
 
-/// Navigation links are rendered, but a component test cannot authenticate
-/// or enter a live application destination.
+/// Host the real settings form so preference restores can be observed across
+/// process launches. No authenticated or live-service destination is entered.
 struct AuroraFeatureRouteView: View {
     let feature: LilaFeature
-    var body: some View { Text(feature.displayName).disabled(true) }
+    var body: some View {
+        if feature.auroraDestination == .settings {
+            AuroraSettingsView()
+        } else {
+            Text(feature.displayName).disabled(true)
+        }
+    }
 }
 
 // The real home view accepts AuroraHomeSnapshotInputs for the existing

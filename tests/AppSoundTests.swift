@@ -298,4 +298,139 @@ final class AppSoundTests: XCTestCase {
         try await noLocalState.restore(editedSelection, app: fixture.app)
         XCTAssertFalse(fm.fileExists(atPath: override.path), "Repeated replacements lost the original absence state")
     }
+
+    // MARK: - Named-override ledger scope
+    //
+    // The ledger records main-container named overrides only. An App
+    // Group file at the same path is a different identity: it must
+    // not look restorable through the ledger, must not be deleted
+    // as a ledger override, and its backup/restore cycle must not
+    // clear the main container's ledger record.
+
+    struct GroupLedgerFixture {
+        let fixture: Fixture
+        let store: AppSoundStore
+        let groupTarget: URL
+        let groupOriginal: Data
+        let ledgerURL: URL
+        let path: String
+    }
+
+    /// Main container holds a GestaltX named override (ledger entry
+    /// for `Library/Sounds/alert.wav`); the App Group container
+    /// holds an unrelated file at the same path with no backup.
+    func makeGroupLedgerFixture() async throws -> GroupLedgerFixture {
+        let fixture = try makeFixture()
+        let groupRoot = fixture.root.appendingPathComponent("SharedGroup", isDirectory: true)
+        let groupSounds = groupRoot.appendingPathComponent("Library/Sounds", isDirectory: true)
+        try fm.createDirectory(at: groupSounds, withIntermediateDirectories: true)
+        let groupTarget = groupSounds.appendingPathComponent("alert.wav")
+        let groupOriginal = wav(frequency: 660)
+        try groupOriginal.write(to: groupTarget)
+        let storage = fixture.root.appendingPathComponent("GestaltX", isDirectory: true)
+        let store = AppSoundStore(storage: storage, device: "install1",
+                                  resolver: { _ in fixture.container },
+                                  groupResolver: { _, group in
+                                      guard group == "group.test.sound" else { throw CocoaError(.fileReadNoSuchFile) }
+                                      return groupRoot
+                                  },
+                                  groupInventory: { _ in ["group.test.sound"] })
+        try await store.createNamed("alert.wav", data: wav(), app: fixture.app)
+        let ledgerURL = storage.appendingPathComponent(fixture.app.id, isDirectory: true)
+            .appendingPathComponent("named-overrides.plist")
+        return GroupLedgerFixture(fixture: fixture, store: store, groupTarget: groupTarget,
+                                  groupOriginal: groupOriginal, ledgerURL: ledgerURL,
+                                  path: "Library/Sounds/alert.wav")
+    }
+
+    func ledgerPaths(_ group: GroupLedgerFixture) throws -> [String] {
+        try PropertyListDecoder().decode([String].self, from: Data(contentsOf: group.ledgerURL))
+    }
+
+    func alertEntry(_ scan: AppSoundDirectory.Scan, group: Bool, path: String) -> AppSoundEntry {
+        scan.files.first { $0.path == path && ($0.group != nil) == group }!
+    }
+
+    func testGroupSelectionIgnoresMainContainerLedger() async throws {
+        let group = try await makeGroupLedgerFixture()
+        defer { try? fm.removeItem(at: group.fixture.root) }
+        // Drop the main override's .bak marker so only the ledger
+        // can make the main file restorable.
+        let mainTarget = group.fixture.sounds.appendingPathComponent("alert.wav")
+        try fm.removeItem(at: mainTarget.appendingPathExtension("bak"))
+        XCTAssertEqual(try ledgerPaths(group), [group.path], "Named override was not recorded in the ledger")
+        let scan = try await group.store.scan(group.fixture.app)
+        let mainSelection = try await group.store.select(
+            alertEntry(scan, group: false, path: group.path), app: group.fixture.app)
+        XCTAssertTrue(mainSelection.canRestore, "Main-container override lost its ledger restore")
+        let groupSelection = try await group.store.select(
+            alertEntry(scan, group: true, path: group.path), app: group.fixture.app)
+        XCTAssertFalse(groupSelection.canRestore,
+                       "App Group file looked restorable through the main-container ledger")
+    }
+
+    func testGroupRestoreDoesNotDeleteGroupFileOrClearLedger() async throws {
+        let group = try await makeGroupLedgerFixture()
+        defer { try? fm.removeItem(at: group.fixture.root) }
+        let mainTarget = group.fixture.sounds.appendingPathComponent("alert.wav")
+        try fm.removeItem(at: mainTarget.appendingPathExtension("bak"))
+        let scan = try await group.store.scan(group.fixture.app)
+        let groupSelection = try await group.store.select(
+            alertEntry(scan, group: true, path: group.path), app: group.fixture.app)
+        await expectThrows({ try await group.store.restore(groupSelection, app: group.fixture.app) },
+                           "Group restore without a backup must be refused, not served by the main ledger")
+        XCTAssertEqual(try Data(contentsOf: group.groupTarget), group.groupOriginal,
+                       "Group file was deleted or changed by a ledger restore")
+        XCTAssertEqual(try ledgerPaths(group), [group.path],
+                       "Group restore cleared the main-container ledger")
+        // The ledger still serves the main-container override it records.
+        let mainSelection = try await group.store.select(
+            alertEntry(scan, group: false, path: group.path), app: group.fixture.app)
+        try await group.store.restore(mainSelection, app: group.fixture.app)
+        XCTAssertFalse(fm.fileExists(atPath: mainTarget.path),
+                       "Main-container ledger restore stopped working")
+        XCTAssertEqual(try ledgerPaths(group), [], "Main-container restore did not clear its ledger record")
+    }
+
+    func testGroupBackupAndRestoreKeepMainContainerLedger() async throws {
+        let group = try await makeGroupLedgerFixture()
+        defer { try? fm.removeItem(at: group.fixture.root) }
+        let scan = try await group.store.scan(group.fixture.app)
+        let groupSelection = try await group.store.select(
+            alertEntry(scan, group: true, path: group.path), app: group.fixture.app)
+        let converted = try await group.store.prepare(group.fixture.imported, selection: groupSelection)
+        try await group.store.apply(converted, selection: groupSelection, app: group.fixture.app)
+        XCTAssertEqual(try Data(contentsOf: group.groupTarget), converted,
+                       "Group replacement did not persist")
+        XCTAssertEqual(try Data(contentsOf: group.groupTarget.appendingPathExtension("bak")), group.groupOriginal,
+                       "Group original was not backed up beside its file")
+        XCTAssertEqual(try ledgerPaths(group), [group.path],
+                       "Group backup cleared the main-container ledger")
+        let changedScan = try await group.store.scan(group.fixture.app)
+        let changedGroup = try await group.store.select(
+            alertEntry(changedScan, group: true, path: group.path), app: group.fixture.app)
+        XCTAssertTrue(changedGroup.canRestore, "Group file with a verified backup must offer restore")
+        try await group.store.restore(changedGroup, app: group.fixture.app)
+        XCTAssertEqual(try Data(contentsOf: group.groupTarget), group.groupOriginal,
+                       "Group restore lost its original")
+        XCTAssertEqual(try ledgerPaths(group), [group.path],
+                       "Group restore cleared the main-container ledger")
+    }
+
+    func testLedgerWriteFailureSurfaces() async throws {
+        let fixture = try makeFixture()
+        defer { try? fm.removeItem(at: fixture.root) }
+        // Pre-create the app storage folder and writer lock, then
+        // make the folder read-only: the named override itself can
+        // still be created in the container, but persisting the
+        // ledger record must fail loudly instead of being swallowed.
+        let appStorage = fixture.root.appendingPathComponent("GestaltX", isDirectory: true)
+            .appendingPathComponent(fixture.app.id, isDirectory: true)
+        try fm.createDirectory(at: appStorage, withIntermediateDirectories: true)
+        try Data().write(to: appStorage.appendingPathComponent(".writer.lock"))
+        try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: appStorage.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: appStorage.path) }
+        await expectThrows({ try await fixture.store.createNamed("alert.wav", data: self.wav(), app: fixture.app) },
+                           "A failed ledger write was silently swallowed")
+    }
 }
