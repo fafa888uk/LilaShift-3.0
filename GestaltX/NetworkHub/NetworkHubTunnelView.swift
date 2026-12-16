@@ -236,8 +236,8 @@ struct NetworkHubTunnelView: View {
             filterSection
             trafficSection
             measurementSection
-            Text(hubText("完整模式需要获授权的网络扩展描述文件。加密解析器可看到查询域名。用于建立连接的 DNS 查询可能联系 Cloudflare，智能分流使用可识别的域名和地址。",
-                         "Full mode requires authorized Network Extension provisioning. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses."))
+            Text(hubText("VPN 连接需要主应用与隧道扩展都用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，且两者的包名与描述文件一致；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。加密解析器可看到查询域名。用于建立连接的 DNS 查询可能联系 Cloudflare，智能分流使用可识别的域名和地址。",
+                         "The VPN requires both the app and the tunnel extension to be signed with a certificate and profiles granting packet-tunnel-provider (Network Extension), with matching bundle identifiers. A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses."))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

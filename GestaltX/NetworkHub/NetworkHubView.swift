@@ -48,6 +48,19 @@ struct NetworkHubView: View {
                         }
                     }
                 }
+            } else {
+                // Degraded packages ship without the packet-tunnel
+                // extension. Say so in place instead of silently hiding
+                // the VPN entry, and state the signing requirement.
+                Section {
+                    Label(hubText("代理连接（此包未包含隧道扩展）", "Proxy connection (no tunnel extension in this package)"),
+                          systemImage: "lock.shield")
+                        .foregroundStyle(.secondary)
+                    Text(hubText("当前安装包不含 LilaShiftPacketTunnel 隧道扩展，节点与订阅可以导入和管理，但无法在本机建立 VPN 连接。需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。",
+                                 "This package does not contain the LilaShiftPacketTunnel extension. Nodes and subscriptions can be imported and managed, but no VPN connection can start on this device. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
             Section(hubText("资料库", "Library")) {
                 if model.sharedConfiguration != nil {
