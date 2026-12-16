@@ -275,7 +275,14 @@ public enum SideloadUpdateTracker {
         }
         // Deterministic tie-break for equal versions (v1.5.0 vs
         // 1.5.0): prefer an unambiguous IPA, then a stable flag.
-        let ranked = applicable.map { release in
+        // Only the top version group needs IPA disambiguation;
+        // scanning every release's assets is wasted work.
+        guard let topVersion = applicable.map(\.tagName).max(by: {
+            VersionCompare.compare($0, $1) < 0
+        }) else { return nil }
+        let ranked = applicable.filter {
+            VersionCompare.compare($0.tagName, topVersion) == 0
+        }.map { release in
             (release: release, ipa: uniqueIPA(in: release, for: app))
         }
         guard let best = ranked.max(by: { lhs, rhs in

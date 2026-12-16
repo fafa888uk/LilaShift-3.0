@@ -185,6 +185,7 @@ private struct DVTSearchSheet: View {
     @State private var query = ""
     @State private var results: [PlaceSearchResult] = []
     @State private var searching = false
+    @State private var searchTask: Task<Void, Never>?
 
     var body: some View {
         NavigationStack {
@@ -220,14 +221,18 @@ private struct DVTSearchSheet: View {
                 let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty else { return }
                 searching = true
-                Task {
-                    results = await NominatimSearchClient.search(query: text, region: nil)
+                searchTask?.cancel()
+                searchTask = Task {
+                    let found = await NominatimSearchClient.search(query: text, region: nil)
+                    guard !Task.isCancelled else { return }
+                    results = found
                     searching = false
                 }
             }
             .overlay {
                 if searching { ProgressView() }
             }
+            .onDisappear { searchTask?.cancel() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(L("Done")) { dismiss() }
@@ -283,8 +288,11 @@ private struct DVTFavoritesSheet: View {
                         }
                     }
                     .onDelete { offsets in
-                        for index in offsets {
-                            viewModel.removeFavorite(viewModel.favorites[index])
+                        // Resolve identities first: removing by index
+                        // while iterating shifts later offsets.
+                        let doomed = offsets.map { viewModel.favorites[$0] }
+                        for favorite in doomed {
+                            viewModel.removeFavorite(favorite)
                         }
                     }
                 }
