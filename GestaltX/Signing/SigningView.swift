@@ -78,6 +78,7 @@ struct SigningView: View {
     @State private var twoFactorCode = ""
     @State private var confirmingForgetAppleID = false
     @State private var lastProfileAdded = 0
+    @State private var copiedDeviceID = false
 
     private func trimmed(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -91,6 +92,11 @@ struct SigningView: View {
 
     var body: some View {
         Form {
+            Section {
+                Text(signCopy("轻松签名，自动续签，到期提前提醒",
+                              "Easy signing, auto-renewal, expiry reminders"))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
             Section {
                 if let installed = center.overview.installed {
                     LabeledContent(signCopy("当前描述文件到期日", "Current profiles expire"),
@@ -156,7 +162,7 @@ struct SigningView: View {
         .disabled(center.busy)
         .lilaPageBackground()
         .tint(LilaColors.brand)
-        .navigationTitle(signCopy("签名与续签", "Signing & Renewal"))
+        .navigationTitle(signCopy("应用签名", "App Signing"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await center.readOverview(); refillDeviceIfNeeded() }
         .onAppear { refillDeviceIfNeeded() }
@@ -314,8 +320,8 @@ struct SigningView: View {
                 .textContentType(.username).keyboardType(.emailAddress)
             SecureField(signCopy("Apple ID 密码", "Apple ID password"), text: $applePassword)
                 .textContentType(.password)
-            SecureField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
-            if trimmed(device).isEmpty { pairingHint }
+            SecureField(signCopy("设备标识 UDID（配对后自动获取）", "Device identifier UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
+            if trimmed(device).isEmpty { pairingHint } else { deviceIDRow }
             Picker(signCopy("anisette 服务器", "Anisette server"), selection: $anisetteServer) {
                 ForEach(AnisetteClient.defaultServers, id: \.self) { server in
                     Text(server.replacingOccurrences(of: "https://", with: "")).tag(server)
@@ -406,7 +412,7 @@ struct SigningView: View {
                 Group {
                     TextField("Issuer ID", text: $issuer)
                     TextField("Key ID", text: $keyID)
-                    SecureField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
+                    SecureField(signCopy("设备标识 UDID（配对后自动获取）", "Device identifier UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
                     if trimmed(device).isEmpty { pairingHint }
                 }
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -443,11 +449,38 @@ struct SigningView: View {
         }
     }
 
+    /// Recognised device identifier with one-tap copy. Shown
+    /// truncated; the copy button copies the full value.
+    @ViewBuilder private var deviceIDRow: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(signCopy("设备标识", "Device identifier"))
+                Text(maskedDeviceID).font(.footnote.monospaced()).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button {
+                UIPasteboard.general.string = trimmed(device)
+                copiedDeviceID = true
+            } label: {
+                Label(copiedDeviceID ? signCopy("已复制", "Copied") : signCopy("复制", "Copy"),
+                      systemImage: copiedDeviceID ? "checkmark" : "doc.on.doc")
+            }
+            .accessibilityIdentifier("signing-copy-udid")
+        }
+        .onChange(of: device) { _, _ in copiedDeviceID = false }
+    }
+
+    private var maskedDeviceID: String {
+        let value = trimmed(device)
+        guard value.count > 12 else { return value }
+        return String(value.prefix(8)) + "…" + String(value.suffix(4))
+    }
+
     /// UDID not recognised yet: explain and link straight to the
     /// pairing page instead of leaving the user to find it.
     @ViewBuilder private var pairingHint: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(signCopy("未识别到 UDID，三种办法：①完成本机配对，返回这里自动填入；②导入只含本机的描述文件，会自动识别填入；③把手机连电脑，在访达/Apple 设备里点序列号切换显示 UDID 后手动填写。申请描述文件必须有 UDID。",
+            Text(signCopy("未识别到设备标识（UDID），三种办法：①完成本机配对，返回这里自动填入；②导入只含本机的描述文件，会自动识别填入；③把手机连电脑，在访达/Apple 设备里点序列号切换显示 UDID 后手动填写。申请描述文件必须有 UDID。",
                           "UDID not detected yet. Pair this device to auto-fill it, import a profile issued for only this device to auto-fill it, or connect to a computer and click the serial number in Finder/Apple Devices to reveal the UDID. Profiles require a UDID."))
                 .font(.footnote).foregroundStyle(.secondary)
             NavigationLink {
