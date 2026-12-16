@@ -173,8 +173,7 @@ struct AuroraToolsView: View {
             }
             .padding(.horizontal, LilaSpacing.large)
             .padding(.vertical, LilaSpacing.small)
-            .frame(maxWidth: LilaLayout.contentMaxWidth(horizontalSizeClass))
-            .frame(maxWidth: .infinity)
+            .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
         .lilaPageBackground()
@@ -234,6 +233,9 @@ struct AuroraToolsView: View {
 
     @ViewBuilder
     private func rows(_ features: [LilaFeature]) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top),
+                                 count: LilaLayout.rowColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)),
+                  spacing: LilaSpacing.medium) {
         ForEach(features) { feature in
             AuroraFeatureLink(feature: feature) {
                 VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
@@ -260,6 +262,7 @@ struct AuroraToolsView: View {
             }
             .accessibilityIdentifier("aurora-catalog-feature.\(feature.id)")
             .accessibilityHint(LilaCopy.localized("长按可收藏或查看详情", "Touch and hold to save or see details"))
+        }
         }
     }
 

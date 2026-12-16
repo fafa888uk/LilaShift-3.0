@@ -102,6 +102,11 @@ struct AuroraProductTabs: View {
     }
 
     var body: some View {
+        // Native tab bar only: on regular width (Duo inner display,
+        // iPad) iOS centers it as a floating pill instead of
+        // stretching it edge to edge, and on compact it is the
+        // standard bottom bar. A custom bar would have to re-create
+        // selection, badges and accessibility for no layout gain.
         TabView(selection: $navigation.selectedTab) {
             stack(tab: .home) {
                 AuroraHomeView(snapshotInputs: homeInputs, selectCategory: { navigation.selectCategory($0) })
@@ -313,6 +318,7 @@ struct AuroraFeatureDetailView: View {
                 .buttonStyle(LilaAuroraSecondaryButtonStyle())
             }
             .padding(LilaSpacing.large)
+            .lilaContentWidth()
         }
         .background(LilaAuroraBackground())
         .navigationTitle(feature.displayName)
@@ -432,6 +438,7 @@ struct AuroraProfileView: View {
                 }
             }
         }
+        .lilaContentWidth()
         .lilaPageBackground()
         .navigationTitle(LilaCategory.profile.title)
     }

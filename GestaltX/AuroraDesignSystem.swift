@@ -305,6 +305,34 @@ enum LilaLayout {
         if accessibility { return 1 }
         return sizeClass == .regular ? 4 : 2
     }
+
+    /// Full-width card rows (Tools directory): one column on compact,
+    /// two on regular so cards do not stretch across a Duo inner
+    /// display or iPad. Accessibility text always stays one column.
+    static func rowColumns(_ sizeClass: UserInterfaceSizeClass?,
+                           accessibility: Bool) -> Int {
+        if accessibility { return 1 }
+        return sizeClass == .regular ? 2 : 1
+    }
+}
+
+/// Centers page content in the adaptive column: 780pt on compact,
+/// 1100pt on regular. Apply to the scroll/list content of a page,
+/// never to the page background, so the background still fills the
+/// display while content neither narrows to a phone column on
+/// regular width nor stretches edge to edge.
+private struct LilaContentWidth: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: LilaLayout.contentMaxWidth(horizontalSizeClass))
+            .frame(maxWidth: .infinity)
+    }
+}
+
+extension View {
+    func lilaContentWidth() -> some View { modifier(LilaContentWidth()) }
 }
 
 // MARK: - Animation

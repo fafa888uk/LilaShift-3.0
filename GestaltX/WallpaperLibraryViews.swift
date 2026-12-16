@@ -463,6 +463,7 @@ struct WallpaperLibraryView: View {
                     .foregroundStyle(LilaColors.muted)
             }
             .padding(LilaSpacing.large)
+            .lilaContentWidth()
         }
         .background(LilaColors.lightBackground.ignoresSafeArea())
         .navigationTitle(showsStudioTools ? LilaCopy.localized("创作", "Create") : L("Wallpaper Library"))
@@ -511,10 +512,10 @@ struct WallpaperLibraryView: View {
         if !matches.isEmpty {
             // Keep the import control and gallery on the first screen.
             // Search always considers the entire catalog.
-            let limit = typeSize.isAccessibilitySize ? 2 : 4
+            let limit = typeSize.isAccessibilitySize ? 2 : (widthClass == .regular ? 8 : 4)
             let folding = query.search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && matches.count > limit
             let displayed = folding && !showsAllTools ? Array(matches.prefix(limit)) : matches
-            let count = typeSize.isAccessibilitySize ? 1 : (widthClass == .regular ? 4 : 2)
+            let count = LilaLayout.gridColumns(widthClass, accessibility: typeSize.isAccessibilitySize)
             let cells = folding && !showsAllTools
                 ? Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top), count: count)
                 : columns

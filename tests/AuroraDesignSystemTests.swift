@@ -28,6 +28,18 @@ final class AuroraDesignSystemTests: XCTestCase {
     }
 
 
+    func testLayoutAdaptsToRegularWidthWithoutRegressingCompact() {
+        XCTAssertEqual(LilaLayout.contentMaxWidth(.compact), 780)
+        XCTAssertEqual(LilaLayout.contentMaxWidth(nil), 780)
+        XCTAssertEqual(LilaLayout.contentMaxWidth(.regular), 1100)
+        XCTAssertEqual(LilaLayout.gridColumns(.compact, accessibility: false), 2)
+        XCTAssertEqual(LilaLayout.gridColumns(.regular, accessibility: false), 4)
+        XCTAssertEqual(LilaLayout.gridColumns(.regular, accessibility: true), 1)
+        XCTAssertEqual(LilaLayout.rowColumns(.compact, accessibility: false), 1)
+        XCTAssertEqual(LilaLayout.rowColumns(.regular, accessibility: false), 2)
+        XCTAssertEqual(LilaLayout.rowColumns(.regular, accessibility: true), 1)
+    }
+
     func testSystemEffectPolicyKeepsNativeGlassForNormalConditions() {
         XCTAssertFalse(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .nominal))
         XCTAssertFalse(LilaEffectsPolicy.lightweight(lowPower: false, thermalState: .fair))

@@ -99,6 +99,7 @@ struct NetworkHubProtectedRoot: View {
                         if showsCatalog { AuroraToolsView(networkOnly: true) }
                     }
                 }
+                .lilaContentWidth()
                 .scrollContentBackground(.hidden)
                 .background(LilaAuroraBackground())
             }

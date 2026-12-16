@@ -95,6 +95,7 @@ struct NetworkHubView: View {
                 }
             }
         }
+        .lilaContentWidth()
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
         .navigationTitle(hubText("网络中心", "Network Hub"))

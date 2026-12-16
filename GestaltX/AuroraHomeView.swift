@@ -135,8 +135,7 @@ struct AuroraHomeView: View {
                 }
             }
             .padding(LilaSpacing.large)
-            .frame(maxWidth: LilaLayout.contentMaxWidth(horizontalSizeClass))
-            .frame(maxWidth: .infinity)
+            .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
         .background(LilaAuroraBackground())
@@ -350,7 +349,7 @@ struct AuroraHomeView: View {
                 .accessibilityIdentifier("aurora-home-edit")
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium),
-                                     count: LilaLayout.gridColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize),
+                                     count: LilaLayout.gridColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)),
                       spacing: LilaSpacing.medium) {
                 ForEach(quickActionFeatures) { feature in
                     AuroraFeatureLink(feature: feature) {
@@ -570,7 +569,7 @@ struct AuroraHomeView: View {
                         ForEach(recentFeatures) { feature in
                             AuroraFeatureLink(feature: feature) {
                                 LilaFeatureCard(feature: feature, compact: true)
-                                    .frame(width: textSize.isAccessibilitySize ? 264 : 174)
+                                    .frame(width: textSize.isAccessibilitySize ? 264 : (horizontalSizeClass == .regular ? 220 : 174))
                             }
                             .buttonStyle(.plain)
                         }
@@ -592,12 +591,16 @@ struct AuroraHomeView: View {
                                message: AL("No feature matches your search."),
                                systemImage: "magnifyingglass")
             } else {
-                ForEach(searchMatches) { feature in
-                    AuroraFeatureLink(feature: feature) {
-                        LilaFeatureCard(feature: feature)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top),
+                                         count: LilaLayout.rowColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)),
+                          spacing: LilaSpacing.medium) {
+                    ForEach(searchMatches) { feature in
+                        AuroraFeatureLink(feature: feature) {
+                            LilaFeatureCard(feature: feature)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("aurora-home-search.\(feature.id)")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("aurora-home-search.\(feature.id)")
                 }
             }
         }
