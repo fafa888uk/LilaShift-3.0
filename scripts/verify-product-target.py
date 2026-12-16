@@ -16,6 +16,10 @@ traced the failure to the missing engine.
 What remains here is structural: the required extensions must be
 embedded, no loose source files may ship inside the bundle, and the
 device-access engine must actually be linked into the executable.
+
+``--variant free`` checks the Free package shape (share
+extension present, Packet Tunnel extension absent);
+``--variant full`` (default) requires both extensions.
 """
 
 import argparse
@@ -42,11 +46,17 @@ def check_sources():
             "2A78BFEA3F79682B43C6174D" in phase[1], "A required extension is not embedded")
 
 
-def check_bundle(app):
+def check_bundle(app, variant="full"):
     binary = app / "GestaltX"
     require(binary.is_file(), "Missing expected main executable")
-    for name in ("GestaltXShare.appex", "LilaShiftPacketTunnel.appex"):
-        require((app / "PlugIns" / name).is_dir(), "Missing required embedded extension")
+    require((app / "PlugIns" / "GestaltXShare.appex").is_dir(),
+            "Missing required embedded extension")
+    tunnel = app / "PlugIns" / "LilaShiftPacketTunnel.appex"
+    if variant == "full":
+        require(tunnel.is_dir(), "Missing required embedded extension")
+    else:
+        require(not tunnel.exists(),
+                "Free package must not embed the Packet Tunnel extension")
     require(not any(path.name in LEGACY for path in app.rglob("*")), "Loose source file embedded in app")
     # The device-access engine must actually be linked: without it the
     # app cannot read, write or restore on a real device (the failure
@@ -73,8 +83,9 @@ def check_bundle(app):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app", type=Path)
+    parser.add_argument("--variant", choices=("free", "full"), default="full")
     args = parser.parse_args()
     check_sources()
     if args.app is not None:
-        check_bundle(args.app)
+        check_bundle(args.app, args.variant)
     print("Product checks passed.")

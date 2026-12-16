@@ -55,6 +55,7 @@ struct SigningView: View {
     @State private var picker: SigningIntake = .identity
     @State private var picking = false
     @State private var archive: Data?
+    @State private var certificateInfo: SigningCertificateInfo?
     @State private var identityExpiry: Date?
     @State private var profiles: [Data] = []
     @State private var password = ""
@@ -92,43 +93,7 @@ struct SigningView: View {
 
     var body: some View {
         Form {
-            Section {
-                Text(signCopy("轻松签名，自动续签，到期提前提醒",
-                              "Easy signing, auto-renewal, expiry reminders"))
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            Section {
-                if let installed = center.overview.installed {
-                    LabeledContent(signCopy("当前描述文件到期日", "Current profiles expire"),
-                                   value: installed.expiry.formatted(date: .abbreviated, time: .shortened))
-                    LabeledContent(signCopy("已安装版本", "Installed version"),
-                                   value: "\(installed.version) (\(installed.build))")
-                } else if let error = center.overview.installedError {
-                    Text(error).foregroundStyle(.secondary)
-                }
-                Toggle(signCopy("到期提醒与续签通知", "Expiry and renewal alerts"), isOn: Binding(
-                    get: { center.alerts }, set: { value in Task { await center.setAlerts(value) } }))
-                Toggle(signCopy("到期前自动续签", "Renew automatically"), isOn: Binding(
-                    get: { center.automatic }, set: { value in Task { await center.setAutomatic(value) } }))
-                Picker(signCopy("到期提醒提前", "Remind before expiry"), selection: Binding(
-                    get: { center.reminderLeadDays },
-                    set: { value in Task { await center.setReminderLeadDays(value) } })) {
-                    ForEach([1, 2, 3, 5], id: \.self) { days in
-                        Text(signCopy("\(days) 天", "\(days) days")).tag(days)
-                    }
-                }
-                .accessibilityIdentifier("signing-reminder-lead")
-                Button { confirmRenew = true } label: {
-                    Label(signCopy("立即续签紫序", "Renew LilaShift now"), systemImage: "arrow.triangle.2.circlepath")
-                }
-                .disabled(center.overview.certificateExpiry == nil || center.overview.installed == nil)
-                .accessibilityIdentifier("signing-renew")
-            } header: {
-                Text(GestaltBrand.productTitle)
-            } footer: {
-                Text(signCopy("到期前 \(center.reminderLeadDays) 天提醒，前 2 天起在系统允许的后台时段或返回前台时尝试续签。需完成本机配对并连接回环。重新打开后才确认续签结果。",
-                              "Alerts start \(center.reminderLeadDays) days before expiry. In the last two days, renewal runs when iOS grants background time or you reopen the app. Pair this device and connect the loopback first. Reopen to verify."))
-            }
+            renewalCentre
             if center.busy || !center.message.isEmpty || !center.deliveryWarning.isEmpty || !problem.isEmpty {
                 Section {
                     if center.busy { ProgressView() }
@@ -223,6 +188,43 @@ struct SigningView: View {
             }
             .presentationDetents([.medium])
         }
+        .sheet(isPresented: Binding(
+            get: { center.teamChoices != nil },
+            set: { presented in if !presented { center.cancelTeamChoice() } })) {
+            NavigationStack {
+                Form {
+                    Section {
+                        Text(signCopy("这个 Apple ID 有多个团队。续签当前安装包应选择当前安装的团队；免费团队没有 packet-tunnel 权限，只能续签 Free 包。",
+                                      "This Apple ID has several teams. To renew this install, pick its current team; a free team has no packet-tunnel grant and can only renew the Free package."))
+                            .foregroundStyle(.secondary)
+                        ForEach(center.teamChoices ?? []) { team in
+                            Button {
+                                center.submitTeamChoice(team.id)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(team.name)
+                                    Text(team.id + " · " + (team.isFree
+                                        ? signCopy("免费个人团队", "Free personal team")
+                                        : signCopy("付费团队", "Paid team"))
+                                        + (team.id == center.overview.installed?.team
+                                            ? signCopy(" · 当前安装团队", " · installed copy's team") : ""))
+                                        .font(.footnote).foregroundStyle(.secondary)
+                                }
+                            }
+                            .accessibilityIdentifier("signing-team-choice")
+                        }
+                    }
+                }
+                .navigationTitle(signCopy("选择团队", "Choose a team"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(signCopy("取消", "Cancel")) { center.cancelTeamChoice() }
+                    }
+                }
+            }
+            .presentationDetents([.medium, .large])
+        }
         .confirmationDialog(center.overview.extraApp ?? "", isPresented: $confirmInstall, titleVisibility: .visible) {
             Button(signCopy("确认安装或覆盖", "Install or replace")) { Task { await center.install(renewSelf: false) } }
         }
@@ -232,6 +234,122 @@ struct SigningView: View {
         }
     }
 
+
+
+    // MARK: - Renewal centre
+
+    private var signingMethodText: String {
+        let overview = center.overview
+        if overview.appleIDUsername != nil {
+            return overview.appleIDTeamIsFree == true
+                ? signCopy("Apple ID 免费个人团队", "Apple ID free personal team")
+                : signCopy("Apple ID 付费团队", "Apple ID paid team")
+        }
+        if overview.hasTeam {
+            return signCopy("导入证书 + 开发者团队 API", "Imported certificate + developer team API")
+        }
+        if overview.certificateExpiry != nil {
+            return signCopy("导入证书（.p12/.pfx）", "Imported certificate (.p12/.pfx)")
+        }
+        return signCopy("尚未配置", "Not configured")
+    }
+
+    private var variantText: String {
+        switch center.overview.variant {
+        case .free: return signCopy("Free 包（主程序 + 分享扩展，无隧道）",
+                                    "Free package (app + share extension, no tunnel)")
+        case .full: return signCopy("Full 包（主程序 + 分享扩展 + 隧道扩展）",
+                                    "Full package (app + share + tunnel extensions)")
+        case nil: return signCopy("未识别（请重新打开本页检查）", "Not recognised (reopen to check)")
+        }
+    }
+
+    @ViewBuilder private var renewalCentre: some View {
+        Section {
+            Text(signCopy("轻松签名，自动续签，到期提前提醒",
+                          "Easy signing, auto-renewal, expiry reminders"))
+                .font(.subheadline).foregroundStyle(.secondary)
+            LabeledContent(signCopy("安装包", "Package"), value: variantText)
+            LabeledContent(signCopy("签名方式", "Signing method"), value: signingMethodText)
+            if let team = center.overview.appleIDTeam ?? center.overview.installed?.team {
+                LabeledContent(signCopy("团队", "Team"), value: team)
+            }
+            if let installed = center.overview.installed {
+                LabeledContent(signCopy("已安装版本", "Installed version"),
+                               value: "\(installed.version) (\(installed.build))")
+                LabeledContent(signCopy("签名有效期至", "Signing valid through"),
+                               value: installed.expiry.formatted(date: .abbreviated, time: .shortened))
+                LabeledContent(signCopy("剩余天数", "Days remaining"),
+                               value: signCopy("\(SigningPolicy.remainingDays(expiry: installed.expiry, now: Date())) 天",
+                                               "\(SigningPolicy.remainingDays(expiry: installed.expiry, now: Date())) days"))
+            } else if let error = center.overview.installedError {
+                Text(error).foregroundStyle(.secondary)
+            }
+            if let expiry = center.overview.certificateExpiry {
+                LabeledContent(signCopy("证书到期日", "Certificate expires"),
+                               value: expiry.formatted(date: .abbreviated, time: .omitted))
+            }
+            if let earliest = center.overview.earliestProfileExpiry {
+                LabeledContent(signCopy("描述文件最早到期", "Earliest profile expiry"),
+                               value: earliest.formatted(date: .abbreviated, time: .shortened))
+            }
+            if let at = center.overview.lastRenewalAt {
+                LabeledContent(signCopy("上次续签", "Last renewal"),
+                               value: at.formatted(date: .abbreviated, time: .shortened)
+                                   + " · " + (center.overview.lastRenewalSucceeded == true
+                                       ? signCopy("成功（已回读确认）", "Succeeded (verified)")
+                                       : signCopy("失败", "Failed")))
+            } else {
+                LabeledContent(signCopy("上次续签", "Last renewal"),
+                               value: signCopy("暂无记录", "No record yet"))
+            }
+            LabeledContent(signCopy("自动续签", "Auto-renewal"),
+                           value: center.automatic
+                               ? signCopy("已开启（到期前 2 天起尝试）", "On (attempts from 2 days before expiry)")
+                               : signCopy("已关闭", "Off"))
+            LabeledContent(signCopy("安装通道", "Install channel"),
+                           value: center.overview.installChannelPaired
+                               ? signCopy("已配对", "Paired")
+                                   + (center.overview.installChannelPeerName.map { " · \($0)" } ?? "")
+                               : signCopy("未配对（续签安装前需先配对并连接回环）",
+                                          "Not paired (pair and connect the loopback before renewal)"))
+            Toggle(signCopy("到期提醒与续签通知", "Expiry and renewal alerts"), isOn: Binding(
+                get: { center.alerts }, set: { value in Task { await center.setAlerts(value) } }))
+            Toggle(signCopy("到期前自动续签", "Renew automatically"), isOn: Binding(
+                get: { center.automatic }, set: { value in Task { await center.setAutomatic(value) } }))
+            Picker(signCopy("首次提醒提前", "First reminder"), selection: Binding(
+                get: { center.reminderLeadDays },
+                set: { value in Task { await center.setReminderLeadDays(value) } })) {
+                ForEach([3, 5], id: \.self) { days in
+                    Text(signCopy("\(days) 天", "\(days) days")).tag(days)
+                }
+            }
+            .accessibilityIdentifier("signing-reminder-lead")
+            Button { confirmRenew = true } label: {
+                Label(signCopy("立即续签紫序", "Renew LilaShift now"), systemImage: "arrow.triangle.2.circlepath")
+            }
+            .disabled(center.overview.certificateExpiry == nil || center.overview.installed == nil)
+            .accessibilityIdentifier("signing-renew")
+            Button {
+                Task { await center.checkEnvironment() }
+            } label: {
+                Label(signCopy("检查环境", "Check environment"), systemImage: "stethoscope")
+            }
+            .accessibilityIdentifier("signing-check-environment")
+            NavigationLink {
+                SigningCapabilityView()
+            } label: {
+                Label(signCopy("证书能力检测", "Certificate capability check"),
+                      systemImage: "checkmark.shield")
+            }
+            .accessibilityIdentifier("signing-capability")
+        } header: {
+            Text(signCopy("续签中心", "Renewal centre"))
+        } footer: {
+            Text(signCopy("提醒策略：到期前 \(center.reminderLeadDays) 天首次提醒，前 2 天起在系统允许的后台时段或返回前台时尝试自动续签，前 1 天重要提醒。续签只有在重新打开后回读到有效期延长才算成功；提交安装不算。管理证书与 Apple ID 在下方分区。",
+                          "Reminders: first alert \(center.reminderLeadDays) days before expiry, auto-renewal attempts from 2 days out when iOS grants background time or you reopen the app, important alert 1 day out. Renewal counts as successful only when reopening reads back an extended expiry; submitting the install does not. Manage certificates and Apple ID below."))
+        }
+    }
 
     private func handlePick(kind: SigningIntake, urls: [URL]) {
         do {
@@ -243,6 +361,18 @@ struct SigningView: View {
             switch kind {
             case .identity:
                 let data = try SigningArchive.read(first)
+                if SigningIntake.isViewOnlyCertificate(first) {
+                    // Bare .cer: display only. It has no
+                    // private key and must never be saved as
+                    // signing material.
+                    certificateInfo = try SigningCertificateInfo(data: data)
+                    archive = nil
+                    identityExpiry = nil
+                    problem = signCopy("已读取 .cer 证书（仅查看）：它没有私钥，不能用于签名。请导入 .p12/.pfx 证书包。",
+                                       "Read the .cer certificate (view only): it has no private key and cannot sign. Import a .p12/.pfx archive instead.")
+                    return
+                }
+                certificateInfo = nil
                 // A choice is only pending input. Full parsing, expiry and
                 // profile checks must succeed before any storage change.
                 archive = data
@@ -359,7 +489,7 @@ struct SigningView: View {
                     LabeledContent(signCopy("团队", "Team"), value: team)
                     if let free = center.overview.appleIDTeamIsFree {
                         LabeledContent(signCopy("团队类型", "Team type"),
-                                       value: free ? signCopy("免费个人团队（无隧道权限）", "Free personal team (no tunnel entitlement)")
+                                       value: free ? signCopy("免费个人团队（无 packet-tunnel 权限）", "Free personal team (no packet-tunnel grant)")
                                                    : signCopy("付费团队", "Paid team"))
                     }
                 }
@@ -418,8 +548,8 @@ struct SigningView: View {
         } header: {
             Text(signCopy("Apple ID 签名（免费账号）", "Apple ID signing (free account)"))
         } footer: {
-            Text(signCopy("密码只在本机用于向苹果证明身份（SRP），不会发给 anisette 服务器，也不会写入日志；登录资料只存本机钥匙串。anisette 服务器是外部依赖，会看到虚拟机器身份、时间和 IP，可改用自建服务器。登录会为紫序和两个扩展注册 3 个 App ID 并申请描述文件。免费账号限制：描述文件 7 天、同时最多 3 个应用、7 天内最多 10 个 App ID、1 张开发证书。重要：免费个人团队没有 Network Extension（packet-tunnel）权限，紫序的内置隧道需要付费团队权限；免费 Apple ID 可真实签名其他应用，续签紫序本身会在权限校验处失败并明确报错，不会假装成功。",
-                          "The password stays on this device and only proves knowledge to Apple via SRP; it is never sent to the anisette server or logged, and sign-in data lives only in the Keychain. The anisette server is an external dependency that sees a virtual machine identity, time and IP; you can use your own. Signing in registers 3 App IDs (LilaShift and its extensions) and requests their profiles. Free-account limits: 7-day profiles, 3 apps at once, 10 App IDs per 7 days, one development certificate. Important: free personal teams have no Network Extension (packet-tunnel) entitlement, which LilaShift's built-in tunnel needs; a free Apple ID can sign other apps, and renewing LilaShift itself will fail entitlement checks with a clear error."))
+            Text(signCopy("密码只在本机用于向苹果证明身份（SRP），不会发给 anisette 服务器，也不会写入日志；登录资料只存本机钥匙串。anisette 服务器是外部依赖，会看到虚拟机器身份、时间和 IP，可改用自建服务器。登录只为当前安装包的组件注册 App ID 并申请描述文件（Free 为主程序与分享扩展，Full 再加隧道扩展）；多个团队时优先当前安装团队，也可手动选择。免费账号限制：描述文件 7 天、同时最多 3 个应用、7 天内最多 10 个 App ID、1 张开发证书。免费个人团队没有 Network Extension（packet-tunnel）权限：Free 包可正常签名与续签，Full 包的内置 VPN 需要付费团队权限。",
+                          "The password stays on this device and only proves knowledge to Apple via SRP; it is never sent to the anisette server or logged, and sign-in data lives only in the Keychain. The anisette server is an external dependency that sees a virtual machine identity, time and IP; you can use your own. Sign-in registers App IDs and requests profiles only for this package's components (Free: app + share; Full: plus tunnel); with several teams the installed copy's team is preferred and you can choose. Free-account limits: 7-day profiles, 3 apps at once, 10 App IDs per 7 days, one development certificate. Free personal teams have no Network Extension (packet-tunnel) grant: the Free package signs and renews normally, while the Full package's built-in VPN needs a paid team."))
         }
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         .confirmationDialog(signCopy("删除本机保存的 Apple ID 登录资料？证书和描述文件仍保留。",
@@ -443,8 +573,17 @@ struct SigningView: View {
                 if center.overview.hasTeam { Text(signCopy("已配置团队密钥", "Team key configured")) }
             }
             Button { pick(.identity) } label: {
-                Label(archive == nil ? signCopy("导入证书 (.p12)", "Import certificate (.p12)") : signCopy("已选文件，重新选择", "Replace selection"),
+                Label(archive == nil && certificateInfo == nil ? signCopy("导入证书 (.p12/.pfx) 或查看 .cer", "Import certificate (.p12/.pfx) or view .cer") : signCopy("已选文件，重新选择", "Replace selection"),
                       systemImage: "checkmark.seal")
+            }
+            if let certificateInfo {
+                LabeledContent(signCopy("证书主题", "Certificate subject"), value: certificateInfo.subject)
+                LabeledContent(signCopy("颁发者", "Issuer"), value: certificateInfo.issuer)
+                LabeledContent(signCopy("证书到期日", "Certificate expires"),
+                               value: certificateInfo.validUntil.formatted(date: .abbreviated, time: .omitted))
+                Text(signCopy("该 .cer 只有公钥证书、没有私钥，只能查看，不能签名，也不会被保存为签名资料。",
+                              "This .cer holds only the public certificate, no private key. It can be viewed but cannot sign and is not saved as signing material."))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             SecureField(signCopy("证书密码", "Certificate password"), text: $password)
                 .onChange(of: password) { _, _ in identityExpiry = nil }
@@ -470,8 +609,8 @@ struct SigningView: View {
                 }
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button(teamKey.isEmpty ? signCopy("导入团队 API 密钥 (.p8)", "Import team API key (.p8)") : signCopy("重新选择团队密钥", "Change team key")) { pick(.team) }
-                Text(signCopy("续签需要新文件时，将向 Apple 为已注册的本机申请紫序和两个扩展的开发描述文件。不会注册新设备或吊销证书。",
-                              "When needed, request development profiles from Apple for this registered device and both extensions. No devices are added or certificates revoked."))
+                Text(signCopy("续签需要新文件时，将向 Apple 为已注册的本机申请当前安装包组件的开发描述文件（Free 为主程序与分享扩展，Full 再加隧道扩展）。不会注册新设备或吊销证书。",
+                              "When needed, request development profiles from Apple for this registered device and this package's components (Free: app + share; Full: plus tunnel). No devices are added or certificates revoked."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if archive != nil {
@@ -640,6 +779,7 @@ struct SigningView: View {
 
     private func reset() {
         archive = nil
+        certificateInfo = nil
         identityExpiry = nil
         password = ""
         profiles = []
@@ -653,5 +793,92 @@ struct SigningView: View {
         // material: keep it (or refill from pairing) so the
         // next flow does not start from an empty field.
         refillDeviceIfNeeded()
+    }
+}
+
+/// Measured capability report for the saved signing
+/// material. Every row is read from the parsed profiles,
+/// certificate and installed package shape; a wildcard
+/// profile match alone never counts as a grant, and a Free
+/// package reports no system VPN by construction.
+struct SigningCapabilityView: View {
+    @ObservedObject private var center = SigningCenter.shared
+    private var overview: SigningOverview { center.overview }
+
+    private func row(_ title: String, _ ok: Bool, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle")
+                .foregroundStyle(ok ? Color.green : Color.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(detail).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    var body: some View {
+        Form {
+            if let capabilities = overview.capabilities, let facts = overview.capabilityFacts {
+                Section {
+                    row(signCopy("应用签名", "App signing"), capabilities.appSigning,
+                        capabilities.appSigning
+                            ? signCopy("证书有效，且有匹配本机、未过期的描述文件，可签名其他应用。",
+                                       "Certificate is valid with a matching, unexpired profile covering this device.")
+                            : signCopy("缺少有效证书，或没有匹配本机且未过期的描述文件。",
+                                       "No valid certificate, or no matching unexpired profile covering this device."))
+                    row(signCopy("自身续签", "Self-renewal"), capabilities.selfRenewal,
+                        capabilities.selfRenewal
+                            ? signCopy("描述文件覆盖当前安装包全部组件且能延长有效期（仍需安装通道完成安装并回读确认）。",
+                                       "Profiles cover every component of this package and extend expiry (install channel and readback still required).")
+                            : signCopy("描述文件未覆盖当前安装包全部组件，或不能延长有效期。Free 需要主程序与分享扩展，Full 还需要隧道扩展。",
+                                       "Profiles do not cover every component of this package, or do not extend expiry. Free needs app + share; Full also needs the tunnel."))
+                    row(signCopy("系统 VPN", "System VPN"), capabilities.systemVPN,
+                        facts.variant == .free
+                            ? signCopy("当前是 Free 包，不含隧道扩展，无法建立系统 VPN。节点与订阅仍可管理；需要内置 VPN 请安装 Full 包并用带 packet-tunnel 权限的资料签名。",
+                                       "This is the Free package with no tunnel extension, so no system VPN. Nodes and subscriptions still work; for the built-in VPN install the Full package signed with packet-tunnel material.")
+                            : capabilities.systemVPN
+                                ? signCopy("主程序与隧道扩展的描述文件均授予 packet-tunnel-provider。",
+                                           "Both the app and tunnel profiles grant packet-tunnel-provider.")
+                                : signCopy("描述文件未授予 packet-tunnel-provider（通配描述文件通常不授予）。导入 P12 不代表有 VPN 权限。",
+                                           "Profiles do not grant packet-tunnel-provider (wildcard profiles usually do not). Importing a P12 does not imply VPN capability."))
+                    row(signCopy("分享扩展", "Share extension"), capabilities.shareExtension,
+                        capabilities.shareExtension
+                            ? signCopy("主程序与分享扩展均授予共享 App Group，共享收件箱可用。",
+                                       "App and share extension both grant the shared App Group.")
+                            : signCopy("共享 App Group 未授予，分享收件箱不可用；可改用文件选择器导入。",
+                                       "Shared App Group not granted; the share inbox is unavailable. Use the file picker instead."))
+                    row(signCopy("App Groups", "App Groups"), capabilities.appGroups,
+                        (capabilities.appGroups
+                            ? signCopy("主程序描述文件授予共享 App Group。", "The app profile grants the shared App Group.")
+                            : signCopy("主程序描述文件未授予共享 App Group。", "The app profile does not grant the shared App Group."))
+                        + (overview.appGroupContainerReachable
+                            ? signCopy("当前安装的共享容器可达。", " The installed shared container is reachable.")
+                            : signCopy("当前安装的共享容器不可达。", " The installed shared container is not reachable.")))
+                    row(signCopy("设备授权", "Device authorization"), capabilities.deviceAuthorized,
+                        capabilities.deviceAuthorized
+                            ? signCopy("描述文件包含本机 UDID，或为全设备描述文件。",
+                                       "Profiles include this device's UDID, or provision all devices.")
+                            : signCopy("描述文件未确认包含本机，或本机 UDID 尚未识别。",
+                                       "Profiles are not confirmed to include this device, or its UDID is not known yet."))
+                } header: {
+                    Text(signCopy("实测结果", "Measured results"))
+                } footer: {
+                    Text(signCopy("检测基于本机保存的证书、描述文件实际授予项与当前安装包形状，不推测未授予的权限。重新导入资料后返回本页会自动刷新概览。",
+                                  "Based on the saved certificate, actual profile grants and the installed package shape. Nothing ungranted is inferred."))
+                }
+            } else {
+                Section {
+                    Text(signCopy("尚未识别当前安装包形状，或还没有保存签名资料。先在签名页导入证书与描述文件，或登录 Apple ID，再回来检测。",
+                                  "Package shape not recognised yet, or no signing material saved. Import a certificate and profiles, or sign in with an Apple ID, then check again."))
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .lilaPageBackground()
+        .tint(LilaColors.brand)
+        .navigationTitle(signCopy("证书能力检测", "Capability check"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await center.readOverview() }
     }
 }

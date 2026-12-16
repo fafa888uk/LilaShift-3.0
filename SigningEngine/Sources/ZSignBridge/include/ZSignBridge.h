@@ -4,6 +4,10 @@
 NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT NSData * _Nullable LSVerifiedProfile(NSData *raw);
 FOUNDATION_EXPORT NSDictionary<NSString *, id> * _Nullable LSCertificate(NSData *archive, NSString *password);
+/// Parses a bare X.509 certificate (DER or PEM) for display:
+/// @{@"subject", @"issuer", @"end", @"der"}. No private key
+/// is involved and none is returned.
+FOUNDATION_EXPORT NSDictionary<NSString *, id> * _Nullable LSCertificateInfo(NSData *certificate);
 FOUNDATION_EXPORT BOOL LSSignBundle(NSString *directory, NSString *identity, NSString *password,
                                     NSArray<NSString *> *profiles, NSArray<NSString *> *entitlements);
 /// Big-integer modular exponentiation over big-endian byte strings, for the

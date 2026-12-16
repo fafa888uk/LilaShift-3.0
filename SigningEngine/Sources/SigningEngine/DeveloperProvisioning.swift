@@ -132,7 +132,11 @@ public struct DeveloperProvisioning: Sendable {
             let data = try await request(path, query: query)
             return try JSONDecoder().decode(ListResult.self, from: data).data
         }
-        guard Set(current.identifiers.keys) == SigningPolicy.requiredIDs,
+        // Request profiles for exactly the components the
+        // installed package has: a Free install never asks
+        // Apple for a tunnel profile it cannot use.
+        let componentIDs = Set(current.identifiers.keys)
+        guard let variant = SigningPolicy.variant(componentIDs: componentIDs),
               identity.validUntil > current.expiry else { throw SigningFailure.noExtension }
         let devices = try await list("devices", ["filter[udid]": team.deviceUDID, "fields[devices]": "udid,status"])
         guard let device = devices.first(where: {
@@ -144,7 +148,7 @@ public struct DeveloperProvisioning: Sendable {
             return Data(base64Encoded: base64, options: .ignoreUnknownCharacters) == identity.certificate
         }) else { throw ProvisioningError.certificate }
         var bundles: [String: String] = [:]
-        for id in SigningPolicy.requiredIDs.sorted() {
+        for id in componentIDs.sorted() {
             let matches = try await list("bundleIds", ["filter[identifier]": id, "fields[bundleIds]": "identifier"])
             guard let entry = matches.first(where: { $0.attributes.identifier == id }) else { throw ProvisioningError.bundle }
             bundles[id] = entry.id
@@ -168,7 +172,7 @@ public struct DeveloperProvisioning: Sendable {
             let profile = try SigningProfile(data: bytes)
             guard profile.identifier == id, profile.team == current.team, profile.certificates.contains(identity.certificate),
                   min(profile.expiration, identity.validUntil) > current.expiry else { throw SigningFailure.profileMismatch }
-            _ = try profile.rights(bundleID: id)
+            _ = try profile.rights(bundleID: id, variant: variant)
             profiles.append(bytes)
         }
         return profiles

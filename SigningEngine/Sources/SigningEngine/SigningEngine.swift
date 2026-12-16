@@ -26,6 +26,35 @@ public struct SigningIdentity: Sendable {
     }
 }
 
+/// A bare certificate (.cer, DER or PEM) inspected for
+/// display only. It carries no private key, so it can never
+/// sign; the UI must say so instead of offering it as signing
+/// material. (.pfx is PKCS#12 like .p12 and goes through
+/// `SigningIdentity` instead.)
+public struct SigningCertificateInfo: Sendable, Equatable {
+    public let subject: String
+    public let issuer: String
+    public let validUntil: Date
+    public let der: Data
+    public var hasPrivateKey: Bool { false }
+    public var canSign: Bool { false }
+
+    public init(data: Data) throws {
+        guard !data.isEmpty, data.count <= 1 << 20,
+              let info = LSCertificateInfo(data),
+              let subject = info["subject"] as? String,
+              let issuer = info["issuer"] as? String,
+              let end = info["end"] as? Date,
+              let der = info["der"] as? Data else {
+            throw SigningFailure.invalidIdentity
+        }
+        self.subject = subject
+        self.issuer = issuer
+        self.validUntil = end
+        self.der = der
+    }
+}
+
 /// Only an Apple-signed profile may supply identity, expiry or entitlements.
 /// A profile is an allowlist, never the executable's entire entitlement set.
 public struct SigningProfile: Sendable {
@@ -72,6 +101,33 @@ public struct SigningProfile: Sendable {
                                    provisionsAllDevices: provisionsAllDevices)
     }
 
+    private var entitlementValues: [String: Any] {
+        (try? PropertyListSerialization.propertyList(from: entitlementData, format: nil)
+            as? [String: Any]) ?? [:]
+    }
+
+    /// Wildcard (enterprise-style) profile: it can cover many
+    /// bundle identifiers but normally carries no App Group or
+    /// Network Extension grant. Capability reporting must say
+    /// "not granted" for those, never infer them from the
+    /// wildcard match itself.
+    public var isWildcard: Bool {
+        identifier == "*" || identifier.hasSuffix(".*")
+    }
+
+    /// App Groups this profile actually grants (empty when the
+    /// profile grants none, wildcard profiles included).
+    public var grantedAppGroups: [String] {
+        entitlementValues["com.apple.security.application-groups"] as? [String] ?? []
+    }
+
+    /// Whether this profile actually grants the packet-tunnel
+    /// Network Extension. A wildcard match is not a grant.
+    public var grantsPacketTunnel: Bool {
+        (entitlementValues["com.apple.developer.networking.networkextension"]
+            as? [String])?.contains("packet-tunnel-provider") == true
+    }
+
     /// Real entitlement validation for import: the profile's
     /// allowlist must actually produce rights for its identifier
     /// (app group / packet-tunnel included for LilaShift ids),
@@ -80,23 +136,64 @@ public struct SigningProfile: Sendable {
     /// `allowMissingTunnel` is for free-team LilaShift profiles:
     /// Apple never grants them packet-tunnel, and refusing them
     /// at import/login would block signing other apps too. The
-    /// missing tunnel still fails clearly at self-renewal time.
-    public func checkEntitlements(allowMissingTunnel: Bool = false) throws {
+    /// missing tunnel still fails clearly when signing a Full
+    /// package, whose tunnel extension needs the grant.
+    /// `variant` is the package shape being signed: a Free
+    /// package never requests the Network Extension at all, so
+    /// its profiles are checked without it.
+    public func checkEntitlements(allowMissingTunnel: Bool = false,
+                                  variant: SigningPolicy.BuildVariant = .full) throws {
         _ = try rights(bundleID: SigningPolicy.probeID(pattern: identifier),
-                       allowMissingTunnel: allowMissingTunnel)
+                       allowMissingTunnel: allowMissingTunnel, variant: variant)
     }
 
-    func rights(bundleID: String, allowMissingTunnel: Bool = false) throws -> Data {
+    func rights(bundleID: String, allowMissingTunnel: Bool = false,
+                variant: SigningPolicy.BuildVariant = .full) throws -> Data {
         let values = try PropertyListSerialization.propertyList(from: entitlementData, format: nil) as? [String: Any] ?? [:]
         let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID,
-                                                    allowMissingTunnel: allowMissingTunnel)
+                                                    allowMissingTunnel: allowMissingTunnel,
+                                                    variant: variant)
         return try PropertyListSerialization.data(fromPropertyList: rights, format: .xml, options: 0)
     }
 }
 
 public enum SigningPolicy {
     public static let aurora = "com.fafa.lilashift.aurora"
-    public static let requiredIDs = Set([aurora, aurora + ".ShareExtension", aurora + ".PacketTunnel"])
+    public static let shareID = aurora + ".ShareExtension"
+    public static let tunnelID = aurora + ".PacketTunnel"
+    public static let sharedGroup = "group." + aurora
+
+    /// One source tree, two packages. Free embeds no Packet
+    /// Tunnel extension and never requests the Network
+    /// Extension entitlement, so a free personal team can sign
+    /// and renew it. Full embeds the tunnel and keeps every
+    /// capability check. The variant is read from the package
+    /// itself (its component set), never assumed, so the same
+    /// binary renews correctly in either shape and a Free
+    /// install is never blocked by a missing tunnel grant.
+    public enum BuildVariant: String, Codable, Sendable, Equatable, CaseIterable {
+        case free, full
+
+        public var includesTunnel: Bool { self == .full }
+        public var componentIDs: Set<String> { SigningPolicy.componentIDs(variant: self) }
+    }
+
+    public static func componentIDs(variant: BuildVariant) -> Set<String> {
+        variant == .full ? [aurora, shareID, tunnelID] : [aurora, shareID]
+    }
+
+    /// The variant a component set describes, or nil when the
+    /// set is neither shape (missing share extension, tunnel
+    /// without share, unknown extra component). Callers must
+    /// fail closed on nil instead of guessing.
+    public static func variant(componentIDs ids: Set<String>) -> BuildVariant? {
+        BuildVariant.allCases.first { $0.componentIDs == ids }
+    }
+
+    /// Full-package component set. Kept for callers that
+    /// genuinely mean the complete package; variant-aware
+    /// code uses `componentIDs(variant:)` instead.
+    public static let requiredIDs = componentIDs(variant: .full)
 
     public static func validID(_ id: String) -> Bool {
         !id.isEmpty && id.utf8.count <= 255 &&
@@ -173,7 +270,8 @@ public enum SigningPolicy {
     }
 
     static func entitlements(allowed: [String: Any], team: String, id: String,
-                             allowMissingTunnel: Bool = false) throws -> [String: Any] {
+                             allowMissingTunnel: Bool = false,
+                             variant: BuildVariant = .full) throws -> [String: Any] {
         let app = team + "." + id
         guard validID(id),
               let pattern = allowed["application-identifier"] as? String,
@@ -188,20 +286,37 @@ public enum SigningPolicy {
         let keyGroups = allowed["keychain-access-groups"] as? [String] ?? []
         if keyGroups.contains(app) || keyGroups.contains(team + ".*") { rights["keychain-access-groups"] = [app] }
         if requiredIDs.contains(id) {
+            // A tunnel component only exists in a Full package;
+            // signing one under Free rules would strip the very
+            // entitlement it needs, so refuse the combination.
+            guard variant.includesTunnel || id != tunnelID else {
+                throw SigningFailure.missingCapability
+            }
             let groupKey = "com.apple.security.application-groups"
             let groups = allowed[groupKey] as? [String] ?? []
-            let shared = "group." + aurora
             // Wildcard enterprise profiles never carry app-group or
             // tunnel entitlements. Refusing them makes Facet unusable
             // (the helper rejects other-app identifiers); accepting
-            // them signs without those capabilities instead.
-            guard groups.contains(shared) || wildcard else { throw SigningFailure.missingCapability }
-            var selected = groups.contains(shared) ? [shared] : []
-            if id != aurora + ".ShareExtension" {
-                let tunnelKey = "com.apple.developer.networking.networkextension"
-                let hasTunnel = (allowed[tunnelKey] as? [String])?.contains("packet-tunnel-provider") == true
-                guard hasTunnel || wildcard || allowMissingTunnel else { throw SigningFailure.missingCapability }
-                if hasTunnel { rights[tunnelKey] = ["packet-tunnel-provider"] }
+            // them signs without those capabilities instead. A Free
+            // package likewise signs with the App Group only when
+            // the profile actually grants it: the share extension
+            // then degrades to the file picker instead of blocking
+            // login, signing and renewal. Full keeps the strict
+            // requirement.
+            guard groups.contains(sharedGroup) || wildcard || variant == .free else {
+                throw SigningFailure.missingCapability
+            }
+            var selected = groups.contains(sharedGroup) ? [sharedGroup] : []
+            if id != shareID {
+                if variant.includesTunnel {
+                    let tunnelKey = "com.apple.developer.networking.networkextension"
+                    let hasTunnel = (allowed[tunnelKey] as? [String])?.contains("packet-tunnel-provider") == true
+                    guard hasTunnel || wildcard || allowMissingTunnel else { throw SigningFailure.missingCapability }
+                    if hasTunnel { rights[tunnelKey] = ["packet-tunnel-provider"] }
+                }
+                // Free never requests the Network Extension, even
+                // when a paid profile happens to grant it: the
+                // package has no tunnel to authorize.
                 let optional = "systemgroup.com.apple.mobilegestaltcache"
                 if groups.contains(optional) { selected.append(optional) }
             }
@@ -233,6 +348,112 @@ public enum SigningPolicy {
 
     /// An expired certificate must be refused when material is
     /// saved, not discovered later at renewal time.
+    /// One staged expiry reminder. The renewal centre policy
+    /// is fixed: first reminder 3 days out, an automatic
+    /// renewal attempt window opening 2 days out, and an
+    /// important reminder 1 day out. Stages already in the
+    /// past collapse to "now" only for the most urgent stage
+    /// still ahead of expiry, so a late install does not fire
+    /// three notifications at once.
+    public struct ReminderStage: Sendable, Equatable {
+        public enum Kind: String, Sendable, Equatable {
+            case first, attempt, urgent
+        }
+        public let kind: Kind
+        public let leadDays: Int
+        public let date: Date
+    }
+
+    public static func reminderSchedule(expiry: Date, now: Date,
+                                        firstLeadDays: Int = 3) -> [ReminderStage] {
+        guard expiry > now.addingTimeInterval(1) else { return [] }
+        // The first reminder may be moved earlier, never
+        // later than the 3-day policy point.
+        let first = min(6, max(3, firstLeadDays))
+        let stages: [(ReminderStage.Kind, Int)] = [(.first, first), (.attempt, 2), (.urgent, 1)]
+        var result: [ReminderStage] = []
+        for (kind, lead) in stages {
+            let date = expiry.addingTimeInterval(-TimeInterval(lead) * 86400)
+            if date > now {
+                result.append(ReminderStage(kind: kind, leadDays: lead, date: date))
+            }
+        }
+        if result.isEmpty {
+            // Inside the last day: one urgent reminder now,
+            // never after expiry.
+            result.append(ReminderStage(kind: .urgent, leadDays: 1,
+                                        date: now.addingTimeInterval(1)))
+        }
+        return result
+    }
+
+    /// Whole days remaining until expiry, rounded up so
+    /// "expires tomorrow morning" still reads as 1 day, and
+    /// never negative.
+    public static func remainingDays(expiry: Date, now: Date) -> Int {
+        max(0, Int(ceil(expiry.timeIntervalSince(now) / 86400)))
+    }
+
+    /// Measured capability facts for one signing material set,
+    /// combined into the six answers the capability page
+    /// shows. Every input is a real measurement (parsed
+    /// profile grants, certificate validity, device coverage);
+    /// a wildcard profile match alone grants nothing here.
+    public struct CapabilityFacts: Sendable, Equatable {
+        public var variant: BuildVariant
+        public var identityValid: Bool
+        /// A saved profile matches the certificate, is
+        /// unexpired and covers this device.
+        public var hasUsableProfile: Bool
+        /// Saved profiles cover every component of the
+        /// installed variant and would extend its expiry.
+        public var coversInstalledComponents: Bool
+        public var mainGrantsPacketTunnel: Bool
+        public var tunnelGrantsPacketTunnel: Bool
+        public var mainGrantsSharedGroup: Bool
+        public var shareGrantsSharedGroup: Bool
+        public var coversDevice: Bool
+
+        public init(variant: BuildVariant, identityValid: Bool, hasUsableProfile: Bool,
+                    coversInstalledComponents: Bool, mainGrantsPacketTunnel: Bool,
+                    tunnelGrantsPacketTunnel: Bool, mainGrantsSharedGroup: Bool,
+                    shareGrantsSharedGroup: Bool, coversDevice: Bool) {
+            self.variant = variant
+            self.identityValid = identityValid
+            self.hasUsableProfile = hasUsableProfile
+            self.coversInstalledComponents = coversInstalledComponents
+            self.mainGrantsPacketTunnel = mainGrantsPacketTunnel
+            self.tunnelGrantsPacketTunnel = tunnelGrantsPacketTunnel
+            self.mainGrantsSharedGroup = mainGrantsSharedGroup
+            self.shareGrantsSharedGroup = shareGrantsSharedGroup
+            self.coversDevice = coversDevice
+        }
+    }
+
+    public struct Capabilities: Sendable, Equatable {
+        public let appSigning: Bool
+        public let selfRenewal: Bool
+        public let systemVPN: Bool
+        public let shareExtension: Bool
+        public let appGroups: Bool
+        public let deviceAuthorized: Bool
+    }
+
+    public static func capabilities(_ facts: CapabilityFacts) -> Capabilities {
+        Capabilities(
+            appSigning: facts.identityValid && facts.hasUsableProfile && facts.coversDevice,
+            selfRenewal: facts.identityValid && facts.coversInstalledComponents
+                && facts.coversDevice,
+            // Free has no tunnel to authorize, whatever the
+            // profile grants; Full needs the grant on both the
+            // main app and the tunnel extension.
+            systemVPN: facts.variant.includesTunnel
+                && facts.mainGrantsPacketTunnel && facts.tunnelGrantsPacketTunnel,
+            shareExtension: facts.mainGrantsSharedGroup && facts.shareGrantsSharedGroup,
+            appGroups: facts.mainGrantsSharedGroup,
+            deviceAuthorized: facts.coversDevice)
+    }
+
     public static func checkIdentityNotExpired(validUntil: Date, now: Date = Date()) throws {
         guard validUntil > now else { throw SigningFailure.expired }
     }
@@ -298,8 +519,22 @@ public enum BundleSigner {
             }
         }
         guard !enumerationFailed else { throw SigningFailure.invalidPackage }
-        if main.id == SigningPolicy.aurora && ids != SigningPolicy.requiredIDs { throw SigningFailure.invalidPackage }
+        // LilaShift itself must be exactly one of the two
+        // package shapes; anything else (share missing,
+        // tunnel without share, unknown extra) fails closed.
+        if main.id == SigningPolicy.aurora,
+           SigningPolicy.variant(componentIDs: ids) == nil {
+            throw SigningFailure.invalidPackage
+        }
         return result
+    }
+
+    /// The variant of the package at `app`, read from its
+    /// embedded components. Other apps return nil.
+    public static func variant(in app: URL) throws -> SigningPolicy.BuildVariant? {
+        let components = try inventory(app)
+        guard components.first?.id == SigningPolicy.aurora else { return nil }
+        return SigningPolicy.variant(componentIDs: Set(components.map(\.id)))
     }
 
     public static func embeddedProfiles(in app: URL) throws -> [SigningProfile] {
@@ -349,12 +584,19 @@ public enum BundleSigner {
         #else
         try identity.archive.write(to: key, options: .atomic)
         #endif
+        // Entitlements follow the package shape being signed:
+        // a Free copy renews without any Network Extension
+        // grant, a Full copy still requires it (wildcard
+        // profiles sign without it and report no VPN).
+        let variant = components.first?.id == SigningPolicy.aurora
+            ? (SigningPolicy.variant(componentIDs: Set(components.map(\.id))) ?? .full)
+            : .full
         var paths: [String] = [], entitlements: [String] = []
         for (i, profile) in selected.enumerated() {
             let file = working.appendingPathComponent("\(i).mobileprovision")
             let rights = working.appendingPathComponent("\(i).plist")
             try profile.data.write(to: file)
-            try profile.rights(bundleID: components[i].id).write(to: rights)
+            try profile.rights(bundleID: components[i].id, variant: variant).write(to: rights)
             paths.append(file.path)
             entitlements.append(rights.path)
         }

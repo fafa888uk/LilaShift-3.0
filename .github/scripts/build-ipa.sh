@@ -14,7 +14,8 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 out="$(mkdir -p "${1:-$root/build/ipa}" && cd "${1:-$root/build/ipa}" && pwd)"
 cd "$root"
-# The Network Hub packet tunnel is NOT part of the ad-hoc package: an
+# This ad-hoc package is the Free variant (main app + share
+# extension). The Network Hub packet tunnel is NOT part of it: an
 # NE provider only activates from a build signed with matching Apple
 # development profiles (see .github/scripts/build-network-hub-tunnel.sh).
 # The staged app copy below has the embedded tunnel extension removed,
@@ -96,18 +97,10 @@ if [[ -d "$appex" ]]; then
 fi
 app_entitlements=GestaltX/GestaltX.entitlements
 if [[ "$main_id" == "com.fafa.lilashift.aurora" ]]; then
-  # Only leave the capabilities needed by this share-enabled, relay-only package.
-  app_entitlements="$stage/ad-hoc.entitlements"
-  python3 - "$app_entitlements" <<'ENTITLEMENTS'
-import plistlib
-import sys
-
-with open("GestaltX/GestaltX.entitlements", "rb") as file:
-    entitlements = plistlib.load(file)
-del entitlements["com.apple.developer.networking.networkextension"]
-with open(sys.argv[1], "wb") as file:
-    plistlib.dump(entitlements, file)
-ENTITLEMENTS
+  # Free variant entitlements: App Groups only, no Network
+  # Extension request. Kept as a source file so the unsigned
+  # verifier and this script agree byte for byte.
+  app_entitlements=GestaltX/GestaltXFree.entitlements
 fi
 codesign -f -s - --entitlements "$app_entitlements" "$app"
 bundles+=("$app")
@@ -243,6 +236,7 @@ manifest = {
     "ipa": {"file": ipa.name, "sha256": sha256, "size_bytes": ipa.stat().st_size},
     "bundles": bundles,
     "signature": "ad-hoc",
+    "variant": "free",
     "packet_tunnel_included": False,
     "app_groups_verified": True,
 }

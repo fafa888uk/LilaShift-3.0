@@ -631,7 +631,8 @@ final class NetworkHubEntryTests: XCTestCase {
 final class ImportFormTests: XCTestCase {
     func testFileKindsStaySeparateEvenWithDataFallback() {
         let samples: [(SigningIntake, String)] = [
-            (.identity, "a.P12"), (.profiles, "b.mobileprovision"), (.profiles, "c.PROVISIONPROFILE"),
+            (.identity, "a.P12"), (.identity, "f.pfx"), (.identity, "g.cer"),
+            (.profiles, "b.mobileprovision"), (.profiles, "c.PROVISIONPROFILE"),
             (.team, "d.p8"), (.app, "e.ipa")
         ]
         for kind in [SigningIntake.identity, .profiles, .team, .app] {
