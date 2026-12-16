@@ -547,7 +547,7 @@ extension DiagnosticsEngine {
                     severity: .warning,
                     title: L("Apple Intelligence keys are not staged"),
                     evidence: [L("None of the 7 AI keys is staged, and the live answers show them off.")],
-                    fix: .needsConfirmation(action: L("Stage the AI preset (one-tap unlock or AI Only) so the 7 AI keys are staged."))))
+                    fix: .needsConfirmation(action: L("Stage the AI preset (one-tap unlock or Apple Intelligence) so the 7 AI keys are staged."))))
             }
         }
 

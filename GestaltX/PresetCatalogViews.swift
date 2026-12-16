@@ -101,7 +101,7 @@ struct PresetCatalogCard: View {
 
     /// The visible entries: search, then filters, then the user's
     /// persisted catalog sort and favorites-first setting. The sort
-    /// and the toggle live in the Personalization Center; this card
+    /// and the toggle live in the System Personalization; this card
     /// applies them, so changing the setting takes effect here.
     /// Takes the evaluations as a parameter; see `evaluations`. The
     /// search runs on the debounced text, not on every keystroke.
@@ -384,7 +384,7 @@ struct PresetCatalogCard: View {
     }
 
     /// Loads the persisted personalization settings (sort and
-    /// favorites-first). The Personalization Center owns the
+    /// favorites-first). The System Personalization owns the
     /// settings UI; this card only applies them.
     private func reloadSettings() {
         guard let deviceID = RestoreIntelligence.installationDeviceID else {

@@ -80,8 +80,8 @@ struct SafePatchCard: View {
                 } else {
                     Picker(L("Proposal"), selection: $selectedKind) {
                         Text(L("One-Tap Unlock")).tag(SafePatchProposalKind.oneTap)
-                        Text(L("AI Only")).tag(SafePatchProposalKind.aiOnly)
-                        Text(L("eSIM & Region")).tag(SafePatchProposalKind.esimRegion)
+                        Text(L("Apple Intelligence")).tag(SafePatchProposalKind.aiOnly)
+                        Text(L("China eSIM Unlock")).tag(SafePatchProposalKind.esimRegion)
                         Text(L("Siri AI Mode Only")).tag(SafePatchProposalKind.siriAIMode)
                     }
                     .pickerStyle(.segmented)

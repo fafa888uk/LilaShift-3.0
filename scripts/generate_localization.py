@@ -225,7 +225,7 @@ Clear	清空
 Dynamic Island, Always-On and Liquid Glass	灵动岛、全天候显示与液态玻璃
 Charging, buttons and device identity	充电、按键与设备标识
 Stage Manager and app compatibility	台前调度与应用兼容性
-Region and generative model capabilities	地区与生成式模型功能
+Check device compatibility and set up intelligent features with ease	查看设备兼容性，轻松完成智能功能设置
 Internal features and research settings	内部功能与研究设置
 Dynamic Island	灵动岛
 Enable the alternate Dynamic Island capability.	启用备用灵动岛功能标记。
@@ -413,10 +413,10 @@ China AI	国行 AI
 Enable the seven Apple Intelligence features on a China-model iPhone.	在国行 iPhone 上启用 7 项 Apple 智能功能。
 Enable China AI	启用国行 AI
 Restore AI	还原 AI
-eSIM & Region	eSIM 与地区
+China eSIM Unlock	国行 eSIM 突破
 Enable eSIM and set the region code to US (LL).	启用 eSIM，并将地区代码设为美国 (LL)。
-Enable eSIM & Region	启用 eSIM 与地区
-Restore eSIM & Region	还原 eSIM 与地区
+Enable China eSIM Unlock	启用国行 eSIM 突破
+Restore China eSIM Unlock	还原国行 eSIM 突破
 Modified Values	已修改的值
 Fields whose current value differs from the recorded original.	当前值与已记录原始值不同的字段。
 Read the device first to see modified values.	请先读取本机数据，再查看已修改的值。
@@ -482,7 +482,7 @@ Wallpapers, Lock Screen text and app launch images.	壁纸、锁屏文字与应�
 Wallpapers, Lock Screen text, launch images	壁纸、锁屏文字、启动图
 Wi-Fi & Calls	Wi-Fi 与通话
 Will configure	将配置
-eSIM options, WAPI and call audio.	eSIM 选项、WAPI 与通话音频。
+Check device support and explore more ways to use eSIM	查看设备支持情况，探索更多 eSIM 使用方式
 iPad & Multitasking	iPad 与多任务
 iPad features on iPhone.	在 iPhone 上使用 iPad 功能。
 Restore pre-unlock state	还原解锁前状态
@@ -594,7 +594,7 @@ A precise restore cannot be guaranteed without a trusted backup. Use read-only d
 A simulation passing does not mean the system will take effect. Real-device verification after a restart is still required.	模拟通过并不代表系统一定会生效。仍需在重启后于真机上验证。
 A trusted backup exists for restore.	已有可信备份可用于恢复。
 A trusted original is available for this change.	此更改有可信的原值可用。
-AI Only	仅 AI
+Apple Intelligence	Apple Intelligence
 All preset dependencies are satisfied.	所有预设依赖均已满足。
 Backup Verification	备份验证
 Backup and restore prerequisites	备份与恢复的前提条件
@@ -710,7 +710,7 @@ The change history could not be saved and verified. No system changes were made.
 The device data changed since the snapshot. Read again before simulating.	自快照以来设备数据已更改。请重新读取后再模拟。
 The device data matches the snapshot.	设备数据与快照一致。
 The first-read value is the first-recorded value, never a factory original. Fields with no trusted original never offer a precise restore.	首次读取值即首次记录值，绝非出厂原值。没有可信原值的字段绝不提供精确恢复。
-The region code restores with the eSIM & Region group, not per item.	地区代码随 eSIM 与地区组合一起恢复，不支持单项恢复。
+The region code restores with the China eSIM Unlock group, not per item.	地区代码随国行 eSIM 突破组合一起恢复，不支持单项恢复。
 The restore could not be staged.	无法暂存恢复。
 The restore could not be staged. No system changes were made.	无法暂存恢复，未做任何系统更改。
 The restore log could not be read. No system changes were made.	无法读取恢复日志，未做任何系统更改。
@@ -981,7 +981,7 @@ iPad hardware	iPad 硬件
 %lld files	%lld 个文件
 A custom preset cannot contain the same preset twice.	自定义预设不能两次包含同一预设。
 A preset name is 1–32 characters.	预设名称为 1–32 个字符。
-All Tools cards are hidden. Re-enable them in the Personalization Center.	工具页卡片已全部隐藏，请在个性化中心重新开启。
+All Tools cards are hidden. Re-enable them in System Personalization.	工具页卡片已全部隐藏，请在系统个性化重新开启。
 App Cache	应用缓存
 App cache cleared.	应用缓存已清理。
 Application Support	应用支持文件
@@ -1014,7 +1014,7 @@ No custom presets yet.	暂无自定义预设。
 No operation events recorded yet.	尚未记录任何操作事件。
 OS Build	系统构建
 Operation Log	操作日志
-Personalization Center	个性化中心
+System Personalization	系统个性化
 Personalization Settings	个性化设置
 Preset Name	预设名称
 Read %lld bytes from the device.	从设备读取了 %lld 字节。
@@ -1026,7 +1026,7 @@ Restore succeeded	还原成功
 Risk Reason	风险原因
 Save Changes	保存更改
 Save Custom Preset	保存自定义预设
-Show or hide each card on the Tools page. The Personalization Center card itself always stays on this page.	选择在工具页显示哪些卡片。个性化中心卡片始终保留在本页。
+Show or hide each card on the Tools page. The System Personalization card itself always stays on this page.	选择在工具页显示哪些卡片。系统个性化卡片始终保留在本页。
 Sort by Category	按分类排序
 Sort by Name	按名称排序
 Sort by Risk	按风险排序
@@ -1576,7 +1576,7 @@ MobileGestalt read failed	MobileGestalt 读取失败
 The read failed. Re-read the device.	读取失败，请重新读取设备。
 Apple Intelligence keys are not staged	Apple 智能键尚未暂存
 None of the 7 AI keys is staged, and the live answers show them off.	7 个 AI 键均未暂存，设备的实时回报也显示它们处于关闭状态。
-Stage the AI preset (one-tap unlock or AI Only) so the 7 AI keys are staged.	暂存 AI 预设（一键解锁或仅 AI），使 7 个 AI 键进入暂存状态。
+Stage the AI preset (one-tap unlock or Apple Intelligence) so the 7 AI keys are staged.	暂存 AI 预设（一键解锁或 Apple Intelligence），使 7 个 AI 键进入暂存状态。
 Staged AI values are not live yet	暂存的 AI 值尚未在设备上生效
 %@: staged %@, live %@	%@: 暂存 %@，实时 %@
 absent	不存在
@@ -1778,7 +1778,7 @@ Measured total: %@.	测量总计：%@。
 Min	最小
 Model not in the screen table	该机型不在屏幕参数表中
 Needs Attention	需要注意
-Network Probe	网络探针
+Network Diagnostics	网络诊断
 Network unreachable. Check the connection or airplane mode.	网络不可达。请检查网络连接或飞行模式。
 No CMS signature blob. The chain is not verified by this scanner.	没有 CMS 签名数据块。本扫描器未验证该证书链。
 No Face ID or Touch ID hardware was detected.	未检测到面容 ID 或触控 ID 硬件。
@@ -2344,8 +2344,8 @@ dvt.mechanism.vpn_ok	VPN 已连接	VPN connected
 dvt.mechanism.pair_verify_ok	配对验证通过	Pairing verified
 dvt.page.title	DVT 虚拟定位	DVT Virtual Location
 dvt.page.subtitle	开发者模拟定位（需配对与 LocalDevVPN）	Developer-simulated location (needs pairing and LocalDevVPN)
-dvt.catalog.title	DVT 虚拟定位	DVT Virtual Location
-dvt.catalog.subtitle	开发者模拟定位	Developer-simulated location
+dvt.catalog.title	虚拟定位	Virtual Location
+dvt.catalog.subtitle	自由选择位置，模拟真实移动路线	Choose any location and simulate a realistic route
 dvt.pairing.discovery_note	配对开始后，请去“设置 > 隐私与安全性 > 开发者模式 > 与 App 配对”完成配对。	After pairing starts, finish it in Settings > Privacy & Security > Developer Mode > Pair with App.
 dvt.pairing.forget	忘记配对	Forget Pairing
 dvt.pairing.forget_confirm	确定要删除本机保存的配对记录吗？删除后须重新配对。	Delete the pairing record saved on this device? You will need to pair again.
@@ -2637,6 +2637,9 @@ Imported %d token(s). Checking access again…	已导入 %d 条令牌，正在�
 No valid token found. Copy the full token text from blobswap and try again.	没找到有效令牌。从 blobswap 复制完整的令牌文本再试。
 Clear Saved Tokens	清除已保存的令牌
 Or paste a blobswap sandbox token below — that works with any certificate.	或者在下面粘贴 blobswap 沙盒令牌，任何证书都能用。
+Customize the first screen when an app opens	自定义应用开启时的第一画面
+Customize the system look and experience	自定义系统外观与使用体验
+Check the network in one tap and pinpoint connection issues	一键检测网络，快速定位连接问题
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

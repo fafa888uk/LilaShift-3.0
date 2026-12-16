@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Personalization Center (个性化中心) — custom presets and real,
+// System Personalization (系统个性化) — custom presets and real,
 // working personalization settings. Pure Foundation — no SwiftUI, no
 // UIKit, no singletons, no global mutable state.
 //

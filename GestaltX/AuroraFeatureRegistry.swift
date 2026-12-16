@@ -202,7 +202,7 @@ enum LilaFeatureRegistry {
         case "page.devicePairingGuide": return ["设备配对指引"]
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
-        case "dash.esimRegion": return ["eSIM", "地区", "region"]
+        case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
         default: return []
         }
     }
@@ -353,9 +353,10 @@ enum LilaFeatureRegistry {
         // route points at the closest REAL existing page, and the
         // status is .inDevelopment, never .available.
         features.append(LilaFeature(
-            id: "extra.networkHub", nameZH: AL("Network Hub"), nameEN: "Network Hub",
-            summary: AL("Subscriptions, nodes, smart routing, DNS and diagnostics in one place."),
-            keywords: ["network", "subscription", "proxy", "nodes"], initials: "wlzx",
+            id: "extra.networkHub", nameZH: LilaCopy.localized("VPN 连接", "VPN Connection"), nameEN: "VPN Connection",
+            summary: LilaCopy.localized("导入订阅，一键连接，随时切换",
+                                        "Import a subscription, connect in one tap, switch anytime"),
+            keywords: ["network", "subscription", "proxy", "nodes", "vpn"], initials: "vpn",
             category: .network, systemImage: "network",
             routeID: "aurora:networkHub", status: .available, risk: .low,
             compatibility: nil))

@@ -24,7 +24,7 @@ enum CapabilityCategory: String, CaseIterable, Equatable, Identifiable {
         case .display: "Dynamic Island, Always-On and Liquid Glass"
         case .device: "Charging, buttons and device identity"
         case .ipad: "Stage Manager and app compatibility"
-        case .intelligence: "Region and generative model capabilities"
+        case .intelligence: "Check device compatibility and set up intelligent features with ease"
         case .advanced: "Internal features and research settings"
         }
     }

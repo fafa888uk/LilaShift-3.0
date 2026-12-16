@@ -147,7 +147,7 @@ struct SigningView: View {
         .disabled(center.busy)
         .lilaPageBackground()
         .tint(LilaColors.brand)
-        .navigationTitle(signCopy("签名与续签", "Signing & Renewal"))
+        .navigationTitle(signCopy("应用签名", "App Signing"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await center.readOverview() }
         .onAppear { refillDeviceIfNeeded() }
@@ -285,7 +285,7 @@ struct SigningView: View {
                 .textContentType(.username).keyboardType(.emailAddress)
             SecureField(signCopy("Apple ID 密码", "Apple ID password"), text: $applePassword)
                 .textContentType(.password)
-            SecureField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
+            SecureField(signCopy("设备标识（UDID，配对后自动获取）", "Device Identifier (UDID, auto-filled after pairing)"), text: deviceInput).privacySensitive()
             if trimmed(device).isEmpty { pairingHint }
             Picker(signCopy("anisette 服务器", "Anisette server"), selection: $anisetteServer) {
                 ForEach(AnisetteClient.defaultServers, id: \.self) { server in
@@ -373,7 +373,7 @@ struct SigningView: View {
                 Group {
                     TextField("Issuer ID", text: $issuer)
                     TextField("Key ID", text: $keyID)
-                    SecureField(signCopy("本机 UDID（配对后自动获取）", "Device UDID (auto-filled after pairing)"), text: deviceInput).privacySensitive()
+                    SecureField(signCopy("设备标识（UDID，配对后自动获取）", "Device Identifier (UDID, auto-filled after pairing)"), text: deviceInput).privacySensitive()
                     if trimmed(device).isEmpty { pairingHint }
                 }
                 .textInputAutocapitalization(.never).autocorrectionDisabled()

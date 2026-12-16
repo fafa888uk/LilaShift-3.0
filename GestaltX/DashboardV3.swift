@@ -38,9 +38,9 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
     var title: String {
         switch self {
         case .unlock: return L("One-Tap Unlock")
-        case .aiOnly: return L("AI Only")
+        case .aiOnly: return L("Apple Intelligence")
         case .siriAIMode: return L("Siri AI Mode")
-        case .esimRegion: return L("eSIM & Region")
+        case .esimRegion: return L("China eSIM Unlock")
         case .diagnostics: return L("Advanced & Diagnostics")
         case .restore: return L("Restore")
         case .presets: return L("Feature Categories")
@@ -53,9 +53,9 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
     var subtitle: String {
         switch self {
         case .unlock: return L("Apple Intelligence & Region")
-        case .aiOnly: return L("Region and generative model capabilities")
+        case .aiOnly: return L("Check device compatibility and set up intelligent features with ease")
         case .siriAIMode: return L("Experimental")
-        case .esimRegion: return L("eSIM options, WAPI and call audio.")
+        case .esimRegion: return L("Check device support and explore more ways to use eSIM")
         case .diagnostics: return L("Compatibility")
         case .restore: return L("Restore pre-unlock state")
         case .presets: return L("Personalization")

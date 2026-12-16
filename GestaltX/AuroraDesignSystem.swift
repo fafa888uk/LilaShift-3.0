@@ -796,11 +796,11 @@ struct LilaFeatureCard: View {
                         .font(LilaTypography.cardTitle)
                         .foregroundStyle(LilaColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    if !compact && !feature.summary.isEmpty && feature.summary != feature.displayName {
+                    if !feature.summary.isEmpty && feature.summary != feature.displayName {
                         Text(feature.summary)
-                            .font(.subheadline)
+                            .font(compact ? .footnote : .subheadline)
                             .foregroundStyle(LilaColors.muted)
-                            .lineLimit(stacked ? nil : 2)
+                            .lineLimit(compact ? 2 : (stacked ? nil : 2))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if !compact { FeatureResultLabel(feature: feature) }

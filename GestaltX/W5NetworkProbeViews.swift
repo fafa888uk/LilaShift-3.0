@@ -133,7 +133,7 @@ struct NetworkProbeCard: View {
                 HStack(spacing: GlassTokens.rowSpacing) {
                     GlassIconPedestal(systemImage: "network", tint: .gestaltAccent, size: GlassTokens.iconSize)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("Network Probe"))
+                        Text(L("Network Diagnostics"))
                             .font(.headline)
                             .foregroundStyle(.primary)
                         Text(L("Ping, traceroute and egress ASN — real measurements only."))

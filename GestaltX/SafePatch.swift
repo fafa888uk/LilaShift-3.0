@@ -74,7 +74,7 @@ struct SafePatchProposal: Hashable, Sendable {
         return SafePatchProposal(featureIDs: ChinaUnlock.aiCapabilityIDs, regionMode: regionMode)
     }
 
-    /// eSIM + region only (the standalone eSIM & Region preset).
+    /// eSIM + region only (the standalone China eSIM Unlock preset).
     /// Unchanged by nativeness: it never contains an AI capability.
     static func esimRegion(regionMode: ChinaUnlockRegionMode = .regionCodeOnly) -> SafePatchProposal {
         SafePatchProposal(featureIDs: [FeatureEligibilityEvaluator.esimFeatureID,

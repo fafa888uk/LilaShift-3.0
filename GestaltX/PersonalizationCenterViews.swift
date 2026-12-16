@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Personalization Center (个性化中心) — read-only SwiftUI display.
+// System Personalization (系统个性化) — read-only SwiftUI display.
 //
 // Shows the user's custom presets (create / edit / delete, checked
 // by the dependency analyzer and the SafePatch simulator) and the
@@ -83,7 +83,7 @@ struct PersonalizationCenterCard: View {
                 HStack(spacing: GlassTokens.rowSpacing) {
                     GlassIconPedestal(systemImage: "paintpalette", tint: .gestaltAccent, size: GlassTokens.iconSize)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("Personalization Center"))
+                        Text(L("System Personalization"))
                             .font(.headline)
                             .foregroundStyle(.primary)
                         Text(L("Custom presets, catalog sort and Tools page cards — saved on this device only."))
@@ -158,7 +158,7 @@ struct PersonalizationCenterCard: View {
             Text(L("Tools Page Cards"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
-            Text(L("Show or hide each card on the Tools page. The Personalization Center card itself always stays on this page."))
+            Text(L("Show or hide each card on the Tools page. The System Personalization card itself always stays on this page."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             ForEach(PersonalizationCenter.allToolCardIDs, id: \.self) { cardID in

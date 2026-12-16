@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Tests for Personalization Center (个性化中心): custom preset
+// Tests for System Personalization (系统个性化): custom preset
 // create/edit/delete validation, save/load round-trip, corrupt /
 // newer-format / foreign-device file handling, dependency check runs
 // and its result is shown (applying is not connected — there is no

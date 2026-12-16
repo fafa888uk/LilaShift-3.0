@@ -441,7 +441,7 @@ struct ChinaESIMRegionCard: View {
             HStack(spacing: GlassTokens.rowSpacing) {
                 GlassIconPedestal(systemImage: "simcard.fill", tint: .gestaltAccent, size: GlassTokens.iconSize)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L("eSIM & Region"))
+                    Text(L("China eSIM Unlock"))
                         .font(.headline)
                         .foregroundStyle(.primary)
                     Text(L("Enable eSIM and set the region code to US (LL)."))
@@ -460,7 +460,7 @@ struct ChinaESIMRegionCard: View {
                 if model.isChinaESIMRegionStaged && model.changeCount > 0 {
                     Button(L("Review Changes")) { onReviewChanges() }
                         .buttonStyle(GlassPrimaryButtonStyle())
-                    Button(L("Restore eSIM & Region")) { stageChanges(restoring: true) }
+                    Button(L("Restore China eSIM Unlock")) { stageChanges(restoring: true) }
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.gestaltAccent)
                         .frame(maxWidth: .infinity)
@@ -468,7 +468,7 @@ struct ChinaESIMRegionCard: View {
                         .opacity(model.isBusy ? 0.5 : 1)
                 } else {
                     let restoring = model.isChinaESIMRegionApplied
-                    Button(L(restoring ? "Restore eSIM & Region" : "Enable eSIM & Region")) { stageChanges(restoring: restoring) }
+                    Button(L(restoring ? "Restore China eSIM Unlock" : "Enable China eSIM Unlock")) { stageChanges(restoring: restoring) }
                         .buttonStyle(GlassPrimaryButtonStyle())
                         .disabled(model.isBusy || model.previewESIMFlags == nil)
                         .opacity(model.isBusy || model.previewESIMFlags == nil ? 0.5 : 1)
@@ -813,7 +813,7 @@ enum ToolGroup: String, CaseIterable, Identifiable {
     var description: String {
         switch self {
         case .screenLock: L("Lock screen display, screen brightness and display effects.")
-        case .networkEsim: L("eSIM options, WAPI and call audio.")
+        case .networkEsim: L("Check device support and explore more ways to use eSIM")
         case .intelligenceRegion: L("Region code and Apple Intelligence features.")
         case .chargingButtons: L("Charging limits, buttons and alerts.")
         case .ipadMultitasking: L("iPad features on iPhone.")

@@ -577,7 +577,7 @@ enum RestoreAction: Equatable, Sendable {
     case chinaUnlock
     /// Restore the AI-only group (`GestaltManager.restoreChinaAIOnly()`).
     case aiOnly
-    /// Restore the eSIM & Region group (`GestaltManager.restoreChinaESIMRegion()`).
+    /// Restore the China eSIM Unlock group (`GestaltManager.restoreChinaESIMRegion()`).
     case esimRegion
     /// No existing restore path covers this item: preview only.
     case previewOnly(reason: String)
@@ -585,7 +585,7 @@ enum RestoreAction: Equatable, Sendable {
     /// The action for one recorded change. CacheExtra keys that
     /// belong to a capability restore through that capability; the
     /// eSIM flags restore through the cache-option path; the region
-    /// code has no per-item path (it restores with the eSIM & Region
+    /// code has no per-item path (it restores with the China eSIM Unlock
     /// group), so it is preview-only here. The two AdvAI slots
     /// restore through the one-tap (`preset.oneTap`) or AI-only
     /// (`preset.aiOnly`) group that staged them (Stage 5, ADR-2-02).
@@ -621,7 +621,7 @@ enum RestoreAction: Equatable, Sendable {
             if change.key == GestaltKeys.regionCode
                 || change.key == GestaltKeys.regionInfo
                 || change.key == GestaltKeys.legacyRegionInfo {
-                return .previewOnly(reason: L("The region code restores with the eSIM & Region group, not per item."))
+                return .previewOnly(reason: L("The region code restores with the China eSIM Unlock group, not per item."))
             }
             if let capability = Capability.all.first(where: { $0.keys.contains(change.key) }) {
                 return .capability(capability)

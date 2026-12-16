@@ -14,7 +14,7 @@
 // PersonalizationSettings (`homeSectionOrder`). The categories are
 // fixed and semantically clear — each id names one diagnostic area,
 // and the order is the enum's CaseIterable order unless the user
-// reordered them in the Personalization Center.
+// reordered them in the System Personalization.
 import SwiftUI
 
 /// One diagnostic area on the Tools home. The raw value is the
@@ -74,12 +74,12 @@ enum HomeDiagnosticsSectionID: String, CaseIterable, Identifiable, Sendable {
         case .acceptance: return L("Post-Modification Acceptance")
         case .faultDiagnosis: return L("Smart Fault Diagnosis")
         case .presetCatalog: return L("Preset Catalog")
-        case .personalization: return L("Personalization Center")
+        case .personalization: return L("System Personalization")
         case .diagnosticsExpansion: return L("Diagnostics Expansion")
         case .deviceDiagnostics: return L("Device Diagnostics")
         case .structuredLog: return L("Structured Log")
         case .ipaAudit: return L("IPA Security Audit")
-        case .networkProbe: return L("Network Probe")
+        case .networkProbe: return L("Network Diagnostics")
         }
     }
 

@@ -54,7 +54,7 @@ enum FeatureCatalogCategory: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .smartUnlock: return L("Smart Unlock")
         case .appleIntelligence: return L("Apple Intelligence")
-        case .esimRegion: return L("eSIM & Region")
+        case .esimRegion: return L("China eSIM Unlock")
         case .screenLock: return L("Screen & Lock Screen")
         case .systemSettings: return L("System Settings")
         case .personalization: return L("Personalization")
@@ -71,9 +71,9 @@ enum FeatureCatalogCategory: String, CaseIterable, Identifiable, Sendable {
         case .smartUnlock:
             return L("Set up eSIM, region code and Apple Intelligence in one tap.")
         case .appleIntelligence:
-            return L("Region and generative model capabilities")
+            return L("Check device compatibility and set up intelligent features with ease")
         case .esimRegion:
-            return L("eSIM options, WAPI and call audio.")
+            return L("Check device support and explore more ways to use eSIM")
         case .screenLock:
             return L("Lock screen display, screen brightness and display effects.")
         case .systemSettings:
@@ -395,8 +395,8 @@ enum FeatureCatalog {
              subtitle: "Review metadata for a file you choose. The app does not install or run it.",
              destination: .diagnostics, symbol: "shield"),
         page(id: "page.networkProbe", category: .deviceDiagnostics,
-             title: "Network Probe",
-             subtitle: "See connection timing, the network route and available RIPEstat information.",
+             title: "Network Diagnostics",
+             subtitle: "Check the network in one tap and pinpoint connection issues",
              destination: .diagnostics, symbol: "network"),
         // Wave 2 W7 AppleLens iOS subset (LilaShift 5.0.0): three
         // pages for one card (`W7AppleLensCard`). The merged
@@ -429,12 +429,12 @@ enum FeatureCatalog {
              subtitle: "Fields whose current value differs from the recorded original.",
              destination: .unlock, symbol: "list.bullet"),
         page(id: "page.personalization", category: .personalization,
-             title: "Personalization Center",
-             subtitle: "Custom presets, catalog sort and Tools page cards — saved on this device only.",
+             title: "System Personalization",
+             subtitle: "Customize the system look and experience",
              destination: .presets, symbol: "paintpalette"),
         page(id: "page.launchArtwork", category: .launchArtwork,
              title: "App Launch Images",
-             subtitle: "Wallpapers, Lock Screen text and app launch images.",
+             subtitle: "Customize the first screen when an app opens",
              destination: .advanced, symbol: "photo"),
         page(id: "page.fileBrowser", category: .advancedTools,
              title: "File Browser",

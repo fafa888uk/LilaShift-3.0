@@ -6785,70 +6785,6 @@
         }
       }
     },
-    "AI Only": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI Only"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅 AI"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo IA"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فقط هوش مصنوعی"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI のみ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AI만"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Только ИИ"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chỉ AI"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "僅 AI"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "僅 AI"
-          }
-        }
-      }
-    },
     "AI 抠图破框": {
       "localizations": {
         "en": {
@@ -9345,18 +9281,18 @@
         }
       }
     },
-    "All Tools cards are hidden. Re-enable them in the Personalization Center.": {
+    "All Tools cards are hidden. Re-enable them in System Personalization.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All Tools cards are hidden. Re-enable them in the Personalization Center."
+            "value": "All Tools cards are hidden. Re-enable them in System Personalization."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "工具页卡片已全部隐藏，请在个性化中心重新开启。"
+            "value": "工具页卡片已全部隐藏，请在系统个性化重新开启。"
           }
         },
         "es": {
@@ -9398,13 +9334,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "工具頁卡片已全部隱藏，請在個人化中心重新開啟。"
+            "value": "工具頁卡片已全部隱藏，請在系統個性化重新開啟。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "工具頁卡片已全部隱藏，請在個人化中心重新開啟。"
+            "value": "工具頁卡片已全部隱藏，請在系統個性化重新開啟。"
           }
         }
       }
@@ -12300,7 +12236,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple 智能"
+            "value": "Apple Intelligence"
           }
         },
         "es": {
@@ -12342,13 +12278,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple 智能"
+            "value": "Apple Intelligence"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple 智能"
+            "value": "Apple Intelligence"
           }
         }
       }
@@ -26113,6 +26049,134 @@
         }
       }
     },
+    "Check device compatibility and set up intelligent features with ease": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check device compatibility and set up intelligent features with ease"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看设备兼容性，轻松完成智能功能设置"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Región y funciones de modelos generativos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منطقه و قابلیت‌های مدل‌های مولد"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地域と生成モデルの機能"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지역 및 생성형 모델 기능"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Регион и возможности генеративных моделей"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vùng và khả năng của mô hình tạo sinh"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看裝置相容性，輕鬆完成智能功能設定"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看裝置相容性，輕鬆完成智能功能設定"
+          }
+        }
+      }
+    },
+    "Check device support and explore more ways to use eSIM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check device support and explore more ways to use eSIM"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看设备支持情况，探索更多 eSIM 使用方式"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opciones de eSIM, WAPI y audio de llamadas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزینه‌های eSIM، WAPI و صدای تماس."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM オプション、WAPI、通話音声。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM 옵션, WAPI 및 통화 오디오."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки eSIM, WAPI и звук звонков."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tùy chọn eSIM, WAPI và âm thanh cuộc gọi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看裝置支援情況，探索更多 eSIM 使用方式"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看裝置支援情況，探索更多 eSIM 使用方式"
+          }
+        }
+      }
+    },
     "Check iOS version": {
       "localizations": {
         "en": {
@@ -26237,6 +26301,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "檢查此 App 容器中的路徑"
+          }
+        }
+      }
+    },
+    "Check the network in one tap and pinpoint connection issues": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the network in one tap and pinpoint connection issues"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键检测网络，快速定位连接问题"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba la red con un toque y localiza problemas de conexión"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شبکه را با یک ضربه بررسی و مشکلات اتصال را پیدا کنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワンタップでネットワークを確認し、接続の問題を特定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 번의 탭으로 네트워크를 확인하고 연결 문제 찾기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте сеть одним касанием и найдите проблемы подключения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra mạng bằng một chạm và tìm sự cố kết nối"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一鍵檢測網絡，快速定位連接問題"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一鍵檢測網絡，快速定位連接問題"
           }
         }
       }
@@ -27261,6 +27389,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "一鍵解鎖已就緒，可以暫存"
+          }
+        }
+      }
+    },
+    "China eSIM Unlock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China eSIM Unlock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "国行 eSIM 突破"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM y región"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM و منطقه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM と地域"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM 및 지역"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM и регион"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM và vùng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "國行 eSIM 突破"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "國行 eSIM 突破"
           }
         }
       }
@@ -36929,6 +37121,134 @@
         }
       }
     },
+    "Customize the first screen when an app opens": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize the first screen when an app opens"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义应用开启时的第一画面"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personaliza la primera pantalla al abrir una app"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نخستین صفحه هنگام باز شدن برنامه را سفارشی کنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリを開くときの最初の画面をカスタマイズ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱을 열 때 첫 화면을 맞춤 설정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройте первый экран при открытии приложения"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tùy chỉnh màn hình đầu tiên khi mở ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂應用開啟時的第一畫面"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂應用開啟時的第一畫面"
+          }
+        }
+      }
+    },
+    "Customize the system look and experience": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize the system look and experience"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义系统外观与使用体验"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personaliza el aspecto y la experiencia del sistema"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ظاهر و تجربه سیستم را سفارشی کنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムの見た目と使い心地をカスタマイズ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 외관과 사용 경험을 맞춤 설정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройте внешний вид и работу системы"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tùy chỉnh giao diện và trải nghiệm hệ thống"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂系統外觀與使用體驗"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂系統外觀與使用體驗"
+          }
+        }
+      }
+    },
     "Cut Out Subject": {
       "localizations": {
         "en": {
@@ -44929,6 +45249,70 @@
         }
       }
     },
+    "Enable China eSIM Unlock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable China eSIM Unlock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用国行 eSIM 突破"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar eSIM y región"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فعال‌سازی eSIM و منطقه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM と地域を有効にする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM 및 지역 활성화"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить eSIM и регион"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật eSIM và vùng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用國行 eSIM 突破"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用國行 eSIM 突破"
+          }
+        }
+      }
+    },
     "Enable Internal Build?": {
       "localizations": {
         "en": {
@@ -45117,70 +45501,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "請先開啟至少一項狀態列覆蓋再點套用。"
-          }
-        }
-      }
-    },
-    "Enable eSIM & Region": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enable eSIM & Region"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "启用 eSIM 与地区"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activar eSIM y región"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فعال‌سازی eSIM و منطقه"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM と地域を有効にする"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM 및 지역 활성화"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Включить eSIM и регион"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bật eSIM và vùng"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "啟用 eSIM 與地區"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "啟用 eSIM 與地區"
           }
         }
       }
@@ -72769,18 +73089,18 @@
         }
       }
     },
-    "Network Probe": {
+    "Network Diagnostics": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Network Probe"
+            "value": "Network Diagnostics"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "网络探针"
+            "value": "网络诊断"
           }
         },
         "es": {
@@ -72822,13 +73142,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "網絡探針"
+            "value": "網絡診斷"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "網路探測"
+            "value": "網絡診斷"
           }
         }
       }
@@ -89985,70 +90305,6 @@
         }
       }
     },
-    "Personalization Center": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Personalization Center"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "个性化中心"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Centro de personalización"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مرکز شخصی‌سازی"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "パーソナライズセンター"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "개인화 센터"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Центр персонализации"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trung tâm cá nhân hóa"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "個人化中心"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "個人化中心"
-          }
-        }
-      }
-    },
     "Personalization Settings": {
       "localizations": {
         "en": {
@@ -97985,70 +98241,6 @@
         }
       }
     },
-    "Region and generative model capabilities": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Region and generative model capabilities"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地区与生成式模型功能"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Región y funciones de modelos generativos"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "منطقه و قابلیت‌های مدل‌های مولد"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地域と生成モデルの機能"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "지역 및 생성형 모델 기능"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Регион и возможности генеративных моделей"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vùng và khả năng của mô hình tạo sinh"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地區與生成式模型功能"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地區與生成式模型功能"
-          }
-        }
-      }
-    },
     "Region code": {
       "localizations": {
         "en": {
@@ -101633,6 +101825,70 @@
         }
       }
     },
+    "Restore China eSIM Unlock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore China eSIM Unlock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还原国行 eSIM 突破"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar eSIM y región"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازگردانی eSIM و منطقه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM と地域を元に戻す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eSIM 및 지역 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановить eSIM и регион"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khôi phục eSIM và vùng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原國行 eSIM 突破"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原國行 eSIM 突破"
+          }
+        }
+      }
+    },
     "Restore Defaults": {
       "localizations": {
         "en": {
@@ -102525,70 +102781,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "復原完成。"
-          }
-        }
-      }
-    },
-    "Restore eSIM & Region": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore eSIM & Region"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还原 eSIM 与地区"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar eSIM y región"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بازگردانی eSIM و منطقه"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM と地域を元に戻す"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM 및 지역 복원"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Восстановить eSIM и регион"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Khôi phục eSIM và vùng"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "還原 eSIM 與地區"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "還原 eSIM 與地區"
           }
         }
       }
@@ -112449,18 +112641,18 @@
         }
       }
     },
-    "Show or hide each card on the Tools page. The Personalization Center card itself always stays on this page.": {
+    "Show or hide each card on the Tools page. The System Personalization card itself always stays on this page.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show or hide each card on the Tools page. The Personalization Center card itself always stays on this page."
+            "value": "Show or hide each card on the Tools page. The System Personalization card itself always stays on this page."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择在工具页显示哪些卡片。个性化中心卡片始终保留在本页。"
+            "value": "选择在工具页显示哪些卡片。系统个性化卡片始终保留在本页。"
           }
         },
         "es": {
@@ -112502,13 +112694,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "選擇要在工具頁顯示的卡片。個人化中心卡片會始終保留在此頁面。"
+            "value": "選擇在工具頁顯示哪些卡片。系統個性化卡片始終保留在本頁。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "選擇要在工具頁顯示的卡片。個人化中心卡片會始終保留在此頁面。"
+            "value": "選擇在工具頁顯示哪些卡片。系統個性化卡片始終保留在本頁。"
           }
         }
       }
@@ -116033,18 +116225,18 @@
         }
       }
     },
-    "Stage the AI preset (one-tap unlock or AI Only) so the 7 AI keys are staged.": {
+    "Stage the AI preset (one-tap unlock or Apple Intelligence) so the 7 AI keys are staged.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stage the AI preset (one-tap unlock or AI Only) so the 7 AI keys are staged."
+            "value": "Stage the AI preset (one-tap unlock or Apple Intelligence) so the 7 AI keys are staged."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "暂存 AI 预设（一键解锁或仅 AI），使 7 个 AI 键进入暂存状态。"
+            "value": "暂存 AI 预设（一键解锁或 Apple Intelligence），使 7 个 AI 键进入暂存状态。"
           }
         },
         "es": {
@@ -116086,13 +116278,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "暫存 AI 預設（一鍵解鎖或僅 AI），讓 7 個 AI 鍵進入暫存狀態。"
+            "value": "暫存 AI 預設（一鍵解鎖或 Apple Intelligence），使 7 個 AI 鍵進入暫存狀態。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "暫存 AI 預設（一鍵解鎖或僅 AI），讓 7 個 AI 鍵進入暫存狀態。"
+            "value": "暫存 AI 預設（一鍵解鎖或 Apple Intelligence），使 7 個 AI 鍵進入暫存狀態。"
           }
         }
       }
@@ -119549,6 +119741,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統管理"
+          }
+        }
+      }
+    },
+    "System Personalization": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Personalization"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统个性化"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centro de personalización"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرکز شخصی‌سازی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パーソナライズセンター"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "개인화 센터"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Центр персонализации"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trung tâm cá nhân hóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統個性化"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統個性化"
           }
         }
       }
@@ -131329,18 +131585,18 @@
         }
       }
     },
-    "The region code restores with the eSIM & Region group, not per item.": {
+    "The region code restores with the China eSIM Unlock group, not per item.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The region code restores with the eSIM & Region group, not per item."
+            "value": "The region code restores with the China eSIM Unlock group, not per item."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "地区代码随 eSIM 与地区组合一起恢复，不支持单项恢复。"
+            "value": "地区代码随国行 eSIM 突破组合一起恢复，不支持单项恢复。"
           }
         },
         "es": {
@@ -131382,13 +131638,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "地區代碼會隨 eSIM 與地區群組一起還原，不支援單項還原。"
+            "value": "地區代碼隨國行 eSIM 突破組合一起還原，不支援單項還原。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "地區代碼會隨 eSIM 與地區群組一起還原，不支援單項還原。"
+            "value": "地區代碼隨國行 eSIM 突破組合一起還原，不支援單項還原。"
           }
         }
       }
@@ -150918,13 +151174,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location"
+            "value": "Choose any location and simulate a realistic route"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开发者模拟定位"
+            "value": "自由选择位置，模拟真实移动路线"
           }
         },
         "es": {
@@ -150966,13 +151222,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "開發者模擬定位"
+            "value": "自由選擇位置，模擬真實移動路線"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "開發者模擬定位"
+            "value": "自由選擇位置，模擬真實移動路線"
           }
         }
       }
@@ -150982,13 +151238,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT Virtual Location"
+            "value": "Virtual Location"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT 虚拟定位"
+            "value": "虚拟定位"
           }
         },
         "es": {
@@ -151030,13 +151286,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT 虛擬定位"
+            "value": "虛擬定位"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "DVT 虛擬定位"
+            "value": "虛擬定位"
           }
         }
       }
@@ -160321,70 +160577,6 @@
         }
       }
     },
-    "eSIM & Region": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM & Region"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM 与地区"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM y región"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM و منطقه"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM と地域"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM 및 지역"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM и регион"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM và vùng"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM 與地區"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM 與地區"
-          }
-        }
-      }
-    },
     "eSIM (green-tea)": {
       "localizations": {
         "en": {
@@ -160765,70 +160957,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "eSIM 非綠茶"
-          }
-        }
-      }
-    },
-    "eSIM options, WAPI and call audio.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM options, WAPI and call audio."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM 选项、WAPI 与通话音频。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opciones de eSIM, WAPI y audio de llamadas."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "گزینه‌های eSIM، WAPI و صدای تماس."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM オプション、WAPI、通話音声。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM 옵션, WAPI 및 통화 오디오."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Настройки eSIM, WAPI и звук звонков."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tùy chọn eSIM, WAPI và âm thanh cuộc gọi."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM 選項、WAPI 與通話音訊。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "eSIM 選項、WAPI 與通話音訊。"
           }
         }
       }

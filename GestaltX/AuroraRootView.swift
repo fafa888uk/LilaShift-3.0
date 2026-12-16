@@ -390,7 +390,17 @@ struct AuroraProfileView: View {
                 catalogRow("extra.otaUpdateCenter")
                 if let signingDestination {
                     NavigationLink { signingDestination() } label: {
-                        Label(LilaCopy.localized("签名与续签", "Signing & Renewal"), systemImage: "signature")
+                        Label {
+                            VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                                Text(LilaCopy.localized("应用签名", "App Signing"))
+                                Text(LilaCopy.localized("轻松签名，自动续签，到期提前提醒",
+                                                        "Sign easily, renew automatically, get expiry reminders"))
+                                    .font(.footnote)
+                                    .foregroundStyle(LilaColors.muted)
+                            }
+                        } icon: {
+                            Image(systemName: "signature")
+                        }
                     }
                     .accessibilityIdentifier("aurora-signing")
                 }
