@@ -6,6 +6,7 @@ struct SigningOverview: Sendable {
     var installed: SignedReceipt?
     var certificateExpiry: Date?
     var profileCount = 0
+    var earliestProfileExpiry: Date?
     var hasTeam = false
     var appleIDUsername: String?
     var appleIDTeam: String?
@@ -33,6 +34,8 @@ actor SigningWorker {
             let material = try SigningStorage.load()
             result.hasTeam = material.team != nil
             result.profileCount = material.profiles.count
+            result.earliestProfileExpiry = material.profiles
+                .compactMap { try? SigningProfile(data: $0).expiration }.min()
             result.certificateExpiry = try? material.identity().validUntil
         }
         if let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {

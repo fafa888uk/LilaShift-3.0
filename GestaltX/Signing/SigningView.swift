@@ -103,6 +103,14 @@ struct SigningView: View {
                     get: { center.alerts }, set: { value in Task { await center.setAlerts(value) } }))
                 Toggle(signCopy("到期前自动续签", "Renew automatically"), isOn: Binding(
                     get: { center.automatic }, set: { value in Task { await center.setAutomatic(value) } }))
+                Picker(signCopy("到期提醒提前", "Remind before expiry"), selection: Binding(
+                    get: { center.reminderLeadDays },
+                    set: { value in Task { await center.setReminderLeadDays(value) } })) {
+                    ForEach([1, 2, 3, 5], id: \.self) { days in
+                        Text(signCopy("\(days) 天", "\(days) days")).tag(days)
+                    }
+                }
+                .accessibilityIdentifier("signing-reminder-lead")
                 Button { confirmRenew = true } label: {
                     Label(signCopy("立即续签紫序", "Renew LilaShift now"), systemImage: "arrow.triangle.2.circlepath")
                 }
@@ -111,8 +119,8 @@ struct SigningView: View {
             } header: {
                 Text(GestaltBrand.productTitle)
             } footer: {
-                Text(signCopy("到期前 3 天提醒，前 2 天起在系统允许的后台时段或返回前台时尝试续签。需完成本机配对并连接回环。重新打开后才确认续签结果。",
-                              "Alerts start three days before expiry. In the last two days, renewal runs when iOS grants background time or you reopen the app. Pair this device and connect the loopback first. Reopen to verify."))
+                Text(signCopy("到期前 \(center.reminderLeadDays) 天提醒，前 2 天起在系统允许的后台时段或返回前台时尝试续签。需完成本机配对并连接回环。重新打开后才确认续签结果。",
+                              "Alerts start \(center.reminderLeadDays) days before expiry. In the last two days, renewal runs when iOS grants background time or you reopen the app. Pair this device and connect the loopback first. Reopen to verify."))
             }
             if center.busy || !center.message.isEmpty || !center.deliveryWarning.isEmpty || !problem.isEmpty {
                 Section {
@@ -353,6 +361,10 @@ struct SigningView: View {
             if let expiry = center.overview.certificateExpiry {
                 LabeledContent(signCopy("证书到期日", "Certificate expires"), value: expiry.formatted(date: .abbreviated, time: .omitted))
                 LabeledContent(signCopy("已保存描述文件", "Saved profiles"), value: String(center.overview.profileCount))
+                if let earliest = center.overview.earliestProfileExpiry {
+                    LabeledContent(signCopy("描述文件最早到期", "Earliest profile expiry"),
+                                   value: earliest.formatted(date: .abbreviated, time: .shortened))
+                }
                 if center.overview.hasTeam { Text(signCopy("已配置团队密钥", "Team key configured")) }
             }
             Button { pick(.identity) } label: {

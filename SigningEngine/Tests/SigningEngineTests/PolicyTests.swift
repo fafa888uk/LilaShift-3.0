@@ -60,6 +60,16 @@ final class PolicyTests: XCTestCase {
         XCTAssertNil(SigningPolicy.futureReminder(expiry: now, now: now))
         XCTAssertEqual(SigningPolicy.futureReminder(expiry: now.addingTimeInterval(2), now: now), now.addingTimeInterval(1))
         XCTAssertEqual(SigningPolicy.futureReminder(expiry: now.addingTimeInterval(5 * 86400), now: now), now.addingTimeInterval(2 * 86400))
+        XCTAssertEqual(SigningPolicy.futureReminder(
+            expiry: now.addingTimeInterval(5 * 86400), now: now, leadDays: 1),
+            now.addingTimeInterval(4 * 86400))
+        // Lead is clamped: 0 behaves as 1, 99 as 6 (never past).
+        XCTAssertEqual(SigningPolicy.futureReminder(
+            expiry: now.addingTimeInterval(5 * 86400), now: now, leadDays: 0),
+            now.addingTimeInterval(4 * 86400))
+        XCTAssertEqual(SigningPolicy.futureReminder(
+            expiry: now.addingTimeInterval(5 * 86400), now: now, leadDays: 99),
+            now.addingTimeInterval(1))
     }
     func testExpiredCertificateIsRefusedAtSaveTime() {
         XCTAssertThrowsError(try SigningPolicy.checkIdentityNotExpired(

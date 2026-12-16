@@ -142,9 +142,13 @@ public enum SigningPolicy {
         return seen.count == 1 ? seen.values.first : nil
     }
 
-    public static func futureReminder(expiry: Date, now: Date) -> Date? {
+    /// Reminder moment `leadDays` before expiry (clamped to
+    /// 1...6: free-team profiles live 7 days), never in the past
+    /// and never after expiry.
+    public static func futureReminder(expiry: Date, now: Date, leadDays: Int = 3) -> Date? {
         guard expiry > now.addingTimeInterval(1) else { return nil }
-        return max(now.addingTimeInterval(1), expiry.addingTimeInterval(-3 * 86400))
+        let lead = TimeInterval(min(6, max(1, leadDays))) * 86400
+        return max(now.addingTimeInterval(1), expiry.addingTimeInterval(-lead))
     }
 
     /// An expired certificate must be refused when material is

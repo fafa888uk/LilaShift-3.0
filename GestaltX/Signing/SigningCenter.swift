@@ -184,6 +184,7 @@ final class SigningCenter: ObservableObject {
     private static let reminderID = "aurora.signing.expiry"
     private static let autoKey = "aurora.signing.auto"
     private static let alertKey = "aurora.signing.notifications"
+    private static let leadKey = "aurora.signing.reminderLeadDays"
     private static let retryKey = "aurora.signing.retry"
     private static let lastKey = "aurora.signing.lastResult"
     private let worker = SigningWorker()
@@ -196,6 +197,10 @@ final class SigningCenter: ObservableObject {
     @Published private(set) var message = UserDefaults.standard.string(forKey: SigningCenter.lastKey) ?? ""
     @Published private(set) var automatic = UserDefaults.standard.bool(forKey: autoKey)
     @Published private(set) var alerts = UserDefaults.standard.bool(forKey: alertKey)
+    @Published private(set) var reminderLeadDays: Int = {
+        let saved = UserDefaults.standard.integer(forKey: SigningCenter.leadKey)
+        return (1...6).contains(saved) ? saved : 3
+    }()
     @Published private(set) var deliveryWarning = ""
     @Published private(set) var twoFactorPrompt: String?
     private var twoFactorContinuation: CheckedContinuation<String, Error>?
@@ -245,9 +250,11 @@ final class SigningCenter: ObservableObject {
 
     private func syncReminder() async throws {
         guard let expiry = overview.installed?.expiry,
-              let date = SigningPolicy.futureReminder(expiry: expiry, now: Date()) else { throw SigningFailure.expired }
+              let date = SigningPolicy.futureReminder(expiry: expiry, now: Date(),
+                                                      leadDays: reminderLeadDays) else { throw SigningFailure.expired }
         let id = Self.reminderID
-        let text = signCopy("紫序的描述文件即将到期，请检查续签结果。", "LilaShift’s profile expires soon. Check renewal.") + " " + expiry.formatted()
+        let text = signCopy("紫序的描述文件将在 \(reminderLeadDays) 天内到期，请检查续签结果。",
+                            "LilaShift’s profile expires within \(reminderLeadDays) days. Check renewal.") + " " + expiry.formatted()
         let pending = await notifications.pendingNotificationRequests()
         if pending.contains(where: { $0.identifier == id && $0.content.body == text }) { return }
         let marker = "aurora.signing.reminded"
@@ -267,6 +274,21 @@ final class SigningCenter: ObservableObject {
             try await enqueue(text, id: "aurora.signing." + UUID().uuidString)
             deliveryWarning = ""
         } catch { deliveryWarning = signingDescription(error) }
+    }
+
+    /// Changing the lead time reschedules the pending reminder;
+    /// the already-reminded marker is cleared so an earlier lead
+    /// can still fire for the same expiry.
+    func setReminderLeadDays(_ days: Int) async {
+        let clamped = min(6, max(1, days))
+        guard clamped != reminderLeadDays else { return }
+        reminderLeadDays = clamped
+        defaults.set(clamped, forKey: Self.leadKey)
+        guard alerts else { return }
+        notifications.removePendingNotificationRequests(withIdentifiers: [Self.reminderID])
+        defaults.removeObject(forKey: "aurora.signing.reminded")
+        do { try await syncReminder(); deliveryWarning = "" }
+        catch { deliveryWarning = signingDescription(error) }
     }
 
     func setAlerts(_ enabled: Bool) async {
