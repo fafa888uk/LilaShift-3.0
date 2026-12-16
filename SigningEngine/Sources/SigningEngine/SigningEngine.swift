@@ -35,6 +35,10 @@ public struct SigningProfile: Sendable {
     public let expiration: Date
     public let uuid: String
     public let certificates: [Data]
+    /// Devices this profile may install on; empty only for
+    /// all-device (enterprise) profiles.
+    public let devices: [String]
+    public let provisionsAllDevices: Bool
     private let entitlementData: Data
 
     public init(data: Data) throws {
@@ -55,7 +59,14 @@ public struct SigningProfile: Sendable {
         self.uuid = uuid
         self.expiration = end
         self.certificates = certs
+        self.devices = doc["ProvisionedDevices"] as? [String] ?? []
+        self.provisionsAllDevices = (doc["ProvisionsAllDevices"] as? Bool) == true
         self.entitlementData = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
+    }
+
+    public var scope: SigningPolicy.ProfileScope {
+        SigningPolicy.ProfileScope(team: team, devices: devices,
+                                   provisionsAllDevices: provisionsAllDevices)
     }
 
     func rights(bundleID: String) throws -> Data {
@@ -85,6 +96,55 @@ public enum SigningPolicy {
         if pattern == id || pattern == "*" { return true }
         guard pattern.hasSuffix(".*") else { return false }
         return id.hasPrefix(String(pattern.dropLast(1)))
+    }
+
+    /// The team/device scope of one profile, separated from
+    /// the signed profile itself so import checks are testable
+    /// without Apple-signed fixtures.
+    public struct ProfileScope: Sendable, Equatable {
+        public let team: String
+        public let devices: [String]
+        public let provisionsAllDevices: Bool
+        public init(team: String, devices: [String], provisionsAllDevices: Bool) {
+            self.team = team
+            self.devices = devices
+            self.provisionsAllDevices = provisionsAllDevices
+        }
+    }
+
+    public enum ProfileImportCheck: Sendable, Equatable {
+        case ok, teamMismatch, deviceMismatch, deviceUnknown
+    }
+
+    /// UDIDs appear dashed or bare, upper or lower case,
+    /// depending on the source; compare the hex digits only.
+    public static func normalizedUDID(_ value: String) -> String {
+        value.uppercased().filter { $0 != "-" }
+    }
+
+    public static func coversDevice(_ scope: ProfileScope, deviceUDID: String) -> Bool {
+        scope.provisionsAllDevices
+            || scope.devices.contains { normalizedUDID($0) == normalizedUDID(deviceUDID) }
+    }
+
+    /// Import-stage gate for a batch of profiles: one team
+    /// across the whole batch, and every profile must cover
+    /// this device (or provision all devices). Without a
+    /// known UDID, only all-device profiles can pass; the
+    /// caller must surface that instead of saving blind.
+    public static func checkProfiles(_ scopes: [ProfileScope],
+                                     deviceUDID: String?) -> ProfileImportCheck {
+        guard let first = scopes.first else { return .ok }
+        guard scopes.allSatisfy({ $0.team == first.team }) else { return .teamMismatch }
+        let scoped = scopes.filter { !$0.provisionsAllDevices }
+        if scoped.isEmpty { return .ok }
+        guard let deviceUDID, DeveloperTeam.isValidDeviceUDID(deviceUDID) else {
+            return .deviceUnknown
+        }
+        guard scoped.allSatisfy({ coversDevice($0, deviceUDID: deviceUDID) }) else {
+            return .deviceMismatch
+        }
+        return .ok
     }
 
     static func entitlements(allowed: [String: Any], team: String, id: String) throws -> [String: Any] {

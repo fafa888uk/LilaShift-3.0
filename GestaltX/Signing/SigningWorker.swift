@@ -57,6 +57,29 @@ actor SigningWorker {
         return result
     }
 
+    /// This device's UDID from the best available source:
+    /// the value the user just confirmed, the team being
+    /// saved, the saved team, or the saved Apple ID account.
+    private func effectiveUDID(_ supplied: String?, team: DeveloperTeam?,
+                               existing: SigningMaterial?) -> String? {
+        [supplied, team?.deviceUDID, existing?.team?.deviceUDID,
+         SigningStorage.loadAccount()?.deviceUDID]
+            .compactMap { $0 }
+            .first { DeveloperTeam.isValidDeviceUDID($0) }
+    }
+
+    /// Import gate shared by both save paths: one team across
+    /// the batch and every profile covering this device.
+    /// Failure saves nothing.
+    private func checkImport(_ parsed: [SigningProfile], deviceUDID: String?) throws {
+        switch SigningPolicy.checkProfiles(parsed.map(\.scope), deviceUDID: deviceUDID) {
+        case .ok: return
+        case .teamMismatch: throw SigningLocalError.profileTeamMismatch
+        case .deviceMismatch: throw SigningLocalError.profileDeviceMismatch
+        case .deviceUnknown: throw SigningLocalError.profileDeviceUnknown
+        }
+    }
+
     /// Saves signing material and returns the saved profile count.
     /// Re-saving the same certificate with no (or only some)
     /// profiles merges with the profiles already stored instead
@@ -65,33 +88,43 @@ actor SigningWorker {
     /// is likewise kept when the same certificate is re-saved
     /// without one.
     @discardableResult
-    func configure(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?) throws -> Int {
+    func configure(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?,
+                   deviceUDID: String? = nil) throws -> Int {
         guard !busy, pending() == nil else { throw SigningLocalError.renewalPending }
         let identity = try SigningIdentity(archive: archive, password: password)
         try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
         let existing = try? SigningStorage.load()
+        let udid = effectiveUDID(deviceUDID, team: team, existing: existing)
+        // Newly supplied profiles must be usable and pass the
+        // team/device gate before anything is saved.
+        var fresh: [SigningProfile] = []
+        for raw in profiles {
+            guard let profile = try? SigningProfile(data: raw) else {
+                throw SigningFailure.untrustedProfile
+            }
+            guard profile.expiration > Date() else { throw SigningFailure.expired }
+            guard profile.certificates.contains(identity.certificate) else {
+                throw SigningFailure.profileMismatch
+            }
+            fresh.append(profile)
+        }
+        try checkImport(fresh, deviceUDID: udid)
         let sameCertificate = existing?.archive == archive
         let merged = sameCertificate
             ? Self.mergedProfiles(existing: existing?.profiles ?? [], adding: profiles)
             : profiles
-        // Newly supplied profiles must be usable; merged-in older
-        // ones that expired or no longer match are dropped rather
-        // than blocking the save (the returned count surfaces it).
+        // Merged-in older profiles that expired, no longer
+        // match, belong to another team or do not cover this
+        // device are dropped rather than blocking the save
+        // (the returned count surfaces it).
         var usable: [Data] = []
         for raw in merged {
-            let isNew = profiles.contains(raw)
-            guard let profile = try? SigningProfile(data: raw) else {
-                if isNew { throw SigningFailure.untrustedProfile }
-                continue
-            }
-            guard profile.expiration > Date() else {
-                if isNew { throw SigningFailure.expired }
-                continue
-            }
-            guard profile.certificates.contains(identity.certificate) else {
-                if isNew { throw SigningFailure.profileMismatch }
-                continue
-            }
+            guard let profile = try? SigningProfile(data: raw),
+                  profile.expiration > Date(),
+                  profile.certificates.contains(identity.certificate),
+                  fresh.isEmpty || profile.team == fresh[0].team,
+                  udid.map({ SigningPolicy.coversDevice(profile.scope, deviceUDID: $0) }) ?? true
+            else { continue }
             usable.append(raw)
         }
         let material = SigningMaterial(
@@ -104,24 +137,30 @@ actor SigningWorker {
     /// Adds profiles to the already-saved certificate without
     /// re-importing the .p12. Returns the saved profile count.
     @discardableResult
-    func addProfiles(_ profiles: [Data]) throws -> Int {
+    func addProfiles(_ profiles: [Data], deviceUDID: String? = nil) throws -> Int {
         guard !busy, pending() == nil else { throw SigningLocalError.renewalPending }
         guard !profiles.isEmpty else { throw SigningLocalError.missingAccountOrProfiles }
         var material = try SigningStorage.load()
         let identity = try material.identity()
         try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
+        var fresh: [SigningProfile] = []
         for raw in profiles {
             let profile = try SigningProfile(data: raw)
             guard profile.expiration > Date() else { throw SigningFailure.expired }
             guard profile.certificates.contains(identity.certificate) else {
                 throw SigningFailure.profileMismatch
             }
+            fresh.append(profile)
         }
+        let udid = effectiveUDID(deviceUDID, team: nil, existing: material)
+        try checkImport(fresh, deviceUDID: udid)
         material.profiles = Self.mergedProfiles(existing: material.profiles, adding: profiles)
             .filter { raw in
                 guard let profile = try? SigningProfile(data: raw) else { return false }
                 return profile.expiration > Date()
                     && profile.certificates.contains(identity.certificate)
+                    && profile.team == fresh[0].team
+                    && (udid.map { SigningPolicy.coversDevice(profile.scope, deviceUDID: $0) } ?? true)
             }
         try SigningStorage.save(material)
         return material.profiles.count
@@ -137,31 +176,27 @@ actor SigningWorker {
         busy = true
         defer { busy = false }
         let existingAccount = SigningStorage.loadAccount()
+        let prior = try? SigningStorage.load()
         let state = existingAccount.flatMap { $0.state.server == server ? $0.state : nil }
             ?? AnisetteState(server: server)
         let existing = existingMaterial()
-        // Save the account up front (Keychain only) so anisette state
-        // provisioned during a failed or cancelled attempt is kept
-        // instead of re-provisioning on every try. An empty team marks
-        // "login never completed" and is not treated as signed in.
-        try SigningStorage.saveAccount(AppleIDAccount(
-            username: username, password: password, deviceUDID: deviceUDID,
-            teamID: existingAccount?.teamID ?? "", state: state))
+        // Nothing is committed before sign-in and provisioning
+        // both succeed. Saving the new account up front would
+        // pair the new username with the old team ID and read
+        // as "signed in" after a failed attempt; instead the
+        // old account and material stay untouched on failure,
+        // and anisette state from a failed attempt is simply
+        // re-provisioned next time. The final state arrives
+        // with the provision result and is committed with it.
         let result = try await AppleIDProvisioner.provision(
             username: username, password: password, deviceUDID: deviceUDID,
             bundleIDs: SigningPolicy.requiredIDs.sorted(),
             appGroup: "group." + SigningPolicy.aurora,
             state: state, existing: existing,
-            onState: { updated in
-                if var account = SigningStorage.loadAccount() {
-                    account.state = updated
-                    try? SigningStorage.saveAccount(account)
-                }
-            },
+            onState: { _ in },
             twoFactor: twoFactor, progress: progress)
         // Keep other apps' profiles when the same certificate was reused;
         // a fresh certificate invalidates them anyway.
-        let prior = try? SigningStorage.load()
         let kept = (prior?.archive == result.archive) ? (prior?.profiles ?? []) : []
         let freshIDs = Set(try result.profiles.map { try SigningProfile(data: $0).identifier })
         let material = SigningMaterial(
@@ -171,10 +206,12 @@ actor SigningWorker {
                 return !freshIDs.contains(profile.identifier)
             } + result.profiles,
             team: nil)
-        try SigningStorage.save(material)
-        try SigningStorage.saveAccount(AppleIDAccount(
-            username: username, password: password, deviceUDID: deviceUDID,
-            teamID: result.teamID, state: result.state))
+        try SigningStorage.commit(
+            material: material,
+            account: AppleIDAccount(
+                username: username, password: password, deviceUDID: deviceUDID,
+                teamID: result.teamID, state: result.state),
+            priorMaterial: prior, priorAccount: existingAccount)
     }
 
     func forgetAppleID() throws {
@@ -197,18 +234,18 @@ actor SigningWorker {
         guard let account = SigningStorage.loadAccount(), !account.teamID.isEmpty else {
             throw SigningLocalError.missingAccountOrProfiles
         }
+        let prior = try? SigningStorage.load()
+        // Same commit rule as sign-in: a failed refresh leaves
+        // the saved account and material exactly as they were;
+        // the refreshed anisette state is committed only with
+        // a successful result.
         let result = try await AppleIDProvisioner.provision(
             username: account.username, password: account.password,
             deviceUDID: account.deviceUDID, bundleIDs: bundleIDs, appGroup: appGroup,
             state: account.state, existing: existingMaterial(),
-            onState: { updated in
-                if var saved = SigningStorage.loadAccount() {
-                    saved.state = updated
-                    try? SigningStorage.saveAccount(saved)
-                }
-            },
+            onState: { _ in },
             twoFactor: twoFactor, progress: report)
-        var material = (try? SigningStorage.load())
+        var material = prior
             ?? SigningMaterial(archive: result.archive, password: result.archivePassword,
                                profiles: [], team: nil)
         if material.archive != result.archive {
@@ -221,11 +258,11 @@ actor SigningWorker {
             guard let profile = try? SigningProfile(data: raw) else { return false }
             return !freshIDs.contains(profile.identifier)
         } + result.profiles
-        try SigningStorage.save(material)
         var saved = account
         saved.teamID = result.teamID
         saved.state = result.state
-        try SigningStorage.saveAccount(saved)
+        try SigningStorage.commit(material: material, account: saved,
+                                  priorMaterial: prior, priorAccount: account)
     }
 
     func forget() throws {
@@ -253,10 +290,32 @@ actor SigningWorker {
         guard info.bundleID != Bundle.main.bundleIdentifier && !SigningPolicy.requiredIDs.contains(info.bundleID) else {
             throw SigningLocalError.useRenewal
         }
-        imported = nil
-        if fm.fileExists(atPath: ipa.path) { try fm.removeItem(at: ipa) }
-        try fm.moveItem(at: copy, to: ipa)
+        // Replace only after the new package is fully staged
+        // beside the old one; any failure keeps the old
+        // package and its imported state.
+        try Self.replaceFile(at: ipa, with: copy)
         imported = (info.bundleID, version, build)
+    }
+
+    /// Moves `staged` into the destination directory first,
+    /// then swaps it over `destination`. The old file is
+    /// removed only by the swap itself, so a failed move or
+    /// swap leaves it byte-for-byte intact.
+    nonisolated static func replaceFile(at destination: URL, with staged: URL) throws {
+        let fm = FileManager.default
+        let incoming = destination.deletingLastPathComponent()
+            .appendingPathComponent(".incoming-" + UUID().uuidString)
+        try fm.moveItem(at: staged, to: incoming)
+        do {
+            if fm.fileExists(atPath: destination.path) {
+                _ = try fm.replaceItemAt(destination, withItemAt: incoming)
+            } else {
+                try fm.moveItem(at: incoming, to: destination)
+            }
+        } catch {
+            try? fm.removeItem(at: incoming)
+            throw error
+        }
     }
 
     private func workDirectory() throws -> URL {

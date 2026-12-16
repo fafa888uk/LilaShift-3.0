@@ -100,6 +100,31 @@ final class PolicyTests: XCTestCase {
         XCTAssertTrue(DeveloperTeam.isValidTeamKeyPEM(pem))
         XCTAssertFalse(DeveloperTeam.isValidTeamKeyPEM(""))
     }
+    func testProfileImportGateTeamAndDevice() {
+        let udid = "01234567-89ABCDEF01234567"
+        let mine = SigningPolicy.ProfileScope(
+            team: team, devices: ["0123456789abcdef01234567"], provisionsAllDevices: false)
+        let otherDevice = SigningPolicy.ProfileScope(
+            team: team, devices: ["ffffffff-ffffffffffffffff"], provisionsAllDevices: false)
+        let otherTeam = SigningPolicy.ProfileScope(
+            team: "OTHERTEAM1", devices: [udid], provisionsAllDevices: false)
+        let allDevices = SigningPolicy.ProfileScope(
+            team: team, devices: [], provisionsAllDevices: true)
+        XCTAssertEqual(SigningPolicy.checkProfiles([], deviceUDID: nil), .ok)
+        XCTAssertEqual(SigningPolicy.checkProfiles([mine, mine], deviceUDID: udid), .ok)
+        // Dashed/bare and case differences still match.
+        XCTAssertTrue(SigningPolicy.coversDevice(mine, deviceUDID: udid))
+        XCTAssertEqual(SigningPolicy.checkProfiles([mine, otherTeam], deviceUDID: udid),
+                       .teamMismatch)
+        XCTAssertEqual(SigningPolicy.checkProfiles([mine, otherDevice], deviceUDID: udid),
+                       .deviceMismatch)
+        XCTAssertEqual(SigningPolicy.checkProfiles([mine], deviceUDID: nil), .deviceUnknown)
+        XCTAssertEqual(SigningPolicy.checkProfiles([mine], deviceUDID: "not-a-udid"),
+                       .deviceUnknown)
+        // All-device profiles need no UDID.
+        XCTAssertEqual(SigningPolicy.checkProfiles([allDevices], deviceUDID: nil), .ok)
+        XCTAssertEqual(SigningPolicy.checkProfiles([allDevices, mine], deviceUDID: udid), .ok)
+    }
     func testReceiptRequiresEveryExtensionAndExactBuild() {
         let expected = SignedReceipt(identifiers: ["app": "hash", "share": "new"], expiry: now, team: team, version: "5.7.0", build: "57000001")
         let stale = SignedReceipt(identifiers: ["app": "hash"], expiry: now, team: team, version: "5.7.0", build: "57000001")

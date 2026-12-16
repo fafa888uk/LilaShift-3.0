@@ -18,7 +18,7 @@ struct SigningMaterial: Codable, Sendable {
 /// Apple ID account for free-team signing. The password and anisette
 /// state live only in the Keychain (this device, after first unlock);
 /// they are never written to files, defaults or logs.
-struct AppleIDAccount: Codable, Sendable {
+struct AppleIDAccount: Codable, Sendable, Equatable {
     var username: String
     var password: String
     var deviceUDID: String
@@ -67,6 +67,22 @@ enum SigningStorage {
         return newKey
     }
 
+    /// Field-by-field comparison for readback verification.
+    /// The team key itself is private to DeveloperTeam, so
+    /// its public identifiers stand in for it; a wrong key
+    /// under the same identifiers would still fail later at
+    /// token signing, never silently succeed.
+    static func materialMatches(_ lhs: SigningMaterial, _ rhs: SigningMaterial) -> Bool {
+        lhs.archive == rhs.archive && lhs.password == rhs.password
+            && lhs.profiles == rhs.profiles
+            && lhs.team?.issuer == rhs.team?.issuer
+            && lhs.team?.keyID == rhs.team?.keyID
+            && lhs.team?.deviceUDID == rhs.team?.deviceUDID
+    }
+
+    /// Writes, then reads back and compares. A save that
+    /// cannot be read back exactly as written is a failure,
+    /// not a success the overview later contradicts.
     static func save(_ material: SigningMaterial) throws {
         try prepare()
         let bytes = try PropertyListEncoder().encode(material)
@@ -74,6 +90,7 @@ enum SigningStorage {
         guard let combined = sealed.combined else { throw SigningLocalError.storage }
         try combined.write(to: folder.appendingPathComponent("material.bin"),
                            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        guard materialMatches(try load(), material) else { throw SigningLocalError.readback }
     }
 
     static func load() throws -> SigningMaterial {
@@ -97,14 +114,17 @@ enum SigningStorage {
             let update = [kSecValueData as String: bytes]
             let result = SecItemUpdate(accountQuery as CFDictionary, update as CFDictionary)
             guard result == errSecSuccess else { throw SigningLocalError.keychain(result) }
-            return
+        } else {
+            guard existing == errSecItemNotFound else { throw SigningLocalError.keychain(existing) }
+            var add = accountQuery
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            add[kSecValueData as String] = bytes
+            let result = SecItemAdd(add as CFDictionary, nil)
+            guard result == errSecSuccess else { throw SigningLocalError.keychain(result) }
         }
-        guard existing == errSecItemNotFound else { throw SigningLocalError.keychain(existing) }
-        var add = accountQuery
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        add[kSecValueData as String] = bytes
-        let result = SecItemAdd(add as CFDictionary, nil)
-        guard result == errSecSuccess else { throw SigningLocalError.keychain(result) }
+        // Same readback rule as material: only an account
+        // that reads back exactly as written counts as saved.
+        guard loadAccount() == account else { throw SigningLocalError.readback }
     }
 
     static func loadAccount() -> AppleIDAccount? {
@@ -115,6 +135,37 @@ enum SigningStorage {
         guard SecItemCopyMatching(query as CFDictionary, &output) == errSecSuccess,
               let bytes = output as? Data else { return nil }
         return try? PropertyListDecoder().decode(AppleIDAccount.self, from: bytes)
+    }
+
+    /// Removes only the encrypted material file, keeping the
+    /// device key and account record. Used to roll back a
+    /// half-finished commit when there was no prior material.
+    static func removeMaterial() throws {
+        let file = folder.appendingPathComponent("material.bin")
+        if FileManager.default.fileExists(atPath: file.path) {
+            try FileManager.default.removeItem(at: file)
+        }
+    }
+
+    /// Commits material and account as one unit. Material is
+    /// written first and the account last, because the account
+    /// record is what the overview treats as "signed in": it
+    /// must never appear before the material it belongs to.
+    /// Any failure rolls both back to the prior pair (or to
+    /// absence), so a failed login or save never leaves a new
+    /// username paired with an old team, or new material under
+    /// an old account.
+    static func commit(material: SigningMaterial, account: AppleIDAccount,
+                       priorMaterial: SigningMaterial?, priorAccount: AppleIDAccount?) throws {
+        try SigningCommit.run(
+            saveMaterial: { try save(material) },
+            saveAccount: { try saveAccount(account) },
+            rollbackMaterial: {
+                if let priorMaterial { try save(priorMaterial) } else { try removeMaterial() }
+            },
+            rollbackAccount: {
+                if let priorAccount { try saveAccount(priorAccount) } else { try eraseAccount() }
+            })
     }
 
     static func eraseAccount() throws {
@@ -132,7 +183,31 @@ enum SigningStorage {
     }
 }
 
+/// Ordering and rollback for a two-part signing commit,
+/// separated from storage so the failure paths are testable.
+/// Rollback is best-effort: the original error is what the
+/// user sees, and a rollback failure must not mask it.
+enum SigningCommit {
+    static func run(saveMaterial: () throws -> Void, saveAccount: () throws -> Void,
+                    rollbackMaterial: () throws -> Void, rollbackAccount: () throws -> Void) throws {
+        do {
+            try saveMaterial()
+        } catch {
+            try? rollbackMaterial()
+            throw error
+        }
+        do {
+            try saveAccount()
+        } catch {
+            try? rollbackAccount()
+            try? rollbackMaterial()
+            throw error
+        }
+    }
+}
+
 enum SigningLocalError: Error {
     case keychain(OSStatus), storage, importLimit, invalidArchive, useRenewal, installUnverified
     case wrongTeam, notificationPermission, reminderMissing, renewalPending, missingAccountOrProfiles
+    case readback, profileTeamMismatch, profileDeviceMismatch, profileDeviceUnknown
 }

@@ -118,6 +118,99 @@ final class SigningArchiveTests: XCTestCase {
                        [a])
     }
 
+    /// Material commits before the account record (the
+    /// "signed in" marker), and either failure rolls the
+    /// pair back instead of leaving half a set behind.
+    func testSigningCommitOrderAndRollback() {
+        var events: [String] = []
+        try? SigningCommit.run(
+            saveMaterial: { events.append("material") },
+            saveAccount: { events.append("account") },
+            rollbackMaterial: { events.append("rollback-material") },
+            rollbackAccount: { events.append("rollback-account") })
+        XCTAssertEqual(events, ["material", "account"])
+
+        events = []
+        XCTAssertThrowsError(try SigningCommit.run(
+            saveMaterial: { events.append("material"); throw SigningLocalError.storage },
+            saveAccount: { events.append("account") },
+            rollbackMaterial: { events.append("rollback-material") },
+            rollbackAccount: { events.append("rollback-account") }))
+        XCTAssertEqual(events, ["material", "rollback-material"])
+
+        events = []
+        XCTAssertThrowsError(try SigningCommit.run(
+            saveMaterial: { events.append("material") },
+            saveAccount: { events.append("account"); throw SigningLocalError.storage },
+            rollbackMaterial: { events.append("rollback-material") },
+            rollbackAccount: { events.append("rollback-account") }))
+        XCTAssertEqual(events, ["material", "account", "rollback-account", "rollback-material"])
+    }
+
+    /// Readback comparison catches any field that did not
+    /// survive the round trip, and an overview error after a
+    /// save is never overwritten by a success message.
+    func testReadbackComparisonAndSaveOutcome() {
+        let saved = SigningMaterial(archive: Data([1]), password: "pw",
+                                    profiles: [Data([2])], team: nil)
+        XCTAssertTrue(SigningStorage.materialMatches(saved, saved))
+        var changed = saved
+        changed.profiles = []
+        XCTAssertFalse(SigningStorage.materialMatches(saved, changed))
+        changed = saved
+        changed.password = "other"
+        XCTAssertFalse(SigningStorage.materialMatches(saved, changed))
+        changed = saved
+        changed.archive = Data([9])
+        XCTAssertFalse(SigningStorage.materialMatches(saved, changed))
+
+        let ok = signingSaveOutcome(success: "saved", overviewError: nil)
+        XCTAssertTrue(ok.ok)
+        XCTAssertEqual(ok.message, "saved")
+        let failed = signingSaveOutcome(success: "saved", overviewError: "overview failed")
+        XCTAssertFalse(failed.ok)
+        XCTAssertEqual(failed.message, "overview failed")
+        XCTAssertNotEqual(signingDescription(SigningLocalError.readback),
+                          signingDescription(SigningLocalError.storage))
+        let profileErrors = [
+            signingDescription(SigningLocalError.profileTeamMismatch),
+            signingDescription(SigningLocalError.profileDeviceMismatch),
+            signingDescription(SigningLocalError.profileDeviceUnknown),
+        ]
+        XCTAssertEqual(Set(profileErrors).count, 3)
+        XCTAssertTrue(profileErrors.allSatisfy { !$0.isEmpty })
+    }
+
+    /// IPA replacement stages the new package beside the old
+    /// one and swaps; a failed replacement leaves the old
+    /// package intact instead of deleting it first.
+    func testReplaceFileKeepsOldPackageOnFailure() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        let destination = dir.appendingPathComponent("input.ipa")
+        let staged = dir.appendingPathComponent("staged.ipa")
+        try Data([1]).write(to: destination)
+        // Missing staged file: old package untouched.
+        XCTAssertThrowsError(try SigningWorker.replaceFile(at: destination, with: staged))
+        XCTAssertEqual(try Data(contentsOf: destination), Data([1]))
+        // Successful swap replaces the contents.
+        try Data([2]).write(to: staged)
+        try SigningWorker.replaceFile(at: destination, with: staged)
+        XCTAssertEqual(try Data(contentsOf: destination), Data([2]))
+        XCTAssertFalse(fm.fileExists(atPath: staged.path))
+        // No destination yet: staged file becomes it.
+        let fresh = dir.appendingPathComponent("fresh.ipa")
+        try Data([3]).write(to: staged)
+        try SigningWorker.replaceFile(at: fresh, with: staged)
+        XCTAssertEqual(try Data(contentsOf: fresh), Data([3]))
+        // No incoming leftovers.
+        let leftovers = try fm.contentsOfDirectory(atPath: dir.path)
+            .filter { $0.hasPrefix(".incoming-") }
+        XCTAssertTrue(leftovers.isEmpty, "\(leftovers)")
+    }
+
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())
