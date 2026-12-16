@@ -38,12 +38,36 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def check_sources():
-    project = PROJECT.read_text(encoding="utf-8")
+# Embed App Extensions phase entries: share extension and
+# Packet Tunnel extension build files.
+SHARE_EMBED = "2A78BFEA3F79682B43C6174D"
+TUNNEL_EMBED = "B52000000000000000000001"
+
+
+def package_variant(name):
+    """Free/Full/Aurora variant named by a package filename,
+    or None for a plain .app path."""
+    match = re.fullmatch(
+        r"LilaShift_(Free|Full|Aurora)_\d+\.\d+\.\d+_\d+_(?:unsigned|resign)\.ipa",
+        Path(name).name)
+    return match[1].lower() if match else None
+
+
+def check_sources(variant="full", project=None):
+    # The share extension is embedded for both variants; the
+    # tunnel extension is only required to be embedded for
+    # Full (Free strips it from the staged copy at packaging
+    # time, so its absence from the project must not fail a
+    # Free-only check, and its presence must not fail either).
+    if project is None:
+        project = PROJECT.read_text(encoding="utf-8")
     phase = re.search(r'isa = PBXCopyFilesBuildPhase;\s*buildActionMask = \d+;\s*dstPath = "";\s*'
                       r'dstSubfolderSpec = 13;\s*files = \((.*?)\);', project, re.S)
-    require(phase and "B52000000000000000000001" in phase[1] and
-            "2A78BFEA3F79682B43C6174D" in phase[1], "A required extension is not embedded")
+    require(phase and SHARE_EMBED in phase[1],
+            "A required extension is not embedded")
+    if variant == "full":
+        require(TUNNEL_EMBED in phase[1],
+                "A required extension is not embedded")
 
 
 def check_bundle(app, variant="full"):
@@ -85,7 +109,7 @@ if __name__ == "__main__":
     parser.add_argument("--app", type=Path)
     parser.add_argument("--variant", choices=("free", "full"), default="full")
     args = parser.parse_args()
-    check_sources()
+    check_sources(args.variant)
     if args.app is not None:
         check_bundle(args.app, args.variant)
     print("Product checks passed.")

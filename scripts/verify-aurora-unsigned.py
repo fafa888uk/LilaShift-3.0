@@ -125,6 +125,61 @@ def inspect(ipa, version, build, source, variant="full"):
     }
 
 
+def record_manifest(ipa, variant):
+    """Manifest path for one variant beside its IPA. The
+    first variant recorded keeps the historical
+    build-manifest.json name; when that file already records
+    the other variant, this variant gets its own
+    build-manifest-<variant>.json instead of overwriting it."""
+    generic = ipa.with_name("build-manifest.json")
+    specific = ipa.with_name(f"build-manifest-{variant}.json")
+    if specific.exists():
+        return specific
+    if generic.exists():
+        try:
+            recorded = json.loads(generic.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            recorded = {}
+        if recorded.get("variant", "full") != variant:
+            return specific
+    return generic
+
+
+def write_record(ipa, result):
+    """Record one variant without clobbering the sibling's
+    manifest or checksum line. Re-recording the same file
+    with different bytes is refused."""
+    manifest = record_manifest(ipa, result["variant"])
+    if manifest.exists():
+        recorded = json.loads(manifest.read_text(encoding="utf-8"))
+        if recorded.get("file") == result["file"] and recorded.get("sha256") != result["sha256"]:
+            raise ValueError("Refusing to overwrite an existing artifact record")
+    sums = ipa.with_name("SHA256SUMS")
+    lines = {}
+    if sums.exists():
+        for line in sums.read_text(encoding="utf-8").splitlines():
+            digest, _, name = line.partition("  ")
+            if name:
+                lines[name] = digest
+    if lines.get(result["file"], result["sha256"]) != result["sha256"]:
+        raise ValueError("Refusing to overwrite an existing checksum record")
+    lines[result["file"]] = result["sha256"]
+    manifest.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    sums.write_text("".join(f"{lines[name]}  {name}\n" for name in sorted(lines)),
+                    encoding="utf-8")
+    return manifest
+
+
+def verify_record(ipa, result):
+    manifest = record_manifest(ipa, result["variant"])
+    published = json.loads(manifest.read_text(encoding="utf-8"))
+    if any(published.get(key) != value for key, value in result.items()):
+        raise ValueError("IPA metadata differs from the artifact record")
+    sums = ipa.with_name("SHA256SUMS").read_text(encoding="utf-8")
+    if f"{result['sha256']}  {ipa.name}" not in sums.splitlines():
+        raise ValueError("IPA SHA-256 differs from the artifact record")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ipa", type=Path)
@@ -138,8 +193,6 @@ if __name__ == "__main__":
     try:
         result = inspect(args.ipa, args.version, args.build, args.source, args.variant)
         checksum = f"{result['sha256']}  {args.ipa.name}\n"
-        manifest = args.ipa.with_name("build-manifest.json")
-        sums = args.ipa.with_name("SHA256SUMS")
         if args.xcode:
             requirements = {bundle: plistlib.loads((ROOT / path).read_bytes())
                             for bundle, path in VARIANTS[args.variant]["entitlements"].items()}
@@ -156,12 +209,9 @@ if __name__ == "__main__":
                 "signingRequirements": requirements,
                 "optionalSystemGroupRequiresEffectiveAuthorization": "systemgroup.com.apple.mobilegestaltcache",
             })
-            manifest.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-            sums.write_text(checksum, encoding="utf-8")
+            write_record(args.ipa, result)
         else:
-            published = json.loads(manifest.read_text(encoding="utf-8"))
-            if any(published.get(key) != value for key, value in result.items()) or sums.read_text() != checksum:
-                raise ValueError("IPA metadata or SHA-256 differs from the artifact record")
+            verify_record(args.ipa, result)
     except (KeyError, ValueError, OSError, zipfile.BadZipFile, plistlib.InvalidFileException) as error:
         parser.exit(1, f"{error}\n")
     print(checksum, end="")

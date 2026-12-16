@@ -41,7 +41,7 @@ print(cfg["version"], cfg["build"])
 PY
 )
 EOF
-python3 scripts/check-aurora-ota-identity.py "$version" "$build"
+python3 scripts/check-aurora-ota-identity.py "$version" "$build" --variant "$variant"
 echo "==> Packaging $variant $version ($build)"
 
 if [[ -n "${LILASHIFT_APP_PATH:-}" ]]; then

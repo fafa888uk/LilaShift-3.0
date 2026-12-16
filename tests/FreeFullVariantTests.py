@@ -169,6 +169,163 @@ class PackagingContractTests(unittest.TestCase):
         self.assertIn("AppleTeamSelection.select", apple)
 
 
+class DualPackageScriptTests(unittest.TestCase):
+    """Free/Full records coexist; neither overwrites the other."""
+
+    def ledger_record(self, variant, build=57000009, digest="a" * 64, **over):
+        bundles = [{"id": BUNDLE, "version": VERSION, "build": str(build)},
+                   {"id": BUNDLE + ".ShareExtension", "version": VERSION,
+                    "build": str(build)}]
+        if variant == "full":
+            bundles.append({"id": BUNDLE + ".PacketTunnel", "version": VERSION,
+                            "build": str(build)})
+        record = {
+            "version": VERSION, "build": build, "source": "b" * 40,
+            "run": 1, "job": 2, "artifact": 3, "bundles": bundles,
+            "bytes": 100, "name": f"LilaShift_{variant.title()}_{VERSION}_{build}_unsigned.ipa",
+            "sha256": digest, "zipBytes": 90, "zipSha256": "c" * 64,
+            "releaseTag": None, "asset": None,
+        }
+        record.update(over)
+        return record
+
+    def write_ledger(self, directory, records):
+        path = Path(directory) / "ledger.json"
+        path.write_text(json.dumps({"schema": 1, "records": records}),
+                        encoding="utf-8")
+        return path
+
+    def test_ledger_accepts_free_and_full_of_one_build(self):
+        identity = load_script("check-aurora-ota-identity.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = self.write_ledger(tmp, [
+                self.ledger_record("free"),
+                self.ledger_record("full", digest="d" * 64, run=4, job=5,
+                                   artifact=6, zipSha256="e" * 64),
+            ])
+            index = identity.reservation_index(ledger)
+            self.assertEqual([r["variant"] for r in index[57000009]],
+                             ["free", "full"])
+            # Same variant twice is still a collision.
+            ledger = self.write_ledger(tmp, [
+                self.ledger_record("free"),
+                self.ledger_record("free", digest="d" * 64, run=4, job=5,
+                                   artifact=6, zipSha256="e" * 64),
+            ])
+            with self.assertRaises(ValueError):
+                identity.reservation_index(ledger)
+            # A Free record embedding the tunnel is rejected.
+            bad = self.ledger_record("free")
+            bad["bundles"].append({"id": BUNDLE + ".PacketTunnel",
+                                   "version": VERSION, "build": BUILD})
+            with self.assertRaises(ValueError):
+                identity.reservation_index(self.write_ledger(tmp, [bad]))
+
+    def test_release_only_record_and_dual_completion(self):
+        identity = load_script("check-aurora-ota-identity.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            # Release-only: no CI fields, but tag + asset named.
+            free = self.ledger_record(
+                "free", run=None, job=None, artifact=None, zipBytes=None,
+                zipSha256=None, releaseTag="v5.7.0-beta.57000009", asset=42)
+            ledger = self.write_ledger(tmp, [free])
+            self.assertEqual(
+                identity.reservation_index(ledger)[57000009][0]["variant"],
+                "free")
+            # Packaging the sibling Full of the same build is
+            # allowed; rebuilding Free or going older is not.
+            identity.check(identity.ROOT, VERSION, 57000009,
+                           ledger=ledger, variant="full")
+            with self.assertRaises(ValueError):
+                identity.check(identity.ROOT, VERSION, 57000009,
+                               ledger=ledger, variant="free")
+            with self.assertRaises(ValueError):
+                identity.check(identity.ROOT, VERSION, 57000009, ledger=ledger)
+
+    def test_sync_history_keeps_both_variants(self):
+        sync = load_script("sync-aurora-public.py")
+        base = json.loads((ROOT / sync.CHANNEL).read_text(encoding="utf-8"))
+
+        def doc(variant, digest):
+            name = f"LilaShift_{variant.title()}_{VERSION}_{BUILD}_unsigned.ipa"
+            return dict(base, version=VERSION, buildNumber=int(BUILD),
+                        sha256=digest, fileSize=123,
+                        downloadURL=f"{sync.BASE}/v{VERSION}/{name}")
+
+        history = sync.history({"releases": []}, doc("free", "a" * 64))
+        history = sync.history(history, doc("full", "b" * 64))
+        self.assertEqual(len(history["releases"]), 2)
+        # Identical re-sync is a no-op, not a replacement.
+        self.assertEqual(sync.history(history, doc("free", "a" * 64)), history)
+        with self.assertRaises(ValueError):
+            sync.history(history, doc("free", "c" * 64))
+        # Legacy Aurora stable name still validates.
+        legacy = dict(doc("full", "d" * 64), downloadURL=sync.BASE +
+                      f"/v{VERSION}/LilaShift_Aurora_{VERSION}_{BUILD}_unsigned.ipa")
+        self.assertEqual(sync.variant(legacy), "aurora")
+
+    def test_unsigned_records_do_not_overwrite_sibling(self):
+        verifier = load_script("verify-aurora-unsigned.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            free = Path(tmp) / f"LilaShift_Free_{VERSION}_{BUILD}_unsigned.ipa"
+            full = Path(tmp) / f"LilaShift_Full_{VERSION}_{BUILD}_unsigned.ipa"
+            make_ipa(free, [SHARE])
+            make_ipa(full, [SHARE, TUNNEL])
+            results = {}
+            for ipa, variant in ((free, "free"), (full, "full")):
+                results[variant] = verifier.inspect(
+                    ipa, VERSION, BUILD, "0" * 40, variant)
+                verifier.write_record(ipa, results[variant])
+            # Both manifests survive side by side.
+            manifests = sorted(p.name for p in Path(tmp).glob("build-manifest*.json"))
+            self.assertEqual(manifests, ["build-manifest-full.json",
+                                         "build-manifest.json"])
+            sums = (Path(tmp) / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(sums), 2)
+            for ipa, variant in ((free, "free"), (full, "full")):
+                verifier.verify_record(ipa, results[variant])
+            # Re-recording different bytes under one name fails.
+            changed = dict(results["free"], sha256="f" * 64)
+            with self.assertRaises(ValueError):
+                verifier.write_record(free, changed)
+
+    def test_inspect_dual_package_artifact(self):
+        import hashlib
+        from io import BytesIO
+        inspect = load_script("inspect_aurora_record.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            payloads = {}
+            for variant, plugins in (("Free", [SHARE]),
+                                     ("Full", [SHARE, TUNNEL])):
+                ipa = Path(tmp) / f"LilaShift_{variant}_{VERSION}_{BUILD}_unsigned.ipa"
+                make_ipa(ipa, plugins)
+                payloads[ipa.name] = ipa.read_bytes()
+            outer = BytesIO()
+            with zipfile.ZipFile(outer, "w") as archive:
+                for name, payload in payloads.items():
+                    archive.writestr(name, payload)
+            blob = outer.getvalue()
+            result = inspect.inspect_archive(
+                blob, hashlib.sha256(blob).hexdigest())
+            self.assertEqual([r["variant"] for r in result["records"]],
+                             ["free", "full"])
+            self.assertEqual(
+                [len(r["bundles"]) for r in result["records"]], [2, 3])
+
+    def test_product_target_variant_sources(self):
+        product = load_script("verify-product-target.py")
+        self.assertEqual(product.package_variant(
+            f"LilaShift_Free_{VERSION}_{BUILD}_unsigned.ipa"), "free")
+        self.assertEqual(product.package_variant(
+            f"LilaShift_Aurora_{VERSION}_{BUILD}_resign.ipa"), "aurora")
+        phase = ('isa = PBXCopyFilesBuildPhase; buildActionMask = 1; '
+                 'dstPath = ""; dstSubfolderSpec = 13; files = (%s,);')
+        share_only = phase % product.SHARE_EMBED
+        product.check_sources("free", share_only)
+        with self.assertRaises(SystemExit):
+            product.check_sources("full", share_only)
+
+
 class SwiftSourceContractTests(unittest.TestCase):
     def test_no_duplicate_optional_binding(self):
         # `if let x = try? f(), let x` rebinds x in one
