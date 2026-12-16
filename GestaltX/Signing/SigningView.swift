@@ -368,8 +368,18 @@ struct SigningView: View {
             }
             LabeledContent(signCopy("自动续签", "Auto-renewal"),
                            value: center.automatic
-                               ? signCopy("已开启（到期前 2 天起尝试）", "On (attempts from 2 days before expiry)")
+                               ? signCopy("已允许后台调度（到期前 2 天起尝试，系统决定实际运行时间）",
+                                          "Background scheduling allowed (attempts from 2 days before expiry; iOS decides when it runs)")
                                : signCopy("已关闭", "Off"))
+            if let at = center.lastBackgroundAt {
+                LabeledContent(signCopy("上次后台检查", "Last background check"),
+                               value: at.formatted(date: .abbreviated, time: .shortened)
+                                   + " · " + (center.lastBackgroundSucceeded == true
+                                       ? signCopy("已完成", "Completed")
+                                       : signCopy("未成功", "Did not succeed")
+                                           + (center.lastBackgroundError.isEmpty
+                                               ? "" : " · " + center.lastBackgroundError)))
+            }
             LabeledContent(signCopy("安装通道", "Install channel"),
                            value: center.overview.installChannelPaired
                                ? signCopy("已配对", "Paired")

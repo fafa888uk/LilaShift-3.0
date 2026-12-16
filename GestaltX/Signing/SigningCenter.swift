@@ -257,15 +257,17 @@ private final class SigningNotificationDelegate: NSObject, UNUserNotificationCen
 final class SigningCenter: ObservableObject {
     static let shared = SigningCenter()
     static let taskID = "com.fafa.lilashift.aurora.signing.refresh"
-    private static let reminderID = "aurora.signing.expiry"
-    private static var reminderIDs: [String] {
-        [reminderID, reminderID + ".first", reminderID + ".attempt", reminderID + ".urgent"]
-    }
+    private static let reminderPrefix = "aurora.signing.expiry."
+    private static let remindedPrefix = "aurora.signing.reminded."
+    private static let failureNotifiedPrefix = "aurora.signing.failureNotified."
     private static let autoKey = "aurora.signing.auto"
     private static let alertKey = "aurora.signing.notifications"
     private static let leadKey = "aurora.signing.reminderLeadDays"
     private static let retryKey = "aurora.signing.retry"
     private static let lastKey = "aurora.signing.lastResult"
+    private static let backgroundAtKey = "aurora.signing.backgroundAt"
+    private static let backgroundOKKey = "aurora.signing.backgroundOK"
+    private static let backgroundErrorKey = "aurora.signing.backgroundError"
     private let worker = SigningWorker()
     private var checking = false
     private let defaults = UserDefaults.standard
@@ -283,6 +285,15 @@ final class SigningCenter: ObservableObject {
         return (3...6).contains(saved) ? saved : 3
     }()
     @Published private(set) var deliveryWarning = ""
+    /// Last background check outcome, kept separate from
+    /// `automatic`: being allowed to schedule is not the
+    /// same as a background renewal having succeeded.
+    @Published private(set) var lastBackgroundAt: Date? =
+        UserDefaults.standard.object(forKey: SigningCenter.backgroundAtKey) as? Date
+    @Published private(set) var lastBackgroundSucceeded: Bool? =
+        UserDefaults.standard.object(forKey: SigningCenter.backgroundOKKey) as? Bool
+    @Published private(set) var lastBackgroundError: String =
+        UserDefaults.standard.string(forKey: SigningCenter.backgroundErrorKey) ?? ""
     @Published private(set) var twoFactorPrompt: String?
     private var twoFactorContinuation: CheckedContinuation<String, Error>?
     @Published private(set) var teamChoices: [AppleTeam]?
@@ -292,7 +303,7 @@ final class SigningCenter: ObservableObject {
         let center = UNUserNotificationCenter.current()
         if center.delegate == nil { center.delegate = SigningNotificationDelegate.shared }
         BGTaskScheduler.shared.register(forTaskWithIdentifier: taskID, using: nil) { task in
-            let work = Task { @MainActor in await shared.checkDue() }
+            let work = Task { @MainActor in await shared.checkDue(background: true) }
             task.expirationHandler = { work.cancel() }
             Task {
                 let ok = await work.value
@@ -340,62 +351,110 @@ final class SigningCenter: ObservableObject {
         try await notifications.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
-    /// Earliest expiry among LilaShift and signed other apps.
-    private var earliestExpiry: (expiry: Date, label: String)? {
-        var candidates: [(Date, String)] = []
+    /// Every expiry that can need reminders or renewal:
+    /// LilaShift itself plus each recorded app. Suspended
+    /// records are excluded until resumed; an expired
+    /// record never blocks the others.
+    private var reminderCandidates: [SigningPolicy.ReminderCandidate] {
+        var candidates: [SigningPolicy.ReminderCandidate] = []
         if let installed = overview.installed {
-            candidates.append((installed.expiry, GestaltBrand.productTitle))
+            candidates.append(SigningPolicy.ReminderCandidate(
+                id: SigningPolicy.aurora, label: GestaltBrand.productTitle,
+                expiry: installed.expiry, suspended: false))
         }
-        for app in overview.signedApps where app.suspension == nil { candidates.append((app.expiry, app.bundleID)) }
-        return candidates.min { $0.0 < $1.0 }.map { (expiry: $0.0, label: $0.1) }
+        for app in overview.signedApps {
+            candidates.append(SigningPolicy.ReminderCandidate(
+                id: app.bundleID, label: app.bundleID,
+                expiry: app.expiry, suspended: app.suspension != nil))
+        }
+        return candidates
     }
 
-    /// Schedules the staged policy reminders for the
-    /// earliest expiry: first reminder at the configured
-    /// lead (3 days by default), attempt window at 2 days,
-    /// urgent reminder at 1 day. Each stage is verified in
-    /// the pending list; an immediate stage fires once per
-    /// expiry (marker), never repeatedly on every refresh.
+    private var reminderPlan: SigningPolicy.ReminderPlan {
+        SigningPolicy.reminderPlan(candidates: reminderCandidates, now: Date(),
+                                   firstLeadDays: reminderLeadDays)
+    }
+
+    private func clearReminderMarkers() {
+        for key in defaults.dictionaryRepresentation().keys
+        where key.hasPrefix(Self.remindedPrefix) {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    private func removeAllReminders() async {
+        let pending = await notifications.pendingNotificationRequests()
+        notifications.removePendingNotificationRequests(withIdentifiers:
+            pending.map(\.identifier).filter { $0.hasPrefix(Self.reminderPrefix) })
+        clearReminderMarkers()
+    }
+
+    /// Synchronises per-app staged reminders with the
+    /// current records. Future expiries get first/attempt/
+    /// urgent reminders per app; already-expired entries
+    /// get one expired notice per expiry; having nothing
+    /// to remind about is success, not an error. Immediate
+    /// stages fire once per expiry (marker), never on
+    /// every refresh, and stale reminders from removed or
+    /// renewed records are withdrawn.
     private func syncReminder() async throws {
-        guard let earliest = earliestExpiry else { throw SigningFailure.expired }
-        let expiry = earliest.expiry
-        let stages = SigningPolicy.reminderSchedule(
-            expiry: expiry, now: Date(), firstLeadDays: reminderLeadDays)
-        guard !stages.isEmpty else { throw SigningFailure.expired }
-        notifications.removePendingNotificationRequests(
-            withIdentifiers: [Self.reminderID])
-        for stage in stages {
-            let id = Self.reminderID + "." + stage.kind.rawValue
+        let plan = reminderPlan
+        var desired: Set<String> = []
+        var jobs: [(id: String, text: String, date: Date?, expiry: Date, marker: String)] = []
+        for item in plan.scheduled {
+            let id = Self.reminderPrefix + item.candidateID + "." + item.kind.rawValue
+            desired.insert(id)
             let text: String
-            switch stage.kind {
+            switch item.kind {
             case .first:
-                text = signCopy("\(earliest.label) 的签名将在 \(stage.leadDays) 天内到期，请检查续签。到期时间 ",
-                                "\(earliest.label) signing expires within \(stage.leadDays) days. Check renewal. Expires ")
-                    + expiry.formatted()
+                text = signCopy("\(item.label) 的签名将在 \(item.leadDays) 天内到期，请检查续签。到期时间 ",
+                                "\(item.label) signing expires within \(item.leadDays) days. Check renewal. Expires ")
+                    + item.expiry.formatted()
             case .attempt:
-                text = signCopy("\(earliest.label) 的签名还有 2 天到期，自动续签将尝试运行；也可打开紫序立即续签。到期时间 ",
-                                "\(earliest.label) signing expires in 2 days. Auto-renewal will try; or open LilaShift to renew now. Expires ")
-                    + expiry.formatted()
+                text = signCopy("\(item.label) 的签名还有 2 天到期，自动续签将尝试运行；也可打开紫序立即续签。到期时间 ",
+                                "\(item.label) signing expires in 2 days. Auto-renewal will try; or open LilaShift to renew now. Expires ")
+                    + item.expiry.formatted()
             case .urgent:
-                text = signCopy("重要：\(earliest.label) 的签名将在 1 天内到期，请立即打开紫序续签。到期时间 ",
-                                "Important: \(earliest.label) signing expires within 1 day. Open LilaShift and renew now. Expires ")
-                    + expiry.formatted()
+                text = signCopy("重要：\(item.label) 的签名将在 1 天内到期，请立即打开紫序续签。到期时间 ",
+                                "Important: \(item.label) signing expires within 1 day. Open LilaShift and renew now. Expires ")
+                    + item.expiry.formatted()
             }
-            let pending = await notifications.pendingNotificationRequests()
-            if pending.contains(where: { $0.identifier == id && $0.content.body == text }) {
+            jobs.append((id, text, item.date, item.expiry,
+                         Self.remindedPrefix + item.candidateID + "." + item.kind.rawValue))
+        }
+        for item in plan.expired {
+            let id = Self.reminderPrefix + item.candidateID + ".expired"
+            desired.insert(id)
+            let text = signCopy("\(item.label) 的签名已过期（到期时间 ",
+                                "\(item.label) signing has expired (expired ")
+                + item.expiry.formatted()
+                + signCopy("）。打开紫序续签或重新安装；其他应用的提醒不受影响。",
+                           "). Open LilaShift to renew or reinstall; other apps' reminders are unaffected.")
+            jobs.append((id, text, nil, item.expiry,
+                         Self.remindedPrefix + item.candidateID + ".expired"))
+        }
+        let pending = await notifications.pendingNotificationRequests()
+        notifications.removePendingNotificationRequests(withIdentifiers:
+            pending.map(\.identifier).filter {
+                $0.hasPrefix(Self.reminderPrefix) && !desired.contains($0)
+            })
+        for job in jobs {
+            let alreadyPending = pending.contains {
+                $0.identifier == job.id && $0.content.body == job.text
+            }
+            if alreadyPending { continue }
+            let immediate = job.date.map { $0.timeIntervalSinceNow <= 2 } ?? true
+            if immediate, defaults.object(forKey: job.marker) as? Date == job.expiry {
                 continue
             }
-            let marker = "aurora.signing.reminded." + stage.kind.rawValue
-            if stage.date.timeIntervalSinceNow <= 2,
-               defaults.object(forKey: marker) as? Date == expiry { continue }
-            try await enqueue(text, id: id, date: stage.date)
-            if stage.date.timeIntervalSinceNow > 5 {
+            try await enqueue(job.text, id: job.id, date: job.date)
+            if let date = job.date, date.timeIntervalSinceNow > 5 {
                 guard await notifications.pendingNotificationRequests()
-                    .contains(where: { $0.identifier == id }) else {
+                    .contains(where: { $0.identifier == job.id }) else {
                     throw SigningLocalError.reminderMissing
                 }
             }
-            defaults.set(expiry, forKey: marker)
+            defaults.set(job.expiry, forKey: job.marker)
         }
     }
 
@@ -407,19 +466,31 @@ final class SigningCenter: ObservableObject {
         } catch { deliveryWarning = signingDescription(error) }
     }
 
-    /// Changing the lead time reschedules the pending reminder;
-    /// the already-reminded marker is cleared so an earlier lead
-    /// can still fire for the same expiry.
+    /// Recomputes reminders and the background wake-up from
+    /// the current records after any change (install,
+    /// renewal, removal, suspension, material save).
+    private func syncScheduling() async {
+        if alerts {
+            do { try await syncReminder(); deliveryWarning = "" }
+            catch { deliveryWarning = signingDescription(error) }
+        }
+        if automatic {
+            do { try schedule() } catch {
+                deliveryWarning = signingDescription(error)
+            }
+        }
+    }
+
+    /// Changing the lead time reschedules pending reminders;
+    /// already-reminded markers are cleared so an earlier
+    /// lead can still fire for the same expiry.
     func setReminderLeadDays(_ days: Int) async {
         let clamped = min(6, max(3, days))
         guard clamped != reminderLeadDays else { return }
         reminderLeadDays = clamped
         defaults.set(clamped, forKey: Self.leadKey)
         guard alerts else { return }
-        notifications.removePendingNotificationRequests(withIdentifiers: Self.reminderIDs)
-        for kind in ["first", "attempt", "urgent"] {
-            defaults.removeObject(forKey: "aurora.signing.reminded." + kind)
-        }
+        await removeAllReminders()
         do { try await syncReminder(); deliveryWarning = "" }
         catch { deliveryWarning = signingDescription(error) }
     }
@@ -428,13 +499,13 @@ final class SigningCenter: ObservableObject {
         do {
             if enabled {
                 try await permission(prompt: true)
+                // Expired-only or empty record sets still
+                // enable alerts: future records sync when
+                // they appear.
                 try await syncReminder()
             } else {
                 disableAuto()
-                notifications.removePendingNotificationRequests(withIdentifiers: Self.reminderIDs)
-                for kind in ["first", "attempt", "urgent"] {
-                    defaults.removeObject(forKey: "aurora.signing.reminded." + kind)
-                }
+                await removeAllReminders()
             }
             alerts = enabled
             defaults.set(enabled, forKey: Self.alertKey)
@@ -442,13 +513,22 @@ final class SigningCenter: ObservableObject {
         } catch { deliveryWarning = signingDescription(error) }
     }
 
+    /// Submits the next background wake-up at the earliest
+    /// attempt window (or soon when something is due or
+    /// expired). With nothing to renew there is simply no
+    /// wake-up; that is not an error and does not turn
+    /// automatic renewal off.
     private func schedule() throws {
-        guard let expiry = earliestExpiry?.expiry else { throw SigningFailure.untrustedProfile }
+        guard let wake = reminderPlan.nextWake else {
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.taskID)
+            return
+        }
         let request = BGProcessingTaskRequest(identifier: Self.taskID)
         request.requiresExternalPower = false
-        request.requiresNetworkConnectivity = overview.hasTeam
-        let next = defaults.object(forKey: Self.retryKey) as? Date ?? Date()
-        request.earliestBeginDate = max(next, expiry.addingTimeInterval(-2 * 86400), Date().addingTimeInterval(900))
+        request.requiresNetworkConnectivity =
+            overview.hasTeam || overview.appleIDUsername != nil
+        let retry = defaults.object(forKey: Self.retryKey) as? Date ?? .distantPast
+        request.earliestBeginDate = max(retry, wake, Date().addingTimeInterval(300))
         try BGTaskScheduler.shared.submit(request)
     }
 
@@ -462,24 +542,51 @@ final class SigningCenter: ObservableObject {
     func setAutomatic(_ enabled: Bool) async {
         guard enabled else { disableAuto(); return }
         await setAlerts(true)
-        guard alerts, deliveryWarning.isEmpty else { return }
-        do {
-            guard overview.certificateExpiry != nil else { throw SigningFailure.invalidIdentity }
-            try schedule()
-            automatic = true
-            defaults.set(true, forKey: Self.autoKey)
-            _ = await checkDue()
-        } catch { disableAuto(); record(signingDescription(error)) }
+        guard alerts else { return }
+        guard overview.certificateExpiry != nil else {
+            record(signingDescription(SigningFailure.invalidIdentity))
+            return
+        }
+        // Allowed to schedule from here on. A scheduling
+        // submission failure is reported as a warning and
+        // retried on the next check; it does not silently
+        // revoke the user's choice, and it is not confused
+        // with a background renewal having succeeded.
+        automatic = true
+        defaults.set(true, forKey: Self.autoKey)
+        do { try schedule(); deliveryWarning = "" }
+        catch { deliveryWarning = signingDescription(error) }
+        _ = await checkDue()
+    }
+
+    private func recordBackground(ok: Bool, error: String) {
+        lastBackgroundAt = Date()
+        lastBackgroundSucceeded = ok
+        lastBackgroundError = ok ? "" : error
+        defaults.set(lastBackgroundAt, forKey: Self.backgroundAtKey)
+        defaults.set(ok, forKey: Self.backgroundOKKey)
+        defaults.set(lastBackgroundError, forKey: Self.backgroundErrorKey)
     }
 
     @discardableResult
-    func checkDue() async -> Bool {
-        guard !busy, !checking else { return false }
+    func checkDue(background: Bool = false) async -> Bool {
+        guard !busy, !checking else {
+            if background {
+                recordBackground(ok: false, error: signCopy(
+                    "已有签名任务在进行，本次后台检查未运行。",
+                    "Another signing task was running; this background check did not run."))
+            }
+            return false
+        }
         checking = true
         defer { checking = false }
         let pending = await worker.pending()
-        guard automatic || alerts || pending != nil else { return true }
+        guard automatic || alerts || pending != nil else {
+            if background { recordBackground(ok: true, error: "") }
+            return true
+        }
         await readOverview()
+        var failure = ""
         if let pending {
             do {
                 if try await worker.confirm(pending) {
@@ -487,28 +594,37 @@ final class SigningCenter: ObservableObject {
                     try await worker.clearPending()
                     defaults.removeObject(forKey: Self.retryKey)
                     await notifyResult(signCopy("紫序续签成功，有效期已更新至 ", "Renewal verified through ") + pending.expected.expiry.formatted())
+                    await readOverview()
                 } else if Date().timeIntervalSince(pending.requested) > 600 {
                     await worker.recordRenewal(succeeded: false, expiry: nil)
                     try await worker.clearPending()
-                    await notifyResult(signCopy("续签失败，已安装的描述文件没有更新。", "Renewal failed. Installed profiles did not change."))
+                    failure = signCopy("续签失败，已安装的描述文件没有更新。", "Renewal failed. Installed profiles did not change.")
+                    await notifyResult(failure)
                 } else {
-                    if automatic { try schedule() }
+                    if automatic { try? schedule() }
+                    if background {
+                        recordBackground(ok: false, error: signCopy(
+                            "上次续签仍在等待验证。", "The last renewal still needs verification."))
+                    }
                     return false
                 }
             } catch {
-                record(signingDescription(error))
+                failure = signingDescription(error)
+                record(failure)
                 if automatic { try? schedule() }
+                if background { recordBackground(ok: false, error: failure) }
                 return false
             }
         }
-        if alerts {
-            do { try await permission(prompt: false); try await syncReminder(); deliveryWarning = "" }
-            catch { deliveryWarning = signingDescription(error) }
+        await syncScheduling()
+        guard automatic else {
+            if background { recordBackground(ok: failure.isEmpty, error: failure) }
+            return failure.isEmpty
         }
-        guard automatic else { return true }
-        do { try schedule() } catch { deliveryWarning = signingDescription(error) }
         // Other apps first: renewing LilaShift reinstalls this
         // process and may terminate it before they run.
+        // Suspended and stopped records are skipped; expired
+        // ones are due immediately.
         var appsOK = true
         for app in overview.signedApps where app.autoRenewActive && app.expiry.timeIntervalSinceNow <= 2 * 86400 {
             let key = "aurora.signing.appRetry." + app.bundleID
@@ -517,12 +633,25 @@ final class SigningCenter: ObservableObject {
             defaults.set(Date().addingTimeInterval(4 * 3600), forKey: key)
             if await renewSignedApp(app, scheduled: true) {
                 defaults.removeObject(forKey: key)
-            } else { appsOK = false }
+            } else {
+                appsOK = false
+                if failure.isEmpty { failure = message }
+            }
+            await readOverview()
         }
-        guard let expiry = overview.installed?.expiry else { return appsOK }
-        let retry = defaults.object(forKey: Self.retryKey) as? Date ?? .distantPast
-        guard retry <= Date(), expiry.timeIntervalSinceNow <= 2 * 86400 else { return appsOK }
-        return await install(renewSelf: true, scheduled: true) && appsOK
+        var selfOK = true
+        if let expiry = overview.installed?.expiry {
+            let retry = defaults.object(forKey: Self.retryKey) as? Date ?? .distantPast
+            if retry <= Date(), expiry.timeIntervalSinceNow <= 2 * 86400 {
+                selfOK = await install(renewSelf: true, scheduled: true)
+                if !selfOK, failure.isEmpty { failure = message }
+            }
+        }
+        await readOverview()
+        await syncScheduling()
+        let ok = appsOK && selfOK && failure.isEmpty
+        if background { recordBackground(ok: ok, error: failure) }
+        return ok
     }
 
     func save(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?,
@@ -601,6 +730,7 @@ final class SigningCenter: ObservableObject {
                 : signCopy("\(record.bundleID) 已停止自动续签，记录与缓存保留。", "\(record.bundleID) auto-renewal stopped; record and cache kept."))
         } catch { record(signingDescription(error)) }
         await readOverview()
+        await syncScheduling()
     }
 
     func resumeSignedApp(_ record: SignedAppRecord) async {
@@ -611,6 +741,7 @@ final class SigningCenter: ObservableObject {
                             "\(record.bundleID) renewal resumed; the next check re-verifies what is actually installed."))
         } catch { record(signingDescription(error)) }
         await readOverview()
+        await syncScheduling()
     }
 
     func removeSignedApp(_ record: SignedAppRecord, clearCache: Bool) async {
@@ -621,6 +752,7 @@ final class SigningCenter: ObservableObject {
                             "Removed the renewal record\(clearCache ? " and cache" : "") for \(record.bundleID); the installed app is untouched."))
         } catch { record(signingDescription(error)) }
         await readOverview()
+        await syncScheduling()
     }
 
     func clearSignedAppCache(_ record: SignedAppRecord) async {
@@ -631,6 +763,7 @@ final class SigningCenter: ObservableObject {
                             "Cleared the renewal cache for \(record.bundleID); renewal is paused until it is imported and installed again."))
         } catch { record(signingDescription(error)) }
         await readOverview()
+        await syncScheduling()
     }
 
     /// Install the pending manual import the user confirmed.
@@ -653,6 +786,24 @@ final class SigningCenter: ObservableObject {
             return await installPending(pending)
         }
         return await perform(task: .renewSelf, scheduled: scheduled)
+    }
+
+    /// Scheduled-renewal failure notifications fire at most
+    /// once per expiry per day; manual attempts always
+    /// report. The message itself is still recorded.
+    private func shouldNotifyFailure(id: String, expiry: Date?) -> Bool {
+        let key = Self.failureNotifiedPrefix + id
+        let stamp = expiry.map { String($0.timeIntervalSince1970) } ?? "none"
+        if let saved = defaults.string(forKey: key) {
+            let parts = saved.split(separator: "|")
+            if parts.count == 2, String(parts[0]) == stamp,
+               let at = TimeInterval(parts[1]),
+               Date().timeIntervalSince1970 - at < 86400 {
+                return false
+            }
+        }
+        defaults.set(stamp + "|" + String(Date().timeIntervalSince1970), forKey: key)
+        return true
     }
 
     @discardableResult
@@ -710,6 +861,7 @@ final class SigningCenter: ObservableObject {
                     await notifyResult(fullText)
                 } else { record(fullText) }
             }
+            await syncScheduling()
             return true
         } catch {
             let detail = signingDescription(error)
@@ -718,12 +870,26 @@ final class SigningCenter: ObservableObject {
             // record state that no longer exists. The
             // pending import itself is untouched by renewal.
             await readOverview()
+            await syncScheduling()
             if renewSelf {
                 await worker.recordRenewal(succeeded: false, expiry: nil)
-                await notifyResult(signCopy("紫序续签失败 · ", "Renewal failed · ") + detail)
+                let text = signCopy("紫序续签失败 · ", "Renewal failed · ") + detail
+                if scheduled, !shouldNotifyFailure(
+                    id: SigningPolicy.aurora, expiry: overview.installed?.expiry) {
+                    record(text)
+                } else {
+                    await notifyResult(text)
+                }
                 if automatic { try? schedule() }
             } else if isRenewal, let appID {
-                await notifyResult(signCopy("\(appID) 续签失败 · ", "\(appID) renewal failed · ") + detail)
+                let text = signCopy("\(appID) 续签失败 · ", "\(appID) renewal failed · ") + detail
+                let expiry = overview.signedApps
+                    .first(where: { $0.bundleID == appID })?.expiry
+                if scheduled, !shouldNotifyFailure(id: appID, expiry: expiry) {
+                    record(text)
+                } else {
+                    await notifyResult(text)
+                }
             } else { record(detail) }
             return false
         }

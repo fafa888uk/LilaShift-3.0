@@ -387,6 +387,78 @@ public enum SigningPolicy {
         return result
     }
 
+    /// One expiry that may need reminders: LilaShift itself
+    /// or one recorded app. Suspended records are excluded
+    /// from reminders and scheduling until resumed.
+    public struct ReminderCandidate: Sendable, Equatable {
+        public let id: String
+        public let label: String
+        public let expiry: Date
+        public let suspended: Bool
+        public init(id: String, label: String, expiry: Date, suspended: Bool) {
+            self.id = id
+            self.label = label
+            self.expiry = expiry
+            self.suspended = suspended
+        }
+    }
+
+    public struct ScheduledReminder: Sendable, Equatable {
+        public let candidateID: String
+        public let label: String
+        public let kind: ReminderStage.Kind
+        public let leadDays: Int
+        public let date: Date
+        public let expiry: Date
+    }
+
+    public struct ExpiredNotice: Sendable, Equatable {
+        public let candidateID: String
+        public let label: String
+        public let expiry: Date
+    }
+
+    /// The full reminder plan across every candidate.
+    /// Expired entries produce a one-time expired notice
+    /// and never block future reminders for other apps;
+    /// each future entry gets its own staged reminders.
+    /// `nextWake` is when background renewal should next
+    /// be attempted (the earliest attempt window, or now
+    /// when something is already due or expired).
+    public struct ReminderPlan: Sendable, Equatable {
+        public let scheduled: [ScheduledReminder]
+        public let expired: [ExpiredNotice]
+        public let nextWake: Date?
+    }
+
+    public static func reminderPlan(candidates: [ReminderCandidate],
+                                    now: Date,
+                                    firstLeadDays: Int = 3) -> ReminderPlan {
+        var scheduled: [ScheduledReminder] = []
+        var expired: [ExpiredNotice] = []
+        var wake: Date?
+        for candidate in candidates where !candidate.suspended {
+            if candidate.expiry <= now {
+                expired.append(ExpiredNotice(candidateID: candidate.id,
+                                             label: candidate.label,
+                                             expiry: candidate.expiry))
+                wake = now
+                continue
+            }
+            for stage in reminderSchedule(expiry: candidate.expiry, now: now,
+                                          firstLeadDays: firstLeadDays) {
+                scheduled.append(ScheduledReminder(
+                    candidateID: candidate.id, label: candidate.label,
+                    kind: stage.kind, leadDays: stage.leadDays,
+                    date: stage.date, expiry: candidate.expiry))
+            }
+            let attempt = candidate.expiry.addingTimeInterval(-2 * 86400)
+            wake = min(wake ?? attempt, attempt)
+        }
+        if let current = wake, current < now { wake = now }
+        return ReminderPlan(scheduled: scheduled, expired: expired, nextWake: wake)
+    }
+
     /// Whole days remaining until expiry, rounded up so
     /// "expires tomorrow morning" still reads as 1 day, and
     /// never negative.

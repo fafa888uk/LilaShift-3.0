@@ -400,6 +400,60 @@ final class FreeFullVariantTests: XCTestCase {
             [.attempt, .urgent])
     }
 
+    /// P1-04: an expired record produces its own notice
+    /// and never blocks reminders or scheduling for other
+    /// apps; every app is planned independently.
+    func testReminderPlanExpiredDoesNotBlockFuture() {
+        let expired = SigningPolicy.ReminderCandidate(
+            id: "com.example.old", label: "old",
+            expiry: now.addingTimeInterval(-86400), suspended: false)
+        let future = SigningPolicy.ReminderCandidate(
+            id: "com.example.new", label: "new",
+            expiry: now.addingTimeInterval(7 * 86400), suspended: false)
+        let sooner = SigningPolicy.ReminderCandidate(
+            id: "com.example.soon", label: "soon",
+            expiry: now.addingTimeInterval(4 * 86400), suspended: false)
+        let suspended = SigningPolicy.ReminderCandidate(
+            id: "com.example.off", label: "off",
+            expiry: now.addingTimeInterval(-3600), suspended: true)
+
+        let plan = SigningPolicy.reminderPlan(
+            candidates: [expired, future, sooner, suspended], now: now)
+        XCTAssertEqual(plan.expired.map(\.candidateID), ["com.example.old"])
+        XCTAssertEqual(Set(plan.scheduled.map(\.candidateID)),
+                       ["com.example.new", "com.example.soon"])
+        XCTAssertEqual(plan.scheduled.filter { $0.candidateID == "com.example.new" }
+            .map(\.kind), [.first, .attempt, .urgent])
+        // Something already expired: wake now, not at the
+        // next future attempt window.
+        XCTAssertEqual(plan.nextWake, now)
+
+        // Without the expired entry, wake at the earliest
+        // attempt window (2 days before the sooner expiry).
+        let futureOnly = SigningPolicy.reminderPlan(
+            candidates: [future, sooner], now: now)
+        XCTAssertTrue(futureOnly.expired.isEmpty)
+        XCTAssertEqual(futureOnly.nextWake, now.addingTimeInterval(2 * 86400))
+
+        // All expired: notices only, wake now.
+        let allExpired = SigningPolicy.reminderPlan(
+            candidates: [expired], now: now)
+        XCTAssertEqual(allExpired.expired.count, 1)
+        XCTAssertTrue(allExpired.scheduled.isEmpty)
+        XCTAssertEqual(allExpired.nextWake, now)
+
+        // Nothing to remind about is a valid empty plan,
+        // not an error.
+        let empty = SigningPolicy.reminderPlan(candidates: [], now: now)
+        XCTAssertTrue(empty.scheduled.isEmpty)
+        XCTAssertTrue(empty.expired.isEmpty)
+        XCTAssertNil(empty.nextWake)
+        let onlySuspended = SigningPolicy.reminderPlan(
+            candidates: [suspended], now: now)
+        XCTAssertTrue(onlySuspended.expired.isEmpty)
+        XCTAssertNil(onlySuspended.nextWake)
+    }
+
     func testRemainingDays() {
         XCTAssertEqual(SigningPolicy.remainingDays(
             expiry: now.addingTimeInterval(7 * 86400), now: now), 7)
