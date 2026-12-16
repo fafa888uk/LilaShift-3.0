@@ -286,9 +286,9 @@ public final class AnisetteClient: @unchecked Sendable {
         // the daemon that really makes these requests on a Mac. Only
         // the app token changes, never the claimed platform, so the
         // ADI/platform match Apple checks (-80045) is untouched.
-        let info = AnisetteClient.sanitizedClientInfo(info)
-        if state.clientInfo != info || state.userAgent != agent {
-            state.clientInfo = info
+        let sanitizedInfo = AnisetteClient.sanitizedClientInfo(info)
+        if state.clientInfo != sanitizedInfo || state.userAgent != agent {
+            state.clientInfo = sanitizedInfo
             state.userAgent = agent
             state.adiPb = nil
             onState(state)
