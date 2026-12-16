@@ -610,12 +610,25 @@ final class DVTLocationViewModel: ObservableObject {
     func appendPin() {
         guard !gpxBusy, !sessionPhase.isLive, !sessionPhase.isBusy, let pin = selectedCoordinate else { return }
         let point = RoutePoint(latitude: pin.latitude, longitude: pin.longitude, altitude: selectedAltitude)
-        if let previous = routePoints.last {
+        let previous = routePoints.last
+        if let previous {
             guard previous.latitude != point.latitude || previous.longitude != point.longitude else { return }
             previewDistance += RouteGeometry.distanceMeters(from: previous, to: point)
         }
+        // Incremental preview: appending after a large import must
+        // not rescan the whole route on the main thread, and the
+        // partial flag must stay in sync with the drawing.
+        if let updated = RouteGeometry.appendingPreview(
+            segments: previewSegments, isPartial: previewIsPartial,
+            previous: previous, point: point, newIndex: routePoints.count) {
+            previewSegments = updated.segments
+            previewIsPartial = updated.isPartial
+        } else {
+            let preview = RouteGeometry.preview(of: routePoints + [point])
+            previewSegments = preview.segments
+            previewIsPartial = preview.isPartial
+        }
         routePoints.append(point)
-        previewSegments = RouteGeometry.previewSegments(of: routePoints)
         motionMode = .route
         invalidateGPX()
     }

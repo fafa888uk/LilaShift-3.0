@@ -3,6 +3,7 @@ import Charts
 import NetworkExtension
 import NetworkHubCore
 import Observation
+import Security
 import SwiftUI
 
 struct HubTrafficSample: Identifiable {
@@ -32,6 +33,49 @@ struct HubRouteTraffic: Decodable {
     let routeMatches: UInt64
 }
 
+/// Rule-set source URLs can carry tokens, so they live in the
+/// Keychain at the same protection level as the vault key, not
+/// in UserDefaults beside the rest of the tunnel settings.
+enum HubRuleSourceKeychain {
+    private static var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: (Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora") + ".network-hub",
+         kSecAttrAccount as String: "rule-sources-v1"]
+    }
+
+    static func load() -> String? {
+        var request = query
+        request[kSecReturnData as String] = true
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    @discardableResult
+    static func save(_ value: String) -> Bool {
+        if value.isEmpty {
+            let status = SecItemDelete(query as CFDictionary)
+            return status == errSecSuccess || status == errSecItemNotFound
+        }
+        let data = Data(value.utf8)
+        let update = SecItemUpdate(
+            query as CFDictionary,
+            [kSecValueData as String: data] as CFDictionary)
+        if update == errSecSuccess { return true }
+        guard update == errSecItemNotFound else { return false }
+        var entry = query
+        entry[kSecValueData as String] = data
+        entry[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        return SecItemAdd(entry as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func erase() {
+        _ = SecItemDelete(query as CFDictionary)
+    }
+}
+
 @MainActor @Observable
 final class NetworkHubTunnelController {
     var status: NEVPNStatus = .invalid
@@ -55,17 +99,70 @@ final class NetworkHubTunnelController {
     private var gate = HubOperationGate()
     private var lastSample: ContinuousClock.Instant?
     private var manager: NETunnelProviderManager?
+    @ObservationIgnored private var ruleSourceSave: Task<Void, Never>?
+    /// Whether the current rule sources are safely in the Keychain.
+    /// Until they are, UserDefaults keeps the full settings as a
+    /// fallback so a kill during the debounced save loses nothing;
+    /// a successful Keychain write strips them back out.
+    @ObservationIgnored private var ruleSourcesInKeychain = true
 
     init() {
-        settings = HubTunnelSessionSettings.decoded(
+        var loaded = HubTunnelSessionSettings.decoded(
             from: UserDefaults.standard.data(forKey: NetworkHubLocalSettings.tunnelSettings)
         ) ?? HubTunnelSessionSettings()
+        if loaded.ruleSources.isEmpty {
+            loaded.ruleSources = HubRuleSourceKeychain.load() ?? ""
+        } else if HubRuleSourceKeychain.save(loaded.ruleSources) {
+            // Migrate a pre-Keychain value out of UserDefaults.
+            if let data = loaded.persistedForm.encoded() {
+                UserDefaults.standard.set(data, forKey: NetworkHubLocalSettings.tunnelSettings)
+            }
+        } else {
+            // Migration failed: the defaults copy stays as the
+            // fallback so the value is not lost; the next remember
+            // retries the Keychain write.
+            ruleSourcesInKeychain = false
+        }
+        settings = loaded
     }
 
     /// Remember form choices without claiming a connection uses them.
+    /// Non-secret choices persist immediately; rule sources go to
+    /// the Keychain, debounced so typing does not write per keystroke.
     func remember(_ updated: HubTunnelSessionSettings) {
+        let sourcesChanged = updated.ruleSources != settings.ruleSources
         settings = updated
-        if let data = updated.encoded() {
+        if sourcesChanged { ruleSourcesInKeychain = false }
+        let persisted = ruleSourcesInKeychain ? updated.persistedForm : updated
+        if let data = persisted.encoded() {
+            UserDefaults.standard.set(data, forKey: NetworkHubLocalSettings.tunnelSettings)
+        }
+        guard sourcesChanged else { return }
+        ruleSourceSave?.cancel()
+        let value = updated.ruleSources
+        ruleSourceSave = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let self, self.settings.ruleSources == value else { return }
+            self.persistRuleSources(value)
+        }
+    }
+
+    /// Write pending rule sources now (leaving the page, connecting).
+    func flushRuleSources() {
+        ruleSourceSave?.cancel()
+        ruleSourceSave = nil
+        persistRuleSources(settings.ruleSources)
+    }
+
+    private func persistRuleSources(_ value: String) {
+        if HubRuleSourceKeychain.save(value) {
+            ruleSourcesInKeychain = true
+            if let data = settings.persistedForm.encoded() {
+                UserDefaults.standard.set(data, forKey: NetworkHubLocalSettings.tunnelSettings)
+            }
+        } else if let data = settings.encoded() {
+            // Keychain unavailable: keep the value in defaults as a
+            // fallback rather than losing it on relaunch.
             UserDefaults.standard.set(data, forKey: NetworkHubLocalSettings.tunnelSettings)
         }
     }
@@ -194,6 +291,7 @@ final class NetworkHubTunnelController {
             try session.startTunnel(options: ["LilaShift.configuration": configuration as NSData])
             activeSettings = newSettings
             remember(newSettings)
+            flushRuleSources()
             updateStatus()
             await waitForOutcome(token: token)
         } catch {
@@ -299,6 +397,7 @@ enum NetworkHubLocalSettings {
         for key in [rules, dnsFilterEnabled, dnsFilterAllow, dnsFilterDeny, tunnelSettings] {
             defaults.removeObject(forKey: key)
         }
+        HubRuleSourceKeychain.erase()
     }
 }
 
@@ -344,6 +443,7 @@ struct NetworkHubTunnelView: View {
                                 candidates: candidateBinding)
         }
         .onChange(of: form) { _, updated in tunnel.remember(updated) }
+        .onDisappear { tunnel.flushRuleSources() }
         .onAppear {
             // Another entry point may have changed the connection while
             // this page was away; resync the form with reality.

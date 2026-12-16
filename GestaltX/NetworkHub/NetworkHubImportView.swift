@@ -208,10 +208,14 @@ struct NetworkHubImportView: View {
         pendingAmbiguous = nil
         pendingFile = nil
         if let file {
-            // Files import immediately, like the unambiguous file path.
-            submitted = chosenRemote
-                ? model.importText(value, remote: true, name: name)
-                : model.importFile(file)
+            // Import the exact text that was inspected and
+            // classified, never a re-read of the file: the security
+            // scope may have lapsed while the dialog was up, and a
+            // file changed in between must not be imported under
+            // the classification the user chose for the old content.
+            let displayName = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? file.deletingPathExtension().lastPathComponent : name
+            submitted = model.importText(value, remote: chosenRemote, name: displayName)
             return
         }
         if chosenRemote {

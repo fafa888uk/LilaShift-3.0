@@ -92,6 +92,9 @@ struct W6FileBrowserView: View {
     @State private var shareURLs: [URL] = []
     @State private var archiveError: String?
     @State private var isWorking = false
+    /// Bumped by every roots/listing request: a slower earlier
+    /// listing of the same folder must not overwrite a newer one.
+    @State private var listingGeneration = 0
 
     private var selectedRoot: W6BrowserRoot? {
         roots.first { $0.id == selectedRootID } ?? roots.first
@@ -238,9 +241,12 @@ struct W6FileBrowserView: View {
         // both used to run synchronously on the main thread. They
         // now run in detached tasks; only the state assignment
         // stays on the main actor.
+        listingGeneration += 1
+        let generation = listingGeneration
         Task.detached(priority: .userInitiated) {
             let loaded = W6FileBrowser.roots()
             await MainActor.run {
+                guard generation == listingGeneration else { return }
                 roots = loaded
                 selectedRootID = loaded.first?.id
                 refresh()
@@ -261,10 +267,13 @@ struct W6FileBrowserView: View {
         // overwrites the current one.
         let rootURL = root.url
         let path = relativePath
+        listingGeneration += 1
+        let generation = listingGeneration
         Task.detached(priority: .userInitiated) {
             let listed = W6FileBrowser.list(root: rootURL, relativePath: path)
             await MainActor.run {
-                guard selectedRoot?.url == rootURL, relativePath == path else { return }
+                guard generation == listingGeneration,
+                      selectedRoot?.url == rootURL, relativePath == path else { return }
                 entries = listed
                 selection.prune(to: listed)
             }

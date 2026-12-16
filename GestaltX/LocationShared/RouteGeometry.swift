@@ -255,6 +255,41 @@ public enum RouteGeometry {
         return (result, false)
     }
 
+    /// Incremental preview update for one appended point, so
+    /// appending a pin after importing a large route does not
+    /// rescan every point on the main thread. Returns `nil` when
+    /// the caller must recompute from scratch (preview state does
+    /// not end at `previous`, or the drawn vertex count has grown
+    /// past twice the budget through repeated appends). A partial
+    /// (truncated) preview stays partial and undrawn at the tail:
+    /// appending there would draw a line from the truncated
+    /// segment to the new point that the route never took.
+    static func appendingPreview(
+        segments: [PreviewSegment], isPartial: Bool,
+        previous: RoutePoint?, point: RoutePoint, newIndex: Int,
+        vertexBudget: Int = 2_000
+    ) -> (segments: [PreviewSegment], isPartial: Bool)? {
+        guard let previous else {
+            guard segments.isEmpty, !isPartial else { return nil }
+            return ([PreviewSegment(id: newIndex, coordinates: [point.coordinate])], false)
+        }
+        if isPartial { return (segments, true) }
+        guard let last = segments.last,
+              let lastCoordinate = last.coordinates.last,
+              lastCoordinate.latitude == previous.latitude,
+              lastCoordinate.longitude == previous.longitude else { return nil }
+        let vertices = segments.reduce(0) { $0 + $1.coordinates.count }
+        guard vertices < vertexBudget * 2 else { return nil }
+        if abs(point.longitude - previous.longitude) > 180 {
+            guard segments.count < maximumMapSegments else { return (segments, true) }
+            return (segments + [PreviewSegment(id: newIndex, coordinates: [point.coordinate])], false)
+        }
+        var updated = segments
+        updated[updated.count - 1] = PreviewSegment(
+            id: last.id, coordinates: last.coordinates + [point.coordinate])
+        return (updated, false)
+    }
+
     /// Formats a true compass bearing `[0, 360)` as cardinal + degrees, e.g. `"NE 045°"`.
     public static func formatHeading(_ degrees: Double) -> String {
         let norm = ((degrees.truncatingRemainder(dividingBy: 360.0)) + 360.0).truncatingRemainder(dividingBy: 360.0)

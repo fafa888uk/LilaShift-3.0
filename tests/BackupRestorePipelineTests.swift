@@ -982,4 +982,53 @@ extension BackupRestorePipelineTests {
                          "No-change restore left a journal")
         }
     }
+
+    @MainActor
+    func testPreferenceNewRestoreNeverOverwritesPendingJournal() async throws {
+        try await withPreferenceStore { defaults, store, root in
+            defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+            let before = try store.snapshot()
+            var target = before
+            target[.professional] = .toggle(false)
+            let interrupted = try await store.preview(LilaPreferenceBackup.data(for: target))
+            try await store.files.prepareRestore(interrupted)
+            // A different restore must not silently replace the
+            // interrupted record.
+            var other = before
+            other[.grid] = .toggle(false)
+            let otherPlan = try await store.preview(LilaPreferenceBackup.data(for: other))
+            do {
+                _ = try await store.restore(otherPlan)
+                XCTFail("New restore overwrote the pending journal")
+            } catch {
+                XCTAssertEqual(error as? LilaPreferenceError, .recoveryRequired)
+            }
+            XCTAssertEqual(try store.snapshot(), before, "Refused restore wrote preferences")
+            XCTAssertEqual(try await store.pendingRestore()?.targetDigest,
+                           interrupted.archive.sha256, "Pending journal was replaced")
+            // Returning to the pre-interruption state is allowed and
+            // clears the record once verified (here it is a no-op
+            // write-wise only after preferences actually move).
+            defaults.set(false, forKey: LilaUsageStore.professionalModeKey)
+            let backPlan = try await store.preview(LilaPreferenceBackup.data(for: before))
+            let wrote = try await store.restore(backPlan)
+            XCTAssertTrue(wrote)
+            XCTAssertEqual(try store.snapshot(), before)
+            XCTAssertNil(try await store.pendingRestore(),
+                         "Verified return left the journal behind")
+            // A corrupt journal also blocks preparation instead of
+            // being overwritten.
+            let journal = root.appendingPathComponent("Copies/RestoreJournal.json")
+            try Data("not json".utf8).write(to: journal)
+            let plan = try await store.preview(LilaPreferenceBackup.data(for: target))
+            do {
+                try await store.files.prepareRestore(plan)
+                XCTFail("Corrupt journal was overwritten by a new restore")
+            } catch {
+                XCTAssertEqual(error as? LilaPreferenceError, .unreadable)
+            }
+            XCTAssertEqual(try Data(contentsOf: journal), Data("not json".utf8),
+                           "Corrupt journal bytes were replaced")
+        }
+    }
 }

@@ -187,9 +187,17 @@ actor CustomizationStore {
                 for relative in entry.files.keys where actual[relative] != nil {
                     try fm.removeItem(at: url.appendingPathComponent(relative))
                 }
-                var directories = Set(entry.files.keys.map {
-                    ($0 as NSString).deletingLastPathComponent
-                }).filter { !$0.isEmpty }
+                // Every ancestor of a tracked file, not only its
+                // immediate folder: removing sub/deep/file must not
+                // leave an empty sub/ behind.
+                var directories = Set<String>()
+                for relative in entry.files.keys {
+                    var parent = (relative as NSString).deletingLastPathComponent
+                    while !parent.isEmpty {
+                        directories.insert(parent)
+                        parent = (parent as NSString).deletingLastPathComponent
+                    }
+                }
                 while let deepest = directories.max(by: { $0.count < $1.count }) {
                     directories.remove(deepest)
                     let directory = url.appendingPathComponent(deepest)
@@ -211,6 +219,20 @@ actor CustomizationStore {
     /// is a truthful no-op, never a second install.
     func applyWallpaper(_ id: UUID) throws -> [WallpaperPack] {
         var pack = try loadPack(id)
+        if pack.installations.isEmpty {
+            // Same UUID reimported after its import was deleted:
+            // archived records may already track an installation.
+            // Adopt them instead of planning a second copy beside
+            // the tracked one.
+            let merged = try mergedPack(id, requireDevice: false).merged
+            if !merged.installations.isEmpty {
+                pack.installations = merged.installations
+                pack.expectedInstallations = merged.expectedInstallations
+                pack.applyPhase = merged.applyPhase
+                pack.installedDevice = merged.installedDevice
+                try savePack(pack)
+            }
+        }
         switch pack.installState {
         case .applied:
             return try listWallpapers()
@@ -435,6 +457,15 @@ actor CustomizationStore {
         merged.installations = installations
         if merged.expectedInstallations == nil {
             merged.expectedInstallations = packs.compactMap(\.expectedInstallations).max()
+        }
+        // A same-UUID reimport starts with no device or phase of
+        // its own; the archived record's values describe the
+        // installations being merged in.
+        if merged.installedDevice == nil {
+            merged.installedDevice = packs.first { !$0.installations.isEmpty }?.installedDevice
+        }
+        if merged.applyPhase == nil, !installations.isEmpty {
+            merged.applyPhase = packs.last { !$0.installations.isEmpty }?.applyPhase
         }
         if installations.contains(where: { !$0.committed }),
            merged.applyPhase == WallpaperApplyState.applied.rawValue {

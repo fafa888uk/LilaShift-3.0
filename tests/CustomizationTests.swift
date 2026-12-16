@@ -278,6 +278,35 @@ final class CustomizationTests: XCTestCase {
         XCTAssertTrue(transaction.hasOriginals, "Refused restore dropped the journal")
     }
 
+    func testRestoreWithMixedLegacyJournalStillRestores() throws {
+        // Journal written partly before the `written` field existed:
+        // path a has an original but no recorded written value.
+        // Restore must not refuse forever over the unknown value,
+        // while path b (recorded) is still conflict-checked.
+        let root = fileManager.temporaryDirectory
+            .appendingPathComponent("LilaShift-RestoreLegacyTests-\(UUID().uuidString)", isDirectory: true)
+        let files = root.appendingPathComponent("files", isDirectory: true)
+        let storage = root.appendingPathComponent("originals", isDirectory: true)
+        try fileManager.createDirectory(at: files, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: root) }
+        try Data("written a".utf8).write(to: files.appendingPathComponent("a.bin"))
+        try Data("written b".utf8).write(to: files.appendingPathComponent("b.bin"))
+        let journal = CustomizationJournal(
+            device: "test-device",
+            originals: ["a.bin": .init(data: Data("original a".utf8)),
+                        "b.bin": .init(data: Data("original b".utf8))],
+            written: ["b.bin": .init(data: Data("written b".utf8))])
+        try CustomizationFiles.saveVerified(
+            journal, to: storage.appendingPathComponent("Originals.plist"))
+        let transaction = CustomizationFileTransaction(root: files, storage: storage, device: "test-device")
+        try transaction.restore()
+        XCTAssertEqual(try Data(contentsOf: files.appendingPathComponent("a.bin")),
+                       Data("original a".utf8), "Legacy path was not restored")
+        XCTAssertEqual(try Data(contentsOf: files.appendingPathComponent("b.bin")),
+                       Data("original b".utf8), "Recorded path was not restored")
+        XCTAssertFalse(transaction.hasOriginals)
+    }
+
     private func withArchive(
         _ fixture: String,
         check: (URL, URL, URL) throws -> Void

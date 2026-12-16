@@ -48,6 +48,10 @@ extension HubLibrary {
     public func containsEquivalentLocalImport(_ nodes: [HubNode]) -> Bool {
         guard !nodes.isEmpty else { return false }
         let incoming = Set(nodes.map(\.identity))
+        // Duplicate identities on either side are a different
+        // collection, not an equivalent one: counts must match
+        // before sets are compared.
+        guard incoming.count == nodes.count else { return false }
         return subscriptions.contains { subscription in
             subscription.source == nil
                 && subscription.nodes.count == incoming.count
