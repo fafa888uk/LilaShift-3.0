@@ -64,7 +64,7 @@ public enum GPXCodec {
         guard data.count <= maxImportBytes else { throw GPXCodecError.fileTooLarge }
 
         try Task.checkCancellation()
-        let delegate = GPXParserDelegate()
+        let delegate = GPXParserDelegate(defaultAltitude: clampAltitude(defaultAltitude))
         let parser = XMLParser(data: data)
         parser.delegate = delegate
         parser.shouldProcessNamespaces = false
@@ -80,53 +80,48 @@ public enum GPXCodec {
 
         // Prefer recorded tracks, then planned routes, then waypoint-only files.
         // Never silently substitute unrelated waypoints for a one-point track.
-        let rawPoints: [ParsedPoint]
+        let selected: PointSeries
         let preferredName: String?
-        if !delegate.trackPoints.isEmpty {
-            rawPoints = delegate.trackPoints
+        if !delegate.tracks.points.isEmpty {
+            selected = delegate.tracks
             preferredName = delegate.trackName ?? delegate.metadataName
-        } else if !delegate.routePoints.isEmpty {
-            rawPoints = delegate.routePoints
+        } else if !delegate.routes.points.isEmpty {
+            selected = delegate.routes
             preferredName = delegate.routeName ?? delegate.metadataName
         } else {
-            rawPoints = delegate.waypoints
+            var fallback = PointSeries()
+            fallback.points.reserveCapacity(delegate.waypoints.count)
+            for waypoint in delegate.waypoints {
+                try Task.checkCancellation()
+                fallback.append(ParsedPoint(value: waypoint.routePoint))
+            }
+            fallback.hasElevation = delegate.waypointsHaveElevation
+            fallback.firstName = delegate.firstWaypointName
+            selected = fallback
             preferredName = delegate.metadataName
         }
-        guard let first = rawPoints.first else { throw GPXCodecError.noCoordinates }
-
-        // Keep the exact source order, including duplicates, short edges and
-        // isolated points. Only map drawing is allowed to reduce vertex count.
-        let altitude = clampAltitude(defaultAltitude)
-        let points = rawPoints.map {
-            RoutePoint(latitude: $0.lat, longitude: $0.lon, altitude: $0.ele ?? altitude, boundary: $0.boundary)
-        }
-        let name = (points.count == 1 ? cleanName(first.name) : nil)
+        let points = selected.points
+        guard let first = points.first, let last = points.last else { throw GPXCodecError.noCoordinates }
+        let name = (points.count == 1 ? cleanName(selected.firstName) : nil)
             ?? cleanName(preferredName) ?? cleanName(fallbackName)
-        let total = RouteGeometry.totalDistance(of: points)
-        let segments = points.reduce(1) { $1.boundary == nil ? $0 : $0 + 1 }
-        let closed = total >= 60 && segments == 1
-            && RouteGeometry.distanceMeters(from: points[0], to: points[points.count - 1])
-                <= min(50, max(25, total * 0.08))
-        var waypoints = delegate.waypoints.map { point in
-            RouteWaypoint(
-                name: cleanName(point.name) ?? String(format: "%.5f, %.5f", point.lat, point.lon),
-                latitude: point.lat, longitude: point.lon, altitude: point.ele ?? altitude
-            )
-        }
+        let total = selected.totalDistance
+        let closed = total >= 60 && selected.segmentCount == 1
+            && RouteGeometry.distanceMeters(from: first, to: last) <= min(50, max(25, total * 0.08))
+        var waypoints = delegate.waypoints
         if points.count == 1, waypoints.isEmpty {
             waypoints.append(RouteWaypoint(
-                name: name ?? String(format: "%.5f, %.5f", first.lat, first.lon),
-                latitude: first.lat, longitude: first.lon, altitude: points[0].altitude))
+                name: name ?? String(format: "%.5f, %.5f", first.latitude, first.longitude),
+                latitude: first.latitude, longitude: first.longitude, altitude: first.altitude))
         }
         try Task.checkCancellation()
         return GPXImportResult(
             name: name,
             points: points,
             waypoints: waypoints,
-            hasElevation: rawPoints.contains(where: { $0.ele != nil }),
+            hasElevation: selected.hasElevation,
             isClosedLoop: closed,
             totalDistance: total,
-            segmentCount: segments
+            segmentCount: selected.segmentCount
         )
     }
 
@@ -134,6 +129,7 @@ public enum GPXCodec {
         fileURL: URL,
         defaultAltitude: Double = 10.0
     ) throws -> GPXImportResult {
+        try Task.checkCancellation()
         guard fileURL.isFileURL else { throw GPXCodecError.unreadableFile }
         let accessed = fileURL.startAccessingSecurityScopedResource()
         defer {
@@ -143,9 +139,10 @@ public enum GPXCodec {
         // Bound the actual bytes as well as the reported length.
         var data = Data()
         do {
-            let values = try fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-            guard values.isRegularFile != false else { throw GPXCodecError.unreadableFile }
-            if let size = values.fileSize, size > maxImportBytes { throw GPXCodecError.fileTooLarge }
+            let values = try? fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            guard values?.isRegularFile != false else { throw GPXCodecError.unreadableFile }
+            if let size = values?.fileSize, size > maxImportBytes { throw GPXCodecError.fileTooLarge }
+            try Task.checkCancellation()
             let handle = try FileHandle(forReadingFrom: fileURL)
             defer { try? handle.close() }
             while true {
@@ -176,7 +173,9 @@ public enum GPXCodec {
         speedMetersPerSecond: Double = 3.0,
         startDate: Date = Date()
     ) throws -> Data {
+        try Task.checkCancellation()
         guard !points.isEmpty || !waypoints.isEmpty else { throw GPXCodecError.noCoordinates }
+        guard startDate.timeIntervalSinceReferenceDate.isFinite else { throw GPXCodecError.invalidXML("time") }
         let safeName = cleanName(name) ?? "LilaShift Route"
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime]
@@ -324,29 +323,58 @@ public enum GPXCodec {
     // MARK: - XMLParser Delegate
 
     private struct ParsedPoint {
-        let lat: Double
-        let lon: Double
-        let boundary: RoutePoint.Boundary?
-        var ele: Double?
+        var value: RoutePoint
+        var hasElevation = false
         var name: String?
     }
 
+    /// Append directly to the final array. Keeping the full parser records
+    /// (including each point name) alongside a second decoded copy increased
+    /// peak allocations for dense tracks. Only a single-point title is needed.
+    private struct PointSeries {
+        var points: [RoutePoint] = []
+        var firstName: String?
+        var hasElevation = false
+        var segmentCount = 0
+        var totalDistance = 0.0
+
+        mutating func append(_ item: ParsedPoint) {
+            if let previous = points.last {
+                if item.value.boundary != nil { segmentCount += 1 }
+                totalDistance += RouteGeometry.edgeLength(from: previous, to: item.value)
+            } else {
+                firstName = item.name
+                segmentCount = 1
+            }
+            hasElevation = hasElevation || item.hasElevation
+            points.append(item.value)
+        }
+    }
+
     private final class GPXParserDelegate: NSObject, XMLParserDelegate {
+        let defaultAltitude: Double
         var metadataName: String?
         var trackName: String?
         var routeName: String?
-        var trackPoints: [ParsedPoint] = []
-        var routePoints: [ParsedPoint] = []
-        var waypoints: [ParsedPoint] = []
+        var tracks = PointSeries()
+        var routes = PointSeries()
+        var waypoints: [RouteWaypoint] = []
+        var firstWaypointName: String?
+        var waypointsHaveElevation = false
         private(set) var rejected = false
 
         private var elementStack: [String] = []
         private var extensionDepth: Int?
         private var currentText = ""
+        private var remainingTextBytes = GPXCodec.maxImportBytes
         private var currentPoint: ParsedPoint?
         private var currentPointKind: String?
         private var nextTrackBoundary: RoutePoint.Boundary?
         private var beginsRoute = false
+
+        init(defaultAltitude: Double) {
+            self.defaultAltitude = defaultAltitude
+        }
 
         private static func localName(_ elementName: String) -> String {
             if let colon = elementName.lastIndex(of: ":") {
@@ -396,11 +424,11 @@ public enum GPXCodec {
                 return
             case "trkpt":
                 guard elementStack == ["gpx", "trk", "trkseg", "trkpt"] else { return reject(parser) }
-                boundary = trackPoints.isEmpty ? nil : nextTrackBoundary
+                boundary = tracks.points.isEmpty ? nil : nextTrackBoundary
                 nextTrackBoundary = nil
             case "rtept":
                 guard elementStack == ["gpx", "rte", "rtept"] else { return reject(parser) }
-                boundary = beginsRoute && !routePoints.isEmpty ? .track : nil
+                boundary = beginsRoute && !routes.points.isEmpty ? .track : nil
                 beginsRoute = false
             case "wpt":
                 guard elementStack == ["gpx", "wpt"] else { return reject(parser) }
@@ -419,11 +447,14 @@ public enum GPXCodec {
                   (-90.0...90.0).contains(lat), (-180.0...180.0).contains(lon) else {
                 return reject(parser)
             }
-            currentPoint = ParsedPoint(lat: lat, lon: lon, boundary: boundary)
+            currentPoint = ParsedPoint(value: RoutePoint(
+                latitude: lat, longitude: lon, altitude: defaultAltitude, boundary: boundary))
             currentPointKind = tag
         }
 
         func parser(_ parser: XMLParser, foundCharacters string: String) {
+            guard !Task.isCancelled, string.utf8.count <= remainingTextBytes else { return reject(parser) }
+            remainingTextBytes -= string.utf8.count
             if extensionDepth == nil, elementStack.last == "name" || elementStack.last == "ele" {
                 currentText.append(string)
             }
@@ -453,7 +484,8 @@ public enum GPXCodec {
             let parent = elementStack.count >= 2 ? elementStack[elementStack.count - 2] : ""
             let trimmed = currentText.trimmingCharacters(in: .whitespacesAndNewlines)
             if tag == "ele", parent == currentPointKind, let ele = Double(trimmed), ele.isFinite {
-                currentPoint?.ele = clampAltitude(ele)
+                currentPoint?.value.altitude = GPXCodec.clampAltitude(ele)
+                currentPoint?.hasElevation = true
             } else if tag == "name", !trimmed.isEmpty {
                 if parent == currentPointKind {
                     currentPoint?.name = trimmed
@@ -466,9 +498,15 @@ public enum GPXCodec {
                 }
             } else if let point = currentPoint, currentPointKind == tag {
                 switch tag {
-                case "trkpt": trackPoints.append(point)
-                case "rtept": routePoints.append(point)
-                case "wpt": waypoints.append(point)
+                case "trkpt": tracks.append(point)
+                case "rtept": routes.append(point)
+                case "wpt":
+                    if waypoints.isEmpty { firstWaypointName = point.name }
+                    waypointsHaveElevation = waypointsHaveElevation || point.hasElevation
+                    let value = point.value
+                    waypoints.append(RouteWaypoint(
+                        name: point.name ?? String(format: "%.5f, %.5f", value.latitude, value.longitude),
+                        latitude: value.latitude, longitude: value.longitude, altitude: value.altitude))
                 default: break
                 }
                 currentPoint = nil

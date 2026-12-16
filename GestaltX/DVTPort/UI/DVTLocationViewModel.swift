@@ -1012,7 +1012,10 @@ final class DVTLocationViewModel: ObservableObject {
         cancelGPXWork()
         gpxMessage = nil
         gpxBusy = true
-        let worker = Task.detached(priority: .userInitiated, operation: operation)
+        let worker = Task.detached(priority: .userInitiated) {
+            try Task.checkCancellation()
+            return try operation()
+        }
         gpxTask = Task { [weak self] in
             let result = await withTaskCancellationHandler {
                 await worker.result
