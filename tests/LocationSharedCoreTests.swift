@@ -77,10 +77,11 @@ final class LocationSharedCoreTests: XCTestCase {
         """
         let parsed = try GPXCodec.parse(data: Data(xml.utf8))
         XCTAssertEqual(parsed.name, "Lake & River")
+        XCTAssertEqual(parsed.segmentCount, 3)
         XCTAssertEqual(parsed.points.map(\.latitude), [0, 0.001, 45, 45.001, 0])
         XCTAssertEqual(parsed.points.map(\.boundary), [nil, nil, .segment, nil, .track])
         // Two 0.001-degree northbound edges; no jumps across the ocean.
-        XCTAssertEqual(parsed.totalDistance, 6_371_000 * 0.002 * .pi / 180, accuracy: 1e-7)
+        XCTAssertEqual(parsed.totalDistance, 6_371_000 * 0.002 * Double.pi / 180, accuracy: 1e-7)
         XCTAssertFalse(parsed.isClosedLoop)
 
         let data = try GPXCodec.exportRoute(name: XCTUnwrap(parsed.name), points: parsed.points,
@@ -176,5 +177,34 @@ final class LocationSharedCoreTests: XCTestCase {
         XCTAssertThrowsError(try GPXCodec.parse(fileURL: other.url))
         other.cleanUp()
         XCTAssertEqual(try Data(contentsOf: first.url), data)
+    }
+
+    func testWaypointOnlyRecordsRetainOrderAltitudeAndNamesBeyondThirtyTwo() throws {
+        let waypoints = (0..<40).map { index in
+            RouteWaypoint(name: "Point \(index)", latitude: 0, longitude: Double(index), altitude: Double(index))
+        }
+        let data = try GPXCodec.exportRoute(name: "A & B", points: [], waypoints: waypoints)
+        let parsed = try GPXCodec.parse(data: data)
+        XCTAssertEqual(parsed.points, waypoints.map(\.routePoint))
+        XCTAssertEqual(parsed.waypoints.map(\.name), waypoints.map(\.name))
+        XCTAssertEqual(parsed.segmentCount, 1)
+        XCTAssertTrue(parsed.hasElevation)
+        XCTAssertEqual(parsed.totalDistance, RouteGeometry.totalDistance(of: parsed.points))
+    }
+
+    func testPreCancelledGPXWorkStopsBeforeParsingOrEncoding() async {
+        let worker = Task.detached {
+            withUnsafeCurrentTask { $0?.cancel() }
+            var cancelled = 0
+            do {
+                _ = try GPXCodec.parse(data: Data(#"<gpx><wpt lat="0" lon="0"/></gpx>"#.utf8))
+            } catch is CancellationError { cancelled += 1 } catch { return -1 }
+            do {
+                _ = try GPXCodec.exportRoute(name: "Cancelled", points: [.init(latitude: 0, longitude: 0)])
+            } catch is CancellationError { cancelled += 1 } catch { return -1 }
+            return cancelled
+        }
+        let cancellations = await worker.value
+        XCTAssertEqual(cancellations, 2)
     }
 }
