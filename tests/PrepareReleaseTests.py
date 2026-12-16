@@ -218,12 +218,25 @@ class ProjectVersionTests(unittest.TestCase):
         self.assertIn(f"AURORA_BUILD: '{expected[1]}'", workflow)
         magic = (ROOT / "codemagic.yaml").read_text(encoding="utf-8").split("\n  lilashift-unsigned:\n", 1)
         self.assertEqual(len(magic), 2)
+        # Codemagic reads version/build from AuroraCandidate.json
+        # through the packaging script; it must not carry a
+        # hard-coded copy that can drift from the candidate.
+        self.assertIn("AuroraCandidate.json", magic[1])
+        self.assertIn("package-unsigned-variant.sh", magic[1])
+        for key in ("VERSION", "BUILD"):
+            marker = f"AURORA_{key}:"
+            values = [line.strip() for line in magic[1].splitlines()
+                      if line.strip().startswith(marker)]
+            self.assertEqual(values, [])
+        # The GitHub workflow still hard-codes both values
+        # (workflow files are edited through the web UI);
+        # they must match the candidate until it also reads
+        # AuroraCandidate.json.
         for key, value in zip(("VERSION", "BUILD"), expected):
             marker = f"AURORA_{key}:"
-            for config in (workflow, magic[1]):
-                values = [line.strip().removeprefix(marker).strip().strip("\"'")
-                          for line in config.splitlines() if line.strip().startswith(marker)]
-                self.assertEqual(values, [str(value)])
+            values = [line.strip().removeprefix(marker).strip().strip("\"'")
+                      for line in workflow.splitlines() if line.strip().startswith(marker)]
+            self.assertEqual(values, [str(value)])
 
     def test_bump_project_version_updates_all_occurrences(self):
         with tempfile.TemporaryDirectory() as tmp:

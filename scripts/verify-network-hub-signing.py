@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Verify signed LilaShift app bundles or IPA files on macOS before device testing."""
+"""Verify signed LilaShift app bundles or IPA files on macOS before device testing.
+
+``--variant free`` verifies the Free package (share
+extension only, no Packet Tunnel extension and no signed
+packet-tunnel entitlement on the main app); ``--variant
+full`` (default) keeps the complete-package checks.
+``--share-only`` remains as a legacy alias for free.
+"""
 
 import argparse
 from contextlib import ExitStack
@@ -143,7 +150,9 @@ def verify_bundle(bundle, require_tunnel):
     return identity["team"], identity["app_groups"]
 
 
-def inspect_installation(app, require_packet, *, allow_expired=False):
+def inspect_installation(app, require_packet, *, allow_expired=False, variant=None):
+    if variant is None:
+        variant = "full" if require_packet else "free"
     root = inspect_bundle(app, require_tunnel=require_packet, allow_expired=allow_expired)
     plugins = app / "PlugIns"
     extensions = {}
@@ -164,11 +173,24 @@ def inspect_installation(app, require_packet, *, allow_expired=False):
         extensions[info["bundle_id"]] = info
 
     shares = [i for i in extensions.values() if i["extension_point"] == "com.apple.share-services"]
-    if len(shares) != 1 or not shares[0]["app_groups"].intersection(root["app_groups"]):
+    if len(shares) != 1:
+        raise ValueError("The installation needs exactly one share extension")
+    # Full keeps the shared-group contract. Free signs with
+    # the group only when the profile grants it, so a missing
+    # common group is reported by the capability check, not
+    # a packaging failure here.
+    if variant == "full" and not shares[0]["app_groups"].intersection(root["app_groups"]):
         raise ValueError("The installation needs one share extension with a common signed App Group")
     packets = [i for i in extensions.values() if i["extension_point"] == "com.apple.networkextension.packet-tunnel"]
-    if require_packet and len(packets) != 1:
+    if variant == "full" and len(packets) != 1:
         raise ValueError("The candidate needs exactly one provisioned Packet Tunnel extension")
+    if variant == "free" and packets:
+        raise ValueError("The Free package must not contain a Packet Tunnel extension")
+    if variant == "free":
+        signed = root["signing_report"]["entitlements"]
+        if PACKET_PROVIDER in signed.get(CAPABILITY, []):
+            raise ValueError(
+                "The Free package must not carry a signed packet-tunnel entitlement")
     return root, extensions
 
 
@@ -207,7 +229,9 @@ def main():
     args.add_argument("--upgrade-from", type=Path,
                       help="Compare against an existing signed IPA or app bundle")
     args.add_argument("--share-only", action="store_true",
-                      help="Verify a profile-signed build with the share extension only")
+                      help="Legacy alias for --variant free")
+    args.add_argument("--variant", choices=("free", "full"),
+                      help="Package variant to verify (default: full)")
     args.add_argument("--aurora", action="store_true",
                       help="Require the source Aurora identities and App Group")
     args.add_argument("--sha256", help="Verify an IPA against the previously recorded release digest")
@@ -229,7 +253,11 @@ def main():
             if options.product_isolation:
                 checker = Path(__file__).with_name("verify-product-target.py")
                 subprocess.run([sys.executable, str(checker), "--app", str(app)], check=True, capture_output=True)
-            candidate = inspect_installation(app, require_packet=not options.share_only)
+            variant = options.variant or ("free" if options.share_only else "full")
+            if options.share_only and options.variant == "full":
+                raise ValueError("--share-only and --variant full disagree")
+            candidate = inspect_installation(
+                app, require_packet=variant == "full", variant=variant)
             if options.upgrade_from is not None:
                 previous = inspect_installation(app_bundle(options.upgrade_from.resolve(), stack),
                                                 require_packet=False, allow_expired=True)
@@ -239,7 +267,7 @@ def main():
             if expected_value is not None and root[field] != expected_value:
                 raise ValueError(f"Signed app {field} differs from the expected value")
         expected = {root["bundle_id"] + ".ShareExtension": "com.apple.share-services"}
-        if not options.share_only:
+        if variant == "full":
             expected[root["bundle_id"] + ".PacketTunnel"] = "com.apple.networkextension.packet-tunnel"
         actual = {bundle: info["extension_point"] for bundle, info in extensions.items()}
         if actual != expected:
@@ -247,9 +275,10 @@ def main():
         if options.aurora:
             if root["bundle_id"] != AURORA_ID:
                 raise ValueError("Expected the Aurora main Bundle ID")
-            share = extensions[AURORA_ID + ".ShareExtension"]
-            if any("group." + AURORA_ID not in bundle["app_groups"] for bundle in (root, share)):
-                raise ValueError("The app and share extension must retain the Aurora App Group")
+            if variant == "full":
+                share = extensions[AURORA_ID + ".ShareExtension"]
+                if any("group." + AURORA_ID not in bundle["app_groups"] for bundle in (root, share)):
+                    raise ValueError("The app and share extension must retain the Aurora App Group")
         if options.report is not None:
             report = {part["bundle_id"]: part["signing_report"] for part in [root, *extensions.values()]}
             options.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

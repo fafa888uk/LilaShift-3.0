@@ -44,6 +44,9 @@ public enum AppleIDError: Error, Equatable, Sendable {
     case noPersonalTeam
     case certificateLimit
     case appIDLimit
+    /// Several teams and no installed/preferred match, and
+    /// no chooser was supplied (or the choice was cancelled).
+    case teamChoiceRequired
 }
 
 public enum TwoFactorKind: Sendable {
@@ -111,6 +114,54 @@ public struct AppleIDProvisionResult: Sendable {
     /// free-team tunnel limitation must not be claimed for it.
     public let teamIsFree: Bool
     public let state: AnisetteState
+    /// Whether the shared App Group was actually assigned.
+    /// False is reported, never hidden: the share extension
+    /// then has no shared container.
+    public let appGroupGranted: Bool
+}
+
+/// One Apple Developer team on the signed-in account.
+public struct AppleTeam: Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    public let isFree: Bool
+    public init(id: String, name: String, isFree: Bool) {
+        self.id = id
+        self.name = name
+        self.isFree = isFree
+    }
+}
+
+/// Team choice policy. Priority: an explicit user choice,
+/// then the team that signed the currently installed copy
+/// (renewal must stay on that team), then a lone team.
+/// Multiple teams with no match need the user's pick; a free
+/// team is never preferred just for being free, because that
+/// silently downgrades a paid install's capabilities.
+public enum AppleTeamSelection {
+    public static func select(teams: [AppleTeam], preferredTeamID: String?,
+                              installedTeamID: String?) -> AppleTeam? {
+        if let preferredTeamID,
+           let chosen = teams.first(where: { $0.id == preferredTeamID }) {
+            return chosen
+        }
+        if let installedTeamID,
+           let installed = teams.first(where: { $0.id == installedTeamID }) {
+            return installed
+        }
+        return teams.count == 1 ? teams[0] : nil
+    }
+
+    /// Bundle identifiers worth requesting from a team. A
+    /// free personal team is never granted packet-tunnel, so
+    /// registering the tunnel App ID only burns its weekly
+    /// App ID quota; the Free package does not contain it.
+    public static func requestableBundleIDs(_ bundleIDs: [String],
+                                            teamIsFree: Bool) -> [String] {
+        teamIsFree
+            ? bundleIDs.filter { $0 != SigningPolicy.tunnelID }
+            : bundleIDs
+    }
 }
 
 // MARK: - Small helpers
@@ -766,26 +817,18 @@ struct DeveloperServices {
         return plist
     }
 
-    struct Team {
-        let id: String
-        let name: String
-        let isFree: Bool
-    }
-
-    func personalTeam() async throws -> Team {
+    func teams() async throws -> [AppleTeam] {
         _ = try? await call("viewDeveloper", parameters: [:])
         let response = try await call("listTeams", parameters: [:])
-        let teams = (response["teams"] as? [[String: Any]]) ?? []
-        let parsed = teams.compactMap { entry -> Team? in
+        let entries = (response["teams"] as? [[String: Any]]) ?? []
+        let parsed = entries.compactMap { entry -> AppleTeam? in
             guard let id = entry["teamId"] as? String else { return nil }
             let free = (entry["type"] as? String) == "Personal"
                 || (entry["isFreeProvisioningTeam"] as? Bool) == true
-            return Team(id: id, name: (entry["name"] as? String) ?? id, isFree: free)
+            return AppleTeam(id: id, name: (entry["name"] as? String) ?? id, isFree: free)
         }
-        guard let team = parsed.first(where: \.isFree) ?? parsed.first else {
-            throw AppleIDError.noPersonalTeam
-        }
-        return team
+        guard !parsed.isEmpty else { throw AppleIDError.noPersonalTeam }
+        return parsed
     }
 
     func ensureDevice(teamID: String, udid: String, name: String) async throws {
@@ -879,18 +922,31 @@ public enum AppleIDProvisioner {
     /// the shared app group assigned when requested).
     ///
     /// Note on capabilities: Apple does not grant the Network Extension
-    /// packet-tunnel entitlement to free personal teams. Profiles returned
-    /// here are real, but signing LilaShift itself will then fail the
-    /// existing entitlement policy with `missingCapability` instead of
-    /// producing a build whose tunnel cannot start. Other apps without
-    /// that entitlement sign and renew normally.
+    /// packet-tunnel entitlement to free personal teams, so a free team
+    /// is only asked for the components it can actually authorize
+    /// (main app and share extension); that is exactly the Free
+    /// package, which signs and renews without a tunnel. Signing a
+    /// Full package with free-team profiles still fails the
+    /// entitlement policy with `missingCapability` instead of
+    /// producing a build whose tunnel cannot start.
+    ///
+    /// Team choice follows `AppleTeamSelection`: explicit
+    /// `preferredTeamID`, then the team that signed the
+    /// installed copy, then a lone team, otherwise the
+    /// `chooseTeam` callback asks the user mid-flow (no
+    /// second sign-in, no free-team preference).
     public static func provision(
         username: String, password: String, deviceUDID: String,
         bundleIDs: [String], appGroup: String?,
         state: AnisetteState,
         existing: (archive: Data, password: String, teamID: String)? = nil,
+        preferredTeamID: String? = nil,
+        installedTeamID: String? = nil,
         onState: @escaping @Sendable (AnisetteState) -> Void,
         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String,
+        chooseTeam: @escaping @Sendable ([AppleTeam]) async throws -> String = { _ in
+            throw AppleIDError.teamChoiceRequired
+        },
         progress: @escaping @Sendable (String) -> Void
     ) async throws -> AppleIDProvisionResult {
         if username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -958,7 +1014,20 @@ public enum AppleIDProvisioner {
         let token = try await GrandSlam.xcodeToken(session: session, headers: headers)
         progress("developer")
         let developer = DeveloperServices(adsid: session.adsid, token: token, headers: headers)
-        let team = try await developer.personalTeam()
+        let teams = try await developer.teams()
+        let team: AppleTeam
+        if let selected = AppleTeamSelection.select(
+            teams: teams, preferredTeamID: preferredTeamID,
+            installedTeamID: installedTeamID) {
+            team = selected
+        } else {
+            progress("team")
+            let chosenID = try await chooseTeam(teams)
+            guard let chosen = teams.first(where: { $0.id == chosenID }) else {
+                throw AppleIDError.teamChoiceRequired
+            }
+            team = chosen
+        }
         try await developer.ensureDevice(teamID: team.id, udid: deviceUDID, name: "LilaShift")
         // Free teams hold a single development certificate. Reuse the
         // identity already on this device when it belongs to the same
@@ -988,24 +1057,49 @@ public enum AppleIDProvisioner {
         }
         // Validate the identity locally before anything is saved.
         let identity = try SigningIdentity(archive: archive, password: archivePassword)
+        // Only request what this team can authorize: a free
+        // team never gets packet-tunnel, so the tunnel App ID
+        // is not registered and no tunnel profile is asked for.
+        let requestedIDs = AppleTeamSelection.requestableBundleIDs(
+            bundleIDs, teamIsFree: team.isFree)
+        guard !requestedIDs.isEmpty else { throw AppleIDError.localValidation("bundleID") }
         var groupID: String?
         if let appGroup {
-            groupID = try await developer.ensureAppGroup(teamID: team.id, identifier: appGroup,
-                                                         name: "LilaShift")
+            do {
+                groupID = try await developer.ensureAppGroup(teamID: team.id, identifier: appGroup,
+                                                             name: "LilaShift")
+            } catch {
+                // A free team that cannot create the group must
+                // not lose login and ordinary signing over it;
+                // the missing grant is reported in the result
+                // and on the capability page. Paid teams keep
+                // the hard failure: their group setup is part
+                // of the Full contract.
+                guard team.isFree else { throw error }
+                groupID = nil
+            }
         }
         var profiles: [Data] = []
-        for bundleID in bundleIDs {
+        for bundleID in requestedIDs {
             let appID = try await developer.ensureAppID(
                 teamID: team.id, bundleID: bundleID,
                 name: "LilaShift " + (bundleID.split(separator: ".").last.map(String.init) ?? "App")
                     .filter { $0.isLetter || $0.isNumber || $0 == " " })
             if let groupID {
-                try await developer.assignAppGroup(teamID: team.id, group: groupID, appID: appID)
+                do {
+                    try await developer.assignAppGroup(teamID: team.id, group: groupID, appID: appID)
+                } catch {
+                    guard team.isFree else { throw error }
+                }
             }
             let profile = try await developer.profile(teamID: team.id, appID: appID)
             let parsed = try SigningProfile(data: profile)
             guard parsed.expiration > Date() else { throw SigningFailure.expired }
-            try parsed.checkEntitlements(allowMissingTunnel: team.isFree)
+            // Check against the shape this team can sign: free
+            // profiles are validated as Free (no tunnel, group
+            // only when granted), paid profiles as Full.
+            try parsed.checkEntitlements(allowMissingTunnel: team.isFree,
+                                         variant: team.isFree ? .free : .full)
             guard parsed.identifier == bundleID, parsed.team == team.id,
                   parsed.certificates.contains(identity.certificate),
                   parsed.provisionsAllDevices
@@ -1016,9 +1110,16 @@ public enum AppleIDProvisioner {
             }
             profiles.append(profile)
         }
+        // The grant is read back from the issued profiles,
+        // not assumed from the assignment calls succeeding.
+        let granted = appGroup.map { group in
+            profiles.allSatisfy {
+                (try? SigningProfile(data: $0))?.grantedAppGroups.contains(group) == true
+            }
+        } ?? false
         return AppleIDProvisionResult(archive: archive, archivePassword: archivePassword,
                                       profiles: profiles, teamID: team.id, teamName: team.name,
                                       teamIsFree: team.isFree,
-                                      state: anisette.state)
+                                      state: anisette.state, appGroupGranted: granted)
     }
 }

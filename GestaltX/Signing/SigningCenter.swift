@@ -19,7 +19,7 @@ func signingDescription(_ error: Error) -> String {
         case .invalidIdentity: return signCopy("证书文件无法解析，或密码与证书不匹配。请重新选择 .p12 并核对密码。", "The certificate file could not be read, or the password does not match. Re-select the .p12 and check the password.")
         case .untrustedProfile: return signCopy("描述文件未通过签名或设备授权检查。", "Profile signature or device authorization check failed.")
         case .profileMismatch: return signCopy("描述文件与证书不匹配：证书不在描述文件内，或团队/标识符不同。通配描述文件可直接导入。", "A profile does not match the certificate, or has expired. Check the certificate, team and each app and extension identifier.")
-        case .missingCapability: return signCopy("描述文件缺少应用组或网络扩展权限。", "Missing app group or network extension entitlement.")
+        case .missingCapability: return signCopy("描述文件缺少当前安装包需要的权限（Full 需要应用组与 packet-tunnel 网络扩展；Free 不需要网络扩展）。可在证书能力检测页查看实际授予情况。", "A profile lacks a capability this package needs (Full needs the App Group and packet-tunnel; Free needs no network extension). See the capability check for actual grants.")
         case .expired: return signCopy("证书或描述文件已过期，请换未过期的证书或描述文件。", "The certificate or a profile has expired. Use unexpired material.")
         case .noExtension: return signCopy("新证书和描述文件未延长有效期。", "The new identity and profiles do not extend validity.")
         case .invalidPackage: return signCopy("安装包结构不完整或无法检查。", "The package is incomplete or could not be inspected.")
@@ -33,7 +33,7 @@ func signingDescription(_ error: Error) -> String {
         case .importLimit: return signCopy("文件为空或超出导入限制。", "File is empty or exceeds the import limit.")
         case .useRenewal: return signCopy("请使用上方的续签功能更新紫序。", "Use renewal to update LilaShift.")
         case .invalidArchive: return signCopy("无法检查安装包，或包含受保护的可执行文件。", "Invalid package or protected executable.")
-        case .missingAccountOrProfiles: return signCopy("需要有效期更长的主程序及两个扩展描述文件，或配置开发者团队。", "Provide newer profiles for the app and both extensions or configure a developer team.")
+        case .missingAccountOrProfiles: return signCopy("需要有效期更长的当前安装包组件描述文件（Free 为主程序与分享扩展，Full 再加隧道扩展），或登录 Apple ID / 配置开发者团队。", "Provide newer profiles for this package's components (Free: app and share extension; Full: plus the tunnel), or sign in with an Apple ID / configure a developer team.")
         case .installUnverified: return signCopy("未确认实际安装结果。", "Installation could not be verified.")
         case .renewalPending: return signCopy("上次续签仍在等待验证。", "The last renewal still needs verification.")
         case .reminderMissing: return signCopy("未能确认到期提醒。", "Could not confirm the scheduled reminder.")
@@ -114,6 +114,8 @@ func signingDescription(_ error: Error) -> String {
                             "Free-account App ID limit reached (10 per 7 days). Wait for old ones to expire.")
         case .invalidResponse:
             return signCopy("苹果返回了无法识别的响应，稍后重试。", "Unrecognised response from Apple. Retry later.")
+        case .teamChoiceRequired:
+            return signCopy("这个 Apple ID 有多个团队且未选择，已取消登录。重新登录并选择要使用的团队（续签应选当前安装的团队）。", "This Apple ID has several teams and none was chosen, so sign-in was cancelled. Sign in again and pick a team (for renewal, the installed copy's team).")
         }
     case let issue as ProvisioningError:
         switch issue {
@@ -198,6 +200,9 @@ final class SigningCenter: ObservableObject {
     static let shared = SigningCenter()
     static let taskID = "com.fafa.lilashift.aurora.signing.refresh"
     private static let reminderID = "aurora.signing.expiry"
+    private static var reminderIDs: [String] {
+        [reminderID, reminderID + ".first", reminderID + ".attempt", reminderID + ".urgent"]
+    }
     private static let autoKey = "aurora.signing.auto"
     private static let alertKey = "aurora.signing.notifications"
     private static let leadKey = "aurora.signing.reminderLeadDays"
@@ -213,13 +218,17 @@ final class SigningCenter: ObservableObject {
     @Published private(set) var message = UserDefaults.standard.string(forKey: SigningCenter.lastKey) ?? ""
     @Published private(set) var automatic = UserDefaults.standard.bool(forKey: autoKey)
     @Published private(set) var alerts = UserDefaults.standard.bool(forKey: alertKey)
+    /// First-reminder lead; the 2-day attempt and 1-day
+    /// urgent stages are fixed policy and cannot move later.
     @Published private(set) var reminderLeadDays: Int = {
         let saved = UserDefaults.standard.integer(forKey: SigningCenter.leadKey)
-        return (1...6).contains(saved) ? saved : 3
+        return (3...6).contains(saved) ? saved : 3
     }()
     @Published private(set) var deliveryWarning = ""
     @Published private(set) var twoFactorPrompt: String?
     private var twoFactorContinuation: CheckedContinuation<String, Error>?
+    @Published private(set) var teamChoices: [AppleTeam]?
+    private var teamContinuation: CheckedContinuation<String, Error>?
 
     static func register() {
         let center = UNUserNotificationCenter.current()
@@ -283,25 +292,53 @@ final class SigningCenter: ObservableObject {
         return candidates.min { $0.0 < $1.0 }.map { (expiry: $0.0, label: $0.1) }
     }
 
+    /// Schedules the staged policy reminders for the
+    /// earliest expiry: first reminder at the configured
+    /// lead (3 days by default), attempt window at 2 days,
+    /// urgent reminder at 1 day. Each stage is verified in
+    /// the pending list; an immediate stage fires once per
+    /// expiry (marker), never repeatedly on every refresh.
     private func syncReminder() async throws {
         guard let earliest = earliestExpiry else { throw SigningFailure.expired }
         let expiry = earliest.expiry
-        guard let date = SigningPolicy.futureReminder(expiry: expiry, now: Date(),
-                                                      leadDays: reminderLeadDays) else { throw SigningFailure.expired }
-        let id = Self.reminderID
-        let text = signCopy("\(earliest.label) 的签名将在 \(reminderLeadDays) 天内到期，请检查续签结果。",
-                            "\(earliest.label) signing expires within \(reminderLeadDays) days. Check renewal.") + " " + expiry.formatted()
-        let pending = await notifications.pendingNotificationRequests()
-        if pending.contains(where: { $0.identifier == id && $0.content.body == text }) { return }
-        let marker = "aurora.signing.reminded"
-        if date.timeIntervalSinceNow <= 2, defaults.object(forKey: marker) as? Date == expiry { return }
-        try await enqueue(text, id: id, date: date)
-        if date.timeIntervalSinceNow > 5 {
-            guard await notifications.pendingNotificationRequests().contains(where: { $0.identifier == id }) else {
-                throw SigningLocalError.reminderMissing
+        let stages = SigningPolicy.reminderSchedule(
+            expiry: expiry, now: Date(), firstLeadDays: reminderLeadDays)
+        guard !stages.isEmpty else { throw SigningFailure.expired }
+        notifications.removePendingNotificationRequests(
+            withIdentifiers: [Self.reminderID])
+        for stage in stages {
+            let id = Self.reminderID + "." + stage.kind.rawValue
+            let text: String
+            switch stage.kind {
+            case .first:
+                text = signCopy("\(earliest.label) 的签名将在 \(stage.leadDays) 天内到期，请检查续签。到期时间 ",
+                                "\(earliest.label) signing expires within \(stage.leadDays) days. Check renewal. Expires ")
+                    + expiry.formatted()
+            case .attempt:
+                text = signCopy("\(earliest.label) 的签名还有 2 天到期，自动续签将尝试运行；也可打开紫序立即续签。到期时间 ",
+                                "\(earliest.label) signing expires in 2 days. Auto-renewal will try; or open LilaShift to renew now. Expires ")
+                    + expiry.formatted()
+            case .urgent:
+                text = signCopy("重要：\(earliest.label) 的签名将在 1 天内到期，请立即打开紫序续签。到期时间 ",
+                                "Important: \(earliest.label) signing expires within 1 day. Open LilaShift and renew now. Expires ")
+                    + expiry.formatted()
             }
+            let pending = await notifications.pendingNotificationRequests()
+            if pending.contains(where: { $0.identifier == id && $0.content.body == text }) {
+                continue
+            }
+            let marker = "aurora.signing.reminded." + stage.kind.rawValue
+            if stage.date.timeIntervalSinceNow <= 2,
+               defaults.object(forKey: marker) as? Date == expiry { continue }
+            try await enqueue(text, id: id, date: stage.date)
+            if stage.date.timeIntervalSinceNow > 5 {
+                guard await notifications.pendingNotificationRequests()
+                    .contains(where: { $0.identifier == id }) else {
+                    throw SigningLocalError.reminderMissing
+                }
+            }
+            defaults.set(expiry, forKey: marker)
         }
-        defaults.set(expiry, forKey: marker)
     }
 
     private func notifyResult(_ text: String) async {
@@ -316,13 +353,15 @@ final class SigningCenter: ObservableObject {
     /// the already-reminded marker is cleared so an earlier lead
     /// can still fire for the same expiry.
     func setReminderLeadDays(_ days: Int) async {
-        let clamped = min(6, max(1, days))
+        let clamped = min(6, max(3, days))
         guard clamped != reminderLeadDays else { return }
         reminderLeadDays = clamped
         defaults.set(clamped, forKey: Self.leadKey)
         guard alerts else { return }
-        notifications.removePendingNotificationRequests(withIdentifiers: [Self.reminderID])
-        defaults.removeObject(forKey: "aurora.signing.reminded")
+        notifications.removePendingNotificationRequests(withIdentifiers: Self.reminderIDs)
+        for kind in ["first", "attempt", "urgent"] {
+            defaults.removeObject(forKey: "aurora.signing.reminded." + kind)
+        }
         do { try await syncReminder(); deliveryWarning = "" }
         catch { deliveryWarning = signingDescription(error) }
     }
@@ -334,8 +373,10 @@ final class SigningCenter: ObservableObject {
                 try await syncReminder()
             } else {
                 disableAuto()
-                notifications.removePendingNotificationRequests(withIdentifiers: [Self.reminderID])
-                defaults.removeObject(forKey: "aurora.signing.reminded")
+                notifications.removePendingNotificationRequests(withIdentifiers: Self.reminderIDs)
+                for kind in ["first", "attempt", "urgent"] {
+                    defaults.removeObject(forKey: "aurora.signing.reminded." + kind)
+                }
             }
             alerts = enabled
             defaults.set(enabled, forKey: Self.alertKey)
@@ -384,10 +425,12 @@ final class SigningCenter: ObservableObject {
         if let pending {
             do {
                 if try await worker.confirm(pending) {
+                    await worker.recordRenewal(succeeded: true, expiry: pending.expected.expiry)
                     try await worker.clearPending()
                     defaults.removeObject(forKey: Self.retryKey)
                     await notifyResult(signCopy("紫序续签成功，有效期已更新至 ", "Renewal verified through ") + pending.expected.expiry.formatted())
                 } else if Date().timeIntervalSince(pending.requested) > 600 {
+                    await worker.recordRenewal(succeeded: false, expiry: nil)
                     try await worker.clearPending()
                     await notifyResult(signCopy("续签失败，已安装的描述文件没有更新。", "Renewal failed. Installed profiles did not change."))
                 } else {
@@ -514,12 +557,16 @@ final class SigningCenter: ObservableObject {
                 let text = signCopy("设备已回读安装版本 ", "Device reports installed version ")
                     + receipt.version + " (\(receipt.build))"
                     + (expiry.map { signCopy("，签名有效期至 ", ", signing valid through ") + $0.formatted() } ?? "")
-                if appID != nil { await notifyResult(text) } else { record(text) }
+                if appID != nil {
+                    await worker.recordRenewal(succeeded: true, expiry: expiry)
+                    await notifyResult(text)
+                } else { record(text) }
             }
             return true
         } catch {
             let detail = signingDescription(error)
             if renewSelf {
+                await worker.recordRenewal(succeeded: false, expiry: nil)
                 await notifyResult(signCopy("紫序续签失败 · ", "Renewal failed · ") + detail)
                 if automatic { try? schedule() }
             } else if let appID {
@@ -557,17 +604,68 @@ final class SigningCenter: ObservableObject {
         twoFactorContinuation = nil
     }
 
+    /// Suspends login until the user picks a team. Only
+    /// reached when several teams exist and neither an
+    /// explicit choice nor the installed copy's team matches.
+    private func requestTeamChoice(_ teams: [AppleTeam]) async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            teamContinuation = continuation
+            teamChoices = teams
+        }
+    }
+
+    func submitTeamChoice(_ teamID: String) {
+        teamChoices = nil
+        teamContinuation?.resume(returning: teamID)
+        teamContinuation = nil
+    }
+
+    func cancelTeamChoice() {
+        teamChoices = nil
+        teamContinuation?.resume(throwing: AppleIDError.teamChoiceRequired)
+        teamContinuation = nil
+    }
+
+    /// Renewal-centre "check environment": re-reads the
+    /// installed package, material, pairing and reminder
+    /// state and reports what was actually measured.
+    func checkEnvironment() async {
+        guard !busy else { return }
+        let error = await readOverview()
+        if let error { record(error); return }
+        if alerts {
+            do { try await permission(prompt: false); try await syncReminder(); deliveryWarning = "" }
+            catch { deliveryWarning = signingDescription(error) }
+        }
+        let variantText = overview.variant.map {
+            $0 == .free ? signCopy("Free 包（无隧道扩展）", "Free package (no tunnel extension)")
+                        : signCopy("Full 包（含隧道扩展）", "Full package (with tunnel extension)")
+        } ?? signCopy("未识别安装包形状", "Package shape not recognised")
+        let channel = overview.installChannelPaired
+            ? signCopy("安装通道已配对", "Install channel paired")
+            : signCopy("安装通道未配对", "Install channel not paired")
+        let material = overview.certificateExpiry != nil
+            ? signCopy("签名资料已保存", "Signing material saved")
+            : signCopy("尚未保存签名资料", "No signing material saved")
+        record(signCopy("环境检查：", "Environment: ") + variantText + " · " + channel
+               + " · " + material)
+    }
+
     func loginAppleID(username: String, password: String, deviceUDID: String, server: String) async -> Bool {
         guard !busy else { return false }
         busy = true
-        defer { busy = false; cancelTwoFactor() }
+        defer { busy = false; cancelTwoFactor(); cancelTeamChoice() }
         message = signCopy("正在登录 Apple ID…", "Signing in to Apple ID…")
         do {
-            let teamIsFree = try await worker.configureAppleID(
+            let outcome = try await worker.configureAppleID(
                 username: username, password: password, deviceUDID: deviceUDID, server: server,
                 twoFactor: { [weak self] kind in
                     guard let self else { throw AppleIDError.twoFactorRejected }
                     return try await self.requestTwoFactor(kind)
+                },
+                chooseTeam: { [weak self] teams in
+                    guard let self else { throw AppleIDError.teamChoiceRequired }
+                    return try await self.requestTeamChoice(teams)
                 },
                 progress: { [weak self] stage in
                     Task { @MainActor [weak self] in
@@ -583,6 +681,8 @@ final class SigningCenter: ObservableObject {
                             self.message = signCopy("正在获取开发者令牌…", "Fetching developer token…")
                         case "developer":
                             self.message = signCopy("正在申请证书和描述文件…", "Requesting certificate and profiles…")
+                        case "team":
+                            self.message = signCopy("请选择要使用的团队…", "Choose a team…")
                         default:
                             // Keep arbitrary service text out of presentation and history.
                             break
@@ -593,17 +693,27 @@ final class SigningCenter: ObservableObject {
 
             let overviewError = await readOverview()
                 ?? (overview.appleIDUsername == username && overview.appleIDTeam != nil
-                    && overview.appleIDTeamIsFree == teamIsFree
+                    && overview.appleIDTeamIsFree == outcome.teamIsFree
                     ? nil : signingDescription(SigningLocalError.readback))
-            let outcome = signingSaveOutcome(
-                success: teamIsFree
-                    ? signCopy("Apple ID 登录成功（免费个人团队），证书和描述文件已保存到本机。现在可以签名其他应用；免费团队没有隧道权限，续签紫序本身会明确失败，见本页说明。",
-                               "Apple ID signed in (free personal team). Certificate and profiles saved. Other apps can be signed now; free teams have no tunnel entitlement, so renewing LilaShift itself will fail clearly.")
-                    : signCopy("Apple ID 登录成功（付费团队），证书和描述文件已保存到本机。现在可以签名其他应用并续签紫序。",
-                               "Apple ID signed in (paid team). Certificate and profiles saved. Other apps can be signed and LilaShift renewed."),
+            let groupNote = outcome.appGroupGranted ? ""
+                : signCopy("注意：描述文件未授予共享 App Group，分享扩展的共享收件箱不可用，可改用文件选择器导入。",
+                           " Note: profiles grant no shared App Group, so the share inbox is unavailable; use the file picker instead.")
+            let successText: String
+            if outcome.teamIsFree && overview.variant == .free {
+                successText = signCopy("Apple ID 登录成功（免费个人团队），证书和描述文件已保存。现在可以签名其他应用，并续签当前 Free 包（无隧道扩展，不需要网络扩展权限）。",
+                                       "Apple ID signed in (free personal team). Certificate and profiles saved. Other apps can be signed, and this Free package (no tunnel extension) can renew without a network-extension grant.")
+            } else if outcome.teamIsFree {
+                successText = signCopy("Apple ID 登录成功（免费个人团队），证书和描述文件已保存。现在可以签名其他应用；当前是 Full 包，免费团队没有 packet-tunnel 权限，无法续签 Full 本身，请改用 Free 包或付费团队资料。",
+                                       "Apple ID signed in (free personal team). Certificate and profiles saved. Other apps can be signed; this is the Full package and a free team has no packet-tunnel grant, so Full itself cannot renew with it. Use the Free package or paid-team material.")
+            } else {
+                successText = signCopy("Apple ID 登录成功（付费团队），证书和描述文件已保存。现在可以签名其他应用并续签紫序。",
+                                       "Apple ID signed in (paid team). Certificate and profiles saved. Other apps can be signed and LilaShift renewed.")
+            }
+            let saveOutcome = signingSaveOutcome(
+                success: successText + groupNote,
                 overviewError: overviewError)
-            record(outcome.message)
-            return outcome.ok
+            record(saveOutcome.message)
+            return saveOutcome.ok
         } catch {
             record(signingDescription(error))
             return false

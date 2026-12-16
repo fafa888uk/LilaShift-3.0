@@ -70,12 +70,21 @@ class NetworkHubVPNPackagingTests(unittest.TestCase):
         self.assertIn("go1.26.11.darwin-arm64.tar.gz", unsigned)
         self.assertIn("HubPacketFlow.xcframework/Info.plist", unsigned)
         self.assertIn("PlugIns/LilaShiftPacketTunnel.appex", unsigned)
-        self.assertIn("verify-aurora-unsigned.py", unsigned)
+        script = read(".github/scripts/package-unsigned-variant.sh")
+        self.assertIn("verify-aurora-unsigned.py", script)
+        self.assertIn('--variant "$variant"', script)
 
     def test_codemagic_build_number_matches_project(self):
+        # Codemagic reads the build from AuroraCandidate.json
+        # via the packaging script instead of hard-coding it;
+        # the candidate must match the project build.
         codemagic = read("codemagic.yaml")
         unsigned = codemagic.split("lilashift-unsigned:", 1)[1]
-        declared = re.search(r'AURORA_BUILD: "(\d+)"', unsigned).group(1)
+        self.assertNotIn("AURORA_BUILD:", unsigned)
+        self.assertIn("package-unsigned-variant.sh free", unsigned)
+        self.assertIn("package-unsigned-variant.sh full", unsigned)
+        candidate = read("Configuration/AuroraCandidate.json")
+        declared = re.search(r'"build": "(\d+)"', candidate).group(1)
         project = read("GestaltX.xcodeproj/project.pbxproj")
         builds = set(re.findall(r"CURRENT_PROJECT_VERSION = (\d+);", project))
         self.assertEqual(builds, {declared})

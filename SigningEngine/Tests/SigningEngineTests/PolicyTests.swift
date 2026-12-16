@@ -157,3 +157,195 @@ final class PolicyTests: XCTestCase {
         XCTAssertTrue(expected.validates(expected, previous: now.addingTimeInterval(-1)))
     }
 }
+
+final class FreeFullVariantTests: XCTestCase {
+    private let team = "TEAM123456"
+    private let bundle = SigningPolicy.aurora
+    private let group = "com.apple.security.application-groups"
+    private let network = "com.apple.developer.networking.networkextension"
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func allowed(_ id: String, groups: [String]? = nil,
+                         tunnel: Bool = true) -> [String: Any] {
+        var values: [String: Any] = [
+            "application-identifier": team + "." + id,
+            "com.apple.developer.team-identifier": team,
+            group: groups ?? ["group." + bundle],
+        ]
+        if tunnel { values[network] = ["packet-tunnel-provider"] }
+        return values
+    }
+
+    func testVariantComponentSets() {
+        XCTAssertEqual(SigningPolicy.componentIDs(variant: .free),
+                       [bundle, bundle + ".ShareExtension"])
+        XCTAssertEqual(SigningPolicy.componentIDs(variant: .full),
+                       [bundle, bundle + ".ShareExtension", bundle + ".PacketTunnel"])
+        XCTAssertEqual(SigningPolicy.variant(
+            componentIDs: SigningPolicy.componentIDs(variant: .free)), .free)
+        XCTAssertEqual(SigningPolicy.variant(
+            componentIDs: SigningPolicy.componentIDs(variant: .full)), .full)
+        // Neither shape: fail closed, never guess.
+        XCTAssertNil(SigningPolicy.variant(componentIDs: [bundle]))
+        XCTAssertNil(SigningPolicy.variant(
+            componentIDs: [bundle, bundle + ".PacketTunnel"]))
+        XCTAssertNil(SigningPolicy.variant(
+            componentIDs: [bundle, bundle + ".ShareExtension", "com.example.extra"]))
+        XCTAssertFalse(SigningPolicy.BuildVariant.free.includesTunnel)
+        XCTAssertTrue(SigningPolicy.BuildVariant.full.includesTunnel)
+    }
+
+    func testFreeEntitlementsNeverRequestTunnel() throws {
+        // Even a paid profile granting packet-tunnel must not
+        // put the Network Extension on a Free main app.
+        let rights = try SigningPolicy.entitlements(
+            allowed: allowed(bundle), team: team, id: bundle, variant: .free)
+        XCTAssertNil(rights[network])
+        XCTAssertEqual(rights[group] as? [String], ["group." + bundle])
+        // Free team profile: no tunnel grant, group granted.
+        let freeRights = try SigningPolicy.entitlements(
+            allowed: allowed(bundle, tunnel: false), team: team, id: bundle,
+            variant: .free)
+        XCTAssertNil(freeRights[network])
+        // No group grant either: signs without it (share inbox
+        // degrades), instead of blocking renewal.
+        let bare = try SigningPolicy.entitlements(
+            allowed: allowed(bundle, groups: [], tunnel: false),
+            team: team, id: bundle, variant: .free)
+        XCTAssertNil(bare[group])
+        // A tunnel component under Free rules is a contradiction.
+        XCTAssertThrowsError(try SigningPolicy.entitlements(
+            allowed: allowed(bundle + ".PacketTunnel"), team: team,
+            id: bundle + ".PacketTunnel", variant: .free))
+    }
+
+    func testFullEntitlementsStayStrict() throws {
+        XCTAssertThrowsError(try SigningPolicy.entitlements(
+            allowed: allowed(bundle, tunnel: false), team: team, id: bundle,
+            variant: .full))
+        XCTAssertThrowsError(try SigningPolicy.entitlements(
+            allowed: allowed(bundle, groups: []), team: team, id: bundle,
+            variant: .full))
+        // Import-time allowance does not fabricate the grant.
+        let imported = try SigningPolicy.entitlements(
+            allowed: allowed(bundle, tunnel: false), team: team, id: bundle,
+            allowMissingTunnel: true, variant: .full)
+        XCTAssertNil(imported[network])
+    }
+
+    func testWildcardGrantsNothingByItself() throws {
+        // Wildcard enterprise profile: matches the identifier
+        // but carries no group or tunnel grant, and the signed
+        // rights must not invent either.
+        var values = allowed("*", groups: [], tunnel: false)
+        values["application-identifier"] = team + ".*"
+        let rights = try SigningPolicy.entitlements(
+            allowed: values, team: team, id: bundle, variant: .full)
+        XCTAssertNil(rights[network])
+        XCTAssertNil(rights[group])
+    }
+
+    func testTeamSelectionPolicy() {
+        let free = AppleTeam(id: "FREE123456", name: "Free", isFree: true)
+        let paid = AppleTeam(id: "PAID123456", name: "Paid", isFree: false)
+        // Explicit choice wins.
+        XCTAssertEqual(AppleTeamSelection.select(
+            teams: [free, paid], preferredTeamID: paid.id,
+            installedTeamID: free.id), paid)
+        // Installed copy's team next, even when it is paid and
+        // a free team also exists.
+        XCTAssertEqual(AppleTeamSelection.select(
+            teams: [free, paid], preferredTeamID: nil,
+            installedTeamID: paid.id), paid)
+        // Lone team is used.
+        XCTAssertEqual(AppleTeamSelection.select(
+            teams: [free], preferredTeamID: nil, installedTeamID: nil), free)
+        // Several teams, no match: user must choose; the free
+        // team is never preferred just for being free.
+        XCTAssertNil(AppleTeamSelection.select(
+            teams: [free, paid], preferredTeamID: nil, installedTeamID: nil))
+        XCTAssertNil(AppleTeamSelection.select(
+            teams: [free, paid], preferredTeamID: "MISSING123",
+            installedTeamID: "ALSOMISSIN"))
+        XCTAssertNil(AppleTeamSelection.select(
+            teams: [], preferredTeamID: nil, installedTeamID: nil))
+    }
+
+    func testFreeTeamRequestsOnlyActualComponents() {
+        let ids = SigningPolicy.componentIDs(variant: .full).sorted()
+        XCTAssertEqual(AppleTeamSelection.requestableBundleIDs(ids, teamIsFree: true),
+                       SigningPolicy.componentIDs(variant: .free).sorted())
+        XCTAssertEqual(AppleTeamSelection.requestableBundleIDs(ids, teamIsFree: false),
+                       ids)
+        XCTAssertEqual(AppleTeamSelection.requestableBundleIDs(
+            ["com.example.app"], teamIsFree: true), ["com.example.app"])
+    }
+
+    func testReminderScheduleStages() {
+        let expiry = now.addingTimeInterval(7 * 86400)
+        let stages = SigningPolicy.reminderSchedule(expiry: expiry, now: now)
+        XCTAssertEqual(stages.map(\.kind), [.first, .attempt, .urgent])
+        XCTAssertEqual(stages.map(\.leadDays), [3, 2, 1])
+        XCTAssertEqual(stages[0].date, expiry.addingTimeInterval(-3 * 86400))
+        XCTAssertEqual(stages[2].date, expiry.addingTimeInterval(-86400))
+        // First reminder may move earlier, never later than 3.
+        XCTAssertEqual(SigningPolicy.reminderSchedule(
+            expiry: expiry, now: now, firstLeadDays: 5).first?.leadDays, 5)
+        XCTAssertEqual(SigningPolicy.reminderSchedule(
+            expiry: expiry, now: now, firstLeadDays: 1).first?.leadDays, 3)
+        // Inside the last day: one urgent reminder, not three.
+        let late = SigningPolicy.reminderSchedule(
+            expiry: now.addingTimeInterval(3600), now: now)
+        XCTAssertEqual(late.map(\.kind), [.urgent])
+        XCTAssertLessThan(late[0].date, now.addingTimeInterval(3600))
+        // Already expired: nothing.
+        XCTAssertTrue(SigningPolicy.reminderSchedule(expiry: now, now: now).isEmpty)
+        // Two days out: attempt and urgent remain.
+        XCTAssertEqual(SigningPolicy.reminderSchedule(
+            expiry: now.addingTimeInterval(2.5 * 86400), now: now).map(\.kind),
+            [.attempt, .urgent])
+    }
+
+    func testRemainingDays() {
+        XCTAssertEqual(SigningPolicy.remainingDays(
+            expiry: now.addingTimeInterval(7 * 86400), now: now), 7)
+        XCTAssertEqual(SigningPolicy.remainingDays(
+            expiry: now.addingTimeInterval(3600), now: now), 1)
+        XCTAssertEqual(SigningPolicy.remainingDays(
+            expiry: now.addingTimeInterval(-3600), now: now), 0)
+    }
+
+    func testCapabilityCombination() {
+        func facts(variant: SigningPolicy.BuildVariant,
+                   mainTunnel: Bool = true, tunnelTunnel: Bool = true,
+                   mainGroup: Bool = true, shareGroup: Bool = true)
+            -> SigningPolicy.CapabilityFacts {
+            SigningPolicy.CapabilityFacts(
+                variant: variant, identityValid: true, hasUsableProfile: true,
+                coversInstalledComponents: true,
+                mainGrantsPacketTunnel: mainTunnel,
+                tunnelGrantsPacketTunnel: tunnelTunnel,
+                mainGrantsSharedGroup: mainGroup,
+                shareGrantsSharedGroup: shareGroup, coversDevice: true)
+        }
+        // Free: no system VPN even if a profile grants it.
+        XCTAssertFalse(SigningPolicy.capabilities(facts(variant: .free)).systemVPN)
+        XCTAssertTrue(SigningPolicy.capabilities(facts(variant: .free)).selfRenewal)
+        // Full: VPN needs the grant on both components.
+        XCTAssertTrue(SigningPolicy.capabilities(facts(variant: .full)).systemVPN)
+        XCTAssertFalse(SigningPolicy.capabilities(
+            facts(variant: .full, tunnelTunnel: false)).systemVPN)
+        XCTAssertFalse(SigningPolicy.capabilities(
+            facts(variant: .full, mainTunnel: false)).systemVPN)
+        // Share needs the group on both sides.
+        XCTAssertFalse(SigningPolicy.capabilities(
+            facts(variant: .free, shareGroup: false)).shareExtension)
+        XCTAssertTrue(SigningPolicy.capabilities(
+            facts(variant: .free, shareGroup: false)).appGroups)
+    }
+
+    func testBareCertificateInfoRejectsGarbage() {
+        XCTAssertThrowsError(try SigningCertificateInfo(data: Data([1, 2, 3])))
+        XCTAssertThrowsError(try SigningCertificateInfo(data: Data()))
+    }
+}

@@ -15,6 +15,28 @@ struct SigningOverview: Sendable {
     var extraApp: String?
     var signedApps: [SignedAppRecord] = []
     var installedError: String?
+    /// Package shape read from the installed bundle itself.
+    var variant: SigningPolicy.BuildVariant?
+    /// Measured capability answers for the saved material.
+    var capabilities: SigningPolicy.Capabilities?
+    var capabilityFacts: SigningPolicy.CapabilityFacts?
+    /// Last verified renewal outcome (readback-confirmed
+    /// success, or a confirmed failure), never a submission.
+    var lastRenewalAt: Date?
+    var lastRenewalSucceeded: Bool?
+    /// Local install channel: pairing record present or not.
+    /// Presence is not a live connection claim.
+    var installChannelPaired = false
+    var installChannelPeerName: String?
+    /// Whether the shared App Group container is reachable
+    /// in this install (measured, not inferred from profiles).
+    var appGroupContainerReachable = false
+}
+
+struct RenewalRecord: Codable, Sendable {
+    var at: Date
+    var succeeded: Bool
+    var expiry: Date?
 }
 
 /// An other-app install kept for renewal: the imported IPA stays
@@ -72,15 +94,42 @@ actor SigningWorker {
         imported = (record.bundleID, record.version, record.build)
     }
 
+    private var renewalRecordURL: URL {
+        SigningStorage.folder.appendingPathComponent("renewal-record.plist")
+    }
+
+    func recordRenewal(succeeded: Bool, expiry: Date?) {
+        let record = RenewalRecord(at: Date(), succeeded: succeeded, expiry: expiry)
+        try? SigningStorage.prepare()
+        try? PropertyListEncoder().encode(record)
+            .write(to: renewalRecordURL, options: .atomic)
+    }
+
+    /// Component identifiers of the installed package, read
+    /// from the bundle. Falls back to the receipt, then to
+    /// the Free shape: requesting tunnel profiles for a
+    /// package that has no tunnel is the failure this avoids.
+    func installedComponentIDs() -> [String] {
+        if let variant = try? BundleSigner.variant(in: Bundle.main.bundleURL),
+           let variant {
+            return variant.componentIDs.sorted()
+        }
+        if let receipt = try? BundleSigner.receipt(in: Bundle.main.bundleURL) {
+            return receipt.identifiers.keys.sorted()
+        }
+        return SigningPolicy.BuildVariant.free.componentIDs.sorted()
+    }
+
     func overview() throws -> SigningOverview {
         var result = SigningOverview()
+        var material: SigningMaterial?
         if fm.fileExists(atPath: SigningStorage.folder.appendingPathComponent("material.bin").path) {
-            let material = try SigningStorage.load()
-            result.hasTeam = material.team != nil
-            result.profileCount = material.profiles.count
-            result.earliestProfileExpiry = material.profiles
+            material = try SigningStorage.load()
+            result.hasTeam = material?.team != nil
+            result.profileCount = material?.profiles.count ?? 0
+            result.earliestProfileExpiry = material?.profiles
                 .compactMap { try? SigningProfile(data: $0).expiration }.min()
-            result.certificateExpiry = try? material.identity().validUntil
+            result.certificateExpiry = try? material?.identity().validUntil
         }
         if let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
             result.appleIDUsername = account.username
@@ -90,9 +139,77 @@ actor SigningWorker {
         }
         do { result.installed = try BundleSigner.receipt(in: Bundle.main.bundleURL) }
         catch { result.installedError = signingDescription(error) }
+        result.variant = (try? BundleSigner.variant(in: Bundle.main.bundleURL)) ?? nil
+            ?? result.installed.flatMap {
+                SigningPolicy.variant(componentIDs: Set($0.identifiers.keys))
+            }
+        if let record = try? PropertyListDecoder().decode(
+            RenewalRecord.self, from: Data(contentsOf: renewalRecordURL)) {
+            result.lastRenewalAt = record.at
+            result.lastRenewalSucceeded = record.succeeded
+        }
+        if let peer = try? DVTPairingStore().loadPeerDevice(), let peer {
+            result.installChannelPaired = true
+            result.installChannelPeerName = peer.name.isEmpty ? peer.model : peer.name
+        }
+        result.appGroupContainerReachable = fm.containerURL(
+            forSecurityApplicationGroupIdentifier: SigningPolicy.sharedGroup) != nil
+        result.capabilityFacts = capabilityFacts(
+            material: material, overview: result)
+        result.capabilities = result.capabilityFacts.map(SigningPolicy.capabilities)
         if let imported { result.extraApp = "\(imported.id) · \(imported.version) (\(imported.build))" }
         result.signedApps = signedApps()
         return result
+    }
+
+    /// Measures the saved material against the installed
+    /// package shape. Grants come from the parsed profiles
+    /// themselves; a wildcard match grants nothing extra.
+    private func capabilityFacts(material: SigningMaterial?,
+                                 overview: SigningOverview)
+        -> SigningPolicy.CapabilityFacts? {
+        guard let variant = overview.variant else { return nil }
+        let now = Date()
+        let identity = try? material?.identity()
+        let profiles = (material?.profiles ?? [])
+            .compactMap { try? SigningProfile(data: $0) }
+        let matching = profiles.filter { profile in
+            identity.map { profile.certificates.contains($0.certificate) } ?? false
+        }
+        let usable = matching.filter { $0.expiration > now }
+        let udid = [overview.appleIDDeviceUDID, material?.team?.deviceUDID]
+            .compactMap { $0 }.first { DeveloperTeam.isValidDeviceUDID($0) }
+        func covers(_ profile: SigningProfile) -> Bool {
+            profile.provisionsAllDevices
+                || udid.map { SigningPolicy.coversDevice(profile.scope, deviceUDID: $0) }
+                    ?? false
+        }
+        func profile(for id: String) -> SigningProfile? {
+            usable.filter { SigningPolicy.matches(pattern: $0.identifier, id: id) }
+                .max { $0.expiration < $1.expiration }
+        }
+        let componentProfiles = variant.componentIDs.map { profile(for: $0) }
+        let coversComponents = componentProfiles.allSatisfy { $0 != nil }
+            && (overview.installed.map { installed in
+                componentProfiles.compactMap { $0 }.allSatisfy {
+                    min($0.expiration, identity?.validUntil ?? $0.expiration)
+                        > installed.expiry
+                }
+            } ?? true)
+        return SigningPolicy.CapabilityFacts(
+            variant: variant,
+            identityValid: (identity?.validUntil ?? .distantPast) > now,
+            hasUsableProfile: usable.contains { covers($0) },
+            coversInstalledComponents: coversComponents,
+            mainGrantsPacketTunnel: profile(for: SigningPolicy.aurora)?
+                .grantsPacketTunnel ?? false,
+            tunnelGrantsPacketTunnel: profile(for: SigningPolicy.tunnelID)?
+                .grantsPacketTunnel ?? false,
+            mainGrantsSharedGroup: profile(for: SigningPolicy.aurora)?
+                .grantedAppGroups.contains(SigningPolicy.sharedGroup) ?? false,
+            shareGrantsSharedGroup: profile(for: SigningPolicy.shareID)?
+                .grantedAppGroups.contains(SigningPolicy.sharedGroup) ?? false,
+            coversDevice: !usable.isEmpty && usable.allSatisfy { covers($0) })
     }
 
     /// Merge profile sets without duplicates: same profile UUID
@@ -158,7 +275,8 @@ actor SigningWorker {
                 throw SigningFailure.profileMismatch
             }
             try profile.checkEntitlements(
-                allowMissingTunnel: SigningPolicy.requiredIDs.contains(profile.identifier))
+                allowMissingTunnel: true,
+                variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)
             fresh.append(profile)
         }
         try checkImport(fresh, deviceUDID: udid)
@@ -188,7 +306,8 @@ actor SigningWorker {
             }
             do {
                 try profile.checkEntitlements(
-                    allowMissingTunnel: SigningPolicy.requiredIDs.contains(profile.identifier))
+                    allowMissingTunnel: true,
+                    variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)
             } catch {
                 if isNew { throw error }
                 continue
@@ -220,7 +339,8 @@ actor SigningWorker {
             }
 
             try profile.checkEntitlements(
-                allowMissingTunnel: SigningPolicy.requiredIDs.contains(profile.identifier))
+                allowMissingTunnel: true,
+                variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)
             fresh.append(profile)
         }
         let udid = effectiveUDID(deviceUDID, team: nil, existing: material)
@@ -234,7 +354,8 @@ actor SigningWorker {
                       udid.map({ SigningPolicy.coversDevice(profile.scope, deviceUDID: $0) }) ?? true
                 else { return false }
                 return (try? profile.checkEntitlements(
-                    allowMissingTunnel: SigningPolicy.requiredIDs.contains(profile.identifier))) != nil
+                    allowMissingTunnel: true,
+                    variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)) != nil
             }
         try SigningStorage.save(material)
         return material.profiles.count
@@ -245,7 +366,9 @@ actor SigningWorker {
     /// only in the Keychain account record, for later renewals.
     func configureAppleID(username: String, password: String, deviceUDID: String, server: String,
                           twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String,
-                          progress: @escaping @Sendable (String) -> Void) async throws -> Bool {
+                          chooseTeam: @escaping @Sendable ([AppleTeam]) async throws -> String,
+                          progress: @escaping @Sendable (String) -> Void)
+        async throws -> (teamIsFree: Bool, appGroupGranted: Bool) {
         guard !busy, pending() == nil else { throw SigningLocalError.renewalPending }
         busy = true
         defer { busy = false }
@@ -268,11 +391,16 @@ actor SigningWorker {
         // username, password and team stay untouched on
         // failure; the final account is committed with the
         // provision result.
+        // Request only the installed package's components,
+        // and keep the team that signed this install when the
+        // account has several (never silently prefer free).
+        let installedTeam = (try? BundleSigner.receipt(in: Bundle.main.bundleURL))?.team
         let result = try await AppleIDProvisioner.provision(
             username: username, password: password, deviceUDID: deviceUDID,
-            bundleIDs: SigningPolicy.requiredIDs.sorted(),
-            appGroup: "group." + SigningPolicy.aurora,
+            bundleIDs: installedComponentIDs(),
+            appGroup: SigningPolicy.sharedGroup,
             state: state, existing: existing,
+            installedTeamID: installedTeam,
             onState: { updated in
                 if var account = SigningStorage.loadAccount() {
                     account.state = updated
@@ -283,7 +411,7 @@ actor SigningWorker {
                         teamID: "", teamIsFree: nil, state: updated))
                 }
             },
-            twoFactor: twoFactor, progress: progress)
+            twoFactor: twoFactor, chooseTeam: chooseTeam, progress: progress)
         // Keep other apps' profiles when the same certificate was reused;
         // a fresh certificate invalidates them anyway.
         let kept = (prior?.archive == result.archive) ? (prior?.profiles ?? []) : []
@@ -306,7 +434,7 @@ actor SigningWorker {
             // including anisette state kept during the attempt,
             // never the new identity.
             priorAccount: SigningStorage.loadAccount() ?? existingAccount)
-        return result.teamIsFree
+        return (result.teamIsFree, result.appGroupGranted)
     }
 
     func forgetAppleID() throws {
@@ -338,6 +466,8 @@ actor SigningWorker {
             username: account.username, password: account.password,
             deviceUDID: account.deviceUDID, bundleIDs: bundleIDs, appGroup: appGroup,
             state: account.state, existing: existingMaterial(),
+            preferredTeamID: account.teamID,
+            installedTeamID: (try? BundleSigner.receipt(in: Bundle.main.bundleURL))?.team,
             onState: { updated in
                 if var saved = SigningStorage.loadAccount() {
                     saved.state = updated
@@ -487,17 +617,25 @@ actor SigningWorker {
             let profiles = try material.profiles.map { try SigningProfile(data: $0) }
             let usable = profiles.filter { $0.team == current.team && $0.certificates.contains(identity.certificate) &&
                 min($0.expiration, identity.validUntil) > current.expiry }
-            if !SigningPolicy.requiredIDs.isSubset(of: Set(usable.map(\.identifier))) {
+            // Renewal covers exactly the installed shape: a
+            // Free install renews with main + share profiles
+            // and no tunnel grant; a Full install still needs
+            // all three. Wildcard profiles count by pattern.
+            let componentIDs = Set(current.identifiers.keys)
+            let covered = componentIDs.allSatisfy { id in
+                usable.contains { SigningPolicy.matches(pattern: $0.identifier, id: id) }
+            }
+            if !covered {
                 if let team = material.team {
                     report("Apple Developer")
                     let fresh = try await DeveloperProvisioning(team: team).renewAurora(identity: identity, replacing: current)
-                    material.profiles = profiles.filter { !SigningPolicy.requiredIDs.contains($0.identifier) }.map(\.data) + fresh
+                    material.profiles = profiles.filter { !componentIDs.contains($0.identifier) }.map(\.data) + fresh
                     try SigningStorage.save(material)
                 } else if let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
                     report("Apple ID")
                     try await refreshAppleIDProfiles(
-                        bundleIDs: SigningPolicy.requiredIDs.sorted(),
-                        appGroup: "group." + SigningPolicy.aurora,
+                        bundleIDs: componentIDs.sorted(),
+                        appGroup: SigningPolicy.sharedGroup,
                         twoFactor: twoFactor, report: report)
                     material = try SigningStorage.load()
                     identity = try material.identity()

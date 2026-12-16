@@ -82,6 +82,38 @@ NSDictionary<NSString *, id> *LSCertificate(NSData *archive, NSString *password)
     return result;
 }
 
+NSDictionary<NSString *, id> *LSCertificateInfo(NSData *certificate) {
+    if (!certificate.length || certificate.length > (1 << 20)) return nil;
+    prepareCrypto();
+    const unsigned char *cursor = (const unsigned char *)certificate.bytes;
+    X509 *cert = d2i_X509(nullptr, &cursor, (long)certificate.length);
+    if (!cert || cursor != (const unsigned char *)certificate.bytes + certificate.length) {
+        X509_free(cert);
+        BIO *input = BIO_new_mem_buf(certificate.bytes, (int)certificate.length);
+        cert = input ? PEM_read_bio_X509(input, nullptr, nullptr, nullptr) : nullptr;
+        BIO_free(input);
+    }
+    if (!cert) return nil;
+    NSDictionary *result = nil;
+    char subject[512] = {};
+    char issuer[512] = {};
+    unsigned char *der = nullptr;
+    int count = i2d_X509(cert, &der);
+    struct tm end = {};
+    if (X509_NAME_oneline(X509_get_subject_name(cert), subject, sizeof(subject)) &&
+        X509_NAME_oneline(X509_get_issuer_name(cert), issuer, sizeof(issuer)) &&
+        count > 0 && ASN1_TIME_to_tm(X509_get0_notAfter(cert), &end) == 1) {
+        result = @{@"subject": [NSString stringWithUTF8String:subject],
+                   @"issuer": [NSString stringWithUTF8String:issuer],
+                   @"end": [NSDate dateWithTimeIntervalSince1970:timegm(&end)],
+                   @"der": [NSData dataWithBytes:der length:(NSUInteger)count]};
+    }
+    OPENSSL_free(der);
+    X509_free(cert);
+    ERR_clear_error();
+    return result;
+}
+
 BOOL LSSignBundle(NSString *directory, NSString *identity, NSString *password,
                   NSArray<NSString *> *profiles, NSArray<NSString *> *rights) {
     if (profiles.count == 0 || profiles.count != rights.count || !password.UTF8String) return NO;

@@ -300,16 +300,13 @@ workflows:
       - $CM_BUILD_DIR/ci-evidence/*.json
       - $CM_BUILD_DIR/ci-evidence/*.zip
   lilashift-unsigned:
-    name: LilaShift Aurora unsigned IPA (free M2)
+    name: LilaShift Free/Full unsigned IPAs (free M2)
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
       xcode: "27.2"
-      vars:
-        AURORA_VERSION: "5.7.0"
-        AURORA_BUILD: "57000008"
     scripts:
-      - name: Prepare and package unsigned IPA
+      - name: Prepare and package Free and Full unsigned IPAs
         script: |
           set -euo pipefail
           cp .github/locks/xcode-27.2-Package.resolved GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
@@ -319,7 +316,7 @@ workflows:
           # install the pinned toolchain first (same as lilashift-ios).
           # Never mask this step with `|| true`: without
           # HubPacketFlow.xcframework the packet-tunnel extension cannot
-          # build and the unsigned IPA would silently never be produced.
+          # build and the Full IPA would silently never be produced.
           if [ "$(go env GOVERSION 2>/dev/null)" != "go1.26.11" ]; then
             curl -fsSL https://go.dev/dl/go1.26.11.darwin-arm64.tar.gz -o /tmp/go1.26.11.tar.gz
             printf '%s  %s\n' 'e3a42e67a7a8acf450ebada2b074c7ca863000ca514907b7185b45e8f5cdff57' /tmp/go1.26.11.tar.gz | shasum -a 256 -c -
@@ -330,29 +327,25 @@ workflows:
           go version
           bash .github/scripts/build-network-hub-tunnel.sh
           test -s NetworkHubPacketTunnel/HubPacketFlow.xcframework/Info.plist
-          python3 scripts/check-aurora-ota-identity.py "$AURORA_VERSION" "$AURORA_BUILD"
-          # The tunnel core was just built above; prepare-ios-product.sh
-          # only needs to verify it, not rebuild it.
-          IOS_PACKET_FLOW_CACHE_HIT=true bash .github/scripts/prepare-ios-product.sh
-          build_root="$CM_BUILD_DIR/build-root"; staging="$CM_BUILD_DIR/staging"; output="$CM_BUILD_DIR/unsigned-output"
+          # Version/build come from Configuration/AuroraCandidate.json
+          # (package-unsigned-variant.sh cross-checks the project), so
+          # this workflow carries no hard-coded build number to drift.
+          IOS_PACKET_FLOW_CACHE_HIT=true bash .github/scripts/prepare-ios-product.sh full
+          build_root="$CM_BUILD_DIR/build-root"; output="$CM_BUILD_DIR/unsigned-output"
           git show -s --format=%cs HEAD | tr -d '\n' > GestaltX/BuildDate.txt
           python3 scripts/generate_localization.py
           xcodebuild -quiet -project GestaltX.xcodeproj -target GestaltX -configuration Release -sdk iphoneos -disableAutomaticPackageResolution SYMROOT="$build_root" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
-          mkdir -p "$staging/Payload" "$output"
-          ditto "$build_root/Release-iphoneos/GestaltX.app" "$staging/Payload/GestaltX.app"
-          app="$staging/Payload/GestaltX.app"
-          python3 scripts/verify-product-target.py --app "$app"
-          # This is the complete package: fail loudly here, with the
-          # reason in the log, if the packet-tunnel extension is missing
-          # instead of producing (or silently not producing) a degraded
-          # IPA. verify-aurora-unsigned.py re-checks this after zipping.
+          app="$build_root/Release-iphoneos/GestaltX.app"
+          # Full must contain the tunnel; Free is packaged from the
+          # same product with the tunnel stripped, and each variant
+          # is verified against its own component set.
           test -d "$app/PlugIns/LilaShiftPacketTunnel.appex" || { echo 'LilaShiftPacketTunnel.appex missing from complete package' >&2; exit 1; }
           test -x "$app/PlugIns/LilaShiftPacketTunnel.appex/LilaShiftPacketTunnel"
-          find "$app" -type d -name _CodeSignature -prune -exec rm -rf {} +
-          find "$app" -name embedded.mobileprovision -type f -delete
-          ipa="$output/LilaShift_Aurora_${AURORA_VERSION}_${AURORA_BUILD}_unsigned.ipa"
-          (cd "$staging" && zip -qry "$ipa" Payload)
-          python3 scripts/verify-aurora-unsigned.py "$ipa" --version "$AURORA_VERSION" --build "$AURORA_BUILD" --source "$(git rev-parse HEAD)" --xcode "$(xcodebuild -version)"
-          shasum -a 256 "$ipa" | tee "$output/SHA256SUMS"
+          mkdir -p "$output/free" "$output/full"
+          LILASHIFT_APP_PATH="$app" bash .github/scripts/package-unsigned-variant.sh free "$output/free"
+          LILASHIFT_APP_PATH="$app" bash .github/scripts/package-unsigned-variant.sh full "$output/full"
+          (cd "$output" && shasum -a 256 free/*.ipa full/*.ipa | tee SHA256SUMS)
     artifacts:
-      - unsigned-output/*
+      - unsigned-output/free/*
+      - unsigned-output/full/*
+      - unsigned-output/SHA256SUMS

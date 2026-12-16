@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Verify the Aurora device IPA and its artifact metadata without signing it."""
+"""Verify the Aurora device IPA and its artifact metadata without signing it.
+
+Two package variants share one source tree: Free embeds the
+share extension only and must not contain the Packet Tunnel
+extension; Full embeds both. ``--variant`` selects the exact
+component set and signing requirements; the default stays
+Full so existing callers keep the strict complete-package
+check. Filenames are LilaShift_Free_<version>_<build>_unsigned.ipa
+and LilaShift_Full_<version>_<build>_unsigned.ipa, with the
+legacy LilaShift_Aurora_ name still accepted for Full.
+"""
 
 import argparse
 import hashlib
@@ -13,20 +23,39 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 APP = "Payload/GestaltX.app"
 BUNDLE = "com.fafa.lilashift.aurora"
-PLUGINS = {
-    "GestaltXShare.appex": (BUNDLE + ".ShareExtension", "com.apple.share-services"),
-    "LilaShiftPacketTunnel.appex": (BUNDLE + ".PacketTunnel", "com.apple.networkextension.packet-tunnel"),
+SHARE = ("GestaltXShare.appex", BUNDLE + ".ShareExtension", "com.apple.share-services")
+TUNNEL = ("LilaShiftPacketTunnel.appex", BUNDLE + ".PacketTunnel",
+          "com.apple.networkextension.packet-tunnel")
+VARIANTS = {
+    "free": {
+        "plugins": {SHARE[0]: SHARE[1:]},
+        "entitlements": {
+            BUNDLE: "GestaltX/GestaltXFree.entitlements",
+            BUNDLE + ".ShareExtension": "ShareExtension/GestaltXShare.entitlements",
+        },
+        "names": ("LilaShift_Free_{version}_{build}_unsigned.ipa",),
+    },
+    "full": {
+        "plugins": {SHARE[0]: SHARE[1:], TUNNEL[0]: TUNNEL[1:]},
+        "entitlements": {
+            BUNDLE: "GestaltX/GestaltX.entitlements",
+            BUNDLE + ".ShareExtension": "ShareExtension/GestaltXShare.entitlements",
+            BUNDLE + ".PacketTunnel": "NetworkHubPacketTunnel/PacketTunnel.entitlements",
+        },
+        "names": ("LilaShift_Full_{version}_{build}_unsigned.ipa",
+                  "LilaShift_Aurora_{version}_{build}_unsigned.ipa"),
+    },
 }
-ENTITLEMENT_FILES = {
-    BUNDLE: "GestaltX/GestaltX.entitlements",
-    BUNDLE + ".ShareExtension": "ShareExtension/GestaltXShare.entitlements",
-    BUNDLE + ".PacketTunnel": "NetworkHubPacketTunnel/PacketTunnel.entitlements",
-}
+# Backwards-compatible aliases for the complete package.
+PLUGINS = VARIANTS["full"]["plugins"]
+ENTITLEMENT_FILES = VARIANTS["full"]["entitlements"]
 
 
-def inspect(ipa, version, build, source):
-    if ipa.name != f"LilaShift_Aurora_{version}_{build}_unsigned.ipa":
-        raise ValueError("Package filename and requested build differ")
+def inspect(ipa, version, build, source, variant="full"):
+    spec = VARIANTS[variant]
+    expected_names = {name.format(version=version, build=build) for name in spec["names"]}
+    if ipa.name not in expected_names:
+        raise ValueError("Package filename, variant and requested build differ")
     with zipfile.ZipFile(ipa) as archive:
         names = set()
         folded = set()
@@ -51,7 +80,11 @@ def inspect(ipa, version, build, source):
             raise ValueError("Expected exactly one app in Payload")
         prefix = f"{APP}/PlugIns/"
         plugins = {p.removeprefix(prefix).split("/")[0] for p in names if p.startswith(prefix)}
-        if plugins != PLUGINS.keys():
+        if plugins != spec["plugins"].keys():
+            if variant == "free":
+                raise ValueError(
+                    "The Free IPA must contain exactly the Share extension "
+                    "and no Packet Tunnel extension")
             raise ValueError("The IPA must contain the Aurora Share and Packet Tunnel extensions")
 
         def read_bundle(path, bundle_id, extension_point=None):
@@ -69,12 +102,14 @@ def inspect(ipa, version, build, source):
             return {"path": path, "bundleID": bundle_id, "executable": executable}
 
         app = read_bundle(APP, BUNDLE)
-        extensions = [read_bundle(prefix + name, *identity) for name, identity in PLUGINS.items()]
+        extensions = [read_bundle(prefix + name, *identity)
+                      for name, identity in spec["plugins"].items()]
         frameworks = sorted(p for p in names if p.endswith(".framework"))
 
     with ipa.open("rb") as contents:
         digest = hashlib.file_digest(contents, "sha256").hexdigest()
     return {
+        "variant": variant,
         "sourceCommit": source,
         "version": version,
         "build": build,
@@ -97,15 +132,23 @@ if __name__ == "__main__":
     parser.add_argument("--build", required=True)
     parser.add_argument("--source", required=True)
     parser.add_argument("--xcode", help="Write metadata for this verified toolchain")
+    parser.add_argument("--variant", choices=sorted(VARIANTS), default="full",
+                        help="Package variant to verify (default: full)")
     args = parser.parse_args()
     try:
-        result = inspect(args.ipa, args.version, args.build, args.source)
+        result = inspect(args.ipa, args.version, args.build, args.source, args.variant)
         checksum = f"{result['sha256']}  {args.ipa.name}\n"
         manifest = args.ipa.with_name("build-manifest.json")
         sums = args.ipa.with_name("SHA256SUMS")
         if args.xcode:
             requirements = {bundle: plistlib.loads((ROOT / path).read_bytes())
-                            for bundle, path in ENTITLEMENT_FILES.items()}
+                            for bundle, path in VARIANTS[args.variant]["entitlements"].items()}
+            if args.variant == "free":
+                for bundle, values in requirements.items():
+                    if "com.apple.developer.networking.networkextension" in values:
+                        raise ValueError(
+                            f"Free signing requirements for {bundle} must not "
+                            "request a Network Extension")
             groups = requirements[BUNDLE]["com.apple.security.application-groups"]
             groups.remove("systemgroup.com.apple.mobilegestaltcache")
             result.update({
