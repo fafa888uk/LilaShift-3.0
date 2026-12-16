@@ -217,7 +217,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导出 1080 × 1920 的静态 PNG，不设置系统壁纸，也不会生成实况照片。"
+            "value": "导出一张 1080 × 1920 的静态 PNG 图片，不会更改系统壁纸或生成实况照片。"
           }
         },
         "zh-Hant": {
@@ -392,7 +392,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将 PNG 存到文件"
+            "value": "将 PNG 存储到“文件”"
           }
         },
         "zh-Hant": {
@@ -462,7 +462,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图像文件超过 20 MiB。"
+            "value": "图片大小超过 20 MiB。"
           }
         },
         "zh-Hant": {

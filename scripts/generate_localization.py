@@ -3,7 +3,7 @@ import json
 ROOT = Path(__file__).resolve().parents[1]
 TRANSLATIONS = '''
 Save Current Launch Image	保存当前启动图
-Allow LilaShift to add photos in Settings, then try again.	请在“设置”中允许 紫序 添加照片，然后重试。
+Allow LilaShift to add photos in Settings, then try again.	请在“设置”中允许紫序添加照片，然后重试。
 The launch image was saved to Photos.	启动图已保存到相册。
 App Launch Images	应用启动图
 No Launch Images	暂无启动图
@@ -20,16 +20,16 @@ This image could not be used. Choose another image.	无法使用这张图片，�
 Importing…	正在导入…
 Share one file at a time.	一次仅分享一个文件。
 Choose a MobileGestalt plist or a wallpaper pack.	请选择 MobileGestalt plist 或壁纸包。
-Open LilaShift to confirm importing the wallpaper pack.	打开 紫序 以确认导入壁纸包。
+Open LilaShift to confirm importing the wallpaper pack.	请打开紫序，确认导入壁纸包。
 Import this wallpaper pack? It will be added to Wallpaper Settings.	导入这个壁纸包？导入后将添加到“壁纸设置”。
 A shared file is waiting. Save or discard your current changes, then import it.	有分享的文件等待导入，请先保存或放弃当前更改。
-Import a .tendies or .zip wallpaper pack. You can also share it to LilaShift.	导入 .tendies 或 .zip 壁纸包，也可通过分享发送到 紫序。
+Import a .tendies or .zip wallpaper pack. You can also share it to LilaShift.	导入 .tendies 或 .zip 壁纸包，或通过系统分享菜单发送给紫序。
 Applied	已应用
 Customization	个性化
 Import Wallpaper	导入壁纸
 Save to Photos	保存到相册
 No Wallpapers	暂无壁纸
-This only deletes the imported pack from LilaShift. Applied wallpapers will be kept.	只从 紫序 删除导入包，已应用的壁纸会保留。
+This only deletes the imported pack from LilaShift. Applied wallpapers will be kept.	仅从紫序中删除导入的壁纸包，已应用的壁纸会保留。
 Open Wallpaper Gallery	打开壁纸图库
 Delete the imported wallpaper pack?	删除导入的壁纸包？
 Some files could not be restored. The backup has been kept.	部分文件未能恢复，备份已保留。
@@ -54,13 +54,13 @@ Restore the original lock screen text here, from the value recorded before LilaS
 Supported	支持
 Unsupported	不支持
 Welcome	欢迎
-Welcome to LilaShift	欢迎使用 紫序
+Welcome to LilaShift	欢迎使用紫序
 MobileGestalt Editor	MobileGestalt 编辑工具
 Disclaimer	免责说明
 I Understand, Continue	我已了解，继续
 System access and available features vary by OS version, device and signing.	系统文件访问和功能可用性因系统版本、设备与签名而异。
 Changing MobileGestalt may cause system instability, missing features or a boot loop. Recovering the device may require a restore.	修改 MobileGestalt 可能导致系统不稳定、功能异常或无法开机，严重时可能需要恢复设备。
-Back up your device before making changes, and export a copy of the original plist.	修改前请备份设备，并导出一份原始 plist，请谨慎操作。
+Back up your device before making changes, and export a copy of the original plist.	修改前，请先备份设备并导出原始 plist 文件。
 Capability flags cannot add missing hardware. Some changes require a device restart.	功能标记无法增加设备缺少的硬件，部分更改需要重新启动设备才能生效。
 Use only devices you own or are authorized to manage. You are responsible for the changes you choose to apply.	仅在你拥有或获授权管理的设备上使用，并自行承担所选修改带来的风险。
 This software is provided without warranty. Read the included license before use.	本软件不提供任何担保，使用前请阅读随附的开源许可证。
@@ -190,7 +190,7 @@ Stage	暂存
 Write to this device	写入本机
 Save local document	保存本地文稿
 A backup is created before writing. The result is read back and compared.	写入前会创建备份，写入后会回读并比较内容。
-This edits the opened file in LilaShift. Export it to save a copy; the system file is not changed.	仅编辑 紫序 中打开的文件。请导出以保存副本，系统文件不会被修改。
+This edits the opened file in LilaShift. Export it to save a copy; the system file is not changed.	仅编辑在紫序中打开的文件，不会修改系统文件。请导出文件以保留副本。
 Apply to Device	应用到设备
 Save Local Changes	保存本地更改
 Discard Changes	放弃更改
@@ -286,7 +286,7 @@ The write did not match the readback.	写入内容与回读结果不一致。
 The original file could not be restored.	无法恢复原始文件。
 Write verification and recovery failed. Keep the backup and recover the device file before trying again.	写入验证与恢复均失败。请保留备份，恢复设备文件后再尝试。
 The write failed. The previous file was restored and verified.	写入失败，之前的文件已恢复并通过验证。
-Device access is unavailable in the Simulator. Open a plist to explore LilaShift.	模拟器无法访问设备文件，你可以打开 plist 体验 紫序。
+Device access is unavailable in the Simulator. Open a plist to explore LilaShift.	模拟器无法访问设备文件。你可以打开 plist 文件体验紫序。
 The signed app has no usable App Group. Enable its App Group capability and sign it again.	当前签名没有可用的 App Group，请启用对应能力后重新签名。
 Choose a plist smaller than 16 MB.	请选择小于 16 MB 的 plist。
 Enter a field key.	请输入字段键名。
@@ -304,7 +304,7 @@ MobileGestalt preset research	MobileGestalt 预设研究
 MobileGestalt workflow reference	MobileGestalt 工作流参考
 Open Source	开源许可
 Third-Party Notices	第三方声明
-LilaShift is independent software. It is not affiliated with Apple or the credited projects.	紫序 是独立软件，与 Apple 及鸣谢项目没有隶属关系。
+LilaShift is independent software. It is not affiliated with Apple or the credited projects.	紫序是独立软件，与 Apple 及所列鸣谢项目没有隶属关系。
 worse_query	worse_query
 Available paths and MobileGestalt presets vary by device and OS build.	可访问的路径及 MobileGestalt 预设因设备与系统版本而异。
 Read Upstream Compatibility	查看上游兼容性说明
@@ -321,12 +321,12 @@ This preset changes unrelated cache bytes.	此预设更改了无关的缓存字�
 Unable to resolve this device's MobileGestalt cache layout.	无法解析此设备的 MobileGestalt 缓存布局。
 Importing Plist…	正在导入 plist…
 Share one MobileGestalt plist at a time.	请每次分享一个 MobileGestalt plist 文件。
-Sign LilaShift and its share extension with the same App Group, then try again.	请为 紫序 和分享扩展签入同一个 App Group 后重试。
+Sign LilaShift and its share extension with the same App Group, then try again.	请确认紫序和分享扩展使用同一个已授权的应用组（App Group），然后重试。
 The shared plist could not be read. Share it again.	无法读取分享的 plist，请重新分享。
 A shared plist is waiting. Save or discard your current changes, then import it.	有分享的 plist 等待导入，请先保存或放弃当前更改。
 Save or discard your current changes before opening another plist.	请先保存或放弃当前更改，再打开另一个 plist。
 Import	导入
-Open LilaShift to confirm importing the plist.	请打开 紫序 确认导入 plist。
+Open LilaShift to confirm importing the plist.	请打开紫序，确认导入 plist 文件。
 This device's identity could not be verified. Read MobileGestalt on this device and try sharing again.	无法核验本机身份，请先读取本机 MobileGestalt 后重新分享。
 This plist belongs to another device and cannot be imported.	此 plist 的设备标识与本机不符，无法导入。
 This plist does not contain enough device identifiers to verify ownership.	此 plist 缺少足够的设备标识，无法确认属于本机。
@@ -488,13 +488,13 @@ iPad features on iPhone.	在 iPhone 上使用 iPad 功能。
 Restore pre-unlock state	还原解锁前状态
 Latest backup	最新备份
 A backup is created before writing.	写入前会创建备份。
-Tools LilaShift	工具 紫序
+Tools LilaShift	紫序工具
 Author @steam8871	作者 @steam8871
 Data read from this device	已读取本机数据
 Open Source & Acknowledgements	开源与鸣谢
 Original Project	原项目
 Original Author	原项目作者
-Enhanced Version Maintainer	国行增强版维护
+Enhanced Version Maintainer	增强版维护者
 Open Source License	开源许可证
 Original Project URL	原项目地址
 Enhanced Source URL	增强版源码地址
@@ -1152,13 +1152,13 @@ Design reference	设计参考
 Research reference	研究参考
 Test tool	测试工具
 Build tool	构建工具
-LilaShift is an unofficial enhancement project. It is not affiliated with Apple or any upstream project.	LilaShift 是非官方增强项目，与 Apple 及任何上游项目均无官方关联。
+LilaShift is an unofficial enhancement project. It is not affiliated with Apple or any upstream project.	紫序是非官方增强项目，与 Apple 及各上游项目均无官方关联。
 Modifying device features carries compatibility and data risks. Back up your device before applying changes.	修改设备功能存在兼容性和数据风险，应用更改前请备份设备。
 The complete source code is provided under the applicable open-source licenses.	完整源代码依据适用的开源许可证提供。
-The enhanced version is distributed under the GNU GPL v3.0. Its complete corresponding source is distributed with the release.	增强版遵循 GNU GPL v3.0 发布。随发布一同提供其完整对应源代码。
+The enhanced version is distributed under the GNU GPL v3.0. Its complete corresponding source is distributed with the release.	增强版遵循 GNU GPL v3.0 许可，发布时同时提供完整的对应源代码。
 No license stated	未声明许可证
 Tap a project for its author, relationship, key technology, license and source link.	点开一个项目可查看其作者、使用关系、关键技术、许可证与源码链接。
-License texts shown here are bundled with the app. Research references and development tools are MIT- or GPL-licensed at their upstream repositories; their texts are not bundled because their code is not shipped in the app.	此处显示的许可证文本均随 App 分发。研究参考与开发工具在其上游仓库遵循 MIT 或 GPL 许可；因其代码不随 App 分发，文本未打包。
+License texts shown here are bundled with the app. Research references and development tools are MIT- or GPL-licensed at their upstream repositories; their texts are not bundled because their code is not shipped in the app.	此处的许可证文本随应用一同分发。仅供研究参考的项目和开发工具遵循各自上游仓库的 MIT 或 GPL 许可。它们的代码未随应用分发，因此未附相应的许可证文本。
 Restart Device	重启设备
 Restart Your Device	重新启动设备
 Some changes need a device restart to take effect. LilaShift cannot restart SpringBoard itself. Please restart your device manually: hold the side button and a volume button, then slide to power off, or use Settings → General → Shut Down.	部分更改需要重启设备才能生效。紫序无法自行重启 SpringBoard，请手动重启设备：按住侧边按钮和任一音量按钮，然后滑动关机；或前往“设置 → 通用 → 关机”。
@@ -1918,7 +1918,7 @@ The selection is too large to pack into one archive.	所选内容太大，无法
 The source is not a folder.	来源不是文件夹。
 The symbol table command is truncated.	符号表命令被截断。
 The symbol table lies outside the file.	符号表超出了文件范围。
-This app's own operation events and session log, with level and keyword filters; sharing exports the entries shown.	本 App 自身的操作事件与会话日志，支持按级别和关键词筛选；分享时会导出当前显示的条目。
+This app's own operation events and session log, with level and keyword filters; sharing exports the entries shown.	按级别或关键词筛选紫序的操作记录和会话日志。分享时仅导出当前显示的条目。
 This folder is empty.	此文件夹为空。
 This is a LilaShift build. Rule needles are stored as plain strings in this app, so scanning LilaShift's own IPA can match string rules from the catalog itself; dylib and symbol rules cannot match that way.	这是 LilaShift 自身的构建。规则特征以纯文本形式存储在本 App 中，因此扫描 LilaShift 自身的 IPA 时，可能会命中规则库中的字符串规则；dylib 与符号规则不会以这种方式命中。
 This log contains only this app's own operation events and session log lines. It contains no network request records.	本日志仅包含本 App 自身的操作事件与会话日志行，不含任何网络请求记录。
@@ -1991,7 +1991,7 @@ tools.heading	诊断与工具	Diagnostics and tools
 network.title	网络出口检查	Internet egress check
 network.check	使用 RIPEstat 检查	Check using RIPEstat
 network.result	服务观测到的公网地址	Observed public address
-network.scope	只有点检查才联网。RIPEstat 会看到此次请求的公网 IP；地址仅在本次会话显示。应用不会上传诊断报告或图片。	Only sends a request when you tap Check. RIPEstat sees your connection's public IP. The app displays it for this session; it does not upload your diagnostics or photos.
+network.scope	仅在点按“检查”时联网。RIPEstat 可看到本次请求的公网 IP，地址仅在本次会话中显示。应用不会上传诊断报告或图片。	Only sends a request when you tap Check. RIPEstat sees your connection's public IP. The app displays it for this session; it does not upload your diagnostics or photos.
 network.failed	RIPEstat 未返回格式有效的公网地址，没有记录结果。	RIPEstat did not return a verified-format public address. No result was recorded.
 Transparent report decoder	透明报告解码
 Import a report or log file to decode it on this device. Nothing is uploaded.	导入报告或日志文件，在本机上解码，不上传任何内容。
@@ -2056,17 +2056,17 @@ AI 抠图破框	AI 抠图破框	AI Cutout
 试穿预览	试穿预览	Try-On Preview
 已导入壁纸管理	已导入壁纸管理	Imported Wallpaper Management
 X-Ray 透视/导出	X-Ray 透视/导出	X-Ray & Export
-2–3张图合成变身方案，导出静态PNG；不直写锁屏。	2–3张图合成变身方案，导出静态PNG；不直写锁屏。	2–3 photos become a morph plan; exports a static PNG, never writes the Lock Screen.
-陀螺仪视差，立体深度25%–100%可调；导出静态PNG。	陀螺仪视差，立体深度25%–100%可调；导出静态PNG。	Gyroscope parallax with 25%–100% depth; exports a static PNG.
-端侧Vision抠出主体，透明PNG可作视差前景。	端侧Vision抠出主体，透明PNG可作视差前景。	On-device Vision lifts the subject; the transparent PNG works as a parallax foreground.
-8款粒子流光，熄屏自动休眠；渲染为静态PNG。	8款粒子流光，熄屏自动休眠；渲染为静态PNG。	8 particle light styles that rest in Sleep; rendered as a static PNG.
-按12/18/24FPS与150帧预算规划，导出海报帧PNG。	按12/18/24FPS与150帧预算规划，导出海报帧PNG。	Planned at 12/18/24 FPS within a 150-frame budget; exports a poster-frame PNG.
-一对昼夜壁纸与双生清单，分别导出PNG。	一对昼夜壁纸与双生清单，分别导出PNG。	A day/night wallpaper pair with a manifest; exports two PNGs.
-手指拖动试穿变身与视差；仅为预览，不宣称帧率。	手指拖动试穿变身与视差；仅为预览，不宣称帧率。	Scrub the morph and parallax by hand; preview only, no frame rate claimed.
-管理本App已导入的壁纸包，可批量删除本地副本。	管理本App已导入的壁纸包，可批量删除本地副本。	Manage packs imported into this app, with batch delete of local copies.
-透视.tendies包结构与清单，检查路径安全，导出原包。	透视.tendies包结构与清单，检查路径安全，导出原包。	Inspect a .tendies pack's structure and manifest, check path safety, export the original.
+2–3张图合成变身方案，导出静态PNG；不直写锁屏。	用 2 至 3 张图片合成变身效果，导出静态 PNG，不会更改锁屏。	2–3 photos become a morph plan; exports a static PNG, never writes the Lock Screen.
+陀螺仪视差，立体深度25%–100%可调；导出静态PNG。	用陀螺仪预览视差效果，可在 25% 至 100% 之间调整景深，导出静态 PNG。	Gyroscope parallax with 25%–100% depth; exports a static PNG.
+端侧Vision抠出主体，透明PNG可作视差前景。	使用设备上的 Vision 提取主体，导出透明 PNG 作为视差前景。	On-device Vision lifts the subject; the transparent PNG works as a parallax foreground.
+8款粒子流光，熄屏自动休眠；渲染为静态PNG。	提供 8 种粒子流光效果，熄屏时自动暂停，可导出静态 PNG。	8 particle light styles that rest in Sleep; rendered as a static PNG.
+按12/18/24FPS与150帧预算规划，导出海报帧PNG。	按每秒 12、18 或 24 帧规划，最多 150 帧。导出一张 PNG 海报。	Planned at 12/18/24 FPS within a 150-frame budget; exports a poster-frame PNG.
+一对昼夜壁纸与双生清单，分别导出PNG。	分别导出昼夜两张 PNG 壁纸及配套清单。	A day/night wallpaper pair with a manifest; exports two PNGs.
+手指拖动试穿变身与视差；仅为预览，不宣称帧率。	拖动预览变身和视差效果。预览不代表实际帧率。	Scrub the morph and parallax by hand; preview only, no frame rate claimed.
+管理本App已导入的壁纸包，可批量删除本地副本。	管理已导入紫序的壁纸包，支持批量删除本地副本。	Manage packs imported into this app, with batch delete of local copies.
+透视.tendies包结构与清单，检查路径安全，导出原包。	查看 .tendies 壁纸包的结构与清单，检查文件路径并导出原包。	Inspect a .tendies pack's structure and manifest, check path safety, export the original.
 Camlo Studio	Camlo 创作工坊
-Inspired by Kianuni/Camlo 1.3.4 (GPL-3.0). Everything here exports files only; nothing writes the Lock Screen directly.	创意源自 Kianuni/Camlo 1.3.4（GPL-3.0）。这里只导出文件，不直接写锁屏。
+Inspired by Kianuni/Camlo 1.3.4 (GPL-3.0). Everything here exports files only; nothing writes the Lock Screen directly.	创意源自 Kianuni/Camlo 1.3.4（GPL-3.0）。这里只导出文件，不会更改锁屏。
 Choose Sleep Image	选择熄屏画面
 Choose Locked Image	选择锁屏画面
 Choose Unlock Image	选择解锁画面
@@ -2121,7 +2121,7 @@ Could not save the manifest.	无法保存清单。
 The night variant is a moonlit grade of the day image.	夜间版是昼间图的月色调色。
 Exports the day PNG, the night PNG, and an appearanceAware manifest JSON. Nothing is written to the Lock Screen.	导出昼间 PNG、夜间 PNG 与 appearanceAware 清单 JSON，不写锁屏。
 Drag sideways to scrub the morph and parallax.	左右拖动试穿变身与视差。
-Preview only: this animation is driven by the preview renderer. No frame rate is measured or claimed.	仅为预览效果：动画由预览渲染驱动，未测量也不宣称任何帧率。
+Preview only: this animation is driven by the preview renderer. No frame rate is measured or claimed.	此动画仅供预览，未测量实际帧率。
 Choose a background to start the try-on.	选一张背景图开始试穿。
 PNG saved.	PNG 已保存。
 Could not save PNG.	无法保存 PNG。
@@ -2139,8 +2139,8 @@ X-Ray Report	透视报告
 Unsafe paths found in this package.	这个包里发现了不安全的路径。
 No unsafe paths.	没有不安全的路径。
 Export Original Package	导出原始包
-No imported wallpapers yet.	还没有导入的壁纸。
-Only packs imported into LilaShift are listed here. The system Lock Screen cannot be listed from the sandbox, and deleting here only removes the local copy.	这里只列出已导入 紫序 的壁纸包。沙盒内无法列出系统锁屏；删除只删本地副本。
+No imported wallpapers yet.	暂无导入的壁纸。
+Only packs imported into LilaShift are listed here. The system Lock Screen cannot be listed from the sandbox, and deleting here only removes the local copy.	这里只显示已导入紫序的壁纸包，不包括系统锁屏壁纸。删除操作仅移除本地副本。
 Delete the selected wallpapers?	删除所选壁纸？
 Deleted.	已删除。
 Some wallpapers could not be deleted.	部分壁纸未能删除。
@@ -2205,13 +2205,13 @@ SideStore already created one: On My iPhone › SideStore › ALTPairingFile.mob
 This check only reads the file structure. It never proves the file works, and this app never pairs with a device.	本检查只读取文件结构，不能证明该文件可用；本应用也不会与设备配对。
 Slice Mode	裁切方式
 屏幕亮度写入	屏幕亮度写入	Screen Brightness Write
-本地plist工作区	本地plist工作区	Local Plist Workspace
+本地plist工作区	本地 plist 工作区	Local Plist Workspace
 会话日志	会话日志	Session Log
-导入plist副本	导入plist副本	Import Plist Copy
+导入plist副本	导入 plist 副本	Import Plist Copy
 只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。	只编辑应用内的独立副本，不修改来源文件、系统设置或 MobileGestalt。	Edits only an independent copy inside the app. It never changes the source file, system settings, or MobileGestalt.
 检查差异	检查差异	Check Differences
 变更字段	变更字段	Changed Fields
-这里只列出前25项。	这里只列出前25项。	Only the first 25 items are listed here.
+这里只列出前25项。	仅显示前 25 项。	Only the first 25 items are listed here.
 写入副本并校验	写入副本并校验	Write Copy and Verify
 导出当前副本	导出当前副本	Export Current Copy
 导出原始备份	导出原始备份	Export Original Backup
@@ -2222,16 +2222,16 @@ Slice Mode	裁切方式
 副本编辑	副本编辑	Copy Editing
 写入前核对	写入前核对	Review Before Writing
 备份与恢复	备份与恢复	Backup & Restore
-用核对过的备份恢复当前副本？	用核对过的备份恢复当前副本？	Restore the current copy from the verified backup?
+用核对过的备份恢复当前副本？	使用已通过校验的备份恢复当前副本？	Restore the current copy from the verified backup?
 日志级别	日志级别	Log Level
 全部	全部	All
 导出当前筛选结果	导出当前筛选结果	Export Current Filtered Results
-仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。	仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。	Only real actions from this app session, up to 500. File contents, paths, and network addresses are never recorded.
-本次会话还没有可记录的操作。	本次会话还没有可记录的操作。	No actions have been recorded in this session yet.
+仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。	仅保留本次会话的操作记录，最多 500 条。不记录文件内容、路径或网络地址。	Only real actions from this app session, up to 500. File contents, paths, and network addresses are never recorded.
+本次会话还没有可记录的操作。	本次会话暂无操作记录。	No actions have been recorded in this session yet.
 没有匹配的日志。	没有匹配的日志。	No matching log entries.
 未能导出日志	未能导出日志	Log Export Failed
 应用外观	应用外观	App Appearance
-深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。	深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。	Dark, light, or follow system. Changes only this app, never the iOS appearance setting.
+深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。	可选择深色、浅色或跟随系统。仅影响本应用，不会更改 iOS 的系统外观。	Dark, light, or follow system. Changes only this app, never the iOS appearance setting.
 Device Pairing Guide	设备配对指引
 Notification Sound Capture Guide	通知声音捕获指引
 Steps	步骤
@@ -2430,14 +2430,14 @@ Modifies the system	是否修改系统
 Verification status	验证状态
 How to recover	如何恢复
 Sort by Frequency	按使用频率排序
-No recent activity yet.	暂无最近操作。
+No recent activity yet.	最近暂无操作。
 No pending items.	暂无待处理事项。
 软件更新	软件更新	Software Update
 有新版本	有新版本	Update Available
 远程资源中心	远程资源中心	Remote Resource Center
 消息中心	消息中心	Message Center
 Open App Language Settings	打开应用语言设置
-LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.	紫序跟随 iOS 的语言设置。如果应用设置显示“首选语言”，可在那里选择简体中文。
+LilaShift follows iOS language settings. If Preferred Language is shown in App Settings, choose Simplified Chinese there.	紫序正在跟随系统语言。如 iOS 应用设置中有“首选语言”，可在那里选择简体中文。
 Import MobileGestalt File	导入 MobileGestalt 文件
 Live probe — AI enabled	实时探针——AI 已启用
 Not enabled	未启用
@@ -2530,11 +2530,11 @@ Clear All App Badges	一键清除全部红点角标
 Clear all app badges?	清除所有应用的红点角标？
 Clearing all badges…	正在清除全部角标…
 Clock text	时钟文字
-Could not list cards:	列不出卡片：
-Could not obtain a lease:	拿不到租约：
+Could not list cards:	未能读取卡片列表：
+Could not obtain a lease:	未能取得访问许可：
 Could not obtain access through the hotd0g sandbox escape. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.	无法通过 hotd0g 沙盒逃逸取得访问权限。此 iOS 版本可能已修复该漏洞，或应用签名不被辅助服务接受。紫序的其他功能不受影响。
-Could not obtain access:	拿不到访问权限：
-Could not reach the helper service:	连不上辅助服务：
+Could not obtain access:	未获得访问权限：
+Could not reach the helper service:	未能连接辅助服务：
 Crop & Preview	裁剪与预览
 Current badges are backed up first. Restoring that backup later clears every badge again — including new ones that arrive after the backup — then writes the backed-up values back.	会先备份当前角标。之后还原该备份时，会先清掉全部角标——包括备份之后新到的角标——再把备份值写回。
 Custom App Icons	自定义应用图标

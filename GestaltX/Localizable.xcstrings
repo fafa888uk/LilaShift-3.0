@@ -2636,7 +2636,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "2–3张图合成变身方案，导出静态PNG；不直写锁屏。"
+            "value": "用 2 至 3 张图片合成变身效果，导出静态 PNG，不会更改锁屏。"
           }
         },
         "es": {
@@ -2700,7 +2700,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "8款粒子流光，熄屏自动休眠；渲染为静态PNG。"
+            "value": "提供 8 种粒子流光效果，熄屏时自动暂停，可导出静态 PNG。"
           }
         },
         "es": {
@@ -9932,7 +9932,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在“设置”中允许 紫序 添加照片，然后重试。"
+            "value": "请在“设置”中允许紫序添加照片，然后重试。"
           }
         },
         "es": {
@@ -16844,7 +16844,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "修改前请备份设备，并导出一份原始 plist，请谨慎操作。"
+            "value": "修改前，请先备份设备并导出原始 plist 文件。"
           }
         },
         "es": {
@@ -32972,7 +32972,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "列不出卡片："
+            "value": "未能读取卡片列表："
           }
         },
         "es": {
@@ -33036,7 +33036,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "拿不到租约："
+            "value": "未能取得访问许可："
           }
         },
         "es": {
@@ -33164,7 +33164,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "拿不到访问权限："
+            "value": "未获得访问权限："
           }
         },
         "es": {
@@ -33420,7 +33420,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "连不上辅助服务："
+            "value": "未能连接辅助服务："
           }
         },
         "es": {
@@ -40140,7 +40140,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "模拟器无法访问设备文件，你可以打开 plist 体验 紫序。"
+            "value": "模拟器无法访问设备文件。你可以打开 plist 文件体验紫序。"
           }
         },
         "es": {
@@ -46092,7 +46092,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "国行增强版维护"
+            "value": "增强版维护者"
           }
         },
         "es": {
@@ -57996,7 +57996,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导入 .tendies 或 .zip 壁纸包，也可通过分享发送到 紫序。"
+            "value": "导入 .tendies 或 .zip 壁纸包，或通过系统分享菜单发送给紫序。"
           }
         },
         "es": {
@@ -59788,7 +59788,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "创意源自 Kianuni/Camlo 1.3.4（GPL-3.0）。这里只导出文件，不直接写锁屏。"
+            "value": "创意源自 Kianuni/Camlo 1.3.4（GPL-3.0）。这里只导出文件，不会更改锁屏。"
           }
         },
         "es": {
@@ -62796,7 +62796,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此处显示的许可证文本均随 App 分发。研究参考与开发工具在其上游仓库遵循 MIT 或 GPL 许可；因其代码不随 App 分发，文本未打包。"
+            "value": "此处的许可证文本随应用一同分发。仅供研究参考的项目和开发工具遵循各自上游仓库的 MIT 或 GPL 许可。它们的代码未随应用分发，因此未附相应的许可证文本。"
           }
         },
         "es": {
@@ -63308,7 +63308,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "紫序跟随 iOS 的语言设置。如果应用设置显示“首选语言”，可在那里选择简体中文。"
+            "value": "紫序正在跟随系统语言。如 iOS 应用设置中有“首选语言”，可在那里选择简体中文。"
           }
         },
         "es": {
@@ -63372,7 +63372,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "LilaShift 是非官方增强项目，与 Apple 及任何上游项目均无官方关联。"
+            "value": "紫序是非官方增强项目，与 Apple 及各上游项目均无官方关联。"
           }
         },
         "es": {
@@ -63436,7 +63436,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "紫序 是独立软件，与 Apple 及鸣谢项目没有隶属关系。"
+            "value": "紫序是独立软件，与 Apple 及所列鸣谢项目没有隶属关系。"
           }
         },
         "es": {
@@ -75852,7 +75852,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有导入的壁纸。"
+            "value": "暂无导入的壁纸。"
           }
         },
         "es": {
@@ -77772,7 +77772,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "暂无最近操作。"
+            "value": "最近暂无操作。"
           }
         },
         "es": {
@@ -83404,7 +83404,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这里只列出已导入 紫序 的壁纸包。沙盒内无法列出系统锁屏；删除只删本地副本。"
+            "value": "这里只显示已导入紫序的壁纸包，不包括系统锁屏壁纸。删除操作仅移除本地副本。"
           }
         },
         "es": {
@@ -83788,7 +83788,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请打开 紫序 确认导入 plist。"
+            "value": "请打开紫序，确认导入 plist 文件。"
           }
         },
         "es": {
@@ -83852,7 +83852,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 紫序 以确认导入壁纸包。"
+            "value": "请打开紫序，确认导入壁纸包。"
           }
         },
         "es": {
@@ -92044,7 +92044,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅为预览效果：动画由预览渲染驱动，未测量也不宣称任何帧率。"
+            "value": "此动画仅供预览，未测量实际帧率。"
           }
         },
         "es": {
@@ -112268,7 +112268,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请为 紫序 和分享扩展签入同一个 App Group 后重试。"
+            "value": "请确认紫序和分享扩展使用同一个已授权的应用组（App Group），然后重试。"
           }
         },
         "es": {
@@ -127180,7 +127180,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "增强版遵循 GNU GPL v3.0 发布。随发布一同提供其完整对应源代码。"
+            "value": "增强版遵循 GNU GPL v3.0 许可，发布时同时提供完整的对应源代码。"
           }
         },
         "es": {
@@ -134860,7 +134860,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本 App 自身的操作事件与会话日志，支持按级别和关键词筛选；分享时会导出当前显示的条目。"
+            "value": "按级别或关键词筛选紫序的操作记录和会话日志。分享时仅导出当前显示的条目。"
           }
         },
         "es": {
@@ -136524,7 +136524,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅编辑 紫序 中打开的文件。请导出以保存副本，系统文件不会被修改。"
+            "value": "仅编辑在紫序中打开的文件，不会修改系统文件。请导出文件以保留副本。"
           }
         },
         "es": {
@@ -138316,7 +138316,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只从 紫序 删除导入包，已应用的壁纸会保留。"
+            "value": "仅从紫序中删除导入的壁纸包，已应用的壁纸会保留。"
           }
         },
         "es": {
@@ -140492,7 +140492,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "工具 紫序"
+            "value": "紫序工具"
           }
         },
         "es": {
@@ -146892,7 +146892,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "欢迎使用 紫序"
+            "value": "欢迎使用紫序"
           }
         },
         "es": {
@@ -161932,7 +161932,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "只有点检查才联网。RIPEstat 会看到此次请求的公网 IP；地址仅在本次会话显示。应用不会上传诊断报告或图片。"
+            "value": "仅在点按“检查”时联网。RIPEstat 可看到本次请求的公网 IP，地址仅在本次会话中显示。应用不会上传诊断报告或图片。"
           }
         },
         "es": {
@@ -165132,7 +165132,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "一对昼夜壁纸与双生清单，分别导出PNG。"
+            "value": "分别导出昼夜两张 PNG 壁纸及配套清单。"
           }
         },
         "es": {
@@ -165260,7 +165260,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅本次应用会话内的真实操作，最多500条。不记录文件内容、路径或网络地址。"
+            "value": "仅保留本次会话的操作记录，最多 500 条。不记录文件内容、路径或网络地址。"
           }
         },
         "es": {
@@ -165836,7 +165836,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "导入plist副本"
+            "value": "导入 plist 副本"
           }
         },
         "es": {
@@ -166540,7 +166540,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "手指拖动试穿变身与视差；仅为预览，不宣称帧率。"
+            "value": "拖动预览变身和视差效果。预览不代表实际帧率。"
           }
         },
         "es": {
@@ -166604,7 +166604,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按12/18/24FPS与150帧预算规划，导出海报帧PNG。"
+            "value": "按每秒 12、18 或 24 帧规划，最多 150 帧。导出一张 PNG 海报。"
           }
         },
         "es": {
@@ -166924,7 +166924,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本地plist工作区"
+            "value": "本地 plist 工作区"
           }
         },
         "es": {
@@ -166988,7 +166988,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本次会话还没有可记录的操作。"
+            "value": "本次会话暂无操作记录。"
           }
         },
         "es": {
@@ -167244,7 +167244,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "深色、浅色或跟随系统，仅影响本应用，不会更改iOS的系统外观。"
+            "value": "可选择深色、浅色或跟随系统。仅影响本应用，不会更改 iOS 的系统外观。"
           }
         },
         "es": {
@@ -167308,7 +167308,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用核对过的备份恢复当前副本？"
+            "value": "使用已通过校验的备份恢复当前副本？"
           }
         },
         "es": {
@@ -167372,7 +167372,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "端侧Vision抠出主体，透明PNG可作视差前景。"
+            "value": "使用设备上的 Vision 提取主体，导出透明 PNG 作为视差前景。"
           }
         },
         "es": {
@@ -167436,7 +167436,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "管理本App已导入的壁纸包，可批量删除本地副本。"
+            "value": "管理已导入紫序的壁纸包，支持批量删除本地副本。"
           }
         },
         "es": {
@@ -167820,7 +167820,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这里只列出前25项。"
+            "value": "仅显示前 25 项。"
           }
         },
         "es": {
@@ -167948,7 +167948,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "透视.tendies包结构与清单，检查路径安全，导出原包。"
+            "value": "查看 .tendies 壁纸包的结构与清单，检查文件路径并导出原包。"
           }
         },
         "es": {
@@ -168012,7 +168012,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。"
+            "value": "用陀螺仪预览视差效果，可在 25% 至 100% 之间调整景深，导出静态 PNG。"
           }
         },
         "es": {
