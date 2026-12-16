@@ -84,8 +84,35 @@ final class FacetModuleModel: ObservableObject {
         }
     }
 
+    /// Import blobswap sandbox tokens pasted by the user. This is the
+    /// no-wildcard-certificate path: a helper app signed with a free
+    /// Apple ID (SideStore / AltStore) mints the tokens, and this app
+    /// consumes them regardless of its own signing identity. Returns
+    /// how many tokens were accepted; re-probes on success.
+    @discardableResult
+    func importSandboxTokens(_ raw: String) -> Int {
+        let result = Hotd0g.importTokens(raw)
+        FacetLog.shared.append("[facet] sandbox token import: \(result.consumed) accepted, paths \(result.paths.joined(separator: ", "))")
+        if result.consumed > 0 {
+            probeIfNeeded(force: true)
+        }
+        return result.consumed
+    }
+
+    func clearSandboxTokens() {
+        Hotd0g.clearImportedTokens()
+        FacetLog.shared.append("[facet] saved sandbox tokens cleared")
+    }
+
+    var hasSavedSandboxTokens: Bool {
+        !Hotd0g.savedTokenStrings.isEmpty
+    }
+
     private nonisolated static func runProbe() -> FacetAvailability {
         Hotd0g.installLogger()
+        // Re-consume tokens imported in a previous launch before
+        // probing; without this the saved tokens never take effect.
+        Hotd0g.consumeSavedTokens()
         // Facet v0.2.3 supports iOS 16.0 – 27.3. LilaShift's deployment
         // target is iOS 26, so only the upper end can bite; a newer
         // system is not hard-blocked (the grant probe below decides),
@@ -98,7 +125,8 @@ final class FacetModuleModel: ObservableObject {
             return .available
         } catch {
             if Hotd0g.bundleMismatch() {
-                return .unavailable(L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches this app."))
+                return .unavailable(L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches this app.")
+                    + "\n\n" + L("Or paste a blobswap sandbox token below — that works with any certificate."))
             }
             return .unavailable(
                 L("Could not obtain access through the hotd0g sandbox escape. This iOS version may have patched it, or the app signature is not accepted by the helper service. LilaShift's other features are unaffected.")
@@ -219,6 +247,7 @@ struct FacetToolHost<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     @ObservedObject private var module = FacetModuleModel.shared
+    @State private var showTokenImport = false
 
     var body: some View {
         Group {
@@ -241,6 +270,8 @@ struct FacetToolHost<Content: View>: View {
                 } actions: {
                     Button(L("Retry")) { module.probeIfNeeded(force: true) }
                         .buttonStyle(.borderedProminent)
+                    Button(L("Paste Sandbox Token (blobswap)")) { showTokenImport = true }
+                        .buttonStyle(.bordered)
                 }
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
@@ -254,9 +285,85 @@ struct FacetToolHost<Content: View>: View {
             }
         }
         .lilaPageBackground()
+        .sheet(isPresented: $showTokenImport) {
+            FacetTokenImportView()
+                .environmentObject(module)
+        }
         .task { module.probeIfNeeded() }
         .fullScreenCover(isPresented: $module.isRespringing) {
             NeoSpringView()
+        }
+    }
+}
+
+/// Paste-import sheet for blobswap sandbox tokens — the path for
+/// builds signed with a certificate bound to another bundle id,
+/// where no wildcard profile is available. The user mints tokens in
+/// the blobswap helper app (signed with a profile that matches the
+/// helper and carries the Siri entitlement), copies them, and
+/// pastes them here; imported tokens persist and are re-consumed on
+/// every launch by the availability probe.
+struct FacetTokenImportView: View {
+    @EnvironmentObject private var module: FacetModuleModel
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var tokenText = ""
+    @State private var resultText: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(L("If this build is signed with a certificate bound to another bundle id, install the blobswap helper, tap Active there to generate tokens, copy them, and paste them here. The tokens are saved on this device and reused on launch."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Section {
+                    TextEditor(text: $tokenText)
+                        .frame(minHeight: 120)
+                        .font(.system(.footnote, design: .monospaced))
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                    Button(L("Paste from Clipboard")) {
+                        if let pasted = UIPasteboard.general.string {
+                            tokenText = pasted
+                        }
+                    }
+                }
+                if let resultText {
+                    Section {
+                        Text(resultText)
+                            .font(.footnote)
+                    }
+                }
+                if module.hasSavedSandboxTokens {
+                    Section {
+                        Button(L("Clear Saved Tokens"), role: .destructive) {
+                            module.clearSandboxTokens()
+                            resultText = nil
+                        }
+                    }
+                }
+            }
+            .navigationTitle(L("Sandbox Token"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("Cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("Import Tokens")) {
+                        let accepted = module.importSandboxTokens(tokenText)
+                        if accepted > 0 {
+                            resultText = String(format: L("Imported %d token(s). Checking access again…"), accepted)
+                            dismiss()
+                        } else {
+                            resultText = L("No valid token found. Copy the full token text from blobswap and try again.")
+                        }
+                    }
+                    .disabled(tokenText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
         }
     }
 }
