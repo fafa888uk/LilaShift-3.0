@@ -53,7 +53,8 @@ actor SideloadReader {
             try await transport.persistPairingFileIfNeeded()
             let app = try await transport.makeInstallTransport().lookupInstalledApp(bundleID: id)
             guard let app, app.bundleID == id else { throw SideloadIssue.missing }
-            guard let version = app.version, !version.isEmpty else { throw SideloadIssue.version }
+            guard let version = app.version, VersionCompare.isValidVersion(version)
+            else { throw SideloadIssue.version }
             await transport.close()
             return version
         } catch {
@@ -128,8 +129,8 @@ actor SideloadReader {
         if let repo = item.githubRepo {
             let releases = try await githubReleases(repo: repo)
             guard releases.contains(where: {
-                !$0.draft && (app.channel == .beta || (!$0.prerelease && !SideloadUpdateTracker.prerelease($0.tagName)))
-                    && $0.tagName.range(of: #"^[vV]?[0-9]"#, options: .regularExpression) != nil
+                !$0.draft && VersionCompare.isValidVersion($0.tagName)
+                    && (app.channel == .beta || (!$0.prerelease && !SideloadUpdateTracker.prerelease($0.tagName)))
             }) else { throw SideloadIssue.noRelease }
             update = SideloadUpdateTracker.update(from: releases, for: app)
         } else {
@@ -142,7 +143,10 @@ actor SideloadReader {
                 throw SideloadIssue.feed
             }
             let versions = (entry.versions?.isEmpty == false ? entry.versions?.map(\.version) : entry.version.map { [$0] }) ?? []
-            guard versions.contains(where: { !$0.isEmpty && (app.channel == .beta || !SideloadUpdateTracker.prerelease($0)) })
+            guard versions.contains(where: {
+                VersionCompare.isValidVersion($0)
+                    && (app.channel == .beta || !SideloadUpdateTracker.prerelease($0))
+            })
             else { throw SideloadIssue.noRelease }
             app.name = entry.name
             update = SideloadUpdateTracker.update(from: catalog, for: app)

@@ -37,40 +37,93 @@ public struct AvailableUpdate: Identifiable, Codable, Sendable, Equatable {
     public var downloadURL: URL?
     public var releaseNotes: String?
     public var isPrerelease: Bool
+    /// True when several IPA assets matched and none could be
+    /// chosen unambiguously (distinct from "no IPA at all").
+    /// Optional so states persisted before this field decode.
+    public var downloadAmbiguous: Bool? = nil
 }
 
 public enum VersionCompare {
+    /// A version is an optional v/V prefix, dotted numeric core,
+    /// optional -prerelease and +build identifiers. Anything else
+    /// ("build2026", "release-1.0", "1.0a", "latest") is not a
+    /// version and must never win a comparison by digit scraping.
+    public static func isValidVersion(_ version: String) -> Bool {
+        var text = version.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix("v") || text.hasPrefix("V") { text.removeFirst() }
+        guard !text.isEmpty else { return false }
+        let buildParts = text.split(separator: "+", omittingEmptySubsequences: false)
+        guard buildParts.count <= 2 else { return false }
+        if buildParts.count == 2, !validIdentifiers(buildParts[1]) { return false }
+        let coreAndPre = buildParts[0].split(separator: "-", maxSplits: 1,
+                                             omittingEmptySubsequences: false)
+        if coreAndPre.count == 2, !validIdentifiers(coreAndPre[1]) { return false }
+        let core = coreAndPre[0].split(separator: ".", omittingEmptySubsequences: false)
+        guard (1...6).contains(core.count) else { return false }
+        return core.allSatisfy { part in
+            !part.isEmpty && part.count <= 9 && part.allSatisfy(\.isNumber)
+        }
+    }
+
+    private static func validIdentifiers(_ text: Substring) -> Bool {
+        !text.isEmpty && text.split(separator: ".", omittingEmptySubsequences: false)
+            .allSatisfy { part in
+                !part.isEmpty && part.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" }
+            }
+    }
+
+    private static func coreParts(_ version: String) -> [Int] {
+        var text = version.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix("v") || text.hasPrefix("V") { text.removeFirst() }
+        let core = text.split(whereSeparator: { $0 == "-" || $0 == "+" }).first ?? ""
+        return core.split(separator: ".").map { Int($0) ?? 0 }
+    }
+
+    private static func prereleaseIdentifiers(_ version: String) -> [String]? {
+        let withoutBuild = version.split(separator: "+", maxSplits: 1).first ?? ""
+        let parts = withoutBuild.split(separator: "-", maxSplits: 1)
+        guard parts.count == 2 else { return nil }
+        return parts[1].split(separator: ".").map(String.init)
+    }
+
     /// Numeric dotted-version compare; ignores build metadata and ranks
     /// prereleases below a stable release of the same version. Returns -1/0/1.
+    /// Invalid versions only ever compare equal to themselves.
     public static func compare(_ a: String, _ b: String) -> Int {
-        func parts(_ s: String) -> [Int] {
-            var t = s.trimmingCharacters(in: .whitespaces)
-            if t.hasPrefix("v") || t.hasPrefix("V") { t.removeFirst() }
-            t = t.split(whereSeparator: { $0 == "-" || $0 == "+" }).first.map(String.init) ?? t
-            return t.split(separator: ".").map { Int($0.filter(\.isNumber)) ?? 0 }
+        guard isValidVersion(a), isValidVersion(b) else {
+            return normalized(a) == normalized(b) ? 0 : (normalized(a) < normalized(b) ? -1 : 1)
         }
-        let pa = parts(a), pb = parts(b)
+        let pa = coreParts(a), pb = coreParts(b)
         for i in 0..<max(pa.count, pb.count) {
             let x = i < pa.count ? pa[i] : 0
             let y = i < pb.count ? pb[i] : 0
             if x != y { return x < y ? -1 : 1 }
         }
-        func suffix(_ value: String) -> String? {
-            let label = value.split(separator: "+", maxSplits: 1).first ?? ""
-            return label.split(separator: "-", maxSplits: 1).dropFirst().first.map(String.init)
-        }
-        switch (suffix(a), suffix(b)) {
+        switch (prereleaseIdentifiers(a), prereleaseIdentifiers(b)) {
         case (.none, .some): return 1
         case (.some, .none): return -1
         case let (.some(x), .some(y)):
-            let order = x.compare(y, options: [.numeric, .caseInsensitive])
-            return order == .orderedSame ? 0 : (order == .orderedAscending ? -1 : 1)
+            for i in 0..<min(x.count, y.count) where x[i] != y[i] {
+                switch (Int(x[i]), Int(y[i])) {
+                case let (.some(m), .some(n)): return m < n ? -1 : 1
+                case (.some, .none): return -1
+                case (.none, .some): return 1
+                default:
+                    let order = x[i].compare(y[i], options: [.caseInsensitive])
+                    if order != .orderedSame {
+                        return order == .orderedAscending ? -1 : 1
+                    }
+                }
+            }
+            if x.count == y.count { return 0 }
+            return x.count < y.count ? -1 : 1
         default: return 0
         }
     }
 
     public static func isNewer(_ candidate: String, than installed: String) -> Bool {
-        compare(candidate, installed) > 0
+        isValidVersion(candidate) && isValidVersion(installed)
+            && compare(candidate, installed) > 0
     }
 
     /// Identity form for ignore/notification dedupe: "v1.5.0" and
@@ -205,27 +258,41 @@ public struct GitHubRelease: Decodable, Sendable {
 
 public enum SideloadUpdateTracker {
     static func prerelease(_ version: String) -> Bool {
-        version.split(separator: "+").first?.contains("-") == true
+        VersionCompare.isValidVersion(version)
+            && version.split(separator: "+").first?.contains("-") == true
     }
 
     /// Pick the newest applicable release for a tracked app.
+    /// Each release is judged on its own tag: non-version tags are
+    /// filtered, stable never sees prereleases, beta sees both.
     public static func update(from releases: [GitHubRelease],
                               for app: TrackedApp) -> AvailableUpdate? {
+        guard VersionCompare.isValidVersion(app.installedVersion) else { return nil }
         let applicable = releases.filter { release in
-            guard !release.draft else { return false }
+            guard !release.draft, VersionCompare.isValidVersion(release.tagName) else { return false }
             if app.channel == .stable, release.prerelease || prerelease(release.tagName) { return false }
             return VersionCompare.isNewer(release.tagName, than: app.installedVersion)
         }
-        guard let best = applicable.max(by: {
-            VersionCompare.compare($0.tagName, $1.tagName) < 0
+        // Deterministic tie-break for equal versions (v1.5.0 vs
+        // 1.5.0): prefer an unambiguous IPA, then a stable flag.
+        let ranked = applicable.map { release in
+            (release: release, ipa: uniqueIPA(in: release, for: app))
+        }
+        guard let best = ranked.max(by: { lhs, rhs in
+            let order = VersionCompare.compare(lhs.release.tagName, rhs.release.tagName)
+            if order != 0 { return order < 0 }
+            if (lhs.ipa == nil) != (rhs.ipa == nil) { return lhs.ipa == nil }
+            return lhs.release.prerelease && !rhs.release.prerelease
         }) else { return nil }
-        // No IPA, or no uniquely matching IPA: report the version
-        // only, never as an installable update.
-        let ipa = uniqueIPA(in: best, for: app)
+        let ipaCount = best.release.assets.filter {
+            $0.name.lowercased().hasSuffix(".ipa")
+        }.count
         return AvailableUpdate(
-            appID: app.id, appName: app.name, version: best.tagName,
-            downloadURL: ipa?.browserDownloadURL,
-            releaseNotes: best.body, isPrerelease: best.prerelease || prerelease(best.tagName))
+            appID: app.id, appName: app.name, version: best.release.tagName,
+            downloadURL: best.ipa?.browserDownloadURL,
+            releaseNotes: best.release.body,
+            isPrerelease: best.release.prerelease || prerelease(best.release.tagName),
+            downloadAmbiguous: best.ipa == nil && ipaCount > 1)
     }
 
     /// The single IPA asset that unambiguously belongs to the app.
@@ -312,18 +379,22 @@ public enum SideloadUpdateTracker {
         else { return nil }
         if let versions = entry.versions, !versions.isEmpty {
             let newer = versions.filter {
+                VersionCompare.isValidVersion($0.version) &&
                 (app.channel == .beta || !prerelease($0.version)) &&
                 VersionCompare.isNewer($0.version, than: app.installedVersion)
             }
-            guard let best = newer.max(by: {
-                VersionCompare.compare($0.version, $1.version) < 0
+            guard let best = newer.max(by: { lhs, rhs in
+                let order = VersionCompare.compare(lhs.version, rhs.version)
+                if order != 0 { return order < 0 }
+                return lhs.downloadURL == nil && rhs.downloadURL != nil
             }) else { return nil }
             return AvailableUpdate(
                 appID: app.id, appName: entry.name, version: best.version,
                 downloadURL: best.downloadURL,
                 releaseNotes: best.localizedDescription, isPrerelease: prerelease(best.version))
         }
-        guard let v = entry.version, app.channel == .beta || !prerelease(v),
+        guard let v = entry.version, VersionCompare.isValidVersion(v),
+              app.channel == .beta || !prerelease(v),
               VersionCompare.isNewer(v, than: app.installedVersion)
         else { return nil }
         return AvailableUpdate(

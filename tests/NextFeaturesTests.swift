@@ -210,21 +210,64 @@ final class SideloadReleaseSelectionTests: XCTestCase {
         XCTAssertEqual(update?.downloadURL?.lastPathComponent, "Beta-1.5.0.ipa")
     }
 
+    func testNonVersionTagsNeverWinAndChannelsStayIndependent() throws {
+        for invalid in ["build2026", "release-9.9", "latest", "1.0a", "1..2", "v", "1.0-", ""] {
+            XCTAssertFalse(VersionCompare.isValidVersion(invalid), invalid)
+            XCTAssertFalse(VersionCompare.isNewer(invalid, than: "1.0"), invalid)
+        }
+        for valid in ["1", "v1.2", "V1.2.3-beta.1", "1.2.3+build.4", "2026.1"] {
+            XCTAssertTrue(VersionCompare.isValidVersion(valid), valid)
+        }
+        let json = """
+        [{"tag_name":"build2026","name":null,"prerelease":false,"draft":false,"body":null,
+          "assets":[{"name":"Feather.ipa","browser_download_url":"https://example.com/f.ipa"}]},
+         {"tag_name":"v2.0.0-beta.1","name":null,"prerelease":false,"draft":false,"body":null,
+          "assets":[{"name":"Feather.ipa","browser_download_url":"https://example.com/f.ipa"}]},
+         {"tag_name":"v1.5.0","name":null,"prerelease":false,"draft":false,"body":null,
+          "assets":[{"name":"Feather.ipa","browser_download_url":"https://example.com/f.ipa"}]}]
+        """
+        let releases = try JSONDecoder().decode([GitHubRelease].self, from: Data(json.utf8))
+        var tracked = app
+        XCTAssertEqual(SideloadUpdateTracker.update(from: releases, for: tracked)?.version, "v1.5.0")
+        tracked.channel = .beta
+        let beta = SideloadUpdateTracker.update(from: releases, for: tracked)
+        XCTAssertEqual(beta?.version, "v2.0.0-beta.1")
+        XCTAssertEqual(beta?.isPrerelease, true)
+        // An invalid installed version yields no judgement at all.
+        tracked.installedVersion = "build2026"
+        XCTAssertNil(SideloadUpdateTracker.update(from: releases, for: tracked))
+    }
+
+    func testEqualVersionReleasesPreferUnambiguousIPA() throws {
+        let json = """
+        [{"tag_name":"1.5.0","name":null,"prerelease":false,"draft":false,"body":null,"assets":[]},
+         {"tag_name":"v1.5.0","name":null,"prerelease":false,"draft":false,"body":null,
+          "assets":[{"name":"Feather.ipa","browser_download_url":"https://example.com/f.ipa"}]}]
+        """
+        let releases = try JSONDecoder().decode([GitHubRelease].self, from: Data(json.utf8))
+        let update = SideloadUpdateTracker.update(from: releases, for: app)
+        XCTAssertNotNil(update?.downloadURL)
+        XCTAssertEqual(update?.downloadAmbiguous, false)
+    }
+
     func testAmbiguousOrMissingIPAIsVersionOnly() throws {
         // Two name matches, no version to separate them.
         var update = SideloadUpdateTracker.update(
             from: try releases(["Feather-arm64.ipa", "Feather-universal.ipa"]), for: app)
         XCTAssertEqual(update?.version, "v1.5.0")
         XCTAssertNil(update?.downloadURL)
+        XCTAssertEqual(update?.downloadAmbiguous, true)
         // No match at all.
         update = SideloadUpdateTracker.update(
             from: try releases(["Alpha.ipa", "Beta.ipa"]), for: app)
         XCTAssertNil(update?.downloadURL)
-        // Best release has no IPA: version info only, not installable.
+        // Best release has no IPA: version info only, not installable,
+        // and explicitly not ambiguous.
         update = SideloadUpdateTracker.update(
             from: try releases(["source.zip"]), for: app)
         XCTAssertEqual(update?.version, "v1.5.0")
         XCTAssertNil(update?.downloadURL)
+        XCTAssertEqual(update?.downloadAmbiguous, false)
     }
 }
 
@@ -306,6 +349,11 @@ final class SideloadCheckStateTests: XCTestCase {
         let decoded = try JSONDecoder().decode(
             SideloadCheckState.self, from: JSONEncoder().encode(state))
         XCTAssertEqual(decoded, state)
+        // States persisted before downloadAmbiguous existed still decode.
+        let legacy = #"{"lastUpdate":{"appID":"com.example.app","appName":"App","version":"1.5.0","isPrerelease":false}}"#
+        let migrated = try JSONDecoder().decode(SideloadCheckState.self, from: Data(legacy.utf8))
+        XCTAssertEqual(migrated.lastUpdate?.version, "1.5.0")
+        XCTAssertNil(migrated.lastUpdate?.downloadAmbiguous)
     }
 }
 
