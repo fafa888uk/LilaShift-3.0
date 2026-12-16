@@ -466,7 +466,8 @@ final class FreeFullVariantTests: XCTestCase {
     func testCapabilityCombination() {
         func facts(variant: SigningPolicy.BuildVariant,
                    mainTunnel: Bool = true, tunnelTunnel: Bool = true,
-                   mainGroup: Bool = true, shareGroup: Bool = true)
+                   mainGroup: Bool = true, shareGroup: Bool = true,
+                   grantsSatisfied: Bool = true)
             -> SigningPolicy.CapabilityFacts {
             SigningPolicy.CapabilityFacts(
                 variant: variant, identityValid: true, hasUsableProfile: true,
@@ -474,7 +475,8 @@ final class FreeFullVariantTests: XCTestCase {
                 mainGrantsPacketTunnel: mainTunnel,
                 tunnelGrantsPacketTunnel: tunnelTunnel,
                 mainGrantsSharedGroup: mainGroup,
-                shareGrantsSharedGroup: shareGroup, coversDevice: true)
+                shareGrantsSharedGroup: shareGroup, coversDevice: true,
+                componentGrantsSatisfied: grantsSatisfied)
         }
         // Free: no system VPN even if a profile grants it.
         XCTAssertFalse(SigningPolicy.capabilities(facts(variant: .free)).systemVPN)
@@ -490,6 +492,59 @@ final class FreeFullVariantTests: XCTestCase {
             facts(variant: .free, shareGroup: false)).shareExtension)
         XCTAssertTrue(SigningPolicy.capabilities(
             facts(variant: .free, shareGroup: false)).appGroups)
+    }
+
+    /// P1-05 four-way matrix: package shape (from the
+    /// component list) crossed with team type (which only
+    /// changes the grants actually issued). Capability
+    /// answers follow shape + grants, never team type.
+    func testFreeFullCrossTeamMatrix() {
+        func facts(variant: SigningPolicy.BuildVariant,
+                   tunnelGrant: Bool, grantsSatisfied: Bool)
+            -> SigningPolicy.CapabilityFacts {
+            SigningPolicy.CapabilityFacts(
+                variant: variant, identityValid: true, hasUsableProfile: true,
+                coversInstalledComponents: true,
+                mainGrantsPacketTunnel: tunnelGrant,
+                tunnelGrantsPacketTunnel: tunnelGrant,
+                mainGrantsSharedGroup: true,
+                shareGrantsSharedGroup: true, coversDevice: true,
+                componentGrantsSatisfied: grantsSatisfied)
+        }
+        // Free package + free team (no tunnel grant exists
+        // or is needed): renews, no system VPN.
+        var result = SigningPolicy.capabilities(
+            facts(variant: .free, tunnelGrant: false, grantsSatisfied: true))
+        XCTAssertTrue(result.appSigning)
+        XCTAssertTrue(result.selfRenewal)
+        XCTAssertFalse(result.systemVPN)
+        // Free package + paid team (tunnel grant exists but
+        // there is no tunnel component): still renews, and
+        // the grant does not invent a VPN.
+        result = SigningPolicy.capabilities(
+            facts(variant: .free, tunnelGrant: true, grantsSatisfied: true))
+        XCTAssertTrue(result.selfRenewal)
+        XCTAssertFalse(result.systemVPN)
+        // Full package + free team (no tunnel grant, strict
+        // component check fails): other apps sign, self
+        // renewal and VPN do not.
+        result = SigningPolicy.capabilities(
+            facts(variant: .full, tunnelGrant: false, grantsSatisfied: false))
+        XCTAssertTrue(result.appSigning)
+        XCTAssertFalse(result.selfRenewal)
+        XCTAssertFalse(result.systemVPN)
+        // Full package + paid team (grant on both
+        // components): everything works.
+        result = SigningPolicy.capabilities(
+            facts(variant: .full, tunnelGrant: true, grantsSatisfied: true))
+        XCTAssertTrue(result.selfRenewal)
+        XCTAssertTrue(result.systemVPN)
+        // Wildcard Full material: signable and renewable,
+        // but no VPN grant is invented.
+        result = SigningPolicy.capabilities(
+            facts(variant: .full, tunnelGrant: false, grantsSatisfied: true))
+        XCTAssertTrue(result.selfRenewal)
+        XCTAssertFalse(result.systemVPN)
     }
 
     func testBareCertificateInfoRejectsGarbage() {

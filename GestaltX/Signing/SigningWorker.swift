@@ -614,6 +614,13 @@ actor SigningWorker {
                         > installed.expiry
                 }
             } ?? true)
+        // Same entitlement rule signing applies, per
+        // component profile, for this package shape.
+        let grantsSatisfied = componentProfiles.allSatisfy { profile in
+            guard let profile else { return false }
+            return (try? profile.checkEntitlements(
+                allowMissingTunnel: false, variant: variant)) != nil
+        }
         return SigningPolicy.CapabilityFacts(
             variant: variant,
             identityValid: (identity?.validUntil ?? .distantPast) > now,
@@ -627,7 +634,8 @@ actor SigningWorker {
                 .grantedAppGroups.contains(SigningPolicy.sharedGroup) ?? false,
             shareGrantsSharedGroup: profile(for: SigningPolicy.shareID)?
                 .grantedAppGroups.contains(SigningPolicy.sharedGroup) ?? false,
-            coversDevice: !usable.isEmpty && usable.allSatisfy { covers($0) })
+            coversDevice: !usable.isEmpty && usable.allSatisfy { covers($0) },
+            componentGrantsSatisfied: grantsSatisfied)
     }
 
     /// Merge profile sets without duplicates: same profile UUID
@@ -652,6 +660,23 @@ actor SigningWorker {
          SigningStorage.loadAccount()?.deviceUDID]
             .compactMap { $0 }
             .first { DeveloperTeam.isValidDeviceUDID($0) }
+    }
+
+    /// Package shape for import-time entitlement checks,
+    /// read from the installed bundle's component list —
+    /// never from the team type. A tunnel profile always
+    /// checks as Full (it only exists in that shape, and
+    /// preparing Full material on a Free install must not
+    /// be rejected); other apps are unaffected by variant.
+    private func importVariant(for profile: SigningProfile) -> SigningPolicy.BuildVariant {
+        if profile.identifier == SigningPolicy.tunnelID { return .full }
+        guard SigningPolicy.requiredIDs.contains(profile.identifier) else { return .full }
+        do {
+            if let variant = try BundleSigner.variant(in: Bundle.main.bundleURL) {
+                return variant
+            }
+        } catch { /* fall through to the Free shape */ }
+        return .free
     }
 
     /// Import gate shared by both save paths: one team across
@@ -694,7 +719,7 @@ actor SigningWorker {
             }
             try profile.checkEntitlements(
                 allowMissingTunnel: true,
-                variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)
+                variant: importVariant(for: profile))
             fresh.append(profile)
         }
         try checkImport(fresh, deviceUDID: udid)
@@ -725,7 +750,7 @@ actor SigningWorker {
             do {
                 try profile.checkEntitlements(
                     allowMissingTunnel: true,
-                    variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)
+                    variant: importVariant(for: profile))
             } catch {
                 if isNew { throw error }
                 continue
@@ -758,7 +783,7 @@ actor SigningWorker {
 
             try profile.checkEntitlements(
                 allowMissingTunnel: true,
-                variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)
+                variant: importVariant(for: profile))
             fresh.append(profile)
         }
         let udid = effectiveUDID(deviceUDID, team: nil, existing: material)
@@ -773,7 +798,7 @@ actor SigningWorker {
                 else { return false }
                 return (try? profile.checkEntitlements(
                     allowMissingTunnel: true,
-                    variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)) != nil
+                    variant: importVariant(for: profile))) != nil
             }
         try SigningStorage.save(material)
         return material.profiles.count

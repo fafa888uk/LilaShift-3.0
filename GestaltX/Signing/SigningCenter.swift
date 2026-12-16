@@ -1017,16 +1017,22 @@ final class SigningCenter: ObservableObject {
             let groupNote = outcome.appGroupGranted ? ""
                 : signCopy("注意：描述文件未授予共享 App Group，分享扩展的共享收件箱不可用，可改用文件选择器导入。",
                            " Note: profiles grant no shared App Group, so the share inbox is unavailable; use the file picker instead.")
+            // Renewal wording follows the measured
+            // capability of the saved material for this
+            // package shape, not the team type alone.
+            let teamText = outcome.teamIsFree
+                ? signCopy("免费个人团队", "free personal team")
+                : signCopy("付费团队", "paid team")
             let successText: String
-            if outcome.teamIsFree && overview.variant == .free {
-                successText = signCopy("Apple ID 登录成功（免费个人团队），证书和描述文件已保存。现在可以签名其他应用，并续签当前 Free 包（无隧道扩展，不需要网络扩展权限）。",
-                                       "Apple ID signed in (free personal team). Certificate and profiles saved. Other apps can be signed, and this Free package (no tunnel extension) can renew without a network-extension grant.")
-            } else if outcome.teamIsFree {
+            if overview.capabilities?.selfRenewal == true {
+                successText = signCopy("Apple ID 登录成功（\(teamText)），证书和描述文件已保存。现在可以签名其他应用并续签当前安装包。",
+                                       "Apple ID signed in (\(teamText)). Certificate and profiles saved. Other apps can be signed and this package can renew.")
+            } else if outcome.teamIsFree && overview.variant == .full {
                 successText = signCopy("Apple ID 登录成功（免费个人团队），证书和描述文件已保存。现在可以签名其他应用；当前是 Full 包，免费团队没有 packet-tunnel 权限，无法续签 Full 本身，请改用 Free 包或付费团队资料。",
                                        "Apple ID signed in (free personal team). Certificate and profiles saved. Other apps can be signed; this is the Full package and a free team has no packet-tunnel grant, so Full itself cannot renew with it. Use the Free package or paid-team material.")
             } else {
-                successText = signCopy("Apple ID 登录成功（付费团队），证书和描述文件已保存。现在可以签名其他应用并续签紫序。",
-                                       "Apple ID signed in (paid team). Certificate and profiles saved. Other apps can be signed and LilaShift renewed.")
+                successText = signCopy("Apple ID 登录成功（\(teamText)），证书和描述文件已保存。现在可以签名其他应用；当前保存的资料尚不能续签本机安装包，请在证书能力检测页查看缺少的授予项。",
+                                       "Apple ID signed in (\(teamText)). Certificate and profiles saved. Other apps can be signed; the saved material cannot renew this package yet — see the capability check for the missing grants.")
             }
             let saveOutcome = signingSaveOutcome(
                 success: successText + groupNote,

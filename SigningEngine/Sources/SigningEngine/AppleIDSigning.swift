@@ -1095,11 +1095,18 @@ public enum AppleIDProvisioner {
             let profile = try await developer.profile(teamID: team.id, appID: appID)
             let parsed = try SigningProfile(data: profile)
             guard parsed.expiration > Date() else { throw SigningFailure.expired }
-            // Check against the shape this team can sign: free
-            // profiles are validated as Free (no tunnel, group
-            // only when granted), paid profiles as Full.
-            try parsed.checkEntitlements(allowMissingTunnel: team.isFree,
-                                         variant: team.isFree ? .free : .full)
+            // Validate against the package shape being
+            // provisioned, read from its component list —
+            // never from the team type. A Free package on a
+            // paid team needs no tunnel grant; a Full
+            // package on a free team passes this import-stage
+            // check (allowMissingTunnel) so other apps can
+            // still be signed, while the capability check
+            // and signing itself stay strict for Full.
+            let packageVariant = SigningPolicy.variant(
+                componentIDs: Set(bundleIDs)) ?? .full
+            try parsed.checkEntitlements(allowMissingTunnel: true,
+                                         variant: packageVariant)
             guard parsed.identifier == bundleID, parsed.team == team.id,
                   parsed.certificates.contains(identity.certificate),
                   parsed.provisionsAllDevices

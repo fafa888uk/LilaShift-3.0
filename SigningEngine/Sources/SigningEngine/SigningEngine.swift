@@ -485,11 +485,19 @@ public enum SigningPolicy {
         public var mainGrantsSharedGroup: Bool
         public var shareGrantsSharedGroup: Bool
         public var coversDevice: Bool
+        /// Every component profile passes the same
+        /// entitlement check signing itself applies for
+        /// this package shape (strict for Full, no tunnel
+        /// requested for Free, wildcard signable without
+        /// grants). Team type is not an input: only the
+        /// grants actually issued matter.
+        public var componentGrantsSatisfied: Bool
 
         public init(variant: BuildVariant, identityValid: Bool, hasUsableProfile: Bool,
                     coversInstalledComponents: Bool, mainGrantsPacketTunnel: Bool,
                     tunnelGrantsPacketTunnel: Bool, mainGrantsSharedGroup: Bool,
-                    shareGrantsSharedGroup: Bool, coversDevice: Bool) {
+                    shareGrantsSharedGroup: Bool, coversDevice: Bool,
+                    componentGrantsSatisfied: Bool) {
             self.variant = variant
             self.identityValid = identityValid
             self.hasUsableProfile = hasUsableProfile
@@ -499,6 +507,7 @@ public enum SigningPolicy {
             self.mainGrantsSharedGroup = mainGrantsSharedGroup
             self.shareGrantsSharedGroup = shareGrantsSharedGroup
             self.coversDevice = coversDevice
+            self.componentGrantsSatisfied = componentGrantsSatisfied
         }
     }
 
@@ -515,7 +524,7 @@ public enum SigningPolicy {
         Capabilities(
             appSigning: facts.identityValid && facts.hasUsableProfile && facts.coversDevice,
             selfRenewal: facts.identityValid && facts.coversInstalledComponents
-                && facts.coversDevice,
+                && facts.coversDevice && facts.componentGrantsSatisfied,
             // Free has no tunnel to authorize, whatever the
             // profile grants; Full needs the grant on both the
             // main app and the tunnel extension.
