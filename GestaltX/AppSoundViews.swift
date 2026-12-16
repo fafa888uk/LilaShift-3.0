@@ -100,6 +100,19 @@ final class AppSoundCatalogModel: ObservableObject {
         }
     }
 
+    /// How one scan result updates the confirmed-audio set. A
+    /// partial scan that found nothing proves nothing — a folder
+    /// that could not be read may still hold the sounds — so it
+    /// keeps a previously confirmed app; only a complete scan
+    /// confirmed empty removes it. Finding files always confirms.
+    static func mergedExisting(_ existing: Set<String>, appID: String,
+                               result: AppSoundDirectory.Scan) -> Set<String> {
+        var existing = existing
+        if !result.files.isEmpty { existing.insert(appID) }
+        else if !result.partial { existing.remove(appID) }
+        return existing
+    }
+
     /// Directed, ascending-by-size background scan of the four Sound/Sounds
     /// directories (and verified App Groups, inside AppSoundStore.scan). A
     /// temporary read failure leaves an app unscanned so its prior state is kept;
@@ -112,8 +125,7 @@ final class AppSoundCatalogModel: ObservableObject {
             if Task.isCancelled { return }
             do {
                 let result = try await sounds.scan(app)
-                if result.files.isEmpty { existing.remove(app.id) }
-                else { existing.insert(app.id) }
+                existing = Self.mergedExisting(existing, appID: app.id, result: result)
                 if !result.partial { scannedExisting.insert(app.id) }
                 recompute()
             } catch is CancellationError {
@@ -202,16 +214,31 @@ final class AppSoundModel: ObservableObject {
             if restore { try await store.restore(selection, app: app) }
             else if let draft { try await store.apply(draft, selection: selection, app: app) }
             else { return }
-            draft = nil
+        } catch {
+            NSLog("LilaShift Audio \(restore ? "restore" : "apply") failed for \(app.id)/\(selection.entry.path): \(error)")
+            message = error.localizedDescription
+            return
+        }
+        // The write itself succeeded and was verified by the store.
+        // A failed refresh afterwards must not turn that into a
+        // reported failure (or invite a retry against a stale
+        // preview): keep the success, name the refresh problem,
+        // and drop the stale selection so nothing acts on it.
+        draft = nil
+        let done = L(restore ? "Original audio restored." : "Audio replaced.")
+        do {
             let result = try await store.scan(app)
             files = result.files; partial = result.partial
             if let entry = files.first(where: { $0.id == selection.entry.id }) {
                 self.selection = try await store.select(entry, app: app)
             } else { self.selection = nil }
-            message = L(restore ? "Original audio restored." : "Audio replaced.")
+            message = done
         } catch {
-            NSLog("LilaShift Audio \(restore ? "restore" : "apply") failed for \(app.id)/\(selection.entry.path): \(error)")
-            message = error.localizedDescription
+            self.selection = nil
+            NSLog("LilaShift Audio refresh after \(restore ? "restore" : "apply") failed for \(app.id): \(error)")
+            message = done + " " + LilaCopy.localized(
+                "但重新读取列表失败，请返回后重新进入核对。",
+                "But refreshing the list failed. Go back and re-open to verify.")
         }
     }
 }
@@ -379,10 +406,26 @@ private struct AppSoundEditor: View {
         .alert(L("Apply these changes?"), isPresented: $confirmsApply) {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Apply")) { Task { await model.apply(app) } }
+        } message: {
+            Text(LilaCopy.localized(
+                "将用所选音频替换 \(entry.path) 当前内容；首次替换前的原始音频会保留备份。若预览后文件已变化，将停止并要求重新读取。",
+                "The selected audio will replace the current \(entry.path); the original from before the first replacement stays backed up. If the file changed after the preview, this stops and asks you to read again."))
         }
         .alert(L("Restore Original Audio"), isPresented: $confirmsRestore) {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Restore Audio")) { Task { await model.apply(app, restore: true) } }
+        } message: {
+            // State the real outcome for this selection, and the
+            // conflict rule, before the user confirms.
+            if model.selection?.restoreRemovesFile == true {
+                Text(LilaCopy.localized(
+                    "\(entry.path) 是紫序新增的文件，原本不存在；恢复将移除它。若预览后文件已变化，将停止并要求重新读取，不会覆盖新修改。",
+                    "\(entry.path) was added by LilaShift and did not originally exist; restoring removes it. If the file changed after the preview, this stops and asks you to read again instead of overwriting the newer change."))
+            } else {
+                Text(LilaCopy.localized(
+                    "将用备份的原始音频覆盖 \(entry.path) 当前内容。若预览后文件已变化，将停止并要求重新读取，不会覆盖新修改。",
+                    "The backed-up original will overwrite the current \(entry.path). If the file changed after the preview, this stops and asks you to read again instead of overwriting the newer change."))
+            }
         }
         .lilaMessageToast(message: $model.message)
     }

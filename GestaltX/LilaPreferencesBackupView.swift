@@ -31,11 +31,13 @@ struct LilaPreferencesBackupView: View {
     private enum Action {
         case refresh, save, export(Copy?), verifyExport(URL, Data), review(Copy), pick, open(URL)
         case recheck(LilaPreferencePreview), restore, prepareDeletion(Copy), remove(Deletion)
+        case reviewPending, dismissPending
     }
 
     private let store = LilaPreferenceStore.shared
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var copies: [Copy]?
+    @State private var pending: LilaPreferenceFiles.PendingRestore?
     @State private var listingFailed = false
     @State private var preview: LilaPreferencePreview?
     @State private var task: Task<Void, Never>?
@@ -141,6 +143,22 @@ struct LilaPreferencesBackupView: View {
                                     "The JSON file is unencrypted and includes recent activity. Language, update channel, subscriptions, nodes, accounts, credentials, app lock and device information are excluded."))
         }
         .listRowBackground(LilaColors.surface)
+
+        if let pending {
+            Section {
+                Text(LilaCopy.localized(
+                    "上次恢复在完成前被中断（\(pending.created.formatted(date: .abbreviated, time: .standard))）。当前偏好可能只恢复了一部分，恢复前的备份已保留。",
+                    "The last restore was interrupted before it finished (\(pending.created.formatted(date: .abbreviated, time: .standard))). Preferences may be only partly restored; the pre-restore backup was kept."))
+                    .foregroundStyle(LilaColors.error)
+                actionRow(LilaCopy.localized("预览恢复到中断前", "Preview restoring the pre-interruption state"),
+                          "arrow.counterclockwise") { start(.reviewPending) }
+                actionRow(LilaCopy.localized("保留当前偏好并清除记录", "Keep current preferences and clear the record"),
+                          "checkmark") { start(.dismissPending) }
+            } header: {
+                Text(LilaCopy.localized("未完成的恢复", "Unfinished restore"))
+            }
+            .listRowBackground(LilaColors.surface)
+        }
 
         Section {
             if listingFailed {
@@ -369,11 +387,14 @@ struct LilaPreferencesBackupView: View {
                     return
                 case .restore:
                     guard let preview else { return }
-                    try await store.restore(preview)
+                    let wrote = try await store.restore(preview)
                     try Task.checkCancellation()
                     self.preview = nil
-                    notice = LilaCopy.localized("已恢复并读回校验。", "Preferences restored and verified.")
-                    if preview.changes.contains(.quotaReminders), preview.after.enabled(.quotaReminders) {
+                    notice = wrote
+                        ? LilaCopy.localized("已恢复并读回校验。", "Preferences restored and verified.")
+                        : LilaCopy.localized("偏好已与备份相同，未写入任何内容。",
+                                             "Preferences already match the backup; nothing was written.")
+                    if wrote, preview.changes.contains(.quotaReminders), preview.after.enabled(.quotaReminders) {
                         notice = (notice ?? "") + LilaCopy.localized("流量提醒将在下次刷新订阅时同步。",
                                                                     " Quota reminders sync on the next subscription refresh.")
                     }
@@ -386,6 +407,14 @@ struct LilaPreferencesBackupView: View {
                     try await store.files.remove(request)
                     try Task.checkCancellation()
                     notice = LilaCopy.localized("本机备份已删除。", "Local backup deleted.")
+                case .reviewPending:
+                    guard let pending else { return }
+                    preview = try await store.preview(pending.beforeData)
+                    return
+                case .dismissPending:
+                    try await store.files.dismissPendingRestore()
+                    notice = LilaCopy.localized("已保留当前偏好，未完成恢复的记录已清除。",
+                                                 "Current preferences kept; the unfinished-restore record was cleared.")
                 case .refresh: break
                 }
             } catch {
@@ -405,6 +434,13 @@ struct LilaPreferencesBackupView: View {
             }
             do {
                 let latest = try await store.files.list()
+                do { pending = try await store.pendingRestore() }
+                catch {
+                    pending = nil
+                    notice = LilaCopy.localized(
+                        "未完成恢复的记录已损坏，无法读取。当前偏好未被改动，恢复前的本机备份仍在列表中。",
+                        "The unfinished-restore record is damaged and cannot be read. Current preferences were not changed, and the pre-restore backup is still in the list.")
+                }
                 try Task.checkCancellation()
                 copies = latest
                 listingFailed = false
@@ -471,6 +507,10 @@ struct LilaPreferencesBackupView: View {
             retry = .refresh
         case .recoveryRequired:
             notice = LilaCopy.localized("回滚未能完整校验。已保留恢复前的本机备份，请逐项核对。", "Rollback could not be verified. Review the saved pre-restore backup.")
+            retry = .refresh
+        case .journalCleanup:
+            notice = LilaCopy.localized("偏好已恢复并校验，但未完成恢复的记录未能清除。下次打开时会提示核对，确认当前设置后可清除。",
+                                        "Preferences were restored and verified, but the unfinished-restore record could not be cleared. Review it next time and clear it once the current settings are confirmed.")
             retry = .refresh
         case .unreadable, nil:
             notice = LilaCopy.localized("无法访问文件，请检查文件权限与可用空间。", "Cannot access the file. Check access and available storage.")

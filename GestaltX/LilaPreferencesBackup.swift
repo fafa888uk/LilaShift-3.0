@@ -8,7 +8,7 @@ import CoreFoundation
 enum LilaPreferenceError: Error, Equatable {
     case missing, empty, oversized, unreadable, invalid, incompatible, checksum, invalidCurrent(LilaPreferenceField)
     case stale, sourceChanged, busy, notificationsUnavailable, updateInProgress, couldNotSave
-    case rolledBack, externalChange, recoveryRequired, changedAfterRestore
+    case rolledBack, externalChange, recoveryRequired, changedAfterRestore, journalCleanup
 }
 
 enum LilaPreferenceField: String, CaseIterable, Codable, Sendable {
@@ -195,7 +195,25 @@ actor LilaPreferenceFiles {
         fileprivate let digest: String
     }
 
+    /// A restore that was prepared (pre-restore backup saved) but
+    /// never confirmed finished — the app was killed or crashed
+    /// mid-restore. Surfaced on next launch instead of silently
+    /// leaving preferences half-restored.
+    struct PendingRestore: Sendable {
+        let before: LilaPreferenceSnapshot
+        let beforeData: Data
+        let targetDigest: String
+        let created: Date
+    }
+
+    private struct RestoreJournal: Codable {
+        let before: Data
+        let targetDigest: String
+        let created: Int64
+    }
+
     private let directory: URL
+    private var journalURL: URL { directory.appendingPathComponent("RestoreJournal.json") }
 
     init(directory: URL = AppDirectories.applicationSupport.appendingPathComponent("LilaPreferences", isDirectory: true)) {
         self.directory = directory
@@ -303,8 +321,17 @@ actor LilaPreferenceFiles {
             guard try read(staging) == bytes else { throw LilaPreferenceError.couldNotSave }
             try FileManager.default.moveItem(at: staging, to: url)
             published = true
-            guard try read(url) == bytes else { throw LilaPreferenceError.couldNotSave }
-            return try identify(id)
+            do {
+                guard try read(url) == bytes else { throw LilaPreferenceError.couldNotSave }
+                return try identify(id)
+            } catch {
+                // Never leave a listed backup whose bytes do not
+                // verify: record and reality must agree. The UUID
+                // name is ours alone, so removing it cannot delete
+                // anyone else's file.
+                try? FileManager.default.removeItem(at: url)
+                throw LilaPreferenceError.couldNotSave
+            }
         } catch is CancellationError {
             throw CancellationError()
         } catch { throw LilaPreferenceError.couldNotSave }
@@ -333,6 +360,61 @@ actor LilaPreferenceFiles {
             }
         }
         try save(plan.before)
+        // Journal the in-flight restore before any preference is
+        // written. If the app dies mid-restore, the next launch can
+        // show exactly what was interrupted and offer the
+        // pre-restore state; a journal that cannot be written stops
+        // the restore here, before anything changes.
+        let journal = RestoreJournal(before: try export(plan.before),
+                                     targetDigest: plan.archive.sha256,
+                                     created: Int64(Date().timeIntervalSince1970))
+        do {
+            try ensureDirectory()
+            let bytes = try JSONEncoder().encode(journal)
+            try bytes.write(to: journalURL, options: [.atomic, .completeFileProtection])
+            guard try Data(contentsOf: journalURL) == bytes else {
+                throw LilaPreferenceError.couldNotSave
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch { throw LilaPreferenceError.couldNotSave }
+    }
+
+    func pendingRestore() throws -> PendingRestore? {
+        guard FileManager.default.fileExists(atPath: journalURL.path) else { return nil }
+        // A corrupt journal is surfaced, never silently dropped: it
+        // is the only record that a restore was interrupted.
+        let bytes: Data
+        do { bytes = try Data(contentsOf: journalURL) }
+        catch { throw LilaPreferenceError.unreadable }
+        guard let journal = try? JSONDecoder().decode(RestoreJournal.self, from: bytes),
+              let archive = try? validate(journal.before) else {
+            throw LilaPreferenceError.unreadable
+        }
+        return PendingRestore(before: archive.snapshot, beforeData: journal.before,
+                              targetDigest: journal.targetDigest,
+                              created: Date(timeIntervalSince1970: TimeInterval(journal.created)))
+    }
+
+    /// Clear the journal after a verified finish (or a verified
+    /// rollback). A journal for a different restore is left alone.
+    func finishRestore(targetDigest: String) throws {
+        guard let pending = try pendingRestore() else { return }
+        guard pending.targetDigest == targetDigest else { throw LilaPreferenceError.stale }
+        try FileManager.default.removeItem(at: journalURL)
+        guard !FileManager.default.fileExists(atPath: journalURL.path) else {
+            throw LilaPreferenceError.journalCleanup
+        }
+    }
+
+    /// The user confirmed the current preferences are intended;
+    /// drop the interrupted-restore record without changing them.
+    func dismissPendingRestore() throws {
+        guard FileManager.default.fileExists(atPath: journalURL.path) else { return }
+        try FileManager.default.removeItem(at: journalURL)
+        guard !FileManager.default.fileExists(atPath: journalURL.path) else {
+            throw LilaPreferenceError.journalCleanup
+        }
     }
 
     private func localBytes(_ copy: LocalCopy, allowEmpty: Bool = false) throws -> Data {
@@ -475,15 +557,26 @@ final class LilaPreferenceStore {
         }
     }
 
-    func restore(_ preview: LilaPreferencePreview) async throws {
+    /// Returns true when preferences were actually written and
+    /// verified; false for a truthful no-op (already matching the
+    /// backup, including a duplicate restore of the same preview).
+    @discardableResult
+    func restore(_ preview: LilaPreferencePreview) async throws -> Bool {
         guard !restoring else { throw LilaPreferenceError.busy }
         restoring = true
         defer { restoring = false }
         let before = preview.before
         let target = preview.after
         let changes = preview.changes
-        guard try snapshot() == before else { throw LilaPreferenceError.stale }
-        guard !changes.isEmpty else { return }
+        let currentSnapshot = try snapshot()
+        if currentSnapshot == target {
+            // Also closes the journal of an interrupted restore that
+            // had in fact finished writing before the interruption.
+            try? await files.finishRestore(targetDigest: preview.archive.sha256)
+            return false
+        }
+        guard currentSnapshot == before else { throw LilaPreferenceError.stale }
+        guard !changes.isEmpty else { return false }
         let remindersChanged = before.enabled(.quotaReminders) != target.enabled(.quotaReminders)
         let live = defaults === UserDefaults.standard
         if live, remindersChanged, target.enabled(.quotaReminders) {
@@ -527,6 +620,10 @@ final class LilaPreferenceStore {
             }
             guard !failed, let recovered = try? snapshot() else { throw LilaPreferenceError.recoveryRequired }
             if recovered != before { throw LilaPreferenceError.externalChange }
+            // Verified rollback finishes the journal too; if clearing
+            // it fails, the pending record is shown next launch and
+            // can be dismissed after review.
+            try? await files.finishRestore(targetDigest: preview.archive.sha256)
             throw LilaPreferenceError.rolledBack
         }
         if live, remindersChanged, !target.enabled(.quotaReminders) {
@@ -535,5 +632,15 @@ final class LilaPreferenceStore {
             // The transaction already committed; do not revert the new edit.
             guard (try? snapshot()) == target else { throw LilaPreferenceError.changedAfterRestore }
         }
+        // Written and read back: close the journal. Its failure is
+        // distinct from a failed restore — preferences are restored,
+        // only the interrupted-restore record could not be cleared.
+        do { try await files.finishRestore(targetDigest: preview.archive.sha256) }
+        catch { throw LilaPreferenceError.journalCleanup }
+        return true
+    }
+
+    func pendingRestore() async throws -> LilaPreferenceFiles.PendingRestore? {
+        try await files.pendingRestore()
     }
 }

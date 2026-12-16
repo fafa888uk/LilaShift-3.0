@@ -7,8 +7,16 @@ import ZIPFoundation
 
 struct CustomizationFailure: LocalizedError {
     let key: String
-    init(_ key: String) { self.key = key }
-    var errorDescription: String? { L(key) }
+    private let chinese: String?
+    init(_ key: String) { self.key = key; chinese = nil }
+    /// New copy ships bilingual inline (LilaCopy) instead of growing
+    /// every localization table; `key` stays the English identity
+    /// tests and logs match on.
+    init(chinese: String, english: String) { key = english; self.chinese = chinese }
+    var errorDescription: String? {
+        if let chinese { return LilaCopy.localized(chinese, key) }
+        return L(key)
+    }
 }
 
 enum CustomizationFiles {
@@ -241,6 +249,13 @@ struct CustomizationOriginal: Codable, Equatable, Sendable {
 struct CustomizationJournal: Codable {
     var device: String
     var originals: [String: CustomizationOriginal] = [:]
+    /// Values this transaction intended to write, persisted with the
+    /// originals before the first write. Restore uses it to tell
+    /// "still our write" from "changed by someone else afterwards":
+    /// only the former (or the original itself) may be overwritten.
+    /// Optional so journals written before this field still decode;
+    /// those restore with the legacy unchecked behaviour.
+    var written: [String: CustomizationOriginal]? = nil
 }
 struct CustomizationFileTransaction {
     let root: URL
@@ -271,7 +286,29 @@ struct CustomizationFileTransaction {
         try perform(changes.mapValues { CustomizationOriginal(data: $0) }, expected: expected, savingOriginals: true)
     }
     func restore() throws {
-        try perform(journal().originals, expected: [:], savingOriginals: false)
+        let journal = try journal()
+        if let written = journal.written {
+            // Validate every path before writing any: a file changed
+            // by someone else after our write is preserved, and the
+            // refusal leaves the whole restore unstarted rather than
+            // half-done.
+            for path in journal.originals.keys.sorted() {
+                let actual = try current(path)
+                guard actual == journal.originals[path] || actual == written[path] else {
+                    throw CustomizationFailure(
+                        chinese: "有文件在写入后被其他修改，恢复已停止且未覆盖这些修改。",
+                        english: "A file was changed by someone else after it was written. Restore stopped without overwriting that change.")
+                }
+            }
+        }
+        try perform(journal.originals, expected: [:], savingOriginals: false)
+        // Verified restored: clear the journal so a later replace
+        // records fresh originals instead of resurrecting these.
+        // A failed clear is harmless (originals now match reality
+        // and repeat restore is a no-op), so it must not turn a
+        // verified restore into a reported failure.
+        try? CustomizationFiles.saveVerified(
+            CustomizationJournal(device: device), to: journalURL)
     }
     var hasOriginals: Bool { (try? journal().originals.isEmpty == false) ?? false }
     var hasChanges: Bool {
@@ -285,6 +322,10 @@ struct CustomizationFileTransaction {
             before[path] = try current(path)
             if let value = expected[path], value != before[path] { throw CustomizationFailure("The files changed. Read again before applying.") }
             if savingOriginals, journal.originals[path] == nil { journal.originals[path] = before[path] }
+            if savingOriginals {
+                if journal.written == nil { journal.written = [:] }
+                journal.written?[path] = changes[path]
+            }
         }
         try CustomizationFiles.saveVerified(before, to: storage.appendingPathComponent("Backups/\(UUID().uuidString).plist"))
         if savingOriginals { try CustomizationFiles.saveVerified(journal, to: journalURL) }

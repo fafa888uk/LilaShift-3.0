@@ -24,7 +24,27 @@ struct WallpaperInstallation: Codable, Sendable {
     var relative: String
     var files: [String: String]
     var committed = false
+    /// Descriptor folder (inside the imported pack) this entry was
+    /// planned from, so an interrupted apply can resume copying the
+    /// entries that never landed. Optional: manifests written before
+    /// plan-first apply have no mapping and can only be verified or
+    /// undone, never silently completed.
+    var descriptorFolder: String? = nil
 }
+
+/// Where a pack's installation actually stands. Derived from the
+/// persisted plan (entries, committed flags, expected count, phase),
+/// never from "installations is non-empty": a pack interrupted
+/// mid-copy is partially applied or awaiting recovery, and must not
+/// be presented — or treated — as applied.
+enum WallpaperApplyState: String, Sendable {
+    case notStarted
+    case applying
+    case partiallyApplied
+    case applied
+    case needsRecovery
+}
+
 struct WallpaperPack: Identifiable, Codable, Sendable {
     var id: UUID
     var name: String
@@ -32,7 +52,51 @@ struct WallpaperPack: Identifiable, Codable, Sendable {
     var preview: String?
     var installations: [WallpaperInstallation] = []
     var installedDevice: String?
-    var isApplied: Bool { !installations.isEmpty }
+    /// Persisted apply phase: "applying" from the moment the plan is
+    /// saved until the gallery refresh is confirmed, then "applied";
+    /// "needsRecovery" when verification or the refresh could not be
+    /// confirmed. Optional so older manifests still decode; a legacy
+    /// pack with every entry committed and no phase is applied.
+    var applyPhase: String? = nil
+    /// Entries in the full plan, saved before the first file moves,
+    /// so a restart can tell "all landed" from "some never started".
+    var expectedInstallations: Int? = nil
+
+    var committedInstallations: Int { installations.filter(\.committed).count }
+
+    var installState: WallpaperApplyState {
+        if installations.isEmpty {
+            // A saved phase with no entries means an apply was
+            // interrupted before its plan landed (or rolled back
+            // incompletely): that is recovery, not "not started".
+            return applyPhase == nil ? .notStarted : .needsRecovery
+        }
+        if applyPhase == WallpaperApplyState.needsRecovery.rawValue { return .needsRecovery }
+        let committed = committedInstallations
+        if committed < installations.count {
+            return committed == 0 ? .needsRecovery : .partiallyApplied
+        }
+        if let expectedInstallations, committed < expectedInstallations {
+            return .partiallyApplied
+        }
+        // Every planned file landed but the finish (gallery refresh)
+        // was never confirmed — an interrupted apply, not success.
+        if applyPhase == WallpaperApplyState.applying.rawValue { return .needsRecovery }
+        return .applied
+    }
+
+    var isApplied: Bool { installState == .applied }
+}
+
+/// Result of re-verifying recorded installations against the device.
+/// Counts are of recorded entries; `changed` entries exist but their
+/// tracked files no longer match, `missing` entries are gone.
+struct WallpaperVerification: Sendable {
+    let pack: WallpaperPack
+    let verified: Int
+    let missing: Int
+    let changed: Int
+    var total: Int { pack.installations.count }
 }
 
 enum WallpaperPackages {

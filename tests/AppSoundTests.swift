@@ -433,4 +433,117 @@ final class AppSoundTests: XCTestCase {
         await expectThrows({ try await fixture.store.createNamed("alert.wav", data: self.wav(), app: fixture.app) },
                            "A failed ledger write was silently swallowed")
     }
+
+    // MARK: - Restore must not overwrite newer modifications (P1-10)
+
+    func testRestoreRefusesToOverwritePostPreviewModification() async throws {
+        let fixture = try makeFixture()
+        defer { try? fm.removeItem(at: fixture.root) }
+        let store = fixture.store, app = fixture.app
+        let scan = try await store.scan(app)
+        let selection = try await store.select(scan.files[0], app: app)
+        let converted = try await store.prepare(fixture.imported, selection: selection)
+        try await store.apply(converted, selection: selection, app: app)
+        // Preview the applied file, then the app replaces it with
+        // newer content before the user confirms the restore.
+        let appliedScan = try await store.scan(app)
+        let preview = try await store.select(appliedScan.files[0], app: app)
+        XCTAssertTrue(preview.canRestore)
+        XCTAssertFalse(preview.restoreRemovesFile)
+        let newer = wav(frequency: 330)
+        try newer.write(to: fixture.target, options: .atomic)
+        var failure: Error?
+        do { try await store.restore(preview, app: app) } catch { failure = error }
+        XCTAssertNotNil(failure, "Restore overwrote a post-preview modification")
+        XCTAssertTrue(((failure as? CustomizationFailure)?.key ?? "").contains("changed after the preview"),
+                      "Restore conflict was not reported as a preview change: \(String(describing: failure))")
+        XCTAssertEqual(try Data(contentsOf: fixture.target), newer,
+                       "Restore overwrote the newer modification")
+        XCTAssertEqual(try Data(contentsOf: fixture.target.appendingPathExtension("bak")), fixture.original,
+                       "Refused restore damaged the saved original")
+        // A fresh read re-confirms the snapshot; restore then works.
+        let freshScan = try await store.scan(app)
+        let fresh = try await store.select(freshScan.files[0], app: app)
+        try await store.restore(fresh, app: app)
+        XCTAssertEqual(try Data(contentsOf: fixture.target), fixture.original,
+                       "Restore after a fresh read did not return the original")
+    }
+
+    func testRestoreOfAddedFileRefusesPostPreviewModification() async throws {
+        let fixture = try makeFixture()
+        defer { try? fm.removeItem(at: fixture.root) }
+        let store = fixture.store, app = fixture.app
+        try await store.createNamed("alert.wav", data: wav(), app: app)
+        let override = fixture.sounds.appendingPathComponent("alert.wav")
+        let scan = try await store.scan(app)
+        let preview = try await store.select(
+            scan.files.first { $0.path == "Library/Sounds/alert.wav" }!, app: app)
+        XCTAssertTrue(preview.canRestore)
+        XCTAssertTrue(preview.restoreRemovesFile,
+                      "Confirmation cannot state that restore removes the added file")
+        let newer = wav(frequency: 550)
+        try newer.write(to: override, options: .atomic)
+        await expectThrows({ try await store.restore(preview, app: app) },
+                           "Restore deleted a post-preview modification of an added file")
+        XCTAssertEqual(try Data(contentsOf: override), newer,
+                       "Restore deleted or changed the newer file")
+    }
+
+    func testCorruptLedgerBlocksCreationBeforeTouchingFiles() async throws {
+        let fixture = try makeFixture()
+        defer { try? fm.removeItem(at: fixture.root) }
+        let appStorage = fixture.root.appendingPathComponent("GestaltX", isDirectory: true)
+            .appendingPathComponent(fixture.app.id, isDirectory: true)
+        try fm.createDirectory(at: appStorage, withIntermediateDirectories: true)
+        let ledgerURL = appStorage.appendingPathComponent("named-overrides.plist")
+        let corrupt = Data("not a plist".utf8)
+        try corrupt.write(to: ledgerURL)
+        await expectThrows({ try await fixture.store.createNamed("alert.wav", data: self.wav(), app: fixture.app) },
+                           "A corrupt index did not block creation")
+        XCTAssertFalse(fm.fileExists(atPath: fixture.sounds.appendingPathComponent("alert.wav").path),
+                       "Creation proceeded despite a corrupt index, leaving an unrecorded override")
+        XCTAssertEqual(try Data(contentsOf: ledgerURL), corrupt,
+                       "Corrupt index was overwritten from an empty read")
+    }
+
+    func testRestoreIndexFailureIsReportedDistinctlyFromRestoreFailure() async throws {
+        let fixture = try makeFixture()
+        defer { try? fm.removeItem(at: fixture.root) }
+        let store = fixture.store, app = fixture.app
+        try await store.createNamed("alert.wav", data: wav(), app: app)
+        let override = fixture.sounds.appendingPathComponent("alert.wav")
+        // Drop the .bak marker so restore goes through the ledger,
+        // then make the index unwritable: the file restore succeeds
+        // but clearing the record fails.
+        try fm.removeItem(at: override.appendingPathExtension("bak"))
+        let scan = try await store.scan(app)
+        let preview = try await store.select(
+            scan.files.first { $0.path == "Library/Sounds/alert.wav" }!, app: app)
+        let appStorage = fixture.root.appendingPathComponent("GestaltX", isDirectory: true)
+            .appendingPathComponent(app.id, isDirectory: true)
+        try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: appStorage.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: appStorage.path) }
+        var failure: Error?
+        do { try await store.restore(preview, app: app) } catch { failure = error }
+        XCTAssertFalse(fm.fileExists(atPath: override.path),
+                       "The restore itself did not happen")
+        let key = (failure as? CustomizationFailure)?.key ?? ""
+        XCTAssertTrue(key.contains("was restored") && key.contains("index could not be updated"),
+                      "Index failure after a successful restore was not reported distinctly: \(key)")
+    }
+
+    func testPartialEmptyScanKeepsConfirmedApp() {
+        let confirmed: Set<String> = ["test.audio"]
+        let partialEmpty = AppSoundDirectory.Scan(files: [], partial: true)
+        XCTAssertEqual(AppSoundCatalogModel.mergedExisting(confirmed, appID: "test.audio", result: partialEmpty),
+                       confirmed, "A partial empty scan removed a confirmed app")
+        let completeEmpty = AppSoundDirectory.Scan(files: [], partial: false)
+        XCTAssertEqual(AppSoundCatalogModel.mergedExisting(confirmed, appID: "test.audio", result: completeEmpty),
+                       [], "A complete empty scan did not remove the app")
+        let found = AppSoundDirectory.Scan(
+            files: [AppSoundEntry(path: "Library/Sounds/a.wav", bytes: 1, device: 1, inode: 1)],
+            partial: true)
+        XCTAssertEqual(AppSoundCatalogModel.mergedExisting([], appID: "test.audio", result: found),
+                       confirmed, "A partial scan that found files did not confirm the app")
+    }
 }

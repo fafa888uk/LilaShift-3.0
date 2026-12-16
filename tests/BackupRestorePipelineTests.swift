@@ -898,4 +898,88 @@ extension BackupRestorePipelineTests {
             XCTAssertEqual(retained.snapshot, before)
         }
     }
+
+    @MainActor
+    func testPreferenceRestoreJournalSurvivesInterruptionAndClearsOnVerifiedFinish() async throws {
+        try await withPreferenceStore { defaults, store, root in
+            defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+            let before = try store.snapshot()
+            var target = before
+            target[.professional] = .toggle(false)
+            target[.grid] = .toggle(false)
+            let plan = try await store.preview(LilaPreferenceBackup.data(for: target))
+            XCTAssertNil(try await store.pendingRestore(), "Journal existed before any restore")
+            // Simulate a kill after preparation: pre-restore backup
+            // and journal exist, preferences untouched.
+            try await store.files.prepareRestore(plan)
+            let pending = try XCTUnwrap(try await store.pendingRestore(),
+                                        "Interrupted restore left no recoverable record")
+            XCTAssertEqual(pending.before, before, "Journal lost the pre-restore state")
+            XCTAssertEqual(pending.targetDigest, plan.archive.sha256)
+            XCTAssertEqual(try store.snapshot(), before, "Preparation wrote preferences")
+            // The journal file is not listed as a backup copy.
+            let copies = try await store.files.list()
+            XCTAssertEqual(copies.count, 1, "Journal leaked into the backup list")
+            // Completing the restore verifies and clears the journal.
+            let wrote = try await store.restore(plan)
+            XCTAssertTrue(wrote, "Restore reported a no-op after writing")
+            XCTAssertEqual(try store.snapshot(), target)
+            XCTAssertNil(try await store.pendingRestore(),
+                         "Verified restore left an unfinished-restore record")
+            // Duplicate restore of the same preview is a truthful
+            // no-op: no writes, no extra pre-restore copy.
+            let copiesBefore = try await store.files.list().count
+            let again = try await store.restore(plan)
+            XCTAssertFalse(again, "Duplicate restore claimed to write")
+            XCTAssertEqual(try store.snapshot(), target)
+            XCTAssertEqual(try await store.files.list().count, copiesBefore,
+                           "Duplicate restore saved another pre-restore copy")
+            XCTAssertNil(try await store.pendingRestore())
+            _ = root
+        }
+    }
+
+    @MainActor
+    func testPreferencePendingRestoreCanBeDismissedAndCorruptJournalSurfaces() async throws {
+        try await withPreferenceStore { defaults, store, root in
+            defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+            let before = try store.snapshot()
+            var target = before
+            target[.professional] = .toggle(false)
+            let plan = try await store.preview(LilaPreferenceBackup.data(for: target))
+            try await store.files.prepareRestore(plan)
+            XCTAssertNotNil(try await store.pendingRestore())
+            // User confirms current preferences: record clears,
+            // preferences unchanged.
+            try await store.files.dismissPendingRestore()
+            XCTAssertNil(try await store.pendingRestore())
+            XCTAssertEqual(try store.snapshot(), before, "Dismissing the record changed preferences")
+            // A corrupt journal is an error, never silently dropped.
+            let journal = root.appendingPathComponent("Copies/RestoreJournal.json")
+            try Data("not json".utf8).write(to: journal)
+            do {
+                _ = try await store.pendingRestore()
+                XCTFail("Corrupt restore journal was silently ignored")
+            } catch {
+                XCTAssertEqual(error as? LilaPreferenceError, .unreadable)
+            }
+            XCTAssertTrue(FileManager.default.fileExists(atPath: journal.path),
+                          "Corrupt journal was deleted instead of surfaced")
+        }
+    }
+
+    @MainActor
+    func testPreferenceNoChangeRestoreWritesNothingAndSavesNoCopy() async throws {
+        try await withPreferenceStore { defaults, store, _ in
+            defaults.set(true, forKey: LilaUsageStore.professionalModeKey)
+            let plan = try await store.preview(LilaPreferenceBackup.data(for: store.snapshot()))
+            XCTAssertTrue(plan.changes.isEmpty)
+            let wrote = try await store.restore(plan)
+            XCTAssertFalse(wrote, "No-change restore claimed to write")
+            XCTAssertTrue(try await store.files.list().isEmpty,
+                          "No-change restore saved a pre-restore copy")
+            XCTAssertNil(try await store.pendingRestore(),
+                         "No-change restore left a journal")
+        }
+    }
 }
