@@ -364,6 +364,13 @@ class LocalizationTests(unittest.TestCase):
         for path in (ROOT / "GestaltX").rglob("*.swift"):
             for match in pattern.finditer(path.read_text(encoding="utf-8")):
                 self.fail(f"{path.relative_to(ROOT)}: {match.group(0)!r} caches launch language")
+        # The tool directory must cache only feature IDs, never the
+        # localized LilaFeature values themselves (P2-02): a static
+        # [LilaFeature] froze the launch language until restart.
+        directory = (ROOT / "GestaltX/AuroraToolDirectory.swift").read_text(encoding="utf-8")
+        self.assertNotRegex(directory, r"static let defaults\s*:\s*\[LilaFeature\]")
+        self.assertNotRegex(directory, r"static let ids\s*=\s*Set\(defaults")
+        self.assertIn("static var defaults: [LilaFeature]", directory)
 
     def test_no_untranslated_english_prose_in_literal_interface_labels(self):
         ui = re.compile(

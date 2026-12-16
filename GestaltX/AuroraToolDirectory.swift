@@ -93,7 +93,13 @@ enum LilaToolDirectory {
         "dash.restore", "dash.presets",
     ]
 
-    static let defaults: [LilaFeature] = {
+    /// Only the ID order is cached. Feature names and summaries are
+    /// localized when the registry builds them, so caching the
+    /// `LilaFeature` values here froze the launch language in the
+    /// directory until restart; resolving the IDs on every access
+    /// goes through the registry's language-keyed cache and a
+    /// 中英日繁 switch applies immediately.
+    private static let defaultIDs: [String] = {
         let tools = LilaFeatureRegistry.features(in: .tools)
         let shortcuts = LilaFeatureRegistry.features(in: .profile)
             .filter { profileShortcutIDs.contains($0.id) }
@@ -103,10 +109,14 @@ enum LilaToolDirectory {
             all.filter { LilaToolGroup.group(for: $0) == group }.sorted {
                 positions[$0.id, default: .max] < positions[$1.id, default: .max]
             }
-        }
+        }.map(\.id)
     }()
 
-    static let ids = Set(defaults.map(\.id))
+    static var defaults: [LilaFeature] {
+        LilaFeatureRegistry.features(ids: defaultIDs)
+    }
+
+    static var ids: Set<String> { Set(defaultIDs) }
 
     /// Groups that actually have directory members, in display
     /// order. Empty groups are never offered as a category.
@@ -185,7 +195,7 @@ struct AuroraToolsView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 if !networkOnly && !searching {
-                    if textSize.isAccessibilitySize {
+                    if textSize.isAccessibilitySize || textSize >= .xxxLarge {
                         scopePicker.pickerStyle(.menu)
                     } else {
                         scopePicker.pickerStyle(.segmented)
@@ -283,7 +293,8 @@ struct AuroraToolsView: View {
                             Image(systemName: feature.systemImage.replacingOccurrences(of: ".fill", with: ""))
                                 .foregroundStyle(LilaColors.indigo).frame(width: 26)
                             Text(feature.displayName).foregroundStyle(LilaColors.ink)
-                            Spacer()
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
                             Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(LilaColors.muted)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -293,6 +304,7 @@ struct AuroraToolsView: View {
                         Text(verbatim: feature.id)
                             .font(.caption)
                             .foregroundStyle(LilaColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.leading, LilaSpacing.small)
                     }
                 }

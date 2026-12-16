@@ -1025,7 +1025,6 @@ Restore succeeded	还原成功
 Risk Reason	风险原因
 Save Changes	保存更改
 Save Custom Preset	保存自定义预设
-Show or hide each card on the Tools page. The System Personalization card itself always stays on this page.	选择在工具页显示哪些卡片。系统个性化卡片始终保留在本页。
 Sort by Category	按分类排序
 Sort by Name	按名称排序
 Sort by Risk	按风险排序
@@ -1040,7 +1039,6 @@ These custom presets use a newer format this version cannot read.	这些自定�
 These settings belong to a different device.	这些设置属于另一台设备。
 These settings use a newer format this version cannot read.	这些设置使用了本版本无法读取的新格式。
 This clears only this app's own Caches directory. It never touches system caches.	仅清理本应用自己的 Caches 目录，绝不触碰系统缓存。
-Tools Page Cards	工具页卡片
 Total	合计
 Unplugged	未充电
 Wallpaper and Launch Images	壁纸与启动图
@@ -1076,8 +1074,6 @@ Health Score	健康评分
 Simulation	模拟
 Recorded Changes	已记录的更改
 Passed	通过
-Home Diagnostics Sections	首页诊断分区
-Reorder and show or hide the diagnostics rows on the Tools home. The order is saved on this device only.	在工具首页对诊断行重新排序、显示或隐藏。顺序仅保存在本设备上。
 Read the device first to see the diagnostics summary.	先读取设备，再查看诊断摘要。
 All tools	全部工具
 Device Overview	设备概览
@@ -2640,6 +2636,15 @@ Customize the first screen when an app opens	自定义应用开启时的第一�
 Customize the system look and experience	自定义系统外观与使用体验
 Check the network in one tap and pinpoint connection issues	一键检测网络，快速定位连接问题
 Explore more practical features	探索更多实用功能
+Move Up	上移
+Move Down	下移
+More Tools Cards	更多工具卡片
+Show or hide each group on the More Tools page. Advanced diagnostics always stays.	选择在更多工具页显示哪些分组。高级诊断始终保留。
+Diagnostics Sections	诊断分区
+Reorder and show or hide the diagnostics rows on the More Tools page. The order is saved on this device only.	在更多工具页对诊断行重新排序、显示或隐藏。顺序仅保存在本设备上。
+%d of %d shown	已显示 %d/%d
+Catalog preview: %@	目录预览：%@
+All diagnostics sections are hidden. Re-enable them in System Personalization.	诊断分区已全部隐藏，请在系统个性化重新开启。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -167,6 +167,7 @@ struct AuroraFeatureRouteView: View {
         ScrollView {
             content().padding()
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(GlassBackground())
         .navigationTitle(feature.displayName)
     }
@@ -183,29 +184,93 @@ private struct AuroraLaunchArtworkPage: View {
 
 /// The Aurora toolbox hosts the old category-specific controls that do not
 /// have an individual catalog route. Each group constructs only its own tools.
+/// This page is where the System Personalization switches land:
+/// `visibleToolCards` filters the tool groups below and
+/// `homeSectionOrder`/`hiddenHomeSections` order and filter the
+/// diagnostics rows, so no personalization toggle is decorative.
 private struct AuroraAdvancedToolsView: View {
+    @State private var settings = PersonalizationSettings.defaults
+
+    private var visibleGroups: [ToolGroup] {
+        let visible = Set(PersonalizationCenter.visibleToolCardIDs(settings))
+        return ToolGroup.categories.filter { visible.contains($0.rawValue) }
+    }
+
+    private var diagnosticsSections: [HomeDiagnosticsSectionID] {
+        HomeDiagnosticsSectionID.orderedVisibleSections(settings)
+    }
+
     var body: some View {
         List {
-            ForEach([ToolGroup.advancedDiagnostics] + ToolGroup.categories) { group in
-                NavigationLink {
-                    AuroraDocumentSessionPage(requiresDocument: group.requiresDocument) { actions in
-                        AuroraToolGroupPage(group: group, share: actions.share)
-                    }
-                } label: {
-                    Label {
-                        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                            Text(group.title)
-                            Text(group.subtitle).font(LilaTypography.caption).foregroundStyle(.secondary)
+            Section {
+                groupRow(.advancedDiagnostics)
+                ForEach(visibleGroups) { group in
+                    groupRow(group)
+                }
+                if visibleGroups.isEmpty {
+                    Text(L("All Tools cards are hidden. Re-enable them in System Personalization."))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Section(L("Diagnostics")) {
+                if diagnosticsSections.isEmpty {
+                    Text(L("All diagnostics sections are hidden. Re-enable them in System Personalization."))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(diagnosticsSections) { section in
+                    NavigationLink {
+                        HomeDiagnosticsDetailPage(section: section)
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                                Text(section.title)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text(section.subtitle)
+                                    .font(LilaTypography.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        } icon: {
+                            Image(systemName: section.symbol).foregroundStyle(LilaColors.brand)
                         }
-                    } icon: {
-                        Image(systemName: group.symbol).foregroundStyle(LilaColors.brand)
+                        .frame(minHeight: LilaSpacing.minTapTarget)
                     }
+                    .accessibilityIdentifier("aurora-advanced-diagnostics.\(section.rawValue)")
                 }
             }
         }
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
         .navigationTitle(DashboardV3Destination.advanced.title)
+        .onAppear { settings = PersonalizationCenter.loadSettings() }
+        .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
+            settings = PersonalizationCenter.loadSettings()
+        }
+    }
+
+    private func groupRow(_ group: ToolGroup) -> some View {
+        NavigationLink {
+            AuroraDocumentSessionPage(requiresDocument: group.requiresDocument) { actions in
+                AuroraToolGroupPage(group: group, share: actions.share)
+            }
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                    Text(group.title)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(group.subtitle)
+                        .font(LilaTypography.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } icon: {
+                Image(systemName: group.symbol).foregroundStyle(LilaColors.brand)
+            }
+            .frame(minHeight: LilaSpacing.minTapTarget)
+        }
+        .accessibilityIdentifier("aurora-advanced-group.\(group.rawValue)")
     }
 }
 
@@ -280,6 +345,7 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
                                     Task { await model.connectForAuroraIfNeeded(showErrorAlert: true) }
                                 }
                                 .buttonStyle(.bordered)
+                                .frame(minHeight: LilaSpacing.minTapTarget)
                             }
                         }
                     }
@@ -298,6 +364,7 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
                             showsFileImporter = true
                         }
                         .buttonStyle(.bordered)
+                        .frame(minHeight: LilaSpacing.minTapTarget)
                     }
                 }
                 .font(.subheadline)
