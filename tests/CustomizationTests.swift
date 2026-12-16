@@ -150,6 +150,80 @@ final class CustomizationTests: XCTestCase {
         }
     }
 
+    // MARK: - Empty files
+    //
+    // An empty file is a real value, distinct from a missing file,
+    // across read, journal, replace, restore and rollback.
+
+    func testReadEmptyFileReturnsEmptyDataAndMissingFileThrows() throws {
+        let root = fileManager.temporaryDirectory
+            .appendingPathComponent("LilaShift-EmptyFileTests-\(UUID().uuidString)", isDirectory: true)
+        try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: root) }
+        let empty = root.appendingPathComponent("empty.bin")
+        try Data().write(to: empty)
+        XCTAssertEqual(try CustomizationFiles.read(empty), Data(),
+                       "Reading an empty file must return empty data, not throw")
+        XCTAssertThrowsError(try CustomizationFiles.read(root.appendingPathComponent("missing.bin")),
+                             "A missing file must not read as empty data")
+    }
+
+    func testEmptyOriginalSurvivesReplaceAndRestore() throws {
+        let root = fileManager.temporaryDirectory
+            .appendingPathComponent("LilaShift-EmptyOriginalTests-\(UUID().uuidString)", isDirectory: true)
+        let files = root.appendingPathComponent("files", isDirectory: true)
+        let empty = files.appendingPathComponent("a/resource.bin")
+        let added = files.appendingPathComponent("b/resource.bin")
+        let storage = root.appendingPathComponent("originals", isDirectory: true)
+        try fileManager.createDirectory(at: empty.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: added.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: root) }
+        try Data().write(to: empty)
+        let replacement = Data("transaction output".utf8)
+        let transaction = CustomizationFileTransaction(root: files, storage: storage, device: "test-device")
+        try transaction.replace(["a/resource.bin": replacement, "b/resource.bin": replacement])
+        XCTAssertEqual(try Data(contentsOf: empty), replacement)
+        XCTAssertEqual(try Data(contentsOf: added), replacement)
+        XCTAssertTrue(transaction.hasChanges, "Replaced empty original was not tracked as a change")
+        try transaction.restore()
+        XCTAssertTrue(fileManager.fileExists(atPath: empty.path),
+                      "Restore deleted a file whose original was empty")
+        XCTAssertEqual(try Data(contentsOf: empty), Data(),
+                       "Restore did not bring back the empty original")
+        XCTAssertFalse(fileManager.fileExists(atPath: added.path),
+                       "Restore kept a file whose original was absent")
+        XCTAssertFalse(transaction.hasChanges, "Restored empty original still reads as changed")
+    }
+
+    func testEmptyOriginalRestoredOnRollback() throws {
+        let root = fileManager.temporaryDirectory
+            .appendingPathComponent("LilaShift-EmptyRollbackTests-\(UUID().uuidString)", isDirectory: true)
+        let files = root.appendingPathComponent("files", isDirectory: true)
+        let empty = files.appendingPathComponent("a/resource.bin")
+        let second = files.appendingPathComponent("b/resource.bin")
+        let storage = root.appendingPathComponent("originals", isDirectory: true)
+        try fileManager.createDirectory(at: empty.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: second.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: root) }
+        try Data().write(to: empty)
+        let original = Data("original".utf8), replacement = Data("transaction output".utf8)
+        try original.write(to: second)
+        var writes = 0
+        let transaction = CustomizationFileTransaction(root: files, storage: storage, device: "test-device", beforeWrite: {
+            writes += 1
+            if writes == 2 { throw CustomizationFailure("Injected write failure.") }
+        })
+        XCTAssertThrowsError(
+            try transaction.replace(["a/resource.bin": replacement, "b/resource.bin": replacement]),
+            "The injected second-write failure must surface")
+        XCTAssertTrue(fileManager.fileExists(atPath: empty.path),
+                      "Rollback deleted a file whose original was empty")
+        XCTAssertEqual(try Data(contentsOf: empty), Data(),
+                       "Rollback did not restore the empty original")
+        XCTAssertEqual(try Data(contentsOf: second), original,
+                       "The failed second write changed its original")
+    }
+
     private func withArchive(
         _ fixture: String,
         check: (URL, URL, URL) throws -> Void
