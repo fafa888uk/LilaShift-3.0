@@ -159,25 +159,40 @@ final class OTAStore: @unchecked Sendable {
         lastCheckDate = Date()
     }
 
-    /// 根文件与每个分发通道各自按独立的发布序号防重放。
+    /// 根文件、每个通道、每个通道的每个包型各自按独立的
+    /// 发布序号防重放：Free 与 Full 清单序号互不抬高对方
+    /// 下限，同构建号双包发布不会互相判为重放。
     enum SequenceStream {
         case root
+        /// 历史 Aurora 单包通道流（旧键，保留作迁移下限）。
         case channel(OTAChannel)
+        case channelVariant(OTAChannel, OTAPackageVariant)
 
         fileprivate var suffix: String {
             switch self {
             case .root: "root"
             case .channel(let channel): "channel.\(channel.rawValue)"
+            case .channelVariant(let channel, let variant):
+                "channel.\(channel.rawValue).\(variant.rawValue)"
             }
         }
     }
 
-    /// 将旧版共享计数保留为每条流的迁移下限，不再更新旧键。
+    /// 迁移下限：旧版共享计数对所有流生效；历史 Aurora 通道
+    /// 计数只作 Full 流下限（Aurora 正式包为 Full 形态，
+    /// Full 清单序号须延续历史单包序号单调递增），不抬高
+    /// Free 流，避免 Free 首份清单被旧序号误判重放。
     func highestSeenSequence(for stream: SequenceStream) -> Int64 {
         let key = Keys.highestSeenSequence + "." + stream.suffix
         let legacy = Int64(defaults.integer(forKey: Keys.highestSeenSequence))
-        let current = (defaults.object(forKey: key) as? NSNumber)?.int64Value ?? 0
-        return max(legacy, current)
+        var floor = max(legacy,
+                        (defaults.object(forKey: key) as? NSNumber)?.int64Value ?? 0)
+        if case .channelVariant(let channel, .full) = stream {
+            let auroraKey = Keys.highestSeenSequence + ".channel." + channel.rawValue
+            floor = max(floor,
+                        (defaults.object(forKey: auroraKey) as? NSNumber)?.int64Value ?? 0)
+        }
+        return floor
     }
 
     /// 只能由验签成功的调用路径调用。同一流的比较与写入必须原子化。
