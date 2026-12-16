@@ -290,10 +290,32 @@ actor SigningWorker {
         guard info.bundleID != Bundle.main.bundleIdentifier && !SigningPolicy.requiredIDs.contains(info.bundleID) else {
             throw SigningLocalError.useRenewal
         }
-        imported = nil
-        if fm.fileExists(atPath: ipa.path) { try fm.removeItem(at: ipa) }
-        try fm.moveItem(at: copy, to: ipa)
+        // Replace only after the new package is fully staged
+        // beside the old one; any failure keeps the old
+        // package and its imported state.
+        try Self.replaceFile(at: ipa, with: copy)
         imported = (info.bundleID, version, build)
+    }
+
+    /// Moves `staged` into the destination directory first,
+    /// then swaps it over `destination`. The old file is
+    /// removed only by the swap itself, so a failed move or
+    /// swap leaves it byte-for-byte intact.
+    nonisolated static func replaceFile(at destination: URL, with staged: URL) throws {
+        let fm = FileManager.default
+        let incoming = destination.deletingLastPathComponent()
+            .appendingPathComponent(".incoming-" + UUID().uuidString)
+        try fm.moveItem(at: staged, to: incoming)
+        do {
+            if fm.fileExists(atPath: destination.path) {
+                _ = try fm.replaceItemAt(destination, withItemAt: incoming)
+            } else {
+                try fm.moveItem(at: incoming, to: destination)
+            }
+        } catch {
+            try? fm.removeItem(at: incoming)
+            throw error
+        }
     }
 
     private func workDirectory() throws -> URL {

@@ -181,6 +181,36 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertTrue(profileErrors.allSatisfy { !$0.isEmpty })
     }
 
+    /// IPA replacement stages the new package beside the old
+    /// one and swaps; a failed replacement leaves the old
+    /// package intact instead of deleting it first.
+    func testReplaceFileKeepsOldPackageOnFailure() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        let destination = dir.appendingPathComponent("input.ipa")
+        let staged = dir.appendingPathComponent("staged.ipa")
+        try Data([1]).write(to: destination)
+        // Missing staged file: old package untouched.
+        XCTAssertThrowsError(try SigningWorker.replaceFile(at: destination, with: staged))
+        XCTAssertEqual(try Data(contentsOf: destination), Data([1]))
+        // Successful swap replaces the contents.
+        try Data([2]).write(to: staged)
+        try SigningWorker.replaceFile(at: destination, with: staged)
+        XCTAssertEqual(try Data(contentsOf: destination), Data([2]))
+        XCTAssertFalse(fm.fileExists(atPath: staged.path))
+        // No destination yet: staged file becomes it.
+        let fresh = dir.appendingPathComponent("fresh.ipa")
+        try Data([3]).write(to: staged)
+        try SigningWorker.replaceFile(at: fresh, with: staged)
+        XCTAssertEqual(try Data(contentsOf: fresh), Data([3]))
+        // No incoming leftovers.
+        let leftovers = try fm.contentsOfDirectory(atPath: dir.path)
+            .filter { $0.hasPrefix(".incoming-") }
+        XCTAssertTrue(leftovers.isEmpty, "\(leftovers)")
+    }
+
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())
