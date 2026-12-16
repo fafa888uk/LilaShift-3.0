@@ -98,9 +98,10 @@ public struct RoutePlaybackEngine: Sendable {
         guard isPlaying, dt > 0, dt.isFinite, speed >= 0, step.isFinite else { return nil }
         let total = totalDistance
         guard step > 0 else { return currentPoint }
+        let tolerance = 8 * total.ulp
         switch loopMode {
         case .once:
-            if step >= total - distanceTravelled {
+            if step >= total - distanceTravelled - tolerance {
                 distanceTravelled = total
                 isPlaying = false
                 isFinished = true
@@ -110,6 +111,9 @@ public struct RoutePlaybackEngine: Sendable {
         case .loop:
             let advance = step.truncatingRemainder(dividingBy: total)
             distanceTravelled = (distanceTravelled + advance).truncatingRemainder(dividingBy: total)
+            if total - distanceTravelled <= tolerance || distanceTravelled <= tolerance {
+                distanceTravelled = 0
+            }
         case .pingPong:
             // Unfold the return leg onto [total, 2 * total), advance
             // modulo a full out-and-back trip, then fold it back. Cost
@@ -120,7 +124,6 @@ public struct RoutePlaybackEngine: Sendable {
             var phase = (start + advance).truncatingRemainder(dividingBy: period)
             // Multiplying a measured length by an integer may land a
             // few representable values either side of a turning point.
-            let tolerance = 4 * period.ulp
             if period - phase <= tolerance || phase <= tolerance { phase = 0 }
             if abs(phase - total) <= tolerance { phase = total }
             isReturning = phase >= total
