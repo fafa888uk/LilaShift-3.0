@@ -95,6 +95,20 @@ final class RoutePreviewTests: XCTestCase {
         XCTAssertTrue(engine.isReturning)
     }
 
+    func testExactLoopAndOnceEndpointsAreStableAcrossFractionalTicks() {
+        let points = [RoutePoint(latitude: 35, longitude: 139), RoutePoint(latitude: 35.01, longitude: 139)]
+        let length = RouteGeometry.totalDistance(of: points)
+        var engine = RoutePlaybackEngine(points: points, speed: length, loopMode: .loop)
+        engine.play()
+        engine.tick(dt: 3)
+        XCTAssertEqual(engine.progress, 0)
+        engine.loopMode = .once
+        for _ in 0..<10 { engine.tick(dt: 0.1) }
+        XCTAssertTrue(engine.isFinished)
+        XCTAssertEqual(engine.progress, 1)
+        XCTAssertFalse(engine.isPlaying)
+    }
+
     func testDisconnectedSegmentsAndDuplicateCoordinatesAreNeverInterpolatedAcross() throws {
         let points: [RoutePoint] = [
             .init(latitude: 0, longitude: 0),
@@ -127,7 +141,8 @@ final class RoutePreviewTests: XCTestCase {
         engine.play()
         engine.tick(dt: 130)
         let point = RoutePoint(latitude: 12, longitude: 34)
-        for points in [[point], [point, point], [point, .init(latitude: 10, longitude: 10, boundary: .track)]] {
+        let samples: [[RoutePoint]] = [[point], [point, point], [point, .init(latitude: 10, longitude: 10, boundary: .track)]]
+        for points in samples {
             engine = RoutePlaybackEngine(points: points)
             engine.play()
             XCTAssertFalse(engine.isPlaying)
