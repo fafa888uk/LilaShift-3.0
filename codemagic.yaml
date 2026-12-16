@@ -312,9 +312,26 @@ workflows:
           set -euo pipefail
           cp .github/locks/xcode-27.2-Package.resolved GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           bash .github/scripts/build-idevice-xcframework.sh
-          bash .github/scripts/build-network-hub-tunnel.sh || true
+          # build-network-hub-tunnel.sh pins GOTOOLCHAIN=local and asserts
+          # go1.26.11 exactly; the Codemagic image ships go 1.25.1, so
+          # install the pinned toolchain first (same as lilashift-ios).
+          # Never mask this step with `|| true`: without
+          # HubPacketFlow.xcframework the packet-tunnel extension cannot
+          # build and the unsigned IPA would silently never be produced.
+          if [ "$(go env GOVERSION 2>/dev/null)" != "go1.26.11" ]; then
+            curl -fsSL https://go.dev/dl/go1.26.11.darwin-arm64.tar.gz -o /tmp/go1.26.11.tar.gz
+            printf '%s  %s\n' 'e3a42e67a7a8acf450ebada2b074c7ca863000ca514907b7185b45e8f5cdff57' /tmp/go1.26.11.tar.gz | shasum -a 256 -c -
+            mkdir -p "$HOME/go1.26.11"
+            tar -C "$HOME/go1.26.11" --strip-components=1 -xzf /tmp/go1.26.11.tar.gz
+            export PATH="$HOME/go1.26.11/bin:$PATH"
+          fi
+          go version
+          bash .github/scripts/build-network-hub-tunnel.sh
+          test -s NetworkHubPacketTunnel/HubPacketFlow.xcframework/Info.plist
           python3 scripts/check-aurora-ota-identity.py "$AURORA_VERSION" "$AURORA_BUILD"
-          bash .github/scripts/prepare-ios-product.sh
+          # The tunnel core was just built above; prepare-ios-product.sh
+          # only needs to verify it, not rebuild it.
+          IOS_PACKET_FLOW_CACHE_HIT=true bash .github/scripts/prepare-ios-product.sh
           build_root="$CM_BUILD_DIR/build-root"; staging="$CM_BUILD_DIR/staging"; output="$CM_BUILD_DIR/unsigned-output"
           git show -s --format=%cs HEAD | tr -d '\n' > GestaltX/BuildDate.txt
           python3 scripts/generate_localization.py
@@ -323,6 +340,12 @@ workflows:
           ditto "$build_root/Release-iphoneos/GestaltX.app" "$staging/Payload/GestaltX.app"
           app="$staging/Payload/GestaltX.app"
           python3 scripts/verify-product-target.py --app "$app"
+          # This is the complete package: fail loudly here, with the
+          # reason in the log, if the packet-tunnel extension is missing
+          # instead of producing (or silently not producing) a degraded
+          # IPA. verify-aurora-unsigned.py re-checks this after zipping.
+          test -d "$app/PlugIns/LilaShiftPacketTunnel.appex" || { echo 'LilaShiftPacketTunnel.appex missing from complete package' >&2; exit 1; }
+          test -x "$app/PlugIns/LilaShiftPacketTunnel.appex/LilaShiftPacketTunnel"
           find "$app" -type d -name _CodeSignature -prune -exec rm -rf {} +
           find "$app" -name embedded.mobileprovision -type f -delete
           ipa="$output/LilaShift_Aurora_${AURORA_VERSION}_${AURORA_BUILD}_unsigned.ipa"

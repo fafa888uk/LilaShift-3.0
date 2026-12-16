@@ -40,13 +40,35 @@ struct NetworkHubView: View {
             if NetworkHubTunnelView.providerIsEmbedded {
                 Section {
                     NavigationLink(value: NetworkHubPage.tunnel) {
-                        Label(hubText("代理连接", "Proxy connection"), systemImage: "lock.shield")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label(hubText("VPN 连接", "VPN connection"), systemImage: "lock.shield")
+                            Text(hubText("导入订阅，一键连接，随时切换", "Import a subscription, connect in one tap, switch anytime"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     if tunnel.status == .connected || tunnel.status == .connecting || tunnel.status == .reasserting {
                         Button(hubText("断开 VPN", "Disconnect VPN"), systemImage: "stop.circle", role: .destructive) {
                             tunnel.stop()
                         }
                     }
+                }
+            } else {
+                // Degraded packages ship without the packet-tunnel
+                // extension. Say so in place instead of silently hiding
+                // the VPN entry, and state the signing requirement.
+                Section {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label(hubText("VPN 连接（此包未包含隧道扩展）", "VPN connection (no tunnel extension in this package)"),
+                              systemImage: "lock.shield")
+                        Text(hubText("导入订阅，一键连接，随时切换", "Import a subscription, connect in one tap, switch anytime"))
+                            .font(.footnote)
+                    }
+                    .foregroundStyle(.secondary)
+                    Text(hubText("当前安装包不含 LilaShiftPacketTunnel 隧道扩展，节点与订阅可以导入和管理，但无法在本机建立 VPN 连接。需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。",
+                                 "This package does not contain the LilaShiftPacketTunnel extension. Nodes and subscriptions can be imported and managed, but no VPN connection can start on this device. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN."))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
             }
             Section(hubText("资料库", "Library")) {
@@ -256,7 +278,7 @@ enum NetworkHubPage: String, Identifiable, Hashable, Codable {
         case .dns: hubText("DNS 解析检测", "DNS resolver checks")
         case .events: hubText("网络日志", "Network activity")
         case .backup: hubText("备份与隐私", "Backup and privacy")
-        case .tunnel: hubText("代理连接", "Proxy connection")
+        case .tunnel: hubText("VPN 连接", "VPN connection")
         case .bandwidth: hubText("HTTPS 带宽测试", "HTTPS bandwidth")
         case .tools: AL("Network Tools Catalog")
         }

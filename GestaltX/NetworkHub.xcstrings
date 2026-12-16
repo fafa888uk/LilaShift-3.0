@@ -876,6 +876,41 @@
         }
       }
     },
+      "Camera scanning is unavailable: allow LilaShift to use the camera, or read a QR code from Photos or paste instead. The camera is only used to scan node and subscription QR codes.": {
+        "extractionState": "manual",
+        "localizations": {
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "当前设备无法使用相机扫码：请确认已允许紫序使用相机，或改用相册二维码、剪贴板粘贴。相机仅用于扫描节点及订阅二维码。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "目前裝置無法使用相機掃碼：請確認已允許紫序使用相機，或改用相簿二維碼、剪貼簿貼上。相機僅用於掃描節點及訂閱二維碼。"
+            }
+          },
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Camera scanning is unavailable: allow LilaShift to use the camera, or read a QR code from Photos or paste instead. The camera is only used to scan node and subscription QR codes."
+            }
+          },
+          "zh-Hant-TW": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "目前裝置無法使用相機掃碼：請確認已允許紫序使用相機，或改用相簿二維碼、剪貼簿貼上。相機僅用於掃描節點及訂閱二維碼。"
+            }
+          },
+          "zh-Hant-HK": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "目前裝置無法使用相機掃碼：請確認已允許紫序使用相機，或改用相簿二維碼、剪貼簿貼上。相機僅用於掃描節點及訂閱二維碼。"
+            }
+          }
+        }
+      },
     "Cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -1436,6 +1471,41 @@
         }
       }
     },
+      "Choose a node to switch to": {
+        "extractionState": "manual",
+        "localizations": {
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "选择要切换的节点"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "選擇要切換的節點"
+            }
+          },
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Choose a node to switch to"
+            }
+          },
+          "zh-Hant-TW": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "選擇要切換的節點"
+            }
+          },
+          "zh-Hant-HK": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "選擇要切換的節點"
+            }
+          }
+        }
+      },
     "Choose a photo with one readable QR code.": {
       "extractionState": "manual",
       "localizations": {
@@ -4761,6 +4831,41 @@
         }
       }
     },
+      "Import a subscription, connect in one tap, switch anytime": {
+        "extractionState": "manual",
+        "localizations": {
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "导入订阅，一键连接，随时切换"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "匯入訂閱，一鍵連接，隨時切換"
+            }
+          },
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Import a subscription, connect in one tap, switch anytime"
+            }
+          },
+          "zh-Hant-TW": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "匯入訂閱，一鍵連接，隨時切換"
+            }
+          },
+          "zh-Hant-HK": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "匯入訂閱，一鍵連接，隨時切換"
+            }
+          }
+        }
+      },
     "Import configuration": {
       "extractionState": "manual",
       "localizations": {
@@ -9101,6 +9206,41 @@
         }
       }
     },
+      "Switch node and reconnect": {
+        "extractionState": "manual",
+        "localizations": {
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "切换节点并重新连接"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "切換節點並重新連接"
+            }
+          },
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Switch node and reconnect"
+            }
+          },
+          "zh-Hant-TW": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "切換節點並重新連接"
+            }
+          },
+          "zh-Hant-HK": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "切換節點並重新連接"
+            }
+          }
+        }
+      },
     "System VPN": {
       "extractionState": "manual",
       "localizations": {
@@ -9381,6 +9521,41 @@
         }
       }
     },
+      "The VPN requires both the app and the tunnel extension to be signed with a certificate and profiles granting packet-tunnel-provider (Network Extension), with matching bundle identifiers. A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses.": {
+        "extractionState": "manual",
+        "localizations": {
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 连接需要主应用与隧道扩展都用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，且两者的包名与描述文件一致；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。加密解析器可看到查询域名。用于建立连接的 DNS 查询可能联系 Cloudflare，智能分流使用可识别的域名和地址。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 連接需要主應用與隧道擴展都用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名，且兩者的包名與描述檔案一致；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
+            }
+          },
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "The VPN requires both the app and the tunnel extension to be signed with a certificate and profiles granting packet-tunnel-provider (Network Extension), with matching bundle identifiers. A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses."
+            }
+          },
+          "zh-Hant-TW": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 連接需要主應用與隧道擴展都用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名，且兩者的包名與描述檔案一致；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
+            }
+          },
+          "zh-Hant-HK": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 連接需要主應用與隧道擴展都用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名，且兩者的包名與描述檔案一致；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
+            }
+          }
+        }
+      },
     "The backup file is incomplete. Select the original export again.": {
       "extractionState": "manual",
       "localizations": {
@@ -9731,6 +9906,41 @@
         }
       }
     },
+      "The previous connection did not stop in time, so the node was not switched. Disconnect and try again.": {
+        "extractionState": "manual",
+        "localizations": {
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "旧连接未能及时断开，未切换节点。请先断开后重试。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "舊連接未能及時斷開，未切換節點。請先斷開後重試。"
+            }
+          },
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "The previous connection did not stop in time, so the node was not switched. Disconnect and try again."
+            }
+          },
+          "zh-Hant-TW": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "舊連接未能及時斷開，未切換節點。請先斷開後重試。"
+            }
+          },
+          "zh-Hant-HK": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "舊連接未能及時斷開，未切換節點。請先斷開後重試。"
+            }
+          }
+        }
+      },
     "The request failed or complete transfer timing was unavailable.": {
       "extractionState": "manual",
       "localizations": {
@@ -10046,6 +10256,41 @@
         }
       }
     },
+      "This package does not contain the LilaShiftPacketTunnel extension. Nodes and subscriptions can be imported and managed, but no VPN connection can start on this device. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN.": {
+        "extractionState": "manual",
+        "localizations": {
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "当前安装包不含 LilaShiftPacketTunnel 隧道扩展，节点与订阅可以导入和管理，但无法在本机建立 VPN 连接。需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴展，節點與訂閱可以匯入和管理，但無法在本機建立 VPN 連接。需要使用帶隧道擴展的完整包，並用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。"
+            }
+          },
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "This package does not contain the LilaShiftPacketTunnel extension. Nodes and subscriptions can be imported and managed, but no VPN connection can start on this device. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN."
+            }
+          },
+          "zh-Hant-TW": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴展，節點與訂閱可以匯入和管理，但無法在本機建立 VPN 連接。需要使用帶隧道擴展的完整包，並用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。"
+            }
+          },
+          "zh-Hant-HK": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴展，節點與訂閱可以匯入和管理，但無法在本機建立 VPN 連接。需要使用帶隧道擴展的完整包，並用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。"
+            }
+          }
+        }
+      },
     "This page tests an independent request path. System DNS and leaks require verification on the actual tunnel route.": {
       "extractionState": "manual",
       "localizations": {
@@ -10851,6 +11096,76 @@
         }
       }
     },
+      "VPN connection": {
+        "extractionState": "manual",
+        "localizations": {
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 连接"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 連接"
+            }
+          },
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN connection"
+            }
+          },
+          "zh-Hant-TW": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 連接"
+            }
+          },
+          "zh-Hant-HK": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 連接"
+            }
+          }
+        }
+      },
+      "VPN connection (no tunnel extension in this package)": {
+        "extractionState": "manual",
+        "localizations": {
+          "zh-Hans": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 连接（此包未包含隧道扩展）"
+            }
+          },
+          "zh-Hant": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 連接（此包未包含隧道擴展）"
+            }
+          },
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN connection (no tunnel extension in this package)"
+            }
+          },
+          "zh-Hant-TW": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 連接（此包未包含隧道擴展）"
+            }
+          },
+          "zh-Hant-HK": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "VPN 連接（此包未包含隧道擴展）"
+            }
+          }
+        }
+      },
     "VPN settings could not be read. Check the signature and VPN capability.": {
       "extractionState": "manual",
       "localizations": {

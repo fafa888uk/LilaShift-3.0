@@ -120,6 +120,23 @@ final class NetworkHubTunnelController {
             return
         }
 
+        // Switching nodes while connected: stop the running tunnel and
+        // wait for iOS to report it down before starting with the new
+        // configuration, instead of forcing a manual disconnect first.
+        if let existing = manager, ![NEVPNStatus.disconnected, .invalid].contains(existing.connection.status) {
+            existing.connection.stopVPNTunnel()
+            for _ in 0..<50 {
+                if [NEVPNStatus.disconnected, .invalid].contains(existing.connection.status) { break }
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            updateStatus()
+            guard [NEVPNStatus.disconnected, .invalid].contains(existing.connection.status) else {
+                error = hubText("旧连接未能及时断开，未切换节点。请先断开后重试。",
+                                "The previous connection did not stop in time, so the node was not switched. Disconnect and try again.")
+                return
+            }
+        }
+
         do {
             let manager = self.manager ?? NETunnelProviderManager()
             let proto = NETunnelProviderProtocol()
@@ -236,12 +253,12 @@ struct NetworkHubTunnelView: View {
             filterSection
             trafficSection
             measurementSection
-            Text(hubText("完整模式需要获授权的网络扩展描述文件。加密解析器可看到查询域名。用于建立连接的 DNS 查询可能联系 Cloudflare，智能分流使用可识别的域名和地址。",
-                         "Full mode requires authorized Network Extension provisioning. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses."))
+            Text(hubText("VPN 连接需要主应用与隧道扩展都用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，且两者的包名与描述文件一致；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。加密解析器可看到查询域名。用于建立连接的 DNS 查询可能联系 Cloudflare，智能分流使用可识别的域名和地址。",
+                         "The VPN requires both the app and the tunnel extension to be signed with a certificate and profiles granting packet-tunnel-provider (Network Extension), with matching bundle identifiers. A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses."))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        .navigationTitle(hubText("代理连接", "Proxy connection"))
+        .navigationTitle(hubText("VPN 连接", "VPN connection"))
         .sheet(isPresented: $choosingNodes) {
             HubTunnelNodePicker(nodes: model.nodes, multiple: automatic, selected: $nodeID, candidates: $candidateIDs)
         }
@@ -295,6 +312,24 @@ struct NetworkHubTunnelView: View {
                     }
                 }.disabled(tunnel.busy || (mode != .direct && (automatic ? candidateIDs.count < 2 : nodeID == nil)))
             } else {
+                if tunnel.status == .connected {
+                    Button(hubText("选择要切换的节点", "Choose a node to switch to")) { choosingNodes = true }
+                    if let selected = model.nodes.first(where: { $0.id == nodeID }) {
+                        Text(selected.displayName).privacySensitive()
+                        if let latency = HubNodePresentation.tcpSample(selected) {
+                            Text(latency).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button(hubText("切换节点并重新连接", "Switch node and reconnect"), systemImage: "arrow.triangle.2.circlepath") {
+                        Task {
+                            let filter = HubDNSFilter(enabled: filterEnabled, allowedDomains: allow, blockedDomains: deny)
+                            let candidates = automatic ? model.nodes.filter { candidateIDs.contains($0.id) } : []
+                            await tunnel.start(mode: mode, node: model.nodes.first { $0.id == nodeID }, dns: dns, rules: rules,
+                                               filter: filter, automaticNodes: candidates, directDNS: directDNS, proxyDNS: proxyDNS,
+                                               ruleSources: ruleSources)
+                        }
+                    }.disabled(tunnel.busy || (mode != .direct && (automatic ? candidateIDs.count < 2 : nodeID == nil)))
+                }
                 Button(hubText("断开", "Disconnect"), systemImage: "stop.circle") { tunnel.stop() }
                     .disabled(tunnel.status == .disconnecting)
             }
@@ -452,7 +487,12 @@ private struct HubTunnelNodePicker: View {
                         }
                     } label: {
                         HStack {
-                            Text(node.displayName)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(node.displayName)
+                                if let latency = HubNodePresentation.tcpSample(node) {
+                                    Text(latency).font(.footnote).foregroundStyle(.secondary)
+                                }
+                            }
                             Spacer()
                             if chosen { Image(systemName: "checkmark").accessibilityHidden(true) }
                         }
