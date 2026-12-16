@@ -350,7 +350,7 @@ struct AuroraHomeView: View {
                 .accessibilityIdentifier("aurora-home-edit")
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium),
-                                     count: LilaLayout.gridColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize),
+                                     count: LilaLayout.gridColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)),
                       spacing: LilaSpacing.medium) {
                 ForEach(quickActionFeatures) { feature in
                     AuroraFeatureLink(feature: feature) {
