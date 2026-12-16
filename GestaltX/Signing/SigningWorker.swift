@@ -11,6 +11,7 @@ struct SigningOverview: Sendable {
     var appleIDUsername: String?
     var appleIDTeam: String?
     var appleIDTeamIsFree: Bool?
+    var appleIDDeviceUDID: String?
     var extraApp: String?
     var installedError: String?
 }
@@ -42,6 +43,7 @@ actor SigningWorker {
             result.appleIDUsername = account.username
             result.appleIDTeam = account.teamID
             result.appleIDTeamIsFree = account.teamIsFree
+            result.appleIDDeviceUDID = account.deviceUDID
         }
         do { result.installed = try BundleSigner.receipt(in: Bundle.main.bundleURL) }
         catch { result.installedError = signingDescription(error) }

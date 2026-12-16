@@ -77,6 +77,7 @@ struct SigningView: View {
     @State private var customServer = ""
     @State private var twoFactorCode = ""
     @State private var confirmingForgetAppleID = false
+    @State private var lastProfileAdded = 0
 
     private func trimmed(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -157,7 +158,7 @@ struct SigningView: View {
         .tint(LilaColors.brand)
         .navigationTitle(signCopy("签名与续签", "Signing & Renewal"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await center.readOverview() }
+        .task { await center.readOverview(); refillDeviceIfNeeded() }
         .onAppear { refillDeviceIfNeeded() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             refillDeviceIfNeeded()
@@ -226,10 +227,14 @@ struct SigningView: View {
                 // profile checks must succeed before any storage change.
                 archive = data
                 identityExpiry = nil
-                if !password.isEmpty { validateIdentity() }
+                // Validate immediately, including empty-password
+                // archives; a failure with no password yet only
+                // means "enter the password", not a bad file.
+                validateIdentity()
             case .profiles:
                 guard urls.count <= 24 else { throw SigningLocalError.importLimit }
                 var accepted: [Data] = []
+                var acceptedProfiles: [SigningProfile] = []
                 var rejected = 0
                 var expired = 0
                 for url in urls {
@@ -243,8 +248,19 @@ struct SigningView: View {
                         continue
                     }
                     accepted.append(data)
+                    acceptedProfiles.append(profile)
                 }
+                let before = profiles.count
                 profiles = SigningWorker.mergedProfiles(existing: profiles, adding: accepted)
+                lastProfileAdded = max(0, profiles.count - before)
+                // UDID fallback: profiles issued for exactly one
+                // device identify it when pairing has not.
+                if trimmed(device).isEmpty,
+                   let udid = SigningPolicy.singleProvisionedDevice(
+                       acceptedProfiles.map(\.devices)),
+                   DeveloperTeam.isValidDeviceUDID(udid) {
+                    deviceField.edit(udid)
+                }
                 var notes: [String] = []
                 if rejected > 0 {
                     notes.append(signCopy("有 \(rejected) 个文件不是有效的描述文件（签名或设备授权检查未通过），已忽略。",
@@ -409,7 +425,8 @@ struct SigningView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if !profiles.isEmpty {
-                Text(signCopy("已选择 \(profiles.count) 个描述文件。", "\(profiles.count) profiles selected."))
+                Text(signCopy("已选择 \(profiles.count) 个描述文件（本次新增 \(lastProfileAdded) 个，重复的已合并）。",
+                              "\(profiles.count) profiles selected (\(lastProfileAdded) new this time; duplicates merged)."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if !problem.isEmpty {
@@ -430,8 +447,8 @@ struct SigningView: View {
     /// pairing page instead of leaving the user to find it.
     @ViewBuilder private var pairingHint: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(signCopy("未识别到 UDID：先完成本机配对，返回这里会自动填入；也可以手动填写。申请描述文件必须有 UDID。",
-                          "UDID not detected yet: pair this device and it will auto-fill here, or enter it manually. Profiles require a UDID."))
+            Text(signCopy("未识别到 UDID，三种办法：①完成本机配对，返回这里自动填入；②导入只含本机的描述文件，会自动识别填入；③把手机连电脑，在访达/Apple 设备里点序列号切换显示 UDID 后手动填写。申请描述文件必须有 UDID。",
+                          "UDID not detected yet. Pair this device to auto-fill it, import a profile issued for only this device to auto-fill it, or connect to a computer and click the serial number in Finder/Apple Devices to reveal the UDID. Profiles require a UDID."))
                 .font(.footnote).foregroundStyle(.secondary)
             NavigationLink {
                 DVTLocationPage()
@@ -445,7 +462,11 @@ struct SigningView: View {
 
     private func refillDeviceIfNeeded() {
         let peer = try? DVTPairingStore().loadPeerDevice()
-        let candidate = trimmed(peer?.udid ?? "")
+        let paired = trimmed(peer?.udid ?? "")
+        // Pairing first, then the UDID saved with the Apple ID
+        // sign-in; manual input is never overwritten.
+        let candidate = DeveloperTeam.isValidDeviceUDID(paired)
+            ? paired : trimmed(center.overview.appleIDDeviceUDID ?? "")
         deviceField.refresh(validatedPeer: DeveloperTeam.isValidDeviceUDID(candidate) ? candidate : nil)
     }
 
@@ -453,7 +474,7 @@ struct SigningView: View {
     /// available, so a wrong password or an expired certificate
     /// is reported here instead of at save/renewal time.
     private func validateIdentity() {
-        guard let archive, !password.isEmpty else { return }
+        guard let archive else { return }
         do {
             let identity = try SigningIdentity(archive: archive, password: password)
             identityExpiry = identity.validUntil
@@ -466,7 +487,8 @@ struct SigningView: View {
             }
         } catch {
             identityExpiry = nil
-            problem = signingDescription(error)
+            // No password entered yet: the file may still be fine.
+            problem = password.isEmpty ? "" : signingDescription(error)
         }
     }
 
@@ -534,6 +556,7 @@ struct SigningView: View {
         identityExpiry = nil
         password = ""
         profiles = []
+        lastProfileAdded = 0
         teamKey = ""
         issuer = ""
         keyID = ""
