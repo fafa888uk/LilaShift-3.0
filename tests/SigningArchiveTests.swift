@@ -118,6 +118,35 @@ final class SigningArchiveTests: XCTestCase {
                        [a])
     }
 
+    /// Material commits before the account record (the
+    /// "signed in" marker), and either failure rolls the
+    /// pair back instead of leaving half a set behind.
+    func testSigningCommitOrderAndRollback() {
+        var events: [String] = []
+        try? SigningCommit.run(
+            saveMaterial: { events.append("material") },
+            saveAccount: { events.append("account") },
+            rollbackMaterial: { events.append("rollback-material") },
+            rollbackAccount: { events.append("rollback-account") })
+        XCTAssertEqual(events, ["material", "account"])
+
+        events = []
+        XCTAssertThrowsError(try SigningCommit.run(
+            saveMaterial: { events.append("material"); throw SigningLocalError.storage },
+            saveAccount: { events.append("account") },
+            rollbackMaterial: { events.append("rollback-material") },
+            rollbackAccount: { events.append("rollback-account") }))
+        XCTAssertEqual(events, ["material", "rollback-material"])
+
+        events = []
+        XCTAssertThrowsError(try SigningCommit.run(
+            saveMaterial: { events.append("material") },
+            saveAccount: { events.append("account"); throw SigningLocalError.storage },
+            rollbackMaterial: { events.append("rollback-material") },
+            rollbackAccount: { events.append("rollback-account") }))
+        XCTAssertEqual(events, ["material", "account", "rollback-account", "rollback-material"])
+    }
+
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())

@@ -137,31 +137,27 @@ actor SigningWorker {
         busy = true
         defer { busy = false }
         let existingAccount = SigningStorage.loadAccount()
+        let prior = try? SigningStorage.load()
         let state = existingAccount.flatMap { $0.state.server == server ? $0.state : nil }
             ?? AnisetteState(server: server)
         let existing = existingMaterial()
-        // Save the account up front (Keychain only) so anisette state
-        // provisioned during a failed or cancelled attempt is kept
-        // instead of re-provisioning on every try. An empty team marks
-        // "login never completed" and is not treated as signed in.
-        try SigningStorage.saveAccount(AppleIDAccount(
-            username: username, password: password, deviceUDID: deviceUDID,
-            teamID: existingAccount?.teamID ?? "", state: state))
+        // Nothing is committed before sign-in and provisioning
+        // both succeed. Saving the new account up front would
+        // pair the new username with the old team ID and read
+        // as "signed in" after a failed attempt; instead the
+        // old account and material stay untouched on failure,
+        // and anisette state from a failed attempt is simply
+        // re-provisioned next time. The final state arrives
+        // with the provision result and is committed with it.
         let result = try await AppleIDProvisioner.provision(
             username: username, password: password, deviceUDID: deviceUDID,
             bundleIDs: SigningPolicy.requiredIDs.sorted(),
             appGroup: "group." + SigningPolicy.aurora,
             state: state, existing: existing,
-            onState: { updated in
-                if var account = SigningStorage.loadAccount() {
-                    account.state = updated
-                    try? SigningStorage.saveAccount(account)
-                }
-            },
+            onState: { _ in },
             twoFactor: twoFactor, progress: progress)
         // Keep other apps' profiles when the same certificate was reused;
         // a fresh certificate invalidates them anyway.
-        let prior = try? SigningStorage.load()
         let kept = (prior?.archive == result.archive) ? (prior?.profiles ?? []) : []
         let freshIDs = Set(try result.profiles.map { try SigningProfile(data: $0).identifier })
         let material = SigningMaterial(
@@ -171,10 +167,12 @@ actor SigningWorker {
                 return !freshIDs.contains(profile.identifier)
             } + result.profiles,
             team: nil)
-        try SigningStorage.save(material)
-        try SigningStorage.saveAccount(AppleIDAccount(
-            username: username, password: password, deviceUDID: deviceUDID,
-            teamID: result.teamID, state: result.state))
+        try SigningStorage.commit(
+            material: material,
+            account: AppleIDAccount(
+                username: username, password: password, deviceUDID: deviceUDID,
+                teamID: result.teamID, state: result.state),
+            priorMaterial: prior, priorAccount: existingAccount)
     }
 
     func forgetAppleID() throws {
@@ -197,18 +195,18 @@ actor SigningWorker {
         guard let account = SigningStorage.loadAccount(), !account.teamID.isEmpty else {
             throw SigningLocalError.missingAccountOrProfiles
         }
+        let prior = try? SigningStorage.load()
+        // Same commit rule as sign-in: a failed refresh leaves
+        // the saved account and material exactly as they were;
+        // the refreshed anisette state is committed only with
+        // a successful result.
         let result = try await AppleIDProvisioner.provision(
             username: account.username, password: account.password,
             deviceUDID: account.deviceUDID, bundleIDs: bundleIDs, appGroup: appGroup,
             state: account.state, existing: existingMaterial(),
-            onState: { updated in
-                if var saved = SigningStorage.loadAccount() {
-                    saved.state = updated
-                    try? SigningStorage.saveAccount(saved)
-                }
-            },
+            onState: { _ in },
             twoFactor: twoFactor, progress: report)
-        var material = (try? SigningStorage.load())
+        var material = prior
             ?? SigningMaterial(archive: result.archive, password: result.archivePassword,
                                profiles: [], team: nil)
         if material.archive != result.archive {
@@ -221,11 +219,11 @@ actor SigningWorker {
             guard let profile = try? SigningProfile(data: raw) else { return false }
             return !freshIDs.contains(profile.identifier)
         } + result.profiles
-        try SigningStorage.save(material)
         var saved = account
         saved.teamID = result.teamID
         saved.state = result.state
-        try SigningStorage.saveAccount(saved)
+        try SigningStorage.commit(material: material, account: saved,
+                                  priorMaterial: prior, priorAccount: account)
     }
 
     func forget() throws {

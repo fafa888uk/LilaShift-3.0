@@ -117,6 +117,37 @@ enum SigningStorage {
         return try? PropertyListDecoder().decode(AppleIDAccount.self, from: bytes)
     }
 
+    /// Removes only the encrypted material file, keeping the
+    /// device key and account record. Used to roll back a
+    /// half-finished commit when there was no prior material.
+    static func removeMaterial() throws {
+        let file = folder.appendingPathComponent("material.bin")
+        if FileManager.default.fileExists(atPath: file.path) {
+            try FileManager.default.removeItem(at: file)
+        }
+    }
+
+    /// Commits material and account as one unit. Material is
+    /// written first and the account last, because the account
+    /// record is what the overview treats as "signed in": it
+    /// must never appear before the material it belongs to.
+    /// Any failure rolls both back to the prior pair (or to
+    /// absence), so a failed login or save never leaves a new
+    /// username paired with an old team, or new material under
+    /// an old account.
+    static func commit(material: SigningMaterial, account: AppleIDAccount,
+                       priorMaterial: SigningMaterial?, priorAccount: AppleIDAccount?) throws {
+        try SigningCommit.run(
+            saveMaterial: { try save(material) },
+            saveAccount: { try saveAccount(account) },
+            rollbackMaterial: {
+                if let priorMaterial { try save(priorMaterial) } else { try removeMaterial() }
+            },
+            rollbackAccount: {
+                if let priorAccount { try saveAccount(priorAccount) } else { try eraseAccount() }
+            })
+    }
+
     static func eraseAccount() throws {
         let result = SecItemDelete(accountQuery as CFDictionary)
         guard result == errSecSuccess || result == errSecItemNotFound else {
@@ -129,6 +160,29 @@ enum SigningStorage {
         let result = SecItemDelete(keyQuery as CFDictionary)
         guard result == errSecSuccess || result == errSecItemNotFound else { throw SigningLocalError.keychain(result) }
         if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
+    }
+}
+
+/// Ordering and rollback for a two-part signing commit,
+/// separated from storage so the failure paths are testable.
+/// Rollback is best-effort: the original error is what the
+/// user sees, and a rollback failure must not mask it.
+enum SigningCommit {
+    static func run(saveMaterial: () throws -> Void, saveAccount: () throws -> Void,
+                    rollbackMaterial: () throws -> Void, rollbackAccount: () throws -> Void) throws {
+        do {
+            try saveMaterial()
+        } catch {
+            try? rollbackMaterial()
+            throw error
+        }
+        do {
+            try saveAccount()
+        } catch {
+            try? rollbackAccount()
+            try? rollbackMaterial()
+            throw error
+        }
     }
 }
 
