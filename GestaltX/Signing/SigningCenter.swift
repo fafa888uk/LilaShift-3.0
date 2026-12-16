@@ -41,6 +41,12 @@ func signingDescription(_ error: Error) -> String {
         case .storage: return signCopy("无法保存签名资料。", "Could not save the signing material.")
         case .readback: return signCopy("签名资料保存后读回校验未通过，未确认保存成功，请重试。",
                                         "Saved signing material failed readback verification; the save is not confirmed. Retry.")
+        case .profileTeamMismatch: return signCopy("所选描述文件不属于同一个开发团队，未保存。请只选择同一团队的描述文件。",
+                                                   "The selected profiles belong to different teams; nothing was saved. Choose profiles from one team.")
+        case .profileDeviceMismatch: return signCopy("描述文件未包含本机 UDID（也不是全设备描述文件），未保存。请换包含本机的描述文件。",
+                                                     "A profile does not include this device's UDID and is not an all-device profile; nothing was saved.")
+        case .profileDeviceUnknown: return signCopy("尚未识别本机 UDID，无法校验描述文件是否包含本机，未保存。请先完成配对识别或填写 UDID 后重试。",
+                                                    "This device's UDID is not known yet, so profiles cannot be checked against it; nothing was saved. Pair or enter the UDID first.")
         case .keychain(let status):
             return signCopy("本机钥匙串读写失败（错误码 \(status)），请解锁设备后重试。",
                             "Keychain access failed (code \(status)). Unlock the device and retry.")
@@ -369,12 +375,14 @@ final class SigningCenter: ObservableObject {
         return await install(renewSelf: true, scheduled: true)
     }
 
-    func save(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?) async -> Bool {
+    func save(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?,
+              deviceUDID: String? = nil) async -> Bool {
         guard !busy else { return false }
         busy = true
         defer { busy = false }
         do {
-            let count = try await worker.configure(archive: archive, password: password, profiles: profiles, team: team)
+            let count = try await worker.configure(archive: archive, password: password, profiles: profiles, team: team,
+                                     deviceUDID: deviceUDID)
             disableAuto()
             let overviewError = await readOverview()
                 ?? (overview.profileCount == count ? nil : signingDescription(SigningLocalError.readback))
@@ -388,12 +396,12 @@ final class SigningCenter: ObservableObject {
     }
 
     /// Adds profiles to the saved certificate (no .p12 re-import).
-    func saveProfiles(_ profiles: [Data]) async -> Bool {
+    func saveProfiles(_ profiles: [Data], deviceUDID: String? = nil) async -> Bool {
         guard !busy else { return false }
         busy = true
         defer { busy = false }
         do {
-            let count = try await worker.addProfiles(profiles)
+            let count = try await worker.addProfiles(profiles, deviceUDID: deviceUDID)
             disableAuto()
             let overviewError = await readOverview()
                 ?? (overview.profileCount == count ? nil : signingDescription(SigningLocalError.readback))

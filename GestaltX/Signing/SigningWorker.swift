@@ -57,6 +57,29 @@ actor SigningWorker {
         return result
     }
 
+    /// This device's UDID from the best available source:
+    /// the value the user just confirmed, the team being
+    /// saved, the saved team, or the saved Apple ID account.
+    private func effectiveUDID(_ supplied: String?, team: DeveloperTeam?,
+                               existing: SigningMaterial?) -> String? {
+        [supplied, team?.deviceUDID, existing?.team?.deviceUDID,
+         SigningStorage.loadAccount()?.deviceUDID]
+            .compactMap { $0 }
+            .first { DeveloperTeam.isValidDeviceUDID($0) }
+    }
+
+    /// Import gate shared by both save paths: one team across
+    /// the batch and every profile covering this device.
+    /// Failure saves nothing.
+    private func checkImport(_ parsed: [SigningProfile], deviceUDID: String?) throws {
+        switch SigningPolicy.checkProfiles(parsed.map(\.scope), deviceUDID: deviceUDID) {
+        case .ok: return
+        case .teamMismatch: throw SigningLocalError.profileTeamMismatch
+        case .deviceMismatch: throw SigningLocalError.profileDeviceMismatch
+        case .deviceUnknown: throw SigningLocalError.profileDeviceUnknown
+        }
+    }
+
     /// Saves signing material and returns the saved profile count.
     /// Re-saving the same certificate with no (or only some)
     /// profiles merges with the profiles already stored instead
@@ -65,33 +88,43 @@ actor SigningWorker {
     /// is likewise kept when the same certificate is re-saved
     /// without one.
     @discardableResult
-    func configure(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?) throws -> Int {
+    func configure(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?,
+                   deviceUDID: String? = nil) throws -> Int {
         guard !busy, pending() == nil else { throw SigningLocalError.renewalPending }
         let identity = try SigningIdentity(archive: archive, password: password)
         try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
         let existing = try? SigningStorage.load()
+        let udid = effectiveUDID(deviceUDID, team: team, existing: existing)
+        // Newly supplied profiles must be usable and pass the
+        // team/device gate before anything is saved.
+        var fresh: [SigningProfile] = []
+        for raw in profiles {
+            guard let profile = try? SigningProfile(data: raw) else {
+                throw SigningFailure.untrustedProfile
+            }
+            guard profile.expiration > Date() else { throw SigningFailure.expired }
+            guard profile.certificates.contains(identity.certificate) else {
+                throw SigningFailure.profileMismatch
+            }
+            fresh.append(profile)
+        }
+        try checkImport(fresh, deviceUDID: udid)
         let sameCertificate = existing?.archive == archive
         let merged = sameCertificate
             ? Self.mergedProfiles(existing: existing?.profiles ?? [], adding: profiles)
             : profiles
-        // Newly supplied profiles must be usable; merged-in older
-        // ones that expired or no longer match are dropped rather
-        // than blocking the save (the returned count surfaces it).
+        // Merged-in older profiles that expired, no longer
+        // match, belong to another team or do not cover this
+        // device are dropped rather than blocking the save
+        // (the returned count surfaces it).
         var usable: [Data] = []
         for raw in merged {
-            let isNew = profiles.contains(raw)
-            guard let profile = try? SigningProfile(data: raw) else {
-                if isNew { throw SigningFailure.untrustedProfile }
-                continue
-            }
-            guard profile.expiration > Date() else {
-                if isNew { throw SigningFailure.expired }
-                continue
-            }
-            guard profile.certificates.contains(identity.certificate) else {
-                if isNew { throw SigningFailure.profileMismatch }
-                continue
-            }
+            guard let profile = try? SigningProfile(data: raw),
+                  profile.expiration > Date(),
+                  profile.certificates.contains(identity.certificate),
+                  fresh.isEmpty || profile.team == fresh[0].team,
+                  udid.map({ SigningPolicy.coversDevice(profile.scope, deviceUDID: $0) }) ?? true
+            else { continue }
             usable.append(raw)
         }
         let material = SigningMaterial(
@@ -104,24 +137,30 @@ actor SigningWorker {
     /// Adds profiles to the already-saved certificate without
     /// re-importing the .p12. Returns the saved profile count.
     @discardableResult
-    func addProfiles(_ profiles: [Data]) throws -> Int {
+    func addProfiles(_ profiles: [Data], deviceUDID: String? = nil) throws -> Int {
         guard !busy, pending() == nil else { throw SigningLocalError.renewalPending }
         guard !profiles.isEmpty else { throw SigningLocalError.missingAccountOrProfiles }
         var material = try SigningStorage.load()
         let identity = try material.identity()
         try SigningPolicy.checkIdentityNotExpired(validUntil: identity.validUntil)
+        var fresh: [SigningProfile] = []
         for raw in profiles {
             let profile = try SigningProfile(data: raw)
             guard profile.expiration > Date() else { throw SigningFailure.expired }
             guard profile.certificates.contains(identity.certificate) else {
                 throw SigningFailure.profileMismatch
             }
+            fresh.append(profile)
         }
+        let udid = effectiveUDID(deviceUDID, team: nil, existing: material)
+        try checkImport(fresh, deviceUDID: udid)
         material.profiles = Self.mergedProfiles(existing: material.profiles, adding: profiles)
             .filter { raw in
                 guard let profile = try? SigningProfile(data: raw) else { return false }
                 return profile.expiration > Date()
                     && profile.certificates.contains(identity.certificate)
+                    && profile.team == fresh[0].team
+                    && (udid.map { SigningPolicy.coversDevice(profile.scope, deviceUDID: $0) } ?? true)
             }
         try SigningStorage.save(material)
         return material.profiles.count

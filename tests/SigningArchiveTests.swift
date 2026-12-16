@@ -172,6 +172,13 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertEqual(failed.message, "overview failed")
         XCTAssertNotEqual(signingDescription(SigningLocalError.readback),
                           signingDescription(SigningLocalError.storage))
+        let profileErrors = [
+            signingDescription(SigningLocalError.profileTeamMismatch),
+            signingDescription(SigningLocalError.profileDeviceMismatch),
+            signingDescription(SigningLocalError.profileDeviceUnknown),
+        ]
+        XCTAssertEqual(Set(profileErrors).count, 3)
+        XCTAssertTrue(profileErrors.allSatisfy { !$0.isEmpty })
     }
 
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
