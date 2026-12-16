@@ -11,7 +11,7 @@ public enum UpdateChannel: String, Codable, Sendable, CaseIterable {
     case stable, beta
 }
 
-public struct TrackedApp: Identifiable, Codable, Sendable {
+public struct TrackedApp: Identifiable, Codable, Equatable, Sendable {
     public var id: String            // bundle id or source-scoped id
     public var name: String
     public var installedVersion: String

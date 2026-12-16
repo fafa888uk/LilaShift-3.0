@@ -27,14 +27,14 @@ struct SideloadTrackingView: View {
                         source = ""
                         Task { await center.refresh(only: key) }
                     } catch { center.issue = error.localizedDescription }
-                }.disabled(id.isEmpty || source.isEmpty || center.busy)
+                }.disabled(id.isEmpty || source.isEmpty)
             } footer: { Text(AL("tracker.scope")) }
             Section {
                 Toggle(AL("tracker.alerts"), isOn: Binding(get: { center.alerts },
                     set: { value in Task { await center.setAlerts(value) } }))
-                if center.busy { ProgressView() }
+                if center.busy || !center.checking.isEmpty { ProgressView() }
                 Button(AL("tracker.refresh")) { Task { await center.refresh() } }
-                    .disabled(center.busy || center.apps.isEmpty)
+                    .disabled(center.apps.isEmpty)
                 if center.alerts, !center.schedulingIssue.isEmpty { Text(center.schedulingIssue).font(.footnote) }
                 if !center.issue.isEmpty { Text(center.issue).font(.footnote) }
             } footer: { Text(AL("tracker.frequency")) }
@@ -79,8 +79,13 @@ struct SideloadTrackingView: View {
             } else if let error = state.lastError {
                 Text(AL("tracker.failed")).font(.headline)
                 Text(error).font(.footnote)
-                if state.lastUpdate != nil {
+                if state.lastSuccessAt != nil {
+                    // Cached history stays visible, labelled as such,
+                    // including a cached "already current" result.
                     Text(AL("tracker.previous")).font(.footnote).foregroundStyle(.secondary)
+                    if state.lastUpdate == nil {
+                        Text(AL("tracker.current")).font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
             } else if state.lastSuccessAt == nil {
                 Text(AL("doctor.untested"))
@@ -92,10 +97,22 @@ struct SideloadTrackingView: View {
             } else if let update = state.lastUpdate, state.isIgnored(update.version) {
                 LabeledContent(AL("tracker.ignored"), value: update.version)
                 Button(AL("tracker.resume")) { Task { await center.resume(id: app.id) } }
-                    .disabled(center.busy)
             }
-            Button(AL("tracker.remove"), role: .destructive) { center.remove(app.id) }
-                .disabled(center.busy)
+            HStack {
+                if center.checking.contains(app.id) {
+                    Button(LilaCopy.localized("取消检查", "Cancel check")) {
+                        center.cancelCheck(id: app.id)
+                    }
+                } else {
+                    Button(state.lastError == nil
+                           ? AL("tracker.refresh")
+                           : LilaCopy.localized("重试", "Retry")) {
+                        Task { await center.refresh(only: app.id) }
+                    }
+                }
+                Spacer()
+                Button(AL("tracker.remove"), role: .destructive) { center.remove(app.id) }
+            }
         }
     }
 
@@ -107,11 +124,14 @@ struct SideloadTrackingView: View {
         }
         if update.downloadURL != nil {
             Button(AL("tracker.sign")) { confirmed = update }.disabled(center.busy)
+        } else if update.downloadAmbiguous == true {
+            Text(LilaCopy.localized("有多个 IPA，无法确定哪一个属于该应用，未自动选择。",
+                                    "Several IPAs are attached and none could be identified as this app's, so none was chosen."))
+                .font(.footnote)
         } else {
             Text(AL("tracker.noIPA")).font(.footnote)
         }
         Button(AL("tracker.ignore")) { center.ignore(id: update.appID) }
-            .disabled(center.busy)
     }
 }
 

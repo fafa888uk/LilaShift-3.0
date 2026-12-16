@@ -185,6 +185,7 @@ final class SideloadCenter: ObservableObject {
     /// Independent per-app check history, persisted across launches.
     @Published private(set) var states: [String: SideloadCheckState] = [:]
     @Published private(set) var checking: Set<String> = []
+    private var refreshTasks: [String: (token: UUID, task: Task<Bool, Never>)] = [:]
     @Published private(set) var schedulingIssue = ""
     @Published private(set) var busy = false
     @Published private(set) var alerts = UserDefaults.standard.bool(forKey: "aurora.tracked.alerts")
@@ -269,7 +270,6 @@ final class SideloadCenter: ObservableObject {
     func add(id: String, source: String, channel: UpdateChannel) throws {
         let app = try SideloadReader.validate(id: id.trimmingCharacters(in: .whitespacesAndNewlines),
             source: source.trimmingCharacters(in: .whitespacesAndNewlines), channel: channel)
-        guard !busy else { throw SideloadIssue.busy }
         remove(app.id)
         apps.append(app)
         persist()
@@ -277,7 +277,9 @@ final class SideloadCenter: ObservableObject {
     }
 
     func remove(_ id: String) {
-        guard !busy else { return }
+        // Deleting one app cancels only its own check; the late
+        // result is discarded by the snapshot check in checkOne.
+        refreshTasks[id]?.task.cancel()
         apps.removeAll { $0.id == id }
         states[id] = nil
         let key = "aurora.sideload." + id
@@ -321,6 +323,10 @@ final class SideloadCenter: ObservableObject {
         state.resumeAlerts()
         states[id] = state
         persist()
+        if !alerts {
+            issue = LilaCopy.localized("已恢复提醒，但更新通知总开关未打开。",
+                                       "Alerts resumed, but update notifications are turned off.")
+        }
         if let update = state.visibleUpdate {
             do { try await notify(update) }
             catch { issue = SideloadIssue.message(for: error) }
@@ -341,8 +347,20 @@ final class SideloadCenter: ObservableObject {
         content.userInfo = ["trackedID": update.appID, "version": update.version]
         try await notifications.add(UNNotificationRequest(
             identifier: "aurora.sideload." + update.appID, content: content, trigger: nil))
-        state.markNotified(update)
-        states[update.appID] = state
+        // Reload: the user may have ignored or deleted this app
+        // while the notification was being scheduled. Never let
+        // the stale copy overwrite that choice.
+        guard var current = states[update.appID],
+              apps.contains(where: { $0.id == update.appID }),
+              !current.isIgnored(update.version) else {
+            notifications.removeDeliveredNotifications(
+                withIdentifiers: ["aurora.sideload." + update.appID])
+            notifications.removePendingNotificationRequests(
+                withIdentifiers: ["aurora.sideload." + update.appID])
+            return
+        }
+        current.markNotified(update)
+        states[update.appID] = current
         persist()
     }
 
@@ -351,67 +369,125 @@ final class SideloadCenter: ObservableObject {
         await refresh(dueOnly: true)
     }
 
-    /// Check tracked apps. Manual checks cover every targeted app;
-    /// automatic checks (`dueOnly`) skip apps still inside their
-    /// own success/failure window. Returns whether every checked
-    /// app succeeded.
+    /// Check tracked apps independently: each app has its own
+    /// task, so one slow or cancelled check never blocks adding,
+    /// deleting, ignoring or refreshing another app. Manual checks
+    /// cover every targeted app; automatic checks (`dueOnly`) skip
+    /// apps still inside their own success/failure window. Returns
+    /// whether every checked app succeeded.
     @discardableResult
     func refresh(only id: String? = nil, dueOnly: Bool = false) async -> Bool {
-        guard !busy, !SigningCenter.shared.busy else {
+        guard !SigningCenter.shared.busy else {
             issue = AL("tracker.error.busy")
             return false
         }
         let now = Date()
         let targets = apps.filter { app in
             (id == nil || app.id == id)
+                && !checking.contains(app.id)
                 && (!dueOnly || (states[app.id] ?? SideloadCheckState()).isDue(at: now))
         }
-        guard !targets.isEmpty else { return true }
-        busy = true
+        guard !targets.isEmpty else { return id == nil }
         issue = ""
-        defer { busy = false }
-        var allSucceeded = true
+        var tasks: [(String, UUID, Task<Bool, Never>)] = []
         for item in targets {
-            if Task.isCancelled { allSucceeded = false; break }
-            checking.insert(item.id)
-            do {
-                let result = try await reader.check(item)
-                try Task.checkCancellation()
-                if let position = apps.firstIndex(where: { $0.id == item.id }) {
-                    apps[position] = result.app
-                }
-                var state = states[item.id] ?? SideloadCheckState()
-                state.recordSuccess(update: result.update, at: Date())
-                states[item.id] = state
-                persist()
-                if let update = result.update {
-                    do { try await notify(update) }
-                    catch { issue = SideloadIssue.message(for: error) }
-                }
-            } catch {
-                allSucceeded = false
-                var state = states[item.id] ?? SideloadCheckState()
-                state.recordFailure(SideloadIssue.message(for: error), at: Date())
-                states[item.id] = state
-                persist()
-                if error is CancellationError { checking.remove(item.id); break }
+            let token = UUID()
+            let task = Task { await self.checkOne(item) }
+            refreshTasks[item.id] = (token, task)
+            tasks.append((item.id, token, task))
+        }
+        // Unstructured per-app tasks do not inherit cancellation
+        // (background-task expiry), so forward it explicitly.
+        let allSucceeded = await withTaskCancellationHandler {
+            var succeeded = true
+            for (appID, token, task) in tasks {
+                if !(await task.value) { succeeded = false }
+                if refreshTasks[appID]?.token == token { refreshTasks[appID] = nil }
             }
-            checking.remove(item.id)
+            return succeeded
+        } onCancel: {
+            for (_, _, task) in tasks { task.cancel() }
         }
         scheduleNext()
         return allSucceeded && !Task.isCancelled
     }
 
+    /// Cancel one app's in-flight check. History is kept as-is;
+    /// a cancelled check records neither success nor failure.
+    func cancelCheck(id: String) {
+        refreshTasks[id]?.task.cancel()
+    }
+
+    private func checkOne(_ item: TrackedApp) async -> Bool {
+        guard !checking.contains(item.id) else { return false }
+        checking.insert(item.id)
+        defer { checking.remove(item.id) }
+        do {
+            let result = try await reader.check(item)
+            try Task.checkCancellation()
+            // The user edited or deleted this app mid-check: the
+            // result describes the old configuration, discard it.
+            guard let position = apps.firstIndex(where: { $0.id == item.id }),
+                  apps[position] == item else { return false }
+            apps[position] = result.app
+            var state = states[item.id] ?? SideloadCheckState()
+            state.recordSuccess(update: result.update, at: Date())
+            states[item.id] = state
+            persist()
+            if let update = result.update {
+                do { try await notify(update) }
+                catch { issue = SideloadIssue.message(for: error) }
+            }
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            guard apps.contains(where: { $0 == item }) else { return false }
+            var state = states[item.id] ?? SideloadCheckState()
+            state.recordFailure(SideloadIssue.message(for: error), at: Date())
+            states[item.id] = state
+            persist()
+            return false
+        }
+    }
+
+    /// A tapped (possibly old) notification: re-check that app and
+    /// either present the exact version or land on the tracking
+    /// page with the reason it cannot be presented.
     func follow(id: String, version: String) async {
-        guard apps.contains(where: { $0.id == id }) else { return }
-        while busy && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
+        guard apps.contains(where: { $0.id == id }) else {
+            issue = LilaCopy.localized("该应用已不在跟踪列表中。",
+                                       "This app is no longer being tracked.")
+            showTracking = true
+            return
+        }
+        while checking.contains(id) && !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
         guard !Task.isCancelled else { return }
         await refresh(only: id)
-        if let update = states[id]?.visibleUpdate,
+        let state = states[id]
+        if state?.lastError == nil,
+           let update = state?.visibleUpdate,
            VersionCompare.normalized(update.version) == VersionCompare.normalized(version),
            update.downloadURL != nil {
             incoming = update
-        } else { showTracking = true }
+            return
+        }
+        if let error = state?.lastError {
+            issue = error
+        } else if let update = state?.lastUpdate,
+                  VersionCompare.normalized(update.version) == VersionCompare.normalized(version) {
+            issue = state?.isIgnored(update.version) == true
+                ? LilaCopy.localized("该版本已被忽略，可在下方恢复提醒。",
+                                     "This version is ignored; resume alerts below.")
+                : LilaCopy.localized("该版本没有可唯一确定的 IPA，无法直接签名。",
+                                     "No unique IPA could be identified for this version.")
+        } else {
+            issue = LilaCopy.localized("该版本已不是最新可用版本，请查看下方跟踪结果。",
+                                       "That version is no longer the available update; see the tracking result below.")
+        }
+        showTracking = true
     }
 
     func importForSigning(_ update: AvailableUpdate) async {
