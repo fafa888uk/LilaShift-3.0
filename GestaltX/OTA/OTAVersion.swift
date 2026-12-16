@@ -106,16 +106,27 @@ enum OTAUpdateStatus: Equatable {
     case ignored
     /// 未命中灰度发布范围。
     case rolloutExcluded
+    /// 清单包型与当前安装包不一致（错误变体拦截）。
+    case variantMismatch
 }
 
 /// 更新状态评估器，按固定优先级顺序得出唯一结论。
 enum OTAUpdateEvaluator {
-    /// 评估顺序：已撤销 → 设备不兼容 → 无新版本 → 已忽略 → 灰度未命中 → 有更新。
+    /// 评估顺序：包型不符 → 已撤销 → 设备不兼容 → 无新版本
+    /// → 已忽略 → 灰度未命中 → 有更新。包型门禁在最前：
+    /// 同构建号的另一包型绝不算更新，也不触发其他状态。
+    /// `installedVariant` 为 nil（旧调用）时跳过包型门禁，
+    /// 正式路径必须传入真实安装包型。
     static func evaluate(currentVersion: OTASemanticVersion,
                          currentBuild: Int,
                          manifest: OTAReleaseManifest,
                          installID: String,
-                         ignoredVersions: Set<String>) -> OTAUpdateStatus {
+                         ignoredVersions: Set<String>,
+                         installedVariant: OTAPackageVariant? = nil) -> OTAUpdateStatus {
+        if let installedVariant,
+           !manifest.effectiveVariant.accepts(installed: installedVariant) {
+            return .variantMismatch
+        }
         if manifest.revoked {
             return .revokedWarning
         }
