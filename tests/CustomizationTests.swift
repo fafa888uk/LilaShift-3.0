@@ -224,6 +224,60 @@ final class CustomizationTests: XCTestCase {
                        "The failed second write changed its original")
     }
 
+    // MARK: - Restore conflicts with later external edits (P1-12)
+
+    func testRestoreRefusesToOverwriteExternalEditAndClearsJournalAfterSuccess() throws {
+        let root = fileManager.temporaryDirectory
+            .appendingPathComponent("LilaShift-RestoreConflictTests-\(UUID().uuidString)", isDirectory: true)
+        let files = root.appendingPathComponent("files", isDirectory: true)
+        let target = files.appendingPathComponent("a/resource.bin")
+        let storage = root.appendingPathComponent("originals", isDirectory: true)
+        try fileManager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: root) }
+        let original = Data("original".utf8), replacement = Data("transaction output".utf8)
+        let external = Data("newer external edit".utf8)
+        try original.write(to: target)
+        let transaction = CustomizationFileTransaction(root: files, storage: storage, device: "test-device")
+        try transaction.replace(["a/resource.bin": replacement])
+        XCTAssertEqual(try Data(contentsOf: target), replacement)
+        // Someone else edits after our write: restore must refuse
+        // and preserve their version, journal intact for a retry.
+        try external.write(to: target, options: .atomic)
+        XCTAssertThrowsError(try transaction.restore(),
+                             "Restore overwrote a newer external edit")
+        XCTAssertEqual(try Data(contentsOf: target), external,
+                       "Restore overwrote or deleted the external edit")
+        XCTAssertTrue(transaction.hasOriginals, "Refused restore dropped the journal")
+        // Back to exactly our written value: restore proceeds,
+        // verifies, and clears the journal; repeating it is a no-op.
+        try replacement.write(to: target, options: .atomic)
+        try transaction.restore()
+        XCTAssertEqual(try Data(contentsOf: target), original, "Restore did not return the original")
+        XCTAssertFalse(transaction.hasOriginals, "Verified restore left a stale journal")
+        XCTAssertFalse(transaction.hasChanges)
+        try transaction.restore()
+        XCTAssertEqual(try Data(contentsOf: target), original, "Repeat restore changed the file")
+    }
+
+    func testRestorePreservesExternalDeletion() throws {
+        let root = fileManager.temporaryDirectory
+            .appendingPathComponent("LilaShift-RestoreDeletionTests-\(UUID().uuidString)", isDirectory: true)
+        let files = root.appendingPathComponent("files", isDirectory: true)
+        let target = files.appendingPathComponent("a/resource.bin")
+        let storage = root.appendingPathComponent("originals", isDirectory: true)
+        try fileManager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? fileManager.removeItem(at: root) }
+        try Data("original".utf8).write(to: target)
+        let transaction = CustomizationFileTransaction(root: files, storage: storage, device: "test-device")
+        try transaction.replace(["a/resource.bin": Data("transaction output".utf8)])
+        try fileManager.removeItem(at: target)
+        XCTAssertThrowsError(try transaction.restore(),
+                             "Restore recreated a file deleted by someone else")
+        XCTAssertFalse(fileManager.fileExists(atPath: target.path),
+                       "Restore recreated the externally deleted file")
+        XCTAssertTrue(transaction.hasOriginals, "Refused restore dropped the journal")
+    }
+
     private func withArchive(
         _ fixture: String,
         check: (URL, URL, URL) throws -> Void
