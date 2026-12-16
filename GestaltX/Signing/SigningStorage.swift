@@ -23,6 +23,8 @@ struct AppleIDAccount: Codable, Sendable {
     var password: String
     var deviceUDID: String
     var teamID: String
+    /// Optional so accounts saved by older builds still decode.
+    var teamIsFree: Bool?
     var state: AnisetteState
 }
 

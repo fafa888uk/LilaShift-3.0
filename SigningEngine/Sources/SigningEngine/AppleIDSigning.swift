@@ -107,6 +107,9 @@ public struct AppleIDProvisionResult: Sendable {
     public let profiles: [Data]
     public let teamID: String
     public let teamName: String
+    /// False when the account's only team is a paid team: the
+    /// free-team tunnel limitation must not be claimed for it.
+    public let teamIsFree: Bool
     public let state: AnisetteState
 }
 
@@ -1001,14 +1004,20 @@ public enum AppleIDProvisioner {
             }
             let profile = try await developer.profile(teamID: team.id, appID: appID)
             let parsed = try SigningProfile(data: profile)
+            guard parsed.expiration > Date() else { throw SigningFailure.expired }
             guard parsed.identifier == bundleID, parsed.team == team.id,
-                  parsed.certificates.contains(identity.certificate) else {
+                  parsed.certificates.contains(identity.certificate),
+                  parsed.provisionsAllDevices
+                    || parsed.devices.contains(where: {
+                        $0.caseInsensitiveCompare(deviceUDID) == .orderedSame
+                      }) else {
                 throw SigningFailure.profileMismatch
             }
             profiles.append(profile)
         }
         return AppleIDProvisionResult(archive: archive, archivePassword: archivePassword,
                                       profiles: profiles, teamID: team.id, teamName: team.name,
+                                      teamIsFree: team.isFree,
                                       state: anisette.state)
     }
 }

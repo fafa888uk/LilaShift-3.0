@@ -9,6 +9,7 @@ struct SigningOverview: Sendable {
     var hasTeam = false
     var appleIDUsername: String?
     var appleIDTeam: String?
+    var appleIDTeamIsFree: Bool?
     var extraApp: String?
     var installedError: String?
 }
@@ -37,6 +38,7 @@ actor SigningWorker {
         if let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
             result.appleIDUsername = account.username
             result.appleIDTeam = account.teamID
+            result.appleIDTeamIsFree = account.teamIsFree
         }
         do { result.installed = try BundleSigner.receipt(in: Bundle.main.bundleURL) }
         catch { result.installedError = signingDescription(error) }
@@ -132,7 +134,7 @@ actor SigningWorker {
     /// only in the Keychain account record, for later renewals.
     func configureAppleID(username: String, password: String, deviceUDID: String, server: String,
                           twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String,
-                          progress: @escaping @Sendable (String) -> Void) async throws {
+                          progress: @escaping @Sendable (String) -> Void) async throws -> Bool {
         guard !busy, pending() == nil else { throw SigningLocalError.renewalPending }
         busy = true
         defer { busy = false }
@@ -146,7 +148,8 @@ actor SigningWorker {
         // "login never completed" and is not treated as signed in.
         try SigningStorage.saveAccount(AppleIDAccount(
             username: username, password: password, deviceUDID: deviceUDID,
-            teamID: existingAccount?.teamID ?? "", state: state))
+            teamID: existingAccount?.teamID ?? "",
+            teamIsFree: existingAccount?.teamIsFree, state: state))
         let result = try await AppleIDProvisioner.provision(
             username: username, password: password, deviceUDID: deviceUDID,
             bundleIDs: SigningPolicy.requiredIDs.sorted(),
@@ -174,7 +177,8 @@ actor SigningWorker {
         try SigningStorage.save(material)
         try SigningStorage.saveAccount(AppleIDAccount(
             username: username, password: password, deviceUDID: deviceUDID,
-            teamID: result.teamID, state: result.state))
+            teamID: result.teamID, teamIsFree: result.teamIsFree, state: result.state))
+        return result.teamIsFree
     }
 
     func forgetAppleID() throws {
@@ -224,6 +228,7 @@ actor SigningWorker {
         try SigningStorage.save(material)
         var saved = account
         saved.teamID = result.teamID
+        saved.teamIsFree = result.teamIsFree
         saved.state = result.state
         try SigningStorage.saveAccount(saved)
     }

@@ -466,7 +466,7 @@ final class SigningCenter: ObservableObject {
         defer { busy = false; cancelTwoFactor() }
         message = signCopy("正在登录 Apple ID…", "Signing in to Apple ID…")
         do {
-            try await worker.configureAppleID(
+            let teamIsFree = try await worker.configureAppleID(
                 username: username, password: password, deviceUDID: deviceUDID, server: server,
                 twoFactor: { [weak self] kind in
                     guard let self else { throw AppleIDError.twoFactorRejected }
@@ -494,8 +494,11 @@ final class SigningCenter: ObservableObject {
                 })
             disableAuto()
             await readOverview()
-            record(signCopy("Apple ID 登录成功，证书和描述文件已保存到本机。现在可以签名其他应用；续签紫序本身需要付费团队的隧道权限，见本页说明。",
-                            "Apple ID signed in. Certificate and profiles saved on this device. Other apps can be signed now; renewing LilaShift itself needs paid-team tunnel entitlement."))
+            record(teamIsFree
+                ? signCopy("Apple ID 登录成功（免费个人团队），证书和描述文件已保存到本机。现在可以签名其他应用；免费团队没有隧道权限，续签紫序本身会明确失败，见本页说明。",
+                           "Apple ID signed in (free personal team). Certificate and profiles saved. Other apps can be signed now; free teams have no tunnel entitlement, so renewing LilaShift itself will fail clearly.")
+                : signCopy("Apple ID 登录成功（付费团队），证书和描述文件已保存到本机。现在可以签名其他应用并续签紫序。",
+                           "Apple ID signed in (paid team). Certificate and profiles saved. Other apps can be signed and LilaShift renewed."))
             return true
         } catch {
             record(signingDescription(error))

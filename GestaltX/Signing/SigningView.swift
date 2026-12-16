@@ -273,7 +273,12 @@ struct SigningView: View {
             if let username = center.overview.appleIDUsername {
                 LabeledContent(signCopy("已登录 Apple ID", "Signed in"), value: username)
                 if let team = center.overview.appleIDTeam {
-                    LabeledContent(signCopy("个人团队", "Personal team"), value: team)
+                    LabeledContent(signCopy("团队", "Team"), value: team)
+                    if let free = center.overview.appleIDTeamIsFree {
+                        LabeledContent(signCopy("团队类型", "Team type"),
+                                       value: free ? signCopy("免费个人团队（无隧道权限）", "Free personal team (no tunnel entitlement)")
+                                                   : signCopy("付费团队", "Paid team"))
+                    }
                 }
                 Text(signCopy("续签或签名其他应用时会自动用这个账号向苹果申请新的描述文件（证书复用本机这张）。需要双重验证时会弹出验证码输入。",
                               "Renewal and signing other apps request fresh profiles with this account, reusing the certificate on this device."))

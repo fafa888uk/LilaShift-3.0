@@ -35,6 +35,10 @@ public struct SigningProfile: Sendable {
     public let expiration: Date
     public let uuid: String
     public let certificates: [Data]
+    /// Devices this profile may install on (empty for
+    /// all-device/enterprise profiles).
+    public let devices: [String]
+    public let provisionsAllDevices: Bool
     private let entitlementData: Data
 
     public init(data: Data) throws {
@@ -55,6 +59,8 @@ public struct SigningProfile: Sendable {
         self.uuid = uuid
         self.expiration = end
         self.certificates = certs
+        self.devices = (doc["ProvisionedDevices"] as? [String]) ?? []
+        self.provisionsAllDevices = (doc["ProvisionsAllDevices"] as? Bool) == true
         self.entitlementData = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
     }
 
@@ -122,6 +128,18 @@ public enum SigningPolicy {
             if !selected.isEmpty { rights[groupKey] = selected }
         }
         return rights
+    }
+
+    /// The one device every profile agrees on, if any: lets an
+    /// imported profile supply the UDID when pairing has not.
+    /// Ambiguous (multi-device) sets return nil, never a guess.
+    public static func singleProvisionedDevice(_ groups: [[String]]) -> String? {
+        var seen: [String: String] = [:]
+        for device in groups.flatMap({ $0 }) {
+            let key = device.uppercased()
+            if seen[key] == nil { seen[key] = device }
+        }
+        return seen.count == 1 ? seen.values.first : nil
     }
 
     public static func futureReminder(expiry: Date, now: Date) -> Date? {

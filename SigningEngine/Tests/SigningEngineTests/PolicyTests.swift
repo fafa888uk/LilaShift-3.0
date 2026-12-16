@@ -100,6 +100,14 @@ final class PolicyTests: XCTestCase {
         XCTAssertTrue(DeveloperTeam.isValidTeamKeyPEM(pem))
         XCTAssertFalse(DeveloperTeam.isValidTeamKeyPEM(""))
     }
+    func testSingleProvisionedDeviceOnlyWhenUnambiguous() {
+        XCTAssertEqual(SigningPolicy.singleProvisionedDevice(
+            [["00008150-000C0C5A14D2401C"], ["00008150-000c0c5a14d2401c"]]),
+            "00008150-000C0C5A14D2401C")
+        XCTAssertNil(SigningPolicy.singleProvisionedDevice([["a"], ["b"]]))
+        XCTAssertNil(SigningPolicy.singleProvisionedDevice([[], []]))
+        XCTAssertNil(SigningPolicy.singleProvisionedDevice([]))
+    }
     func testReceiptRequiresEveryExtensionAndExactBuild() {
         let expected = SignedReceipt(identifiers: ["app": "hash", "share": "new"], expiry: now, team: team, version: "5.7.0", build: "57000001")
         let stale = SignedReceipt(identifiers: ["app": "hash"], expiry: now, team: team, version: "5.7.0", build: "57000001")
