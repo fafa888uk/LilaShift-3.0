@@ -34,8 +34,13 @@ staging model and interface. Selected fixes through GestaltX v1.1.1
 Library, were adapted into LilaShift before 4.2.0. The complete v1.1.1
 pairing/device-console and notification-capture stack is not bundled.
 The upstream repository, now huami1314/GestaltX, was checked at main
-311f78999d9f5f062f7e3b4c6374684782be5382 on 2026-11-27; a source review
-does not imply that every upstream feature has been ported.
+311f78999d9f5f062f7e3b4c6374684782be5382 on 2026-11-27, and again at main
+971e9dd3a9118dd7bc2c05fa02ff7fb3602ae790 on 2026-12-16 (17 commits, 33 files
+since the previous review; latest tag remains v1.1.1). The 2026-12-16 review
+adopted the data-integrity semantics for customization rollback ownership,
+empty customization files and app-sound ledger scoping; other upstream changes
+were already covered, equivalent, unrelated, or outside the normal app scope.
+A source review does not imply that every upstream feature has been ported.
 
 LilaShift 4.x adds China Unlock, a dashboard, a feature catalog,
 compatibility and version checks, backup/restore engines, diagnostics
@@ -144,10 +149,12 @@ GestaltX, and three data tables were transcribed value-for-value:
   the same file's capability sources (from Erosion-CN's `MGCacheLayout.swift`).
 Because LilaShift is itself GPL-3.0, this reuse stays under the same
 license; the attribution above records where the data came from.
-Upstream review on 2026-11-27: Erosion-CN v1.0.7 / main
-094df45ddaedb044385ada4a4bf0f22e6a6252cb. Its recent ad-cache blocker,
-whitelist and legacy-battery-toggle changes are separate features not
-bundled in LilaShift. The referenced MGCacheLayout and read-only
+Upstream reviews: 2026-11-27 at Erosion-CN v1.0.7 / main
+094df45ddaedb044385ada4a4bf0f22e6a6252cb, and 2026-12-16 at v1.0.11 / main
+f449d1011b222690a222ba3da25390bfc668e4bd (16 commits, 34 files since the
+previous review). File-browser safeguards from v1.0.8 were already adopted in
+scope; dialer-prefix, region-baseline, charge-limit guardrail, ad-cache path
+and proxy-rule updates were recorded as pending normal fixes, not yet bundled. The referenced MGCacheLayout and read-only
 power/crash/SQLite helper files had no commits after 2026-11-13.
 This review does not expand the application's device/OS support.
 
