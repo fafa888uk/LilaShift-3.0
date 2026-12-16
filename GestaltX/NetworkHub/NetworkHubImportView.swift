@@ -51,8 +51,16 @@ struct NetworkHubImportView: View {
                     PhotosPicker(selection: $photo, matching: .images) {
                         Label(hubText("识别相册二维码", "Read QR code from Photos"), systemImage: "photo")
                     }
-                    if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
-                        Button(hubText("扫描二维码", "Scan QR code"), systemImage: "qrcode.viewfinder") { camera = true }
+                    Button(hubText("扫描二维码", "Scan QR code"), systemImage: "qrcode.viewfinder") {
+                        // Never hide the entry point silently: an unavailable
+                        // scanner (no camera, denied permission, unsupported
+                        // device) must say so instead of looking unimplemented.
+                        if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
+                            camera = true
+                        } else {
+                            model.error = hubText("当前设备无法使用相机扫码：请确认已允许紫序使用相机，或改用相册二维码、剪贴板粘贴。相机仅用于扫描节点及订阅二维码。",
+                                                  "Camera scanning is unavailable: allow LilaShift to use the camera, or read a QR code from Photos or paste instead. The camera is only used to scan node and subscription QR codes.")
+                        }
                     }
                 }.disabled(model.busy)
                 if remote {
@@ -108,7 +116,12 @@ struct NetworkHubImportView: View {
         // configuration editor when the user changes the import mode.
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         let prefix = trimmed.prefix(8).lowercased()
-        if remote && (prefix == "https://" || prefix.hasPrefix("sub://")) && !trimmed.contains(where: { $0.isNewline }) {
+        // A single-line subscription URL (scanned, pasted, or read from
+        // Photos) is always a remote subscription, whatever mode the form
+        // was left in; parsing it as node text would treat the URL itself
+        // as an HTTPS proxy node and never fetch the subscription.
+        if (prefix == "https://" || prefix.hasPrefix("sub://")) && !trimmed.contains(where: { $0.isNewline }) {
+            remote = true
             address = trimmed
             if (try? HubSubscriptionParser.subscriptionURL(trimmed)) == nil {
                 model.error = HubError.invalidURL.userFacingMessage
@@ -170,10 +183,33 @@ private struct HubQRScanner: UIViewControllerRepresentable {
 
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         let onScan: (String) -> Void
+        private var delivered = false
         init(_ onScan: @escaping (String) -> Void) { self.onScan = onScan }
 
+        // Recognize automatically as soon as a code is readable; requiring
+        // a tap on the highlighted code made scanning look broken. Deliver
+        // exactly once so add/update callbacks cannot import twice.
+        private func deliver(_ items: [RecognizedItem]) {
+            guard !delivered else { return }
+            for item in items {
+                if case let .barcode(code) = item, let value = code.payloadStringValue, !value.isEmpty {
+                    delivered = true
+                    onScan(value)
+                    return
+                }
+            }
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+            deliver(addedItems)
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didUpdate updatedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+            deliver(updatedItems)
+        }
+
         func dataScanner(_ dataScanner: DataScannerViewController, didTapOn item: RecognizedItem) {
-            if case let .barcode(code) = item, let value = code.payloadStringValue { onScan(value) }
+            deliver([item])
         }
     }
 }
