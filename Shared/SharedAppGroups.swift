@@ -89,17 +89,55 @@ enum SharedLocalization {
 
     static var systemDefault: String { resolve(preferences: Locale.preferredLanguages) }
 
+    /// One-time reset of the iOS per-app language override. iOS
+    /// stores a per-app choice as `AppleLanguages` in the app's own
+    /// defaults domain; `Locale.preferredLanguages` then reports
+    /// that override instead of the system language, so a stale
+    /// per-app Traditional choice (set while chasing the old
+    /// locked-Traditional bug) kept the whole UI Traditional on a
+    /// Simplified system even with the in-app picker on Follow
+    /// System. The in-app picker is the single manual source, so
+    /// clear the override once; a per-app choice made afterwards
+    /// is the user's and is left alone.
+    static let appleLanguagesResetKey = "LilaShift.language.appleLanguagesReset.v1"
+
+    /// Canonical form of a stored selection, or nil when the value
+    /// carries no usable choice. Regional/script variants written
+    /// by other builds (`zh-Hant-TW`, `zh-Hans-CN`) map to the
+    /// picker codes; a bare `zh` or an unknown value means no
+    /// manual choice, so the app follows the system language.
+    static func normalizedSelection(_ stored: String?) -> String? {
+        guard let stored else { return nil }
+        if stored == "system" || supportedCodes.contains(stored) { return stored }
+        let parts = stored.lowercased().split(whereSeparator: { $0 == "-" || $0 == "_" })
+        guard parts.first == "zh", parts.count > 1 else { return nil }
+        return resolve(preferences: [stored])
+    }
+
     /// Reset the old migration: legacy v1/v2 values may be an
     /// auto-detected guess, never a proven manual choice, so they
     /// must not be carried into v3. Clearing them makes the app
     /// follow the system language again until the user picks a
     /// language in Settings (which writes v3). A stored v3 manual
-    /// choice is left untouched.
+    /// choice is preserved, normalized to a picker code; an
+    /// unusable v3 value is dropped back to Follow System.
     static func migrateLanguage(in defaults: UserDefaults, domain: String) {
         let stored = defaults.persistentDomain(forName: domain) ?? [:]
-        guard stored[storageKey] == nil else { return }
         for key in legacyStorageKeys where stored[key] != nil {
             defaults.removeObject(forKey: key)
+        }
+        if let raw = stored[storageKey] as? String {
+            if let normalized = normalizedSelection(raw) {
+                if normalized != raw { defaults.set(normalized, forKey: storageKey) }
+            } else {
+                defaults.removeObject(forKey: storageKey)
+            }
+        }
+        if stored[appleLanguagesResetKey] == nil {
+            if stored["AppleLanguages"] != nil {
+                defaults.removeObject(forKey: "AppleLanguages")
+            }
+            defaults.set(true, forKey: appleLanguagesResetKey)
         }
     }
 
@@ -121,8 +159,9 @@ enum SharedLocalization {
     /// system language. Restart persistence comes from UserDefaults.
     static var selected: String {
         for group in GXEntitlementsReader.usableAppGroups() {
-            if let code = UserDefaults(suiteName: group)?.string(forKey: storageKey),
-               supportedCodes.contains(code) {
+            if let code = normalizedSelection(
+                UserDefaults(suiteName: group)?.string(forKey: storageKey)),
+               code != "system" {
                 return code
             }
         }

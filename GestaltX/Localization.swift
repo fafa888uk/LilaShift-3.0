@@ -48,9 +48,9 @@ enum LilaLanguage {
     /// overrides it. Chinese variants map to Hans/Hant explicitly.
     static var systemDefault: String { SharedLocalization.systemDefault }
     static var selected: String {
-        if let code = UserDefaults.standard.string(forKey: storageKey),
-           code != "system",
-           options.contains(where: { $0.code == code }) {
+        if let code = SharedLocalization.normalizedSelection(
+            UserDefaults.standard.string(forKey: storageKey)),
+           code != "system" {
             return code
         }
         return systemDefault

@@ -467,6 +467,47 @@ final class LanguagePreferenceTests: XCTestCase {
         XCTAssertEqual(SharedLocalization.effectiveCode(
             stored: "system", preferences: ["zh-Hans-CN"]), "zh-Hans")
     }
+
+    func testBareAndRegionalChineseTagsResolveByScript() {
+        // A bare zh carries no script or region: Simplified, never
+        // Traditional, so a Simplified system cannot render 繁體.
+        XCTAssertEqual(SharedLocalization.resolve(preferences: ["zh"]), "zh-Hans")
+        XCTAssertEqual(SharedLocalization.resolve(preferences: ["zh-CN", "zh-Hant-TW"]), "zh-Hans")
+        XCTAssertNil(SharedLocalization.normalizedSelection("zh"))
+        XCTAssertNil(SharedLocalization.normalizedSelection("xx-YY"))
+        XCTAssertNil(SharedLocalization.normalizedSelection(nil))
+        XCTAssertEqual(SharedLocalization.normalizedSelection("zh-Hant-TW"), "zh-Hant")
+        XCTAssertEqual(SharedLocalization.normalizedSelection("zh-Hans-CN"), "zh-Hans")
+        XCTAssertEqual(SharedLocalization.normalizedSelection("system"), "system")
+    }
+
+    func testMigrationNormalizesV3AndClearsStalePerAppLanguageOnce() throws {
+        let suite = "LilaShift.language.tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let key = SharedLocalization.storageKey
+        // Stale per-app Traditional override + legacy keys + a
+        // regional v3 variant: the override and legacy keys go,
+        // the manual choice survives in canonical form.
+        defaults.set(["zh-Hant-TW"], forKey: "AppleLanguages")
+        defaults.set("zh-Hant", forKey: "LilaShift.language.v1")
+        defaults.set("zh-Hant-TW", forKey: key)
+        SharedLocalization.migrateLanguage(in: defaults, domain: suite)
+        XCTAssertNil(defaults.persistentDomain(forName: suite)?["AppleLanguages"])
+        XCTAssertNil(defaults.persistentDomain(forName: suite)?["LilaShift.language.v1"])
+        XCTAssertEqual(defaults.string(forKey: key), "zh-Hant")
+        // A per-app choice made after the one-time reset is kept.
+        defaults.set(["zh-Hant-TW"], forKey: "AppleLanguages")
+        SharedLocalization.migrateLanguage(in: defaults, domain: suite)
+        XCTAssertNotNil(defaults.persistentDomain(forName: suite)?["AppleLanguages"])
+        // An unusable v3 value drops back to Follow System, which
+        // resolves a Simplified system to Simplified.
+        defaults.set("zh", forKey: key)
+        SharedLocalization.migrateLanguage(in: defaults, domain: suite)
+        XCTAssertNil(defaults.persistentDomain(forName: suite)?[key])
+        XCTAssertEqual(SharedLocalization.effectiveCode(
+            stored: defaults.string(forKey: key), preferences: ["zh-Hans-CN"]), "zh-Hans")
+    }
 }
 
 final class NetworkHubEntryTests: XCTestCase {
