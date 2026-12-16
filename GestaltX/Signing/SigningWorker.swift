@@ -256,7 +256,7 @@ struct SigningCacheCommit: Sendable, Equatable {
 }
 
 /// Result of a signing job whose install was verified on
-/// the device. `cacheError` non-nil means partial success:
+/// the device. `cache.error` non-nil means partial success:
 /// installed, but the renewal cache and/or record could
 /// not be saved as one unit.
 struct SigningInstallOutcome: Sendable {

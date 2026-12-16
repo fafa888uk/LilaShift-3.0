@@ -731,8 +731,8 @@ final class SigningCenter: ObservableObject {
     /// the task identity; the pending manual import is a
     /// separate area and is never touched by renewal.
     @discardableResult
-    func renewSignedApp(_ record: SignedAppRecord, scheduled: Bool = false) async -> Bool {
-        await perform(task: .renewApp(record), scheduled: scheduled)
+    func renewSignedApp(_ app: SignedAppRecord, scheduled: Bool = false) async -> Bool {
+        await perform(task: .renewApp(app), scheduled: scheduled)
     }
 
     func setAutoRenew(_ app: SignedAppRecord, enabled: Bool) async {
