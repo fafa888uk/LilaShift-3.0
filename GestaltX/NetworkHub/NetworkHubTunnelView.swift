@@ -46,8 +46,29 @@ final class NetworkHubTunnelController {
     var routeTraffic: HubRouteTraffic?
     var samples: [HubTrafficSample] = []
     var connectedAt: Date?
+    /// Last used connection choices, restored on re-entry and relaunch.
+    private(set) var settings: HubTunnelSessionSettings
+    /// Choices behind the connection that is actually up or coming up.
+    /// Cleared when the tunnel reports disconnected, so a failed switch
+    /// never keeps presenting the old configuration as connected.
+    private(set) var activeSettings: HubTunnelSessionSettings?
+    private var gate = HubOperationGate()
     private var lastSample: ContinuousClock.Instant?
     private var manager: NETunnelProviderManager?
+
+    init() {
+        settings = HubTunnelSessionSettings.decoded(
+            from: UserDefaults.standard.data(forKey: NetworkHubLocalSettings.tunnelSettings)
+        ) ?? HubTunnelSessionSettings()
+    }
+
+    /// Remember form choices without claiming a connection uses them.
+    func remember(_ updated: HubTunnelSessionSettings) {
+        settings = updated
+        if let data = updated.encoded() {
+            UserDefaults.standard.set(data, forKey: NetworkHubLocalSettings.tunnelSettings)
+        }
+    }
 
     static var providerIdentifier: String? {
         guard let plugins = Bundle.main.builtInPlugInsURL else { return nil }
@@ -84,6 +105,9 @@ final class NetworkHubTunnelController {
     func updateStatus() {
         status = manager?.connection.status ?? .invalid
         connectedAt = manager?.connection.connectedDate
+        if status == .disconnected || status == .invalid {
+            activeSettings = nil
+        }
         if status != .connected {
             uploaded = nil
             downloaded = nil
@@ -97,20 +121,30 @@ final class NetworkHubTunnelController {
     }
 
     func start(
-        mode: HubTunnelMode, node: HubNode?, dns: HubTunnelDNS, rules: String,
-        filter: HubDNSFilter, automaticNodes: [HubNode], directDNS: HubTunnelDNSProvider, proxyDNS: HubTunnelDNSProvider,
-        ruleSources: String
+        settings newSettings: HubTunnelSessionSettings, node: HubNode?, automaticNodes: [HubNode],
+        rules: String, filter: HubDNSFilter
     ) async {
-        guard !busy, let identifier = Self.providerIdentifier else { return }
+        guard !busy else { return }
+        guard let identifier = Self.providerIdentifier else {
+            // Degraded/Free packages have no tunnel extension. Say what
+            // is missing instead of silently doing nothing on Connect.
+            error = hubText("当前安装包不含 LilaShiftPacketTunnel 隧道扩展，无法在本机建立 VPN 连接。节点与订阅仍可导入和管理；需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，免费 Apple ID（Personal Team）没有该权限。",
+                            "This package does not contain the LilaShiftPacketTunnel extension, so no VPN connection can start on this device. Nodes and subscriptions can still be imported and managed. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement.")
+            return
+        }
+        let token = gate.begin()
         busy = true
         error = nil
         defer { busy = false }
         let configuration: Data
         do {
-            let feeds = mode == .rules ? try await NetworkHubRequests.ruleFeeds(ruleSources) : []
+            let feeds = newSettings.mode == .rules ? try await NetworkHubRequests.ruleFeeds(newSettings.ruleSources) : []
+            // Disconnect pressed while rule feeds downloaded wins.
+            guard gate.isCurrent(token) else { updateStatus(); return }
             configuration = try HubTunnelConfiguration.make(
-                mode: mode, node: node, dns: dns, customRules: rules, filter: filter,
-                automaticNodes: automaticNodes, directResolver: directDNS, proxyResolver: proxyDNS, ruleFeeds: feeds
+                mode: newSettings.mode, node: node, dns: newSettings.dns, customRules: rules, filter: filter,
+                automaticNodes: automaticNodes, directResolver: newSettings.directDNS,
+                proxyResolver: newSettings.proxyDNS, ruleFeeds: feeds
             )
         }
         catch {
@@ -130,6 +164,9 @@ final class NetworkHubTunnelController {
                 try? await Task.sleep(for: .milliseconds(200))
             }
             updateStatus()
+            // The user may have pressed Disconnect during the wait; that
+            // final action wins and the switch must not reconnect.
+            guard gate.isCurrent(token) else { return }
             guard [NEVPNStatus.disconnected, .invalid].contains(existing.connection.status) else {
                 error = hubText("旧连接未能及时断开，未切换节点。请先断开后重试。",
                                 "The previous connection did not stop in time, so the node was not switched. Disconnect and try again.")
@@ -147,6 +184,7 @@ final class NetworkHubTunnelController {
             manager.isEnabled = true
             try await manager.saveToPreferences()
             try await manager.loadFromPreferences()
+            guard gate.isCurrent(token) else { updateStatus(); return }
             guard let session = manager.connection as? NETunnelProviderSession else {
                 throw HubError.unavailable
             }
@@ -154,14 +192,49 @@ final class NetworkHubTunnelController {
             // Credentials travel in the start message. The system preferences
             // hold only the provider identifier and connection label.
             try session.startTunnel(options: ["LilaShift.configuration": configuration as NSData])
+            activeSettings = newSettings
+            remember(newSettings)
             updateStatus()
+            await waitForOutcome(token: token)
         } catch {
+            activeSettings = nil
+            updateStatus()
             self.error = hubText("iOS 未能启动 VPN。请检查描述文件中获授权的网络扩展权限。",
                                  "iOS could not start the VPN. Check the Network Extension entitlement in the provisioning profiles.")
         }
     }
 
+    /// startTunnel returning only means iOS accepted the request. Wait
+    /// for the real outcome so a tunnel that immediately fails is
+    /// reported as failed, never left looking connected. A slow tunnel
+    /// still connecting after the wait keeps its truthful status.
+    private func waitForOutcome(token: Int) async {
+        var sawConnecting = false
+        for tick in 0..<75 {
+            guard gate.isCurrent(token) else { return }
+            let current = manager?.connection.status ?? .invalid
+            if current == .connecting || current == .reasserting { sawConnecting = true }
+            if current == .connected {
+                updateStatus()
+                return
+            }
+            if (current == .disconnected || current == .invalid), sawConnecting || tick >= 5 {
+                activeSettings = nil
+                updateStatus()
+                error = hubText("连接未能建立，已保持断开。请检查节点可用性与签名权限后重试。",
+                                "The connection could not be established and remains disconnected. Check the node and signing entitlements, then try again.")
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        updateStatus()
+    }
+
     func stop() {
+        // Invalidate any in-flight connect/switch first: Disconnect is
+        // the user's final action and must not be overridden by an
+        // attempt that is still downloading rules or waiting to start.
+        gate.invalidate()
         manager?.connection.stopVPNTunnel()
         updateStatus()
     }
@@ -219,10 +292,11 @@ enum NetworkHubLocalSettings {
     static let dnsFilterEnabled = "LilaShift.NetworkHub.DNSFilterEnabled"
     static let dnsFilterAllow = "LilaShift.NetworkHub.DNSFilterAllow"
     static let dnsFilterDeny = "LilaShift.NetworkHub.DNSFilterDeny"
+    static let tunnelSettings = "LilaShift.NetworkHub.TunnelSettings.v1"
 
     static func eraseRoutingSettings() {
         let defaults = UserDefaults.standard
-        for key in [rules, dnsFilterEnabled, dnsFilterAllow, dnsFilterDeny] {
+        for key in [rules, dnsFilterEnabled, dnsFilterAllow, dnsFilterDeny, tunnelSettings] {
             defaults.removeObject(forKey: key)
         }
     }
@@ -232,25 +306,31 @@ struct NetworkHubTunnelView: View {
     let model: NetworkHubModel
     @Environment(\.scenePhase) private var scenePhase
     let tunnel: NetworkHubTunnelController
-    @State private var mode = HubTunnelMode.rules
-    @State private var nodeID: UUID?
-    @State private var dns = HubTunnelDNS.https
-    @State private var directDNS = HubTunnelDNSProvider.cloudflare
-    @State private var proxyDNS = HubTunnelDNSProvider.cloudflare
-    @State private var automatic = false
-    @State private var candidateIDs: Set<UUID> = []
+    /// Seeded from the controller's persisted settings so leaving and
+    /// re-entering (or relaunching while connected) shows the real
+    /// mode, node, DNS and automatic selection, not form defaults.
+    @State private var form: HubTunnelSessionSettings
     @State private var choosingNodes = false
-    @State private var ruleSources = ""
     @AppStorage(NetworkHubLocalSettings.rules) private var rules = ""
     @AppStorage(NetworkHubLocalSettings.dnsFilterEnabled) private var filterEnabled = false
     @AppStorage(NetworkHubLocalSettings.dnsFilterAllow) private var allow = ""
     @AppStorage(NetworkHubLocalSettings.dnsFilterDeny) private var deny = ""
 
+    init(model: NetworkHubModel, tunnel: NetworkHubTunnelController) {
+        self.model = model
+        self.tunnel = tunnel
+        _form = State(initialValue: tunnel.settings)
+    }
+
     var body: some View {
         Form {
-            connectionSection
-            priorityRulesSection
-            filterSection
+            if Self.providerIsEmbedded {
+                connectionSection
+                priorityRulesSection
+                filterSection
+            } else {
+                missingExtensionSection
+            }
             trafficSection
             measurementSection
             Text(hubText("VPN 连接需要主应用与隧道扩展都用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，且两者的包名与描述文件一致；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。加密解析器可看到查询域名。用于建立连接的 DNS 查询可能联系 Cloudflare，智能分流使用可识别的域名和地址。",
@@ -260,7 +340,15 @@ struct NetworkHubTunnelView: View {
         }
         .navigationTitle(hubText("VPN 连接", "VPN connection"))
         .sheet(isPresented: $choosingNodes) {
-            HubTunnelNodePicker(nodes: model.nodes, multiple: automatic, selected: $nodeID, candidates: $candidateIDs)
+            HubTunnelNodePicker(nodes: model.nodes, multiple: pickerMultiple, selected: $form.nodeID,
+                                candidates: candidateBinding)
+        }
+        .onChange(of: form) { _, updated in tunnel.remember(updated) }
+        .onAppear {
+            // Another entry point may have changed the connection while
+            // this page was away; resync the form with reality.
+            if !tunnel.busy { form = tunnel.activeSettings ?? tunnel.settings }
+            tunnel.updateStatus()
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -272,63 +360,90 @@ struct NetworkHubTunnelView: View {
         }
     }
 
+    @ViewBuilder private var missingExtensionSection: some View {
+        Section(hubText("系统 VPN", "System VPN")) {
+            Label(hubText("此包未包含隧道扩展", "No tunnel extension in this package"), systemImage: "lock.shield")
+            Text(hubText("当前安装包不含 LilaShiftPacketTunnel 隧道扩展，节点与订阅可以导入和管理，但无法在本机建立 VPN 连接。需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。",
+                         "This package does not contain the LilaShiftPacketTunnel extension. Nodes and subscriptions can be imported and managed, but no VPN connection can start on this device. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN."))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
     @ViewBuilder private var connectionSection: some View {
         Section(hubText("系统 VPN", "System VPN")) {
             LabeledContent(hubText("状态", "Status"), value: tunnel.statusText)
-            if canConnect {
-                Picker(hubText("模式", "Mode"), selection: $mode) {
+            if canConnect && !tunnel.busy {
+                Picker(hubText("模式", "Mode"), selection: $form.mode) {
                     Text(hubText("智能分流", "Rules")).tag(HubTunnelMode.rules)
                     Text(hubText("全局代理", "Global proxy")).tag(HubTunnelMode.proxy)
                     Text(hubText("全局直连", "Global direct")).tag(HubTunnelMode.direct)
                 }
-                Picker(hubText("加密 DNS", "Encrypted DNS"), selection: $dns) {
+                Picker(hubText("加密 DNS", "Encrypted DNS"), selection: $form.dns) {
                     ForEach(HubTunnelDNS.allCases) { transport in Text(transport.label).tag(transport) }
                 }
-                if mode != .proxy {
-                    dnsPicker(hubText("直连 DNS", "Direct DNS"), selection: $directDNS)
+                if form.mode != .proxy {
+                    dnsPicker(hubText("直连 DNS", "Direct DNS"), selection: $form.directDNS)
                 }
-                if mode != .direct {
-                    dnsPicker(hubText("代理 DNS", "Proxy DNS"), selection: $proxyDNS)
-                    Toggle(hubText("自动优选与故障切换", "Automatic selection and failover"), isOn: $automatic)
-                    Button(automatic ? hubText("选择候选节点", "Choose candidate nodes") : hubText("选择节点", "Choose a node")) {
+                if form.mode != .direct {
+                    dnsPicker(hubText("代理 DNS", "Proxy DNS"), selection: $form.proxyDNS)
+                    Toggle(hubText("自动优选与故障切换", "Automatic selection and failover"), isOn: $form.automatic)
+                    Button(form.automatic ? hubText("选择候选节点", "Choose candidate nodes") : hubText("选择节点", "Choose a node")) {
                         choosingNodes = true
                     }
-                    if automatic {
-                        Text(hubText("已选", "Selected") + " \(candidateIDs.count) / 8")
+                    if form.automatic {
+                        Text(hubText("已选", "Selected") + " \(validCandidates.count) / 8")
                         Text(hubText("自动模式通过候选代理访问 gstatic.com 做 HTTPS 可达性检测，比较延迟并使用 100 毫秒容差。",
                                      "Automatic mode tests HTTPS reachability through your candidate proxies at gstatic.com. It compares latency with a 100 ms tolerance."))
                             .font(.footnote).foregroundStyle(.secondary)
-                    } else if let selected = model.nodes.first(where: { $0.id == nodeID }) {
+                    } else if let selected = selectedNode {
                         Text(selected.displayName).privacySensitive()
+                    } else if form.nodeID != nil {
+                        Text(hubText("上次选择的节点已不在资料库中，请重新选择。",
+                                     "The previously selected node is no longer in the library. Choose another node."))
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 Button(hubText("连接", "Connect"), systemImage: "power") {
-                    Task {
-                        let filter = HubDNSFilter(enabled: filterEnabled, allowedDomains: allow, blockedDomains: deny)
-                        let candidates = automatic ? model.nodes.filter { candidateIDs.contains($0.id) } : []
-                        await tunnel.start(mode: mode, node: model.nodes.first { $0.id == nodeID }, dns: dns, rules: rules,
-                                           filter: filter, automaticNodes: candidates, directDNS: directDNS, proxyDNS: proxyDNS,
-                                           ruleSources: ruleSources)
-                    }
-                }.disabled(tunnel.busy || (mode != .direct && (automatic ? candidateIDs.count < 2 : nodeID == nil)))
+                    startConnection(with: form)
+                }.disabled(!form.hasValidSelection || (form.mode != .direct && !selectionExists))
             } else {
+                activeSummary
                 if tunnel.status == .connected {
-                    Button(hubText("选择要切换的节点", "Choose a node to switch to")) { choosingNodes = true }
-                    if let selected = model.nodes.first(where: { $0.id == nodeID }) {
-                        Text(selected.displayName).privacySensitive()
-                        if let latency = HubNodePresentation.tcpSample(selected) {
-                            Text(latency).font(.footnote).foregroundStyle(.secondary)
+                    if displayedSettings.allowsNodeSwitch {
+                        Button(displayedSettings.automatic
+                               ? hubText("选择要切换的候选节点", "Choose candidate nodes to switch to")
+                               : hubText("选择要切换的节点", "Choose a node to switch to")) {
+                            choosingNodes = true
+                        }.disabled(tunnel.busy)
+                        if displayedSettings.automatic {
+                            Text(hubText("已选", "Selected") + " \(validCandidates.count) / 8")
+                        } else if let selected = selectedNode {
+                            Text(selected.displayName).privacySensitive()
+                            if let latency = HubNodePresentation.tcpSample(selected) {
+                                Text(latency).font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
+                        Button(hubText("切换节点并重新连接", "Switch node and reconnect"), systemImage: "arrow.triangle.2.circlepath") {
+                            // Only the node changes: mode, DNS, rules,
+                            // filter and automatic selection come from
+                            // the active connection, not the form.
+                            if displayedSettings.automatic {
+                                startConnection(with: displayedSettings.replacingCandidates(validCandidates.map(\.id)))
+                            } else if let nodeID = form.nodeID {
+                                startConnection(with: displayedSettings.replacingNode(nodeID))
+                            }
+                        }.disabled(tunnel.busy || !selectionExists || !selectionChanged)
+                        if !selectionChanged && selectionExists {
+                            Text(hubText("已是当前选择，换一个节点后才能切换。",
+                                         "This is already the current selection. Choose a different node to switch."))
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        Text(hubText("全局直连不使用节点，没有可切换的节点。如需改用代理模式，请先断开再重新连接。",
+                                     "Global direct uses no node, so there is nothing to switch. Disconnect first to reconnect in a proxy mode."))
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
-                    Button(hubText("切换节点并重新连接", "Switch node and reconnect"), systemImage: "arrow.triangle.2.circlepath") {
-                        Task {
-                            let filter = HubDNSFilter(enabled: filterEnabled, allowedDomains: allow, blockedDomains: deny)
-                            let candidates = automatic ? model.nodes.filter { candidateIDs.contains($0.id) } : []
-                            await tunnel.start(mode: mode, node: model.nodes.first { $0.id == nodeID }, dns: dns, rules: rules,
-                                               filter: filter, automaticNodes: candidates, directDNS: directDNS, proxyDNS: proxyDNS,
-                                               ruleSources: ruleSources)
-                        }
-                    }.disabled(tunnel.busy || (mode != .direct && (automatic ? candidateIDs.count < 2 : nodeID == nil)))
                 }
                 Button(hubText("断开", "Disconnect"), systemImage: "stop.circle") { tunnel.stop() }
                     .disabled(tunnel.status == .disconnecting)
@@ -338,8 +453,87 @@ struct NetworkHubTunnelView: View {
         }
     }
 
+    /// What the live connection is actually using, shown on re-entry
+    /// instead of whatever the form happened to default to.
+    @ViewBuilder private var activeSummary: some View {
+        let active = displayedSettings
+        LabeledContent(hubText("当前模式", "Current mode"), value: modeLabel(active.mode))
+        LabeledContent(hubText("加密 DNS", "Encrypted DNS"), value: active.dns.label)
+        if active.mode != .direct {
+            if active.automatic {
+                LabeledContent(hubText("自动优选", "Automatic selection"),
+                               value: hubText("已选", "Selected") + " \(active.candidateIDs.count) / 8")
+            } else if let nodeID = active.nodeID,
+                      let node = model.nodes.first(where: { $0.id == nodeID }) {
+                LabeledContent(hubText("当前节点", "Current node"), value: node.displayName)
+                    .privacySensitive()
+            } else {
+                Text(hubText("当前节点已不在资料库中，现有连接不受影响；切换前请先选择新节点。",
+                             "The current node is no longer in the library. The existing connection is unaffected; choose a new node before switching."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var displayedSettings: HubTunnelSessionSettings {
+        tunnel.activeSettings ?? tunnel.settings
+    }
+
+    private var pickerMultiple: Bool {
+        tunnel.status == .connected ? displayedSettings.automatic : form.automatic
+    }
+
+    private var candidateBinding: Binding<Set<UUID>> {
+        Binding(
+            get: { Set(form.candidateIDs) },
+            set: { form.candidateIDs = $0.sorted { $0.uuidString < $1.uuidString } }
+        )
+    }
+
+    private var selectedNode: HubNode? {
+        model.nodes.first { $0.id == form.nodeID }
+    }
+
+    private var validCandidates: [HubNode] {
+        model.nodes.filter { form.candidateIDs.contains($0.id) }
+    }
+
+    private var selectionExists: Bool {
+        if form.mode == .direct { return true }
+        return pickerMultiple || form.automatic ? validCandidates.count >= 2 : selectedNode != nil
+    }
+
+    private var selectionChanged: Bool {
+        if displayedSettings.automatic {
+            return Set(validCandidates.map(\.id)) != Set(displayedSettings.candidateIDs)
+        }
+        return form.nodeID != displayedSettings.nodeID
+    }
+
+    private func modeLabel(_ mode: HubTunnelMode) -> String {
+        switch mode {
+        case .rules: hubText("智能分流", "Rules")
+        case .proxy: hubText("全局代理", "Global proxy")
+        case .direct: hubText("全局直连", "Global direct")
+        }
+    }
+
+    private func startConnection(with requested: HubTunnelSessionSettings) {
+        var settings = requested
+        let filter = HubDNSFilter(enabled: filterEnabled, allowedDomains: allow, blockedDomains: deny)
+        let candidates = settings.automatic ? model.nodes.filter { settings.candidateIDs.contains($0.id) } : []
+        // Drop candidates deleted from the library so the persisted and
+        // displayed selection matches what the tunnel actually received.
+        if settings.automatic { settings.candidateIDs = candidates.map(\.id) }
+        let node = model.nodes.first { $0.id == settings.nodeID }
+        Task {
+            await tunnel.start(settings: settings, node: node, automaticNodes: candidates,
+                               rules: rules, filter: filter)
+        }
+    }
+
     @ViewBuilder private var priorityRulesSection: some View {
-        if mode == .rules, canConnect {
+        if form.mode == .rules, canConnect, !tunnel.busy {
             Section(hubText("优先规则", "Priority rules")) {
                 TextEditor(text: $rules).frame(minHeight: 110)
                     .font(.body.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -349,7 +543,7 @@ struct NetworkHubTunnelView: View {
                 Text(hubText("按行匹配域名、关键词、CIDR 和规则集。用 DIRECT、PROXY 或 REJECT，FINAL 位于末尾。",
                              "Match domains, keywords, CIDRs and rule sets in order. Use DIRECT, PROXY or REJECT. FINAL goes last."))
                     .font(.footnote).foregroundStyle(.secondary)
-                domainEditor(hubText("HTTPS 规则集来源", "HTTPS rule-set sources"), value: $ruleSources)
+                domainEditor(hubText("HTTPS 规则集来源", "HTTPS rule-set sources"), value: $form.ruleSources)
                     .privacySensitive()
                 Text("feed=https://example.net/rules.json\nRULE-SET, feed, DIRECT")
                     .font(.caption.monospaced()).foregroundStyle(.secondary)
@@ -361,7 +555,7 @@ struct NetworkHubTunnelView: View {
     }
 
     @ViewBuilder private var filterSection: some View {
-        if canConnect {
+        if canConnect, !tunnel.busy {
             Section(hubText("DNS 域名过滤", "DNS domain filtering")) {
                 Toggle(hubText("启用自定义过滤", "Use custom filtering"), isOn: $filterEnabled)
                 if filterEnabled {
