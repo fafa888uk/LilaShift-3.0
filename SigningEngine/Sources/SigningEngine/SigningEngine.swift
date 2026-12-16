@@ -69,13 +69,19 @@ public struct SigningProfile: Sendable {
     /// (app group / packet-tunnel included for LilaShift ids),
     /// not merely parse. Wildcard profiles are probed with a
     /// concrete id under the pattern.
-    public func checkEntitlements() throws {
-        _ = try rights(bundleID: SigningPolicy.probeID(pattern: identifier))
+    /// `allowMissingTunnel` is for free-team LilaShift profiles:
+    /// Apple never grants them packet-tunnel, and refusing them
+    /// at import/login would block signing other apps too. The
+    /// missing tunnel still fails clearly at self-renewal time.
+    public func checkEntitlements(allowMissingTunnel: Bool = false) throws {
+        _ = try rights(bundleID: SigningPolicy.probeID(pattern: identifier),
+                       allowMissingTunnel: allowMissingTunnel)
     }
 
-    func rights(bundleID: String) throws -> Data {
+    func rights(bundleID: String, allowMissingTunnel: Bool = false) throws -> Data {
         let values = try PropertyListSerialization.propertyList(from: entitlementData, format: nil) as? [String: Any] ?? [:]
-        let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID)
+        let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID,
+                                                    allowMissingTunnel: allowMissingTunnel)
         return try PropertyListSerialization.data(fromPropertyList: rights, format: .xml, options: 0)
     }
 }
@@ -108,7 +114,8 @@ public enum SigningPolicy {
         return pattern
     }
 
-    static func entitlements(allowed: [String: Any], team: String, id: String) throws -> [String: Any] {
+    static func entitlements(allowed: [String: Any], team: String, id: String,
+                             allowMissingTunnel: Bool = false) throws -> [String: Any] {
         let app = team + "." + id
         guard validID(id),
               let pattern = allowed["application-identifier"] as? String,
@@ -135,7 +142,7 @@ public enum SigningPolicy {
             if id != aurora + ".ShareExtension" {
                 let tunnelKey = "com.apple.developer.networking.networkextension"
                 let hasTunnel = (allowed[tunnelKey] as? [String])?.contains("packet-tunnel-provider") == true
-                guard hasTunnel || wildcard else { throw SigningFailure.missingCapability }
+                guard hasTunnel || wildcard || allowMissingTunnel else { throw SigningFailure.missingCapability }
                 if hasTunnel { rights[tunnelKey] = ["packet-tunnel-provider"] }
                 let optional = "systemgroup.com.apple.mobilegestaltcache"
                 if groups.contains(optional) { selected.append(optional) }

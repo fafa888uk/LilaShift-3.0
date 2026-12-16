@@ -143,7 +143,10 @@ actor SigningWorker {
                 if isNew { throw SigningFailure.profileMismatch }
                 continue
             }
-            do { try profile.checkEntitlements() } catch {
+            do {
+                try profile.checkEntitlements(
+                    allowMissingTunnel: SigningPolicy.requiredIDs.contains(profile.identifier))
+            } catch {
                 if isNew { throw error }
                 continue
             }
@@ -171,7 +174,8 @@ actor SigningWorker {
             guard profile.certificates.contains(identity.certificate) else {
                 throw SigningFailure.profileMismatch
             }
-            try profile.checkEntitlements()
+            try profile.checkEntitlements(
+                allowMissingTunnel: SigningPolicy.requiredIDs.contains(profile.identifier))
         }
         material.profiles = Self.mergedProfiles(existing: material.profiles, adding: profiles)
             .filter { raw in
