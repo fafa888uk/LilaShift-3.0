@@ -294,7 +294,13 @@ struct CustomizationFileTransaction {
             // half-done.
             for path in journal.originals.keys.sorted() {
                 let actual = try current(path)
-                guard actual == journal.originals[path] || actual == written[path] else {
+                // A path with no recorded written value came from a
+                // pre-`written` journal (mixed after an upgrade):
+                // its written value is unknown, so it keeps the
+                // legacy unchecked behaviour instead of refusing
+                // every restore forever.
+                guard written[path] == nil || actual == journal.originals[path]
+                        || actual == written[path] else {
                     throw CustomizationFailure(
                         chinese: "有文件在写入后被其他修改，恢复已停止且未覆盖这些修改。",
                         english: "A file was changed by someone else after it was written. Restore stopped without overwriting that change.")

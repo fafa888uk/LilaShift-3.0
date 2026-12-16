@@ -53,5 +53,13 @@ final class HubImportIntentTests: XCTestCase {
             source: try HubSubscriptionParser.subscriptionURL("https://example.test/sub"),
             nodes: parsed.nodes))
         XCTAssertFalse(remoteOnly.containsEquivalentLocalImport(parsed.nodes))
+        // Duplicate identities are a different collection: an
+        // import carrying the same node twice is not equivalent
+        // to the single-node collection already stored.
+        var single = HubLibrary()
+        single.subscriptions.append(HubSubscription(
+            name: "Single", source: nil, nodes: [parsed.nodes[0]]))
+        XCTAssertFalse(single.containsEquivalentLocalImport([parsed.nodes[0], parsed.nodes[0]]))
+        XCTAssertTrue(single.containsEquivalentLocalImport([parsed.nodes[0]]))
     }
 }

@@ -278,8 +278,8 @@ final class ImportedWallpaperDeletionTests: XCTestCase {
         let poster = root.appendingPathComponent("FakePosterBoard")
         let relative = providerRelative()
         let target = poster.appendingPathComponent(relative)
-        try fm.createDirectory(at: target.appendingPathComponent("sub"), withIntermediateDirectories: true)
-        try Data("tracked".utf8).write(to: target.appendingPathComponent("sub/Wallpaper.bin"))
+        try fm.createDirectory(at: target.appendingPathComponent("sub/deep"), withIntermediateDirectories: true)
+        try Data("tracked".utf8).write(to: target.appendingPathComponent("sub/deep/Wallpaper.bin"))
         let entry = WallpaperInstallation(relative: relative, files: try CustomizationFiles.tree(target),
                                           committed: true)
         let pack = WallpaperPack(id: UUID(), name: "Applied", descriptors: [], installations: [entry],
@@ -295,8 +295,39 @@ final class ImportedWallpaperDeletionTests: XCTestCase {
         XCTAssertEqual(remaining.first?.installState, .notStarted)
         XCTAssertEqual(try Data(contentsOf: extra), Data("keep me".utf8),
                        "Undo deleted content added after installation")
-        XCTAssertFalse(fm.fileExists(atPath: target.appendingPathComponent("sub/Wallpaper.bin").path),
+        XCTAssertFalse(fm.fileExists(atPath: target.appendingPathComponent("sub/deep/Wallpaper.bin").path),
                        "Undo kept the tracked installation")
+        XCTAssertFalse(fm.fileExists(atPath: target.appendingPathComponent("sub").path),
+                       "Undo left an empty ancestor directory behind")
+    }
+
+    func testReimportedSameUUIDAdoptsArchivedInstallation() async throws {
+        let root = fm.temporaryDirectory.appendingPathComponent("GX-WallpaperReimport-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: root) }
+        let storage = root.appendingPathComponent("Storage")
+        let poster = root.appendingPathComponent("FakePosterBoard")
+        let relative = providerRelative()
+        let target = poster.appendingPathComponent(relative)
+        try fm.createDirectory(at: target, withIntermediateDirectories: true)
+        try Data("installed".utf8).write(to: target.appendingPathComponent("Wallpaper.bin"))
+        let entry = WallpaperInstallation(relative: relative, files: try CustomizationFiles.tree(target),
+                                          committed: true)
+        let id = UUID()
+        let archived = WallpaperPack(id: id, name: "Archived", descriptors: [], installations: [entry],
+                                     installedDevice: "original-device", applyPhase: "applied",
+                                     expectedInstallations: 1)
+        // Archived record from the deleted import, plus a fresh
+        // same-UUID reimport with no installation state of its own.
+        let recordData = try PropertyListEncoder().encode(archived)
+        try CustomizationFiles.saveVerified([recordData], to: recordsURL(id, storage: storage))
+        let fresh = WallpaperPack(id: id, name: "Reimported", descriptors: [])
+        _ = try makeImport(fresh, storage: storage)
+        let store = CustomizationStore(storage: storage, device: "original-device", resolver: { _ in poster })
+        let listed = try await store.applyWallpaper(id)
+        XCTAssertEqual(listed.first?.installState, .applied,
+                       "Reimport did not adopt the archived applied state")
+        XCTAssertEqual(listed.first?.installations.count, 1,
+                       "Reimport planned a second installation beside the tracked one")
     }
 
     func testDeletedImportHistoryStaysManageable() async throws {

@@ -229,4 +229,42 @@ final class RoutePreviewTests: XCTestCase {
         }
         XCTAssertTrue(RouteGeometry.preview(of: isolated).isPartial)
     }
+
+    func testAppendingPreviewIsIncrementalAndKeepsPartialTruthful() {
+        let first = RoutePoint(latitude: 0, longitude: 179)
+        let second = RoutePoint(latitude: 0, longitude: -179)
+        let third = RoutePoint(latitude: 0, longitude: -178)
+        // First point, then an antimeridian crossing splits, then a
+        // normal append extends the last segment.
+        var state = RouteGeometry.appendingPreview(
+            segments: [], isPartial: false, previous: nil, point: first, newIndex: 0)
+        XCTAssertEqual(state?.segments.count, 1)
+        state = RouteGeometry.appendingPreview(
+            segments: state!.segments, isPartial: false,
+            previous: first, point: second, newIndex: 1)
+        XCTAssertEqual(state?.segments.count, 2, "Crossing append was not split")
+        XCTAssertEqual(state?.segments[1].id, 1)
+        state = RouteGeometry.appendingPreview(
+            segments: state!.segments, isPartial: false,
+            previous: second, point: third, newIndex: 2)
+        XCTAssertEqual(state?.segments.count, 2)
+        XCTAssertEqual(state?.segments[1].coordinates.map(\.longitude), [-179, -178])
+        XCTAssertEqual(state?.isPartial, false)
+        // A truncated preview stays partial and does not draw a
+        // line from the truncated tail to the new point.
+        let partial = RouteGeometry.appendingPreview(
+            segments: state!.segments, isPartial: true,
+            previous: third, point: RoutePoint(latitude: 1, longitude: -177), newIndex: 3)
+        XCTAssertEqual(partial?.isPartial, true)
+        XCTAssertEqual(partial?.segments.count, 2)
+        XCTAssertEqual(partial?.segments[1].coordinates.map(\.longitude), [-179, -178])
+        // State that does not end at the previous point must fall
+        // back to a full recompute (nil), never guess.
+        XCTAssertNil(RouteGeometry.appendingPreview(
+            segments: state!.segments, isPartial: false,
+            previous: first, point: third, newIndex: 3))
+        XCTAssertNil(RouteGeometry.appendingPreview(
+            segments: state!.segments, isPartial: false,
+            previous: nil, point: third, newIndex: 3))
+    }
 }

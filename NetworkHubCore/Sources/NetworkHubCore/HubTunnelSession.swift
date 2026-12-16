@@ -63,6 +63,16 @@ public struct HubTunnelSessionSettings: Codable, Equatable, Sendable {
         return copy
     }
 
+    /// The form persisted in UserDefaults. Rule-set source URLs
+    /// can carry tokens, so they never ride along here: the app
+    /// stores them in the Keychain (same protection level as the
+    /// vault key) and reattaches them on load.
+    public var persistedForm: Self {
+        var copy = self
+        copy.ruleSources = ""
+        return copy
+    }
+
     public func encoded() -> Data? { try? JSONEncoder().encode(self) }
 
     public static func decoded(from data: Data?) -> Self? {

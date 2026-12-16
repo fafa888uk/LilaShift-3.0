@@ -38,6 +38,7 @@ struct LilaPreferencesBackupView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var copies: [Copy]?
     @State private var pending: LilaPreferenceFiles.PendingRestore?
+    @State private var journalCorrupt = false
     @State private var listingFailed = false
     @State private var preview: LilaPreferencePreview?
     @State private var task: Task<Void, Never>?
@@ -153,6 +154,21 @@ struct LilaPreferencesBackupView: View {
                 actionRow(LilaCopy.localized("预览恢复到中断前", "Preview restoring the pre-interruption state"),
                           "arrow.counterclockwise") { start(.reviewPending) }
                 actionRow(LilaCopy.localized("保留当前偏好并清除记录", "Keep current preferences and clear the record"),
+                          "checkmark") { start(.dismissPending) }
+            } header: {
+                Text(LilaCopy.localized("未完成的恢复", "Unfinished restore"))
+            }
+            .listRowBackground(LilaColors.surface)
+        } else if journalCorrupt {
+            // A damaged journal blocks new restores (it is never
+            // overwritten silently), so clearing it must be an
+            // explicit, reachable choice — not a dead end.
+            Section {
+                Text(LilaCopy.localized(
+                    "未完成恢复的记录已损坏，无法读取。当前偏好未被改动，恢复前的本机备份仍在列表中。清除记录前请先核对当前设置；清除后才能开始新的恢复。",
+                    "The unfinished-restore record is damaged and cannot be read. Current preferences were not changed, and the pre-restore backup is still in the list. Review the current settings before clearing it; new restores stay blocked until then."))
+                    .foregroundStyle(LilaColors.error)
+                actionRow(LilaCopy.localized("保留当前偏好并清除损坏记录", "Keep current preferences and clear the damaged record"),
                           "checkmark") { start(.dismissPending) }
             } header: {
                 Text(LilaCopy.localized("未完成的恢复", "Unfinished restore"))
@@ -434,12 +450,14 @@ struct LilaPreferencesBackupView: View {
             }
             do {
                 let latest = try await store.files.list()
-                do { pending = try await store.pendingRestore() }
-                catch {
+                do {
+                    pending = try await store.pendingRestore()
+                    journalCorrupt = false
+                } catch {
+                    // The section above explains and offers clearing;
+                    // do not overwrite the action's own notice.
                     pending = nil
-                    notice = LilaCopy.localized(
-                        "未完成恢复的记录已损坏，无法读取。当前偏好未被改动，恢复前的本机备份仍在列表中。",
-                        "The unfinished-restore record is damaged and cannot be read. Current preferences were not changed, and the pre-restore backup is still in the list.")
+                    journalCorrupt = true
                 }
                 try Task.checkCancellation()
                 copies = latest
@@ -506,7 +524,7 @@ struct LilaPreferencesBackupView: View {
             notice = LilaCopy.localized("恢复后偏好再次发生变化。已保留最新设置和恢复前的备份，请核对。", "Preferences changed after the restore. Review the latest settings and the retained pre-restore backup.")
             retry = .refresh
         case .recoveryRequired:
-            notice = LilaCopy.localized("回滚未能完整校验。已保留恢复前的本机备份，请逐项核对。", "Rollback could not be verified. Review the saved pre-restore backup.")
+            notice = LilaCopy.localized("有未完成的恢复记录未处理，或回滚未能完整校验。已保留恢复前的本机备份，请先处理上方记录或逐项核对。", "An unfinished-restore record still needs handling, or rollback could not be verified. Handle the record above or review the saved pre-restore backup.")
             retry = .refresh
         case .journalCleanup:
             notice = LilaCopy.localized("偏好已恢复并校验，但未完成恢复的记录未能清除。下次打开时会提示核对，确认当前设置后可清除。",

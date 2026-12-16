@@ -17,6 +17,17 @@ final class HubTunnelSessionTests: XCTestCase {
         XCTAssertNil(HubTunnelSessionSettings.decoded(from: Data("not json".utf8)))
     }
 
+    func testPersistedFormStripsRuleSources() {
+        let original = settings()
+        let persisted = original.persistedForm
+        XCTAssertEqual(persisted.ruleSources, "",
+                       "Rule-set source URLs must not persist in UserDefaults")
+        var expected = original
+        expected.ruleSources = ""
+        XCTAssertEqual(persisted, expected, "Persisted form changed other choices")
+        XCTAssertEqual(HubTunnelSessionSettings.decoded(from: persisted.encoded()), persisted)
+    }
+
     func testReplacingNodePreservesEveryOtherChoice() {
         let original = settings()
         let replacement = UUID()

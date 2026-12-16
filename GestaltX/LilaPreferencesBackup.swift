@@ -350,6 +350,21 @@ actor LilaPreferenceFiles {
     // Keep source verification and the pre-write backup in one file-actor
     // turn. A second window cannot delete the source between these checks.
     func prepareRestore(_ plan: LilaPreferencePreview) throws {
+        // An existing journal is the only record of an interrupted
+        // restore: a new restore must not silently overwrite it
+        // (a corrupt one included — pendingRestore throws). Two
+        // continuations may replace it: resuming the same restore
+        // (same target, same pre-restore state), and restoring back
+        // to the interrupted restore's pre-state, which is exactly
+        // what the pending section offers.
+        if let pending = try pendingRestore() {
+            let resumesSame = pending.targetDigest == plan.archive.sha256
+                && pending.before == plan.before
+            let returnsToPendingBefore = plan.after == pending.before
+            guard resumesSame || returnsToPendingBefore else {
+                throw LilaPreferenceError.recoveryRequired
+            }
+        }
         if let copy = plan.localCopy {
             do {
                 guard try archive(copy).sha256 == plan.archive.sha256 else { throw LilaPreferenceError.sourceChanged }
@@ -584,17 +599,30 @@ final class LilaPreferenceStore {
                 throw LilaPreferenceError.notificationsUnavailable
             }
         }
-        try Task.checkCancellation()
-        guard try snapshot() == before else { throw LilaPreferenceError.stale }
-        try await files.prepareRestore(preview)
-        try Task.checkCancellation()
-        guard try snapshot() == before else { throw LilaPreferenceError.stale }
+        // The download gate is checked before the journal exists:
+        // refusing here must not leave an "unfinished restore"
+        // record for a restore that never wrote anything.
         if live, before.enabled(.wifiOnly) != target.enabled(.wifiOnly) {
             let center = OTAUpdateCenter.shared
             guard !center.isDownloading, center.transferPhase.allowsStart || center.transferPhase == .completed else {
                 throw LilaPreferenceError.updateInProgress
             }
         }
+        try Task.checkCancellation()
+        guard try snapshot() == before else { throw LilaPreferenceError.stale }
+        try await files.prepareRestore(preview)
+        do {
+            try Task.checkCancellation()
+        } catch {
+            // Cancelled before any write, preferences still exactly
+            // at the pre-restore state: the journal would only
+            // report an interruption that never happened.
+            if (try? snapshot()) == before {
+                try? await files.finishRestore(targetDigest: preview.archive.sha256)
+            }
+            throw error
+        }
+        guard try snapshot() == before else { throw LilaPreferenceError.stale }
 
         // No suspension while updating preferences. On failure, only undo
         // writes whose value still belongs to this restore. Every attempt
