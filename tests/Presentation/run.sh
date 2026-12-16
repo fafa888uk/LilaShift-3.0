@@ -9,6 +9,7 @@ source_sha="$(git rev-parse HEAD)"
 echo "Selected $suite on $source_sha"
 printf '%s\n' "$source_sha" > "$RESULT_ROOT/source.txt"
 package="$RUNNER_TEMP/simulator-checks/AuroraPresentation"
+python3 SigningEngine/prepare.py
 python3 tests/Presentation/stage.py "$package" > "$RESULT_ROOT/inputs.json"
 cd "$package"
 swift package resolve

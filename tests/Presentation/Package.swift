@@ -10,11 +10,13 @@ let package = Package(
     products: [.library(name: "AuroraPresentation", targets: ["GestaltX"])],
     dependencies: [
         .package(path: "../NetworkHubCore"),
+        .package(path: "../SigningEngine"),
         .package(url: "https://github.com/weichsel/ZIPFoundation.git", exact: "0.9.21"),
     ],
     targets: [
         .target(name: "GestaltX", dependencies: [
             .product(name: "NetworkHubCore", package: "NetworkHubCore"),
+            .product(name: "SigningEngine", package: "SigningEngine"),
             .product(name: "ZIPFoundation", package: "ZIPFoundation"),
         ], resources: [.process("Resources")]),
     ])

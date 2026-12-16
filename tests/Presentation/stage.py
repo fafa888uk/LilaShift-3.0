@@ -53,8 +53,9 @@ def stage(dest):
     for target in ("App", "JourneyApp"):
         shutil.copy2(APP / "Aurora.xcstrings", host / target)
     shutil.copy2(BASE / "PresentationTests.swift", tests)
-    shutil.copytree(ROOT / "NetworkHubCore", dest.parent / "NetworkHubCore",
-                    ignore=shutil.ignore_patterns(".build", ".swiftpm"))
+    for package in ("NetworkHubCore", "SigningEngine"):
+        shutil.copytree(ROOT / package, dest.parent / package,
+                        ignore=shutil.ignore_patterns(".build", ".swiftpm"))
     for name in (
         "AboutView", "BrandSplashView", "WelcomeView", "ShareLilaShift",
         "CorePerformanceTrace", "DiagnosticDiscipline", "LoggingEngine",
