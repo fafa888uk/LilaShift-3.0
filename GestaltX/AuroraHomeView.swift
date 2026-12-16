@@ -86,6 +86,33 @@ enum AuroraStatusRoute: String, CaseIterable {
     case pairing = "page.dvtLocation"
 }
 
+/// The nine core home entries in their fixed tier order:
+/// 一层 Apple Intelligence / 国行 eSIM 突破 / 应用启动图,
+/// 二层 应用签名 / VPN 连接 / 虚拟定位,
+/// 三层 网络诊断 / 系统个性化 / 更多工具.
+/// Registry feature IDs resolve through `LilaFeatureRegistry` for
+/// their title, subtitle and route; 应用签名 opens the signing
+/// destination injected by the root and 更多工具 switches to the
+/// Tools tab, so neither is a registry feature.
+enum AuroraHomeCore {
+    static let signingID = "home.signing"
+    static let moreToolsID = "home.moreTools"
+
+    static let tiers: [[String]] = [
+        ["dash.aiOnly", "dash.esimRegion", "page.launchArtwork"],
+        [signingID, "extra.networkHub", "page.dvtLocation"],
+        ["page.networkProbe", "page.personalization", moreToolsID],
+    ]
+
+    static var orderedIDs: [String] { tiers.flatMap { $0 } }
+
+    /// Registry IDs among the core entries (for de-duplicating the
+    /// recent strip, which would otherwise repeat them).
+    static var featureIDs: Set<String> {
+        Set(orderedIDs.filter { $0 != signingID && $0 != moreToolsID })
+    }
+}
+
 struct AuroraHomeView: View {
     private let snapshotInputs: AuroraHomeSnapshotInputs?
 
@@ -105,6 +132,7 @@ struct AuroraHomeView: View {
     @AppStorage(LilaUsageStore.shortcutsKey) private var shortcutIDs = LilaUsageStore.recommended
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.signingDestination) private var signingDestination
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @Environment(\.scenePhase) private var scenePhase
     @State private var searchText = ""
@@ -126,6 +154,7 @@ struct AuroraHomeView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("aurora-device-overview")
                     readRecovery
+                    coreSection
                     if gridEnabled && !quickActionFeatures.isEmpty { quickActionsSection }
                     smartStatusSection
                     recentSection
@@ -326,6 +355,218 @@ struct AuroraHomeView: View {
 
     nonisolated static func marketingName(for identifier: String) -> String? {
         LilaDeviceIdentity.marketingName(for: identifier)
+    }
+
+    // MARK: Core entries (fixed tiers)
+
+    private struct CoreEntry: Identifiable {
+        let id: String
+        let title: String
+        let subtitle: String
+        let symbol: String
+    }
+
+    private enum CoreCardStyle { case prominent, compact, row, rowCard }
+
+    private func coreEntry(_ id: String) -> CoreEntry? {
+        switch id {
+        case AuroraHomeCore.signingID:
+            return CoreEntry(
+                id: id,
+                title: LilaCopy.localized("应用签名", "App Signing"),
+                subtitle: LilaCopy.localized("轻松签名，自动续签，到期提前提醒",
+                                             "Sign easily, renew automatically, get expiry reminders"),
+                symbol: "signature")
+        case AuroraHomeCore.moreToolsID:
+            return CoreEntry(
+                id: id,
+                title: L("More Tools"),
+                subtitle: L("Explore more practical features"),
+                symbol: "square.grid.2x2")
+        default:
+            guard let feature = LilaFeatureRegistry.feature(id: id) else { return nil }
+            return CoreEntry(id: id, title: feature.displayName,
+                             subtitle: feature.summary, symbol: feature.systemImage)
+        }
+    }
+
+    /// Brand line plus the three tiers. The layout is dynamic, not
+    /// nine identical cards: regular width gets three columns per
+    /// tier with shrinking card styles, compact width gets a wide
+    /// card with two tiles (mirrored in tier two) over a single
+    /// compact row list, and accessibility text stacks everything.
+    private var coreSection: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            Text(AL("Your iPhone, styled your way."))
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(LilaColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("aurora-home-slogan")
+            ForEach(AuroraHomeCore.tiers.indices, id: \.self) { tier in
+                coreTier(tier)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func coreTier(_ tier: Int) -> some View {
+        let entries = AuroraHomeCore.tiers[tier].compactMap(coreEntry)
+        if entries.count != AuroraHomeCore.tiers[tier].count {
+            // A registry entry went missing: keep the rest reachable
+            // as plain rows instead of indexing a short tier.
+            LilaGlassCard {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(entries) { entry in
+                        coreCard(entry, style: .row)
+                    }
+                }
+            }
+        } else if horizontalSizeClass == .regular && !textSize.isAccessibilitySize {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top),
+                                     count: 3),
+                      spacing: LilaSpacing.medium) {
+                ForEach(entries) { entry in
+                    coreCard(entry, style: tier == 0 ? .prominent : (tier == 1 ? .compact : .rowCard))
+                }
+            }
+        } else if textSize.isAccessibilitySize || tier == 2 {
+            // Tier three is one compact list; accessibility text
+            // stacks every tier the same way.
+            LilaGlassCard {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(entries) { entry in
+                        coreCard(entry, style: .row)
+                        if entry.id != entries.last?.id {
+                            Divider().padding(.leading, 44)
+                        }
+                    }
+                }
+            }
+        } else if tier == 0 {
+            Grid(horizontalSpacing: LilaSpacing.medium, verticalSpacing: LilaSpacing.medium) {
+                GridRow {
+                    coreCard(entries[0], style: .prominent).gridCellColumns(2)
+                }
+                GridRow {
+                    coreCard(entries[1], style: .compact)
+                    coreCard(entries[2], style: .compact)
+                }
+            }
+        } else {
+            Grid(horizontalSpacing: LilaSpacing.medium, verticalSpacing: LilaSpacing.medium) {
+                GridRow {
+                    coreCard(entries[0], style: .compact)
+                    coreCard(entries[1], style: .compact)
+                }
+                GridRow {
+                    coreCard(entries[2], style: .prominent).gridCellColumns(2)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func coreCard(_ entry: CoreEntry, style: CoreCardStyle) -> some View {
+        Group {
+            if entry.id == AuroraHomeCore.signingID, let signingDestination {
+                NavigationLink { signingDestination() } label: {
+                    coreCardContent(entry, style: style)
+                }
+            } else if entry.id == AuroraHomeCore.moreToolsID, let selectCategory {
+                Button { selectCategory(.tools) } label: {
+                    coreCardContent(entry, style: style)
+                }
+            } else if let feature = LilaFeatureRegistry.feature(
+                id: entry.id == AuroraHomeCore.moreToolsID ? "dash.advanced" : entry.id) {
+                AuroraFeatureLink(feature: feature) {
+                    coreCardContent(entry, style: style)
+                }
+            } else {
+                // Snapshot hosts inject no signing destination; the
+                // card still renders so the tier order is visible.
+                coreCardContent(entry, style: style)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("aurora-home-core.\(entry.id)")
+    }
+
+    @ViewBuilder
+    private func coreCardContent(_ entry: CoreEntry, style: CoreCardStyle) -> some View {
+        switch style {
+        case .prominent:
+            LilaGlassCard {
+                HStack(spacing: LilaSpacing.medium) {
+                    LilaFeatureGlyph(symbol: entry.symbol, size: 44)
+                    VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                        Text(entry.title)
+                            .font(LilaTypography.cardTitle)
+                            .foregroundStyle(LilaColors.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(entry.subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    coreChevron
+                }
+                .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+        case .compact:
+            LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) {
+                VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                    HStack {
+                        LilaFeatureGlyph(symbol: entry.symbol, size: 36)
+                        Spacer(minLength: LilaSpacing.small)
+                        coreChevron
+                    }
+                    Text(entry.title)
+                        .font(LilaTypography.cardTitle)
+                        .foregroundStyle(LilaColors.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(entry.subtitle)
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .topLeading)
+                .contentShape(Rectangle())
+            }
+        case .row, .rowCard:
+            let row = HStack(spacing: LilaSpacing.medium) {
+                LilaFeatureGlyph(symbol: entry.symbol, size: 32)
+                VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                    Text(entry.title)
+                        .font(LilaTypography.body.weight(.medium))
+                        .foregroundStyle(LilaColors.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(entry.subtitle)
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                coreChevron
+            }
+            .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
+            .padding(.vertical, LilaSpacing.small)
+            .contentShape(Rectangle())
+            if style == .rowCard {
+                LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) { row }
+            } else {
+                row
+            }
+        }
+    }
+
+    private var coreChevron: some View {
+        Image(systemName: "chevron.forward")
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(LilaColors.muted)
+            .accessibilityHidden(true)
     }
 
     // MARK: Quick actions
@@ -549,7 +790,8 @@ struct AuroraHomeView: View {
     private var recentFeatures: [LilaFeature] {
         let pinned = Set((gridEnabled ? quickActionFeatures : []).map(\.id))
         return Array(LilaFeatureRegistry.features(ids: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
-            .filter { !pinned.contains($0.id) }.prefix(LilaUsageStore.maxRecentCount))
+            .filter { !pinned.contains($0.id) && !AuroraHomeCore.featureIDs.contains($0.id) }
+            .prefix(LilaUsageStore.maxRecentCount))
     }
 
     @ViewBuilder

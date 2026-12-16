@@ -2344,7 +2344,7 @@ dvt.mechanism.pair_verify_ok	配对验证通过	Pairing verified
 dvt.page.title	DVT 虚拟定位	DVT Virtual Location
 dvt.page.subtitle	开发者模拟定位（需配对与 LocalDevVPN）	Developer-simulated location (needs pairing and LocalDevVPN)
 dvt.catalog.title	虚拟定位	Virtual Location
-dvt.catalog.subtitle	自由选择位置，模拟真实移动路线	Choose any location and simulate a realistic route
+dvt.catalog.subtitle	自由选择位置，模拟移动路线	Choose any location and simulate a route
 dvt.pairing.discovery_note	配对开始后，请去“设置 > 隐私与安全性 > 开发者模式 > 与 App 配对”完成配对。	After pairing starts, finish it in Settings > Privacy & Security > Developer Mode > Pair with App.
 dvt.pairing.forget	忘记配对	Forget Pairing
 dvt.pairing.forget_confirm	确定要删除本机保存的配对记录吗？删除后须重新配对。	Delete the pairing record saved on this device? You will need to pair again.
@@ -2639,6 +2639,7 @@ Or paste a blobswap sandbox token below — that works with any certificate.	或
 Customize the first screen when an app opens	自定义应用开启时的第一画面
 Customize the system look and experience	自定义系统外观与使用体验
 Check the network in one tap and pinpoint connection issues	一键检测网络，快速定位连接问题
+Explore more practical features	探索更多实用功能
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

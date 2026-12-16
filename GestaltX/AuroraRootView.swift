@@ -423,7 +423,7 @@ struct AuroraProfileView: View {
                 catalogRow("dash.restore")
                 catalogRow("dash.presets")
             } header: {
-                Text(LilaToolGroup.recovery.title)
+                Text(LilaCopy.localized("备份与恢复", "Backup & Restore"))
             } footer: {
                 Text(LilaCopy.localized("偏好备份包含收藏、排序和显示设置。网络配置在网络页单独管理。",
                                         "Preference backups include favorites, order and display choices. Manage network configurations in Network."))

@@ -34,6 +34,8 @@ _第一批（任务 20261210-1542）：`AL(...)` → `L(...)` 等价收敛 + 全
 
 2026-12-14（5.7.0 本地化修复）：模块目录补齐 en 与 zh-Hant-HK / zh-Hant-TW（值同 zh-Hant，未改既有译文；Aurora 20 条繁体混入简体字已修正）。解析统一走 `SharedLocalization` 按表遍历候选 `.lproj`（zh-Hant → TW → HK → 通用 zh-Hant → en），不再把全部表钉在一个 bundle——钉死正是繁体设备上 Aurora/NetworkHub 文案回退英文的根因。手动语言选择存 UserDefaults（重启保持）并镜像到 App Group 供分享扩展跟随；根视图 `.id(appLanguage)` 重建整界面，注册表/目录缓存按语言键控。防回归测试见 `tests/LocalizationTests.py` 新增 5 项。
 
+2026-12-17（5.7.0 首页重排）：Aurora 表删除 4 条无代码引用的退役键（旧入口名「eSIM 与地区」「网络检测」「节点管理」残留及 5.2.0「开发中」过期文案），附录清单同步移除；品牌标语定版「让你的 iPhone，拥有更多可能。」（繁/英同步）。主目录虚拟定位副标题定版「自由选择位置，模拟移动路线」，新增「Explore more practical features」键（10 语言齐全，走生成器）。
+
 源表：`localization/` 下 8 个语言 JSON（es / fa / ja / ko / ru / vi / zh-Hant-HK / zh-Hant-TW）。
 
 ## 第一批收敛结果
@@ -117,7 +119,7 @@ Local Plist | Local configuration copy | Low Risk
 Mail could not be opened on this device. | Medium Risk | Minimum OS
 MobileGestalt could not be read. You can import a MobileGestalt plist from Files. | MobileGestalt reading was interrupted. | Needs Pairing
 Needs Verification | Network Hub | Network Tools Catalog
-Network checks contact their selected endpoints. Sharing and exporting are optional. | Network library backups do not contain the device Keychain or restore system network settings. | Never Checked
+Network library backups do not contain the device Keychain or restore system network settings. | Never Checked
 Nightly | No Release Notes | No Results
 No Successful Cache Read | No Version History | No digest or export proof is recorded. Only continue if you trust the file.
 No feature matches your search. | No update has been published to this Aurora channel. | Node Subscriptions
@@ -135,7 +137,7 @@ Resume | Revoked | Rollout
 Safety Notice | Save in local workspace | Search Features
 Search Results | Settings | Share Aurora
 Share Package | Share the IPA with your installer or save it to Files. | Smart Status
-Smart Unlock, Apple Intelligence, eSIM & region | Snapshot Time | Software Update
+Snapshot Time | Software Update
 Something Went Wrong | Stable | Storage
 Stores the applied preview in Aurora. | Studio | Subscriptions, nodes, smart routing, DNS and diagnostics in one place.
 System Cache Write Access | System settings, tuned your way | Tap to reach us through the Mail app — the subject is prefilled for you.

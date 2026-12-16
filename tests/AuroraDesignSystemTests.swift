@@ -114,7 +114,10 @@ final class AuroraDesignSystemTests: XCTestCase {
         LilaUsageStore.setFirstRunLayout(in: defaults)
         XCTAssertFalse(defaults.bool(forKey: LilaUsageStore.gridKey))
         let cards = LilaUsageStore.shortcuts(LilaUsageStore.recommended)
-        XCTAssertEqual(cards.map(\.id), ["dash.aiOnly", "dash.esimRegion", "page.dvtLocation", "page.backups"])
+        // Defaults avoid the nine fixed core entries on Home.
+        XCTAssertEqual(cards.map(\.id),
+                       ["dash.unlock", "page.backups", "extra.otaUpdateCenter", "page.deviceDiagnostics"])
+        XCTAssertTrue(Set(cards.map(\.id)).isDisjoint(with: AuroraHomeCore.featureIDs))
         XCTAssertTrue(LilaUsageStore.shortcuts("").isEmpty)
         XCTAssertEqual(LilaUsageStore.shortcuts("unknown,classic.backups,page.backups,dash.aiOnly").map(\.id),
                        ["page.backups", "dash.aiOnly"])
@@ -127,6 +130,38 @@ final class AuroraDesignSystemTests: XCTestCase {
             XCTAssertNotNil(LilaFeatureRegistry.feature(id: id),
                             "Quick action \(id) must resolve in the registry")
         }
+    }
+
+    func testHomeCoreTiersKeepFixedOrderAndResolve() {
+        XCTAssertEqual(AuroraHomeCore.tiers, [
+            ["dash.aiOnly", "dash.esimRegion", "page.launchArtwork"],
+            [AuroraHomeCore.signingID, "extra.networkHub", "page.dvtLocation"],
+            ["page.networkProbe", "page.personalization", AuroraHomeCore.moreToolsID],
+        ])
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 9)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 9)
+        for id in AuroraHomeCore.featureIDs {
+            let feature = LilaFeatureRegistry.feature(id: id)
+            XCTAssertNotNil(feature, "Core entry \(id) must resolve")
+            XCTAssertNotNil(feature?.auroraDestination, "Core entry \(id) must route")
+            XCTAssertFalse(feature?.summary.isEmpty ?? true,
+                           "Core entry \(id) must carry its subtitle")
+        }
+    }
+
+    func testToolGroupsKeepFixedOrderWithoutEmptyCategories() {
+        XCTAssertEqual(LilaToolGroup.allCases,
+                       [.system, .apps, .device, .network, .location, .personalization, .more])
+        // 网络工具 pages live on the Network tab; the directory
+        // must not duplicate them or offer an empty category.
+        XCTAssertEqual(LilaToolDirectory.nonEmptyGroups,
+                       [.system, .apps, .device, .location, .personalization, .more])
+        XCTAssertTrue(LilaToolDirectory.visible(order: "", hidden: "", group: .network).isEmpty)
+        let grouped = LilaToolDirectory.nonEmptyGroups.flatMap {
+            LilaToolDirectory.visible(order: "", hidden: "", group: $0)
+        }
+        XCTAssertEqual(grouped.map(\.id), LilaToolDirectory.defaults.map(\.id),
+                       "Every directory tool appears exactly once, in group order")
     }
 
     func testIntegratedFeaturesAreHonestAboutStatus() {
@@ -318,10 +353,10 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testHiddenToolsRemainSearchableAndDoNotBreakGroupSelection() {
         let hidden = "classic.backups,page.backups,missing"
         XCTAssertEqual(LilaToolDirectory.hiddenIDs(hidden), ["page.backups"])
-        let recovery = LilaToolDirectory.visible(order: "", hidden: hidden, group: .recovery)
-        XCTAssertFalse(recovery.isEmpty)
-        XCTAssertFalse(recovery.contains { $0.id == "page.backups" })
-        XCTAssertTrue(recovery.allSatisfy { LilaToolGroup.group(for: $0) == .recovery })
+        let system = LilaToolDirectory.visible(order: "", hidden: hidden, group: .system)
+        XCTAssertFalse(system.isEmpty)
+        XCTAssertFalse(system.contains { $0.id == "page.backups" })
+        XCTAssertTrue(system.allSatisfy { LilaToolGroup.group(for: $0) == .system })
         XCTAssertTrue(LilaFeatureRegistry.search("备份").contains { $0.id == "page.backups" })
         XCTAssertTrue(LilaFeatureRegistry.features(ids: ["classic.backups"]).contains { $0.id == "page.backups" })
     }
@@ -349,7 +384,7 @@ final class AuroraDesignSystemTests: XCTestCase {
             personalizationIDs.contains($0.id)
         }.count, personalizationIDs.count)
         XCTAssertTrue(LilaToolDirectory.defaults.allSatisfy { !personalizationIDs.contains($0.id) })
-        for group in LilaToolGroup.allCases {
+        for group in LilaToolDirectory.nonEmptyGroups {
             XCTAssertFalse(LilaToolDirectory.visible(order: "", hidden: "", group: group).isEmpty)
         }
     }

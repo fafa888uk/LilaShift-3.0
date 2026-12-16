@@ -226,12 +226,16 @@ enum LilaFeatureRegistry {
         }
     }
 
-    /// The task book §5 default quick actions, in order. Every id
-    /// must resolve in the registry (a unit test pins this).
+    /// The default quick actions, in the home tier order
+    /// (Apple Intelligence / 国行 eSIM 突破 / 应用启动图, then
+    /// VPN 连接 / 虚拟定位, then 网络诊断 / 系统个性化 / 更多工具;
+    /// 应用签名 has no registry entry and 更多工具 resolves to the
+    /// advanced-tools page here). Every id must resolve in the
+    /// registry (a unit test pins this).
     static let defaultQuickActionIDs: [String] = [
-        "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
-        "page.dvtLocation", "page.ipaAudit", "page.wallpaperStudio",
-        "dash.diagnostics", "extra.otaUpdateCenter",
+        "dash.aiOnly", "dash.esimRegion", "page.launchArtwork",
+        "extra.networkHub", "page.dvtLocation",
+        "page.networkProbe", "page.personalization", "dash.advanced",
     ]
 
     // MARK: Catalog-generated features
@@ -413,7 +417,10 @@ enum LilaUsageStore {
     static let shortcutsKey = "LilaShift.aurora.home.shortcuts.v1"
     static let toolsOrderKey = "LilaShift.aurora.tools.order.v1"
     static let toolsHiddenKey = "LilaShift.aurora.tools.hidden.v1"
-    static let recommended = "dash.aiOnly,dash.esimRegion,page.dvtLocation,page.backups"
+    /// Default home shortcuts. The nine core entries are always on
+    /// Home in their fixed tiers, so the defaults point at the
+    /// next most useful pages instead of duplicating them.
+    static let recommended = "dash.unlock,page.backups,extra.otaUpdateCenter,page.deviceDiagnostics"
 
     static func setFirstRunLayout(in defaults: UserDefaults) {
         if defaults.object(forKey: gridKey) == nil { defaults.set(defaultGridEnabled, forKey: gridKey) }

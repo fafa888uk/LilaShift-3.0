@@ -1,40 +1,54 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
-/// Groups describe the user's goal. All items remain owned by the
-/// registry and use their original destination and persistence ID.
+/// Groups describe the user's goal, in the fixed display order
+/// 系统功能 / 应用管理 / 设备工具 / 网络工具 / 定位工具 / 个性化 /
+/// 更多工具. A group with no directory members (today: 网络工具,
+/// whose pages live on the Network tab and are not duplicated here)
+/// is omitted from the picker and the section list rather than shown
+/// empty. All items remain owned by the registry and use their
+/// original destination and persistence ID; every directory feature
+/// belongs to exactly one group.
 enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
-    case intelligence, device, files, recovery, diagnosis, advanced
+    case system, apps, device, network, location, personalization, more
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .device: return LilaCopy.localized("设备管理", "Device")
-        case .intelligence: return LilaCopy.localized("智能增强", "Intelligence")
-        case .files: return LilaCopy.localized("文件管理", "Files")
-        case .diagnosis: return LilaCopy.localized("诊断工具", "Diagnostics")
-        case .recovery: return LilaCopy.localized("备份与恢复", "Backup & Restore")
-        case .advanced: return LilaCopy.localized("开发者工具", "Developer Tools")
+        case .system: return LilaCopy.localized("系统功能", "System Features")
+        case .apps: return LilaCopy.localized("应用管理", "App Management")
+        case .device: return LilaCopy.localized("设备工具", "Device Tools")
+        case .network: return LilaCopy.localized("网络工具", "Network Tools")
+        case .location: return LilaCopy.localized("定位工具", "Location Tools")
+        case .personalization: return LilaCopy.localized("个性化", "Personalization")
+        case .more: return LilaCopy.localized("更多工具", "More Tools")
         }
     }
 
     static func group(for feature: LilaFeature) -> Self {
         switch feature.id {
-        case "dash.aiOnly", "dash.siriAIMode", "dash.unlock", "page.lilaIntelligence", "page.intelligenceReport":
-            return .intelligence
-        case "page.fileBrowser", "page.plistWorkspace", "page.ipaAudit":
-            return .files
-        case "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor", "page.liveCharts", "page.dvtLocation",
-             "dash.esimRegion", "dash.officialTools":
+        case "dash.aiOnly", "dash.siriAIMode", "dash.unlock", "dash.esimRegion",
+             "page.lilaIntelligence", "dash.presets", "classic.fields",
+             "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore":
+            return .system
+        case "page.ipaAudit", "page.fileBrowser", "page.plistWorkspace":
+            return .apps
+        case "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor",
+             "page.liveCharts", "page.healthScore", "page.intelligenceReport",
+             "page.pairingFile", "page.devicePairingGuide":
             return .device
-        case "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore", "dash.presets",
-             "page.facetBackups":
-            return .recovery
-        case "dash.advanced", "page.devicePairingGuide", "page.pairingFile",
-             "page.structuredLog", "page.sessionLog", "page.safePatch", "classic.fields":
-            return .advanced
-        default: return .diagnosis
+        case "extra.networkHub", "page.networkProbe", "page.networkCheck", "page.egressProbe":
+            return .network
+        case "page.dvtLocation":
+            return .location
+        case "page.facetBackups":
+            // The personalization entries themselves live on the
+            // Create tab only; their unified backups stay reachable
+            // here without duplicating the main entries.
+            return .personalization
+        default:
+            return .more
         }
     }
 }
@@ -47,21 +61,43 @@ enum LilaToolDirectory {
         feature.category == .tools && !shortLinks.contains(feature.id)
     }
 
+    /// Display order follows the group order above; within a group
+    /// the core entries come first and overview pages last.
     private static let displayOrder = [
-        "dash.aiOnly", "dash.siriAIMode", "dash.unlock", "page.lilaIntelligence", "page.intelligenceReport",
-        "dash.esimRegion", "page.dvtLocation", "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor", "page.liveCharts", "dash.officialTools",
-        "page.fileBrowser", "page.plistWorkspace", "page.ipaAudit",
-        "page.backups", "page.facetBackups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore", "dash.presets",
-        "dash.diagnostics", "page.healthScore", "page.faultDiagnosis", "page.faultTranslator", "page.diagnosticsExpansion", "page.reportLens", "page.dependencyAnalyzer", "page.acceptance",
-        "page.pairingFile", "page.devicePairingGuide", "page.structuredLog", "page.sessionLog", "page.safePatch", "dash.advanced", "classic.fields",
+        // 系统功能
+        "dash.aiOnly", "dash.esimRegion", "dash.unlock", "dash.siriAIMode",
+        "page.lilaIntelligence", "dash.presets", "classic.fields",
+        "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore",
+        // 应用管理
+        "page.ipaAudit", "page.fileBrowser", "page.plistWorkspace",
+        // 设备工具
+        "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor",
+        "page.liveCharts", "page.healthScore", "page.intelligenceReport",
+        "page.pairingFile", "page.devicePairingGuide",
+        // 定位工具 (网络工具 has no directory members; see group doc)
+        "page.dvtLocation",
+        // 个性化
+        "page.facetBackups",
+        // 更多工具
+        "dash.diagnostics", "page.faultDiagnosis", "page.faultTranslator",
+        "page.diagnosticsExpansion", "page.reportLens", "page.dependencyAnalyzer",
+        "page.acceptance", "page.safePatch", "page.structuredLog", "page.sessionLog",
+        "dash.officialTools", "dash.advanced",
     ]
 
-    /// The Profile backup links are shortcuts with the same canonical
-    /// IDs. The directory does not create registrations for them.
+    /// Profile-owned shortcuts the directory also lists, with the
+    /// same canonical IDs. The directory does not create
+    /// registrations for them.
+    private static let profileShortcutIDs: Set<String> = [
+        "page.backups", "page.modifiedValues", "page.restoreIntelligence",
+        "dash.restore", "dash.presets",
+    ]
+
     static let defaults: [LilaFeature] = {
         let tools = LilaFeatureRegistry.features(in: .tools)
-        let recovery = LilaFeatureRegistry.features(in: .profile).filter { LilaToolGroup.group(for: $0) == .recovery }
-        let all = tools + recovery
+        let shortcuts = LilaFeatureRegistry.features(in: .profile)
+            .filter { profileShortcutIDs.contains($0.id) }
+        let all = tools + shortcuts
         let positions = Dictionary(uniqueKeysWithValues: displayOrder.enumerated().map { ($1, $0) })
         return LilaToolGroup.allCases.flatMap { group in
             all.filter { LilaToolGroup.group(for: $0) == group }.sorted {
@@ -71,6 +107,14 @@ enum LilaToolDirectory {
     }()
 
     static let ids = Set(defaults.map(\.id))
+
+    /// Groups that actually have directory members, in display
+    /// order. Empty groups are never offered as a category.
+    static var nonEmptyGroups: [LilaToolGroup] {
+        LilaToolGroup.allCases.filter { group in
+            defaults.contains { LilaToolGroup.group(for: $0) == group }
+        }
+    }
 
     /// A catalog opened within the Network navigation stack must not
     /// offer a second way into its own root or other tabs' destinations.
@@ -205,7 +249,7 @@ struct AuroraToolsView: View {
             Menu {
                 Picker(AL("All Categories"), selection: $selectedGroup) {
                     Text(AL("All Categories")).tag(nil as LilaToolGroup?)
-                    ForEach(LilaToolGroup.allCases) { group in
+                    ForEach(LilaToolDirectory.nonEmptyGroups) { group in
                         Text(group.title).tag(Optional(group))
                     }
                 }

@@ -44,7 +44,7 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
         case .diagnostics: return L("Advanced & Diagnostics")
         case .restore: return L("Restore")
         case .presets: return L("Feature Categories")
-        case .advanced: return L("Tools")
+        case .advanced: return L("More Tools")
         case .officialTools: return L("Official API Tools")
         case .dvtLocation: return L("dvt.page.title")
         }
@@ -59,7 +59,7 @@ enum DashboardV3Destination: String, CaseIterable, Identifiable, Hashable {
         case .diagnostics: return L("Compatibility")
         case .restore: return L("Restore pre-unlock state")
         case .presets: return L("Personalization")
-        case .advanced: return L("All tools")
+        case .advanced: return L("Explore more practical features")
         case .officialTools: return L("Brightness, reports, resource monitoring, wallpaper studio and local plist workspace — official APIs only.")
         case .dvtLocation: return L("dvt.page.subtitle")
         }

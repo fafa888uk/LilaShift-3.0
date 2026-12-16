@@ -1766,41 +1766,6 @@
         }
       }
     },
-    "Network checks contact their selected endpoints. Sharing and exporting are optional.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "网络检测会连接所选服务。分享和导出由您选择。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "網路檢測會連線至所選服務。分享和匯出由您選擇。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Network checks contact their selected endpoints. Sharing and exporting are optional."
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "網路檢測會連線至所選服務。分享和匯出由您選擇。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "網路檢測會連線至所選服務。分享和匯出由您選擇。"
-          }
-        }
-      }
-    },
     "Do not attach recovery keys, subscription URLs, device identifiers or backup files to public reports.": {
       "extractionState": "manual",
       "localizations": {
@@ -3411,41 +3376,6 @@
         }
       }
     },
-    "Network hub and subscription management are in development (5.2.0). Existing network checks remain available.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "网络中心与订阅管理正在开发中（5.2.0）。现有的网络检测功能仍可使用。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "網路中心與訂閱管理正在開發中（5.2.0）。現有的網路檢測功能仍可使用。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Network hub and subscription management are in development (5.2.0). Existing network checks remain available."
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "網路中心與訂閱管理正在開發中（5.2.0）。現有的網路檢測功能仍可使用。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "網路中心與訂閱管理正在開發中（5.2.0）。現有的網路檢測功能仍可使用。"
-          }
-        }
-      }
-    },
     "No Results": {
       "extractionState": "manual",
       "localizations": {
@@ -4352,41 +4282,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "個性"
-          }
-        }
-      }
-    },
-    "Subscription import and node management are in development (5.2.0). No VPN connection is provided by this build.": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "订阅导入与节点管理正在开发中（5.2.0）。此版本不提供 VPN 连接功能。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "訂閱匯入與節點管理正在開發中（5.2.0）。此版本不提供 VPN 連線功能。"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Subscription import and node management are in development (5.2.0). No VPN connection is provided by this build."
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "訂閱匯入與節點管理正在開發中（5.2.0）。此版本不提供 VPN 連線功能。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "訂閱匯入與節點管理正在開發中（5.2.0）。此版本不提供 VPN 連線功能。"
           }
         }
       }
@@ -7944,19 +7839,19 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前安裝無法讀取系統的 MobileGestalt 檔案。可匯入 plist，查看檔案中的 eSIM 與地區設定。"
+            "value": "目前安裝無法讀取系統的 MobileGestalt 檔案。可匯入 plist，查看檔案中的 eSIM 和地區設定。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前安裝無法讀取系統的 MobileGestalt 檔案。可匯入 plist，查看檔案中的 eSIM 與地區設定。"
+            "value": "目前安裝無法讀取系統的 MobileGestalt 檔案。可匯入 plist，查看檔案中的 eSIM 和地區設定。"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "目前安裝無法讀取系統的 MobileGestalt 檔案。可匯入 plist，查看檔案中的 eSIM 與地區設定。"
+            "value": "目前安裝無法讀取系統的 MobileGestalt 檔案。可匯入 plist，查看檔案中的 eSIM 和地區設定。"
           }
         }
       }
@@ -9155,31 +9050,31 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "为你的 iPhone，带来更多可能。"
+            "value": "让你的 iPhone，拥有更多可能。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "為你的 iPhone，帶來更多可能。"
+            "value": "讓你的 iPhone，擁有更多可能。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your iPhone, styled your way."
+            "value": "Give your iPhone more possibilities."
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "為你的 iPhone，帶來更多可能。"
+            "value": "讓你的 iPhone，擁有更多可能。"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "為你的 iPhone，帶來更多可能。"
+            "value": "讓你的 iPhone，擁有更多可能。"
           }
         }
       }
@@ -9214,40 +9109,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在同一個地方管理裝置功能、外觀和系統設定。"
-          }
-        }
-      }
-    },
-    "Smart Unlock, Apple Intelligence, eSIM & region": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "智能解锁、Apple Intelligence、eSIM 与地区"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "智慧解鎖、Apple Intelligence、eSIM 與地區"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Smart Unlock, Apple Intelligence, eSIM & region"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "智慧解鎖、Apple Intelligence、eSIM 與地區"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "智慧解鎖、Apple Intelligence、eSIM 與地區"
           }
         }
       }

@@ -379,6 +379,50 @@ class LocalizationTests(unittest.TestCase):
                         with self.subTest(file=path.relative_to(ROOT), literal=literal):
                             self.assertIn(literal, main, "English UI prose outside the localization catalog")
 
+    def test_retired_entry_names_are_gone_and_home_copy_is_final(self):
+        # 5.7.0 home reorder: the retired entry names must not
+        # survive in source, localization sources, the generator
+        # source, or any shipped catalog (Simplified or Traditional).
+        retired = (
+            "仅 AI", "僅 AI", "eSIM 与地区", "eSIM 與地區",
+            "启动图修改", "啟動圖修改", "自签与续签", "自簽與續簽",
+            "VPN 节点管理", "VPN 節點管理", "节点管理", "節點管理",
+            "网络检测", "網路檢測", "设备 UDID 获取", "設備 UDID 獲取",
+        )
+        scanned = []
+        for directory in ("GestaltX", "Shared", "ShareExtension", "localization"):
+            scanned.extend(
+                path for path in (ROOT / directory).rglob("*")
+                if path.suffix in (".swift", ".json", ".xcstrings"))
+        scanned.append(ROOT / "scripts/generate_localization.py")
+        for path in scanned:
+            text = path.read_text(encoding="utf-8")
+            for term in retired:
+                with self.subTest(file=str(path.relative_to(ROOT)), term=term):
+                    self.assertNotIn(term, text)
+        # Final home subtitles and brand slogan, Simplified and
+        # Traditional in step.
+        main = self._catalog("Localizable")
+        def value(catalog, key, language):
+            return catalog[key]["localizations"][language]["stringUnit"]["value"]
+        self.assertEqual(value(main, "dvt.catalog.subtitle", "zh-Hans"),
+                         "自由选择位置，模拟移动路线")
+        self.assertEqual(value(main, "dvt.catalog.subtitle", "zh-Hant-TW"),
+                         "自由選擇位置，模擬移動路線")
+        self.assertEqual(value(main, "dvt.catalog.subtitle", "en"),
+                         "Choose any location and simulate a route")
+        self.assertEqual(value(main, "Explore more practical features", "zh-Hans"),
+                         "探索更多实用功能")
+        self.assertEqual(value(main, "Explore more practical features", "zh-Hant-TW"),
+                         "探索更多實用功能")
+        self.assertEqual(value(main, "App Launch Images", "zh-Hant-TW"), "應用啟動圖")
+        aurora = self._catalog("Aurora")
+        slogan = "Your iPhone, styled your way."
+        self.assertEqual(value(aurora, slogan, "zh-Hans"),
+                         "让你的 iPhone，拥有更多可能。")
+        self.assertEqual(value(aurora, slogan, "zh-Hant"),
+                         "讓你的 iPhone，擁有更多可能。")
+
     def test_language_resolution_walks_candidates_and_persists(self):
         shared = (ROOT / "Shared/SharedAppGroups.swift").read_text(encoding="utf-8")
         self.assertIn('case "zh-Hant": return ["zh-Hant-TW", "zh-Hant-HK", "zh-Hant", "en"]', shared)

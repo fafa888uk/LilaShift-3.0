@@ -11766,13 +11766,13 @@
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "App 啟動畫面"
+            "value": "應用啟動圖"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "App 啟動畫面"
+            "value": "應用啟動圖"
           }
         }
       }
@@ -48125,6 +48125,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "請說明此預設的風險。"
+          }
+        }
+      }
+    },
+    "Explore more practical features": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explore more practical features"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探索更多实用功能"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explora más funciones prácticas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قابلیت‌های کاربردی بیشتری را کشف کنید"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "便利な機能をもっと探す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "더 많은 실용 기능을 살펴보기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте больше полезных функций"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khám phá thêm tính năng hữu ích"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探索更多實用功能"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探索更多實用功能"
           }
         }
       }
@@ -151174,61 +151238,61 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose any location and simulate a realistic route"
+            "value": "Choose any location and simulate a route"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自由选择位置，模拟真实移动路线"
+            "value": "自由选择位置，模拟移动路线"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location"
+            "value": "Elige cualquier ubicación y simula una ruta"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location"
+            "value": "هر مکانی را انتخاب کنید و مسیر حرکت را شبیه‌سازی کنید"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location"
+            "value": "場所を自由に選んで移動ルートをシミュレーション"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location"
+            "value": "위치를 자유롭게 선택하고 이동 경로를 시뮬레이션"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location"
+            "value": "Выбирайте любое место и моделируйте маршрут"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Developer-simulated location"
+            "value": "Tự do chọn vị trí và mô phỏng tuyến đường"
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "自由選擇位置，模擬真實移動路線"
+            "value": "自由選擇位置，模擬移動路線"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "自由選擇位置，模擬真實移動路線"
+            "value": "自由選擇位置，模擬移動路線"
           }
         }
       }

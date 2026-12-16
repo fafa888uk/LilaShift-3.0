@@ -924,7 +924,7 @@ enum HomeSectionID: String, CaseIterable, Identifiable, Sendable {
         case .securityDiagnosis: return L("Health, simulation and recorded changes at a glance. Details are on the pages below.")
         case .backupRestore: return L("Backups appear here before each write. You can also make one anytime.")
         case .presetManagement: return L("Search, filter and save presets — from the catalog only.")
-        case .moreTools: return L("All tools")
+        case .moreTools: return L("Explore more practical features")
         case .officialTools: return L("Brightness, reports, resource monitoring, wallpaper studio and local plist workspace — official APIs only.")
         case .dvtLocation: return L("dvt.page.subtitle")
         }
