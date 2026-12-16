@@ -634,7 +634,8 @@ final class GPXJourneyTests: XCTestCase {
         """
         let decoded = try GPXCodec.parse(data: Data(input.utf8))
         XCTAssertEqual(decoded.points.map(\.latitude), [35, 35.001, 35.002, 35.003])
-        let exported = GPXCodec.exportRoute(name: "Lake", points: decoded.points)
+        let exported = try GPXCodec.exportRoute(name: "Lake", points: decoded.points)
+        XCTAssertEqual(String(decoding: exported, as: UTF8.self).components(separatedBy: "<trkseg>").count - 1, 2)
         let points = try GPXCodec.parse(data: exported).points
         XCTAssertEqual(points.map(\.latitude), decoded.points.map(\.latitude))
         let distance = RouteGeometry.totalDistance(of: points)
