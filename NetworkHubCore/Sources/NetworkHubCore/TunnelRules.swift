@@ -6,13 +6,13 @@ import Darwin
 import Glibc
 #endif
 
-public enum HubTunnelDNS: String, CaseIterable, Identifiable, Sendable {
+public enum HubTunnelDNS: String, CaseIterable, Codable, Identifiable, Sendable {
     case https, tls
     public var id: Self { self }
     public var label: String { self == .https ? "DoH" : "DoT" }
 }
 
-public enum HubTunnelDNSProvider: String, CaseIterable, Identifiable, Sendable {
+public enum HubTunnelDNSProvider: String, CaseIterable, Codable, Identifiable, Sendable {
     case cloudflare = "Cloudflare"
     case google = "Google"
     case quad9 = "Quad9"
