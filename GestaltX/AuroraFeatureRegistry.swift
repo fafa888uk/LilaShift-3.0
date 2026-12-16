@@ -265,7 +265,11 @@ enum LilaFeatureRegistry {
             return .profile
         case "page.brightnessWrite", "page.personalization", "page.walletCardSkin", "page.passcodeTheme",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
-             "page.facetBackups":
+             "page.notificationSoundCaptureGuide":
+            // System personalization lives on the Create tab only;
+            // the Tools directory no longer duplicates these entries.
+            return .studio
+        case "page.facetBackups":
             return .tools
         default:
             break

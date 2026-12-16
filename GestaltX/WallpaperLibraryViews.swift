@@ -512,7 +512,7 @@ struct WallpaperLibraryView: View {
         if !matches.isEmpty {
             // Keep the import control and gallery on the first screen.
             // Search always considers the entire catalog.
-            let limit = typeSize.isAccessibilitySize ? 2 : (widthClass == .regular ? 8 : 4)
+            let limit = typeSize.isAccessibilitySize ? 2 : 8
             let folding = query.search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && matches.count > limit
             let displayed = folding && !showsAllTools ? Array(matches.prefix(limit)) : matches
             let count = LilaLayout.gridColumns(widthClass, accessibility: typeSize.isAccessibilitySize)

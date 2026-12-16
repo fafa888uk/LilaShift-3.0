@@ -4,7 +4,7 @@ import SwiftUI
 /// Groups describe the user's goal. All items remain owned by the
 /// registry and use their original destination and persistence ID.
 enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
-    case intelligence, device, appearance, files, recovery, diagnosis, advanced
+    case intelligence, device, files, recovery, diagnosis, advanced
 
     var id: String { rawValue }
 
@@ -12,7 +12,6 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .device: return LilaCopy.localized("设备管理", "Device")
         case .intelligence: return LilaCopy.localized("智能增强", "Intelligence")
-        case .appearance: return LilaCopy.localized("系统个性化", "Personalization")
         case .files: return LilaCopy.localized("文件管理", "Files")
         case .diagnosis: return LilaCopy.localized("诊断工具", "Diagnostics")
         case .recovery: return LilaCopy.localized("备份与恢复", "Backup & Restore")
@@ -24,10 +23,6 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
         switch feature.id {
         case "dash.aiOnly", "dash.siriAIMode", "dash.unlock", "page.lilaIntelligence", "page.intelligenceReport":
             return .intelligence
-        case "page.personalization", "page.walletCardSkin", "page.passcodeTheme", "page.brightnessWrite",
-             "page.notificationSoundCaptureGuide",
-             "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard":
-            return .appearance
         case "page.fileBrowser", "page.plistWorkspace", "page.ipaAudit":
             return .files
         case "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor", "page.liveCharts", "page.dvtLocation",
@@ -46,7 +41,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
 
 enum LilaToolDirectory {
     // Compact links still participate in search, custom ordering and favorites.
-    static let shortLinks: Set<String> = ["dash.officialTools", "page.notificationSoundCaptureGuide", "page.devicePairingGuide"]
+    static let shortLinks: Set<String> = ["dash.officialTools", "page.devicePairingGuide"]
 
     static func usesCard(_ feature: LilaFeature) -> Bool {
         feature.category == .tools && !shortLinks.contains(feature.id)
@@ -55,8 +50,6 @@ enum LilaToolDirectory {
     private static let displayOrder = [
         "dash.aiOnly", "dash.siriAIMode", "dash.unlock", "page.lilaIntelligence", "page.intelligenceReport",
         "dash.esimRegion", "page.dvtLocation", "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor", "page.liveCharts", "dash.officialTools",
-        "page.personalization", "page.walletCardSkin", "page.passcodeTheme", "page.brightnessWrite", "page.notificationSoundCaptureGuide",
-        "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
         "page.fileBrowser", "page.plistWorkspace", "page.ipaAudit",
         "page.backups", "page.facetBackups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore", "dash.presets",
         "dash.diagnostics", "page.healthScore", "page.faultDiagnosis", "page.faultTranslator", "page.diagnosticsExpansion", "page.reportLens", "page.dependencyAnalyzer", "page.acceptance",

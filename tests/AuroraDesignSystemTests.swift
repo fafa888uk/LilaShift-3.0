@@ -297,7 +297,7 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testPrimaryToolsKeepAllRoutesAndCompactShortcuts() {
         let tools = LilaFeatureRegistry.features(in: .tools)
         let main = tools.filter(LilaToolDirectory.usesCard)
-        XCTAssertEqual(main.count, 37)
+        XCTAssertEqual(main.count, 29) // 8 system-personalization cards moved to Create
         XCTAssertEqual(Set(tools.map(\.id)).subtracting(main.map(\.id)), LilaToolDirectory.shortLinks)
         XCTAssertEqual(LilaToolDirectory.defaults.filter { $0.category == .profile }.count, 5)
         XCTAssertEqual(LilaToolDirectory.defaults.count, Set(LilaToolDirectory.defaults.map(\.id)).count)
@@ -339,9 +339,16 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testUserPurposeSearchNormalizesFullWidthAndMultipleTerms() {
         XCTAssertEqual(LilaFeatureRegistry.search(" ＤＮＳ   订阅 ").map(\.id), ["extra.networkHub"])
         XCTAssertTrue(LilaFeatureRegistry.search("本机 CPU").contains { $0.id == "page.deviceDiagnostics" })
+        // System personalization entries live on Create only; the
+        // Tools directory must not duplicate them.
+        let personalizationIDs = ["page.personalization", "page.brightnessWrite", "page.passcodeTheme",
+                                  "page.walletCardSkin", "page.facetStatusBar", "page.facetIconTheme",
+                                  "page.facetBadges", "page.facetWalletCard",
+                                  "page.notificationSoundCaptureGuide"]
         XCTAssertEqual(LilaFeatureRegistry.features(in: .studio).filter {
-            ["page.personalization", "page.brightnessWrite", "page.passcodeTheme", "page.walletCardSkin"].contains($0.id)
-        }.count, 0)
+            personalizationIDs.contains($0.id)
+        }.count, personalizationIDs.count)
+        XCTAssertTrue(LilaToolDirectory.defaults.allSatisfy { !personalizationIDs.contains($0.id) })
         for group in LilaToolGroup.allCases {
             XCTAssertFalse(LilaToolDirectory.visible(order: "", hidden: "", group: group).isEmpty)
         }
