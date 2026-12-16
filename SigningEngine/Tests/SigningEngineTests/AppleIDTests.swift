@@ -65,9 +65,9 @@ final class AppleIDTests: XCTestCase {
     }
 
     func testProvisionRejectsBadInputsLocally() async {
-        for (username, password, udid) in [("", "x", "00000000-0000000000000001"),
-                                           ("user@example.com", "", "00000000-0000000000000001"),
-                                           ("user@example.com", "x", "not-a-udid")] {
+        for (username, password, udid, field) in [("", "x", "00000000-0000000000000001", "username"),
+                                           ("user@example.com", "", "00000000-0000000000000001", "password"),
+                                           ("user@example.com", "x", "not-a-udid", "udid")] {
             do {
                 _ = try await AppleIDProvisioner.provision(
                     username: username, password: password, deviceUDID: udid,
@@ -76,7 +76,7 @@ final class AppleIDTests: XCTestCase {
                     onState: { _ in }, twoFactor: { _ in "000000" }, progress: { _ in })
                 XCTFail("expected local rejection for \(username)/\(udid)")
             } catch let error as AppleIDError {
-                XCTAssertEqual(error, .invalidCredentials)
+                XCTAssertEqual(error, .localValidation(field))
             } catch {
                 XCTFail("unexpected error \(error)")
             }

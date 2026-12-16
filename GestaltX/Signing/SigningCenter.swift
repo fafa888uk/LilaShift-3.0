@@ -45,31 +45,53 @@ func signingDescription(_ error: Error) -> String {
         }
     case let issue as AppleIDError:
         switch issue {
-        case .invalidCredentials:
-            return signCopy("Apple 账户验证失败。请通过 Apple 官方渠道确认账户状态，避免连续重试。",
-                            "Apple Account verification failed. Check your account with Apple before retrying.")
+        case .localValidation(let field):
+            switch field {
+            case "username":
+                return signCopy("本地校验失败：Apple ID 邮箱为空，请填写后重试。未向苹果发送任何请求。",
+                                "Local check failed: the Apple ID email is empty. Nothing was sent to Apple.")
+            case "password":
+                return signCopy("本地校验失败：密码为空，请填写主密码（不要用 App 专用密码）。未向苹果发送任何请求。",
+                                "Local check failed: the password is empty. Use the main password, not an app-specific password. Nothing was sent to Apple.")
+            case "udid":
+                return signCopy("本地校验失败：本机 UDID 格式不正确，请重新配对识别后再登录。未向苹果发送任何请求。",
+                                "Local check failed: the device UDID format is invalid. Re-pair to identify it, then sign in. Nothing was sent to Apple.")
+            default:
+                return signCopy("本地校验失败：应用标识不正确。未向苹果发送任何请求。",
+                                "Local check failed: invalid app identifier. Nothing was sent to Apple.")
+            }
+        case .invalidCredentials(let code) where code == -22406:
+            return signCopy("Apple 未完成账户验证（代码 -22406，登录阶段）：账号可能被锁定或需要先在 Apple 官方渠道完成验证。请先在苹果官网确认账号状态，不要反复重试，也不要用 App 专用密码。",
+                            "Apple did not complete account verification (code -22406, sign-in stage): the account may be locked or need verification with Apple first. Check the account on Apple's site; do not keep retrying, and do not use an app-specific password.")
+        case .invalidCredentials(let code):
+            return signCopy("Apple ID 邮箱或密码不正确（代码 \(code)，登录阶段）。请核对主密码，不要用 App 专用密码；连续失败会锁定账号，不要反复重试。",
+                            "The Apple ID email or password is incorrect (code \(code), sign-in stage). Check the main password, not an app-specific password; repeated failures can lock the account.")
         case .twoFactorRejected:
             return signCopy("双重验证未通过。重新登录并输入最新验证码。",
                             "Two-factor verification failed. Sign in again with a fresh code.")
         case .invalidServer:
             return signCopy("anisette 服务器地址无效，需要 https 地址。",
                             "Invalid anisette server address; an https URL is required.")
-        case .anisette:
-            return signCopy("anisette 服务器出错，可换一个服务器重试。",
-                            "Anisette server error. Try another server.")
+        case .anisette(let detail):
+            if detail.contains("-45061") {
+                return signCopy("anisette 服务器身份被苹果拒绝（代码 -45061，anisette 阶段），与账号密码无关。换一个 anisette 服务器再试，不要反复重试登录。",
+                                "The anisette server identity was rejected by Apple (code -45061, anisette stage); this is not a password problem. Try another anisette server.")
+            }
+            return signCopy("anisette 服务器出错（anisette 阶段），与账号密码无关。可换一个服务器或换网络重试。",
+                            "Anisette server error (anisette stage); this is not a password problem. Try another server or network.")
         case .grandSlam(let code, _):
             if String(describing: code) == "-22406" {
                 return signCopy("Apple 未完成账户验证（-22406）。请先通过 Apple 官方渠道确认账户状态，避免连续重试。",
                                 "Apple did not complete account verification (-22406). Check your Apple Account before trying again.")
             }
-            return signCopy("苹果登录服务返回错误（代码 \(code)），稍后重试；反复出现时先在苹果官网确认账号状态。",
-                            "Apple sign-in returned error \(code). Retry later, or check the account on Apple's site.")
+            return signCopy("苹果登录服务返回错误（代码 \(code)，登录阶段），稍后重试；反复出现时先在苹果官网确认账号状态，不要连续重试。",
+                            "Apple sign-in returned error \(code) (sign-in stage). Retry later, or check the account on Apple's site.")
         case .developer(let code, _):
-            return signCopy("苹果开发者服务返回错误（代码 \(code)），稍后重试。",
-                            "Apple Developer service returned error \(code). Retry later.")
+            return signCopy("登录已通过，但苹果开发者服务返回错误（代码 \(code)，申请证书阶段），稍后重试。",
+                            "Sign-in passed, but the Apple Developer service returned error \(code) (certificate stage). Retry later.")
         case .http(let status):
             return signCopy("苹果服务器返回 HTTP ", "Apple returned HTTP ") + String(status)
-                + signCopy("，稍后重试或换网络。", ". Retry later or on another network.")
+                + signCopy("（网络阶段），稍后重试或换网络。", " (network stage). Retry later or on another network.")
         case .noPersonalTeam:
             return signCopy("这个 Apple ID 没有可用的个人团队。", "No personal team on this Apple ID.")
         case .certificateLimit:

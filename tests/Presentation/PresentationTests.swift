@@ -437,20 +437,35 @@ final class LanguagePreferenceTests: XCTestCase {
         XCTAssertEqual(SharedLocalization.resolve(preferences: []), "en")
     }
 
-    func testOnlyExplicitLegacyChoiceMigratesAndNeverReplacesSystem() throws {
+    func testLegacyAutoValueIsResetAndManualChoiceWins() throws {
         let suite = "LilaShift.language.tests." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let key = SharedLocalization.storageKey
-        let old = "LilaShift.language.v1"
+        // Old builds auto-stored zh-Hant under v1/v2; that guess must
+        // not lock the UI against a Simplified system language.
+        defaults.set("zh-Hant", forKey: "LilaShift.language.v1")
+        defaults.set("zh-Hant", forKey: "LilaShift.language.v2")
         SharedLocalization.migrateLanguage(in: defaults, domain: suite)
         XCTAssertNil(defaults.persistentDomain(forName: suite)?[key])
-        defaults.set("zh-Hans", forKey: old)
+        XCTAssertNil(defaults.persistentDomain(forName: suite)?["LilaShift.language.v1"])
+        XCTAssertNil(defaults.persistentDomain(forName: suite)?["LilaShift.language.v2"])
+        XCTAssertEqual(SharedLocalization.effectiveCode(
+            stored: defaults.string(forKey: key), preferences: ["zh-Hans-CN"]), "zh-Hans")
+        XCTAssertFalse(SharedLocalization.isManualSelection(nil))
+        XCTAssertFalse(SharedLocalization.isManualSelection("system"))
+        // A real manual choice under v3 is preserved and wins.
+        defaults.set("zh-Hant", forKey: key)
         SharedLocalization.migrateLanguage(in: defaults, domain: suite)
-        XCTAssertEqual(defaults.string(forKey: key), "zh-Hans")
+        XCTAssertEqual(defaults.string(forKey: key), "zh-Hant")
+        XCTAssertTrue(SharedLocalization.isManualSelection("zh-Hant"))
+        XCTAssertEqual(SharedLocalization.effectiveCode(
+            stored: "zh-Hant", preferences: ["zh-Hans-CN"]), "zh-Hant")
         defaults.set("system", forKey: key)
         SharedLocalization.migrateLanguage(in: defaults, domain: suite)
         XCTAssertEqual(defaults.string(forKey: key), "system")
+        XCTAssertEqual(SharedLocalization.effectiveCode(
+            stored: "system", preferences: ["zh-Hans-CN"]), "zh-Hans")
     }
 }
 

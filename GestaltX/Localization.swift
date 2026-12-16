@@ -66,6 +66,23 @@ enum LilaLanguage {
         Locale(identifier: code == "system" ? systemDefault : (code == "zh-Hant" ? "zh-Hant-TW" : code))
     }
     static var locale: Locale { locale(for: selected) }
+    /// One-line source diagnostic for Settings, so a device report
+    /// shows the effective language, whether it came from a manual
+    /// choice or the system, and the system's first preference.
+    static var diagnostic: String {
+        let stored = UserDefaults.standard.string(forKey: storageKey)
+        let manual = SharedLocalization.isManualSelection(stored)
+        let title = options.first(where: { $0.code == selected })?.title ?? selected
+        let systemFirst = Locale.preferredLanguages.first ?? "—"
+        if manual {
+            return LilaCopy.localized(
+                "当前：\(title) · 来源：手动选择 · 系统首选：\(systemFirst)",
+                "Current: \(title) · Source: manual · System first: \(systemFirst)")
+        }
+        return LilaCopy.localized(
+            "当前：\(title) · 来源：跟随系统 · 系统首选：\(systemFirst)",
+            "Current: \(title) · Source: system · System first: \(systemFirst)")
+    }
     /// Resolve a key in any shipped table for the selected language.
     static func localized(_ key: String, table: String? = nil) -> String {
         SharedLocalization.localized(key, table: table,

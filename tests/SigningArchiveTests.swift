@@ -19,6 +19,27 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertNotEqual(signingDescription(SigningFailure.profileMismatch), signingDescription(SigningFailure.missingCapability))
     }
 
+    func testAppleIDErrorClassificationKeepsCodeAndStage() {
+        let password = signingDescription(AppleIDError.invalidCredentials(-20101))
+        let locked = signingDescription(AppleIDError.invalidCredentials(-22406))
+        let local = signingDescription(AppleIDError.localValidation("udid"))
+        let anisette = signingDescription(AppleIDError.anisette("rejected -45061"))
+        let developer = signingDescription(AppleIDError.developer(7460, "marker"))
+        let network = signingDescription(AppleIDError.http(503))
+        XCTAssertNotEqual(password, locked)
+        XCTAssertTrue(password.contains("-20101"), password)
+        XCTAssertTrue(locked.contains("-22406"), locked)
+        XCTAssertTrue(anisette.contains("-45061"), anisette)
+        XCTAssertTrue(developer.contains("7460"), developer)
+        XCTAssertFalse(developer.contains("marker"), developer)
+        XCTAssertTrue(network.contains("503"), network)
+        for text in [password, locked, local, anisette, developer, network] {
+            XCTAssertFalse(text.isEmpty)
+        }
+        XCTAssertNotEqual(local, password)
+        XCTAssertNotEqual(anisette, password)
+    }
+
     func testANonCertificateDERSequenceIsRejected() {
         XCTAssertThrowsError(try SigningIdentity(archive: Data([0x30, 0x03, 0x02, 0x01, 0x01]), password: ""))
     }

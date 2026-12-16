@@ -305,7 +305,7 @@ workflows:
       xcode: "27.2"
       vars:
         AURORA_VERSION: "5.7.0"
-        AURORA_BUILD: "57000005"
+        AURORA_BUILD: "57000006"
     scripts:
       - name: Prepare and package unsigned IPA
         script: |

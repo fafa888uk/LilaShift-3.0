@@ -14,7 +14,13 @@ import ZSignBridge
 
 public enum AppleIDError: Error, Equatable, Sendable {
     case invalidServer
-    case invalidCredentials
+    /// Local input validation failed before any network call
+    /// (empty account/password, malformed UDID or bundle ID).
+    /// The payload names the field, never the credential value.
+    case localValidation(String)
+    /// GrandSlam rejected the credentials; payload is Apple's
+    /// error code (-5000/-20101 password, -22406 account check).
+    case invalidCredentials(Int)
     case twoFactorRejected
     case anisette(String)
     case grandSlam(Int, String)
@@ -454,7 +460,7 @@ enum GrandSlam {
         if let status = inner["Status"] as? [String: Any],
            let code = (status["ec"] as? NSNumber)?.intValue, code != 0 {
             let message = String(((status["em"] as? String) ?? "").prefix(160))
-            if code == -5000 || code == -20101 || code == -22406 { throw AppleIDError.invalidCredentials }
+            if code == -5000 || code == -20101 || code == -22406 { throw AppleIDError.invalidCredentials(code) }
             throw AppleIDError.grandSlam(code, message)
         }
         return inner
@@ -793,11 +799,16 @@ public enum AppleIDProvisioner {
         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String,
         progress: @escaping @Sendable (String) -> Void
     ) async throws -> AppleIDProvisionResult {
-        guard !username.isEmpty, !password.isEmpty,
-              deviceUDID.range(of: #"^([a-fA-F0-9]{40}|[a-fA-F0-9]{8}-[a-fA-F0-9]{16})$"#,
-                               options: .regularExpression) != nil,
-              !bundleIDs.isEmpty, bundleIDs.allSatisfy(SigningPolicy.validID) else {
-            throw AppleIDError.invalidCredentials
+        if username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            throw AppleIDError.localValidation("username")
+        }
+        if password.isEmpty { throw AppleIDError.localValidation("password") }
+        if deviceUDID.range(of: #"^([a-fA-F0-9]{40}|[a-fA-F0-9]{8}-[a-fA-F0-9]{16})$"#,
+                            options: .regularExpression) == nil {
+            throw AppleIDError.localValidation("udid")
+        }
+        if bundleIDs.isEmpty || !bundleIDs.allSatisfy(SigningPolicy.validID) {
+            throw AppleIDError.localValidation("bundleID")
         }
         let anisette = AnisetteClient(state: state, onState: onState)
         let headers = anisette.provider()

@@ -55,6 +55,10 @@ struct LilaAppLanguageSettingsRow: View {
                 }
             }
             .accessibilityIdentifier("lilashift.locale.picker")
+            Text(LilaLanguage.diagnostic)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("lilashift.locale.diagnostic")
             if let url = URL(string: UIApplication.openSettingsURLString) {
                 Link(destination: url) {
                     Text(L("Open App Language Settings"))
