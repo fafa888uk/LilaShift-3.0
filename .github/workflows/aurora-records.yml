@@ -1,0 +1,38 @@
+name: Check archived Aurora identities
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/5.7.0-aurora-review-20261216]
+    paths:
+      - .github/workflows/aurora-records.yml
+permissions:
+  actions: read
+  contents: read
+jobs:
+  inventory:
+    if: github.repository == 'fafa888uk/LilaShift-3.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the original artifact digests and read metadata only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Inventory script source $GITHUB_SHA"
+          while read -r run id digest; do
+            echo "Run $run / artifact $id"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.workflow_run.id')" = "$run"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/record.zip"
+            python3 scripts/inspect_aurora_record.py "$RUNNER_TEMP/record.zip" "$digest"
+          done <<'RECORDS'
+          49084477955 16667028689 51becb4fe70cafed67581316724d2e0c24ca347d7a257bdf65da229a2ace8d48
+          49667789890 16941429309 f4df95e805f39a06f9879b15f11769dc7bbbe8ae0ba7a89354c0a14512a948af
+          49739259647 16973040859 0ee62a1ea08e8e25eda3cf159f45871bbb2d78230795734a4e69eb8492be252b
+          49747973588 16977785625 28fae053a86684cc13698bc8d1cc853e1fd66b9c5ba985c6715aaffd1231f34a
+          49773708113 16989272355 37e0d6c106a033a38d75d28f1a35a4a6f66a1d2153ed90feff43b12925cbbe4c
+          RECORDS
