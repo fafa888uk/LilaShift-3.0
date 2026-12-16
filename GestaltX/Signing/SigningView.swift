@@ -10,10 +10,14 @@ private extension SigningIntake {
     /// undeclared type), which does not conform to the dynamic
     /// type, so nothing was selectable on device. The kinds
     /// are declared as imported types in App-Info.plist and
-    /// listed here, with public.data as the selectable
-    /// fallback; the pick handler parses and rejects files of
-    /// the wrong kind, so a profile still cannot be imported
-    /// as a certificate (and vice versa).
+    /// listed here, with public.item as the selectable
+    /// fallback (public.data still greyed p12/mobileprovision
+    /// out on device in 57000005: their system/dynamic types
+    /// do not conform to public.data in the Files picker,
+    /// while every file conforms to public.item); the pick
+    /// handler parses and rejects files of the wrong kind, so
+    /// a profile still cannot be imported as a certificate
+    /// (and vice versa).
     var allowedTypes: [UTType] {
         let identifiers: [String]
         switch self {
@@ -22,7 +26,7 @@ private extension SigningIntake {
         case .team: identifiers = ["com.fafa.lilashift.teamkey"]
         case .app: identifiers = ["com.fafa.lilashift.ipa"]
         }
-        return identifiers.map { UTType(importedAs: $0, conformingTo: .data) } + [.data]
+        return identifiers.map { UTType(importedAs: $0, conformingTo: .data) } + [.item]
     }
 }
 
