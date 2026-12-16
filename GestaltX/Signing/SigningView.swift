@@ -3,30 +3,50 @@ import SigningEngine
 import SwiftUI
 import UniformTypeIdentifiers
 
-private extension SigningIntake {
-    /// Files greys these files out when the picker only lists
-    /// the extension-derived dynamic types: iOS assigns
-    /// .p12/.mobileprovision/.p8/.ipa files public.data (or an
-    /// undeclared type), which does not conform to the dynamic
-    /// type, so nothing was selectable on device. The kinds
-    /// are declared as imported types in App-Info.plist and
-    /// listed here, with public.item as the selectable
-    /// fallback (public.data still greyed p12/mobileprovision
-    /// out on device in 57000005: their system/dynamic types
-    /// do not conform to public.data in the Files picker,
-    /// while every file conforms to public.item); the pick
-    /// handler parses and rejects files of the wrong kind, so
-    /// a profile still cannot be imported as a certificate
-    /// (and vice versa).
-    var allowedTypes: [UTType] {
-        let identifiers: [String]
-        switch self {
-        case .identity: identifiers = ["com.fafa.lilashift.pkcs12"]
-        case .profiles: identifiers = ["com.fafa.lilashift.mobileprovision"]
-        case .team: identifiers = ["com.fafa.lilashift.teamkey"]
-        case .app: identifiers = ["com.fafa.lilashift.ipa"]
+/// Document picker for signing material.
+///
+/// On device (57000005) the SwiftUI fileImporter with the
+/// imported UTType declarations plus a public.item fallback
+/// still left .p12 greyed out in single-selection mode, and a
+/// checked .mobileprovision could not be opened with the
+/// Open button. The system assigns .p12 its own type, which
+/// does not conform to our imported declaration, and mixing
+/// the specific types with public.item does not reliably
+/// widen the filter. Use UIDocumentPickerViewController in
+/// copy mode with public.item only (every file conforms);
+/// the pick handler validates extension and content and
+/// rejects files of the wrong kind, so a profile still
+/// cannot be imported as a certificate (and vice versa).
+private struct SigningFilePicker: UIViewControllerRepresentable {
+    @Environment(\.dismiss) private var dismiss
+    let allowsMultipleSelection: Bool
+    let complete: ([URL]) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(complete: complete, cancel: { dismiss() })
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = allowsMultipleSelection
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let complete: ([URL]) -> Void
+        let cancel: () -> Void
+        init(complete: @escaping ([URL]) -> Void, cancel: @escaping () -> Void) {
+            self.complete = complete
+            self.cancel = cancel
         }
-        return identifiers.map { UTType(importedAs: $0, conformingTo: .data) } + [.item]
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { cancel() }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            complete(urls)
+            cancel()
+        }
     }
 }
 
@@ -134,64 +154,11 @@ struct SigningView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             refillDeviceIfNeeded()
         }
-        .fileImporter(isPresented: $picking, allowedContentTypes: picker.allowedTypes, allowsMultipleSelection: picker == .profiles) { result in
-            do {
-                let urls = try result.get()
-                guard let first = urls.first else { return }
-                guard urls.allSatisfy({ picker.accepts($0) }) else {
-                    problem = signCopy("文件类型不符，请按当前导入项重新选择。", "Choose a file matching this import type.")
-                    return
-                }
-                switch picker {
-                case .identity:
-                    let data = try SigningArchive.read(first)
-                    // A choice is only pending input. Full parsing, expiry and
-                    // profile checks must succeed before any storage change.
-                    archive = data
-                    identityExpiry = nil
-                    if !password.isEmpty { validateIdentity() }
-                case .profiles:
-                    guard urls.count <= 24 else { throw SigningLocalError.importLimit }
-                    var accepted: [Data] = []
-                    var rejected = 0
-                    var expired = 0
-                    for url in urls {
-                        let data = try SigningArchive.read(url)
-                        guard let profile = try? SigningProfile(data: data) else {
-                            rejected += 1
-                            continue
-                        }
-                        if profile.expiration <= Date() {
-                            expired += 1
-                            continue
-                        }
-                        accepted.append(data)
-                    }
-                    profiles = SigningWorker.mergedProfiles(existing: profiles, adding: accepted)
-                    var notes: [String] = []
-                    if rejected > 0 {
-                        notes.append(signCopy("有 \(rejected) 个文件不是有效的描述文件（签名或设备授权检查未通过），已忽略。",
-                                              "\(rejected) files are not valid profiles and were ignored."))
-                    }
-                    if expired > 0 {
-                        notes.append(signCopy("有 \(expired) 个描述文件已过期，已忽略。",
-                                              "\(expired) profiles have expired and were ignored."))
-                    }
-                    problem = notes.joined(separator: " ")
-                case .team:
-                    let key = try SigningArchive.read(first, limit: 16384)
-                    guard let pem = String(data: key, encoding: .utf8),
-                          DeveloperTeam.isValidTeamKeyPEM(trimmed(pem)) else {
-                        problem = signCopy("所选文件不是有效的团队 API 密钥（.p8），请重新选择。",
-                                           "The selected file is not a valid team API key (.p8). Choose again.")
-                        return
-                    }
-                    teamKey = trimmed(pem)
-                case .app: Task { await center.importIPA(first) }
-                }
-            } catch {
-                if (error as? CocoaError)?.code != .userCancelled { problem = signingDescription(error) }
+        .sheet(isPresented: $picking) {
+            SigningFilePicker(allowsMultipleSelection: picker == .profiles) { urls in
+                handlePick(kind: picker, urls: urls)
             }
+            .ignoresSafeArea()
         }
         .confirmationDialog(signCopy("清除证书、密钥、描述文件、导入包和 Apple ID 登录资料并关闭自动续签？", "Delete local material, Apple ID sign-in and disable renewal?"),
                             isPresented: $confirmingErase, titleVisibility: .visible) {
@@ -236,6 +203,65 @@ struct SigningView: View {
         }
     }
 
+
+    private func handlePick(kind: SigningIntake, urls: [URL]) {
+        do {
+            guard let first = urls.first else { return }
+            guard urls.allSatisfy({ kind.accepts($0) }) else {
+                problem = signCopy("文件类型不符，请按当前导入项重新选择。", "Choose a file matching this import type.")
+                return
+            }
+            switch kind {
+            case .identity:
+                let data = try SigningArchive.read(first)
+                // A choice is only pending input. Full parsing, expiry and
+                // profile checks must succeed before any storage change.
+                archive = data
+                identityExpiry = nil
+                if !password.isEmpty { validateIdentity() }
+            case .profiles:
+                guard urls.count <= 24 else { throw SigningLocalError.importLimit }
+                var accepted: [Data] = []
+                var rejected = 0
+                var expired = 0
+                for url in urls {
+                    let data = try SigningArchive.read(url)
+                    guard let profile = try? SigningProfile(data: data) else {
+                        rejected += 1
+                        continue
+                    }
+                    if profile.expiration <= Date() {
+                        expired += 1
+                        continue
+                    }
+                    accepted.append(data)
+                }
+                profiles = SigningWorker.mergedProfiles(existing: profiles, adding: accepted)
+                var notes: [String] = []
+                if rejected > 0 {
+                    notes.append(signCopy("有 \(rejected) 个文件不是有效的描述文件（签名或设备授权检查未通过），已忽略。",
+                                          "\(rejected) files are not valid profiles and were ignored."))
+                }
+                if expired > 0 {
+                    notes.append(signCopy("有 \(expired) 个描述文件已过期，已忽略。",
+                                          "\(expired) profiles have expired and were ignored."))
+                }
+                problem = notes.joined(separator: " ")
+            case .team:
+                let key = try SigningArchive.read(first, limit: 16384)
+                guard let pem = String(data: key, encoding: .utf8),
+                      DeveloperTeam.isValidTeamKeyPEM(trimmed(pem)) else {
+                    problem = signCopy("所选文件不是有效的团队 API 密钥（.p8），请重新选择。",
+                                       "The selected file is not a valid team API key (.p8). Choose again.")
+                    return
+                }
+                teamKey = trimmed(pem)
+            case .app: Task { await center.importIPA(first) }
+            }
+        } catch {
+            if (error as? CocoaError)?.code != .userCancelled { problem = signingDescription(error) }
+        }
+    }
 
     /// Free Apple ID signing through an anisette server. The password
     /// never leaves this device: it only proves knowledge in the SRP
