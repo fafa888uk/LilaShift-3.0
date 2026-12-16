@@ -218,6 +218,70 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertTrue(leftovers.isEmpty, "\(leftovers)")
     }
 
+    /// P1-02: a pending manual import (B) lives in its own
+    /// area. Renewing another app (A) copies from the
+    /// renewal cache into a task work directory; renewal
+    /// success, failure and cancellation never touch B's
+    /// file or displayed identity. A failed replacement
+    /// import also keeps B.
+    func testPendingImportSurvivesRenewalOfAnotherApp() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let store = PendingImportStore(root: root)
+        let pendingB = PendingImport(bundleID: "com.example.b", version: "2.0",
+                                     build: "20", importedAt: Date(timeIntervalSince1970: 100))
+        let stagedB = root.appendingPathComponent("staged-b.ipa")
+        try Data([0xB]).write(to: stagedB)
+        try store.save(staged: stagedB, identity: pendingB)
+        XCTAssertEqual(store.current(), pendingB)
+        let bytesB = try Data(contentsOf: store.packageURL)
+
+        // Renewal cache for A is a different area entirely.
+        let cacheA = root.appendingPathComponent("apps/com.example.a.ipa")
+        try fm.createDirectory(at: cacheA.deletingLastPathComponent(),
+                               withIntermediateDirectories: true)
+        try Data([0xA]).write(to: cacheA)
+        XCTAssertNotEqual(store.packageURL.path, cacheA.path)
+
+        // Simulate the renewal task lifecycle three ways:
+        // copy A into a task work directory, then succeed,
+        // fail, or cancel. None of them writes to pending.
+        for outcome in ["success", "failure", "cancel"] {
+            let work = root.appendingPathComponent("work-\(outcome)", isDirectory: true)
+            try fm.createDirectory(at: work, withIntermediateDirectories: true)
+            let snapshot = work.appendingPathComponent("source.ipa")
+            try fm.copyItem(at: cacheA, to: snapshot)
+            switch outcome {
+            case "success":
+                try Data([0xA, 0xA]).write(to: work.appendingPathComponent("signed.ipa"))
+            case "failure":
+                try? fm.removeItem(at: snapshot)
+            default:
+                break // cancelled before install: work dir dropped
+            }
+            try? fm.removeItem(at: work)
+            XCTAssertEqual(store.current(), pendingB, outcome)
+            XCTAssertEqual(try Data(contentsOf: store.packageURL), bytesB, outcome)
+        }
+
+        // A replacement import whose staged file is missing
+        // fails and keeps B byte-for-byte.
+        let pendingC = PendingImport(bundleID: "com.example.c", version: "3.0",
+                                     build: "30", importedAt: Date(timeIntervalSince1970: 200))
+        XCTAssertThrowsError(try store.save(
+            staged: root.appendingPathComponent("missing.ipa"), identity: pendingC))
+        XCTAssertEqual(store.current(), pendingB)
+        XCTAssertEqual(try Data(contentsOf: store.packageURL), bytesB)
+
+        // Clearing only happens for the installed identity.
+        store.clear(ifMatches: pendingC)
+        XCTAssertEqual(store.current(), pendingB)
+        store.clear(ifMatches: pendingB)
+        XCTAssertNil(store.current())
+    }
+
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())

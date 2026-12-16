@@ -47,6 +47,8 @@ func signingDescription(_ error: Error) -> String {
                                                      "A profile does not include this device's UDID and is not an all-device profile; nothing was saved.")
         case .profileDeviceUnknown: return signCopy("尚未识别本机 UDID，无法校验描述文件是否包含本机，未保存。请先完成配对识别或填写 UDID 后重试。",
                                                     "This device's UDID is not known yet, so profiles cannot be checked against it; nothing was saved. Pair or enter the UDID first.")
+        case .staleTask: return signCopy("列表已更新，刚才选择的应用与当前记录不一致，未执行。请刷新后重新选择。",
+                                         "The list changed and the selected app no longer matches the current record; nothing ran. Refresh and select again.")
         case .keychain(let status):
             return signCopy("本机钥匙串读写失败（错误码 \(status)），请解锁设备后重试。",
                             "Keychain access failed (code \(status)). Unlock the device and retry.")
@@ -457,7 +459,7 @@ final class SigningCenter: ObservableObject {
             let retry = defaults.object(forKey: key) as? Date ?? .distantPast
             guard retry <= Date() else { continue }
             defaults.set(Date().addingTimeInterval(4 * 3600), forKey: key)
-            if await renewSignedApp(app.bundleID, scheduled: true) {
+            if await renewSignedApp(app, scheduled: true) {
                 defaults.removeObject(forKey: key)
             } else { appsOK = false }
         }
@@ -516,31 +518,63 @@ final class SigningCenter: ObservableObject {
         do {
             try await worker.importIPA(url)
             record(signCopy("请核对应用标识和版本后再安装。", "Check the identifier and version before installing."))
-        } catch { record(signingDescription(error)); return false }
+        } catch {
+            record(signingDescription(error))
+            await readOverview()
+            return false
+        }
         await readOverview()
         return true
     }
 
-    /// Renew one previously signed other app from its kept IPA.
+    /// Renew one previously signed other app from its kept
+    /// IPA. The record snapshot shown in the interface is
+    /// the task identity; the pending manual import is a
+    /// separate area and is never touched by renewal.
     @discardableResult
-    func renewSignedApp(_ bundleID: String, scheduled: Bool = false) async -> Bool {
-        guard !busy else { return false }
-        do { try await worker.stageSignedApp(bundleID) }
-        catch { record(signingDescription(error)); return false }
-        return await install(renewSelf: false, scheduled: scheduled, appID: bundleID)
+    func renewSignedApp(_ record: SignedAppRecord, scheduled: Bool = false) async -> Bool {
+        await perform(task: .renewApp(record), scheduled: scheduled)
+    }
+
+    /// Install the pending manual import the user confirmed.
+    /// The confirmed identity must still be the pending one.
+    @discardableResult
+    func installPending(_ pending: PendingImport) async -> Bool {
+        await perform(task: .manual(pending), scheduled: false)
     }
 
     @discardableResult
-    func install(renewSelf: Bool, scheduled: Bool = false, appID: String? = nil) async -> Bool {
+    func install(renewSelf: Bool, scheduled: Bool = false) async -> Bool {
+        guard renewSelf else {
+            // Manual installs go through installPending so
+            // the confirmed identity is bound to the task.
+            guard let pending = overview.pendingImport else {
+                record(signingDescription(SigningLocalError.staleTask))
+                await readOverview()
+                return false
+            }
+            return await installPending(pending)
+        }
+        return await perform(task: .renewSelf, scheduled: scheduled)
+    }
+
+    @discardableResult
+    private func perform(task: SigningInstallTask, scheduled: Bool) async -> Bool {
         guard !busy else { return false }
         busy = true
         defer { busy = false }
+        let renewSelf = task.isSelfRenewal
+        let appID: String? = renewSelf ? nil : task.bundleID
+        let isRenewal: Bool = {
+            if case .renewApp = task { return true }
+            return false
+        }()
         if renewSelf && !scheduled { await setAlerts(true) }
         message = signCopy("正在检查签名资料…", "Checking identity…")
         if renewSelf { defaults.set(Date().addingTimeInterval(4 * 3600), forKey: Self.retryKey) }
         do {
             let receipt = try await worker.signAndInstall(
-                renewSelf: renewSelf,
+                task: task,
                 twoFactor: { [weak self] kind in
                     guard let self, !scheduled else { throw AppleIDError.twoFactorRejected }
                     return try await self.requestTwoFactor(kind)
@@ -557,7 +591,7 @@ final class SigningCenter: ObservableObject {
                 let text = signCopy("设备已回读安装版本 ", "Device reports installed version ")
                     + receipt.version + " (\(receipt.build))"
                     + (expiry.map { signCopy("，签名有效期至 ", ", signing valid through ") + $0.formatted() } ?? "")
-                if appID != nil {
+                if isRenewal {
                     await worker.recordRenewal(succeeded: true, expiry: expiry)
                     await notifyResult(text)
                 } else { record(text) }
@@ -565,11 +599,16 @@ final class SigningCenter: ObservableObject {
             return true
         } catch {
             let detail = signingDescription(error)
+            // Failure and cancellation refresh the lists so
+            // the interface never keeps showing a task or
+            // record state that no longer exists. The
+            // pending import itself is untouched by renewal.
+            await readOverview()
             if renewSelf {
                 await worker.recordRenewal(succeeded: false, expiry: nil)
                 await notifyResult(signCopy("紫序续签失败 · ", "Renewal failed · ") + detail)
                 if automatic { try? schedule() }
-            } else if let appID {
+            } else if isRenewal, let appID {
                 await notifyResult(signCopy("\(appID) 续签失败 · ", "\(appID) renewal failed · ") + detail)
             } else { record(detail) }
             return false

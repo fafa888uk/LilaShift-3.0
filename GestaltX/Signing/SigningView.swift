@@ -122,7 +122,7 @@ struct SigningView: View {
                              + app.expiry.formatted(date: .abbreviated, time: .shortened))
                             .font(.footnote).foregroundStyle(.secondary)
                         Button(signCopy("立即续签", "Renew now")) {
-                            Task { await center.renewSignedApp(app.bundleID) }
+                            Task { await center.renewSignedApp(app) }
                         }
                         .disabled(center.overview.certificateExpiry == nil)
                         .accessibilityIdentifier("signing-renew-app")
@@ -226,7 +226,11 @@ struct SigningView: View {
             .presentationDetents([.medium, .large])
         }
         .confirmationDialog(center.overview.extraApp ?? "", isPresented: $confirmInstall, titleVisibility: .visible) {
-            Button(signCopy("确认安装或覆盖", "Install or replace")) { Task { await center.install(renewSelf: false) } }
+            Button(signCopy("确认安装或覆盖", "Install or replace")) {
+                if let pending = center.overview.pendingImport {
+                    Task { await center.installPending(pending) }
+                }
+            }
         }
         .confirmationDialog(signCopy("用当前签名资料覆盖安装本机紫序？", "Reinstall this copy of LilaShift?"),
                             isPresented: $confirmRenew, titleVisibility: .visible) {
