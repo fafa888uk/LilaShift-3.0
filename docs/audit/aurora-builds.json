@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "asOf": "2026-12-16",
+  "asOf": "2026-12-17",
   "inspection": "https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49809230173/job/153461513213",
   "records": [
     {
@@ -324,6 +324,71 @@
       "publication": "预发布附件，与说明一致",
       "releaseTag": "v5.7.0-beta.57000006",
       "asset": 890033508
+    },
+    {
+      "version": "5.7.0",
+      "build": 57000007,
+      "source": "687b31c22566be6f17a3617d3f3c40b008a7e41d",
+      "branch": "codex/5.7.0-aurora",
+      "platform": "GitHub Release（CI 产物记录未保留）",
+      "run": null,
+      "number": null,
+      "job": null,
+      "artifact": null,
+      "startedAt": null,
+      "completedAt": null,
+      "publishedAt": "2026-12-16T19:20:53Z",
+      "evidence": "https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.7.0-beta.57000007",
+      "bundles": [
+        {
+          "build": "57000007",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora",
+          "type": "app",
+          "version": "5.7.0"
+        },
+        {
+          "build": "57000007",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora.ShareExtension",
+          "type": "com.apple.share-services",
+          "version": "5.7.0"
+        }
+      ],
+      "bytes": 18624806,
+      "name": "LilaShift_Aurora_5.7.0_57000007_resign.ipa",
+      "resources": {
+        "catalogs": 1,
+        "fonts": 0,
+        "frameworks": 1,
+        "icons": 2,
+        "languages": [
+          "en",
+          "es",
+          "fa",
+          "ja",
+          "ko",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant",
+          "zh-Hant-HK",
+          "zh-Hant-TW"
+        ],
+        "licenses": 1,
+        "strings": 66
+      },
+      "sha256": "214f63087b94f51e8bb47bed641fa5924ca4c488054fe50d4703e145a0d9cece",
+      "sidecarVerified": false,
+      "assetDigestVerified": true,
+      "zipBytes": null,
+      "zipSha256": null,
+      "authorization": "未嵌入描述文件；功能授权待真机逐项确认",
+      "components": "主应用及分享扩展；缺少 PacketTunnel，网络代理不可用",
+      "deviceAcceptance": "发布说明称未真机验收通过",
+      "publication": "预发布附件，与说明一致",
+      "releaseTag": "v5.7.0-beta.57000007",
+      "asset": 892049369
     }
   ]
 }
