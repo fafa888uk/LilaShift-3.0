@@ -19,8 +19,22 @@ public enum AppleIDError: Error, Equatable, Sendable {
     /// The payload names the field, never the credential value.
     case localValidation(String)
     /// GrandSlam rejected the credentials; payload is Apple's
-    /// error code (-5000/-20101 password, -22406 account check).
+    /// error code. Public protocol reports: -20101 at the SRP init
+    /// step (account not recognised), -22406 at the proof step
+    /// ("enter the correct password"), -5000 generic credential
+    /// failure. None of these is an anisette problem, and retrying
+    /// them unchanged only risks locking the account.
     case invalidCredentials(Int)
+    /// GrandSlam rejected the anisette machine identity, not the
+    /// account or password: -23782 claimed Mac too old (public
+    /// servers report Mac OS X 10.12.6, some accounts require
+    /// 10.13+), -22410 identity/device mismatch, -80009/-80044
+    /// invalid anisette, -80045 claimed platform does not match
+    /// the ADI, -80046 platform not accepted for Xcode tokens.
+    /// These arrive before the password proof is judged, so one
+    /// retry with a corrected identity is safe; a second failure
+    /// must stop instead of looping.
+    case anisetteIdentity(Int)
     case twoFactorRejected
     case anisette(String)
     case grandSlam(Int, String)
@@ -46,6 +60,12 @@ public struct AnisetteState: Codable, Sendable, Equatable {
     public var adiPb: Data?
     public var clientInfo: String
     public var userAgent: String
+    /// Newer Mac identity adopted after Apple answered -23782 for
+    /// the server-reported one. Optional so states persisted by
+    /// older builds (without this key) still decode.
+    public var clientInfoOverride: String?
+
+    public var effectiveClientInfo: String { clientInfoOverride ?? clientInfo }
 
     public init(server: String) {
         self.server = server
@@ -53,6 +73,7 @@ public struct AnisetteState: Codable, Sendable, Equatable {
         self.adiPb = nil
         self.clientInfo = ""
         self.userAgent = ""
+        self.clientInfoOverride = nil
     }
 
     public var deviceID: String {
@@ -64,6 +85,19 @@ public struct AnisetteState: Codable, Sendable, Equatable {
 
     public var localUserID: String {
         SHA256.hash(data: identifier).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+extension AppleIDError {
+    static func classifyGrandSlam(code: Int, message: String) -> AppleIDError {
+        switch code {
+        case -5000, -20101, -22406:
+            return .invalidCredentials(code)
+        case -23782, -22410, -80009, -80044, -80045, -80046:
+            return .anisetteIdentity(code)
+        default:
+            return .grandSlam(code, message)
+        }
     }
 }
 
@@ -192,6 +226,13 @@ public final class AnisetteClient: @unchecked Sendable {
         guard lowered.contains("mac") || lowered.contains("windows") else {
             throw AppleIDError.anisette("unsupported client_info platform")
         }
+        // GrandSlam's edge drops (HTTP 503, before any credential
+        // check) requests whose client_info names com.apple.dt.Xcode;
+        // public servers still hand out that stale token. Report akd,
+        // the daemon that really makes these requests on a Mac. Only
+        // the app token changes, never the claimed platform, so the
+        // ADI/platform match Apple checks (-80045) is untouched.
+        let info = AnisetteClient.sanitizedClientInfo(info)
         if state.clientInfo != info || state.userAgent != agent {
             state.clientInfo = info
             state.userAgent = agent
@@ -204,7 +245,7 @@ public final class AnisetteClient: @unchecked Sendable {
     /// anisette values; provisioning requests go without them.
     func metaHeaders(otp: [String: String]? = nil) -> [String: String] {
         var headers = [
-            "X-MMe-Client-Info": state.clientInfo,
+            "X-MMe-Client-Info": state.effectiveClientInfo,
             "User-Agent": state.userAgent,
             "X-Apple-I-MD-LU": state.localUserID,
             "X-Mme-Device-Id": state.deviceID,
@@ -220,6 +261,51 @@ public final class AnisetteClient: @unchecked Sendable {
         ]
         if let otp { for (key, value) in otp { headers[key] = value } }
         return headers
+    }
+
+    /// Identity presented after -23782: same class of Mac the
+    /// public servers describe, on a macOS version Apple accepts
+    /// (10.13+ required), spelled "Mac OS X" as Apple's own akd
+    /// sends it. Only adopted after Apple asks for it, so accounts
+    /// that sign in with the server identity are never switched.
+    static let modernClientInfo =
+        "<MacBookPro13,3> <Mac OS X;13.6.7;22G720> <com.apple.AuthKit/1 (com.apple.akd/1.0)>"
+
+    static func sanitizedClientInfo(_ info: String) -> String {
+        info.replacingOccurrences(
+            of: #"com\.apple\.dt\.Xcode/[^)\s>]+"#,
+            with: "com.apple.akd/1.0", options: .regularExpression)
+    }
+
+    /// True when the claimed Mac system is older than 10.13, the
+    /// floor -23782 enforces (public servers report 10.12.6).
+    static func isLegacyMacClientInfo(_ info: String) -> Bool {
+        let fields = info.split(separator: ";")
+        guard fields.count >= 2 else { return false }
+        let system = fields[0].lowercased()
+        guard system.contains("mac") else { return false }
+        let version = fields[1].split(separator: ".").map { Int($0) ?? -1 }
+        guard version.count >= 2, version[0] >= 0, version[1] >= 0 else { return false }
+        return version[0] < 10 || (version[0] == 10 && version[1] < 13)
+    }
+
+    /// Adopt the modern Mac identity and persist it, so renewals
+    /// keep using it. The adi.pb/identifier pair is kept: it is
+    /// bound to this provisioned identity, and reprovisioning on
+    /// the same server would only reproduce the rejected claim.
+    func adoptModernIdentity() {
+        guard state.clientInfoOverride != Self.modernClientInfo else { return }
+        state.clientInfoOverride = Self.modernClientInfo
+        onState(state)
+    }
+
+    /// Fresh anisette identity for -22410 (identity/device
+    /// mismatch): new identifier, reprovision on next headers().
+    /// The adopted modern claim, if any, is kept.
+    func resetIdentity() {
+        state.identifier = Data((0..<16).map { _ in UInt8.random(in: .min ... .max) })
+        state.adiPb = nil
+        onState(state)
     }
 
     func headers() async throws -> [String: String] {
@@ -380,6 +466,12 @@ enum SRP {
 
     static func proof(username: String, salt: Data, privateKey x: Data,
                       serverPublic B: Data, privateEphemeral a: Data, publicEphemeral A: Data) throws -> Proof {
+        // SRP requires B mod N != 0; a zero or out-of-range B would
+        // collapse the shared secret to a known value.
+        let paddedB = padded(B)
+        guard !B.isEmpty, B.count <= 256, paddedB.contains(where: { $0 != 0 }),
+              paddedB.lexicographicallyPrecedes(modulus),
+              A.contains(where: { $0 != 0 }) else { throw AppleIDError.invalidResponse }
         guard let verifier = LSModPow(generator, x, modulus) else { throw AppleIDError.invalidResponse }
         let u = sha256(padded(A), padded(B))
         guard let secret = LSSRPSharedSecret(B, multiplier(), verifier, a, u, x, modulus) else {
@@ -460,8 +552,7 @@ enum GrandSlam {
         if let status = inner["Status"] as? [String: Any],
            let code = (status["ec"] as? NSNumber)?.intValue, code != 0 {
             let message = String(((status["em"] as? String) ?? "").prefix(160))
-            if code == -5000 || code == -20101 || code == -22406 { throw AppleIDError.invalidCredentials(code) }
-            throw AppleIDError.grandSlam(code, message)
+            throw AppleIDError.classifyGrandSlam(code: code, message: message)
         }
         return inner
     }
@@ -478,9 +569,9 @@ enum GrandSlam {
         let initResponse = try await operation("init", parameters: [
             "u": username, "A2k": publicEphemeral, "ps": ["s2k", "s2k_fo"],
         ], headers: headers)
-        guard let salt = initResponse["s"] as? Data,
+        guard let salt = initResponse["s"] as? Data, !salt.isEmpty,
               let serverPublic = initResponse["B"] as? Data, !serverPublic.isEmpty,
-              let challenge = initResponse["c"] as? String,
+              let challenge = initResponse["c"] as? String, !challenge.isEmpty,
               let iterations = (initResponse["i"] as? NSNumber)?.intValue,
               (1...1_000_000).contains(iterations),
               ["s2k", "s2k_fo"].contains(initResponse["sp"] as? String ?? "") else {
@@ -815,10 +906,32 @@ public enum AppleIDProvisioner {
         progress("anisette")
         _ = try await headers()
         progress("grandslam")
+        // One corrected-identity retry for identity rejections
+        // (-23782 old Mac claim, -22410 identity mismatch), which
+        // happen before the password proof is judged. Credential
+        // errors (-22406/-20101) are never retried automatically:
+        // repeating them only risks locking the account.
+        var modernTried = anisette.state.clientInfoOverride != nil
+        var resetTried = false
+        func signInOnce() async throws -> (GrandSlamSession, String?) {
+            while true {
+                do {
+                    return try await GrandSlam.signIn(username: username, password: password,
+                                                      headers: headers)
+                } catch AppleIDError.anisetteIdentity(-23782) where !modernTried {
+                    modernTried = true
+                    progress("anisette-modern")
+                    anisette.adoptModernIdentity()
+                } catch AppleIDError.anisetteIdentity(-22410) where !resetTried {
+                    resetTried = true
+                    progress("anisette-modern")
+                    anisette.resetIdentity()
+                }
+            }
+        }
         var session: GrandSlamSession
         var authTypeValue: String?
-        (session, authTypeValue) = try await GrandSlam.signIn(username: username, password: password,
-                                                         headers: headers)
+        (session, authTypeValue) = try await signInOnce()
         if let authType = authTypeValue, authType.contains("secondaryAuth") || authType.contains("trustedDevice") {
             let smsOptions = try await GrandSlam.beginTwoFactor(session: session, headers: headers)
             if let sms = smsOptions.first, authType.lowercased().contains("sms") {
@@ -833,8 +946,7 @@ public enum AppleIDProvisioner {
             }
             // A fresh sign-in after verification returns a session Apple
             // accepts for token exchange on every account shape.
-            (session, authTypeValue) = try await GrandSlam.signIn(username: username, password: password,
-                                                             headers: headers)
+            (session, authTypeValue) = try await signInOnce()
             if let authType = authTypeValue, authType.contains("secondaryAuth") {
                 throw AppleIDError.twoFactorRejected
             }

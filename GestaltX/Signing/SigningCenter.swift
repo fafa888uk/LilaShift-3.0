@@ -61,11 +61,19 @@ func signingDescription(_ error: Error) -> String {
                                 "Local check failed: invalid app identifier. Nothing was sent to Apple.")
             }
         case .invalidCredentials(let code) where code == -22406:
-            return signCopy("Apple 未完成账户验证（代码 -22406，登录阶段）：账号可能被锁定或需要先在 Apple 官方渠道完成验证。请先在苹果官网确认账号状态，不要反复重试，也不要用 App 专用密码。",
-                            "Apple did not complete account verification (code -22406, sign-in stage): the account may be locked or need verification with Apple first. Check the account on Apple's site; do not keep retrying, and do not use an app-specific password.")
+            // -22406 is Apple's "enter the correct password" at the
+            // SRP proof step, not a lockout or anisette failure.
+            return signCopy("Apple ID 密码不正确（代码 -22406，登录阶段）。请核对主密码，不要用 App 专用密码；连续输错会锁定账号，不要反复重试。若确认密码无误仍出现，先在苹果官网登录确认账号状态。",
+                            "The Apple ID password is incorrect (code -22406, sign-in stage). Check the main password, not an app-specific password; repeated failures can lock the account. If the password is certainly right, check the account on Apple's site first.")
         case .invalidCredentials(let code):
-            return signCopy("Apple ID 邮箱或密码不正确（代码 \(code)，登录阶段）。请核对主密码，不要用 App 专用密码；连续失败会锁定账号，不要反复重试。",
-                            "The Apple ID email or password is incorrect (code \(code), sign-in stage). Check the main password, not an app-specific password; repeated failures can lock the account.")
+            return signCopy("Apple 未识别这个账号或密码（代码 \(code)，登录阶段）。请核对 Apple ID 邮箱与主密码，不要用 App 专用密码；连续失败会锁定账号，不要反复重试。",
+                            "Apple did not recognise this account or password (code \(code), sign-in stage). Check the Apple ID email and main password, not an app-specific password; repeated failures can lock the account.")
+        case .anisetteIdentity(let code) where code == -23782:
+            return signCopy("苹果拒绝了 anisette 服务器的老 Mac 身份（代码 -23782，anisette 阶段），已自动换新身份重试仍未通过，与账号密码无关。换一个 anisette 服务器再试，不要反复重试登录。",
+                            "Apple rejected the anisette server's old Mac identity (code -23782, anisette stage), and the automatic newer-identity retry did not pass either. This is not a password problem. Try another anisette server; do not keep retrying sign-in.")
+        case .anisetteIdentity(let code):
+            return signCopy("苹果拒绝了 anisette 机器身份（代码 \(code)，anisette 阶段），与账号密码无关。换一个 anisette 服务器或换网络再试，不要反复重试登录。",
+                            "Apple rejected the anisette machine identity (code \(code), anisette stage); this is not a password problem. Try another anisette server or network; do not keep retrying sign-in.")
         case .twoFactorRejected:
             return signCopy("双重验证未通过。重新登录并输入最新验证码。",
                             "Two-factor verification failed. Sign in again with a fresh code.")
@@ -80,10 +88,6 @@ func signingDescription(_ error: Error) -> String {
             return signCopy("anisette 服务器出错（anisette 阶段），与账号密码无关。可换一个服务器或换网络重试。",
                             "Anisette server error (anisette stage); this is not a password problem. Try another server or network.")
         case .grandSlam(let code, _):
-            if String(describing: code) == "-22406" {
-                return signCopy("Apple 未完成账户验证（-22406）。请先通过 Apple 官方渠道确认账户状态，避免连续重试。",
-                                "Apple did not complete account verification (-22406). Check your Apple Account before trying again.")
-            }
             return signCopy("苹果登录服务返回错误（代码 \(code)，登录阶段），稍后重试；反复出现时先在苹果官网确认账号状态，不要连续重试。",
                             "Apple sign-in returned error \(code) (sign-in stage). Retry later, or check the account on Apple's site.")
         case .developer(let code, _):
@@ -474,6 +478,8 @@ final class SigningCenter: ObservableObject {
                         switch stage {
                         case "anisette":
                             self.message = signCopy("正在连接 anisette 服务器…", "Contacting anisette server…")
+                        case "anisette-modern":
+                            self.message = signCopy("苹果拒绝了旧机器身份，正在换新身份重试一次…", "Apple rejected the old machine identity; retrying once with a newer one…")
                         case "grandslam":
                             self.message = signCopy("正在登录 Apple ID…", "Signing in to Apple ID…")
                         case "token":
