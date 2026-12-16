@@ -239,10 +239,15 @@ public enum SideloadUpdateTracker {
         func key(_ text: String) -> String {
             text.lowercased().filter { $0.isLetter || $0.isNumber }
         }
-        let nameKeys = [app.name,
-                        app.id.split(separator: ".").last.map(String.init) ?? "",
-                        app.githubRepo?.split(separator: "/").last.map(String.init) ?? ""]
-            .map(key).filter { !$0.isEmpty }
+        // Split into typed sub-expressions: the single array literal
+        // with map(String.init) overloads exceeded the type-checker's
+        // time budget on the CI compiler.
+        let bundleTail: String = app.id.split(separator: ".").last
+            .map { String($0) } ?? ""
+        let repoTail: String = app.githubRepo?.split(separator: "/").last
+            .map { String($0) } ?? ""
+        let rawNameKeys: [String] = [app.name, bundleTail, repoTail]
+        let nameKeys: [String] = rawNameKeys.map(key).filter { !$0.isEmpty }
         let version = VersionCompare.normalized(release.tagName)
         func matchesName(_ asset: GitHubRelease.Asset) -> Bool {
             let assetKey = key(asset.name)
