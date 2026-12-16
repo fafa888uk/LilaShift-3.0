@@ -171,16 +171,30 @@ actor SideloadReader {
 final class SideloadCenter: ObservableObject {
     static let shared = SideloadCenter()
     private static let taskID = "com.fafa.lilashift.aurora.sideload.refresh"
-    private static let datesKey = "aurora.tracked.checkedAt.v1"
+    private static let storeKey = "aurora.tracked.v1"
+    private static let stateKey = "aurora.tracked.state.v2"
+    private static let legacyDatesKey = "aurora.tracked.checkedAt.v1"
+    private static let alertsKey = "aurora.tracked.alerts"
+    private let reader = SideloadReader()
+    private let notifications = UNUserNotificationCenter.current()
+    @Published private(set) var apps: [TrackedApp] = []
+    /// Independent per-app check history, persisted across launches.
+    @Published private(set) var states: [String: SideloadCheckState] = [:]
+    @Published private(set) var checking: Set<String> = []
+    @Published private(set) var schedulingIssue = ""
+    @Published private(set) var busy = false
+    @Published private(set) var alerts = UserDefaults.standard.bool(forKey: "aurora.tracked.alerts")
+    @Published var issue = ""
+    @Published var incoming: AvailableUpdate?
+    @Published var showSigning = false
+    @Published var showTracking = false
+
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: taskID, using: nil) { task in
             let work = Task { @MainActor in
                 guard shared.alerts, !shared.apps.isEmpty else { return true }
                 shared.scheduleNext()
-                let start = Date()
-                await shared.refresh()
-                guard !Task.isCancelled, shared.issue.isEmpty else { return false }
-                return shared.apps.allSatisfy { (shared.verifiedAt[$0.id] ?? .distantPast) >= start }
+                return await shared.refresh(dueOnly: true)
             }
             task.expirationHandler = { work.cancel() }
             Task {
@@ -189,45 +203,63 @@ final class SideloadCenter: ObservableObject {
             }
         }
     }
+
+    /// Background refresh is scheduled for the nearest per-app
+    /// eligible time, so a failed app retries after 15 minutes
+    /// without waiting for apps that succeeded.
     private func scheduleNext() {
         guard alerts, !apps.isEmpty else {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.taskID)
             return
         }
         let task = BGAppRefreshTaskRequest(identifier: Self.taskID)
-        task.earliestBeginDate = Date(timeIntervalSinceNow: 6 * 3600)
+        task.earliestBeginDate = SideloadCheckState.earliestNextEligible(
+            in: apps.map { states[$0.id] ?? SideloadCheckState() }, at: Date())
         do { try BGTaskScheduler.shared.submit(task) }
-        catch { schedulingIssue = error.localizedDescription; return }
+        catch { schedulingIssue = AL("tracker.error.schedule"); return }
         schedulingIssue = ""
     }
-    @Published private(set) var schedulingIssue = ""
-    @Published private(set) var verifiedAt = [String: Date]()
-    private static let storeKey = "aurora.tracked.v1"
-    private static let alertsKey = "aurora.tracked.alerts"
-    private let reader = SideloadReader()
-    private let notifications = UNUserNotificationCenter.current()
-    @Published private(set) var apps: [TrackedApp] = []
-    @Published private(set) var results: [String: AvailableUpdate] = [:]
-    @Published private(set) var status: [String: String] = [:]
-    @Published private(set) var busy = false
-    @Published private(set) var alerts = UserDefaults.standard.bool(forKey: "aurora.tracked.alerts")
-    @Published var issue = ""
-    @Published var incoming: AvailableUpdate?
-    @Published var showSigning = false
-    private var checked = Date.distantPast
 
     private init() {
-        verifiedAt = UserDefaults.standard.dictionary(forKey: Self.datesKey) as? [String: Date] ?? [:]
-        if let data = UserDefaults.standard.data(forKey: Self.storeKey) {
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: Self.storeKey) {
             do { apps = try JSONDecoder().decode([TrackedApp].self, from: data) }
-            catch { issue = error.localizedDescription }
+            catch { issue = AL("tracker.error.storage") }
+        }
+        if let data = defaults.data(forKey: Self.stateKey) {
+            do { states = try JSONDecoder().decode([String: SideloadCheckState].self, from: data) }
+            catch { issue = AL("tracker.error.storage") }
+        } else {
+            migrateLegacyState(defaults)
         }
     }
 
+    /// Carry over the old global last-checked dates and per-app
+    /// notified versions into per-app state, once.
+    private func migrateLegacyState(_ defaults: UserDefaults) {
+        let dates = defaults.dictionary(forKey: Self.legacyDatesKey) as? [String: Date] ?? [:]
+        for app in apps {
+            var state = SideloadCheckState()
+            if let date = dates[app.id] {
+                state.lastAttemptAt = date
+                state.lastSuccessAt = date
+            }
+            if let notified = defaults.string(forKey: "aurora.sideload." + app.id) {
+                state.notifiedVersion = VersionCompare.normalized(notified)
+            }
+            if state != SideloadCheckState() { states[app.id] = state }
+        }
+        guard !states.isEmpty else { return }
+        persist()
+        defaults.removeObject(forKey: Self.legacyDatesKey)
+        for app in apps { defaults.removeObject(forKey: "aurora.sideload." + app.id) }
+    }
+
     private func persist() {
-        UserDefaults.standard.set(verifiedAt, forKey: Self.datesKey)
-        do { UserDefaults.standard.set(try JSONEncoder().encode(apps), forKey: Self.storeKey) }
-        catch { issue = error.localizedDescription }
+        do {
+            UserDefaults.standard.set(try JSONEncoder().encode(apps), forKey: Self.storeKey)
+            UserDefaults.standard.set(try JSONEncoder().encode(states), forKey: Self.stateKey)
+        } catch { issue = AL("tracker.error.storage") }
     }
 
     func add(id: String, source: String, channel: UpdateChannel) throws {
@@ -243,15 +275,13 @@ final class SideloadCenter: ObservableObject {
     func remove(_ id: String) {
         guard !busy else { return }
         apps.removeAll { $0.id == id }
-        results[id] = nil
-        status[id] = nil
-        verifiedAt[id] = nil
-        scheduleNext()
+        states[id] = nil
         let key = "aurora.sideload." + id
         notifications.removeDeliveredNotifications(withIdentifiers: [key])
         notifications.removePendingNotificationRequests(withIdentifiers: [key])
         UserDefaults.standard.removeObject(forKey: key)
         persist()
+        scheduleNext()
     }
 
     func setAlerts(_ enabled: Bool) async {
@@ -266,13 +296,35 @@ final class SideloadCenter: ObservableObject {
             UserDefaults.standard.set(enabled, forKey: Self.alertsKey)
             issue = ""
             scheduleNext()
-            if enabled { await refresh() }
-        } catch { issue = error.localizedDescription }
+            if enabled { await refresh(dueOnly: true) }
+        } catch { issue = SideloadIssue.message(for: error) }
+    }
+
+    /// Ignore the currently shown version: no prompt, no
+    /// notification, until a different version or a resume.
+    func ignore(id: String) {
+        guard var state = states[id], let update = state.visibleUpdate else { return }
+        state.ignore(version: update.version)
+        states[id] = state
+        let key = "aurora.sideload." + id
+        notifications.removeDeliveredNotifications(withIdentifiers: [key])
+        notifications.removePendingNotificationRequests(withIdentifiers: [key])
+        persist()
+    }
+
+    func resume(id: String) async {
+        guard var state = states[id], state.ignoredVersion != nil else { return }
+        state.resumeAlerts()
+        states[id] = state
+        persist()
+        if let update = state.visibleUpdate {
+            do { try await notify(update) }
+            catch { issue = SideloadIssue.message(for: error) }
+        }
     }
 
     private func notify(_ update: AvailableUpdate) async throws {
-        let key = "aurora.sideload." + update.appID
-        guard alerts, UserDefaults.standard.string(forKey: key) != update.version else { return }
+        guard alerts, var state = states[update.appID], state.shouldNotify(update) else { return }
         let settings = await notifications.notificationSettings()
         guard [.authorized, .provisional, .ephemeral].contains(settings.authorizationStatus) else {
             throw SideloadIssue.notifications
@@ -283,40 +335,67 @@ final class SideloadCenter: ObservableObject {
         content.body = AL(update.isPrerelease ? "tracker.betaReady" : "tracker.ready")
         content.sound = NotificationAudio.current
         content.userInfo = ["trackedID": update.appID, "version": update.version]
-        try await notifications.add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
-        UserDefaults.standard.set(update.version, forKey: key)
+        try await notifications.add(UNNotificationRequest(
+            identifier: "aurora.sideload." + update.appID, content: content, trigger: nil))
+        state.markNotified(update)
+        states[update.appID] = state
+        persist()
     }
 
     func refreshIfDue() async {
-        guard alerts, !apps.isEmpty, Date().timeIntervalSince(checked) >= 6 * 3600 else { return }
-        await refresh()
+        guard alerts, !apps.isEmpty else { return }
+        await refresh(dueOnly: true)
     }
 
-    func refresh(only id: String? = nil) async {
-        guard !busy, !SigningCenter.shared.busy else { issue = AL("tracker.error.busy"); return }
+    /// Check tracked apps. Manual checks cover every targeted app;
+    /// automatic checks (`dueOnly`) skip apps still inside their
+    /// own success/failure window. Returns whether every checked
+    /// app succeeded.
+    @discardableResult
+    func refresh(only id: String? = nil, dueOnly: Bool = false) async -> Bool {
+        guard !busy, !SigningCenter.shared.busy else {
+            issue = AL("tracker.error.busy")
+            return false
+        }
+        let now = Date()
+        let targets = apps.filter { app in
+            (id == nil || app.id == id)
+                && (!dueOnly || (states[app.id] ?? SideloadCheckState()).isDue(at: now))
+        }
+        guard !targets.isEmpty else { return true }
         busy = true
         issue = ""
         defer { busy = false }
-        for item in apps where id == nil || item.id == id {
-            if Task.isCancelled { return }
-            results[item.id] = nil
-            status[item.id] = AL("tracker.checking")
+        var allSucceeded = true
+        for item in targets {
+            if Task.isCancelled { allSucceeded = false; break }
+            checking.insert(item.id)
             do {
                 let result = try await reader.check(item)
                 try Task.checkCancellation()
-                guard let position = apps.firstIndex(where: { $0.id == item.id }) else { continue }
-                apps[position] = result.app
-                verifiedAt[item.id] = Date()
-                persist()
-                results[item.id] = result.update
-                status[item.id] = result.update?.version ?? AL("tracker.current")
-                if let update = result.update {
-                    do { try await notify(update) } catch { issue = error.localizedDescription }
+                if let position = apps.firstIndex(where: { $0.id == item.id }) {
+                    apps[position] = result.app
                 }
-            } catch let error as DVTError { status[item.id] = L(error.messageKey) }
-            catch { status[item.id] = error.localizedDescription }
+                var state = states[item.id] ?? SideloadCheckState()
+                state.recordSuccess(update: result.update, at: Date())
+                states[item.id] = state
+                persist()
+                if let update = result.update {
+                    do { try await notify(update) }
+                    catch { issue = SideloadIssue.message(for: error) }
+                }
+            } catch {
+                allSucceeded = false
+                var state = states[item.id] ?? SideloadCheckState()
+                state.recordFailure(SideloadIssue.message(for: error), at: Date())
+                states[item.id] = state
+                persist()
+                if error is CancellationError { checking.remove(item.id); break }
+            }
+            checking.remove(item.id)
         }
-        if id == nil, apps.allSatisfy({ verifiedAt[$0.id] != nil }) { checked = Date() }
+        scheduleNext()
+        return allSucceeded && !Task.isCancelled
     }
 
     func follow(id: String, version: String) async {
@@ -324,7 +403,9 @@ final class SideloadCenter: ObservableObject {
         while busy && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
         guard !Task.isCancelled else { return }
         await refresh(only: id)
-        if let update = results[id], update.version == version, update.downloadURL != nil {
+        if let update = states[id]?.visibleUpdate,
+           VersionCompare.normalized(update.version) == VersionCompare.normalized(version),
+           update.downloadURL != nil {
             incoming = update
         } else { showTracking = true }
     }
@@ -340,7 +421,6 @@ final class SideloadCenter: ObservableObject {
             guard ok else { issue = SigningCenter.shared.message; return }
             if showTracking { showTracking = false; try? await Task.sleep(for: .milliseconds(450)) }
             showSigning = true
-        } catch { issue = error.localizedDescription }
+        } catch { issue = SideloadIssue.message(for: error) }
     }
-    @Published var showTracking = false
 }

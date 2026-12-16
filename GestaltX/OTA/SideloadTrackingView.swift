@@ -39,28 +39,7 @@ struct SideloadTrackingView: View {
                 if !center.issue.isEmpty { Text(center.issue).font(.footnote) }
             } footer: { Text(AL("tracker.frequency")) }
             ForEach(center.apps) { app in
-                Section {
-                    Text(app.name).font(.headline)
-                    Text(app.githubRepo ?? app.altStoreSourceURL?.absoluteString ?? "").font(.caption)
-                    LabeledContent(AL("tracker.channel"), value: AL(app.channel == .stable ? "tracker.stable" : "tracker.beta"))
-                    if !app.installedVersion.isEmpty {
-                        LabeledContent(AL("tracker.installed"), value: app.installedVersion)
-                    }
-                    if let verified = center.verifiedAt[app.id] {
-                        LabeledContent(AL("tracker.checked"), value: verified.formatted(date: .abbreviated, time: .shortened))
-                    }
-                    Text(center.status[app.id] ?? AL("doctor.untested"))
-                    if let update = center.results[app.id] {
-                        if let notes = update.releaseNotes {
-                            Text(String(notes.prefix(1200))).font(.footnote).textSelection(.enabled)
-                        }
-                        if update.downloadURL != nil {
-                            Button(AL("tracker.sign")) { confirmed = update }.disabled(center.busy)
-                        } else { Text(AL("tracker.noIPA")).font(.footnote) }
-                    }
-                    Button(AL("tracker.remove"), role: .destructive) { center.remove(app.id) }
-                        .disabled(center.busy)
-                }
+                appSection(app)
             }
         }
         .scrollContentBackground(.hidden)
@@ -70,6 +49,69 @@ struct SideloadTrackingView: View {
             set: { if !$0 { confirmed = nil } }), presenting: confirmed) { item in
             Button(AL("tracker.download")) { Task { await center.importForSigning(item) } }
         } message: { item in Text(Self.confirmationMessage(item)) }
+    }
+
+    @ViewBuilder
+    private func appSection(_ app: TrackedApp) -> some View {
+        let state = center.states[app.id] ?? SideloadCheckState()
+        Section {
+            Text(app.name).font(.headline)
+            Text(app.githubRepo ?? app.altStoreSourceURL?.absoluteString ?? "").font(.caption)
+            LabeledContent(AL("tracker.channel"),
+                           value: AL(app.channel == .stable ? "tracker.stable" : "tracker.beta"))
+            if !app.installedVersion.isEmpty {
+                LabeledContent(AL("tracker.installed"), value: app.installedVersion)
+            }
+            if let attempt = state.lastAttemptAt {
+                LabeledContent(AL("tracker.attempt"),
+                               value: attempt.formatted(date: .abbreviated, time: .shortened))
+            }
+            if let success = state.lastSuccessAt {
+                LabeledContent(AL("tracker.checked"),
+                               value: success.formatted(date: .abbreviated, time: .shortened))
+            }
+            if center.alerts, let next = state.nextEligibleAt, next > Date() {
+                LabeledContent(AL("tracker.next"),
+                               value: next.formatted(date: .abbreviated, time: .shortened))
+            }
+            if center.checking.contains(app.id) {
+                HStack { ProgressView(); Text(AL("tracker.checking")) }
+            } else if let error = state.lastError {
+                Text(AL("tracker.failed")).font(.headline)
+                Text(error).font(.footnote)
+                if state.lastUpdate != nil {
+                    Text(AL("tracker.previous")).font(.footnote).foregroundStyle(.secondary)
+                }
+            } else if state.lastSuccessAt == nil {
+                Text(AL("doctor.untested"))
+            } else if state.lastUpdate == nil {
+                Text(AL("tracker.current"))
+            }
+            if let update = state.visibleUpdate {
+                updateRows(update)
+            } else if let update = state.lastUpdate, state.isIgnored(update.version) {
+                LabeledContent(AL("tracker.ignored"), value: update.version)
+                Button(AL("tracker.resume")) { Task { await center.resume(id: app.id) } }
+                    .disabled(center.busy)
+            }
+            Button(AL("tracker.remove"), role: .destructive) { center.remove(app.id) }
+                .disabled(center.busy)
+        }
+    }
+
+    @ViewBuilder
+    private func updateRows(_ update: AvailableUpdate) -> some View {
+        Text(update.version).font(.headline)
+        if let notes = update.releaseNotes {
+            Text(String(notes.prefix(1200))).font(.footnote).textSelection(.enabled)
+        }
+        if update.downloadURL != nil {
+            Button(AL("tracker.sign")) { confirmed = update }.disabled(center.busy)
+        } else {
+            Text(AL("tracker.noIPA")).font(.footnote)
+        }
+        Button(AL("tracker.ignore")) { center.ignore(id: update.appID) }
+            .disabled(center.busy)
     }
 }
 
