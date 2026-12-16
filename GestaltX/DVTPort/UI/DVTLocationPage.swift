@@ -51,7 +51,10 @@ struct DVTLocationPage: View {
             }
             Button(L("Cancel"), role: .cancel) {}
         }
-        .onDisappear { viewModel.joystick = .zero }
+        .onDisappear {
+            viewModel.endMapPreview()
+            viewModel.cancelGPXWork()
+        }
         .onAppear {
             viewModel.refreshAll()
             viewModel.maybeShowLaunchPrompt()
@@ -60,7 +63,8 @@ struct DVTLocationPage: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { viewModel.joystick = .zero }
+            if phase != .active { viewModel.endMapPreview() }
+            if phase == .background { viewModel.cancelGPXWork() }
             if phase == .active {
                 viewModel.noteReturnedToForeground()
             }
@@ -319,7 +323,7 @@ struct DVTLocationPage: View {
                         .disabled(viewModel.sessionPhase.isLive || viewModel.sessionPhase.isBusy)
                     LabeledContent(AL("route.points")) {
                         Text("\(viewModel.routePoints.count) · " +
-                            RouteGeometry.formatDistance(RouteGeometry.totalDistance(of: viewModel.routePoints)))
+                            RouteGeometry.formatDistance(viewModel.previewDistance))
                     }
                     if !viewModel.sessionPhase.isLive {
                         HStack {

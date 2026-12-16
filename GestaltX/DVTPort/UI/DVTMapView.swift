@@ -43,15 +43,21 @@ struct DVTMapView: View {
         center: CLLocationCoordinate2D(latitude: 37.3349, longitude: -122.0090),
         span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05))
 
-    private static let gpxType = UTType(filenameExtension: "gpx") ?? .xml
-
     var body: some View {
         VStack(spacing: 10) {
             MapReader { proxy in
                 Map(position: $position) {
-                    if viewModel.motionMode == .route, viewModel.routePoints.count > 1 {
-                        MapPolyline(coordinates: viewModel.routePoints.map(\.coordinate))
-                            .stroke(Color.gestaltAccent, lineWidth: 3)
+                    if viewModel.motionMode == .route {
+                        ForEach(viewModel.previewSegments) { segment in
+                            if segment.coordinates.count > 1 {
+                                MapPolyline(coordinates: segment.coordinates)
+                                    .stroke(Color.gestaltAccent, lineWidth: 3)
+                            } else if let point = segment.coordinates.first {
+                                Annotation("", coordinate: point) {
+                                    Circle().fill(Color.gestaltAccent).frame(width: 8, height: 8)
+                                }
+                            }
+                        }
                     }
                     if let coordinate = viewModel.selectedCoordinate {
                         Annotation(viewModel.selectedPlaceName, coordinate: coordinate) {
@@ -86,23 +92,42 @@ struct DVTMapView: View {
             }
             .pickerStyle(.segmented)
 
-            HStack(spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 8)], spacing: 8) {
                 Button(L("dvt.map.search")) { showSearch = true }
                     .buttonStyle(GlassSecondaryButtonStyle())
                 Button(L("dvt.map.favorites")) { showFavorites = true }
                     .buttonStyle(GlassSecondaryButtonStyle())
                 Button(L("dvt.map.gpx_import")) { showImporter = true }
                     .buttonStyle(GlassSecondaryButtonStyle())
-                if let url = viewModel.gpxExportURL {
-                    ShareLink(item: url) {
+                if let file = viewModel.gpxExport {
+                    ShareLink(item: file.url) {
                         Label(L("dvt.map.gpx_export"), systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(GlassSecondaryButtonStyle())
                 } else {
-                    Button(L("dvt.map.gpx_export")) { _ = viewModel.exportGPX() }
+                    Button(L("dvt.map.gpx_export")) { viewModel.exportGPX() }
                         .buttonStyle(GlassSecondaryButtonStyle())
                         .disabled(viewModel.selectedCoordinate == nil)
                 }
+            }
+            .disabled(viewModel.gpxBusy)
+            if viewModel.gpxBusy {
+                HStack {
+                    ProgressView()
+                    Button(L("Cancel")) { viewModel.cancelGPXWork() }
+                }
+            }
+            if viewModel.motionMode == .route, viewModel.previewIsPartial {
+                Text(LilaCopy.localized(
+                    "轨迹段较多，地图只显示前 \(RouteGeometry.maximumMapSegments) 段。距离和导出保留全部轨迹段。",
+                    "Only the first \(RouteGeometry.maximumMapSegments) segments are drawn. Distance and export include all segments."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if viewModel.motionMode == .route, viewModel.routePoints.count > 1, viewModel.previewDistance == 0 {
+                Text(LilaCopy.localized(
+                    "轨迹段内没有可播放的距离，仍可查看和导出。",
+                    "No distance to play within the segments. You can still view and export the points."))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
 
             Text(L("dvt.map.tap_hint"))
@@ -117,13 +142,15 @@ struct DVTMapView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .onAppear {
+        .onChange(of: viewModel.importedGPXID, initial: true) { _, _ in
             if let coordinate = viewModel.selectedCoordinate {
                 position = .region(MKCoordinateRegion(
                     center: coordinate,
                     span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)))
             }
         }
+        .onChange(of: viewModel.motionMode) { _, _ in viewModel.invalidateGPX() }
+        .onChange(of: viewModel.speedPreset) { _, _ in viewModel.invalidateGPX() }
         .sheet(isPresented: $showSearch) {
             DVTSearchSheet(viewModel: viewModel)
         }
@@ -132,19 +159,18 @@ struct DVTMapView: View {
         }
         .fileImporter(
             isPresented: $showImporter,
-            allowedContentTypes: [Self.gpxType],
+            allowedContentTypes: [.locationGPX, .xml],
             allowsMultipleSelection: false
         ) { result in
             switch result {
             case let .success(urls):
                 guard let url = urls.first else { return }
-                let accessed = url.startAccessingSecurityScopedResource()
-                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-                if let data = try? Data(contentsOf: url) {
-                    viewModel.importGPX(data: data)
-                }
+                viewModel.importGPX(from: url)
             case let .failure(error):
-                viewModel.gpxMessage = error.localizedDescription
+                let cocoa = error as NSError
+                if cocoa.domain != NSCocoaErrorDomain || cocoa.code != NSUserCancelledError {
+                    viewModel.gpxMessage = L("reloc.gpx.error.unreadable")
+                }
             }
         }
     }

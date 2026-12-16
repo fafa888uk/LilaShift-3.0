@@ -171,8 +171,16 @@ final class DVTLocationViewModel: ObservableObject {
     @Published var selectedCoordinate: CLLocationCoordinate2D?
     @Published var selectedPlaceName: String = ""
     @Published private(set) var favorites: [FavoriteLocation] = []
-    /// The exported GPX file, for the ShareLink in the map view.
-    @Published var gpxExportURL: URL?
+    /// One private export per request. The map never shares a file
+    /// prepared from a previous selection.
+    @Published private(set) var gpxExport: TemporaryExport?
+    @Published private(set) var gpxBusy = false
+    @Published private(set) var importedGPXID: UUID?
+    private var gpxTask: Task<Void, Never>?
+    private var routeWaypoints: [RouteWaypoint] = []
+    private(set) var previewSegments: [RouteGeometry.PreviewSegment] = []
+    private(set) var previewDistance = 0.0
+    private(set) var previewIsPartial = false
     /// A short GPX import/export notice (route rejected, parse
     /// error). `nil` means no notice.
     @Published var gpxMessage: String?
@@ -556,6 +564,7 @@ final class DVTLocationViewModel: ObservableObject {
                         from: pin, vector: self.joystick,
                         speed: self.speedPreset.metersPerSecond)
                 else { break }
+                self.invalidateGPX()
                 self.selectedCoordinate = next
                 do { try await Task.sleep(for: .milliseconds(JoystickPreview.stepMilliseconds)) }
                 catch { break }
@@ -572,6 +581,13 @@ final class DVTLocationViewModel: ObservableObject {
         joystickPreviewTask = nil
     }
 
+    /// Disappearing controls need not deliver a final onChange.
+    /// Cancel the held-vector preview immediately on loss of focus.
+    func endMapPreview() {
+        stopJoystickPreview()
+        joystick = .zero
+    }
+
     /// Switching pin/joystick/route while live restarts motion in
     /// the new mode at the current coordinate instead of locking
     /// the picker for the whole session.
@@ -586,17 +602,25 @@ final class DVTLocationViewModel: ObservableObject {
     func appendPin() {
         guard !sessionPhase.isLive, !sessionPhase.isBusy, let pin = selectedCoordinate else { return }
         let point = RoutePoint(latitude: pin.latitude, longitude: pin.longitude)
-        guard routePoints.last != point else { return }
+        if let previous = routePoints.last {
+            guard previous.latitude != point.latitude || previous.longitude != point.longitude else { return }
+            previewDistance += RouteGeometry.distanceMeters(from: previous, to: point)
+        }
         routePoints.append(point)
+        previewSegments = RouteGeometry.previewSegments(of: routePoints)
         motionMode = .route
-        gpxExportURL = nil
+        invalidateGPX()
     }
 
     func clearRoute() {
         guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
         routePoints = []
+        routeWaypoints = []
+        previewSegments = []
+        previewDistance = 0
+        previewIsPartial = false
         motionMode = .pin
-        gpxExportURL = nil
+        invalidateGPX()
         playbackProgress = 0
     }
 
@@ -942,7 +966,7 @@ final class DVTLocationViewModel: ObservableObject {
     func setPin(latitude: Double, longitude: Double, name: String) {
         guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
         joystickHint = nil
-        gpxExportURL = nil
+        invalidateGPX()
         selectedCoordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
         selectedPlaceName = name
     }
@@ -964,57 +988,109 @@ final class DVTLocationViewModel: ObservableObject {
         favorites = all
     }
 
-    func importGPX(data: Data) {
-        guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
-        do {
-            let parsed = try GPXCodec.parse(data: data)
-            if parsed.points.count == 1 {
-                clearRoute()
-                // A single-point file populates BOTH points and
-                // waypoints with the same coordinate (GPXCodec
-                // single-point branch); the waypoint carries the
-                // name, so prefer it over the file-level name.
-                let point = parsed.points[0]
-                let name = parsed.waypoints.first?.name
-                    ?? parsed.name
-                    ?? L("dvt.map.gpx_point")
-                setPin(latitude: point.latitude, longitude: point.longitude, name: name)
-                gpxMessage = nil
-            } else {
-                guard let point = parsed.points.first, parsed.points.allSatisfy({
-                    CLLocationCoordinate2DIsValid($0.coordinate)
-                }), RouteGeometry.totalDistance(of: parsed.points) > 0 else {
-                    gpxMessage = AL("route.invalid")
-                    return
-                }
-                routePoints = parsed.points
-                playbackProgress = 0
-                motionMode = .route
-                setPin(latitude: point.latitude, longitude: point.longitude, name: parsed.name ?? "GPX")
-                gpxMessage = nil
-            }
-        } catch {
-            gpxMessage = error.localizedDescription
+    private enum GPXWorkResult: Sendable {
+        case imported(GPXImportResult, [RouteGeometry.PreviewSegment])
+        case exported(TemporaryExport)
+    }
+
+    func cancelGPXWork() {
+        guard let task = gpxTask else { return }
+        task.cancel()
+        gpxTask = nil
+        gpxBusy = false
+    }
+
+    func invalidateGPX() {
+        cancelGPXWork()
+        if let file = gpxExport {
+            gpxExport = nil
+            file.cleanUp()
         }
     }
 
-    /// Exports the current pin as a GPX waypoint file for the
-    /// ShareLink. Returns nil when no pin is selected.
-    func exportGPX() -> URL? {
-        guard let coordinate = selectedCoordinate else { return nil }
-        let name = selectedPlaceName.isEmpty ? "LilaShift DVT" : selectedPlaceName
-        let data = motionMode == .route && routePoints.count > 1
-            ? GPXCodec.exportRoute(name: name, points: routePoints, speedMetersPerSecond: speedPreset.metersPerSecond)
-            : GPXCodec.exportWaypoint(
-            name: name,
-            location: TargetLocation(latitude: coordinate.latitude, longitude: coordinate.longitude))
-        do {
-            let url = try GPXCodec.writeTemporaryFile(name: "dvt-pin", data: data)
-            gpxExportURL = url
-            return url
-        } catch {
-            gpxMessage = error.localizedDescription
-            return nil
+    private func runGPX(_ operation: @escaping @Sendable () throws -> GPXWorkResult) {
+        cancelGPXWork()
+        gpxMessage = nil
+        gpxBusy = true
+        let worker = Task.detached(priority: .userInitiated, operation: operation)
+        gpxTask = Task { [weak self] in
+            let result = await withTaskCancellationHandler {
+                await worker.result
+            } onCancel: {
+                worker.cancel()
+            }
+            // A later edit, file choice or page exit owns the current state.
+            guard !Task.isCancelled, let self else {
+                if case .success(.exported(let file)) = result { file.cleanUp() }
+                return
+            }
+            self.gpxTask = nil
+            self.gpxBusy = false
+            guard !self.sessionPhase.isLive, !self.sessionPhase.isBusy else {
+                if case .success(.exported(let file)) = result { file.cleanUp() }
+                return
+            }
+            switch result {
+            case .success(.imported(let parsed, let segments)):
+                self.applyGPX(parsed, segments: segments)
+            case .success(.exported(let file)):
+                self.gpxExport?.cleanUp()
+                self.gpxExport = file
+            case .failure(let error as GPXCodecError):
+                self.gpxMessage = error.localizedDescription
+            case .failure:
+                self.gpxMessage = LilaCopy.localized(
+                    "处理 GPX 文件失败，请检查文件状态和可用空间。",
+                    "Could not process the GPX file. Check the file and available storage.")
+            }
+        }
+    }
+
+    func importGPX(from url: URL) {
+        guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
+        endMapPreview()
+        runGPX {
+            let parsed = try GPXCodec.parse(fileURL: url)
+            return .imported(parsed, RouteGeometry.previewSegments(of: parsed.points))
+        }
+    }
+
+    private func applyGPX(_ parsed: GPXImportResult, segments: [RouteGeometry.PreviewSegment]) {
+        guard let point = parsed.points.first else { return }
+        if parsed.isSinglePoint {
+            clearRoute()
+            setPin(latitude: point.latitude, longitude: point.longitude,
+                   name: parsed.name ?? parsed.waypoints.first?.name ?? L("dvt.map.gpx_point"))
+        } else {
+            routePoints = parsed.points
+            routeWaypoints = parsed.waypoints
+            previewDistance = parsed.totalDistance
+            previewSegments = segments
+            previewIsPartial = parsed.segmentCount > segments.count
+            playbackProgress = 0
+            motionMode = .route
+            setPin(latitude: point.latitude, longitude: point.longitude, name: parsed.name ?? "GPX")
+        }
+        importedGPXID = UUID()
+    }
+
+    func exportGPX() {
+        guard !sessionPhase.isLive, !sessionPhase.isBusy, let coordinate = selectedCoordinate else { return }
+        let name = selectedPlaceName.isEmpty ? "LilaShift" : selectedPlaceName
+        let points = motionMode == .route && routePoints.count > 1 ? routePoints : []
+        let waypoints = routeWaypoints
+        let speed = speedPreset.metersPerSecond
+        let pin = TargetLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        runGPX {
+            let data: Data
+            if points.isEmpty {
+                data = try GPXCodec.exportWaypoint(name: name, location: pin)
+            } else {
+                data = try GPXCodec.exportRoute(
+                    name: name, points: points, waypoints: waypoints, speedMetersPerSecond: speed)
+            }
+            try Task.checkCancellation()
+            return .exported(try GPXCodec.temporaryExport(name: "LilaShift", data: data))
         }
     }
 
