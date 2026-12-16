@@ -110,8 +110,10 @@ actor SigningWorker {
     /// the Free shape: requesting tunnel profiles for a
     /// package that has no tunnel is the failure this avoids.
     func installedComponentIDs() -> [String] {
-        if let variant = try? BundleSigner.variant(in: Bundle.main.bundleURL),
-           let variant {
+        // variant(in:) throws and returns an optional, so
+        // try? yields a double optional; ?? nil flattens it
+        // (rebinding the same name in one condition is invalid).
+        if let variant = (try? BundleSigner.variant(in: Bundle.main.bundleURL)) ?? nil {
             return variant.componentIDs.sorted()
         }
         if let receipt = try? BundleSigner.receipt(in: Bundle.main.bundleURL) {
@@ -148,7 +150,7 @@ actor SigningWorker {
             result.lastRenewalAt = record.at
             result.lastRenewalSucceeded = record.succeeded
         }
-        if let peer = try? DVTPairingStore().loadPeerDevice(), let peer {
+        if let peer = (try? DVTPairingStore().loadPeerDevice()) ?? nil {
             result.installChannelPaired = true
             result.installChannelPeerName = peer.name.isEmpty ? peer.model : peer.name
         }

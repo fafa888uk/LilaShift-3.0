@@ -9,6 +9,7 @@ component sets the Swift SigningPolicy uses.
 import importlib.util
 import json
 import plistlib
+import re
 import tempfile
 import unittest
 import zipfile
@@ -166,6 +167,24 @@ class PackagingContractTests(unittest.TestCase):
         apple = self.read("SigningEngine/Sources/SigningEngine/AppleIDSigning.swift")
         self.assertNotIn("first(where: \\.isFree)", apple)
         self.assertIn("AppleTeamSelection.select", apple)
+
+
+class SwiftSourceContractTests(unittest.TestCase):
+    def test_no_duplicate_optional_binding(self):
+        # `if let x = try? f(), let x` rebinds x in one
+        # condition and does not compile; flatten the double
+        # optional from try? on an optional-returning call
+        # with `?? nil` instead. Scan every Swift source so
+        # the pattern cannot creep back in a new file.
+        pattern = re.compile(
+            r"\b(?:if|guard|while)\s+let\s+(\w+)\s*=[^\n{]*?,\s*\n?\s*let\s+\1\b")
+        offenders = []
+        for path in ROOT.rglob("*.swift"):
+            if ".git" in path.parts:
+                continue
+            for match in pattern.finditer(path.read_text(encoding="utf-8", errors="ignore")):
+                offenders.append(str(path.relative_to(ROOT)))
+        self.assertEqual(offenders, [])
 
 
 if __name__ == "__main__":
