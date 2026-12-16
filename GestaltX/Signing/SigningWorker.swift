@@ -18,6 +18,8 @@ struct SigningOverview: Sendable {
     /// must never replace or clear it.
     var pendingImport: PendingImport?
     var signedApps: [SignedAppRecord] = []
+    /// Recorded apps whose renewal cache file is gone.
+    var cacheMissingIDs: Set<String> = []
     var installedError: String?
     /// Package shape read from the installed bundle itself.
     var variant: SigningPolicy.BuildVariant?
@@ -46,13 +48,35 @@ struct RenewalRecord: Codable, Sendable {
 /// An other-app install kept for renewal: the imported IPA stays
 /// on this device so expiry renewal re-signs the same package
 /// instead of asking for a re-import.
+/// Why automatic renewal of a recorded app is paused.
+/// The record and cache stay visible with this reason
+/// until the user resumes, removes the record or clears
+/// the cache; a paused app is never silently reinstalled.
+enum SignedAppSuspension: String, Codable, Sendable, Equatable {
+    case notInstalled
+    case installedVersionMismatch
+    case installedUnverifiable
+    case cacheMissing
+    case cacheMismatch
+    case cacheSaveFailed
+}
+
 struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     var bundleID: String
     var version: String
     var build: String
     var expiry: Date
     var signedAt: Date
+    /// Optional so records saved by older builds decode.
+    var suspension: SignedAppSuspension?
+    var suspendedAt: Date?
+    /// nil means enabled (records from older builds).
+    var autoRenewEnabled: Bool?
     var id: String { bundleID }
+    var autoRenewActive: Bool { suspension == nil && autoRenewEnabled != false }
+    var snapshot: SigningPolicy.AppSnapshot {
+        SigningPolicy.AppSnapshot(bundleID: bundleID, version: version, build: build)
+    }
 }
 
 /// A manually imported IPA waiting for the user to confirm
@@ -226,6 +250,75 @@ actor SigningWorker {
     private func saveSignedApps(_ records: [SignedAppRecord]) throws {
         try SigningStorage.prepare()
         try PropertyListEncoder().encode(records).write(to: registryURL, options: .atomic)
+        guard signedApps().sorted(by: { $0.bundleID < $1.bundleID })
+                == records.sorted(by: { $0.bundleID < $1.bundleID }) else {
+            throw SigningLocalError.readback
+        }
+    }
+
+    /// Updates one record in place and verifies the registry
+    /// readback; returns the updated record.
+    @discardableResult
+    private func updateRecord(_ bundleID: String,
+                              _ mutate: (inout SignedAppRecord) -> Void) throws -> SignedAppRecord {
+        var records = signedApps()
+        guard let index = records.firstIndex(where: { $0.bundleID == bundleID }) else {
+            throw SigningLocalError.staleTask
+        }
+        mutate(&records[index])
+        try saveSignedApps(records)
+        return records[index]
+    }
+
+    func suspendSignedApp(_ bundleID: String, reason: SignedAppSuspension) {
+        try? updateRecord(bundleID) {
+            $0.suspension = reason
+            $0.suspendedAt = Date()
+        }
+    }
+
+    /// User controls for one recorded app. Stopping keeps
+    /// the record and cache but excludes it from automatic
+    /// renewal; resuming clears a suspension so the next
+    /// check re-verifies the installed state from scratch.
+    func setAutoRenew(_ bundleID: String, enabled: Bool) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        try updateRecord(bundleID) { $0.autoRenewEnabled = enabled }
+    }
+
+    func resumeSignedApp(_ bundleID: String) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        try updateRecord(bundleID) {
+            $0.suspension = nil
+            $0.suspendedAt = nil
+            $0.autoRenewEnabled = true
+        }
+    }
+
+    /// Removes the renewal record, optionally with its
+    /// cached package. The installed app itself is never
+    /// touched.
+    func removeSignedApp(_ bundleID: String, clearCache: Bool) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        let records = signedApps().filter { $0.bundleID != bundleID }
+        try saveSignedApps(records)
+        if clearCache {
+            try? fm.removeItem(at: storedIPA(bundleID))
+        }
+    }
+
+    /// Deletes only the cached package and pauses renewal
+    /// with the reason shown; re-importing and installing
+    /// the app recreates both.
+    func clearSignedAppCache(_ bundleID: String) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        if fm.fileExists(atPath: storedIPA(bundleID).path) {
+            try fm.removeItem(at: storedIPA(bundleID))
+        }
+        try updateRecord(bundleID) {
+            $0.suspension = .cacheMissing
+            $0.suspendedAt = Date()
+        }
     }
 
     /// The record a renewal task was created for must still
@@ -332,6 +425,9 @@ actor SigningWorker {
         result.pendingImport = pendingImport()
         result.extraApp = result.pendingImport?.displayText
         result.signedApps = signedApps()
+        result.cacheMissingIDs = Set(result.signedApps
+            .filter { !fm.fileExists(atPath: storedIPA($0.bundleID).path) }
+            .map(\.bundleID))
         return result
     }
 
@@ -765,6 +861,53 @@ actor SigningWorker {
         return pending.expected.validates(installed, previous: pending.before)
     }
 
+    private static func suspension(
+        for decision: SigningPolicy.RenewalGuard) -> SignedAppSuspension? {
+        switch decision {
+        case .proceed: return nil
+        case .notInstalled: return .notInstalled
+        case .installedVersionMismatch: return .installedVersionMismatch
+        case .installedUnverifiable: return .installedUnverifiable
+        case .cacheMissing: return .cacheMissing
+        case .cacheMismatch: return .cacheMismatch
+        }
+    }
+
+    /// Pre-renewal installed-state check: the recorded
+    /// version must still be installed, or renewal pauses
+    /// with the reason recorded instead of reinstalling an
+    /// uninstalled app or overwriting an external upgrade.
+    /// A lookup that cannot run (pairing/channel failure)
+    /// throws its own error and never suspends the record.
+    private func verifyRenewalInstalled(record: SignedAppRecord,
+                                        cache: SigningPolicy.AppSnapshot) async throws {
+        let transport = DVTFFITransport(pairingStore: DVTPairingStore())
+        let installed: DVTInstalledAppInfo?
+        do {
+            _ = try await transport.verifyPairing()
+            try await transport.persistPairingFileIfNeeded()
+            _ = try await transport.createTunnel()
+            try await transport.persistPairingFileIfNeeded()
+            installed = try await transport.makeInstallTransport()
+                .lookupInstalledApp(bundleID: record.bundleID)
+        } catch {
+            await transport.close()
+            throw error
+        }
+        await transport.close()
+        let decision = SigningPolicy.renewalGuard(
+            record: record.snapshot,
+            installed: installed.map {
+                SigningPolicy.AppSnapshot(bundleID: $0.bundleID,
+                                          version: $0.version, build: $0.build)
+            },
+            cache: cache)
+        if let reason = Self.suspension(for: decision) {
+            suspendSignedApp(record.bundleID, reason: reason)
+            throw SigningLocalError.renewalSuspended(reason)
+        }
+    }
+
     /// A fresh, user-paired local connection avoids changing any active
     /// simulation or submitting a location command just to install an app.
     func signAndInstall(task: SigningInstallTask,
@@ -790,6 +933,7 @@ actor SigningWorker {
         /// renewal can never replace a pending import and a
         /// manual import can never replace a renewal cache.
         var sourcePackage: URL?
+        var cacheSnapshot: SigningPolicy.AppSnapshot?
         var prior: SignedReceipt?
         if renewSelf {
             guard Bundle.main.bundleIdentifier == SigningPolicy.aurora else { throw SigningLocalError.wrongTeam }
@@ -850,6 +994,10 @@ actor SigningWorker {
                 throw SigningLocalError.invalidArchive
             }
             guard fm.fileExists(atPath: origin.path) else {
+                if case .renewApp(let record) = task {
+                    suspendSignedApp(record.bundleID, reason: .cacheMissing)
+                    throw SigningLocalError.renewalSuspended(.cacheMissing)
+                }
                 throw SigningLocalError.invalidArchive
             }
             let snapshot = staging.appendingPathComponent("source.ipa")
@@ -859,10 +1007,20 @@ actor SigningWorker {
                   info.version == expected.version,
                   info.build == expected.build,
                   !info.isFairPlayEncrypted else {
+                if case .renewApp(let record) = task {
+                    suspendSignedApp(record.bundleID, reason: .cacheMismatch)
+                    throw SigningLocalError.renewalSuspended(.cacheMismatch)
+                }
                 throw SigningLocalError.invalidArchive
             }
             sourcePackage = snapshot
+            cacheSnapshot = SigningPolicy.AppSnapshot(
+                bundleID: info.bundleID, version: info.version, build: info.build)
             app = try SigningArchive.extract(snapshot, in: staging)
+        }
+        if case .renewApp(let record) = task, let cacheSnapshot {
+            try Task.checkCancellation()
+            try await verifyRenewalInstalled(record: record, cache: cacheSnapshot)
         }
         if !renewSelf, let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
             let saved = try material.profiles.map { try SigningProfile(data: $0) }
@@ -914,7 +1072,13 @@ actor SigningWorker {
                 try PropertyListEncoder().encode(intent).write(to: pendingURL, options: .atomic)
             }
             let result = try await withTaskCancellationHandler {
-                try await pipeline.install(packageAt: output) { progress in
+                let expectation: DVTInstallExpectation = {
+                    if case .renewApp(let record) = task {
+                        return .renewal(version: record.version, build: record.build)
+                    }
+                    return .any
+                }()
+                try await pipeline.install(packageAt: output, expectation: expectation) { progress in
                     if progress.fraction == 0 || progress.fraction == 1 {
                         report(progress.stage.rawValue)
                     }
@@ -937,10 +1101,12 @@ actor SigningWorker {
                 if fm.fileExists(atPath: stored.path) { try fm.removeItem(at: stored) }
                 guard let sourcePackage else { throw SigningLocalError.invalidArchive }
                 try fm.copyItem(at: sourcePackage, to: stored)
+                let previous = signedApps().first(where: { $0.bundleID == id })
                 var records = signedApps().filter { $0.bundleID != id }
                 records.append(SignedAppRecord(
                     bundleID: id, version: receipt.version, build: receipt.build,
-                    expiry: receipt.expiry, signedAt: Date()))
+                    expiry: receipt.expiry, signedAt: Date(),
+                    autoRenewEnabled: previous?.autoRenewEnabled))
                 try saveSignedApps(records)
             }
             if case .manual(let pending) = task {
@@ -954,6 +1120,22 @@ actor SigningWorker {
         } catch {
             await transport.close()
             if renewSelf { try? clearPending() }
+            // The authoritative pre-install lookup caught an
+            // uninstall or external upgrade racing the
+            // signing work: pause with the reason recorded.
+            if case .renewApp(let record) = task,
+               let installError = error as? DVTInstallError {
+                switch installError {
+                case .notInstalled:
+                    suspendSignedApp(record.bundleID, reason: .notInstalled)
+                    throw SigningLocalError.renewalSuspended(.notInstalled)
+                case .installedMismatch:
+                    suspendSignedApp(record.bundleID, reason: .installedVersionMismatch)
+                    throw SigningLocalError.renewalSuspended(.installedVersionMismatch)
+                default:
+                    break
+                }
+            }
             throw error
         }
     }

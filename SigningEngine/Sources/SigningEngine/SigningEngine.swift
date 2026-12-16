@@ -454,6 +454,59 @@ public enum SigningPolicy {
             deviceAuthorized: facts.coversDevice)
     }
 
+    /// Snapshot of an app as found somewhere: actually
+    /// installed on the device, or inside a cached package.
+    /// Version/build are optional because a device lookup
+    /// can omit them; unknown is never treated as matching.
+    public struct AppSnapshot: Sendable, Equatable {
+        public let bundleID: String
+        public let version: String?
+        public let build: String?
+        public init(bundleID: String, version: String?, build: String?) {
+            self.bundleID = bundleID
+            self.version = version
+            self.build = build
+        }
+    }
+
+    /// Why a renewal must pause instead of reinstalling.
+    /// Renewal re-signs the recorded package; it must never
+    /// resurrect an uninstalled app or overwrite a version
+    /// installed outside LilaShift with the older cache.
+    public enum RenewalGuard: Sendable, Equatable {
+        case proceed
+        case notInstalled
+        case installedVersionMismatch
+        case installedUnverifiable
+        case cacheMissing
+        case cacheMismatch
+    }
+
+    /// Decides whether renewing the recorded package is
+    /// safe: the cache must be the recorded package, and
+    /// the device must still have exactly that version
+    /// installed. A lookup failure is the caller's error
+    /// path, never a suspension reason: channel-down must
+    /// not be mistaken for uninstalled.
+    public static func renewalGuard(
+        record: AppSnapshot, installed: AppSnapshot?, cache: AppSnapshot?
+    ) -> RenewalGuard {
+        guard let cache else { return .cacheMissing }
+        guard cache.bundleID == record.bundleID,
+              cache.version == record.version,
+              cache.build == record.build else { return .cacheMismatch }
+        guard let installed, installed.bundleID == record.bundleID else {
+            return .notInstalled
+        }
+        guard let version = installed.version, let build = installed.build else {
+            return .installedUnverifiable
+        }
+        guard version == record.version, build == record.build else {
+            return .installedVersionMismatch
+        }
+        return .proceed
+    }
+
     public static func checkIdentityNotExpired(validUntil: Date, now: Date = Date()) throws {
         guard validUntil > now else { throw SigningFailure.expired }
     }

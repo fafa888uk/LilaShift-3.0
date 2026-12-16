@@ -49,6 +49,8 @@ func signingDescription(_ error: Error) -> String {
                                                     "This device's UDID is not known yet, so profiles cannot be checked against it; nothing was saved. Pair or enter the UDID first.")
         case .staleTask: return signCopy("列表已更新，刚才选择的应用与当前记录不一致，未执行。请刷新后重新选择。",
                                          "The list changed and the selected app no longer matches the current record; nothing ran. Refresh and select again.")
+        case .renewalSuspended(let reason):
+            return signingSuspensionDescription(reason)
         case .keychain(let status):
             return signCopy("本机钥匙串读写失败（错误码 \(status)），请解锁设备后重试。",
                             "Keychain access failed (code \(status)). Unlock the device and retry.")
@@ -156,6 +158,10 @@ func signingDescription(_ error: Error) -> String {
             return signCopy("操作已取消。", "The operation was cancelled.")
         case .lookupMismatch:
             return signCopy("安装后回读的版本与预期不符，请打开应用核对。", "The installed version does not match expectations. Open the app to check.")
+        case .notInstalled:
+            return signCopy("该应用已不在设备上，续签已暂停，不会重新安装它。", "This app is no longer installed; renewal is paused and will not reinstall it.")
+        case .installedMismatch:
+            return signCopy("设备上已是其他版本，续签已暂停，不会用旧缓存覆盖。", "A different version is installed; renewal is paused and will not overwrite it with the old cache.")
         case .generic:
             return signCopy("本机安装通道出错，请确认配对与回环连接后重试。", "The local install channel failed. Check pairing and the loopback, then retry.")
         }
@@ -172,6 +178,31 @@ func signingDescription(_ error: Error) -> String {
 func signingSaveOutcome(success: String, overviewError: String?) -> (message: String, ok: Bool) {
     if let overviewError { return (overviewError, false) }
     return (success, true)
+}
+
+/// User-facing reason a recorded app's renewal is paused,
+/// with the way out. Shown in the list and in results.
+func signingSuspensionDescription(_ reason: SignedAppSuspension) -> String {
+    switch reason {
+    case .notInstalled:
+        return signCopy("续签已暂停：该应用已不在设备上，不会自动重新安装。重新安装后可恢复续签，或移除这条记录。",
+                        "Renewal paused: this app is no longer installed and will not be reinstalled automatically. Reinstall it to resume, or remove the record.")
+    case .installedVersionMismatch:
+        return signCopy("续签已暂停：设备上已是其他版本，不会用旧缓存覆盖。手动导入当前版本安装后将更新记录，或移除这条记录。",
+                        "Renewal paused: a different version is installed and will not be overwritten by the old cache. Import and install the current version to update the record, or remove it.")
+    case .installedUnverifiable:
+        return signCopy("续签已暂停：无法确认设备上安装的版本，未冒险覆盖。确认安装通道正常后恢复续签重试。",
+                        "Renewal paused: the installed version could not be confirmed, so nothing was overwritten. Resume to retry once the install channel works.")
+    case .cacheMissing:
+        return signCopy("续签已暂停：本机续签缓存已不存在。重新导入该应用安装后将重建缓存，或移除这条记录。",
+                        "Renewal paused: the renewal cache is gone. Import and install the app again to rebuild it, or remove the record.")
+    case .cacheMismatch:
+        return signCopy("续签已暂停：续签缓存与记录的标识或版本不一致，未使用它安装。清理缓存后重新导入，或移除这条记录。",
+                        "Renewal paused: the cache does not match the recorded identifier or version and was not used. Clear the cache and re-import, or remove the record.")
+    case .cacheSaveFailed:
+        return signCopy("续签已暂停：上次安装已确认，但续签缓存保存失败，记录可能与设备不一致。重新导入当前版本安装可修复，或移除这条记录。",
+                        "Renewal paused: the last install was verified but saving the renewal cache failed, so the record may not match the device. Re-import the current version to repair, or remove the record.")
+    }
 }
 
 private final class SigningNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
@@ -290,7 +321,7 @@ final class SigningCenter: ObservableObject {
         if let installed = overview.installed {
             candidates.append((installed.expiry, GestaltBrand.productTitle))
         }
-        for app in overview.signedApps { candidates.append((app.expiry, app.bundleID)) }
+        for app in overview.signedApps where app.suspension == nil { candidates.append((app.expiry, app.bundleID)) }
         return candidates.min { $0.0 < $1.0 }.map { (expiry: $0.0, label: $0.1) }
     }
 
@@ -454,7 +485,7 @@ final class SigningCenter: ObservableObject {
         // Other apps first: renewing LilaShift reinstalls this
         // process and may terminate it before they run.
         var appsOK = true
-        for app in overview.signedApps where app.expiry.timeIntervalSinceNow <= 2 * 86400 {
+        for app in overview.signedApps where app.autoRenewActive && app.expiry.timeIntervalSinceNow <= 2 * 86400 {
             let key = "aurora.signing.appRetry." + app.bundleID
             let retry = defaults.object(forKey: key) as? Date ?? .distantPast
             guard retry <= Date() else { continue }
@@ -534,6 +565,47 @@ final class SigningCenter: ObservableObject {
     @discardableResult
     func renewSignedApp(_ record: SignedAppRecord, scheduled: Bool = false) async -> Bool {
         await perform(task: .renewApp(record), scheduled: scheduled)
+    }
+
+    func setAutoRenew(_ record: SignedAppRecord, enabled: Bool) async {
+        guard !busy else { return }
+        do {
+            try await worker.setAutoRenew(record.bundleID, enabled: enabled)
+            record(enabled
+                ? signCopy("\(record.bundleID) 已恢复自动续签。", "\(record.bundleID) auto-renewal resumed.")
+                : signCopy("\(record.bundleID) 已停止自动续签，记录与缓存保留。", "\(record.bundleID) auto-renewal stopped; record and cache kept."))
+        } catch { record(signingDescription(error)) }
+        await readOverview()
+    }
+
+    func resumeSignedApp(_ record: SignedAppRecord) async {
+        guard !busy else { return }
+        do {
+            try await worker.resumeSignedApp(record.bundleID)
+            record(signCopy("\(record.bundleID) 已恢复续签，下次检查会重新核对设备上的实际安装状态。",
+                            "\(record.bundleID) renewal resumed; the next check re-verifies what is actually installed."))
+        } catch { record(signingDescription(error)) }
+        await readOverview()
+    }
+
+    func removeSignedApp(_ record: SignedAppRecord, clearCache: Bool) async {
+        guard !busy else { return }
+        do {
+            try await worker.removeSignedApp(record.bundleID, clearCache: clearCache)
+            record(signCopy("已移除 \(record.bundleID) 的续签记录\(clearCache ? "与缓存" : "")，设备上的应用未受影响。",
+                            "Removed the renewal record\(clearCache ? " and cache" : "") for \(record.bundleID); the installed app is untouched."))
+        } catch { record(signingDescription(error)) }
+        await readOverview()
+    }
+
+    func clearSignedAppCache(_ record: SignedAppRecord) async {
+        guard !busy else { return }
+        do {
+            try await worker.clearSignedAppCache(record.bundleID)
+            record(signCopy("已清理 \(record.bundleID) 的续签缓存，续签已暂停；重新导入安装可重建。",
+                            "Cleared the renewal cache for \(record.bundleID); renewal is paused until it is imported and installed again."))
+        } catch { record(signingDescription(error)) }
+        await readOverview()
     }
 
     /// Install the pending manual import the user confirmed.

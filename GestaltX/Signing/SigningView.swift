@@ -79,6 +79,7 @@ struct SigningView: View {
     @State private var twoFactorCode = ""
     @State private var confirmingForgetAppleID = false
     @State private var lastProfileAdded = 0
+    @State private var confirmRemoveApp: SignedAppRecord?
     @State private var copiedDeviceID = false
 
     private func trimmed(_ value: String) -> String {
@@ -121,11 +122,48 @@ struct SigningView: View {
                                       "Version \(app.version) (\(app.build)) · signing valid through ")
                              + app.expiry.formatted(date: .abbreviated, time: .shortened))
                             .font(.footnote).foregroundStyle(.secondary)
-                        Button(signCopy("立即续签", "Renew now")) {
-                            Task { await center.renewSignedApp(app) }
+                        if let suspension = app.suspension {
+                            Text(signingSuspensionDescription(suspension))
+                                .font(.footnote).foregroundStyle(.orange)
+                        } else if center.overview.cacheMissingIDs.contains(app.bundleID) {
+                            Text(signingSuspensionDescription(.cacheMissing))
+                                .font(.footnote).foregroundStyle(.orange)
+                        } else if app.autoRenewEnabled == false {
+                            Text(signCopy("自动续签已停止（记录与缓存保留，可手动续签）。",
+                                          "Auto-renewal stopped (record and cache kept; manual renewal still works)."))
+                                .font(.footnote).foregroundStyle(.secondary)
                         }
-                        .disabled(center.overview.certificateExpiry == nil)
-                        .accessibilityIdentifier("signing-renew-app")
+                        HStack {
+                            Button(signCopy("立即续签", "Renew now")) {
+                                Task { await center.renewSignedApp(app) }
+                            }
+                            .disabled(center.overview.certificateExpiry == nil)
+                            .accessibilityIdentifier("signing-renew-app")
+                            Menu(signCopy("管理", "Manage")) {
+                                if app.suspension != nil {
+                                    Button(signCopy("恢复续签", "Resume renewal")) {
+                                        Task { await center.resumeSignedApp(app) }
+                                    }
+                                }
+                                if app.autoRenewEnabled == false {
+                                    Button(signCopy("恢复自动续签", "Resume auto-renewal")) {
+                                        Task { await center.setAutoRenew(app, enabled: true) }
+                                    }
+                                } else {
+                                    Button(signCopy("停止自动续签", "Stop auto-renewal")) {
+                                        Task { await center.setAutoRenew(app, enabled: false) }
+                                    }
+                                }
+                                Button(signCopy("清理续签缓存", "Clear renewal cache")) {
+                                    Task { await center.clearSignedAppCache(app) }
+                                }
+                                Button(signCopy("移除续签记录", "Remove renewal record"),
+                                       role: .destructive) {
+                                    confirmRemoveApp = app
+                                }
+                            }
+                            .accessibilityIdentifier("signing-manage-app")
+                        }
                     }
                 }
             } header: {
@@ -224,6 +262,27 @@ struct SigningView: View {
                 }
             }
             .presentationDetents([.medium, .large])
+        }
+        .confirmationDialog(
+            confirmRemoveApp.map {
+                signCopy("移除 \($0.bundleID) 的续签记录与缓存？设备上的应用不会被删除，之后不再自动续签它。",
+                         "Remove the renewal record and cache for \($0.bundleID)? The installed app stays; it will no longer auto-renew.")
+            } ?? "",
+            isPresented: Binding(get: { confirmRemoveApp != nil },
+                                 set: { if !$0 { confirmRemoveApp = nil } }),
+            titleVisibility: .visible) {
+            Button(signCopy("移除记录与缓存", "Remove record and cache"), role: .destructive) {
+                if let app = confirmRemoveApp {
+                    confirmRemoveApp = nil
+                    Task { await center.removeSignedApp(app, clearCache: true) }
+                }
+            }
+            Button(signCopy("只移除记录", "Remove record only")) {
+                if let app = confirmRemoveApp {
+                    confirmRemoveApp = nil
+                    Task { await center.removeSignedApp(app, clearCache: false) }
+                }
+            }
         }
         .confirmationDialog(center.overview.extraApp ?? "", isPresented: $confirmInstall, titleVisibility: .visible) {
             Button(signCopy("确认安装或覆盖", "Install or replace")) {

@@ -149,6 +149,46 @@ final class PolicyTests: XCTestCase {
         XCTAssertEqual(SigningPolicy.checkProfiles([allDevices], deviceUDID: nil), .ok)
         XCTAssertEqual(SigningPolicy.checkProfiles([allDevices, mine], deviceUDID: udid), .ok)
     }
+    /// P1-01: renewal only proceeds when the cache is the
+    /// recorded package and exactly that version is still
+    /// installed. Uninstalled and externally upgraded apps
+    /// pause instead of being reinstalled or overwritten.
+    func testRenewalGuardInstalledState() {
+        let record = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: "1.0", build: "10")
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: record, cache: record), .proceed)
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: nil, cache: record), .notInstalled)
+        let upgraded = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: "2.0", build: "20")
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: upgraded, cache: record),
+            .installedVersionMismatch)
+        let sameVersionNewBuild = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: "1.0", build: "11")
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: sameVersionNewBuild, cache: record),
+            .installedVersionMismatch)
+        let unknown = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: nil, build: nil)
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: unknown, cache: record),
+            .installedUnverifiable)
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: record, cache: nil), .cacheMissing)
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: record, cache: upgraded), .cacheMismatch)
+        let otherCache = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.b", version: "1.0", build: "10")
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: record, cache: otherCache), .cacheMismatch)
+        // Cache problems are reported even when the app is
+        // also gone: the record itself is inconsistent.
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: nil, cache: nil), .cacheMissing)
+    }
+
     func testReceiptRequiresEveryExtensionAndExactBuild() {
         let expected = SignedReceipt(identifiers: ["app": "hash", "share": "new"], expiry: now, team: team, version: "5.7.0", build: "57000001")
         let stale = SignedReceipt(identifiers: ["app": "hash"], expiry: now, team: team, version: "5.7.0", build: "57000001")

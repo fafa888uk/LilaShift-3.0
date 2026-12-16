@@ -282,6 +282,23 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertNil(store.current())
     }
 
+    func testSuspensionReasonsAreDistinctAndActionable() {
+        let reasons: [SignedAppSuspension] = [
+            .notInstalled, .installedVersionMismatch, .installedUnverifiable,
+            .cacheMissing, .cacheMismatch, .cacheSaveFailed,
+        ]
+        let texts = reasons.map(signingSuspensionDescription)
+        XCTAssertEqual(Set(texts).count, reasons.count)
+        XCTAssertTrue(texts.allSatisfy { !$0.isEmpty })
+        for reason in reasons {
+            XCTAssertEqual(
+                signingDescription(SigningLocalError.renewalSuspended(reason)),
+                signingSuspensionDescription(reason))
+        }
+        XCTAssertNotEqual(signingDescription(DVTInstallError.notInstalled(bundleID: "x")),
+                          signingDescription(DVTInstallError.installedMismatch(bundleID: "x")))
+    }
+
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())
