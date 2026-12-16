@@ -6,7 +6,23 @@ import UserNotifications
 
 enum SideloadIssue: String, LocalizedError {
     case source, missing, version, feed, unsafe, large, notifications, busy, mismatch, noRelease
+    case incomplete, network, invalid, interrupted, storage, schedule, other
     var errorDescription: String? { AL("tracker.error." + rawValue) }
+
+    /// User-facing text for a failed check, categorized so the
+    /// stored per-app error matches the documented error copy.
+    static func message(for error: Error) -> String {
+        switch error {
+        case let issue as SideloadIssue: return issue.errorDescription ?? AL("tracker.error.other")
+        case let device as DVTError: return L(device.messageKey)
+        case is CancellationError: return AL("tracker.error.interrupted")
+        case is URLError: return AL("tracker.error.network")
+        case is DecodingError: return AL("tracker.error.invalid")
+        case let failure as NSError where failure.domain == "HTTP":
+            return AL("tracker.error.invalid")
+        default: return AL("tracker.error.other")
+        }
+    }
 }
 
 actor SideloadReader {
@@ -73,24 +89,54 @@ actor SideloadReader {
         }
     }
 
+    /// All releases within the documented limit: 100 per page, at
+    /// most 10 pages. A full tenth page means more may exist beyond
+    /// the limit, so the check fails as incomplete and the previous
+    /// result is kept instead of reporting a truncated answer.
+    private func githubReleases(repo: String) async throws -> [GitHubRelease] {
+        var all: [GitHubRelease] = []
+        var page = 1
+        while true {
+            guard let url = SideloadUpdateTracker.releasesURL(repo: repo, page: page)
+            else { throw SideloadIssue.source }
+            let file = try await download(url, maximum: 8 << 20)
+            let releases: [GitHubRelease]
+            do {
+                releases = try JSONDecoder().decode(
+                    [GitHubRelease].self, from: Data(contentsOf: file))
+            } catch {
+                try? FileManager.default.removeItem(at: file)
+                throw error
+            }
+            try? FileManager.default.removeItem(at: file)
+            all += releases
+            try Task.checkCancellation()
+            switch SideloadUpdateTracker.pagination(afterPage: page,
+                                                    receivedCount: releases.count) {
+            case .complete: return all
+            case .nextPage(let next): page = next
+            case .incomplete: throw SideloadIssue.incomplete
+            }
+        }
+    }
+
     func check(_ item: TrackedApp) async throws -> Check {
         var app = item
         app.installedVersion = try await installed(item.id)
         try Task.checkCancellation()
-        guard let source = item.altStoreSourceURL ?? item.githubRepo.flatMap({ SideloadUpdateTracker.releasesURL(repo: $0) })
-        else { throw SideloadIssue.source }
-        let file = try await download(source, maximum: 8 << 20)
-        defer { try? FileManager.default.removeItem(at: file) }
-        let data = try Data(contentsOf: file)
         let update: AvailableUpdate?
-        if item.githubRepo != nil {
-            let releases = try JSONDecoder().decode([GitHubRelease].self, from: data)
+        if let repo = item.githubRepo {
+            let releases = try await githubReleases(repo: repo)
             guard releases.contains(where: {
                 !$0.draft && (app.channel == .beta || (!$0.prerelease && !SideloadUpdateTracker.prerelease($0.tagName)))
                     && $0.tagName.range(of: #"^[vV]?[0-9]"#, options: .regularExpression) != nil
             }) else { throw SideloadIssue.noRelease }
             update = SideloadUpdateTracker.update(from: releases, for: app)
         } else {
+            guard let source = item.altStoreSourceURL else { throw SideloadIssue.source }
+            let file = try await download(source, maximum: 8 << 20)
+            defer { try? FileManager.default.removeItem(at: file) }
+            let data = try Data(contentsOf: file)
             let catalog = try JSONDecoder().decode(SideloadUpdateTracker.AltStoreSource.self, from: data)
             guard let entry = catalog.apps.first(where: { $0.bundleIdentifier == item.id }) else {
                 throw SideloadIssue.feed
