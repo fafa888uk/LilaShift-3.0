@@ -30,9 +30,22 @@ final class RoutePlaybackEngineTests: XCTestCase {
         var engine = RoutePlaybackEngine(points: route, speed: 1000, loopMode: .pingPong)
         engine.play()
         _ = engine.tick(dt: 10)
-        XCTAssertEqual(engine.progress, 1, accuracy: 0.001)
+        // Same meridian: L = 6_371_000 * 0.01 * π / 180 m.
+        // 10,000 m crosses 8 ends, 10,500 m crosses 9. Neither
+        // input lands exactly on the far endpoint.
+        XCTAssertEqual(engine.progress, 0.993216059189, accuracy: 1e-9)
+        XCTAssertFalse(engine.isReturning)
         _ = engine.tick(dt: 0.5)
         XCTAssertLessThan(engine.progress, 1)
+        XCTAssertEqual(engine.progress, 0.557123137851, accuracy: 1e-9)
+        XCTAssertTrue(engine.isReturning)
+
+        engine.stop()
+        engine.speed = engine.totalDistance
+        engine.play()
+        _ = engine.tick(dt: 1)
+        XCTAssertEqual(engine.progress, 1, accuracy: 0.001)
+        XCTAssertTrue(engine.isReturning)
     }
 
     func testPreviewRejectsInvalidSamplesAndLimitsSpeed() throws {
