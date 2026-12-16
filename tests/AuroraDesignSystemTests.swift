@@ -400,6 +400,12 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testSearchMatchesChineseEnglishAndInitials() {
         XCTAssertTrue(LilaFeatureRegistry.search("IPA").contains { $0.id == "page.ipaAudit" })
         XCTAssertTrue(LilaFeatureRegistry.search("wlzx").contains { $0.id == "extra.networkHub" })
+        // The renamed VPN entry keeps every legacy way in: the old
+        // 网络中心 name and initials, plus 订阅/节点/VPN.
+        for query in ["VPN", "vpn", "网络中心", "网络", "订阅", "节点", "WLZX"] {
+            XCTAssertTrue(LilaFeatureRegistry.search(query).contains { $0.id == "extra.networkHub" },
+                          "search \(query) must find VPN 连接")
+        }
         XCTAssertEqual(LilaFeatureRegistry.search("").map(\.id), LilaFeatureRegistry.visible.map(\.id))
         XCTAssertTrue(LilaFeatureRegistry.search("definitely-not-a-feature-zzz").isEmpty)
     }

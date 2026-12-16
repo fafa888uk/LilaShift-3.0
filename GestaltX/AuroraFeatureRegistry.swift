@@ -181,7 +181,12 @@ enum LilaFeatureRegistry {
 
     fileprivate static func synonyms(for id: String) -> [String] {
         switch id {
-        case "extra.networkHub": return ["网络", "网络中心", "订阅", "节点", "分流", "DNS", "routing"]
+        case "extra.networkHub":
+            // Legacy initials stay searchable after the rename to
+            // VPN 连接: wlzx （网络中心）, plus the old Chinese terms
+            // and VPN itself, in every language.
+            return ["网络", "网络中心", "订阅", "节点", "分流", "DNS", "routing",
+                    "wlzx", "VPN", "vpn连接", "网络连接"]
         case "extra.otaUpdateCenter": return ["更新", "版本", "升级"]
         case "classic.about": return ["关于", "紫序", "LilaShift", "许可"]
         case "page.appearance": return ["设置", "偏好", "外观", "应用外观", "排序", "快捷", "settings", "shortcuts", "preferences"]
