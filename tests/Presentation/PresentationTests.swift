@@ -442,30 +442,132 @@ final class LanguagePreferenceTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let key = SharedLocalization.storageKey
-        // Old builds auto-stored zh-Hant under v1/v2; that guess must
-        // not lock the UI against a Simplified system language.
+        // 57000005 also copied v1 into v2. Keep both originals and ask
+        // once instead of guessing that they represent a manual choice.
         defaults.set("zh-Hant", forKey: "LilaShift.language.v1")
         defaults.set("zh-Hant", forKey: "LilaShift.language.v2")
-        SharedLocalization.migrateLanguage(in: defaults, domain: suite)
+        XCTAssertEqual(SharedLocalization.migrateLanguage(in: defaults, domain: suite), "zh-Hant")
         XCTAssertNil(defaults.persistentDomain(forName: suite)?[key])
-        XCTAssertNil(defaults.persistentDomain(forName: suite)?["LilaShift.language.v1"])
-        XCTAssertNil(defaults.persistentDomain(forName: suite)?["LilaShift.language.v2"])
+        XCTAssertEqual(defaults.persistentDomain(forName: suite)?["LilaShift.language.v1"] as? String, "zh-Hant")
+        XCTAssertEqual(defaults.persistentDomain(forName: suite)?["LilaShift.language.v2"] as? String, "zh-Hant")
         XCTAssertEqual(SharedLocalization.effectiveCode(
             stored: defaults.string(forKey: key), preferences: ["zh-Hans-CN"]), "zh-Hans")
         XCTAssertFalse(SharedLocalization.isManualSelection(nil))
         XCTAssertFalse(SharedLocalization.isManualSelection("system"))
         // A real manual choice under v3 is preserved and wins.
         defaults.set("zh-Hant", forKey: key)
-        SharedLocalization.migrateLanguage(in: defaults, domain: suite)
+        XCTAssertNil(SharedLocalization.migrateLanguage(in: defaults, domain: suite))
         XCTAssertEqual(defaults.string(forKey: key), "zh-Hant")
         XCTAssertTrue(SharedLocalization.isManualSelection("zh-Hant"))
         XCTAssertEqual(SharedLocalization.effectiveCode(
             stored: "zh-Hant", preferences: ["zh-Hans-CN"]), "zh-Hant")
         defaults.set("system", forKey: key)
-        SharedLocalization.migrateLanguage(in: defaults, domain: suite)
+        XCTAssertNil(SharedLocalization.migrateLanguage(in: defaults, domain: suite))
         XCTAssertEqual(defaults.string(forKey: key), "system")
         XCTAssertEqual(SharedLocalization.effectiveCode(
             stored: "system", preferences: ["zh-Hans-CN"]), "zh-Hans")
+    }
+
+    private func withLanguageSuite(_ run: (UserDefaults, String) throws -> Void) throws {
+        let domain = "LilaShift.language.tests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        try run(defaults, domain)
+    }
+
+    func testV2PickerSurvivesRestartAndChangedRegion() throws {
+        for choice in ["zh-Hans", "zh-Hant", "ja"] {
+            try withLanguageSuite { defaults, domain in
+                defaults.set(choice, forKey: "LilaShift.language.v2")
+                XCTAssertNil(SharedLocalization.migrateLanguage(in: defaults, domain: domain))
+                let reopened = try XCTUnwrap(UserDefaults(suiteName: domain))
+                XCTAssertNil(SharedLocalization.migrateLanguage(in: reopened, domain: domain))
+                let stored = SharedLocalization.selection(in: reopened)
+                XCTAssertEqual(stored, choice)
+                for tag in ["zh-HK", "zh-MO", "zh-TW", "zh-CN", "en-GB"] {
+                    XCTAssertEqual(SharedLocalization.effectiveCode(stored: stored, preferences: [tag]), choice, tag)
+                }
+            }
+        }
+    }
+
+    func testV2FollowSystemUsesCurrentLanguageListNotOldCache() throws {
+        try withLanguageSuite { defaults, domain in
+            defaults.set("zh-Hant", forKey: "LilaShift.language.v1")
+            defaults.set("system", forKey: "LilaShift.language.v2")
+            XCTAssertNil(SharedLocalization.migrateLanguage(in: defaults, domain: domain))
+            let stored = SharedLocalization.selection(in: defaults)
+            XCTAssertEqual(stored, "system")
+            XCTAssertEqual(SharedLocalization.effectiveCode(stored: stored, preferences: ["it", "zh-Hans-HK"]), "zh-Hans")
+            XCTAssertEqual(SharedLocalization.effectiveCode(stored: stored, preferences: ["zh-Hant-CN"]), "zh-Hant")
+        }
+    }
+
+    func testNewerManualSelectionAlwaysWinsOverOldTraditionalValue() throws {
+        try withLanguageSuite { defaults, domain in
+            defaults.set("zh-Hant", forKey: "LilaShift.language.v1")
+            defaults.set("zh-Hans", forKey: "LilaShift.language.v2")
+            XCTAssertNil(SharedLocalization.migrateLanguage(in: defaults, domain: domain))
+            XCTAssertEqual(SharedLocalization.selection(in: defaults), "zh-Hans")
+            defaults.set("zh-Hant", forKey: "LilaShift.language.v2")
+            XCTAssertNil(SharedLocalization.migrateLanguage(in: defaults, domain: domain))
+            XCTAssertEqual(SharedLocalization.selection(in: defaults), "zh-Hans")
+        }
+    }
+
+    func testV1OnlyPromptsUntilConfirmedWithoutImportingRegisteredDefaults() throws {
+        try withLanguageSuite { defaults, domain in
+            defaults.register(defaults: ["LilaShift.language.v2": "zh-Hant"])
+            XCTAssertNil(SharedLocalization.migrateLanguage(in: defaults, domain: domain))
+            XCTAssertNil(defaults.persistentDomain(forName: domain)?[SharedLocalization.storageKey])
+            defaults.set("zh-Hans", forKey: "LilaShift.language.v1")
+            XCTAssertEqual(SharedLocalization.migrateLanguage(in: defaults, domain: domain), "zh-Hans")
+            XCTAssertNil(defaults.persistentDomain(forName: domain)?[SharedLocalization.storageKey])
+            defaults.set("system", forKey: SharedLocalization.storageKey)
+            XCTAssertNil(SharedLocalization.migrateLanguage(in: defaults, domain: domain))
+            XCTAssertEqual(SharedLocalization.selection(in: defaults), "system")
+        }
+    }
+
+    func testAppSelectionAndExtensionMirrorsNeverOverrideEachOther() throws {
+        try withLanguageSuite { app, _ in
+            try withLanguageSuite { group, _ in
+                app.set("zh-Hans", forKey: SharedLocalization.storageKey)
+                group.set("zh-Hant", forKey: SharedLocalization.storageKey)
+                XCTAssertEqual(SharedLocalization.selection(in: app), "zh-Hans")
+                XCTAssertNil(SharedLocalization.selection(in: app, extensionMirrors: []))
+                for choice in ["zh-Hans", "zh-Hant", "system"] {
+                    SharedLocalization.mirrorSelection(choice, to: [group])
+                    XCTAssertEqual(SharedLocalization.selection(in: app, extensionMirrors: [group]), choice)
+                    XCTAssertEqual(SharedLocalization.selection(in: app), "zh-Hans")
+                }
+            }
+        }
+    }
+
+}
+
+// These lookups require the staged application resource bundle. The pure
+// language preference tests above also run on non-Apple Foundation.
+final class LanguageCatalogTests: XCTestCase {
+    func testSwiftUILocaleAndLanguageCatalogsUseTheSameScript() {
+        XCTAssertEqual(LilaLanguage.locale(for: "system", preferences: ["zh-Hant-CN"]),
+                       Locale(identifier: "zh-Hant-TW"))
+        XCTAssertEqual(LilaLanguage.locale(for: "zh-Hans", preferences: ["zh-TW"]),
+                       Locale(identifier: "zh-Hans"))
+        XCTAssertEqual(LilaLanguage.languages.map(\.code), SharedLocalization.supportedCodes)
+        let examples: [(String?, String, String, String)] = [
+            (nil, "Backup", "备份", "備份"),
+            ("Aurora", "Home", "首页", "首頁"),
+            ("NetworkHub", "Subscriptions", "我的订阅", "我的訂閱"),
+            ("W11Appearance", "Follow System", "跟随系统", "跟隨系統")
+        ]
+        for (table, key, simplified, traditional) in examples {
+            for (code, expected) in [("zh-Hant", traditional), ("zh-Hans", simplified), ("en", key)] {
+                XCTAssertEqual(SharedLocalization.localized(key, table: table, baseBundle: LilaResources.bundle,
+                                                            code: code), expected, "\(key): \(code)")
+            }
+        }
     }
 }
 
