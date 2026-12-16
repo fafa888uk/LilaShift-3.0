@@ -204,10 +204,14 @@ public enum RouteGeometry {
 
     /// Split once per map edit, not during every SwiftUI redraw. Downsample
     /// the drawing only; GPX export, distance and timing use the source points.
-    struct PreviewSegment: Identifiable {
+    struct PreviewSegment: Identifiable, Sendable {
         let id: Int
         let coordinates: [CLLocationCoordinate2D]
     }
+
+    /// Limit only the number of map overlays, not the imported route.
+    /// The caller displays a notice when the drawing is incomplete.
+    static let maximumMapSegments = 512
 
     static func previewSegments(of points: [RoutePoint], vertexBudget: Int = 2_000) -> [PreviewSegment] {
         guard !points.isEmpty else { return [] }
@@ -215,6 +219,7 @@ public enum RouteGeometry {
         var result: [PreviewSegment] = []
         var start = 0
         for end in 1...points.count where end == points.count || points[end].boundary != nil {
+            guard result.count < maximumMapSegments else { break }
             var coordinates = [CLLocationCoordinate2D]()
             for index in Swift.stride(from: start, to: end - 1, by: stride) {
                 coordinates.append(points[index].coordinate)

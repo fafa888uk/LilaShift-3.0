@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // GPX import/export kept for the DVT virtual-location page.
-// Ported from Reukix/Reloc v1.0.6; moved verbatim (except the
-// Reloc brand strings below) to `GestaltX/LocationShared/`
+// Ported from Reukix/Reloc v1.0.6; originally moved to `GestaltX/LocationShared/`
 // when the Reloc MFi route retired (LilaShift 5.1.2 stage 2).
 import CoreLocation
 import Foundation
@@ -42,6 +41,8 @@ public struct GPXImportResult: Sendable {
     public let waypoints: [RouteWaypoint]
     public let hasElevation: Bool
     public let isClosedLoop: Bool
+    public let totalDistance: Double
+    public let segmentCount: Int
 
     public var isSinglePoint: Bool {
         points.count == 1
@@ -51,7 +52,6 @@ public struct GPXImportResult: Sendable {
 /// Standards-compliant GPX 1.0 / 1.1 parser and exporter (pure WGS-84, zero third-party dependencies).
 public enum GPXCodec {
     public static let maxImportBytes = 20 * 1024 * 1024 // 20 MB safety guard
-    private static let maxRouteVertices = 2000
 
     // MARK: - Import (Parse GPX 1.0 / 1.1)
 
@@ -63,97 +63,70 @@ public enum GPXCodec {
         guard !data.isEmpty else { throw GPXCodecError.unreadableFile }
         guard data.count <= maxImportBytes else { throw GPXCodecError.fileTooLarge }
 
-        let delegate = GPXParserDelegate(defaultAltitude: defaultAltitude)
+        try Task.checkCancellation()
+        let delegate = GPXParserDelegate()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
         parser.shouldProcessNamespaces = false
         parser.shouldReportNamespacePrefixes = false
         parser.shouldResolveExternalEntities = false
 
-        guard parser.parse() else {
-            let reason = parser.parserError?.localizedDescription ?? "parse error"
-            throw GPXCodecError.invalidXML(reason)
+        let success = parser.parse()
+        try Task.checkCancellation()
+        guard success, parser.parserError == nil, !delegate.rejected else {
+            // No provider path, document contents or coordinate values in errors.
+            throw GPXCodecError.invalidXML("\(parser.lineNumber):\(parser.columnNumber)")
         }
 
-        // Priority: track points (<trkpt>) > route points (<rtept>) > waypoints (<wpt>).
+        // Prefer recorded tracks, then planned routes, then waypoint-only files.
+        // Never silently substitute unrelated waypoints for a one-point track.
         let rawPoints: [ParsedPoint]
         let preferredName: String?
-        if delegate.trackPoints.count >= 2 {
+        if !delegate.trackPoints.isEmpty {
             rawPoints = delegate.trackPoints
             preferredName = delegate.trackName ?? delegate.metadataName
-        } else if delegate.routePoints.count >= 2 {
+        } else if !delegate.routePoints.isEmpty {
             rawPoints = delegate.routePoints
             preferredName = delegate.routeName ?? delegate.metadataName
-        } else if delegate.waypoints.count >= 2 {
+        } else {
             rawPoints = delegate.waypoints
             preferredName = delegate.metadataName
-        } else if let single = delegate.trackPoints.first ?? delegate.routePoints.first ?? delegate.waypoints.first {
-            let pt = RoutePoint(latitude: single.lat, longitude: single.lon, altitude: single.ele ?? defaultAltitude)
-            let name = single.name ?? delegate.trackName ?? delegate.routeName ?? delegate.metadataName ?? fallbackName
-            let wp = RouteWaypoint(name: name ?? String(format: "%.5f, %.5f", pt.latitude, pt.longitude), latitude: pt.latitude, longitude: pt.longitude, altitude: pt.altitude)
-            return GPXImportResult(
-                name: cleanName(name),
-                points: [pt],
-                waypoints: [wp],
-                hasElevation: single.ele != nil,
-                isClosedLoop: false
-            )
-        } else {
-            throw GPXCodecError.noCoordinates
         }
+        guard let first = rawPoints.first else { throw GPXCodecError.noCoordinates }
 
-        let hasElevation = rawPoints.contains(where: { $0.ele != nil })
-        var cleaned: [RoutePoint] = []
-        cleaned.reserveCapacity(rawPoints.count)
-        for item in rawPoints {
-            let pt = RoutePoint(
-                latitude: item.lat,
-                longitude: item.lon,
-                altitude: item.ele ?? defaultAltitude
-            )
-            if let prev = cleaned.last, RouteGeometry.distanceMeters(from: prev, to: pt) < 0.5 {
-                continue
-            }
-            cleaned.append(pt)
+        // Keep the exact source order, including duplicates, short edges and
+        // isolated points. Only map drawing is allowed to reduce vertex count.
+        let altitude = clampAltitude(defaultAltitude)
+        let points = rawPoints.map {
+            RoutePoint(latitude: $0.lat, longitude: $0.lon, altitude: $0.ele ?? altitude, boundary: $0.boundary)
         }
-        if let lastRaw = rawPoints.last {
-            let endPt = RoutePoint(latitude: lastRaw.lat, longitude: lastRaw.lon, altitude: lastRaw.ele ?? defaultAltitude)
-            if let prev = cleaned.last, RouteGeometry.distanceMeters(from: prev, to: endPt) >= 0.2 {
-                cleaned.append(endPt)
-            }
-        }
-        guard cleaned.count >= 2 else {
-            throw GPXCodecError.noCoordinates
-        }
-
-        // Preserve exact geometry while capping very dense multi-hour 1 Hz logs to keep map rendering & storage crisp.
-        if cleaned.count > maxRouteVertices {
-            cleaned = simplifyDouglasPeucker(cleaned, toleranceMeters: 1.5, maxVertices: maxRouteVertices)
-        }
-
-        let totalDist = RouteGeometry.totalDistance(of: cleaned)
-        guard totalDist >= 1.0 else {
-            throw GPXCodecError.noCoordinates
-        }
-        let endGap = RouteGeometry.distanceMeters(from: cleaned.first!, to: cleaned.last!)
-        let isClosedLoop = totalDist >= 60.0 && endGap <= min(50.0, max(25.0, totalDist * 0.08))
-
-        let resolvedName = cleanName(preferredName) ?? cleanName(fallbackName)
-        let namedWaypoints: [RouteWaypoint] = delegate.waypoints.prefix(32).map { w in
+        let name = (points.count == 1 ? cleanName(first.name) : nil)
+            ?? cleanName(preferredName) ?? cleanName(fallbackName)
+        let total = RouteGeometry.totalDistance(of: points)
+        let segments = points.reduce(1) { $1.boundary == nil ? $0 : $0 + 1 }
+        let closed = total >= 60 && segments == 1
+            && RouteGeometry.distanceMeters(from: points[0], to: points[points.count - 1])
+                <= min(50, max(25, total * 0.08))
+        var waypoints = delegate.waypoints.map { point in
             RouteWaypoint(
-                name: cleanName(w.name) ?? String(format: "%.5f, %.5f", w.lat, w.lon),
-                latitude: w.lat,
-                longitude: w.lon,
-                altitude: w.ele ?? defaultAltitude
+                name: cleanName(point.name) ?? String(format: "%.5f, %.5f", point.lat, point.lon),
+                latitude: point.lat, longitude: point.lon, altitude: point.ele ?? altitude
             )
         }
-
+        if points.count == 1, waypoints.isEmpty {
+            waypoints.append(RouteWaypoint(
+                name: name ?? String(format: "%.5f, %.5f", first.lat, first.lon),
+                latitude: first.lat, longitude: first.lon, altitude: points[0].altitude))
+        }
+        try Task.checkCancellation()
         return GPXImportResult(
-            name: resolvedName,
-            points: cleaned,
-            waypoints: namedWaypoints,
-            hasElevation: hasElevation,
-            isClosedLoop: isClosedLoop
+            name: name,
+            points: points,
+            waypoints: waypoints,
+            hasElevation: rawPoints.contains(where: { $0.ele != nil }),
+            isClosedLoop: closed,
+            totalDistance: total,
+            segmentCount: segments
         )
     }
 
@@ -161,19 +134,31 @@ public enum GPXCodec {
         fileURL: URL,
         defaultAltitude: Double = 10.0
     ) throws -> GPXImportResult {
+        guard fileURL.isFileURL else { throw GPXCodecError.unreadableFile }
         let accessed = fileURL.startAccessingSecurityScopedResource()
         defer {
-            if accessed {
-                fileURL.stopAccessingSecurityScopedResource()
-            }
+            if accessed { fileURL.stopAccessingSecurityScopedResource() }
         }
-        let attrs = try? FileManager.default.attributesOfItem(atPath: fileURL.path)
-        if let size = (attrs?[.size] as? NSNumber)?.intValue, size > maxImportBytes {
-            throw GPXCodecError.fileTooLarge
-        }
-        let data: Data
+        // Providers can omit metadata or change the size during the read.
+        // Bound the actual bytes as well as the reported length.
+        var data = Data()
         do {
-            data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
+            let values = try fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            guard values.isRegularFile != false else { throw GPXCodecError.unreadableFile }
+            if let size = values.fileSize, size > maxImportBytes { throw GPXCodecError.fileTooLarge }
+            let handle = try FileHandle(forReadingFrom: fileURL)
+            defer { try? handle.close() }
+            while true {
+                try Task.checkCancellation()
+                let limit = min(512 * 1_024, maxImportBytes + 1 - data.count)
+                guard let chunk = try handle.read(upToCount: limit), !chunk.isEmpty else { break }
+                data.append(chunk)
+                guard data.count <= maxImportBytes else { throw GPXCodecError.fileTooLarge }
+            }
+        } catch let error as GPXCodecError {
+            throw error
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             throw GPXCodecError.unreadableFile
         }
@@ -190,54 +175,70 @@ public enum GPXCodec {
         waypoints: [RouteWaypoint] = [],
         speedMetersPerSecond: Double = 3.0,
         startDate: Date = Date()
-    ) -> Data {
+    ) throws -> Data {
+        guard !points.isEmpty || !waypoints.isEmpty else { throw GPXCodecError.noCoordinates }
         let safeName = cleanName(name) ?? "LilaShift Route"
         let iso = ISO8601DateFormatter()
         iso.formatOptions = [.withInternetDateTime]
 
-        var lines: [String] = []
-        lines.reserveCapacity(points.count + waypoints.count + 16)
-        lines.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
-        lines.append("<gpx version=\"1.1\" creator=\"LilaShift\" xmlns=\"http://www.topografix.com/GPX/1/1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd\">")
-        lines.append("  <metadata>")
-        lines.append("    <name>\(escapeXML(safeName))</name>")
-        lines.append("    <time>\(iso.string(from: startDate))</time>")
-        lines.append("  </metadata>")
+        var data = Data()
+        func line(_ text: String) throws {
+            guard data.count + text.utf8.count + 1 <= maxImportBytes else { throw GPXCodecError.fileTooLarge }
+            data.append(contentsOf: text.utf8)
+            data.append(10)
+        }
+        func openTrack() throws {
+            try line("  <trk>")
+            try line("    <name>\(escapeXML(safeName))</name>")
+            try line("    <trkseg>")
+        }
 
-        for wp in waypoints {
-            let latStr = String(format: "%.6f", wp.latitude)
-            let lonStr = String(format: "%.6f", wp.longitude)
-            let altStr = String(format: "%.1f", clampAltitude(wp.altitude))
-            lines.append("  <wpt lat=\"\(latStr)\" lon=\"\(lonStr)\">")
-            lines.append("    <ele>\(altStr)</ele>")
-            lines.append("    <name>\(escapeXML(wp.name))</name>")
-            lines.append("  </wpt>")
+        try line("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
+        try line("<gpx version=\"1.1\" creator=\"LilaShift\" xmlns=\"http://www.topografix.com/GPX/1/1\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd\">")
+        try line("  <metadata>")
+        try line("    <name>\(escapeXML(safeName))</name>")
+        try line("    <time>\(iso.string(from: startDate))</time>")
+        try line("  </metadata>")
+
+        for waypoint in waypoints {
+            try Task.checkCancellation()
+            let attributes = try coordinateAttributes(waypoint.routePoint)
+            try line("  <wpt \(attributes)>")
+            try line("    <ele>\(decimal(clampAltitude(waypoint.altitude)))</ele>")
+            try line("    <name>\(escapeXML(waypoint.name))</name>")
+            try line("  </wpt>")
         }
 
         if !points.isEmpty {
-            lines.append("  <trk>")
-            lines.append("    <name>\(escapeXML(safeName))</name>")
-            lines.append("    <trkseg>")
-            let safeSpeed = max(0.3, speedMetersPerSecond.isFinite ? speedMetersPerSecond : 3.0)
+            try openTrack()
+            let speed = max(0.3, speedMetersPerSecond.isFinite ? speedMetersPerSecond : 3.0)
             var elapsed: TimeInterval = 0
-            for idx in points.indices {
-                let pt = points[idx]
-                if idx > 0 {
-                    let dist = RouteGeometry.distanceMeters(from: points[idx - 1], to: pt)
-                    elapsed += dist / safeSpeed
+            for index in points.indices {
+                try Task.checkCancellation()
+                let point = points[index]
+                let attributes = try coordinateAttributes(point)
+                if index > 0 {
+                    switch point.boundary {
+                    case .track:
+                        try line("    </trkseg>")
+                        try line("  </trk>")
+                        try openTrack()
+                    case .segment:
+                        try line("    </trkseg>")
+                        try line("    <trkseg>")
+                    case nil:
+                        elapsed += RouteGeometry.edgeLength(from: points[index - 1], to: point) / speed
+                    }
                 }
-                let latStr = String(format: "%.6f", pt.latitude)
-                let lonStr = String(format: "%.6f", pt.longitude)
-                let altStr = String(format: "%.1f", clampAltitude(pt.altitude))
-                let timeStr = iso.string(from: startDate.addingTimeInterval(elapsed))
-                lines.append("      <trkpt lat=\"\(latStr)\" lon=\"\(lonStr)\"><ele>\(altStr)</ele><time>\(timeStr)</time></trkpt>")
+                let elevation = decimal(clampAltitude(point.altitude))
+                let time = iso.string(from: startDate.addingTimeInterval(elapsed))
+                try line("      <trkpt \(attributes)><ele>\(elevation)</ele><time>\(time)</time></trkpt>")
             }
-            lines.append("    </trkseg>")
-            lines.append("  </trk>")
+            try line("    </trkseg>")
+            try line("  </trk>")
         }
-
-        lines.append("</gpx>")
-        return Data((lines.joined(separator: "\n") + "\n").utf8)
+        try line("</gpx>")
+        return data
     }
 
     /// Exports a single pinned WGS-84 location as a GPX 1.1 waypoint file.
@@ -245,24 +246,23 @@ public enum GPXCodec {
         name: String,
         location: TargetLocation,
         date: Date = Date()
-    ) -> Data {
+    ) throws -> Data {
         let wp = RouteWaypoint(
             name: cleanName(name) ?? "LilaShift Pin",
             latitude: location.latitude,
             longitude: location.longitude,
             altitude: location.altitude
         )
-        return exportRoute(name: wp.name, points: [], waypoints: [wp], startDate: date)
+        return try exportRoute(name: wp.name, points: [], waypoints: [wp], startDate: date)
     }
 
     /// Writes GPX data to a cleanly named temporary `.gpx` file suitable for iOS Share Sheet / AirDrop / Files.
     public static func writeTemporaryFile(name: String, data: Data) throws -> URL {
-        let sanitized = sanitizeFilename(name)
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LilaShiftGPXExport", isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent("\(sanitized).gpx")
-        try data.write(to: url, options: .atomic)
-        return url
+        try temporaryExport(name: name, data: data).url
+    }
+
+    static func temporaryExport(name: String, data: Data) throws -> TemporaryExport {
+        try TemporaryExport(data: data, name: "\(sanitizeFilename(name)).gpx")
     }
 
     // MARK: - Helpers
@@ -279,7 +279,14 @@ public enum GPXCodec {
     }
 
     private static func escapeXML(_ text: String) -> String {
-        text
+        // XML 1.0 forbids most C0 controls even in an escaped name.
+        let scalars = text.unicodeScalars.filter {
+            switch $0.value {
+            case 9, 10, 13, 0x20...0xD7FF, 0xE000...0xFFFD, 0x10000...0x10FFFF: return true
+            default: return false
+            }
+        }
+        return String(String.UnicodeScalarView(scalars))
             .replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")
@@ -296,82 +303,22 @@ public enum GPXCodec {
         return limited.isEmpty ? "LilaShift_Route" : limited
     }
 
-    private static func simplifyDouglasPeucker(
-        _ points: [RoutePoint],
-        toleranceMeters: Double,
-        maxVertices: Int
-    ) -> [RoutePoint] {
-        guard points.count > maxVertices else { return points }
-        var tol = toleranceMeters
-        var simplified = points
-        for _ in 0..<6 {
-            simplified = rdp(simplified, epsilonMeters: tol)
-            if simplified.count <= maxVertices {
-                return simplified
-            }
-            tol *= 1.8
-        }
-        // Final uniform stride guarantee preserving exact endpoints.
-        let step = Double(simplified.count - 1) / Double(maxVertices - 1)
-        var out: [RoutePoint] = []
-        out.reserveCapacity(maxVertices)
-        for i in 0..<(maxVertices - 1) {
-            out.append(simplified[Int((Double(i) * step).rounded())])
-        }
-        out.append(simplified[simplified.count - 1])
-        return out
+    /// GPX uses decimal coordinates. Keep Double's round-trippable
+    /// precision without locale commas or scientific notation.
+    private static func decimal(_ value: Double) -> String {
+        let text = String(value)
+        guard let e = text.firstIndex(of: "e"),
+              let exponent = Int(text[text.index(after: e)...]), exponent < 0 else { return text }
+        let digits = String(text[..<e].filter(\.isNumber))
+        return (value < 0 ? "-0." : "0.") + String(repeating: "0", count: -exponent - 1) + digits
     }
 
-    private static func rdp(_ points: [RoutePoint], epsilonMeters: Double) -> [RoutePoint] {
-        guard points.count >= 3 else { return points }
-        var keep = [Bool](repeating: false, count: points.count)
-        keep[0] = true
-        keep[points.count - 1] = true
-
-        var stack: [(Int, Int)] = [(0, points.count - 1)]
-        while let (start, end) = stack.popLast() {
-            guard end - start >= 2 else { continue }
-            var maxDist = -1.0
-            var splitIdx = start
-            let a = points[start]
-            let b = points[end]
-            for i in (start + 1)..<end {
-                let d = perpendicularDistanceMeters(point: points[i], lineStart: a, lineEnd: b)
-                if d > maxDist {
-                    maxDist = d
-                    splitIdx = i
-                }
-            }
-            if maxDist > epsilonMeters {
-                keep[splitIdx] = true
-                stack.append((start, splitIdx))
-                stack.append((splitIdx, end))
-            }
+    private static func coordinateAttributes(_ point: RoutePoint) throws -> String {
+        guard point.latitude.isFinite, point.longitude.isFinite,
+              CLLocationCoordinate2DIsValid(point.coordinate) else {
+            throw GPXCodecError.invalidXML("lat, lon")
         }
-        return zip(points, keep).compactMap { $1 ? $0 : nil }
-    }
-
-    private static func perpendicularDistanceMeters(
-        point p: RoutePoint,
-        lineStart a: RoutePoint,
-        lineEnd b: RoutePoint
-    ) -> Double {
-        let cosLat = max(0.01, cos(a.latitude * .pi / 180.0))
-        let ax = 0.0, ay = 0.0
-        let bx = (b.longitude - a.longitude) * 111_320.0 * cosLat
-        let by = (b.latitude - a.latitude) * 111_320.0
-        let px = (p.longitude - a.longitude) * 111_320.0 * cosLat
-        let py = (p.latitude - a.latitude) * 111_320.0
-        let dx = bx - ax
-        let dy = by - ay
-        let lenSq = dx * dx + dy * dy
-        if lenSq < 1e-6 {
-            return hypot(px, py)
-        }
-        let t = max(0.0, min(1.0, (px * dx + py * dy) / lenSq))
-        let projX = ax + t * dx
-        let projY = ay + t * dy
-        return hypot(px - projX, py - projY)
+        return "lat=\"\(decimal(point.latitude))\" lon=\"\(decimal(point.longitude))\""
     }
 
     // MARK: - XMLParser Delegate
@@ -379,34 +326,38 @@ public enum GPXCodec {
     private struct ParsedPoint {
         let lat: Double
         let lon: Double
+        let boundary: RoutePoint.Boundary?
         var ele: Double?
         var name: String?
     }
 
     private final class GPXParserDelegate: NSObject, XMLParserDelegate {
-        private let defaultAltitude: Double
-
         var metadataName: String?
         var trackName: String?
         var routeName: String?
         var trackPoints: [ParsedPoint] = []
         var routePoints: [ParsedPoint] = []
         var waypoints: [ParsedPoint] = []
+        private(set) var rejected = false
 
         private var elementStack: [String] = []
+        private var extensionDepth: Int?
         private var currentText = ""
         private var currentPoint: ParsedPoint?
         private var currentPointKind: String?
-
-        init(defaultAltitude: Double) {
-            self.defaultAltitude = defaultAltitude
-        }
+        private var nextTrackBoundary: RoutePoint.Boundary?
+        private var beginsRoute = false
 
         private static func localName(_ elementName: String) -> String {
             if let colon = elementName.lastIndex(of: ":") {
                 return String(elementName[elementName.index(after: colon)...]).lowercased()
             }
             return elementName.lowercased()
+        }
+
+        private func reject(_ parser: XMLParser) {
+            rejected = true
+            parser.abortParsing()
         }
 
         func parser(
@@ -417,28 +368,69 @@ public enum GPXCodec {
             attributes attributeDict: [String: String] = [:]
         ) {
             let tag = Self.localName(elementName)
+            guard !Task.isCancelled, elementStack.count < 128,
+                  !elementStack.isEmpty || tag == "gpx" else { return reject(parser) }
             elementStack.append(tag)
             currentText = ""
-
-            if tag == "trkpt" || tag == "rtept" || tag == "wpt" {
-                let latStr = attributeDict["lat"] ?? attributeDict["LAT"]
-                let lonStr = attributeDict["lon"] ?? attributeDict["LON"]
-                if let latStr, let lonStr,
-                   let lat = Double(latStr.trimmingCharacters(in: .whitespacesAndNewlines)),
-                   let lon = Double(lonStr.trimmingCharacters(in: .whitespacesAndNewlines)),
-                   lat.isFinite, lon.isFinite,
-                   (-90.0...90.0).contains(lat), (-180.0...180.0).contains(lon) {
-                    currentPoint = ParsedPoint(lat: lat, lon: lon, ele: nil, name: nil)
-                    currentPointKind = tag
-                } else {
-                    currentPoint = nil
-                    currentPointKind = nil
-                }
+            guard extensionDepth == nil else { return }
+            if tag == "extensions" {
+                extensionDepth = elementStack.count
+                return
             }
+
+            // A boundary is attached to the next actual vertex, not to
+            // an empty segment. A track break outranks its first trkseg.
+            let boundary: RoutePoint.Boundary?
+            switch tag {
+            case "trk":
+                guard elementStack == ["gpx", "trk"] else { return reject(parser) }
+                nextTrackBoundary = .track
+                return
+            case "trkseg":
+                guard elementStack == ["gpx", "trk", "trkseg"] else { return reject(parser) }
+                if nextTrackBoundary == nil { nextTrackBoundary = .segment }
+                return
+            case "rte":
+                guard elementStack == ["gpx", "rte"] else { return reject(parser) }
+                beginsRoute = true
+                return
+            case "trkpt":
+                guard elementStack == ["gpx", "trk", "trkseg", "trkpt"] else { return reject(parser) }
+                boundary = trackPoints.isEmpty ? nil : nextTrackBoundary
+                nextTrackBoundary = nil
+            case "rtept":
+                guard elementStack == ["gpx", "rte", "rtept"] else { return reject(parser) }
+                boundary = beginsRoute && !routePoints.isEmpty ? .track : nil
+                beginsRoute = false
+            case "wpt":
+                guard elementStack == ["gpx", "wpt"] else { return reject(parser) }
+                boundary = nil
+            default:
+                return
+            }
+
+            // Dropping just the bad point would fabricate a connection
+            // between its neighbours. Reject the document as a unit.
+            guard let latText = attributeDict["lat"] ?? attributeDict["LAT"],
+                  let lonText = attributeDict["lon"] ?? attributeDict["LON"],
+                  let lat = Double(latText.trimmingCharacters(in: .whitespacesAndNewlines)),
+                  let lon = Double(lonText.trimmingCharacters(in: .whitespacesAndNewlines)),
+                  lat.isFinite, lon.isFinite,
+                  (-90.0...90.0).contains(lat), (-180.0...180.0).contains(lon) else {
+                return reject(parser)
+            }
+            currentPoint = ParsedPoint(lat: lat, lon: lon, boundary: boundary)
+            currentPointKind = tag
         }
 
         func parser(_ parser: XMLParser, foundCharacters string: String) {
-            currentText.append(string)
+            if extensionDepth == nil, elementStack.last == "name" || elementStack.last == "ele" {
+                currentText.append(string)
+            }
+        }
+
+        func parser(_ parser: XMLParser, foundCDATA data: Data) {
+            self.parser(parser, foundCharacters: String(decoding: data, as: UTF8.self))
         }
 
         func parser(
@@ -447,14 +439,23 @@ public enum GPXCodec {
             namespaceURI: String?,
             qualifiedName qName: String?
         ) {
-            let tag = Self.localName(elementName)
-            let trimmed = currentText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !elementStack.isEmpty else { return reject(parser) }
+            defer {
+                elementStack.removeLast()
+                currentText = ""
+            }
+            if let depth = extensionDepth {
+                if elementStack.count == depth { extensionDepth = nil }
+                return
+            }
 
-            if tag == "ele", currentPoint != nil, let ele = Double(trimmed), ele.isFinite {
-                currentPoint?.ele = min(50_000.0, max(-500.0, ele))
+            let tag = Self.localName(elementName)
+            let parent = elementStack.count >= 2 ? elementStack[elementStack.count - 2] : ""
+            let trimmed = currentText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if tag == "ele", parent == currentPointKind, let ele = Double(trimmed), ele.isFinite {
+                currentPoint?.ele = clampAltitude(ele)
             } else if tag == "name", !trimmed.isEmpty {
-                let parent = elementStack.count >= 2 ? elementStack[elementStack.count - 2] : ""
-                if currentPoint != nil && (parent == "wpt" || parent == "trkpt" || parent == "rtept") {
+                if parent == currentPointKind {
                     currentPoint?.name = trimmed
                 } else if parent == "trk", trackName == nil {
                     trackName = trimmed
@@ -463,21 +464,16 @@ public enum GPXCodec {
                 } else if parent == "metadata" || parent == "gpx", metadataName == nil {
                     metadataName = trimmed
                 }
-            } else if (tag == "trkpt" || tag == "rtept" || tag == "wpt"), let pt = currentPoint, currentPointKind == tag {
+            } else if let point = currentPoint, currentPointKind == tag {
                 switch tag {
-                case "trkpt": trackPoints.append(pt)
-                case "rtept": routePoints.append(pt)
-                case "wpt": waypoints.append(pt)
+                case "trkpt": trackPoints.append(point)
+                case "rtept": routePoints.append(point)
+                case "wpt": waypoints.append(point)
                 default: break
                 }
                 currentPoint = nil
                 currentPointKind = nil
             }
-
-            if !elementStack.isEmpty {
-                elementStack.removeLast()
-            }
-            currentText = ""
         }
     }
 }
