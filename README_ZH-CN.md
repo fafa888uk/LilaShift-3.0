@@ -6,7 +6,7 @@
 
 **紫序 LilaShift 是面向 iPhone 和 iPad 的开源综合工具箱，集设备能力探索、系统个性化、开发者工具、网络诊断、IPA 安全审计、创意壁纸及配置备份恢复于一体。开源免费，采用现代化 Liquid Glass 界面，诊断以本地处理为主，注重隐私保护。**
 
-当前开发源码为 5.7.0（57000001），待真机验收。[当前正式版 5.6.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.6.0)。
+当前开发源码为 5.7.0（57000006），待真机验收。[当前正式版 5.6.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.6.0)。
 
 | 渠道 | 版本 | 下载 |
 | --- | --- | --- |
