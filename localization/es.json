@@ -2624,5 +2624,14 @@
   "这里只列出前25项。": "Aquí solo se muestran los primeros 25 elementos.",
   "远程资源中心": "Centro de recursos remotos",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "Inspecciona la estructura y el manifiesto de un paquete .tendies, comprueba la seguridad de las rutas y exporta el original.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax por giroscopio con profundidad del 25 % al 100 %; exporta un PNG estático."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax por giroscopio con profundidad del 25 % al 100 %; exporta un PNG estático.",
+  "Paste Sandbox Token (blobswap)": "Pegar token de sandbox (blobswap)",
+  "Sandbox Token": "Token de sandbox",
+  "If this build is signed with a certificate bound to another bundle id, install the blobswap helper, tap Active there to generate tokens, copy them, and paste them here. The tokens are saved on this device and reused on launch.": "Si esta compilación está firmada con un certificado vinculado a otro bundle id, instala el asistente blobswap, toca Active para generar los tokens, cópialos y pégalos aquí. Los tokens se guardan en este dispositivo y se reutilizan al abrir.",
+  "Paste from Clipboard": "Pegar desde el portapapeles",
+  "Import Tokens": "Importar tokens",
+  "Imported %d token(s). Checking access again…": "Se importaron %d token(s). Comprobando el acceso de nuevo…",
+  "No valid token found. Copy the full token text from blobswap and try again.": "No se encontró ningún token válido. Copia el texto completo del token desde blobswap e inténtalo de nuevo.",
+  "Clear Saved Tokens": "Borrar tokens guardados",
+  "Or paste a blobswap sandbox token below — that works with any certificate.": "O pega abajo un token de sandbox de blobswap: funciona con cualquier certificado."
 }

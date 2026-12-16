@@ -2624,5 +2624,14 @@
   "这里只列出前25项。": "Chỉ 25 mục đầu tiên được liệt kê tại đây.",
   "远程资源中心": "Trung tâm tài nguyên từ xa",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "Soi cấu trúc và bản kê của gói .tendies, kiểm tra an toàn đường dẫn, xuất bản gốc.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax con quay hồi chuyển, độ sâu 25%–100% tùy chỉnh; xuất PNG tĩnh."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax con quay hồi chuyển, độ sâu 25%–100% tùy chỉnh; xuất PNG tĩnh.",
+  "Paste Sandbox Token (blobswap)": "Dán token sandbox (blobswap)",
+  "Sandbox Token": "Token sandbox",
+  "If this build is signed with a certificate bound to another bundle id, install the blobswap helper, tap Active there to generate tokens, copy them, and paste them here. The tokens are saved on this device and reused on launch.": "Nếu bản dựng này được ký bằng chứng chỉ gắn với bundle id khác, hãy cài trợ lý blobswap, chạm Active để tạo token, sao chép và dán vào đây. Token được lưu trên thiết bị và dùng lại mỗi lần mở.",
+  "Paste from Clipboard": "Dán từ clipboard",
+  "Import Tokens": "Nhập token",
+  "Imported %d token(s). Checking access again…": "Đã nhập %d token. Đang kiểm tra lại quyền truy cập…",
+  "No valid token found. Copy the full token text from blobswap and try again.": "Không tìm thấy token hợp lệ. Sao chép toàn bộ văn bản token từ blobswap và thử lại.",
+  "Clear Saved Tokens": "Xóa token đã lưu",
+  "Or paste a blobswap sandbox token below — that works with any certificate.": "Hoặc dán token sandbox blobswap bên dưới — dùng được với mọi chứng chỉ."
 }

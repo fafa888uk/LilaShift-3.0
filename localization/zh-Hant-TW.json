@@ -2624,5 +2624,14 @@
   "这里只列出前25项。": "這裡只列出前 25 項。",
   "远程资源中心": "遠端資源中心",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "透視 .tendies 包結構與清單，檢查路徑安全，匯出原包。",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。"
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。",
+  "Paste Sandbox Token (blobswap)": "貼上沙盒權杖（blobswap）",
+  "Sandbox Token": "沙盒權杖",
+  "If this build is signed with a certificate bound to another bundle id, install the blobswap helper, tap Active there to generate tokens, copy them, and paste them here. The tokens are saved on this device and reused on launch.": "如果這個包是用綁其他包名的證書簽的，先裝 blobswap 助手，在裡面點 Active 生成權杖，複製後貼到這裡。權杖會保存在本機，每次開啟自動生效。",
+  "Paste from Clipboard": "從剪貼簿貼上",
+  "Import Tokens": "匯入權杖",
+  "Imported %d token(s). Checking access again…": "已匯入 %d 條權杖，正在重新檢查權限…",
+  "No valid token found. Copy the full token text from blobswap and try again.": "沒找到有效權杖。從 blobswap 複製完整的權杖文字再試。",
+  "Clear Saved Tokens": "清除已儲存的權杖",
+  "Or paste a blobswap sandbox token below — that works with any certificate.": "或者在下面貼上 blobswap 沙盒權杖，任何證書都能用。"
 }

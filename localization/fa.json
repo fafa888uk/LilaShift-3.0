@@ -2624,5 +2624,14 @@
   "这里只列出前25项。": "در اینجا فقط ۲۵ مورد اول فهرست شده‌اند。",
   "远程资源中心": "مرکز منابع از راه دور",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "ساختار و فهرست بسته .tendies را بررسی کنید، ایمنی مسیر را بسنجید و نسخه اصلی را صادر کنید.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "اختلاف منظر ژیروسکوپی با عمق ۲۵٪ تا ۱۰۰٪؛ خروجی PNG ثابت."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "اختلاف منظر ژیروسکوپی با عمق ۲۵٪ تا ۱۰۰٪؛ خروجی PNG ثابت.",
+  "Paste Sandbox Token (blobswap)": "چسباندن توکن سندباکس (blobswap)",
+  "Sandbox Token": "توکن سندباکس",
+  "If this build is signed with a certificate bound to another bundle id, install the blobswap helper, tap Active there to generate tokens, copy them, and paste them here. The tokens are saved on this device and reused on launch.": "اگر این بیلد با گواهی متصل به باندل آیدی دیگری امضا شده است، دستیار blobswap را نصب کنید، روی Active بزنید تا توکن‌ها ساخته شوند، آن‌ها را کپی و اینجا بچسبانید. توکن‌ها روی این دستگاه ذخیره و هنگام اجرا دوباره استفاده می‌شوند.",
+  "Paste from Clipboard": "چسباندن از کلیپ‌بورد",
+  "Import Tokens": "وارد کردن توکن‌ها",
+  "Imported %d token(s). Checking access again…": "%d توکن وارد شد. در حال بررسی دوباره دسترسی…",
+  "No valid token found. Copy the full token text from blobswap and try again.": "توکن معتبری یافت نشد. متن کامل توکن را از blobswap کپی کنید و دوباره تلاش کنید.",
+  "Clear Saved Tokens": "پاک کردن توکن‌های ذخیره‌شده",
+  "Or paste a blobswap sandbox token below — that works with any certificate.": "یا در زیر توکن سندباکس blobswap را بچسبانید — با هر گواهی کار می‌کند."
 }

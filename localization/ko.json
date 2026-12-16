@@ -2624,5 +2624,14 @@
   "这里只列出前25项。": "여기에는 처음 25개 항목만 표시됩니다.",
   "远程资源中心": "원격 리소스 센터",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": ".tendies 팩의 구조와 매니페스트를 투시하고 경로 안전성을 검사한 뒤 원본을 내보냅니다.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "자이로스코프 패럴랙스, 입체 깊이 25%~100% 조절 가능. 정적 PNG로 내보냅니다."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "자이로스코프 패럴랙스, 입체 깊이 25%~100% 조절 가능. 정적 PNG로 내보냅니다.",
+  "Paste Sandbox Token (blobswap)": "샌드박스 토큰 붙여넣기 (blobswap)",
+  "Sandbox Token": "샌드박스 토큰",
+  "If this build is signed with a certificate bound to another bundle id, install the blobswap helper, tap Active there to generate tokens, copy them, and paste them here. The tokens are saved on this device and reused on launch.": "이 빌드가 다른 번들 ID에 묶인 인증서로 서명된 경우, blobswap 도우미를 설치하고 Active를 눌러 토큰을 생성한 뒤 복사해 여기에 붙여넣으세요. 토큰은 이 기기에 저장되어 실행 시 재사용됩니다.",
+  "Paste from Clipboard": "클립보드에서 붙여넣기",
+  "Import Tokens": "토큰 가져오기",
+  "Imported %d token(s). Checking access again…": "토큰 %d개를 가져왔습니다. 접근 권한을 다시 확인 중…",
+  "No valid token found. Copy the full token text from blobswap and try again.": "유효한 토큰을 찾지 못했습니다. blobswap에서 전체 토큰 텍스트를 복사해 다시 시도하세요.",
+  "Clear Saved Tokens": "저장된 토큰 지우기",
+  "Or paste a blobswap sandbox token below — that works with any certificate.": "또는 아래에 blobswap 샌드박스 토큰을 붙여넣으세요. 어떤 인증서로도 사용할 수 있습니다."
 }
