@@ -92,10 +92,9 @@ final class AppleIDTests: XCTestCase {
     }
 
     func testModernIdentityAdoptionPersistsAndOldStateDecodes() throws {
-        var saved: AnisetteState?
-        let client = AnisetteClient(state: AnisetteState(server: "https://example.invalid")) { saved = $0 }
+        let client = AnisetteClient(state: AnisetteState(server: "https://example.invalid")) { _ in }
         client.adoptModernIdentity()
-        XCTAssertEqual(saved?.effectiveClientInfo, AnisetteClient.modernClientInfo)
+        XCTAssertEqual(client.state.effectiveClientInfo, AnisetteClient.modernClientInfo)
         let identifier = client.state.identifier
         client.resetIdentity()
         XCTAssertNotEqual(client.state.identifier, identifier)
