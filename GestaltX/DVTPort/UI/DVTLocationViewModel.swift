@@ -1000,7 +1000,7 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     private enum GPXWorkResult: Sendable {
-        case imported(GPXImportResult, [RouteGeometry.PreviewSegment])
+        case imported(GPXImportResult, [RouteGeometry.PreviewSegment], Bool)
         case exported(TemporaryExport)
     }
 
@@ -1050,8 +1050,8 @@ final class DVTLocationViewModel: ObservableObject {
                 return
             }
             switch result {
-            case .success(.imported(let parsed, let segments)):
-                self.applyGPX(parsed, segments: segments)
+            case .success(.imported(let parsed, let segments, let isPartial)):
+                self.applyGPX(parsed, segments: segments, isPartial: isPartial)
             case .success(.exported(let file)):
                 guard generation == self.gpxExportGeneration else {
                     file.cleanUp()
@@ -1080,11 +1080,12 @@ final class DVTLocationViewModel: ObservableObject {
         endMapPreview()
         runGPX {
             let parsed = try GPXCodec.parse(fileURL: url)
-            return .imported(parsed, RouteGeometry.previewSegments(of: parsed.points))
+            let preview = RouteGeometry.preview(of: parsed.points)
+            return .imported(parsed, preview.segments, preview.isPartial)
         }
     }
 
-    private func applyGPX(_ parsed: GPXImportResult, segments: [RouteGeometry.PreviewSegment]) {
+    private func applyGPX(_ parsed: GPXImportResult, segments: [RouteGeometry.PreviewSegment], isPartial: Bool) {
         guard let point = parsed.points.first else { return }
         if parsed.isSinglePoint {
             clearRoute()
@@ -1096,7 +1097,7 @@ final class DVTLocationViewModel: ObservableObject {
             routeWaypoints = parsed.waypoints
             previewDistance = parsed.totalDistance
             previewSegments = segments
-            previewIsPartial = parsed.segmentCount > segments.count
+            previewIsPartial = isPartial
             playbackProgress = 0
             motionMode = .route
             setPin(latitude: point.latitude, longitude: point.longitude, name: parsed.name ?? "GPX",
