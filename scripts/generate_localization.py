@@ -2628,6 +2628,15 @@ could not build StatusBarOverrides.archive	生成 StatusBarOverrides.archive 失
 verification failed:	校验失败：
 verification failed: StatusBarOverrides.archive	回读校验失败：StatusBarOverrides.archive
 verification failed: statusBarOverrides	回读校验失败：statusBarOverrides
+Paste Sandbox Token (blobswap)	粘贴沙盒令牌（blobswap）
+Sandbox Token	沙盒令牌
+If this build is signed with a certificate bound to another bundle id, install the blobswap helper, tap Active there to generate tokens, copy them, and paste them here. The tokens are saved on this device and reused on launch.	如果这个包是用绑其他包名的证书签的，先装 blobswap 助手，在里面点 Active 生成令牌，复制后粘贴到这里。令牌会保存在本机，每次打开自动生效。
+Paste from Clipboard	从剪贴板粘贴
+Import Tokens	导入令牌
+Imported %d token(s). Checking access again…	已导入 %d 条令牌，正在重新检查权限…
+No valid token found. Copy the full token text from blobswap and try again.	没找到有效令牌。从 blobswap 复制完整的令牌文本再试。
+Clear Saved Tokens	清除已保存的令牌
+Or paste a blobswap sandbox token below — that works with any certificate.	或者在下面粘贴 blobswap 沙盒令牌，任何证书都能用。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():
