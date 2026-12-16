@@ -4,12 +4,13 @@
 // Shows the user's custom presets (create / edit / delete, checked
 // by the dependency analyzer and the SafePatch simulator) and the
 // personalization settings (default catalog sort, favorites first,
-// Tools page card visibility). The card never writes to the
-// MobileGestalt cache: custom presets are plans saved locally, and
-// the UI always says applying is not connected. Every setting shown
-// here takes effect: the sort and favorites-first toggle order the
-// catalog card, and the card-visibility toggles filter the Tools
-// page grid (via the shared settings store and its change
+// More Tools group and diagnostics-row visibility). The card never
+// writes to the MobileGestalt cache: custom presets are plans
+// saved locally, and the UI always says applying is not connected.
+// Every setting shown here takes effect: the sort and
+// favorites-first toggle order the catalog card (with a live
+// preview below), and the visibility toggles filter the More
+// Tools page (via the shared settings store and its change
 // notification).
 import SwiftUI
 
@@ -20,6 +21,7 @@ struct PersonalizationCenterCard: View {
     @State private var settings = PersonalizationSettings.defaults
     @State private var settingsError: String?
     @State private var lastSavedSettings = PersonalizationSettings.defaults
+    @State private var favoriteIDs: [String] = []
 
     @State private var records: [RecordedChange] = []
     @State private var presets: [CustomPreset] = []
@@ -115,7 +117,7 @@ struct PersonalizationCenterCard: View {
                 }
             }
         }
-        .onAppear { reloadHistory(); reloadSettings(); reloadPresets() }
+        .onAppear { reloadHistory(); reloadSettings(); reloadPresets(); reloadFavorites() }
         .onReceive(NotificationCenter.default.publisher(for: .personalizationSettingsDidChange)) { _ in
             reloadSettings()
         }
@@ -155,10 +157,22 @@ struct PersonalizationCenterCard: View {
             ))
             .font(.subheadline)
 
-            Text(L("Tools Page Cards"))
+            // Live feedback: the first catalog entries under the
+            // current sort, recomputed on every change.
+            Text(String(format: L("Catalog preview: %@"), catalogPreview))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(L("More Tools Cards"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
-            Text(L("Show or hide each card on the Tools page. The System Personalization card itself always stays on this page."))
+            Text(L("Show or hide each group on the More Tools page. Advanced diagnostics always stays."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(String(format: L("%d of %d shown"),
+                        PersonalizationCenter.visibleToolCardIDs(settings).count,
+                        PersonalizationCenter.allToolCardIDs.count))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             ForEach(PersonalizationCenter.allToolCardIDs, id: \.self) { cardID in
@@ -177,10 +191,15 @@ struct PersonalizationCenterCard: View {
                 .font(.subheadline)
             }
 
-            Text(L("Home Diagnostics Sections"))
+            Text(L("Diagnostics Sections"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
-            Text(L("Reorder and show or hide the diagnostics rows on the Tools home. The order is saved on this device only."))
+            Text(L("Reorder and show or hide the diagnostics rows on the More Tools page. The order is saved on this device only."))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(String(format: L("%d of %d shown"),
+                        HomeDiagnosticsSectionID.orderedVisibleSections(settings).count,
+                        HomeDiagnosticsSectionID.allCases.count))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             ForEach(homeSectionRows, id: \.id) { section in
@@ -218,6 +237,28 @@ struct PersonalizationCenterCard: View {
                 }
             }
         }
+    }
+
+    /// First catalog entries under the current sort and
+    /// favorites-first setting, so changing either is visible
+    /// here without leaving the page.
+    private var catalogPreview: String {
+        PersonalizationCenter.sortedEntries(
+            PresetCatalog.all, by: settings.catalogSort,
+            favoriteIDs: Set(favoriteIDs), favoritesFirst: settings.favoritesFirst)
+            .prefix(3)
+            .map { LilaLanguage.isChinese ? $0.chineseName : $0.englishTitle }
+            .joined(separator: " · ")
+    }
+
+    private func reloadFavorites() {
+        guard let deviceID = RestoreIntelligence.installationDeviceID else {
+            favoriteIDs = []
+            return
+        }
+        let store = PresetFavoritesStore(
+            directory: RestoreIntelligence.historyDirectory, deviceID: deviceID)
+        favoriteIDs = store.load().ids
     }
 
     /// The sections shown in the reorder list, in stored order (or

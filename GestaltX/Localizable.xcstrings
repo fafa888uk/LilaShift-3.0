@@ -1729,6 +1729,70 @@
         }
       }
     },
+    "%d of %d shown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d of %d shown"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已显示 %d/%d"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d de %d visibles"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d از %d نمایش داده شده"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d / %d 件を表示中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d개 중 %d개 표시"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показано %d из %d"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang hiện %d/%d"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已顯示 %d/%d"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已顯示 %d/%d"
+          }
+        }
+      }
+    },
     "%d of 32 characters": {
       "localizations": {
         "en": {
@@ -9533,6 +9597,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已清除全部自訂圖示並恢復原始主畫面版面，重新整理 SpringBoard 生效。"
+          }
+        }
+      }
+    },
+    "All diagnostics sections are hidden. Re-enable them in System Personalization.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All diagnostics sections are hidden. Re-enable them in System Personalization."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "诊断分区已全部隐藏，请在系统个性化重新开启。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las secciones de diagnóstico están ocultas. Vuelve a activarlas en Personalización del sistema."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه بخش‌های تشخیص پنهان هستند. آن‌ها را در شخصی‌سازی سیستم دوباره فعال کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診断セクションはすべて非表示です。システムのカスタマイズで再度有効にしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "진단 섹션이 모두 숨겨져 있습니다. 시스템 개인화에서 다시 켜세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все разделы диагностики скрыты. Включите их снова в персонализации системы."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tất cả mục chẩn đoán đang bị ẩn. Hãy bật lại trong Cá nhân hóa hệ thống."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診斷分區已全部隱藏，請在系統個性化重新開啟。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診斷分區已全部隱藏，請在系統個性化重新開啟。"
           }
         }
       }
@@ -24189,6 +24317,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "目錄排序"
+          }
+        }
+      }
+    },
+    "Catalog preview: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catalog preview: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录预览：%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vista previa del catálogo: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیش‌نمایش فهرست: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カタログのプレビュー：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카탈로그 미리보기: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предпросмотр каталога: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem trước danh mục: %@"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目錄預覽：%@"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目錄預覽：%@"
           }
         }
       }
@@ -41985,6 +42177,70 @@
         }
       }
     },
+    "Diagnostics Sections": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostics Sections"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "诊断分区"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secciones de diagnóstico"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بخش‌های تشخیص"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診断セクション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "진단 섹션"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разделы диагностики"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục chẩn đoán"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診斷分區"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診斷分區"
+          }
+        }
+      }
+    },
     "Diagnostics Summary": {
       "localizations": {
         "en": {
@@ -56445,70 +56701,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "持有者未知"
-          }
-        }
-      }
-    },
-    "Home Diagnostics Sections": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home Diagnostics Sections"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "首页诊断分区"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secciones de diagnóstico de inicio"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بخش‌های عیب‌یابی صفحه اصلی"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ホーム診断セクション"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "홈 진단 섹션"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разделы диагностики на главной"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Các mục chẩn đoán trên trang chính"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "首頁診斷分區"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "首頁診斷分區"
           }
         }
       }
@@ -71421,6 +71613,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "更多工具"
+          }
+        }
+      }
+    },
+    "More Tools Cards": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Tools Cards"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多工具卡片"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarjetas de Más herramientas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کارت‌های ابزارهای بیشتر"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その他のツールのカード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "추가 도구 카드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Карточки «Ещё инструменты»"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thẻ Công cụ khác"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多工具卡片"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多工具卡片"
           }
         }
       }
@@ -99393,66 +99649,66 @@
         }
       }
     },
-    "Reorder and show or hide the diagnostics rows on the Tools home. The order is saved on this device only.": {
+    "Reorder and show or hide the diagnostics rows on the More Tools page. The order is saved on this device only.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reorder and show or hide the diagnostics rows on the Tools home. The order is saved on this device only."
+            "value": "Reorder and show or hide the diagnostics rows on the More Tools page. The order is saved on this device only."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在工具首页对诊断行重新排序、显示或隐藏。顺序仅保存在本设备上。"
+            "value": "在更多工具页对诊断行重新排序、显示或隐藏。顺序仅保存在本设备上。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reordena y muestra u oculta las filas de diagnóstico en la página principal de Herramientas. El orden solo se guarda en este dispositivo."
+            "value": "Reordena y muestra u oculta las filas de diagnóstico en la página Más herramientas. El orden se guarda solo en este dispositivo."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "ردیف‌های عیب‌یابی در صفحه اصلی ابزارها را مرتب کنید و نمایش یا پنهان کنید. ترتیب فقط در همین دستگاه ذخیره می‌شود."
+            "value": "ردیف‌های تشخیص را در صفحه ابزارهای بیشتر مرتب کنید و نشان دهید یا پنهان کنید. ترتیب فقط در این دستگاه ذخیره می‌شود."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ツールホームの診断行を並べ替えたり、表示・非表示にしたりできます。順序はこのデバイスにのみ保存されます。"
+            "value": "「その他のツール」ページの診断行を並べ替え、表示・非表示を切り替えます。順序はこのデバイスにのみ保存されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "도구 홈의 진단 행을 재정렬하고 표시하거나 숨길 수 있습니다. 순서는 이 기기에만 저장됩니다."
+            "value": "추가 도구 페이지에서 진단 행의 순서를 바꾸고 표시하거나 숨기세요. 순서는 이 기기에만 저장됩니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Меняйте порядок и показывайте или скрывайте строки диагностики на главной странице инструментов. Порядок сохраняется только на этом устройстве."
+            "value": "Меняйте порядок строк диагностики на странице «Ещё инструменты» и показывайте или скрывайте их. Порядок сохраняется только на этом устройстве."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sắp xếp lại và hiển thị hoặc ẩn các hàng chẩn đoán trên trang chính Công cụ. Thứ tự chỉ được lưu trên thiết bị này."
+            "value": "Sắp xếp lại và hiện hoặc ẩn các hàng chẩn đoán trên trang Công cụ khác. Thứ tự chỉ lưu trên thiết bị này."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "在工具首頁對診斷行重新排序、顯示或隱藏。順序僅儲存在本裝置上。"
+            "value": "在更多工具頁對診斷行重新排序、顯示或隱藏。順序僅保存在本裝置上。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "在工具首頁對診斷行重新排序、顯示或隱藏。順序僅儲存在本裝置上。"
+            "value": "在更多工具頁對診斷行重新排序、顯示或隱藏。順序僅保存在本裝置上。"
           }
         }
       }
@@ -112705,66 +112961,66 @@
         }
       }
     },
-    "Show or hide each card on the Tools page. The System Personalization card itself always stays on this page.": {
+    "Show or hide each group on the More Tools page. Advanced diagnostics always stays.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show or hide each card on the Tools page. The System Personalization card itself always stays on this page."
+            "value": "Show or hide each group on the More Tools page. Advanced diagnostics always stays."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择在工具页显示哪些卡片。系统个性化卡片始终保留在本页。"
+            "value": "选择在更多工具页显示哪些分组。高级诊断始终保留。"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestra u oculta cada tarjeta en la página Herramientas. La tarjeta del Centro de personalización siempre permanece en esta página."
+            "value": "Muestra u oculta cada grupo en la página Más herramientas. El diagnóstico avanzado siempre permanece."
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "هر کارت را در صفحه ابزار نشان دهید یا پنهان کنید. کارت مرکز شخصی‌سازی همیشه در همین صفحه باقی می‌ماند."
+            "value": "هر گروه را در صفحه ابزارهای بیشتر نشان دهید یا پنهان کنید. تشخیص پیشرفته همیشه می‌ماند."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ツールページに表示するカードをそれぞれ表示／非表示にできます。パーソナライズセンターのカードは常にこのページに残ります。"
+            "value": "「その他のツール」ページに表示するグループを選択します。高度な診断は常に表示されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "도구 페이지에 표시할 카드를 각각 표시하거나 숨기세요. 개인화 센터 카드는 항상 이 페이지에 남아 있습니다."
+            "value": "추가 도구 페이지에 표시할 그룹을 선택하세요. 고급 진단은 항상 표시됩니다."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Показывайте или скрывайте каждую карточку на странице «Инструменты». Карточка Центра персонализации всегда остаётся на этой странице."
+            "value": "Выберите, какие группы показывать на странице «Ещё инструменты». Расширенная диагностика остаётся всегда."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiện hoặc ẩn từng thẻ trên trang Công cụ. Thẻ Trung tâm cá nhân hóa luôn ở lại trang này."
+            "value": "Chọn nhóm hiển thị trên trang Công cụ khác. Chẩn đoán nâng cao luôn hiển thị."
           }
         },
         "zh-Hant-HK": {
           "stringUnit": {
             "state": "translated",
-            "value": "選擇在工具頁顯示哪些卡片。系統個性化卡片始終保留在本頁。"
+            "value": "選擇在更多工具頁顯示哪些分組。進階診斷始終保留。"
           }
         },
         "zh-Hant-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "選擇在工具頁顯示哪些卡片。系統個性化卡片始終保留在本頁。"
+            "value": "選擇在更多工具頁顯示哪些分組。進階診斷始終保留。"
           }
         }
       }
@@ -141437,70 +141693,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "工具 LilaShift"
-          }
-        }
-      }
-    },
-    "Tools Page Cards": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tools Page Cards"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工具页卡片"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tarjetas de la página Herramientas"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "کارت‌های صفحه ابزار"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ツールページのカード"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "도구 페이지 카드"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Карточки страницы «Инструменты»"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thẻ trang Công cụ"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工具頁卡片"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工具頁卡片"
           }
         }
       }

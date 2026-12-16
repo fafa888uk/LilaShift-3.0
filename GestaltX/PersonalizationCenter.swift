@@ -17,7 +17,7 @@
 //     as empty with an error, never trusted.
 //   • Personalization settings: the default catalog sort (by name /
 //     by risk / by category), the favorites-first toggle, and which
-//     cards are shown on the Tools page. Every setting takes effect
+//     groups are shown on the More Tools page. Every setting takes effect
 //     in the UI; a setting that does nothing is not allowed. Settings
 //     are saved with the same envelope pattern.
 //
@@ -70,19 +70,21 @@ enum CatalogSort: String, Codable, CaseIterable, Equatable, Hashable, Sendable {
 
 // MARK: - Settings
 
-/// The user's personalization settings. All three settings take
+/// The user's personalization settings. Every setting takes
 /// effect in the UI: `catalogSort` and `favoritesFirst` order the
 /// catalog card's visible entries; `visibleToolCards` filters the
-/// Tools page category grid in ContentView. `homeSectionOrder` and
-/// `hiddenHomeSections` order and filter the Tools home diagnostics
-/// sections (see `HomeDiagnosticsSectionID`); both default to
-/// empty so a settings file written before they existed still
-/// decodes — an empty order means the default order and an empty
-/// hidden set means nothing hidden.
+/// tool groups on the More Tools page (`AuroraAdvancedToolsView`).
+/// `homeSectionOrder` and `hiddenHomeSections` order and filter
+/// the diagnostics rows on that same page (see
+/// `HomeDiagnosticsSectionID`); both default to empty so a
+/// settings file written before they existed still decodes — an
+/// empty order means the default order and an empty hidden set
+/// means nothing hidden. The stored field names predate the
+/// Aurora layout and are kept so old settings files load as-is.
 struct PersonalizationSettings: Codable, Equatable, Sendable {
     var catalogSort: CatalogSort
     var favoritesFirst: Bool
-    /// Tool card ids shown on the Tools page. An id is a
+    /// Tool group ids shown on the More Tools page. An id is a
     /// `ToolGroup` raw value ("screenLock", "networkEsim",
     /// "intelligenceRegion", "chargingButtons", "ipadMultitasking",
     /// "personalization"). Unknown ids are ignored by the UI.
@@ -129,7 +131,7 @@ struct PersonalizationSettingsLoad: Equatable, Sendable {
 }
 
 /// Posted on the default notification center whenever the settings
-/// are saved successfully, so the Tools page and the catalog card
+/// are saved successfully, so the More Tools page and the catalog card
 /// reload them without polling.
 extension Notification.Name {
     static let personalizationSettingsDidChange =
@@ -380,18 +382,18 @@ enum CustomPresetChecker {
 // MARK: - Catalog ordering
 
 /// The personalization logic: sorting and Tool-card visibility. The
-/// Tools page and the catalog card both read from here, so a setting
+/// More Tools page and the catalog card both read from here, so a setting
 /// has exactly one implementation.
 enum PersonalizationCenter {
-    /// The Tools page card ids, in grid order. These are the
-    /// `ToolGroup` raw values in ContentView; the strings are kept
+    /// The More Tools group ids, in display order. These are the
+    /// `ToolGroup` raw values; the strings are kept
     /// here so the settings store does not depend on SwiftUI.
     static let allToolCardIDs: [String] = [
         "screenLock", "networkEsim", "intelligenceRegion",
         "chargingButtons", "ipadMultitasking", "personalization",
     ]
 
-    /// The display title for one Tools page card id. Unknown ids
+    /// The display title for one More Tools group id. Unknown ids
     /// return the id itself — the UI never shows a blank title.
     static func toolCardTitle(for id: String) -> String {
         switch id {
@@ -405,13 +407,21 @@ enum PersonalizationCenter {
         }
     }
 
-    /// The Tools page cards that are visible under `settings`, in
-    /// grid order. Cards the settings hide are not shown; a card id
+    /// The More Tools groups that are visible under `settings`, in
+    /// display order. Groups the settings hide are not shown; an id
     /// the settings do not know is ignored.
     static func visibleToolCardIDs(
         _ settings: PersonalizationSettings
     ) -> [String] {
         allToolCardIDs.filter { settings.visibleToolCards.contains($0) }
+    }
+
+    /// The single read path for the shared settings: every surface
+    /// (catalog cards, More Tools page) loads through here so a
+    /// change saved in System Personalization is the same value
+    /// everywhere. Defaults when history is unavailable yet.
+    static func loadSettings() -> PersonalizationSettings {
+        wallpaperSettingsStore()?.load().settings ?? .defaults
     }
 
     /// Previous installations may still reference an image in the local library.

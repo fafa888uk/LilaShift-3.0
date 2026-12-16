@@ -286,8 +286,10 @@ struct HomeDiagnosticsSection: View {
 
 /// A secondary page hosting one full diagnostics card. The card
 /// itself is unchanged; it reads the same GestaltManager and the
-/// same shared diagnostics cache as it did on the home.
-private struct HomeDiagnosticsDetailPage: View {
+/// same shared diagnostics cache as it did on the home. Hosted by
+/// the More Tools diagnostics rows, whose order and visibility
+/// come from PersonalizationSettings.
+struct HomeDiagnosticsDetailPage: View {
     let section: HomeDiagnosticsSectionID
 
     var body: some View {
