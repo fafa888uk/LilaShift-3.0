@@ -53,7 +53,8 @@ final class OTAUpdateCenter: ObservableObject {
     var downloader: OTADownloader {
         if let existing = transfers[channel] { return existing }
         let lane = channel
-        let instance = OTADownloader(store: store, channel: lane)
+        let instance = OTADownloader(store: store, channel: lane,
+                                     variant: installedVariant ?? .aurora)
         instance.onProgress = { [weak self] progress in
             Task { @MainActor [weak self] in
                 guard let self, self.channel == lane, self.transferPhase == .downloading,

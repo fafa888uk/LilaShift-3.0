@@ -85,6 +85,9 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
 
     private let store: OTAStore
     private let channel: OTAChannel
+    /// 本下载器绑定的包型：会话标识与续传文件按包型隔离，
+    /// 手动换包型安装后旧包型的续传数据不会被新包型续上。
+    private let variant: OTAPackageVariant
     private var session: URLSession!
     private var resumedBytes: Int64 = 0
     private var generation = UUID()
@@ -115,25 +118,35 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     private var expectedSize: Int64 = 0
     private var expectedSHA256: String = ""
 
-    init(store: OTAStore, channel: OTAChannel = .stable) {
+    init(store: OTAStore, channel: OTAChannel = .stable,
+         variant: OTAPackageVariant = .aurora) {
         self.store = store
         self.channel = channel
+        self.variant = variant
         super.init()
         session = makeSession()
     }
 
-    static func sessionID(channel: OTAChannel, wifiOnly: Bool) -> String {
+    /// 会话标识按通道+包型+Wi-Fi 策略隔离。Full 沿用历史
+    /// Aurora 标识（固定标识不得更改，旧续传数据继续兼容），
+    /// Free 使用独立后缀，与 Full 的后台任务互不串扰。
+    static func sessionID(channel: OTAChannel, wifiOnly: Bool,
+                          variant: OTAPackageVariant = .aurora) -> String {
         backgroundSessionIdentifier + (channel == .stable ? "" : "." + channel.rawValue)
+            + (variant == .free ? ".free" : "")
             + (wifiOnly ? ".wifi" : "")
     }
 
-    static func resumeName(for channel: OTAChannel) -> String {
-        channel == .stable ? "resume.dat" : "resume-" + channel.rawValue + ".dat"
+    static func resumeName(for channel: OTAChannel,
+                           variant: OTAPackageVariant = .aurora) -> String {
+        let base = channel == .stable ? "resume" : "resume-" + channel.rawValue
+        return base + (variant == .free ? "-free" : "") + ".dat"
     }
 
-    static func configuration(wifiOnly: Bool, channel: OTAChannel = .stable) -> URLSessionConfiguration {
+    static func configuration(wifiOnly: Bool, channel: OTAChannel = .stable,
+                              variant: OTAPackageVariant = .aurora) -> URLSessionConfiguration {
         // A daemon-owned transfer must never inherit the other policy on reconnect.
-        let id = sessionID(channel: channel, wifiOnly: wifiOnly)
+        let id = sessionID(channel: channel, wifiOnly: wifiOnly, variant: variant)
         let configuration = URLSessionConfiguration.background(withIdentifier: id)
         configuration.allowsCellularAccess = !wifiOnly
         configuration.timeoutIntervalForRequest = OTAConfig.requestTimeout
@@ -143,7 +156,8 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     }
 
     private func makeSession() -> URLSession {
-        URLSession(configuration: Self.configuration(wifiOnly: store.wifiOnlyDownloads, channel: channel),
+        URLSession(configuration: Self.configuration(wifiOnly: store.wifiOnlyDownloads,
+                                                     channel: channel, variant: variant),
                    delegate: self, delegateQueue: nil)
     }
 
@@ -155,7 +169,8 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
 
     /// 续传数据文件地址。
     private var resumeFileURL: URL {
-        store.downloadsDirectory.appendingPathComponent(Self.resumeName(for: channel))
+        store.downloadsDirectory.appendingPathComponent(
+            Self.resumeName(for: channel, variant: variant))
     }
 
     // MARK: - 空间预检
@@ -232,11 +247,14 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
     /// （该常量未向 Swift 暴露，故写明字面量）。
     static let resumeInfoBackgroundIdentifierKey = "NSURLSessionResumeInfoBackgroundIdentifier"
 
-    static func resumeDataCompatibility(_ data: Data, wifiOnly: Bool = false, channel: OTAChannel = .stable) -> ResumeDataCompatibility {
+    static func resumeDataCompatibility(_ data: Data, wifiOnly: Bool = false,
+                                        channel: OTAChannel = .stable,
+                                        variant: OTAPackageVariant = .aurora) -> ResumeDataCompatibility {
         guard let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
               let dictionary = plist as? [String: Any],
               let identifier = dictionary[resumeInfoBackgroundIdentifierKey] as? String,
-              identifier == sessionID(channel: channel, wifiOnly: wifiOnly) else {
+              identifier == sessionID(channel: channel, wifiOnly: wifiOnly,
+                                      variant: variant) else {
             return .incompatibleDiscarded
         }
         return .compatible
@@ -259,7 +277,8 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
             return try await download(url: url, expectedSize: expectedSize, expectedSHA256: expectedSHA256)
         }
         // 日志只记阶段与判定结果，不记 resumeData 内容与地址细节。
-        let compatibility = Self.resumeDataCompatibility(data, wifiOnly: store.wifiOnlyDownloads, channel: channel)
+        let compatibility = Self.resumeDataCompatibility(
+            data, wifiOnly: store.wifiOnlyDownloads, channel: channel, variant: variant)
         LilaLog.io.info("ota resume stage=resume verdict=\(compatibility.rawValue, privacy: .public)")
         if compatibility == .incompatibleDiscarded {
             discardResumeData()
@@ -388,6 +407,48 @@ final class OTADownloader: NSObject, URLSessionDownloadDelegate {
               values["CFBundleShortVersionString"] as? String == manifest.version,
               values["CFBundleVersion"] as? String == String(manifest.buildNumber) else {
             throw OTAError.packageIdentityMismatch
+        }
+        // 包型最终确认：读包内扩展组件标识判定真实形态，
+        // 必须与清单有效包型一致。文件名与 variant 字段都
+        // 可被改名/标注误导，包内组件不会；Free 清单配
+        // Full 包（或反之）在此拦截，绝不交给安装器。
+        // 历史 Aurora 清单只接受含隧道的 Full 形态。
+        let appName = entry.path.split(separator: "/")[1]
+        var componentIDs: Set<String> = [expectedID]
+        let appexEntries = archive.filter { candidate in
+            let parts = candidate.path.split(separator: "/", omittingEmptySubsequences: false)
+            return parts.count == 5 && parts[0] == "Payload" && parts[1] == appName
+                && parts[2] == "PlugIns" && parts[3].hasSuffix(".appex")
+                && parts[4] == "Info.plist"
+        }
+        guard appexEntries.count <= 8 else {
+            throw OTAError.packageIdentityMismatch
+        }
+        for appex in appexEntries {
+            guard appex.type == .file, appex.uncompressedSize <= 256 * 1024 else {
+                throw OTAError.packageIdentityMismatch
+            }
+            var appexPlist = Data()
+            let appexCRC = try archive.extract(appex, bufferSize: 16 * 1024) { bytes in
+                guard appexPlist.count + bytes.count <= 256 * 1024 else {
+                    throw OTAError.packageIdentityMismatch
+                }
+                appexPlist.append(bytes)
+            }
+            guard appexCRC == appex.checksum,
+                  let appexValues = try PropertyListSerialization.propertyList(
+                      from: appexPlist, format: nil) as? [String: Any],
+                  let appexID = appexValues["CFBundleIdentifier"] as? String,
+                  appexID.hasPrefix(expectedID + "."),
+                  componentIDs.insert(appexID).inserted else {
+                throw OTAError.packageIdentityMismatch
+            }
+        }
+        guard let packageVariant = OTAPackageVariant.installed(componentIDs: componentIDs),
+              manifest.effectiveVariant.accepts(installed: packageVariant) else {
+            throw OTAError.variantMismatch(LilaCopy.localized(
+                "下载的安装包类型与更新清单不一致，已拦截，不会交给安装器。",
+                "The downloaded package type does not match the update manifest and was blocked. It will not be handed to the installer."))
         }
     }
 

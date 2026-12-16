@@ -439,6 +439,21 @@ final class OTAUpdateCenterTests: XCTestCase {
                              uncompressedSize: Int64(plist.count)) { position, size in
             plist.subdata(in: Int(position)..<(Int(position) + size))
         }
+        // 历史 Aurora 正式包为 Full 形态：分享+隧道扩展齐全，
+        // 包型组件校验才放行。
+        for (appex, identifier) in [
+            ("GestaltXShare", OTAConfig.releaseBundleIdentifier + ".ShareExtension"),
+            ("LilaShiftPacketTunnel", OTAConfig.releaseBundleIdentifier + ".PacketTunnel"),
+        ] {
+            let appexPlist = try PropertyListSerialization.data(fromPropertyList: [
+                "CFBundleIdentifier": identifier,
+            ], format: .binary, options: 0)
+            try archive.addEntry(
+                with: "Payload/Aurora.app/PlugIns/\(appex).appex/Info.plist",
+                type: .file, uncompressedSize: Int64(appexPlist.count)) { position, size in
+                appexPlist.subdata(in: Int(position)..<(Int(position) + size))
+            }
+        }
         let bytes = try Data(contentsOf: url)
         manifest.fileSize = Int64(bytes.count)
         manifest.sha256 = OTASHA256.hexDigest(bytes)
