@@ -98,7 +98,13 @@ enum CustomizationFiles {
         }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        guard let data = try handle.read(upToCount: maximumFile + 1), data.count == size else {
+        // An empty regular file is a real value, distinct from a
+        // missing file: read(upToCount:) reports EOF as nil, which
+        // for a zero-size file is the empty Data, not an error.
+        // The length check still rejects a file that shrank (or
+        // grew) between the size check and the read.
+        let data = try handle.read(upToCount: maximumFile + 1) ?? Data()
+        guard data.count == size else {
             throw CustomizationFailure("The files changed. Read again before applying.")
         }
         return data
