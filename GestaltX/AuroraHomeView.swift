@@ -402,7 +402,8 @@ struct AuroraHomeView: View {
                                     Text(row.currentText)
                                         .font(LilaTypography.body.weight(.medium))
                                         .foregroundStyle(LilaColors.muted)
-                                        .lineLimit(1)
+                                        .multilineTextAlignment(.trailing)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                         }
