@@ -147,6 +147,33 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertEqual(events, ["material", "account", "rollback-account", "rollback-material"])
     }
 
+    /// Readback comparison catches any field that did not
+    /// survive the round trip, and an overview error after a
+    /// save is never overwritten by a success message.
+    func testReadbackComparisonAndSaveOutcome() {
+        let saved = SigningMaterial(archive: Data([1]), password: "pw",
+                                    profiles: [Data([2])], team: nil)
+        XCTAssertTrue(SigningStorage.materialMatches(saved, saved))
+        var changed = saved
+        changed.profiles = []
+        XCTAssertFalse(SigningStorage.materialMatches(saved, changed))
+        changed = saved
+        changed.password = "other"
+        XCTAssertFalse(SigningStorage.materialMatches(saved, changed))
+        changed = saved
+        changed.archive = Data([9])
+        XCTAssertFalse(SigningStorage.materialMatches(saved, changed))
+
+        let ok = signingSaveOutcome(success: "saved", overviewError: nil)
+        XCTAssertTrue(ok.ok)
+        XCTAssertEqual(ok.message, "saved")
+        let failed = signingSaveOutcome(success: "saved", overviewError: "overview failed")
+        XCTAssertFalse(failed.ok)
+        XCTAssertEqual(failed.message, "overview failed")
+        XCTAssertNotEqual(signingDescription(SigningLocalError.readback),
+                          signingDescription(SigningLocalError.storage))
+    }
+
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())

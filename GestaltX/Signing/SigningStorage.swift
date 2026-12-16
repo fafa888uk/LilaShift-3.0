@@ -18,7 +18,7 @@ struct SigningMaterial: Codable, Sendable {
 /// Apple ID account for free-team signing. The password and anisette
 /// state live only in the Keychain (this device, after first unlock);
 /// they are never written to files, defaults or logs.
-struct AppleIDAccount: Codable, Sendable {
+struct AppleIDAccount: Codable, Sendable, Equatable {
     var username: String
     var password: String
     var deviceUDID: String
@@ -67,6 +67,22 @@ enum SigningStorage {
         return newKey
     }
 
+    /// Field-by-field comparison for readback verification.
+    /// The team key itself is private to DeveloperTeam, so
+    /// its public identifiers stand in for it; a wrong key
+    /// under the same identifiers would still fail later at
+    /// token signing, never silently succeed.
+    static func materialMatches(_ lhs: SigningMaterial, _ rhs: SigningMaterial) -> Bool {
+        lhs.archive == rhs.archive && lhs.password == rhs.password
+            && lhs.profiles == rhs.profiles
+            && lhs.team?.issuer == rhs.team?.issuer
+            && lhs.team?.keyID == rhs.team?.keyID
+            && lhs.team?.deviceUDID == rhs.team?.deviceUDID
+    }
+
+    /// Writes, then reads back and compares. A save that
+    /// cannot be read back exactly as written is a failure,
+    /// not a success the overview later contradicts.
     static func save(_ material: SigningMaterial) throws {
         try prepare()
         let bytes = try PropertyListEncoder().encode(material)
@@ -74,6 +90,7 @@ enum SigningStorage {
         guard let combined = sealed.combined else { throw SigningLocalError.storage }
         try combined.write(to: folder.appendingPathComponent("material.bin"),
                            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        guard materialMatches(try load(), material) else { throw SigningLocalError.readback }
     }
 
     static func load() throws -> SigningMaterial {
@@ -97,14 +114,17 @@ enum SigningStorage {
             let update = [kSecValueData as String: bytes]
             let result = SecItemUpdate(accountQuery as CFDictionary, update as CFDictionary)
             guard result == errSecSuccess else { throw SigningLocalError.keychain(result) }
-            return
+        } else {
+            guard existing == errSecItemNotFound else { throw SigningLocalError.keychain(existing) }
+            var add = accountQuery
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            add[kSecValueData as String] = bytes
+            let result = SecItemAdd(add as CFDictionary, nil)
+            guard result == errSecSuccess else { throw SigningLocalError.keychain(result) }
         }
-        guard existing == errSecItemNotFound else { throw SigningLocalError.keychain(existing) }
-        var add = accountQuery
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        add[kSecValueData as String] = bytes
-        let result = SecItemAdd(add as CFDictionary, nil)
-        guard result == errSecSuccess else { throw SigningLocalError.keychain(result) }
+        // Same readback rule as material: only an account
+        // that reads back exactly as written counts as saved.
+        guard loadAccount() == account else { throw SigningLocalError.readback }
     }
 
     static func loadAccount() -> AppleIDAccount? {
@@ -189,4 +209,5 @@ enum SigningCommit {
 enum SigningLocalError: Error {
     case keychain(OSStatus), storage, importLimit, invalidArchive, useRenewal, installUnverified
     case wrongTeam, notificationPermission, reminderMissing, renewalPending, missingAccountOrProfiles
+    case readback
 }
