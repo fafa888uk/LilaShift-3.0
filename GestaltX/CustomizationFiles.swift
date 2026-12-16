@@ -98,7 +98,13 @@ enum CustomizationFiles {
         }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
-        guard let data = try handle.read(upToCount: maximumFile + 1), data.count == size else {
+        // An empty regular file is a real value, distinct from a
+        // missing file: read(upToCount:) reports EOF as nil, which
+        // for a zero-size file is the empty Data, not an error.
+        // The length check still rejects a file that shrank (or
+        // grew) between the size check and the read.
+        let data = try handle.read(upToCount: maximumFile + 1) ?? Data()
+        guard data.count == size else {
             throw CustomizationFailure("The files changed. Read again before applying.")
         }
         return data
@@ -292,8 +298,24 @@ struct CustomizationFileTransaction {
                 try write(changes[path]!, to: path)
             }
         } catch {
+            // Roll back only what this transaction still owns: a path
+            // whose current value is neither the pre-transaction value
+            // nor the value this transaction wrote was changed (or
+            // deleted, or added-then-rewritten) by someone else after
+            // our write. Their version stays untouched, and the
+            // failure below — not the original write error — is what
+            // the caller sees, so a preserved external edit is never
+            // reported as a clean rollback. (Ownership semantics
+            // follow upstream GestaltX c60bce4, GPL-3.0.)
             var recovered = true
-            for path in written.reversed() { do { try write(before[path]!, to: path) } catch { recovered = false } }
+            for path in written.reversed() {
+                do {
+                    let actual = try current(path)
+                    if actual == before[path] { continue }
+                    guard actual == changes[path] else { recovered = false; continue }
+                    try write(before[path]!, to: path)
+                } catch { recovered = false }
+            }
             if !recovered { throw CustomizationFailure("Some files could not be restored. The backup has been kept.") }
             throw error
         }
