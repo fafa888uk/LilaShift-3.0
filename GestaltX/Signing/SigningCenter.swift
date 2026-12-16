@@ -205,6 +205,31 @@ func signingSuspensionDescription(_ reason: SignedAppSuspension) -> String {
     }
 }
 
+/// Partial-success suffix when the install verified but
+/// saving the renewal cache and/or record did not. Empty
+/// on a clean commit; never turns a verified install into
+/// a reported failure.
+func signingCacheOutcomeSuffix(_ commit: SigningCacheCommit) -> String {
+    guard let error = commit.error, !commit.cacheSaved else { return "" }
+    let reason: String
+    switch error {
+    case .outOfSpace:
+        reason = signCopy("磁盘空间不足", "not enough disk space")
+    case .copyFailed:
+        reason = signCopy("缓存复制失败", "the cache copy failed")
+    case .verificationFailed:
+        reason = signCopy("缓存校验未通过", "cache verification failed")
+    case .registryFailed:
+        reason = signCopy("续签记录保存失败", "saving the renewal record failed")
+    }
+    if commit.registrySaved {
+        return signCopy("。但续签缓存保存失败（\(reason)）；记录已更新且旧缓存仍为同一版本，下次续签前请确认缓存可用，必要时重新导入。",
+                        ". But saving the renewal cache failed (\(reason)); the record was updated and the old cache is the same version. Check the cache before the next renewal, or re-import.")
+    }
+    return signCopy("。但续签缓存与记录保存失败（\(reason)），自动续签未建立或已暂停；请重新导入当前版本安装以修复。",
+                    ". But saving the renewal cache and record failed (\(reason)); auto-renewal was not established or is paused. Re-import the current version to repair.")
+}
+
 private final class SigningNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = SigningNotificationDelegate()
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
@@ -645,7 +670,7 @@ final class SigningCenter: ObservableObject {
         message = signCopy("正在检查签名资料…", "Checking identity…")
         if renewSelf { defaults.set(Date().addingTimeInterval(4 * 3600), forKey: Self.retryKey) }
         do {
-            let receipt = try await worker.signAndInstall(
+            let outcome = try await worker.signAndInstall(
                 task: task,
                 twoFactor: { [weak self] kind in
                     guard let self, !scheduled else { throw AppleIDError.twoFactorRejected }
@@ -655,6 +680,7 @@ final class SigningCenter: ObservableObject {
                     if let self, self.busy { self.message = stage }
                 }
             }
+            let receipt = outcome.receipt
             if renewSelf {
                 record(signCopy("已提交安装，重新打开紫序后核对有效期。", "Install submitted. Reopen LilaShift to verify expiry."))
             } else {
@@ -678,10 +704,11 @@ final class SigningCenter: ObservableObject {
                 let text = kindText
                     + receipt.version + " (\(receipt.build))"
                     + (expiry.map { signCopy("，签名有效期至 ", ", signing valid through ") + $0.formatted() } ?? "")
+                let fullText = text + signingCacheOutcomeSuffix(outcome.cache)
                 if isRenewal {
                     await worker.recordRenewal(succeeded: true, expiry: expiry)
-                    await notifyResult(text)
-                } else { record(text) }
+                    await notifyResult(fullText)
+                } else { record(fullText) }
             }
             return true
         } catch {

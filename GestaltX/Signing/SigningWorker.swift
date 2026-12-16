@@ -221,6 +221,152 @@ struct PendingImportStore: Sendable {
     }
 }
 
+/// Why saving the renewal cache after a verified install
+/// failed. The install itself already succeeded; this is
+/// reported as partial success, never as install failure
+/// and never hidden inside a full-success message.
+enum SigningCacheError: Error, Sendable, Equatable {
+    case outOfSpace
+    case copyFailed
+    case verificationFailed
+    case registryFailed
+
+    static func mapping(_ error: Error) -> SigningCacheError {
+        let ns = error as NSError
+        if ns.domain == NSCocoaErrorDomain,
+           ns.code == CocoaError.fileWriteOutOfSpace.rawValue {
+            return .outOfSpace
+        }
+        if ns.domain == NSPOSIXErrorDomain, ns.code == 28 { // ENOSPC
+            return .outOfSpace
+        }
+        return .copyFailed
+    }
+}
+
+struct SigningCacheCommit: Sendable, Equatable {
+    var cacheSaved: Bool
+    var registrySaved: Bool
+    var error: SigningCacheError?
+}
+
+/// Result of a signing job whose install was verified on
+/// the device. `cacheError` non-nil means partial success:
+/// installed, but the renewal cache and/or record could
+/// not be saved as one unit.
+struct SigningInstallOutcome: Sendable {
+    var receipt: SignedReceipt
+    var cache: SigningCacheCommit
+}
+
+/// Transactional renewal-cache store. The new package is
+/// copied to a temporary file in the cache directory,
+/// verified against the record identity, then atomically
+/// swapped over the old cache; the registry is written
+/// last and any failure rolls the cache back, so cache
+/// and registry never describe different packages. Disk
+/// full, copy failure or interruption leaves the previous
+/// cache and registry intact (stale temporaries are
+/// cleaned on the next overview).
+struct SigningCacheStore: Sendable {
+    let root: URL
+    private var directory: URL { root.appendingPathComponent("apps", isDirectory: true) }
+    func cacheURL(_ bundleID: String) -> URL {
+        directory.appendingPathComponent(bundleID + ".ipa")
+    }
+
+    func commit(source: URL, record: SignedAppRecord,
+                registry: [SignedAppRecord],
+                verify: (URL) throws -> SigningPolicy.AppSnapshot,
+                saveRegistry: ([SignedAppRecord]) throws -> Void) -> SigningCacheCommit {
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        } catch {
+            return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                      error: SigningCacheError.mapping(error))
+        }
+        let temporary = directory.appendingPathComponent(".tmp-" + UUID().uuidString + ".ipa")
+        let backup = directory.appendingPathComponent(".backup-" + UUID().uuidString + ".ipa")
+        defer {
+            try? fm.removeItem(at: temporary)
+            try? fm.removeItem(at: backup)
+        }
+        // 1. Copy beside the old cache; failure here (disk
+        //    full, interruption) touches nothing existing.
+        do {
+            try fm.copyItem(at: source, to: temporary)
+            let handle = try FileHandle(forWritingTo: temporary)
+            try handle.synchronize()
+            try handle.close()
+        } catch {
+            return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                      error: SigningCacheError.mapping(error))
+        }
+        // 2. Verify the staged copy is the recorded package
+        //    before it can replace anything.
+        do {
+            let staged = try verify(temporary)
+            guard staged == record.snapshot else {
+                return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                          error: .verificationFailed)
+            }
+        } catch {
+            return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                      error: .verificationFailed)
+        }
+        // 3. Keep the old cache until the registry commits.
+        let destination = cacheURL(record.bundleID)
+        let hadCache = fm.fileExists(atPath: destination.path)
+        if hadCache {
+            do { try fm.copyItem(at: destination, to: backup) }
+            catch {
+                return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                          error: SigningCacheError.mapping(error))
+            }
+        }
+        do {
+            try SigningWorker.replaceFile(at: destination, with: temporary)
+        } catch {
+            return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                      error: SigningCacheError.mapping(error))
+        }
+        // 4. Registry last; on failure roll the cache back
+        //    so the pair stays consistent.
+        do {
+            try saveRegistry(registry)
+        } catch {
+            if hadCache {
+                let restore = directory.appendingPathComponent(
+                    ".restore-" + UUID().uuidString + ".ipa")
+                if (try? fm.copyItem(at: backup, to: restore)) != nil {
+                    try? SigningWorker.replaceFile(at: destination, with: restore)
+                }
+            } else {
+                try? fm.removeItem(at: destination)
+            }
+            return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                      error: .registryFailed)
+        }
+        return SigningCacheCommit(cacheSaved: true, registrySaved: true, error: nil)
+    }
+
+    /// Removes temporaries left by an interrupted commit.
+    /// Only known prefixes in the cache and pending areas;
+    /// real caches and the pending package are untouched.
+    func cleanupStaleTemporaries() {
+        let fm = FileManager.default
+        for area in [directory, root.appendingPathComponent("pending", isDirectory: true)] {
+            guard let names = try? fm.contentsOfDirectory(atPath: area.path) else { continue }
+            for name in names where name.hasPrefix(".tmp-")
+                || name.hasPrefix(".backup-") || name.hasPrefix(".restore-")
+                || name.hasPrefix(".incoming-") || name.hasPrefix(".legacy-") {
+                try? fm.removeItem(at: area.appendingPathComponent(name))
+            }
+        }
+    }
+}
+
 struct PendingRenewal: Codable, Sendable {
     let before: Date
     let expected: SignedReceipt
@@ -235,9 +381,11 @@ actor SigningWorker {
     }
     private var pendingURL: URL { SigningStorage.folder.appendingPathComponent("pending.plist") }
     private var registryURL: URL { SigningStorage.folder.appendingPathComponent("signed-apps.plist") }
+    private var cacheStore: SigningCacheStore {
+        SigningCacheStore(root: SigningStorage.folder)
+    }
     private func storedIPA(_ bundleID: String) -> URL {
-        SigningStorage.folder.appendingPathComponent("apps", isDirectory: true)
-            .appendingPathComponent(bundleID + ".ipa")
+        cacheStore.cacheURL(bundleID)
     }
 
     func signedApps() -> [SignedAppRecord] {
@@ -386,6 +534,7 @@ actor SigningWorker {
     }
 
     func overview() throws -> SigningOverview {
+        if !busy { cacheStore.cleanupStaleTemporaries() }
         var result = SigningOverview()
         var material: SigningMaterial?
         if fm.fileExists(atPath: SigningStorage.folder.appendingPathComponent("material.bin").path) {
@@ -914,7 +1063,7 @@ actor SigningWorker {
                         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String = { _ in
                             throw AppleIDError.twoFactorRejected
                         },
-                        report: @escaping @Sendable (String) -> Void) async throws -> SignedReceipt {
+                        report: @escaping @Sendable (String) -> Void) async throws -> SigningInstallOutcome {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         guard pending() == nil else { throw SigningLocalError.renewalPending }
         busy = true
@@ -1110,33 +1259,62 @@ actor SigningWorker {
                 throw SigningLocalError.installUnverified
             }
             await transport.close()
+            var cacheCommit = SigningCacheCommit(
+                cacheSaved: true, registrySaved: true, error: nil)
             if !renewSelf {
                 // Keep the IPA and record for expiry renewal and
                 // validity display; only a verified install (device
                 // readback above) is recorded, never a submission.
-                try SigningStorage.prepare()
-                let stored = storedIPA(id)
-                try fm.createDirectory(at: stored.deletingLastPathComponent(),
-                                       withIntermediateDirectories: true)
-                if fm.fileExists(atPath: stored.path) { try fm.removeItem(at: stored) }
+                // The cache and registry commit as one unit; a
+                // failure here is partial success (the install
+                // already verified), never an install failure.
                 guard let sourcePackage else { throw SigningLocalError.invalidArchive }
-                try fm.copyItem(at: sourcePackage, to: stored)
+                try SigningStorage.prepare()
                 let previous = signedApps().first(where: { $0.bundleID == id })
-                var records = signedApps().filter { $0.bundleID != id }
-                records.append(SignedAppRecord(
+                let record = SignedAppRecord(
                     bundleID: id, version: receipt.version, build: receipt.build,
                     expiry: receipt.expiry, signedAt: Date(),
-                    autoRenewEnabled: previous?.autoRenewEnabled))
-                try saveSignedApps(records)
+                    autoRenewEnabled: previous?.autoRenewEnabled)
+                var records = signedApps().filter { $0.bundleID != id }
+                records.append(record)
+                cacheCommit = cacheStore.commit(
+                    source: sourcePackage, record: record, registry: records,
+                    verify: { url in
+                        let info = try DVTIPAPackageInspector.inspect(url)
+                        return SigningPolicy.AppSnapshot(
+                            bundleID: info.bundleID, version: info.version,
+                            build: info.build)
+                    },
+                    saveRegistry: { try saveSignedApps($0) })
+                if !cacheCommit.cacheSaved {
+                    // The old cache may already be this exact
+                    // package (same-version renewal): then the
+                    // registry alone can still be updated and
+                    // the pair stays consistent.
+                    let existingCache = (try? DVTIPAPackageInspector.inspect(storedIPA(id)))
+                        .map { SigningPolicy.AppSnapshot(bundleID: $0.bundleID,
+                                                         version: $0.version,
+                                                         build: $0.build) }
+                    if existingCache == record.snapshot,
+                       (try? saveSignedApps(records)) != nil {
+                        cacheCommit.registrySaved = true
+                    } else if previous != nil {
+                        // Record and device may now disagree;
+                        // pause instead of renewing blindly.
+                        suspendSignedApp(id, reason: .cacheSaveFailed)
+                    }
+                }
             }
-            if case .manual(let pending) = task {
+            if case .manual(let pending) = task, cacheCommit.registrySaved {
                 // Installed and recorded: the pending slot is
                 // free again, unless a newer import replaced
                 // it in the meantime (busy rules prevent that,
                 // and the identity check keeps it that way).
+                // When nothing was recorded the pending
+                // package stays so the user can retry.
                 pendingStore.clear(ifMatches: pending)
             }
-            return receipt
+            return SigningInstallOutcome(receipt: receipt, cache: cacheCommit)
         } catch {
             await transport.close()
             if renewSelf { try? clearPending() }

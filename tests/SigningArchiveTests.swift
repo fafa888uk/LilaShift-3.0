@@ -299,6 +299,96 @@ final class SigningArchiveTests: XCTestCase {
                           signingDescription(DVTInstallError.installedMismatch(bundleID: "x")))
     }
 
+    /// P1-07: cache and registry commit as one unit. Copy
+    /// failure, verification failure and registry failure
+    /// all leave the previous cache and registry intact;
+    /// only a verified staged copy replaces the cache.
+    func testCacheCommitIsTransactional() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let store = SigningCacheStore(root: root)
+        let oldRecord = SignedAppRecord(bundleID: "com.example.a", version: "1.0",
+                                        build: "10", expiry: Date(), signedAt: Date())
+        let newRecord = SignedAppRecord(bundleID: "com.example.a", version: "2.0",
+                                        build: "20", expiry: Date(), signedAt: Date())
+        var registry = [oldRecord]
+        try fm.createDirectory(at: store.cacheURL(oldRecord.bundleID)
+            .deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data([1]).write(to: store.cacheURL(oldRecord.bundleID))
+        let source = root.appendingPathComponent("source.ipa")
+        try Data([2]).write(to: source)
+        let verifyNew: (URL) throws -> SigningPolicy.AppSnapshot = { _ in
+            newRecord.snapshot
+        }
+
+        // Registry failure rolls the cache back.
+        var commit = store.commit(
+            source: source, record: newRecord, registry: [newRecord],
+            verify: verifyNew,
+            saveRegistry: { _ in throw SigningLocalError.storage })
+        XCTAssertFalse(commit.cacheSaved)
+        XCTAssertFalse(commit.registrySaved)
+        XCTAssertEqual(commit.error, .registryFailed)
+        XCTAssertEqual(try Data(contentsOf: store.cacheURL(oldRecord.bundleID)), Data([1]))
+        XCTAssertEqual(registry, [oldRecord])
+
+        // Verification mismatch never replaces the cache.
+        commit = store.commit(
+            source: source, record: newRecord, registry: [newRecord],
+            verify: { _ in oldRecord.snapshot },
+            saveRegistry: { registry = $0 })
+        XCTAssertEqual(commit.error, .verificationFailed)
+        XCTAssertEqual(try Data(contentsOf: store.cacheURL(oldRecord.bundleID)), Data([1]))
+        XCTAssertEqual(registry, [oldRecord])
+
+        // Missing source (copy failure) keeps everything.
+        commit = store.commit(
+            source: root.appendingPathComponent("missing.ipa"),
+            record: newRecord, registry: [newRecord],
+            verify: verifyNew, saveRegistry: { registry = $0 })
+        XCTAssertFalse(commit.cacheSaved)
+        XCTAssertEqual(try Data(contentsOf: store.cacheURL(oldRecord.bundleID)), Data([1]))
+        XCTAssertEqual(registry, [oldRecord])
+
+        // Clean commit replaces cache and registry together.
+        commit = store.commit(
+            source: source, record: newRecord, registry: [newRecord],
+            verify: verifyNew, saveRegistry: { registry = $0 })
+        XCTAssertTrue(commit.cacheSaved)
+        XCTAssertTrue(commit.registrySaved)
+        XCTAssertNil(commit.error)
+        XCTAssertEqual(try Data(contentsOf: store.cacheURL(newRecord.bundleID)), Data([2]))
+        XCTAssertEqual(registry, [newRecord])
+
+        // No temporaries survive any path, and stale ones
+        // from an interrupted commit are cleaned.
+        let appsDir = store.cacheURL(newRecord.bundleID).deletingLastPathComponent()
+        try Data([9]).write(to: appsDir.appendingPathComponent(".tmp-stale.ipa"))
+        store.cleanupStaleTemporaries()
+        let leftovers = try fm.contentsOfDirectory(atPath: appsDir.path)
+            .filter { $0.hasPrefix(".") }
+        XCTAssertTrue(leftovers.isEmpty, "\(leftovers)")
+        XCTAssertEqual(try Data(contentsOf: store.cacheURL(newRecord.bundleID)), Data([2]))
+
+        // Disk-full is distinguished from a generic failure,
+        // and partial success wording never claims the
+        // install itself failed.
+        XCTAssertEqual(SigningCacheError.mapping(
+            NSError(domain: NSCocoaErrorDomain,
+                    code: CocoaError.fileWriteOutOfSpace.rawValue)), .outOfSpace)
+        XCTAssertEqual(SigningCacheError.mapping(
+            NSError(domain: NSPOSIXErrorDomain, code: 28)), .outOfSpace)
+        XCTAssertEqual(SigningCacheError.mapping(
+            NSError(domain: NSPOSIXErrorDomain, code: 13)), .copyFailed)
+        let partial = signingCacheOutcomeSuffix(SigningCacheCommit(
+            cacheSaved: false, registrySaved: false, error: .outOfSpace))
+        XCTAssertFalse(partial.isEmpty)
+        XCTAssertEqual(signingCacheOutcomeSuffix(SigningCacheCommit(
+            cacheSaved: true, registrySaved: true, error: nil)), "")
+    }
+
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())
