@@ -232,7 +232,7 @@ struct NetworkHubImportView: View {
     private func inspectFile(_ url: URL) {
         let token = UUID()
         fileInspection = token
-        Task {
+        Task { @MainActor in
             let content = await Task.detached(priority: .userInitiated) { () -> String? in
                 let access = url.startAccessingSecurityScopedResource()
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
