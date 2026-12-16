@@ -502,13 +502,13 @@ final class NetworkHubModel {
                 let ordered = group.compactMap { byID[$0.id] }
                 guard ordered.count == group.count else { throw CancellationError() }
                 do {
-                    try await commitRefreshes(ordered)
-                    for attempt in ordered { recordCommitted(attempt, in: &summary) }
+                    let skipped = try await commitRefreshes(ordered)
+                    for attempt in ordered { recordCommitted(attempt, skipped: skipped, in: &summary) }
                 } catch HubError.tooLarge {
                     // Retry storage only, never repeat the network request.
                     for attempt in ordered {
-                        let committed = try await commitOne(attempt)
-                        recordCommitted(committed, in: &summary)
+                        let (committed, skipped) = try await commitOne(attempt)
+                        recordCommitted(committed, skipped: skipped, in: &summary)
                     }
                 }
                 progress = "\(end) / \(sources.count)"
@@ -536,7 +536,18 @@ final class NetworkHubModel {
         }
     }
 
-    private func recordCommitted(_ attempt: RefreshAttempt, in summary: inout HubRefreshSummary) {
+    private func recordCommitted(
+        _ attempt: RefreshAttempt, skipped: Set<UUID>, in summary: inout HubRefreshSummary
+    ) {
+        // Edited, disabled or deleted mid-refresh: the stale result was
+        // dropped on purpose. Count it as not applied, never as updated.
+        if skipped.contains(attempt.input.id) {
+            refreshFailures[attempt.input.id] = hubText(
+                "订阅在更新期间已被修改，本次结果未覆盖新设置。已保留原有数据。",
+                "This subscription changed during the refresh, so the result did not overwrite the newer settings. Previous data was kept.")
+            summary.failed += 1
+            return
+        }
         switch attempt.result {
         case let .success(response):
             refreshFailures[attempt.input.id] = nil
@@ -553,33 +564,39 @@ final class NetworkHubModel {
         }
     }
 
-    private func commitOne(_ attempt: RefreshAttempt) async throws -> RefreshAttempt {
+    private func commitOne(_ attempt: RefreshAttempt) async throws -> (RefreshAttempt, Set<UUID>) {
         do {
-            try await commitRefreshes([attempt])
-            return attempt
+            return (attempt, try await commitRefreshes([attempt]))
         } catch HubError.tooLarge {
             let failure = RefreshAttempt(input: attempt.input, started: attempt.started, result: .failure(HubError.tooLarge))
-            try await commitRefreshes([failure])
-            return failure
+            return (failure, try await commitRefreshes([failure]))
         }
     }
 
-    private func commitRefreshes(_ attempts: [RefreshAttempt]) async throws {
+    /// Returns the ids whose results were stale on arrival and dropped.
+    private func commitRefreshes(_ attempts: [RefreshAttempt]) async throws -> Set<UUID> {
         try Task.checkCancellation()
-        guard !attempts.isEmpty else { return }
+        guard !attempts.isEmpty else { return [] }
+        // The vault transaction runs synchronously; the box only carries
+        // the skipped ids back out of its @Sendable closure.
+        final class SkippedBox: @unchecked Sendable { var ids: Set<UUID> = [] }
+        let skipped = SkippedBox()
         library = try await vault.update { library in
             try Task.checkCancellation()
             for attempt in attempts {
+                let applied: Bool
                 switch attempt.result {
                 case let .success(response):
-                    try library.applyRefresh(attempt.input, at: attempt.started, response: response)
+                    applied = library.applyRefresh(attempt.input, at: attempt.started, response: response)
                 case let .failure(error):
                     if error is CancellationError || (error as? URLError)?.code == .cancelled { throw CancellationError() }
-                    try library.applyRefresh(attempt.input, at: attempt.started, response: nil)
+                    applied = library.applyRefresh(attempt.input, at: attempt.started, response: nil)
                 }
+                if !applied { skipped.ids.insert(attempt.input.id) }
             }
             try Task.checkCancellation()
         }
+        return skipped.ids
     }
 
     @discardableResult

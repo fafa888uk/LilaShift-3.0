@@ -25,7 +25,7 @@ final class HubSubscriptionRefreshTests: XCTestCase {
         library.subscriptions[0].quota = HubQuota(header: "download=9; total=42")
         let date = Date(timeIntervalSince1970: 50)
         let next = HubHTTPValidators(etag: "\"next\"", lastModified: nil)
-        try library.applyRefresh(input, at: date, response: HubSubscriptionResponse(
+        library.applyRefresh(input, at: date, response: HubSubscriptionResponse(
             parsed: nil, quota: nil, validators: next))
 
         let source = try XCTUnwrap(library.subscriptions.first)
@@ -41,7 +41,7 @@ final class HubSubscriptionRefreshTests: XCTestCase {
     func testDownloadedResponsePreservesLocalNodeMetadata() throws {
         let (initial, input, parsed) = try libraryFixture()
         var library = initial
-        try library.applyRefresh(input, at: Date(), response: HubSubscriptionResponse(
+        library.applyRefresh(input, at: Date(), response: HubSubscriptionResponse(
             parsed: parsed, quota: HubQuota(header: "total=42"), validators: nil))
         let source = try XCTUnwrap(library.subscriptions.first)
         XCTAssertEqual(source.nodes.count, 1)
@@ -55,7 +55,7 @@ final class HubSubscriptionRefreshTests: XCTestCase {
         let (initial, input, _) = try libraryFixture()
         var library = initial
         let date = Date(timeIntervalSince1970: 50)
-        try library.applyRefresh(input, at: date, response: nil)
+        library.applyRefresh(input, at: date, response: nil)
         let source = try XCTUnwrap(library.subscriptions.first)
         XCTAssertEqual(source.updated, initial.subscriptions[0].updated)
         XCTAssertEqual(source.validators, input.validators)
@@ -75,11 +75,28 @@ final class HubSubscriptionRefreshTests: XCTestCase {
             var library = initial
             mutate(&library.subscriptions[0])
             let response = HubSubscriptionResponse(parsed: parsed, quota: nil, validators: nil)
-            XCTAssertThrowsError(try library.applyRefresh(input, at: Date(), response: response)) {
-                XCTAssertEqual($0 as? HubError, .missingSource)
-            }
+            // Dropped, not thrown: one stale entry must not fail the
+            // whole batch or overwrite the newer settings.
+            XCTAssertFalse(library.applyRefresh(input, at: Date(), response: response))
             XCTAssertTrue(library.events.isEmpty)
             XCTAssertNil(library.subscriptions[0].lastAttempt)
+            XCTAssertEqual(library.subscriptions[0].nodes[0].customName, "Pinned")
         }
+    }
+
+    func testStaleEntryDoesNotBlockOtherSubscriptionsInBatch() throws {
+        let (initial, input, parsed) = try libraryFixture()
+        var library = initial
+        let otherURL = try XCTUnwrap(URL(string: "https://other.example.test/sub"))
+        let other = HubSubscription(name: "Other", source: otherURL, nodes: [])
+        library.subscriptions.append(other)
+        let otherInput = try XCTUnwrap(HubRefreshInput(other))
+        // First subscription was disabled while its request was in flight.
+        library.subscriptions[0].enabled = false
+        let response = HubSubscriptionResponse(parsed: parsed, quota: nil, validators: nil)
+        XCTAssertFalse(library.applyRefresh(input, at: Date(), response: response))
+        XCTAssertTrue(library.applyRefresh(otherInput, at: Date(), response: response))
+        XCTAssertEqual(library.subscriptions[1].nodes.count, 1)
+        XCTAssertEqual(library.events.map(\.kind), [.refreshed])
     }
 }
