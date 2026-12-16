@@ -19,6 +19,10 @@ struct AppSoundSelection: Sendable {
     let current: AppSoundDirectory.File
     let duration: Double
     let canRestore: Bool
+    /// True when restoring removes the file (it was added by
+    /// LilaShift and no original existed), so the confirmation can
+    /// state the real outcome instead of a generic "restore".
+    let restoreRemovesFile: Bool
 }
 actor AppSoundStore {
     private let storage: URL
@@ -129,7 +133,8 @@ actor AppSoundStore {
             let ledgerRestore = saved == nil && entry.group == nil
                 ? try ledger(app.id).contains(entry.path) : false
             return AppSoundSelection(entry: entry, current: current, duration: info.duration,
-                                     canRestore: saved != nil || ledgerRestore)
+                                     canRestore: saved != nil || ledgerRestore,
+                                     restoreRemovesFile: saved?.originallyAbsent == true || ledgerRestore)
         }
     }
     func prepare(_ url: URL, selection: AppSoundSelection) throws -> Data {
@@ -170,6 +175,25 @@ actor AppSoundStore {
         // Never swallow a ledger write failure: the caller must learn
         // that the fallback record was not persisted.
         try PropertyListEncoder().encode(Array(paths).sorted()).write(to: url, options: .atomic)
+        // Read back: a write that landed differently (or was replaced
+        // underneath us) must not be reported as a saved index.
+        guard try ledger(app) == paths else {
+            throw CustomizationFailure(chinese: "音频索引写入后校验不一致，已保留现状，请重新读取。",
+                                       english: "The audio index did not verify after writing. Read again.")
+        }
+    }
+    /// Ledger update that runs after the audio file itself already
+    /// changed. Its failure is reported distinctly — the restore or
+    /// creation did happen — never as a plain failure that invites a
+    /// blind retry against a stale preview.
+    private func markLedgerAfterMutation(_ app: String, path: String, present: Bool,
+                                         doneChinese: String, doneEnglish: String) throws {
+        do { try markLedger(app, path: path, present: present) }
+        catch {
+            throw CustomizationFailure(
+                chinese: doneChinese + "但音频索引更新失败，记录可能与实际不一致，请重新读取核对。",
+                english: doneEnglish + " But the audio index could not be updated; the record may not match the files. Read again to verify.")
+        }
     }
     private func readImport(_ url: URL) throws -> (Data, String) {
         let scoped = url.startAccessingSecurityScopedResource()
@@ -191,8 +215,15 @@ actor AppSoundStore {
     func createNamed(_ name: String, data: Data, app: LaunchArtworkApp) throws {
         guard Self.validNewName(name) else { throw CustomizationFailure("Enter the notification sound's exact filename, including its extension.") }
         _ = try AppSoundCodec.inspect(data, extension: (name as NSString).pathExtension)
+        // A corrupt or unreadable index blocks creation before any
+        // file is touched: creating first and failing on the index
+        // would leave an unrecorded override, and overwriting the
+        // index from an empty read would drop every other record.
+        _ = try ledger(app.id)
         try access(app) { _, directory in try directory.createNamedSound(name, app: app.id, data: data) }
-        try markLedger(app.id, path: "Library/Sounds/" + name, present: true)
+        try markLedgerAfterMutation(app.id, path: "Library/Sounds/" + name, present: true,
+                                    doneChinese: "通知音已创建，",
+                                    doneEnglish: "The notification sound was created.")
         log("[Audio] named override saved: \(app.id)/\(name)")
     }
     func apply(_ data: Data, selection: AppSoundSelection, app: LaunchArtworkApp) throws {
@@ -213,8 +244,22 @@ actor AppSoundStore {
         }
     }
     func restore(_ selection: AppSoundSelection, app: LaunchArtworkApp) throws {
+        // Same preflight as createNamed: an unreadable index stops
+        // the restore before the file changes, not after.
+        if selection.entry.group == nil { _ = try ledger(app.id) }
         try access(app, group: selection.entry.group) { container, directory in
             let path = selection.entry.path, current = try directory.read(path)
+            // Restore re-verifies the exact snapshot the user
+            // confirmed, exactly like a normal replacement: if the
+            // app (or anyone) changed the file after the preview,
+            // stop and ask for a fresh read instead of overwriting
+            // the newer modification with the saved original.
+            guard current.device == selection.current.device, current.inode == selection.current.inode,
+                  current.data == selection.current.data else {
+                throw CustomizationFailure(
+                    chinese: "预览后这个音频已被修改，未恢复任何内容。请重新读取后再确认恢复。",
+                    english: "This sound changed after the preview. Nothing was restored. Read again, then confirm the restore.")
+            }
             // Same rule as select: a present-but-unverifiable .bak is
             // a refusal, not "no backup". Only a missing .bak may fall
             // through to the ledger / no-original branches below.
@@ -227,7 +272,9 @@ actor AppSoundStore {
                 // The marker was lost, but GestaltX created this same-name
                 // override and knows the original state was "absent".
                 try directory.removeAddedSound(path, expected: current)
-                try markLedger(app.id, path: path, present: false)
+                try markLedgerAfterMutation(app.id, path: path, present: false,
+                                            doneChinese: "音频已恢复（新增文件已移除），",
+                                            doneEnglish: "The audio was restored (the added file was removed).")
                 log("[Audio] named override removed via ledger \(app.id)/\(path)")
                 return
             }
@@ -236,7 +283,14 @@ actor AppSoundStore {
             }
             if saved.originallyAbsent { try directory.removeAddedSound(path, expected: current) }
             else if current.data != saved.data { try directory.replace(path, expected: current, data: saved.data, mode: saved.mode, protection: saved.protection) }
-            if selection.entry.group == nil { try markLedger(app.id, path: path, present: false) }
+            // replace/removeAddedSound read back and verify; only
+            // then is the index cleared, and its failure is reported
+            // as "restored, index stale", never as a failed restore.
+            if selection.entry.group == nil {
+                try markLedgerAfterMutation(app.id, path: path, present: false,
+                                            doneChinese: "原始音频已恢复，",
+                                            doneEnglish: "The original audio was restored.")
+            }
             log("[Audio] original restored \(app.id)/\(path)")
         }
     }

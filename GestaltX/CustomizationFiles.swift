@@ -7,8 +7,16 @@ import ZIPFoundation
 
 struct CustomizationFailure: LocalizedError {
     let key: String
-    init(_ key: String) { self.key = key }
-    var errorDescription: String? { L(key) }
+    private let chinese: String?
+    init(_ key: String) { self.key = key; chinese = nil }
+    /// New copy ships bilingual inline (LilaCopy) instead of growing
+    /// every localization table; `key` stays the English identity
+    /// tests and logs match on.
+    init(chinese: String, english: String) { key = english; self.chinese = chinese }
+    var errorDescription: String? {
+        if let chinese { return LilaCopy.localized(chinese, key) }
+        return L(key)
+    }
 }
 
 enum CustomizationFiles {
