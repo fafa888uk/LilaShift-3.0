@@ -289,6 +289,24 @@ enum LilaSpacing {
     static let minTapTarget: CGFloat = 44
 }
 
+/// Adaptive content width. Compact width (ordinary iPhone, Duo outer
+/// display) keeps the phone column; regular width (Duo inner display,
+/// iPad) uses the extra space instead of centering a phone-width
+/// column with empty margins. Layout decisions key off size class,
+/// never interface orientation: the Duo inner display does not honor
+/// the supported-orientations list.
+enum LilaLayout {
+    static func contentMaxWidth(_ sizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        sizeClass == .regular ? 1100 : 780
+    }
+
+    static func gridColumns(_ sizeClass: UserInterfaceSizeClass?,
+                            accessibility: Bool) -> Int {
+        if accessibility { return 1 }
+        return sizeClass == .regular ? 4 : 2
+    }
+}
+
 // MARK: - Animation
 
 /// Aurora animation tokens. Built on LilaMotion's durations (the

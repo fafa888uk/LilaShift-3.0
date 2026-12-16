@@ -104,6 +104,7 @@ struct AuroraHomeView: View {
     @AppStorage(LilaUsageStore.gridKey) private var gridEnabled = LilaUsageStore.defaultGridEnabled
     @AppStorage(LilaUsageStore.shortcutsKey) private var shortcutIDs = LilaUsageStore.recommended
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @Environment(\.scenePhase) private var scenePhase
     @State private var searchText = ""
@@ -134,7 +135,7 @@ struct AuroraHomeView: View {
                 }
             }
             .padding(LilaSpacing.large)
-            .frame(maxWidth: 780)
+            .frame(maxWidth: LilaLayout.contentMaxWidth(horizontalSizeClass))
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
@@ -349,7 +350,7 @@ struct AuroraHomeView: View {
                 .accessibilityIdentifier("aurora-home-edit")
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium),
-                                     count: textSize.isAccessibilitySize ? 1 : 2),
+                                     count: LilaLayout.gridColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize),
                       spacing: LilaSpacing.medium) {
                 ForEach(quickActionFeatures) { feature in
                     AuroraFeatureLink(feature: feature) {

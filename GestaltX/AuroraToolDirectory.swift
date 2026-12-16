@@ -124,6 +124,7 @@ struct AuroraToolsView: View {
     @AppStorage(LilaUsageStore.favoritesKey) private var favorites = ""
     @AppStorage(LilaUsageStore.recentKey) private var recent = ""
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var scope: LilaToolScope = .all
     @State private var selectedGroup: LilaToolGroup?
     @State private var query = ""
@@ -172,7 +173,7 @@ struct AuroraToolsView: View {
             }
             .padding(.horizontal, LilaSpacing.large)
             .padding(.vertical, LilaSpacing.small)
-            .frame(maxWidth: 780)
+            .frame(maxWidth: LilaLayout.contentMaxWidth(horizontalSizeClass))
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
