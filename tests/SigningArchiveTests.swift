@@ -218,6 +218,226 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertTrue(leftovers.isEmpty, "\(leftovers)")
     }
 
+    /// P1-02: a pending manual import (B) lives in its own
+    /// area. Renewing another app (A) copies from the
+    /// renewal cache into a task work directory; renewal
+    /// success, failure and cancellation never touch B's
+    /// file or displayed identity. A failed replacement
+    /// import also keeps B.
+    func testPendingImportSurvivesRenewalOfAnotherApp() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let store = PendingImportStore(root: root)
+        let pendingB = PendingImport(bundleID: "com.example.b", version: "2.0",
+                                     build: "20", importedAt: Date(timeIntervalSince1970: 100))
+        let stagedB = root.appendingPathComponent("staged-b.ipa")
+        try Data([0xB]).write(to: stagedB)
+        try store.save(staged: stagedB, identity: pendingB)
+        XCTAssertEqual(store.current(), pendingB)
+        let bytesB = try Data(contentsOf: store.packageURL)
+
+        // Renewal cache for A is a different area entirely.
+        let cacheA = root.appendingPathComponent("apps/com.example.a.ipa")
+        try fm.createDirectory(at: cacheA.deletingLastPathComponent(),
+                               withIntermediateDirectories: true)
+        try Data([0xA]).write(to: cacheA)
+        XCTAssertNotEqual(store.packageURL.path, cacheA.path)
+
+        // Simulate the renewal task lifecycle three ways:
+        // copy A into a task work directory, then succeed,
+        // fail, or cancel. None of them writes to pending.
+        for outcome in ["success", "failure", "cancel"] {
+            let work = root.appendingPathComponent("work-\(outcome)", isDirectory: true)
+            try fm.createDirectory(at: work, withIntermediateDirectories: true)
+            let snapshot = work.appendingPathComponent("source.ipa")
+            try fm.copyItem(at: cacheA, to: snapshot)
+            switch outcome {
+            case "success":
+                try Data([0xA, 0xA]).write(to: work.appendingPathComponent("signed.ipa"))
+            case "failure":
+                try? fm.removeItem(at: snapshot)
+            default:
+                break // cancelled before install: work dir dropped
+            }
+            try? fm.removeItem(at: work)
+            XCTAssertEqual(store.current(), pendingB, outcome)
+            XCTAssertEqual(try Data(contentsOf: store.packageURL), bytesB, outcome)
+        }
+
+        // A replacement import whose staged file is missing
+        // fails and keeps B byte-for-byte.
+        let pendingC = PendingImport(bundleID: "com.example.c", version: "3.0",
+                                     build: "30", importedAt: Date(timeIntervalSince1970: 200))
+        XCTAssertThrowsError(try store.save(
+            staged: root.appendingPathComponent("missing.ipa"), identity: pendingC))
+        XCTAssertEqual(store.current(), pendingB)
+        XCTAssertEqual(try Data(contentsOf: store.packageURL), bytesB)
+
+        // Clearing only happens for the installed identity.
+        store.clear(ifMatches: pendingC)
+        XCTAssertEqual(store.current(), pendingB)
+        store.clear(ifMatches: pendingB)
+        XCTAssertNil(store.current())
+    }
+
+    func testSuspensionReasonsAreDistinctAndActionable() {
+        let reasons: [SignedAppSuspension] = [
+            .notInstalled, .installedVersionMismatch, .installedUnverifiable,
+            .cacheMissing, .cacheMismatch, .cacheSaveFailed,
+        ]
+        let texts = reasons.map(signingSuspensionDescription)
+        XCTAssertEqual(Set(texts).count, reasons.count)
+        XCTAssertTrue(texts.allSatisfy { !$0.isEmpty })
+        for reason in reasons {
+            XCTAssertEqual(
+                signingDescription(SigningLocalError.renewalSuspended(reason)),
+                signingSuspensionDescription(reason))
+        }
+        XCTAssertNotEqual(signingDescription(DVTInstallError.notInstalled(bundleID: "x")),
+                          signingDescription(DVTInstallError.installedMismatch(bundleID: "x")))
+    }
+
+    /// P1-07: cache and registry commit as one unit. Copy
+    /// failure, verification failure and registry failure
+    /// all leave the previous cache and registry intact;
+    /// only a verified staged copy replaces the cache.
+    func testCacheCommitIsTransactional() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let store = SigningCacheStore(root: root)
+        let oldRecord = SignedAppRecord(bundleID: "com.example.a", version: "1.0",
+                                        build: "10", expiry: Date(), signedAt: Date())
+        let newRecord = SignedAppRecord(bundleID: "com.example.a", version: "2.0",
+                                        build: "20", expiry: Date(), signedAt: Date())
+        var registry = [oldRecord]
+        try fm.createDirectory(at: store.cacheURL(oldRecord.bundleID)
+            .deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data([1]).write(to: store.cacheURL(oldRecord.bundleID))
+        let source = root.appendingPathComponent("source.ipa")
+        try Data([2]).write(to: source)
+        let verifyNew: (URL) throws -> SigningPolicy.AppSnapshot = { _ in
+            newRecord.snapshot
+        }
+
+        // Registry failure rolls the cache back.
+        var commit = store.commit(
+            source: source, record: newRecord, registry: [newRecord],
+            verify: verifyNew,
+            saveRegistry: { _ in throw SigningLocalError.storage })
+        XCTAssertFalse(commit.cacheSaved)
+        XCTAssertFalse(commit.registrySaved)
+        XCTAssertEqual(commit.error, .registryFailed)
+        XCTAssertEqual(try Data(contentsOf: store.cacheURL(oldRecord.bundleID)), Data([1]))
+        XCTAssertEqual(registry, [oldRecord])
+
+        // Verification mismatch never replaces the cache.
+        commit = store.commit(
+            source: source, record: newRecord, registry: [newRecord],
+            verify: { _ in oldRecord.snapshot },
+            saveRegistry: { registry = $0 })
+        XCTAssertEqual(commit.error, .verificationFailed)
+        XCTAssertEqual(try Data(contentsOf: store.cacheURL(oldRecord.bundleID)), Data([1]))
+        XCTAssertEqual(registry, [oldRecord])
+
+        // Missing source (copy failure) keeps everything.
+        commit = store.commit(
+            source: root.appendingPathComponent("missing.ipa"),
+            record: newRecord, registry: [newRecord],
+            verify: verifyNew, saveRegistry: { registry = $0 })
+        XCTAssertFalse(commit.cacheSaved)
+        XCTAssertEqual(try Data(contentsOf: store.cacheURL(oldRecord.bundleID)), Data([1]))
+        XCTAssertEqual(registry, [oldRecord])
+
+        // Clean commit replaces cache and registry together.
+        commit = store.commit(
+            source: source, record: newRecord, registry: [newRecord],
+            verify: verifyNew, saveRegistry: { registry = $0 })
+        XCTAssertTrue(commit.cacheSaved)
+        XCTAssertTrue(commit.registrySaved)
+        XCTAssertNil(commit.error)
+        XCTAssertEqual(try Data(contentsOf: store.cacheURL(newRecord.bundleID)), Data([2]))
+        XCTAssertEqual(registry, [newRecord])
+
+        // No temporaries survive any path, and stale ones
+        // from an interrupted commit are cleaned.
+        let appsDir = store.cacheURL(newRecord.bundleID).deletingLastPathComponent()
+        try Data([9]).write(to: appsDir.appendingPathComponent(".tmp-stale.ipa"))
+        store.cleanupStaleTemporaries()
+        let leftovers = try fm.contentsOfDirectory(atPath: appsDir.path)
+            .filter { $0.hasPrefix(".") }
+        XCTAssertTrue(leftovers.isEmpty, "\(leftovers)")
+        XCTAssertEqual(try Data(contentsOf: store.cacheURL(newRecord.bundleID)), Data([2]))
+
+        // Disk-full is distinguished from a generic failure,
+        // and partial success wording never claims the
+        // install itself failed.
+        XCTAssertEqual(SigningCacheError.mapping(
+            NSError(domain: NSCocoaErrorDomain,
+                    code: CocoaError.fileWriteOutOfSpace.rawValue)), .outOfSpace)
+        XCTAssertEqual(SigningCacheError.mapping(
+            NSError(domain: NSPOSIXErrorDomain, code: 28)), .outOfSpace)
+        XCTAssertEqual(SigningCacheError.mapping(
+            NSError(domain: NSPOSIXErrorDomain, code: 13)), .copyFailed)
+        let partial = signingCacheOutcomeSuffix(SigningCacheCommit(
+            cacheSaved: false, registrySaved: false, error: .outOfSpace))
+        XCTAssertFalse(partial.isEmpty)
+        XCTAssertEqual(signingCacheOutcomeSuffix(SigningCacheCommit(
+            cacheSaved: true, registrySaved: true, error: nil)), "")
+    }
+
+    /// P1-06: the import UDID is part of the saved
+    /// material identity, and material/records written by
+    /// older builds (without the new fields) still decode.
+    func testMaterialUDIDAndLegacyDecoding() throws {
+        var saved = SigningMaterial(archive: Data([1]), password: "pw",
+                                    profiles: [], team: nil)
+        saved.deviceUDID = "01234567-89ABCDEF01234567"
+        XCTAssertTrue(SigningStorage.materialMatches(saved, saved))
+        var other = saved
+        other.deviceUDID = "ffffffff-ffffffffffffffff"
+        XCTAssertFalse(SigningStorage.materialMatches(saved, other))
+        other.deviceUDID = nil
+        XCTAssertFalse(SigningStorage.materialMatches(saved, other))
+
+        // Legacy material plist without deviceUDID.
+        let legacyMaterial: [String: Any] = [
+            "archive": Data([1]), "password": "pw", "profiles": [Data](),
+        ]
+        let materialData = try PropertyListSerialization.data(
+            fromPropertyList: legacyMaterial, format: .binary, options: 0)
+        let decoded = try PropertyListDecoder().decode(
+            SigningMaterial.self, from: materialData)
+        XCTAssertNil(decoded.deviceUDID)
+        XCTAssertEqual(decoded.password, "pw")
+
+        // Legacy signed-app record without suspension fields.
+        let legacyRecord: [String: Any] = [
+            "bundleID": "com.example.a", "version": "1.0", "build": "10",
+            "expiry": Date(timeIntervalSince1970: 1000),
+            "signedAt": Date(timeIntervalSince1970: 500),
+        ]
+        let recordData = try PropertyListSerialization.data(
+            fromPropertyList: legacyRecord, format: .binary, options: 0)
+        let record = try PropertyListDecoder().decode(
+            SignedAppRecord.self, from: recordData)
+        XCTAssertNil(record.suspension)
+        XCTAssertTrue(record.autoRenewActive)
+
+        // Round trip keeps the new fields.
+        var suspended = record
+        suspended.suspension = .notInstalled
+        suspended.autoRenewEnabled = false
+        let roundTrip = try PropertyListDecoder().decode(
+            SignedAppRecord.self,
+            from: PropertyListEncoder().encode(suspended))
+        XCTAssertEqual(roundTrip, suspended)
+        XCTAssertFalse(roundTrip.autoRenewActive)
+    }
+
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())

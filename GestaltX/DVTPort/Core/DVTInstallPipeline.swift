@@ -100,10 +100,29 @@ enum DVTInstallError: Error, Sendable {
     /// The post-install lookup did not confirm the package
     /// (missing, or a known version/build mismatch).
     case lookupMismatch(detail: String)
+    /// A renewal expected the recorded version to still be
+    /// installed, but the lookup found nothing: renewing
+    /// would resurrect an app the user uninstalled.
+    case notInstalled(bundleID: String)
+    /// A renewal expected the recorded version, but a
+    /// different (or unverifiable) version is installed:
+    /// renewing would overwrite it with the older cache.
+    case installedMismatch(bundleID: String)
     /// A transport call failed at `stage`.
     case transport(stage: DVTInstallStage, underlying: DVTError)
     /// A non-FFI failure at `stage` (message is a local token).
     case generic(stage: DVTInstallStage, message: String)
+}
+
+/// What the pre-install lookup must find. Manual installs
+/// accept any state (first install or upgrade). Renewals
+/// require exactly the recorded version to still be
+/// installed, checked immediately before upload so an
+/// uninstall or external upgrade racing the signing work
+/// is still caught.
+enum DVTInstallExpectation: Equatable, Sendable {
+    case any
+    case renewal(version: String, build: String)
 }
 
 /// Per-stage progress: `fraction` is 0...1 WITHIN the stage.
@@ -227,6 +246,7 @@ final class DVTInstallPipeline: @unchecked Sendable {
     /// returns the post-install lookup entry as confirmation.
     func install(
         packageAt packageURL: URL,
+        expectation: DVTInstallExpectation = .any,
         progress: @escaping @Sendable (DVTInstallProgress) -> Void = { _ in }
     ) async throws -> DVTInstalledAppInfo {
         try lock.withLock {
@@ -252,6 +272,14 @@ final class DVTInstallPipeline: @unchecked Sendable {
             progress(DVTInstallProgress(stage: .lookupBefore, fraction: 0))
             let before = try await stage(.lookupBefore) {
                 try await transport.lookupInstalledApp(bundleID: package.bundleID)
+            }
+            if case .renewal(let version, let build) = expectation {
+                guard let before, before.bundleID == package.bundleID else {
+                    throw DVTInstallError.notInstalled(bundleID: package.bundleID)
+                }
+                guard before.version == version, before.build == build else {
+                    throw DVTInstallError.installedMismatch(bundleID: package.bundleID)
+                }
             }
             progress(DVTInstallProgress(stage: .lookupBefore, fraction: 1))
             try throwIfCancelled()

@@ -12,8 +12,16 @@ struct SigningOverview: Sendable {
     var appleIDTeam: String?
     var appleIDTeamIsFree: Bool?
     var appleIDDeviceUDID: String?
+    /// UDID the saved material was checked against.
+    var savedDeviceUDID: String?
     var extraApp: String?
+    /// Manually imported package waiting to install. It is
+    /// independent of renewal staging: renewing another app
+    /// must never replace or clear it.
+    var pendingImport: PendingImport?
     var signedApps: [SignedAppRecord] = []
+    /// Recorded apps whose renewal cache file is gone.
+    var cacheMissingIDs: Set<String> = []
     var installedError: String?
     /// Package shape read from the installed bundle itself.
     var variant: SigningPolicy.BuildVariant?
@@ -42,13 +50,323 @@ struct RenewalRecord: Codable, Sendable {
 /// An other-app install kept for renewal: the imported IPA stays
 /// on this device so expiry renewal re-signs the same package
 /// instead of asking for a re-import.
+/// Why automatic renewal of a recorded app is paused.
+/// The record and cache stay visible with this reason
+/// until the user resumes, removes the record or clears
+/// the cache; a paused app is never silently reinstalled.
+enum SignedAppSuspension: String, Codable, Sendable, Equatable {
+    case notInstalled
+    case installedVersionMismatch
+    case installedUnverifiable
+    case cacheMissing
+    case cacheMismatch
+    case cacheSaveFailed
+}
+
 struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     var bundleID: String
     var version: String
     var build: String
     var expiry: Date
     var signedAt: Date
+    /// Optional so records saved by older builds decode.
+    var suspension: SignedAppSuspension?
+    var suspendedAt: Date?
+    /// nil means enabled (records from older builds).
+    var autoRenewEnabled: Bool?
     var id: String { bundleID }
+    var autoRenewActive: Bool { suspension == nil && autoRenewEnabled != false }
+    var snapshot: SigningPolicy.AppSnapshot {
+        SigningPolicy.AppSnapshot(bundleID: bundleID, version: version, build: build)
+    }
+}
+
+/// A manually imported IPA waiting for the user to confirm
+/// installation. Persisted beside its file so the displayed
+/// identity survives a restart and always matches the file
+/// that will be installed.
+struct PendingImport: Codable, Sendable, Equatable {
+    var bundleID: String
+    var version: String
+    var build: String
+    var importedAt: Date
+    var displayText: String { "\(bundleID) · \(version) (\(build))" }
+    var identity: SigningTaskIdentity {
+        SigningTaskIdentity(bundleID: bundleID, version: version, build: build)
+    }
+}
+
+/// Immutable identity captured when a signing task starts.
+/// The interface displays this identity and the worker
+/// executes exactly this identity, even if lists refresh
+/// while the task runs.
+struct SigningTaskIdentity: Sendable, Equatable {
+    var bundleID: String
+    var version: String
+    var build: String
+}
+
+/// One signing job, bound to its target at creation. Manual
+/// installs read the pending-import area, renewals read the
+/// per-app renewal cache, self-renewal reads the installed
+/// bundle; the three sources never share a file.
+enum SigningInstallTask: Sendable {
+    case manual(PendingImport)
+    case renewApp(SignedAppRecord)
+    case renewSelf
+
+    var isSelfRenewal: Bool {
+        if case .renewSelf = self { return true }
+        return false
+    }
+    var bundleID: String {
+        switch self {
+        case .manual(let pending): return pending.bundleID
+        case .renewApp(let record): return record.bundleID
+        case .renewSelf: return SigningPolicy.aurora
+        }
+    }
+}
+
+/// File store for the pending manual import, separated from
+/// the renewal cache (`apps/<bundleID>.ipa`) so renewal
+/// success, failure or cancellation cannot touch it. The
+/// package file and its identity metadata are committed as
+/// one unit: a failed save restores the previous pending
+/// package byte-for-byte.
+struct PendingImportStore: Sendable {
+    let root: URL
+    private var directory: URL { root.appendingPathComponent("pending", isDirectory: true) }
+    var packageURL: URL { directory.appendingPathComponent("input.ipa") }
+    private var metadataURL: URL { directory.appendingPathComponent("pending.plist") }
+    private var legacyURL: URL { root.appendingPathComponent("input.ipa") }
+
+    func current() -> PendingImport? {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: packageURL.path),
+              let data = try? Data(contentsOf: metadataURL),
+              let pending = try? PropertyListDecoder().decode(PendingImport.self, from: data)
+        else { return nil }
+        return pending
+    }
+
+    /// Commits a validated staged package as the pending
+    /// import. Any failure leaves the previous pending
+    /// package and metadata exactly as they were.
+    func save(staged: URL, identity: PendingImport) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        let backupPackage = directory.appendingPathComponent(".backup-" + UUID().uuidString)
+        let backupMetadata = directory.appendingPathComponent(".backup-meta-" + UUID().uuidString)
+        let hadPackage = fm.fileExists(atPath: packageURL.path)
+        let hadMetadata = fm.fileExists(atPath: metadataURL.path)
+        if hadPackage { try fm.copyItem(at: packageURL, to: backupPackage) }
+        if hadMetadata { try fm.copyItem(at: metadataURL, to: backupMetadata) }
+        defer {
+            try? fm.removeItem(at: backupPackage)
+            try? fm.removeItem(at: backupMetadata)
+        }
+        do {
+            try SigningWorker.replaceFile(at: packageURL, with: staged)
+            try PropertyListEncoder().encode(identity)
+                .write(to: metadataURL, options: .atomic)
+            guard current() == identity else { throw SigningLocalError.readback }
+        } catch {
+            // Roll both halves back; the original error wins.
+            if hadPackage {
+                let restore = directory.appendingPathComponent(".restore-" + UUID().uuidString)
+                if (try? fm.copyItem(at: backupPackage, to: restore)) != nil {
+                    try? SigningWorker.replaceFile(at: packageURL, with: restore)
+                }
+            } else {
+                try? fm.removeItem(at: packageURL)
+            }
+            if hadMetadata {
+                try? fm.removeItem(at: metadataURL)
+                try? fm.copyItem(at: backupMetadata, to: metadataURL)
+            } else {
+                try? fm.removeItem(at: metadataURL)
+            }
+            throw error
+        }
+    }
+
+    /// Clears the pending import only when it is still the
+    /// identity that was just installed; a newer import made
+    /// in the meantime is never deleted by an old task.
+    func clear(ifMatches identity: PendingImport) {
+        guard current() == identity else { return }
+        try? FileManager.default.removeItem(at: packageURL)
+        try? FileManager.default.removeItem(at: metadataURL)
+    }
+
+    func clearAll() {
+        try? FileManager.default.removeItem(at: packageURL)
+        try? FileManager.default.removeItem(at: metadataURL)
+        try? FileManager.default.removeItem(at: legacyURL)
+    }
+
+    var hasLegacyPackage: Bool {
+        FileManager.default.fileExists(atPath: legacyURL.path)
+    }
+
+    /// Moves a pre-separation `input.ipa` into the pending
+    /// area once its identity has been inspected, so an
+    /// import made by an older build is not lost or confused
+    /// with a renewal cache entry.
+    func adoptLegacy(identity: PendingImport) throws {
+        let staged = directory.appendingPathComponent(".legacy-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: legacyURL, to: staged)
+        try save(staged: staged, identity: identity)
+        try? FileManager.default.removeItem(at: legacyURL)
+    }
+}
+
+/// Why saving the renewal cache after a verified install
+/// failed. The install itself already succeeded; this is
+/// reported as partial success, never as install failure
+/// and never hidden inside a full-success message.
+enum SigningCacheError: Error, Sendable, Equatable {
+    case outOfSpace
+    case copyFailed
+    case verificationFailed
+    case registryFailed
+
+    static func mapping(_ error: Error) -> SigningCacheError {
+        let ns = error as NSError
+        if ns.domain == NSCocoaErrorDomain,
+           ns.code == CocoaError.fileWriteOutOfSpace.rawValue {
+            return .outOfSpace
+        }
+        if ns.domain == NSPOSIXErrorDomain, ns.code == 28 { // ENOSPC
+            return .outOfSpace
+        }
+        return .copyFailed
+    }
+}
+
+struct SigningCacheCommit: Sendable, Equatable {
+    var cacheSaved: Bool
+    var registrySaved: Bool
+    var error: SigningCacheError?
+}
+
+/// Result of a signing job whose install was verified on
+/// the device. `cacheError` non-nil means partial success:
+/// installed, but the renewal cache and/or record could
+/// not be saved as one unit.
+struct SigningInstallOutcome: Sendable {
+    var receipt: SignedReceipt
+    var cache: SigningCacheCommit
+}
+
+/// Transactional renewal-cache store. The new package is
+/// copied to a temporary file in the cache directory,
+/// verified against the record identity, then atomically
+/// swapped over the old cache; the registry is written
+/// last and any failure rolls the cache back, so cache
+/// and registry never describe different packages. Disk
+/// full, copy failure or interruption leaves the previous
+/// cache and registry intact (stale temporaries are
+/// cleaned on the next overview).
+struct SigningCacheStore: Sendable {
+    let root: URL
+    private var directory: URL { root.appendingPathComponent("apps", isDirectory: true) }
+    func cacheURL(_ bundleID: String) -> URL {
+        directory.appendingPathComponent(bundleID + ".ipa")
+    }
+
+    func commit(source: URL, record: SignedAppRecord,
+                registry: [SignedAppRecord],
+                verify: (URL) throws -> SigningPolicy.AppSnapshot,
+                saveRegistry: ([SignedAppRecord]) throws -> Void) -> SigningCacheCommit {
+        let fm = FileManager.default
+        do {
+            try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        } catch {
+            return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                      error: SigningCacheError.mapping(error))
+        }
+        let temporary = directory.appendingPathComponent(".tmp-" + UUID().uuidString + ".ipa")
+        let backup = directory.appendingPathComponent(".backup-" + UUID().uuidString + ".ipa")
+        defer {
+            try? fm.removeItem(at: temporary)
+            try? fm.removeItem(at: backup)
+        }
+        // 1. Copy beside the old cache; failure here (disk
+        //    full, interruption) touches nothing existing.
+        do {
+            try fm.copyItem(at: source, to: temporary)
+            let handle = try FileHandle(forWritingTo: temporary)
+            try handle.synchronize()
+            try handle.close()
+        } catch {
+            return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                      error: SigningCacheError.mapping(error))
+        }
+        // 2. Verify the staged copy is the recorded package
+        //    before it can replace anything.
+        do {
+            let staged = try verify(temporary)
+            guard staged == record.snapshot else {
+                return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                          error: .verificationFailed)
+            }
+        } catch {
+            return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                      error: .verificationFailed)
+        }
+        // 3. Keep the old cache until the registry commits.
+        let destination = cacheURL(record.bundleID)
+        let hadCache = fm.fileExists(atPath: destination.path)
+        if hadCache {
+            do { try fm.copyItem(at: destination, to: backup) }
+            catch {
+                return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                          error: SigningCacheError.mapping(error))
+            }
+        }
+        do {
+            try SigningWorker.replaceFile(at: destination, with: temporary)
+        } catch {
+            return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                      error: SigningCacheError.mapping(error))
+        }
+        // 4. Registry last; on failure roll the cache back
+        //    so the pair stays consistent.
+        do {
+            try saveRegistry(registry)
+        } catch {
+            if hadCache {
+                let restore = directory.appendingPathComponent(
+                    ".restore-" + UUID().uuidString + ".ipa")
+                if (try? fm.copyItem(at: backup, to: restore)) != nil {
+                    try? SigningWorker.replaceFile(at: destination, with: restore)
+                }
+            } else {
+                try? fm.removeItem(at: destination)
+            }
+            return SigningCacheCommit(cacheSaved: false, registrySaved: false,
+                                      error: .registryFailed)
+        }
+        return SigningCacheCommit(cacheSaved: true, registrySaved: true, error: nil)
+    }
+
+    /// Removes temporaries left by an interrupted commit.
+    /// Only known prefixes in the cache and pending areas;
+    /// real caches and the pending package are untouched.
+    func cleanupStaleTemporaries() {
+        let fm = FileManager.default
+        for area in [directory, root.appendingPathComponent("pending", isDirectory: true)] {
+            guard let names = try? fm.contentsOfDirectory(atPath: area.path) else { continue }
+            for name in names where name.hasPrefix(".tmp-")
+                || name.hasPrefix(".backup-") || name.hasPrefix(".restore-")
+                || name.hasPrefix(".incoming-") || name.hasPrefix(".legacy-") {
+                try? fm.removeItem(at: area.appendingPathComponent(name))
+            }
+        }
+    }
 }
 
 struct PendingRenewal: Codable, Sendable {
@@ -60,13 +378,16 @@ struct PendingRenewal: Codable, Sendable {
 actor SigningWorker {
     private let fm = FileManager.default
     private var busy = false
-    private var imported: (id: String, version: String, build: String)?
-    private var ipa: URL { SigningStorage.folder.appendingPathComponent("input.ipa") }
+    private var pendingStore: PendingImportStore {
+        PendingImportStore(root: SigningStorage.folder)
+    }
     private var pendingURL: URL { SigningStorage.folder.appendingPathComponent("pending.plist") }
     private var registryURL: URL { SigningStorage.folder.appendingPathComponent("signed-apps.plist") }
+    private var cacheStore: SigningCacheStore {
+        SigningCacheStore(root: SigningStorage.folder)
+    }
     private func storedIPA(_ bundleID: String) -> URL {
-        SigningStorage.folder.appendingPathComponent("apps", isDirectory: true)
-            .appendingPathComponent(bundleID + ".ipa")
+        cacheStore.cacheURL(bundleID)
     }
 
     func signedApps() -> [SignedAppRecord] {
@@ -79,19 +400,113 @@ actor SigningWorker {
     private func saveSignedApps(_ records: [SignedAppRecord]) throws {
         try SigningStorage.prepare()
         try PropertyListEncoder().encode(records).write(to: registryURL, options: .atomic)
+        guard signedApps().sorted(by: { $0.bundleID < $1.bundleID })
+                == records.sorted(by: { $0.bundleID < $1.bundleID }) else {
+            throw SigningLocalError.readback
+        }
     }
 
-    /// Stage a previously signed app for renewal from its kept IPA.
-    func stageSignedApp(_ bundleID: String) throws {
-        guard !busy else { throw DVTInstallError.alreadyInProgress }
-        guard let record = signedApps().first(where: { $0.bundleID == bundleID }),
-              fm.fileExists(atPath: storedIPA(bundleID).path) else {
-            throw SigningLocalError.invalidArchive
+    /// Updates one record in place and verifies the registry
+    /// readback; returns the updated record.
+    @discardableResult
+    private func updateRecord(_ bundleID: String,
+                              _ mutate: (inout SignedAppRecord) -> Void) throws -> SignedAppRecord {
+        var records = signedApps()
+        guard let index = records.firstIndex(where: { $0.bundleID == bundleID }) else {
+            throw SigningLocalError.staleTask
         }
-        try SigningStorage.prepare()
-        if fm.fileExists(atPath: ipa.path) { try fm.removeItem(at: ipa) }
-        try fm.copyItem(at: storedIPA(bundleID), to: ipa)
-        imported = (record.bundleID, record.version, record.build)
+        mutate(&records[index])
+        try saveSignedApps(records)
+        return records[index]
+    }
+
+    func suspendSignedApp(_ bundleID: String, reason: SignedAppSuspension) {
+        try? updateRecord(bundleID) {
+            $0.suspension = reason
+            $0.suspendedAt = Date()
+        }
+    }
+
+    /// User controls for one recorded app. Stopping keeps
+    /// the record and cache but excludes it from automatic
+    /// renewal; resuming clears a suspension so the next
+    /// check re-verifies the installed state from scratch.
+    func setAutoRenew(_ bundleID: String, enabled: Bool) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        try updateRecord(bundleID) { $0.autoRenewEnabled = enabled }
+    }
+
+    func resumeSignedApp(_ bundleID: String) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        try updateRecord(bundleID) {
+            $0.suspension = nil
+            $0.suspendedAt = nil
+            $0.autoRenewEnabled = true
+        }
+    }
+
+    /// Removes the renewal record, optionally with its
+    /// cached package. The installed app itself is never
+    /// touched.
+    func removeSignedApp(_ bundleID: String, clearCache: Bool) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        let records = signedApps().filter { $0.bundleID != bundleID }
+        try saveSignedApps(records)
+        if clearCache {
+            try? fm.removeItem(at: storedIPA(bundleID))
+        }
+    }
+
+    /// Deletes only the cached package and pauses renewal
+    /// with the reason shown; re-importing and installing
+    /// the app recreates both.
+    func clearSignedAppCache(_ bundleID: String) throws {
+        guard !busy else { throw DVTInstallError.alreadyInProgress }
+        if fm.fileExists(atPath: storedIPA(bundleID).path) {
+            try fm.removeItem(at: storedIPA(bundleID))
+        }
+        try updateRecord(bundleID) {
+            $0.suspension = .cacheMissing
+            $0.suspendedAt = Date()
+        }
+    }
+
+    /// The record a renewal task was created for must still
+    /// be the stored record; a changed list means the user
+    /// is looking at stale state and must refresh instead of
+    /// renewing a different package than the one displayed.
+    func verifiedRecord(_ snapshot: SignedAppRecord) throws -> SignedAppRecord {
+        guard let record = signedApps().first(where: { $0.bundleID == snapshot.bundleID }),
+              record == snapshot else {
+            throw SigningLocalError.staleTask
+        }
+        return record
+    }
+
+    /// The pending import a manual task was created for must
+    /// still be the pending import on disk.
+    func verifiedPending(_ snapshot: PendingImport) throws -> PendingImport {
+        guard let pending = pendingImport(), pending == snapshot else {
+            throw SigningLocalError.staleTask
+        }
+        return pending
+    }
+
+    /// Current pending manual import, adopting a legacy
+    /// single-file import from older builds on first read.
+    func pendingImport() -> PendingImport? {
+        if let pending = pendingStore.current() { return pending }
+        guard pendingStore.hasLegacyPackage,
+              let info = try? DVTIPAPackageInspector.inspect(
+                SigningStorage.folder.appendingPathComponent("input.ipa")),
+              SigningPolicy.validID(info.bundleID), !info.isFairPlayEncrypted,
+              info.bundleID != SigningPolicy.aurora,
+              let version = info.version, let build = info.build else { return nil }
+        let identity = PendingImport(bundleID: info.bundleID, version: version,
+                                     build: build, importedAt: Date())
+        try? SigningStorage.prepare()
+        try? pendingStore.adoptLegacy(identity: identity)
+        return pendingStore.current()
     }
 
     private var renewalRecordURL: URL {
@@ -123,6 +538,7 @@ actor SigningWorker {
     }
 
     func overview() throws -> SigningOverview {
+        if !busy { cacheStore.cleanupStaleTemporaries() }
         var result = SigningOverview()
         var material: SigningMaterial?
         if fm.fileExists(atPath: SigningStorage.folder.appendingPathComponent("material.bin").path) {
@@ -132,6 +548,7 @@ actor SigningWorker {
             result.earliestProfileExpiry = material?.profiles
                 .compactMap { try? SigningProfile(data: $0).expiration }.min()
             result.certificateExpiry = try? material?.identity().validUntil
+            result.savedDeviceUDID = material?.deviceUDID
         }
         if let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
             result.appleIDUsername = account.username
@@ -159,8 +576,12 @@ actor SigningWorker {
         result.capabilityFacts = capabilityFacts(
             material: material, overview: result)
         result.capabilities = result.capabilityFacts.map(SigningPolicy.capabilities)
-        if let imported { result.extraApp = "\(imported.id) · \(imported.version) (\(imported.build))" }
+        result.pendingImport = pendingImport()
+        result.extraApp = result.pendingImport?.displayText
         result.signedApps = signedApps()
+        result.cacheMissingIDs = Set(result.signedApps
+            .filter { !fm.fileExists(atPath: storedIPA($0.bundleID).path) }
+            .map(\.bundleID))
         return result
     }
 
@@ -179,7 +600,11 @@ actor SigningWorker {
             identity.map { profile.certificates.contains($0.certificate) } ?? false
         }
         let usable = matching.filter { $0.expiration > now }
-        let udid = [overview.appleIDDeviceUDID, material?.team?.deviceUDID]
+        // Same UDID sources the import gate used, with the
+        // persisted import UDID first so capability answers
+        // match import decisions after a restart.
+        let udid = [material?.deviceUDID, overview.appleIDDeviceUDID,
+                    material?.team?.deviceUDID]
             .compactMap { $0 }.first { DeveloperTeam.isValidDeviceUDID($0) }
         func covers(_ profile: SigningProfile) -> Bool {
             profile.provisionsAllDevices
@@ -198,6 +623,13 @@ actor SigningWorker {
                         > installed.expiry
                 }
             } ?? true)
+        // Same entitlement rule signing applies, per
+        // component profile, for this package shape.
+        let grantsSatisfied = componentProfiles.allSatisfy { profile in
+            guard let profile else { return false }
+            return (try? profile.checkEntitlements(
+                allowMissingTunnel: false, variant: variant)) != nil
+        }
         return SigningPolicy.CapabilityFacts(
             variant: variant,
             identityValid: (identity?.validUntil ?? .distantPast) > now,
@@ -211,7 +643,8 @@ actor SigningWorker {
                 .grantedAppGroups.contains(SigningPolicy.sharedGroup) ?? false,
             shareGrantsSharedGroup: profile(for: SigningPolicy.shareID)?
                 .grantedAppGroups.contains(SigningPolicy.sharedGroup) ?? false,
-            coversDevice: !usable.isEmpty && usable.allSatisfy { covers($0) })
+            coversDevice: !usable.isEmpty && usable.allSatisfy { covers($0) },
+            componentGrantsSatisfied: grantsSatisfied)
     }
 
     /// Merge profile sets without duplicates: same profile UUID
@@ -232,10 +665,28 @@ actor SigningWorker {
     /// saved, the saved team, or the saved Apple ID account.
     private func effectiveUDID(_ supplied: String?, team: DeveloperTeam?,
                                existing: SigningMaterial?) -> String? {
-        [supplied, team?.deviceUDID, existing?.team?.deviceUDID,
+        [supplied, team?.deviceUDID, existing?.deviceUDID,
+         existing?.team?.deviceUDID,
          SigningStorage.loadAccount()?.deviceUDID]
             .compactMap { $0 }
             .first { DeveloperTeam.isValidDeviceUDID($0) }
+    }
+
+    /// Package shape for import-time entitlement checks,
+    /// read from the installed bundle's component list —
+    /// never from the team type. A tunnel profile always
+    /// checks as Full (it only exists in that shape, and
+    /// preparing Full material on a Free install must not
+    /// be rejected); other apps are unaffected by variant.
+    private func importVariant(for profile: SigningProfile) -> SigningPolicy.BuildVariant {
+        if profile.identifier == SigningPolicy.tunnelID { return .full }
+        guard SigningPolicy.requiredIDs.contains(profile.identifier) else { return .full }
+        do {
+            if let variant = try BundleSigner.variant(in: Bundle.main.bundleURL) {
+                return variant
+            }
+        } catch { /* fall through to the Free shape */ }
+        return .free
     }
 
     /// Import gate shared by both save paths: one team across
@@ -278,7 +729,7 @@ actor SigningWorker {
             }
             try profile.checkEntitlements(
                 allowMissingTunnel: true,
-                variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)
+                variant: importVariant(for: profile))
             fresh.append(profile)
         }
         try checkImport(fresh, deviceUDID: udid)
@@ -309,7 +760,7 @@ actor SigningWorker {
             do {
                 try profile.checkEntitlements(
                     allowMissingTunnel: true,
-                    variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)
+                    variant: importVariant(for: profile))
             } catch {
                 if isNew { throw error }
                 continue
@@ -318,7 +769,8 @@ actor SigningWorker {
         }
         let material = SigningMaterial(
             archive: archive, password: password, profiles: usable,
-            team: team ?? (sameCertificate ? existing?.team : nil))
+            team: team ?? (sameCertificate ? existing?.team : nil),
+            deviceUDID: udid)
         try SigningStorage.save(material)
         return usable.count
     }
@@ -342,7 +794,7 @@ actor SigningWorker {
 
             try profile.checkEntitlements(
                 allowMissingTunnel: true,
-                variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)
+                variant: importVariant(for: profile))
             fresh.append(profile)
         }
         let udid = effectiveUDID(deviceUDID, team: nil, existing: material)
@@ -357,8 +809,9 @@ actor SigningWorker {
                 else { return false }
                 return (try? profile.checkEntitlements(
                     allowMissingTunnel: true,
-                    variant: profile.identifier == SigningPolicy.tunnelID ? .full : .free)) != nil
+                    variant: importVariant(for: profile))) != nil
             }
+        material.deviceUDID = udid
         try SigningStorage.save(material)
         return material.profiles.count
     }
@@ -408,8 +861,11 @@ actor SigningWorker {
                     account.state = updated
                     try? SigningStorage.saveAccount(account)
                 } else {
+                    // Placeholder keeps only the anisette
+                    // state: a failed or cancelled login must
+                    // not persist the entered credentials.
                     try? SigningStorage.saveAccount(AppleIDAccount(
-                        username: username, password: password, deviceUDID: deviceUDID,
+                        username: "", password: "", deviceUDID: deviceUDID,
                         teamID: "", teamIsFree: nil, state: updated))
                 }
             },
@@ -424,7 +880,7 @@ actor SigningWorker {
                 guard let profile = try? SigningProfile(data: raw) else { return false }
                 return !freshIDs.contains(profile.identifier)
             } + result.profiles,
-            team: nil)
+            team: nil, deviceUDID: deviceUDID)
 
         try SigningStorage.commit(
             material: material,
@@ -490,6 +946,7 @@ actor SigningWorker {
             guard let profile = try? SigningProfile(data: raw) else { return false }
             return !freshIDs.contains(profile.identifier)
         } + result.profiles
+        material.deviceUDID = account.deviceUDID
         var saved = account
         saved.teamID = result.teamID
         saved.teamIsFree = result.teamIsFree
@@ -502,7 +959,6 @@ actor SigningWorker {
     func forget() throws {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         try SigningStorage.erase()
-        imported = nil
     }
 
     func importIPA(_ url: URL) throws {
@@ -524,11 +980,13 @@ actor SigningWorker {
         guard info.bundleID != Bundle.main.bundleIdentifier && !SigningPolicy.requiredIDs.contains(info.bundleID) else {
             throw SigningLocalError.useRenewal
         }
-        // Replace only after the new package is fully staged
-        // beside the old one; any failure keeps the old
-        // package and its imported state.
-        try Self.replaceFile(at: ipa, with: copy)
-        imported = (info.bundleID, version, build)
+        // Commit only after the new package is fully staged
+        // and validated; any failure keeps the previous
+        // pending package and its displayed identity.
+        try pendingStore.save(
+            staged: copy,
+            identity: PendingImport(bundleID: info.bundleID, version: version,
+                                    build: build, importedAt: Date()))
     }
 
     /// Moves `staged` into the destination directory first,
@@ -593,13 +1051,60 @@ actor SigningWorker {
         return pending.expected.validates(installed, previous: pending.before)
     }
 
+    private static func suspension(
+        for decision: SigningPolicy.RenewalGuard) -> SignedAppSuspension? {
+        switch decision {
+        case .proceed: return nil
+        case .notInstalled: return .notInstalled
+        case .installedVersionMismatch: return .installedVersionMismatch
+        case .installedUnverifiable: return .installedUnverifiable
+        case .cacheMissing: return .cacheMissing
+        case .cacheMismatch: return .cacheMismatch
+        }
+    }
+
+    /// Pre-renewal installed-state check: the recorded
+    /// version must still be installed, or renewal pauses
+    /// with the reason recorded instead of reinstalling an
+    /// uninstalled app or overwriting an external upgrade.
+    /// A lookup that cannot run (pairing/channel failure)
+    /// throws its own error and never suspends the record.
+    private func verifyRenewalInstalled(record: SignedAppRecord,
+                                        cache: SigningPolicy.AppSnapshot) async throws {
+        let transport = DVTFFITransport(pairingStore: DVTPairingStore())
+        let installed: DVTInstalledAppInfo?
+        do {
+            _ = try await transport.verifyPairing()
+            try await transport.persistPairingFileIfNeeded()
+            _ = try await transport.createTunnel()
+            try await transport.persistPairingFileIfNeeded()
+            installed = try await transport.makeInstallTransport()
+                .lookupInstalledApp(bundleID: record.bundleID)
+        } catch {
+            await transport.close()
+            throw error
+        }
+        await transport.close()
+        let decision = SigningPolicy.renewalGuard(
+            record: record.snapshot,
+            installed: installed.map {
+                SigningPolicy.AppSnapshot(bundleID: $0.bundleID,
+                                          version: $0.version, build: $0.build)
+            },
+            cache: cache)
+        if let reason = Self.suspension(for: decision) {
+            suspendSignedApp(record.bundleID, reason: reason)
+            throw SigningLocalError.renewalSuspended(reason)
+        }
+    }
+
     /// A fresh, user-paired local connection avoids changing any active
     /// simulation or submitting a location command just to install an app.
-    func signAndInstall(renewSelf: Bool,
+    func signAndInstall(task: SigningInstallTask,
                         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String = { _ in
                             throw AppleIDError.twoFactorRejected
                         },
-                        report: @escaping @Sendable (String) -> Void) async throws -> SignedReceipt {
+                        report: @escaping @Sendable (String) -> Void) async throws -> SigningInstallOutcome {
         guard !busy else { throw DVTInstallError.alreadyInProgress }
         guard pending() == nil else { throw SigningLocalError.renewalPending }
         busy = true
@@ -608,14 +1113,22 @@ actor SigningWorker {
         defer { try? fm.removeItem(at: staging) }
         var material = try SigningStorage.load()
         var identity = try material.identity()
+        let renewSelf = task.isSelfRenewal
         let app: URL
-        let id: String
+        let id = task.bundleID
+        /// Immutable source snapshot inside this task's own
+        /// work directory. Manual installs copy from the
+        /// pending area, renewals copy from the renewal
+        /// cache; neither writes to the other's area, so a
+        /// renewal can never replace a pending import and a
+        /// manual import can never replace a renewal cache.
+        var sourcePackage: URL?
+        var cacheSnapshot: SigningPolicy.AppSnapshot?
         var prior: SignedReceipt?
         if renewSelf {
             guard Bundle.main.bundleIdentifier == SigningPolicy.aurora else { throw SigningLocalError.wrongTeam }
             let current = try BundleSigner.receipt(in: Bundle.main.bundleURL)
             prior = current
-            id = SigningPolicy.aurora
             let profiles = try material.profiles.map { try SigningProfile(data: $0) }
             let usable = profiles.filter { $0.team == current.team && $0.certificates.contains(identity.certificate) &&
                 min($0.expiration, identity.validUntil) > current.expiry }
@@ -651,22 +1164,82 @@ actor SigningWorker {
             try fm.copyItem(at: Bundle.main.bundleURL, to: app)
             try SigningArchive.verifyExecutables(in: app)
         } else {
-            guard let imported else { throw SigningLocalError.invalidArchive }
-            id = imported.id
-            app = try SigningArchive.extract(ipa, in: staging)
-            let info = try DVTIPAPackageInspector.inspect(ipa)
-            guard info.bundleID == id, info.version == imported.version, info.build == imported.build else {
+            // Resolve the task's own source and verify it
+            // still is the identity the task was created for
+            // before copying it into this task's work area.
+            let origin: URL
+            let expected: SigningTaskIdentity
+            switch task {
+            case .manual(let snapshot):
+                let pending = try verifiedPending(snapshot)
+                origin = pendingStore.packageURL
+                expected = pending.identity
+            case .renewApp(let snapshot):
+                let record = try verifiedRecord(snapshot)
+                origin = storedIPA(record.bundleID)
+                expected = SigningTaskIdentity(bundleID: record.bundleID,
+                                               version: record.version,
+                                               build: record.build)
+            case .renewSelf:
                 throw SigningLocalError.invalidArchive
             }
+            guard fm.fileExists(atPath: origin.path) else {
+                if case .renewApp(let record) = task {
+                    suspendSignedApp(record.bundleID, reason: .cacheMissing)
+                    throw SigningLocalError.renewalSuspended(.cacheMissing)
+                }
+                throw SigningLocalError.invalidArchive
+            }
+            let snapshot = staging.appendingPathComponent("source.ipa")
+            try fm.copyItem(at: origin, to: snapshot)
+            let info = try DVTIPAPackageInspector.inspect(snapshot)
+            guard info.bundleID == expected.bundleID,
+                  info.version == expected.version,
+                  info.build == expected.build,
+                  !info.isFairPlayEncrypted else {
+                if case .renewApp(let record) = task {
+                    suspendSignedApp(record.bundleID, reason: .cacheMismatch)
+                    throw SigningLocalError.renewalSuspended(.cacheMismatch)
+                }
+                throw SigningLocalError.invalidArchive
+            }
+            sourcePackage = snapshot
+            cacheSnapshot = SigningPolicy.AppSnapshot(
+                bundleID: info.bundleID, version: info.version, build: info.build)
+            app = try SigningArchive.extract(snapshot, in: staging)
+        }
+        let recordedApp = signedApps().first(where: { $0.bundleID == id })
+        let installKind: SigningPolicy.InstallKind = {
+            switch task {
+            case .renewSelf:
+                return .selfRenewal
+            case .renewApp:
+                return .renewal
+            case .manual:
+                guard let cacheSnapshot else { return .firstInstall }
+                return SigningPolicy.installKind(
+                    isSelf: false, record: recordedApp?.snapshot, package: cacheSnapshot)
+            }
+        }()
+        if case .renewApp(let record) = task, let cacheSnapshot {
+            try Task.checkCancellation()
+            try await verifyRenewalInstalled(record: record, cache: cacheSnapshot)
         }
         if !renewSelf, let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
             let saved = try material.profiles.map { try SigningProfile(data: $0) }
             // Renewal must extend validity: a profile that merely
             // has not expired yet would re-sign to the same expiry.
-            let recordedExpiry = signedApps().first(where: { $0.bundleID == id })?.expiry
+            // Only a renewal needs a profile that extends
+            // the recorded expiry; a first install or an
+            // ordinary upgrade only needs an unexpired one,
+            // so it must not trigger (or fail on) a refresh
+            // that cannot extend validity.
+            let extensionFloor = installKind.requiresExtension
+                ? (recordedApp?.expiry ?? .distantPast) : .distantPast
             let usable = saved.contains {
-                $0.identifier == id && $0.certificates.contains(identity.certificate)
-                    && $0.expiration > max(Date(), recordedExpiry ?? .distantPast)
+                SigningPolicy.matches(pattern: $0.identifier, id: id)
+                    && $0.certificates.contains(identity.certificate)
+                    && $0.expiration > max(Date(), extensionFloor)
             }
             if !usable {
                 report("Apple ID")
@@ -683,9 +1256,9 @@ actor SigningWorker {
             guard let prior else { return true }
             return profile.team == prior.team
         }
-        let currentExpiry = prior?.expiry
-            ?? (renewSelf ? nil : signedApps().first(where: { $0.bundleID == id })?.expiry)
-        let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles, currentExpiry: currentExpiry)
+        let renewalExpiry = installKind.requiresExtension
+            ? (prior?.expiry ?? recordedApp?.expiry) : nil
+        let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles, renewalExpiry: renewalExpiry)
         if let prior {
             guard receipt.team == prior.team, receipt.version == prior.version, receipt.build == prior.build else {
                 throw SigningLocalError.wrongTeam
@@ -709,7 +1282,13 @@ actor SigningWorker {
                 try PropertyListEncoder().encode(intent).write(to: pendingURL, options: .atomic)
             }
             let result = try await withTaskCancellationHandler {
-                try await pipeline.install(packageAt: output) { progress in
+                let expectation: DVTInstallExpectation = {
+                    if case .renewApp(let record) = task {
+                        return .renewal(version: record.version, build: record.build)
+                    }
+                    return .any
+                }()
+                try await pipeline.install(packageAt: output, expectation: expectation) { progress in
                     if progress.fraction == 0 || progress.fraction == 1 {
                         report(progress.stage.rawValue)
                     }
@@ -721,26 +1300,81 @@ actor SigningWorker {
                 throw SigningLocalError.installUnverified
             }
             await transport.close()
+            var cacheCommit = SigningCacheCommit(
+                cacheSaved: true, registrySaved: true, error: nil)
             if !renewSelf {
                 // Keep the IPA and record for expiry renewal and
                 // validity display; only a verified install (device
                 // readback above) is recorded, never a submission.
+                // The cache and registry commit as one unit; a
+                // failure here is partial success (the install
+                // already verified), never an install failure.
+                guard let sourcePackage else { throw SigningLocalError.invalidArchive }
                 try SigningStorage.prepare()
-                let stored = storedIPA(id)
-                try fm.createDirectory(at: stored.deletingLastPathComponent(),
-                                       withIntermediateDirectories: true)
-                if fm.fileExists(atPath: stored.path) { try fm.removeItem(at: stored) }
-                try fm.copyItem(at: ipa, to: stored)
-                var records = signedApps().filter { $0.bundleID != id }
-                records.append(SignedAppRecord(
+                let previous = signedApps().first(where: { $0.bundleID == id })
+                let record = SignedAppRecord(
                     bundleID: id, version: receipt.version, build: receipt.build,
-                    expiry: receipt.expiry, signedAt: Date()))
-                try saveSignedApps(records)
+                    expiry: receipt.expiry, signedAt: Date(),
+                    autoRenewEnabled: previous?.autoRenewEnabled)
+                var records = signedApps().filter { $0.bundleID != id }
+                records.append(record)
+                cacheCommit = cacheStore.commit(
+                    source: sourcePackage, record: record, registry: records,
+                    verify: { url in
+                        let info = try DVTIPAPackageInspector.inspect(url)
+                        return SigningPolicy.AppSnapshot(
+                            bundleID: info.bundleID, version: info.version,
+                            build: info.build)
+                    },
+                    saveRegistry: { try saveSignedApps($0) })
+                if !cacheCommit.cacheSaved {
+                    // The old cache may already be this exact
+                    // package (same-version renewal): then the
+                    // registry alone can still be updated and
+                    // the pair stays consistent.
+                    let existingCache = (try? DVTIPAPackageInspector.inspect(storedIPA(id)))
+                        .map { SigningPolicy.AppSnapshot(bundleID: $0.bundleID,
+                                                         version: $0.version,
+                                                         build: $0.build) }
+                    if existingCache == record.snapshot,
+                       (try? saveSignedApps(records)) != nil {
+                        cacheCommit.registrySaved = true
+                    } else if previous != nil {
+                        // Record and device may now disagree;
+                        // pause instead of renewing blindly.
+                        suspendSignedApp(id, reason: .cacheSaveFailed)
+                    }
+                }
             }
-            return receipt
+            if case .manual(let pending) = task, cacheCommit.registrySaved {
+                // Installed and recorded: the pending slot is
+                // free again, unless a newer import replaced
+                // it in the meantime (busy rules prevent that,
+                // and the identity check keeps it that way).
+                // When nothing was recorded the pending
+                // package stays so the user can retry.
+                pendingStore.clear(ifMatches: pending)
+            }
+            return SigningInstallOutcome(receipt: receipt, cache: cacheCommit)
         } catch {
             await transport.close()
             if renewSelf { try? clearPending() }
+            // The authoritative pre-install lookup caught an
+            // uninstall or external upgrade racing the
+            // signing work: pause with the reason recorded.
+            if case .renewApp(let record) = task,
+               let installError = error as? DVTInstallError {
+                switch installError {
+                case .notInstalled:
+                    suspendSignedApp(record.bundleID, reason: .notInstalled)
+                    throw SigningLocalError.renewalSuspended(.notInstalled)
+                case .installedMismatch:
+                    suspendSignedApp(record.bundleID, reason: .installedVersionMismatch)
+                    throw SigningLocalError.renewalSuspended(.installedVersionMismatch)
+                default:
+                    break
+                }
+            }
             throw error
         }
     }

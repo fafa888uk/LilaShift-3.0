@@ -149,6 +149,100 @@ final class PolicyTests: XCTestCase {
         XCTAssertEqual(SigningPolicy.checkProfiles([allDevices], deviceUDID: nil), .ok)
         XCTAssertEqual(SigningPolicy.checkProfiles([allDevices, mine], deviceUDID: udid), .ok)
     }
+    /// P1-01: renewal only proceeds when the cache is the
+    /// recorded package and exactly that version is still
+    /// installed. Uninstalled and externally upgraded apps
+    /// pause instead of being reinstalled or overwritten.
+    /// P1-03: first install and ordinary upgrade do not
+    /// require extended validity; same-version renewal and
+    /// self-renewal do. An already-expired proposal fails
+    /// for every kind.
+    func testInstallKindClassificationAndValidity() {
+        let record = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: "1.0", build: "10")
+        let same = record
+        let newer = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: "2.0", build: "20")
+        let other = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.b", version: "1.0", build: "10")
+        XCTAssertEqual(SigningPolicy.installKind(
+            isSelf: true, record: record, package: same), .selfRenewal)
+        XCTAssertEqual(SigningPolicy.installKind(
+            isSelf: false, record: nil, package: same), .firstInstall)
+        XCTAssertEqual(SigningPolicy.installKind(
+            isSelf: false, record: record, package: other), .firstInstall)
+        XCTAssertEqual(SigningPolicy.installKind(
+            isSelf: false, record: record, package: same), .renewal)
+        XCTAssertEqual(SigningPolicy.installKind(
+            isSelf: false, record: record, package: newer), .upgrade)
+
+        let current = now.addingTimeInterval(3 * 86400)
+        // Upgrade keeping the same expiry, or even ending
+        // sooner but still in the future, is allowed.
+        XCTAssertNoThrow(try SigningPolicy.checkValidity(
+            kind: .upgrade, current: current, proposed: current, now: now))
+        XCTAssertNoThrow(try SigningPolicy.checkValidity(
+            kind: .upgrade, current: current,
+            proposed: now.addingTimeInterval(86400), now: now))
+        XCTAssertNoThrow(try SigningPolicy.checkValidity(
+            kind: .firstInstall, current: nil, proposed: current, now: now))
+        // Renewals must extend.
+        XCTAssertThrowsError(try SigningPolicy.checkValidity(
+            kind: .renewal, current: current, proposed: current, now: now)) {
+            XCTAssertEqual($0 as? SigningFailure, .noExtension)
+        }
+        XCTAssertThrowsError(try SigningPolicy.checkValidity(
+            kind: .selfRenewal, current: current,
+            proposed: now.addingTimeInterval(86400), now: now))
+        XCTAssertNoThrow(try SigningPolicy.checkValidity(
+            kind: .renewal, current: current,
+            proposed: current.addingTimeInterval(60), now: now))
+        // Expired proposals fail for every kind.
+        for kind: SigningPolicy.InstallKind in
+            [.firstInstall, .upgrade, .renewal, .selfRenewal] {
+            XCTAssertThrowsError(try SigningPolicy.checkValidity(
+                kind: kind, current: current, proposed: now, now: now)) {
+                XCTAssertEqual($0 as? SigningFailure, .expired)
+            }
+        }
+    }
+
+    func testRenewalGuardInstalledState() {
+        let record = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: "1.0", build: "10")
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: record, cache: record), .proceed)
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: nil, cache: record), .notInstalled)
+        let upgraded = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: "2.0", build: "20")
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: upgraded, cache: record),
+            .installedVersionMismatch)
+        let sameVersionNewBuild = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: "1.0", build: "11")
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: sameVersionNewBuild, cache: record),
+            .installedVersionMismatch)
+        let unknown = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.a", version: nil, build: nil)
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: unknown, cache: record),
+            .installedUnverifiable)
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: record, cache: nil), .cacheMissing)
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: record, cache: upgraded), .cacheMismatch)
+        let otherCache = SigningPolicy.AppSnapshot(
+            bundleID: "com.example.b", version: "1.0", build: "10")
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: record, cache: otherCache), .cacheMismatch)
+        // Cache problems are reported even when the app is
+        // also gone: the record itself is inconsistent.
+        XCTAssertEqual(SigningPolicy.renewalGuard(
+            record: record, installed: nil, cache: nil), .cacheMissing)
+    }
+
     func testReceiptRequiresEveryExtensionAndExactBuild() {
         let expected = SignedReceipt(identifiers: ["app": "hash", "share": "new"], expiry: now, team: team, version: "5.7.0", build: "57000001")
         let stale = SignedReceipt(identifiers: ["app": "hash"], expiry: now, team: team, version: "5.7.0", build: "57000001")
@@ -306,6 +400,60 @@ final class FreeFullVariantTests: XCTestCase {
             [.attempt, .urgent])
     }
 
+    /// P1-04: an expired record produces its own notice
+    /// and never blocks reminders or scheduling for other
+    /// apps; every app is planned independently.
+    func testReminderPlanExpiredDoesNotBlockFuture() {
+        let expired = SigningPolicy.ReminderCandidate(
+            id: "com.example.old", label: "old",
+            expiry: now.addingTimeInterval(-86400), suspended: false)
+        let future = SigningPolicy.ReminderCandidate(
+            id: "com.example.new", label: "new",
+            expiry: now.addingTimeInterval(7 * 86400), suspended: false)
+        let sooner = SigningPolicy.ReminderCandidate(
+            id: "com.example.soon", label: "soon",
+            expiry: now.addingTimeInterval(4 * 86400), suspended: false)
+        let suspended = SigningPolicy.ReminderCandidate(
+            id: "com.example.off", label: "off",
+            expiry: now.addingTimeInterval(-3600), suspended: true)
+
+        let plan = SigningPolicy.reminderPlan(
+            candidates: [expired, future, sooner, suspended], now: now)
+        XCTAssertEqual(plan.expired.map(\.candidateID), ["com.example.old"])
+        XCTAssertEqual(Set(plan.scheduled.map(\.candidateID)),
+                       ["com.example.new", "com.example.soon"])
+        XCTAssertEqual(plan.scheduled.filter { $0.candidateID == "com.example.new" }
+            .map(\.kind), [.first, .attempt, .urgent])
+        // Something already expired: wake now, not at the
+        // next future attempt window.
+        XCTAssertEqual(plan.nextWake, now)
+
+        // Without the expired entry, wake at the earliest
+        // attempt window (2 days before the sooner expiry).
+        let futureOnly = SigningPolicy.reminderPlan(
+            candidates: [future, sooner], now: now)
+        XCTAssertTrue(futureOnly.expired.isEmpty)
+        XCTAssertEqual(futureOnly.nextWake, now.addingTimeInterval(2 * 86400))
+
+        // All expired: notices only, wake now.
+        let allExpired = SigningPolicy.reminderPlan(
+            candidates: [expired], now: now)
+        XCTAssertEqual(allExpired.expired.count, 1)
+        XCTAssertTrue(allExpired.scheduled.isEmpty)
+        XCTAssertEqual(allExpired.nextWake, now)
+
+        // Nothing to remind about is a valid empty plan,
+        // not an error.
+        let empty = SigningPolicy.reminderPlan(candidates: [], now: now)
+        XCTAssertTrue(empty.scheduled.isEmpty)
+        XCTAssertTrue(empty.expired.isEmpty)
+        XCTAssertNil(empty.nextWake)
+        let onlySuspended = SigningPolicy.reminderPlan(
+            candidates: [suspended], now: now)
+        XCTAssertTrue(onlySuspended.expired.isEmpty)
+        XCTAssertNil(onlySuspended.nextWake)
+    }
+
     func testRemainingDays() {
         XCTAssertEqual(SigningPolicy.remainingDays(
             expiry: now.addingTimeInterval(7 * 86400), now: now), 7)
@@ -318,7 +466,8 @@ final class FreeFullVariantTests: XCTestCase {
     func testCapabilityCombination() {
         func facts(variant: SigningPolicy.BuildVariant,
                    mainTunnel: Bool = true, tunnelTunnel: Bool = true,
-                   mainGroup: Bool = true, shareGroup: Bool = true)
+                   mainGroup: Bool = true, shareGroup: Bool = true,
+                   grantsSatisfied: Bool = true)
             -> SigningPolicy.CapabilityFacts {
             SigningPolicy.CapabilityFacts(
                 variant: variant, identityValid: true, hasUsableProfile: true,
@@ -326,7 +475,8 @@ final class FreeFullVariantTests: XCTestCase {
                 mainGrantsPacketTunnel: mainTunnel,
                 tunnelGrantsPacketTunnel: tunnelTunnel,
                 mainGrantsSharedGroup: mainGroup,
-                shareGrantsSharedGroup: shareGroup, coversDevice: true)
+                shareGrantsSharedGroup: shareGroup, coversDevice: true,
+                componentGrantsSatisfied: grantsSatisfied)
         }
         // Free: no system VPN even if a profile grants it.
         XCTAssertFalse(SigningPolicy.capabilities(facts(variant: .free)).systemVPN)
@@ -342,6 +492,59 @@ final class FreeFullVariantTests: XCTestCase {
             facts(variant: .free, shareGroup: false)).shareExtension)
         XCTAssertTrue(SigningPolicy.capabilities(
             facts(variant: .free, shareGroup: false)).appGroups)
+    }
+
+    /// P1-05 four-way matrix: package shape (from the
+    /// component list) crossed with team type (which only
+    /// changes the grants actually issued). Capability
+    /// answers follow shape + grants, never team type.
+    func testFreeFullCrossTeamMatrix() {
+        func facts(variant: SigningPolicy.BuildVariant,
+                   tunnelGrant: Bool, grantsSatisfied: Bool)
+            -> SigningPolicy.CapabilityFacts {
+            SigningPolicy.CapabilityFacts(
+                variant: variant, identityValid: true, hasUsableProfile: true,
+                coversInstalledComponents: true,
+                mainGrantsPacketTunnel: tunnelGrant,
+                tunnelGrantsPacketTunnel: tunnelGrant,
+                mainGrantsSharedGroup: true,
+                shareGrantsSharedGroup: true, coversDevice: true,
+                componentGrantsSatisfied: grantsSatisfied)
+        }
+        // Free package + free team (no tunnel grant exists
+        // or is needed): renews, no system VPN.
+        var result = SigningPolicy.capabilities(
+            facts(variant: .free, tunnelGrant: false, grantsSatisfied: true))
+        XCTAssertTrue(result.appSigning)
+        XCTAssertTrue(result.selfRenewal)
+        XCTAssertFalse(result.systemVPN)
+        // Free package + paid team (tunnel grant exists but
+        // there is no tunnel component): still renews, and
+        // the grant does not invent a VPN.
+        result = SigningPolicy.capabilities(
+            facts(variant: .free, tunnelGrant: true, grantsSatisfied: true))
+        XCTAssertTrue(result.selfRenewal)
+        XCTAssertFalse(result.systemVPN)
+        // Full package + free team (no tunnel grant, strict
+        // component check fails): other apps sign, self
+        // renewal and VPN do not.
+        result = SigningPolicy.capabilities(
+            facts(variant: .full, tunnelGrant: false, grantsSatisfied: false))
+        XCTAssertTrue(result.appSigning)
+        XCTAssertFalse(result.selfRenewal)
+        XCTAssertFalse(result.systemVPN)
+        // Full package + paid team (grant on both
+        // components): everything works.
+        result = SigningPolicy.capabilities(
+            facts(variant: .full, tunnelGrant: true, grantsSatisfied: true))
+        XCTAssertTrue(result.selfRenewal)
+        XCTAssertTrue(result.systemVPN)
+        // Wildcard Full material: signable and renewable,
+        // but no VPN grant is invented.
+        result = SigningPolicy.capabilities(
+            facts(variant: .full, tunnelGrant: false, grantsSatisfied: true))
+        XCTAssertTrue(result.selfRenewal)
+        XCTAssertFalse(result.systemVPN)
     }
 
     func testBareCertificateInfoRejectsGarbage() {

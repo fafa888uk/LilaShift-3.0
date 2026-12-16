@@ -387,6 +387,78 @@ public enum SigningPolicy {
         return result
     }
 
+    /// One expiry that may need reminders: LilaShift itself
+    /// or one recorded app. Suspended records are excluded
+    /// from reminders and scheduling until resumed.
+    public struct ReminderCandidate: Sendable, Equatable {
+        public let id: String
+        public let label: String
+        public let expiry: Date
+        public let suspended: Bool
+        public init(id: String, label: String, expiry: Date, suspended: Bool) {
+            self.id = id
+            self.label = label
+            self.expiry = expiry
+            self.suspended = suspended
+        }
+    }
+
+    public struct ScheduledReminder: Sendable, Equatable {
+        public let candidateID: String
+        public let label: String
+        public let kind: ReminderStage.Kind
+        public let leadDays: Int
+        public let date: Date
+        public let expiry: Date
+    }
+
+    public struct ExpiredNotice: Sendable, Equatable {
+        public let candidateID: String
+        public let label: String
+        public let expiry: Date
+    }
+
+    /// The full reminder plan across every candidate.
+    /// Expired entries produce a one-time expired notice
+    /// and never block future reminders for other apps;
+    /// each future entry gets its own staged reminders.
+    /// `nextWake` is when background renewal should next
+    /// be attempted (the earliest attempt window, or now
+    /// when something is already due or expired).
+    public struct ReminderPlan: Sendable, Equatable {
+        public let scheduled: [ScheduledReminder]
+        public let expired: [ExpiredNotice]
+        public let nextWake: Date?
+    }
+
+    public static func reminderPlan(candidates: [ReminderCandidate],
+                                    now: Date,
+                                    firstLeadDays: Int = 3) -> ReminderPlan {
+        var scheduled: [ScheduledReminder] = []
+        var expired: [ExpiredNotice] = []
+        var wake: Date?
+        for candidate in candidates where !candidate.suspended {
+            if candidate.expiry <= now {
+                expired.append(ExpiredNotice(candidateID: candidate.id,
+                                             label: candidate.label,
+                                             expiry: candidate.expiry))
+                wake = now
+                continue
+            }
+            for stage in reminderSchedule(expiry: candidate.expiry, now: now,
+                                          firstLeadDays: firstLeadDays) {
+                scheduled.append(ScheduledReminder(
+                    candidateID: candidate.id, label: candidate.label,
+                    kind: stage.kind, leadDays: stage.leadDays,
+                    date: stage.date, expiry: candidate.expiry))
+            }
+            let attempt = candidate.expiry.addingTimeInterval(-2 * 86400)
+            wake = min(wake ?? attempt, attempt)
+        }
+        if let current = wake, current < now { wake = now }
+        return ReminderPlan(scheduled: scheduled, expired: expired, nextWake: wake)
+    }
+
     /// Whole days remaining until expiry, rounded up so
     /// "expires tomorrow morning" still reads as 1 day, and
     /// never negative.
@@ -413,11 +485,19 @@ public enum SigningPolicy {
         public var mainGrantsSharedGroup: Bool
         public var shareGrantsSharedGroup: Bool
         public var coversDevice: Bool
+        /// Every component profile passes the same
+        /// entitlement check signing itself applies for
+        /// this package shape (strict for Full, no tunnel
+        /// requested for Free, wildcard signable without
+        /// grants). Team type is not an input: only the
+        /// grants actually issued matter.
+        public var componentGrantsSatisfied: Bool
 
         public init(variant: BuildVariant, identityValid: Bool, hasUsableProfile: Bool,
                     coversInstalledComponents: Bool, mainGrantsPacketTunnel: Bool,
                     tunnelGrantsPacketTunnel: Bool, mainGrantsSharedGroup: Bool,
-                    shareGrantsSharedGroup: Bool, coversDevice: Bool) {
+                    shareGrantsSharedGroup: Bool, coversDevice: Bool,
+                    componentGrantsSatisfied: Bool) {
             self.variant = variant
             self.identityValid = identityValid
             self.hasUsableProfile = hasUsableProfile
@@ -427,6 +507,7 @@ public enum SigningPolicy {
             self.mainGrantsSharedGroup = mainGrantsSharedGroup
             self.shareGrantsSharedGroup = shareGrantsSharedGroup
             self.coversDevice = coversDevice
+            self.componentGrantsSatisfied = componentGrantsSatisfied
         }
     }
 
@@ -443,7 +524,7 @@ public enum SigningPolicy {
         Capabilities(
             appSigning: facts.identityValid && facts.hasUsableProfile && facts.coversDevice,
             selfRenewal: facts.identityValid && facts.coversInstalledComponents
-                && facts.coversDevice,
+                && facts.coversDevice && facts.componentGrantsSatisfied,
             // Free has no tunnel to authorize, whatever the
             // profile grants; Full needs the grant on both the
             // main app and the tunnel extension.
@@ -454,6 +535,59 @@ public enum SigningPolicy {
             deviceAuthorized: facts.coversDevice)
     }
 
+    /// Snapshot of an app as found somewhere: actually
+    /// installed on the device, or inside a cached package.
+    /// Version/build are optional because a device lookup
+    /// can omit them; unknown is never treated as matching.
+    public struct AppSnapshot: Sendable, Equatable {
+        public let bundleID: String
+        public let version: String?
+        public let build: String?
+        public init(bundleID: String, version: String?, build: String?) {
+            self.bundleID = bundleID
+            self.version = version
+            self.build = build
+        }
+    }
+
+    /// Why a renewal must pause instead of reinstalling.
+    /// Renewal re-signs the recorded package; it must never
+    /// resurrect an uninstalled app or overwrite a version
+    /// installed outside LilaShift with the older cache.
+    public enum RenewalGuard: Sendable, Equatable {
+        case proceed
+        case notInstalled
+        case installedVersionMismatch
+        case installedUnverifiable
+        case cacheMissing
+        case cacheMismatch
+    }
+
+    /// Decides whether renewing the recorded package is
+    /// safe: the cache must be the recorded package, and
+    /// the device must still have exactly that version
+    /// installed. A lookup failure is the caller's error
+    /// path, never a suspension reason: channel-down must
+    /// not be mistaken for uninstalled.
+    public static func renewalGuard(
+        record: AppSnapshot, installed: AppSnapshot?, cache: AppSnapshot?
+    ) -> RenewalGuard {
+        guard let cache else { return .cacheMissing }
+        guard cache.bundleID == record.bundleID,
+              cache.version == record.version,
+              cache.build == record.build else { return .cacheMismatch }
+        guard let installed, installed.bundleID == record.bundleID else {
+            return .notInstalled
+        }
+        guard let version = installed.version, let build = installed.build else {
+            return .installedUnverifiable
+        }
+        guard version == record.version, build == record.build else {
+            return .installedVersionMismatch
+        }
+        return .proceed
+    }
+
     public static func checkIdentityNotExpired(validUntil: Date, now: Date = Date()) throws {
         guard validUntil > now else { throw SigningFailure.expired }
     }
@@ -461,6 +595,46 @@ public enum SigningPolicy {
     public static func checkRenewal(current: Date, proposed: Date, now: Date) throws {
         guard proposed > now else { throw SigningFailure.expired }
         guard proposed > current else { throw SigningFailure.noExtension }
+    }
+
+    /// What one signing job is doing, decided from the
+    /// recorded package versus the package being signed.
+    /// Only renewals must extend validity: a first install
+    /// or an ordinary upgrade to a different version must
+    /// not fail merely because the new profiles end at the
+    /// same time as the old record.
+    public enum InstallKind: Sendable, Equatable {
+        case firstInstall
+        case upgrade
+        case renewal
+        case selfRenewal
+
+        public var requiresExtension: Bool {
+            self == .renewal || self == .selfRenewal
+        }
+    }
+
+    public static func installKind(isSelf: Bool, record: AppSnapshot?,
+                                   package: AppSnapshot) -> InstallKind {
+        if isSelf { return .selfRenewal }
+        guard let record, record.bundleID == package.bundleID else {
+            return .firstInstall
+        }
+        if record.version == package.version, record.build == package.build {
+            return .renewal
+        }
+        return .upgrade
+    }
+
+    /// Validity gate per install kind. The proposed expiry
+    /// must always be in the future; extension beyond the
+    /// current expiry is required only for renewals.
+    public static func checkValidity(kind: InstallKind, current: Date?,
+                                     proposed: Date, now: Date) throws {
+        guard proposed > now else { throw SigningFailure.expired }
+        if kind.requiresExtension, let current, proposed <= current {
+            throw SigningFailure.noExtension
+        }
     }
 }
 
@@ -560,8 +734,11 @@ public enum BundleSigner {
     }
 
     /// The caller owns a private disposable copy, never the live application.
+    /// `renewalExpiry` is the current expiry a renewal must
+    /// extend beyond; pass nil for first installs and
+    /// ordinary upgrades, which only need a future expiry.
     public static func sign(copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
-                            currentExpiry: Date? = nil, now: Date = Date()) throws -> SignedReceipt {
+                            renewalExpiry: Date? = nil, now: Date = Date()) throws -> SignedReceipt {
         let components = try inventory(app)
         let selected = try components.map { item -> SigningProfile in
             let matches = profiles.filter { SigningPolicy.matches(pattern: $0.identifier, id: item.id) && $0.certificates.contains(identity.certificate) }
@@ -573,7 +750,9 @@ public enum BundleSigner {
             throw SigningFailure.profileMismatch
         }
         let expiry = min(identity.validUntil, minDate)
-        if let currentExpiry { try SigningPolicy.checkRenewal(current: currentExpiry, proposed: expiry, now: now) }
+        try SigningPolicy.checkValidity(
+            kind: renewalExpiry == nil ? .firstInstall : .renewal,
+            current: renewalExpiry, proposed: expiry, now: now)
         let fm = FileManager.default
         let working = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try fm.createDirectory(at: working, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])

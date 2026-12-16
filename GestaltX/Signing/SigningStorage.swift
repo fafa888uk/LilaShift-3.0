@@ -9,6 +9,12 @@ struct SigningMaterial: Codable, Sendable {
     var password: String
     var profiles: [Data]
     var team: DeveloperTeam?
+    /// Device the profiles were checked against at import.
+    /// Persisted so the capability page and later imports
+    /// judge device coverage by the same UDID after a
+    /// restart, instead of losing a manually entered one.
+    /// Optional so material saved by older builds decodes.
+    var deviceUDID: String? = nil
 
     func identity() throws -> SigningIdentity {
         try SigningIdentity(archive: archive, password: password)
@@ -80,6 +86,7 @@ enum SigningStorage {
             && lhs.team?.issuer == rhs.team?.issuer
             && lhs.team?.keyID == rhs.team?.keyID
             && lhs.team?.deviceUDID == rhs.team?.deviceUDID
+            && lhs.deviceUDID == rhs.deviceUDID
     }
 
     /// Writes, then reads back and compares. A save that
@@ -87,12 +94,29 @@ enum SigningStorage {
     /// not a success the overview later contradicts.
     static func save(_ material: SigningMaterial) throws {
         try prepare()
+        let file = folder.appendingPathComponent("material.bin")
+        let prior = try? Data(contentsOf: file)
         let bytes = try PropertyListEncoder().encode(material)
         let sealed = try AES.GCM.seal(bytes, using: key(create: true), authenticating: Data(service.utf8))
         guard let combined = sealed.combined else { throw SigningLocalError.storage }
-        try combined.write(to: folder.appendingPathComponent("material.bin"),
-                           options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        guard materialMatches(try load(), material) else { throw SigningLocalError.readback }
+        do {
+            try combined.write(to: file,
+                               options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            guard materialMatches(try load(), material) else {
+                throw SigningLocalError.readback
+            }
+        } catch {
+            // A save that cannot be read back exactly must
+            // not replace the previous material: switching
+            // configuration and failing keeps the old one.
+            if let prior {
+                try? prior.write(to: file,
+                                 options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            } else {
+                try? FileManager.default.removeItem(at: file)
+            }
+            throw error
+        }
     }
 
     static func load() throws -> SigningMaterial {
@@ -107,6 +131,19 @@ enum SigningStorage {
     }
 
     static func saveAccount(_ account: AppleIDAccount) throws {
+        let prior = loadAccount()
+        do {
+            try writeAccount(account)
+        } catch {
+            // Same rule as material: a failed switch keeps
+            // the previous account record.
+            if let prior { try? writeAccount(prior) }
+            else { try? eraseAccount() }
+            throw error
+        }
+    }
+
+    private static func writeAccount(_ account: AppleIDAccount) throws {
         let bytes = try PropertyListEncoder().encode(account)
         var query = accountQuery
         query[kSecReturnData as String] = true
@@ -211,5 +248,6 @@ enum SigningCommit {
 enum SigningLocalError: Error {
     case keychain(OSStatus), storage, importLimit, invalidArchive, useRenewal, installUnverified
     case wrongTeam, notificationPermission, reminderMissing, renewalPending, missingAccountOrProfiles
-    case readback, profileTeamMismatch, profileDeviceMismatch, profileDeviceUnknown
+    case readback, profileTeamMismatch, profileDeviceMismatch, profileDeviceUnknown, staleTask
+    case renewalSuspended(SignedAppSuspension)
 }
