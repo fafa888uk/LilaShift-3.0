@@ -161,6 +161,87 @@ final class SideloadUpdateTrackerTests: XCTestCase {
     }
 }
 
+final class SideloadCheckStateTests: XCTestCase {
+    private let start = Date(timeIntervalSince1970: 1_700_000_000)
+    private func update(_ version: String, installable: Bool = true) -> AvailableUpdate {
+        AvailableUpdate(appID: "com.example.app", appName: "App", version: version,
+                        downloadURL: installable ? URL(string: "https://example.com/App.ipa") : nil,
+                        releaseNotes: nil, isPrerelease: false)
+    }
+
+    func testSuccessAndFailureRetryWindowsArePerApp() {
+        var ok = SideloadCheckState()
+        XCTAssertTrue(ok.isDue(at: start))
+        ok.recordSuccess(update: update("1.5.0"), at: start)
+        XCTAssertEqual(ok.nextEligibleAt, start.addingTimeInterval(6 * 3600))
+        XCTAssertFalse(ok.isDue(at: start.addingTimeInterval(6 * 3600 - 1)))
+        XCTAssertTrue(ok.isDue(at: start.addingTimeInterval(6 * 3600)))
+
+        var failed = SideloadCheckState()
+        failed.recordFailure("network", at: start)
+        XCTAssertEqual(failed.nextEligibleAt, start.addingTimeInterval(15 * 60))
+        XCTAssertTrue(failed.isDue(at: start.addingTimeInterval(15 * 60)))
+        // The failed app becomes due long before the successful one;
+        // neither clock delays the other.
+        XCTAssertFalse(ok.isDue(at: start.addingTimeInterval(15 * 60)))
+        XCTAssertEqual(SideloadCheckState.earliestNextEligible(
+            in: [ok, failed], at: start), start.addingTimeInterval(15 * 60))
+        XCTAssertEqual(SideloadCheckState.earliestNextEligible(
+            in: [ok, SideloadCheckState()], at: start), start)
+    }
+
+    func testFailureKeepsLastSuccessfulResult() {
+        var state = SideloadCheckState()
+        state.recordSuccess(update: update("1.5.0"), at: start)
+        let later = start.addingTimeInterval(3600)
+        state.recordFailure("network", at: later)
+        XCTAssertEqual(state.lastSuccessAt, start)
+        XCTAssertEqual(state.lastUpdate?.version, "1.5.0")
+        XCTAssertEqual(state.visibleUpdate?.version, "1.5.0")
+        XCTAssertEqual(state.lastError, "network")
+        XCTAssertEqual(state.nextEligibleAt, later.addingTimeInterval(15 * 60))
+        state.recordSuccess(update: nil, at: later.addingTimeInterval(900))
+        XCTAssertNil(state.lastError)
+        XCTAssertNil(state.lastUpdate)
+    }
+
+    func testIgnoreAndResumeWithNormalizedVersion() {
+        var state = SideloadCheckState()
+        state.recordSuccess(update: update("v1.5.0"), at: start)
+        XCTAssertTrue(state.shouldNotify(update("1.5.0")))
+        state.ignore(version: "V1.5.0")
+        XCTAssertNil(state.visibleUpdate)
+        XCTAssertFalse(state.shouldNotify(update("1.5.0")))
+        // A different version is not covered by the ignore.
+        state.recordSuccess(update: update("1.6.0"), at: start)
+        XCTAssertEqual(state.visibleUpdate?.version, "1.6.0")
+        XCTAssertTrue(state.shouldNotify(update("1.6.0")))
+        // Resuming re-surfaces and re-notifies the ignored version.
+        state.recordSuccess(update: update("1.5.0"), at: start)
+        state.markNotified(update("1.5.0"))
+        state.resumeAlerts()
+        XCTAssertEqual(state.visibleUpdate?.version, "1.5.0")
+        XCTAssertTrue(state.shouldNotify(update("v1.5.0")))
+    }
+
+    func testNotificationDedupeIgnoresVPrefixAndNeedsIPA() {
+        var state = SideloadCheckState()
+        state.markNotified(update("v1.5.0"))
+        XCTAssertFalse(state.shouldNotify(update("1.5.0")))
+        XCTAssertTrue(state.shouldNotify(update("1.5.1")))
+        XCTAssertFalse(state.shouldNotify(update("1.6.0", installable: false)))
+    }
+
+    func testStateCodableRoundTrip() throws {
+        var state = SideloadCheckState()
+        state.recordSuccess(update: update("v1.5.0"), at: start)
+        state.ignore(version: "1.4.0")
+        let decoded = try JSONDecoder().decode(
+            SideloadCheckState.self, from: JSONEncoder().encode(state))
+        XCTAssertEqual(decoded, state)
+    }
+}
+
 final class NextFeaturesEdgeTests: XCTestCase {
     func testLongLoopAndPause() {
         let points = [RoutePoint(latitude: 0, longitude: 0), RoutePoint(latitude: 0, longitude: 0.01)]

@@ -29,7 +29,7 @@ public struct TrackedApp: Identifiable, Codable, Sendable {
     }
 }
 
-public struct AvailableUpdate: Identifiable, Sendable, Equatable {
+public struct AvailableUpdate: Identifiable, Codable, Sendable, Equatable {
     public var id: String { appID + "@" + version }
     public var appID: String
     public var appName: String
@@ -71,6 +71,112 @@ public enum VersionCompare {
 
     public static func isNewer(_ candidate: String, than installed: String) -> Bool {
         compare(candidate, installed) > 0
+    }
+
+    /// Identity form for ignore/notification dedupe: "v1.5.0" and
+    /// "1.5.0" are the same version.
+    public static func normalized(_ version: String) -> String {
+        var text = version.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.hasPrefix("v") || text.hasPrefix("V") { text.removeFirst() }
+        return text.lowercased()
+    }
+}
+
+/// Per-app check history. Each tracked app retries on its own clock:
+/// 6 hours after a successful check, 15 minutes after a failure. A
+/// failure keeps the last successful result visible alongside the
+/// error instead of discarding it.
+public struct SideloadCheckState: Codable, Equatable, Sendable {
+    public static let successInterval: TimeInterval = 6 * 3600
+    public static let failureInterval: TimeInterval = 15 * 60
+
+    public var lastAttemptAt: Date?
+    public var lastSuccessAt: Date?
+    /// Result of the last successful check; nil means that check
+    /// found no update (or no check has succeeded yet — tell them
+    /// apart with `lastSuccessAt`).
+    public var lastUpdate: AvailableUpdate?
+    /// Error text of the most recent attempt, nil when it succeeded.
+    public var lastError: String?
+    /// Normalized version the user chose to ignore, if any.
+    public var ignoredVersion: String?
+    /// Normalized version last notified about, for dedupe.
+    public var notifiedVersion: String?
+
+    public init(lastAttemptAt: Date? = nil, lastSuccessAt: Date? = nil,
+                lastUpdate: AvailableUpdate? = nil, lastError: String? = nil,
+                ignoredVersion: String? = nil, notifiedVersion: String? = nil) {
+        self.lastAttemptAt = lastAttemptAt
+        self.lastSuccessAt = lastSuccessAt
+        self.lastUpdate = lastUpdate
+        self.lastError = lastError
+        self.ignoredVersion = ignoredVersion
+        self.notifiedVersion = notifiedVersion
+    }
+
+    /// When this app may be checked automatically again; nil when it
+    /// has never been attempted and is due immediately.
+    public var nextEligibleAt: Date? {
+        guard let attempt = lastAttemptAt else { return nil }
+        let interval = lastError == nil ? Self.successInterval : Self.failureInterval
+        return attempt.addingTimeInterval(interval)
+    }
+
+    public func isDue(at now: Date) -> Bool {
+        nextEligibleAt.map { now >= $0 } ?? true
+    }
+
+    public mutating func recordSuccess(update: AvailableUpdate?, at date: Date) {
+        lastAttemptAt = date
+        lastSuccessAt = date
+        lastUpdate = update
+        lastError = nil
+    }
+
+    public mutating func recordFailure(_ message: String, at date: Date) {
+        lastAttemptAt = date
+        lastError = message
+    }
+
+    public func isIgnored(_ version: String) -> Bool {
+        ignoredVersion == VersionCompare.normalized(version)
+    }
+
+    /// The update to surface in the UI; an ignored version is hidden
+    /// until a different version appears or alerts are resumed.
+    public var visibleUpdate: AvailableUpdate? {
+        guard let update = lastUpdate, !isIgnored(update.version) else { return nil }
+        return update
+    }
+
+    public mutating func ignore(version: String) {
+        ignoredVersion = VersionCompare.normalized(version)
+    }
+
+    /// Resume alerts for the ignored version and allow notifying
+    /// about it again.
+    public mutating func resumeAlerts() {
+        ignoredVersion = nil
+        notifiedVersion = nil
+    }
+
+    /// Notify only about an installable (unique IPA), non-ignored
+    /// version that has not been notified before.
+    public func shouldNotify(_ update: AvailableUpdate) -> Bool {
+        update.downloadURL != nil && !isIgnored(update.version)
+            && notifiedVersion != VersionCompare.normalized(update.version)
+    }
+
+    public mutating func markNotified(_ update: AvailableUpdate) {
+        notifiedVersion = VersionCompare.normalized(update.version)
+    }
+
+    /// Earliest time any of the given apps becomes due, for
+    /// background scheduling. Apps already due schedule for `now`.
+    public static func earliestNextEligible(in states: [SideloadCheckState],
+                                            at now: Date) -> Date {
+        if states.contains(where: { $0.isDue(at: now) }) { return now }
+        return states.compactMap(\.nextEligibleAt).min() ?? now
     }
 }
 
