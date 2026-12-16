@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 
-public enum HubTunnelMode: String, CaseIterable, Identifiable, Sendable {
+public enum HubTunnelMode: String, CaseIterable, Codable, Identifiable, Sendable {
     case rules, proxy, direct
     public var id: Self { self }
 }
