@@ -13,14 +13,16 @@ struct AuroraRootView: View {
     @AppStorage("LilaShift.aurora.selectedTab.v1") private var storedTab = LilaCategory.home.rawValue
     @AppStorage("LilaShift.NetworkHub.pendingRestore.v1") private var pendingNetworkRestore = false
     @AppStorage(LilaLanguage.storageKey) private var appLanguage = "system"
+    @State private var languageToConfirm: String?
     @State private var navigation: AuroraProductNavigation
     @ObservedObject private var document: GestaltManager
     @ObservedObject private var diagnostics: HomeDiagnosticsCache
 
     init(session: AppDocumentSession) {
-        if let domain = Bundle.main.bundleIdentifier {
+        let suggestion = Bundle.main.bundleIdentifier.flatMap { domain in
             SharedLocalization.migrateLanguage(in: .standard, domain: domain)
         }
+        _languageToConfirm = State(initialValue: suggestion)
         self.session = session
         // Restore the network tab at first frame so a share relaunch does
         // not flash/reset navigation; other tabs start on Home.
@@ -49,6 +51,7 @@ struct AuroraRootView: View {
                                         }))
         .modifier(UpdateNavigation())
         .modifier(OTAUpdatePrompt())
+        .modifier(LilaLanguageMigrationPrompt(candidate: $languageToConfirm, selection: $appLanguage))
         .environment(\.locale, LilaLanguage.locale(for: appLanguage))
         .id(appLanguage)
         .environment(\.sideloadDestination, AuroraToolDestination(id: .sideload) { AnyView(SideloadTrackingView()) })
