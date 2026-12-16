@@ -135,7 +135,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   acceptance:
-    if: always()
+    # Superseded pushes are cancellations, not failed handoffs.
+    if: ${{ !cancelled() }}
     needs: [portable, isolated, interface]
     runs-on: ubuntu-latest
     timeout-minutes: 5
