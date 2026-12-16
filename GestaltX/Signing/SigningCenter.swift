@@ -404,11 +404,12 @@ final class SigningCenter: ObservableObject {
         busy = true
         defer { busy = false }
         do {
+            let before = overview.profileCount
             let count = try await worker.configure(archive: archive, password: password, profiles: profiles, team: team)
             disableAuto()
             await readOverview()
-            record(signCopy("签名资料已加密保存在本机，描述文件共 \(count) 个。",
-                            "Signing material saved encrypted on this device with \(count) profiles."))
+            record(signCopy("签名资料已加密保存在本机，描述文件 \(before) → \(count) 个（已校验与证书匹配及权限）。",
+                            "Signing material saved encrypted on this device; profiles \(before) → \(count), verified against the certificate and entitlements."))
             return true
         } catch { record(signingDescription(error)); return false }
     }
@@ -419,11 +420,12 @@ final class SigningCenter: ObservableObject {
         busy = true
         defer { busy = false }
         do {
+            let before = overview.profileCount
             let count = try await worker.addProfiles(profiles)
             disableAuto()
             await readOverview()
-            record(signCopy("描述文件已合并保存，描述文件共 \(count) 个。",
-                            "Profiles merged and saved; \(count) profiles in total."))
+            record(signCopy("描述文件已合并保存，描述文件 \(before) → \(count) 个（已校验与证书匹配及权限）。",
+                            "Profiles merged and saved; \(before) → \(count) profiles, verified against the certificate and entitlements."))
             return true
         } catch { record(signingDescription(error)); return false }
     }

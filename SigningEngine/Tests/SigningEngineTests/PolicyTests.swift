@@ -110,6 +110,12 @@ final class PolicyTests: XCTestCase {
         XCTAssertTrue(DeveloperTeam.isValidTeamKeyPEM(pem))
         XCTAssertFalse(DeveloperTeam.isValidTeamKeyPEM(""))
     }
+    func testProbeIDForWildcardProfiles() {
+        XCTAssertEqual(SigningPolicy.probeID(pattern: "*"), "probe")
+        XCTAssertEqual(SigningPolicy.probeID(pattern: "com.example.*"), "com.example.probe")
+        XCTAssertEqual(SigningPolicy.probeID(pattern: bundle), bundle)
+        XCTAssertTrue(SigningPolicy.validID(SigningPolicy.probeID(pattern: "com.example.*")))
+    }
     func testSingleProvisionedDeviceOnlyWhenUnambiguous() {
         XCTAssertEqual(SigningPolicy.singleProvisionedDevice(
             [["00008150-000C0C5A14D2401C"], ["00008150-000c0c5a14d2401c"]]),

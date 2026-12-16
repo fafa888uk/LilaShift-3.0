@@ -1005,6 +1005,7 @@ public enum AppleIDProvisioner {
             let profile = try await developer.profile(teamID: team.id, appID: appID)
             let parsed = try SigningProfile(data: profile)
             guard parsed.expiration > Date() else { throw SigningFailure.expired }
+            try parsed.checkEntitlements()
             guard parsed.identifier == bundleID, parsed.team == team.id,
                   parsed.certificates.contains(identity.certificate),
                   parsed.provisionsAllDevices

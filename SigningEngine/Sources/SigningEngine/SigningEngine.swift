@@ -64,6 +64,15 @@ public struct SigningProfile: Sendable {
         self.entitlementData = try PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
     }
 
+    /// Real entitlement validation for import: the profile's
+    /// allowlist must actually produce rights for its identifier
+    /// (app group / packet-tunnel included for LilaShift ids),
+    /// not merely parse. Wildcard profiles are probed with a
+    /// concrete id under the pattern.
+    public func checkEntitlements() throws {
+        _ = try rights(bundleID: SigningPolicy.probeID(pattern: identifier))
+    }
+
     func rights(bundleID: String) throws -> Data {
         let values = try PropertyListSerialization.propertyList(from: entitlementData, format: nil) as? [String: Any] ?? [:]
         let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID)
@@ -91,6 +100,12 @@ public enum SigningPolicy {
         if pattern == id || pattern == "*" { return true }
         guard pattern.hasSuffix(".*") else { return false }
         return id.hasPrefix(String(pattern.dropLast(1)))
+    }
+
+    public static func probeID(pattern: String) -> String {
+        if pattern == "*" { return "probe" }
+        if pattern.hasSuffix(".*") { return String(pattern.dropLast(1)) + "probe" }
+        return pattern
     }
 
     static func entitlements(allowed: [String: Any], team: String, id: String) throws -> [String: Any] {
