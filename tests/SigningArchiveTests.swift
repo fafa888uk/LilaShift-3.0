@@ -389,6 +389,49 @@ final class SigningArchiveTests: XCTestCase {
             cacheSaved: true, registrySaved: true, error: nil)), "")
     }
 
+    /// Fault injection: storage preparation failing after
+    /// a verified device install must come back as partial
+    /// success (cache and record unsaved), never thrown as
+    /// an install failure. The same holds for a missing
+    /// source package, and disk-full keeps its own reason.
+    func testPrepareFailureAfterVerifiedInstallIsPartialSuccess() async {
+        let worker = SigningWorker()
+        let bundleID = "com.example.prepare-failure-"
+            + UUID().uuidString.lowercased()
+        let source = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString + ".ipa")
+
+        let unavailable = await worker.persistVerifiedInstallCache(
+            bundleID: bundleID, version: "1.0", build: "10",
+            expiry: Date(), sourcePackage: source,
+            prepareStorage: {
+                throw NSError(domain: NSPOSIXErrorDomain, code: 13)
+            })
+        XCTAssertFalse(unavailable.cacheSaved)
+        XCTAssertFalse(unavailable.registrySaved)
+        XCTAssertEqual(unavailable.error, .storageUnavailable)
+        XCTAssertFalse(signingCacheOutcomeSuffix(unavailable).isEmpty)
+
+        let full = await worker.persistVerifiedInstallCache(
+            bundleID: bundleID, version: "1.0", build: "10",
+            expiry: Date(), sourcePackage: source,
+            prepareStorage: {
+                throw NSError(domain: NSPOSIXErrorDomain, code: 28)
+            })
+        XCTAssertFalse(full.cacheSaved)
+        XCTAssertFalse(full.registrySaved)
+        XCTAssertEqual(full.error, .outOfSpace)
+
+        let missingSource = await worker.persistVerifiedInstallCache(
+            bundleID: bundleID, version: "1.0", build: "10",
+            expiry: Date(), sourcePackage: nil,
+            prepareStorage: { })
+        XCTAssertFalse(missingSource.cacheSaved)
+        XCTAssertFalse(missingSource.registrySaved)
+        XCTAssertEqual(missingSource.error, .copyFailed)
+        XCTAssertFalse(signingCacheOutcomeSuffix(missingSource).isEmpty)
+    }
+
     /// P1-06: the import UDID is part of the saved
     /// material identity, and material/records written by
     /// older builds (without the new fields) still decode.

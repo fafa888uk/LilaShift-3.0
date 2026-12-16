@@ -221,6 +221,8 @@ func signingCacheOutcomeSuffix(_ commit: SigningCacheCommit) -> String {
         reason = signCopy("缓存校验未通过", "cache verification failed")
     case .registryFailed:
         reason = signCopy("续签记录保存失败", "saving the renewal record failed")
+    case .storageUnavailable:
+        reason = signCopy("本机存储目录不可用", "the local storage directory is unavailable")
     }
     if commit.registrySaved {
         return signCopy("。但续签缓存保存失败（\(reason)）；记录已更新且旧缓存仍为同一版本，下次续签前请确认缓存可用，必要时重新导入。",
@@ -729,50 +731,50 @@ final class SigningCenter: ObservableObject {
     /// the task identity; the pending manual import is a
     /// separate area and is never touched by renewal.
     @discardableResult
-    func renewSignedApp(_ record: SignedAppRecord, scheduled: Bool = false) async -> Bool {
-        await perform(task: .renewApp(record), scheduled: scheduled)
+    func renewSignedApp(_ app: SignedAppRecord, scheduled: Bool = false) async -> Bool {
+        await perform(task: .renewApp(app), scheduled: scheduled)
     }
 
-    func setAutoRenew(_ record: SignedAppRecord, enabled: Bool) async {
+    func setAutoRenew(_ app: SignedAppRecord, enabled: Bool) async {
         guard !busy else { return }
         do {
-            try await worker.setAutoRenew(record.bundleID, enabled: enabled)
+            try await worker.setAutoRenew(app.bundleID, enabled: enabled)
             record(enabled
-                ? signCopy("\(record.bundleID) 已恢复自动续签。", "\(record.bundleID) auto-renewal resumed.")
-                : signCopy("\(record.bundleID) 已停止自动续签，记录与缓存保留。", "\(record.bundleID) auto-renewal stopped; record and cache kept."))
+                ? signCopy("\(app.bundleID) 已恢复自动续签。", "\(app.bundleID) auto-renewal resumed.")
+                : signCopy("\(app.bundleID) 已停止自动续签，记录与缓存保留。", "\(app.bundleID) auto-renewal stopped; record and cache kept."))
         } catch { record(signingDescription(error)) }
         await readOverview()
         await syncScheduling()
     }
 
-    func resumeSignedApp(_ record: SignedAppRecord) async {
+    func resumeSignedApp(_ app: SignedAppRecord) async {
         guard !busy else { return }
         do {
-            try await worker.resumeSignedApp(record.bundleID)
-            record(signCopy("\(record.bundleID) 已恢复续签，下次检查会重新核对设备上的实际安装状态。",
-                            "\(record.bundleID) renewal resumed; the next check re-verifies what is actually installed."))
+            try await worker.resumeSignedApp(app.bundleID)
+            record(signCopy("\(app.bundleID) 已恢复续签，下次检查会重新核对设备上的实际安装状态。",
+                            "\(app.bundleID) renewal resumed; the next check re-verifies what is actually installed."))
         } catch { record(signingDescription(error)) }
         await readOverview()
         await syncScheduling()
     }
 
-    func removeSignedApp(_ record: SignedAppRecord, clearCache: Bool) async {
+    func removeSignedApp(_ app: SignedAppRecord, clearCache: Bool) async {
         guard !busy else { return }
         do {
-            try await worker.removeSignedApp(record.bundleID, clearCache: clearCache)
-            record(signCopy("已移除 \(record.bundleID) 的续签记录\(clearCache ? "与缓存" : "")，设备上的应用未受影响。",
-                            "Removed the renewal record\(clearCache ? " and cache" : "") for \(record.bundleID); the installed app is untouched."))
+            try await worker.removeSignedApp(app.bundleID, clearCache: clearCache)
+            record(signCopy("已移除 \(app.bundleID) 的续签记录\(clearCache ? "与缓存" : "")，设备上的应用未受影响。",
+                            "Removed the renewal record\(clearCache ? " and cache" : "") for \(app.bundleID); the installed app is untouched."))
         } catch { record(signingDescription(error)) }
         await readOverview()
         await syncScheduling()
     }
 
-    func clearSignedAppCache(_ record: SignedAppRecord) async {
+    func clearSignedAppCache(_ app: SignedAppRecord) async {
         guard !busy else { return }
         do {
-            try await worker.clearSignedAppCache(record.bundleID)
-            record(signCopy("已清理 \(record.bundleID) 的续签缓存，续签已暂停；重新导入安装可重建。",
-                            "Cleared the renewal cache for \(record.bundleID); renewal is paused until it is imported and installed again."))
+            try await worker.clearSignedAppCache(app.bundleID)
+            record(signCopy("已清理 \(app.bundleID) 的续签缓存，续签已暂停；重新导入安装可重建。",
+                            "Cleared the renewal cache for \(app.bundleID); renewal is paused until it is imported and installed again."))
         } catch { record(signingDescription(error)) }
         await readOverview()
         await syncScheduling()
