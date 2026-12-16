@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "asOf": "2026-12-16",
+  "inspection": "https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49809230173/job/153461513213",
+  "records": [
+    {
+      "version": "5.6.0",
+      "build": 56000001,
+      "source": "1249d897a905e83f38f88dfdd37078b8eed657ba",
+      "branch": "integration/aurora-5.5.2",
+      "platform": "GitHub Actions / macOS",
+      "run": 49084477955,
+      "number": 75,
+      "job": 151009681480,
+      "artifact": 16667028689,
+      "startedAt": "2026-12-13T09:17:20Z",
+      "completedAt": "2026-12-13T09:31:13Z",
+      "evidence": "https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49084477955/job/151009681480",
+      "bundles": [
+        {
+          "build": "56000001",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora",
+          "type": "app",
+          "version": "5.6.0"
+        },
+        {
+          "build": "56000001",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora.ShareExtension",
+          "type": "com.apple.share-services",
+          "version": "5.6.0"
+        },
+        {
+          "build": "56000001",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora.PacketTunnel",
+          "type": "com.apple.networkextension.packet-tunnel",
+          "version": "5.6.0"
+        }
+      ],
+      "bytes": 23567691,
+      "name": "LilaShift_Aurora_5.6.0_56000001_unsigned.ipa",
+      "resources": {
+        "catalogs": 1,
+        "fonts": 0,
+        "frameworks": 0,
+        "icons": 2,
+        "languages": [
+          "en",
+          "es",
+          "fa",
+          "ja",
+          "ko",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant",
+          "zh-Hant-HK",
+          "zh-Hant-TW"
+        ],
+        "licenses": 1,
+        "strings": 48
+      },
+      "sha256": "20164a1fba9a65f04a67f9f386b23708f3b09e10af2e160166c8cbd7b27d0386",
+      "sidecarVerified": false,
+      "zipBytes": 23439095,
+      "zipSha256": "51becb4fe70cafed67581316724d2e0c24ca347d7a257bdf65da229a2ace8d48",
+      "authorization": "未嵌入描述文件；功能授权待真机逐项确认",
+      "components": "主应用、分享及 PacketTunnel 扩展",
+      "deviceAcceptance": "已通过（5.6.0 发布说明，非本轮复验）",
+      "publication": "正式版",
+      "releaseTag": "v5.6.0",
+      "asset": 874180378
+    },
+    {
+      "version": "5.7.0",
+      "build": 57000005,
+      "source": "2a5a4896fccb97d8ccb1f53f437e2bbd80113408",
+      "branch": "codex/5.7.0-aurora",
+      "platform": "GitHub Actions / macOS",
+      "run": 49667789890,
+      "number": 778,
+      "job": 152983448232,
+      "artifact": 16941429309,
+      "startedAt": "2026-12-15T22:54:27Z",
+      "completedAt": "2026-12-15T23:37:05Z",
+      "evidence": "https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49667789890/job/152983448232",
+      "bundles": [
+        {
+          "build": "57000005",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora",
+          "type": "app",
+          "version": "5.7.0"
+        },
+        {
+          "build": "57000005",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora.ShareExtension",
+          "type": "com.apple.share-services",
+          "version": "5.7.0"
+        }
+      ],
+      "bytes": 18594395,
+      "name": "LilaShift_Aurora_5.7.0_57000005_resign.ipa",
+      "resources": {
+        "catalogs": 1,
+        "fonts": 0,
+        "frameworks": 1,
+        "icons": 2,
+        "languages": [
+          "en",
+          "es",
+          "fa",
+          "ja",
+          "ko",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant",
+          "zh-Hant-HK",
+          "zh-Hant-TW"
+        ],
+        "licenses": 1,
+        "strings": 66
+      },
+      "sha256": "4b72fe5a443f88b278cf4815b59742405aef03f52d3276979bd978b0e751abc0",
+      "sidecarVerified": true,
+      "zipBytes": 18476870,
+      "zipSha256": "f4df95e805f39a06f9879b15f11769dc7bbbe8ae0ba7a89354c0a14512a948af",
+      "authorization": "未嵌入描述文件；功能授权待真机逐项确认",
+      "components": "主应用及分享扩展；缺少 PacketTunnel，网络代理不可用",
+      "deviceAcceptance": "待真机验证",
+      "publication": "历史 CI 产物，分发范围未知",
+      "releaseTag": null,
+      "asset": null
+    },
+    {
+      "version": "5.7.0",
+      "build": 57000005,
+      "source": "109e9d7f44a78c182057cc77661230cfa79a0543",
+      "branch": "codex/5.7.0-aurora",
+      "platform": "GitHub Actions / macOS",
+      "run": 49739259647,
+      "number": 780,
+      "job": 153223767598,
+      "artifact": 16973040859,
+      "startedAt": "2026-12-16T06:56:48Z",
+      "completedAt": "2026-12-16T07:15:20Z",
+      "evidence": "https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49739259647/job/153223767598",
+      "bundles": [
+        {
+          "build": "57000005",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora",
+          "type": "app",
+          "version": "5.7.0"
+        },
+        {
+          "build": "57000005",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora.ShareExtension",
+          "type": "com.apple.share-services",
+          "version": "5.7.0"
+        }
+      ],
+      "bytes": 18622537,
+      "name": "LilaShift_Aurora_5.7.0_57000005_resign.ipa",
+      "resources": {
+        "catalogs": 1,
+        "fonts": 0,
+        "frameworks": 1,
+        "icons": 2,
+        "languages": [
+          "en",
+          "es",
+          "fa",
+          "ja",
+          "ko",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant",
+          "zh-Hant-HK",
+          "zh-Hant-TW"
+        ],
+        "licenses": 1,
+        "strings": 66
+      },
+      "sha256": "2074e1ad44841e1c89f9c79d0a99f334908b326d96a3a804aea66509b7e8fd04",
+      "sidecarVerified": true,
+      "zipBytes": 18507561,
+      "zipSha256": "0ee62a1ea08e8e25eda3cf159f45871bbb2d78230795734a4e69eb8492be252b",
+      "authorization": "未嵌入描述文件；功能授权待真机逐项确认",
+      "components": "主应用及分享扩展；缺少 PacketTunnel，网络代理不可用",
+      "deviceAcceptance": "待真机验证",
+      "publication": "预发布说明所列，现附件非此内容",
+      "releaseTag": null,
+      "asset": null
+    },
+    {
+      "version": "5.7.0",
+      "build": 57000005,
+      "source": "50d3ba3d9bbb62c0f0dcec3dbb14615bfc5a2ab2",
+      "branch": "codex/5.7.0-aurora",
+      "platform": "GitHub Actions / macOS",
+      "run": 49747973588,
+      "number": 781,
+      "job": 153252130671,
+      "artifact": 16977785625,
+      "startedAt": "2026-12-16T08:04:35Z",
+      "completedAt": "2026-12-16T08:21:57Z",
+      "evidence": "https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49747973588/job/153252130671",
+      "bundles": [
+        {
+          "build": "57000005",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora",
+          "type": "app",
+          "version": "5.7.0"
+        },
+        {
+          "build": "57000005",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora.ShareExtension",
+          "type": "com.apple.share-services",
+          "version": "5.7.0"
+        }
+      ],
+      "bytes": 18625656,
+      "name": "LilaShift_Aurora_5.7.0_57000005_resign.ipa",
+      "resources": {
+        "catalogs": 1,
+        "fonts": 0,
+        "frameworks": 1,
+        "icons": 2,
+        "languages": [
+          "en",
+          "es",
+          "fa",
+          "ja",
+          "ko",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant",
+          "zh-Hant-HK",
+          "zh-Hant-TW"
+        ],
+        "licenses": 1,
+        "strings": 66
+      },
+      "sha256": "925a9984f9297c82694fa20dfda56ac7083aaaf3bdb5104d304b40506398d543",
+      "sidecarVerified": true,
+      "zipBytes": 18508314,
+      "zipSha256": "28fae053a86684cc13698bc8d1cc853e1fd66b9c5ba985c6715aaffd1231f34a",
+      "authorization": "未嵌入描述文件；功能授权待真机逐项确认",
+      "components": "主应用及分享扩展；缺少 PacketTunnel，网络代理不可用",
+      "deviceAcceptance": "待真机验证",
+      "publication": "预发布附件，与说明不符",
+      "releaseTag": "v5.7.0-beta.57000005",
+      "asset": 889436541
+    },
+    {
+      "version": "5.7.0",
+      "build": 57000006,
+      "source": "33a1ffb0f3618682cefe4a670ad3e6d73ab6dbf7",
+      "branch": "codex/5.7.0-aurora",
+      "platform": "GitHub Actions / macOS",
+      "run": 49773708113,
+      "number": 784,
+      "job": 153338722363,
+      "artifact": 16989272355,
+      "startedAt": "2026-12-16T10:20:18Z",
+      "completedAt": "2026-12-16T10:56:22Z",
+      "evidence": "https://github.com/fafa888uk/LilaShift-3.0/actions/runs/49773708113/job/153338722363",
+      "bundles": [
+        {
+          "build": "57000006",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora",
+          "type": "app",
+          "version": "5.7.0"
+        },
+        {
+          "build": "57000006",
+          "embeddedProfile": false,
+          "id": "com.fafa.lilashift.aurora.ShareExtension",
+          "type": "com.apple.share-services",
+          "version": "5.7.0"
+        }
+      ],
+      "bytes": 18599720,
+      "name": "LilaShift_Aurora_5.7.0_57000006_resign.ipa",
+      "resources": {
+        "catalogs": 1,
+        "fonts": 0,
+        "frameworks": 1,
+        "icons": 2,
+        "languages": [
+          "en",
+          "es",
+          "fa",
+          "ja",
+          "ko",
+          "ru",
+          "vi",
+          "zh-Hans",
+          "zh-Hant",
+          "zh-Hant-HK",
+          "zh-Hant-TW"
+        ],
+        "licenses": 1,
+        "strings": 66
+      },
+      "sha256": "27bd0964e7d3a16351e1bd988fb42c38361ca589fd88f60d89a3424d84964d2d",
+      "sidecarVerified": true,
+      "zipBytes": 18484285,
+      "zipSha256": "37e0d6c106a033a38d75d28f1a35a4a6f66a1d2153ed90feff43b12925cbbe4c",
+      "authorization": "未嵌入描述文件；功能授权待真机逐项确认",
+      "components": "主应用及分享扩展；缺少 PacketTunnel，网络代理不可用",
+      "deviceAcceptance": "待真机验证",
+      "publication": "预发布附件，与说明一致",
+      "releaseTag": "v5.7.0-beta.57000006",
+      "asset": 890033508
+    }
+  ]
+}
