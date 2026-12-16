@@ -209,4 +209,24 @@ final class RoutePreviewTests: XCTestCase {
             previous = second
         }
     }
+
+    func testAntimeridianPreviewSplitsAndJoystickOffsetWraps() {
+        let points = [
+            RoutePoint(latitude: 0, longitude: 179),
+            RoutePoint(latitude: 0, longitude: -179),
+            RoutePoint(latitude: 0, longitude: -178)
+        ]
+        let preview = RouteGeometry.preview(of: points)
+        XCTAssertFalse(preview.isPartial)
+        XCTAssertEqual(preview.segments.count, 2)
+        XCTAssertEqual(preview.segments[0].coordinates.map(\.longitude), [179])
+        XCTAssertEqual(preview.segments[1].coordinates.map(\.longitude), [-179, -178])
+        let moved = RouteGeometry.offset(latitude: 0, longitude: 179.999,
+                                         meters: 1_000, bearingDegrees: 90)
+        XCTAssertLessThan(moved.longitude, -179.9)
+        let isolated = (0...RouteGeometry.maximumMapSegments).map { index in
+            RoutePoint(latitude: 0, longitude: Double(index) / 1_000, boundary: index == 0 ? nil : .segment)
+        }
+        XCTAssertTrue(RouteGeometry.preview(of: isolated).isPartial)
+    }
 }

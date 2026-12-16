@@ -42,6 +42,24 @@ final class DialerSkinTests: XCTestCase {
         XCTAssertEqual(DialerSkin.regCode(from: ["README.txt"]), "other")
     }
 
+    func testLanguagePrefixDetectionKeepsScriptSubtag() {
+        // The four upstream filename shapes: language prefix, key
+        // fragment with its letter legend, appearance suffix.
+        XCTAssertEqual(DialerSkin.regCode(from: ["en-2-A B C--mask.png"]), "en")
+        XCTAssertEqual(DialerSkin.regCode(from: ["other-1---white.png"]), "other")
+        XCTAssertEqual(DialerSkin.regCode(from: ["zh-Hans-2-A B C--mask.png"]), "zh-Hans")
+        XCTAssertEqual(DialerSkin.regCode(from: ["zh-Hant-2-A B C--mask.png"]), "zh-Hant")
+        // A Chinese prefix wins over the generic fallback set, and
+        // generated names round-trip back to the same prefix.
+        XCTAssertEqual(DialerSkin.regCode(from: ["other-1---white.png",
+                                                 "zh-Hans-2-A B C--mask.png"]), "zh-Hans")
+        let generated = DialerSkin.KeypadID.two.fileNames(withPrefix: "zh-Hans")
+        XCTAssertTrue(generated.contains("zh-Hans-2-A B C--mask.png"))
+        XCTAssertEqual(DialerSkin.regCode(from: generated), "zh-Hans")
+        XCTAssertEqual(DialerSkin.KeypadID.one.accentedFileName(withPrefix: "other", dark: true),
+                       "other-1---white.png")
+    }
+
     func testFileNames() {
         let names = DialerSkin.KeypadID.one.fileNames(withPrefix: "other")
         XCTAssertEqual(names.count, 6)

@@ -112,10 +112,12 @@ public enum RouteGeometry {
         let dLat = dNorth / 111_320.0
         let cosLat = max(0.01, cos(latitude * .pi / 180.0))
         let dLon = dEast / (111_320.0 * cosLat)
-        return (
-            min(90.0, max(-90.0, latitude + dLat)),
-            min(180.0, max(-180.0, longitude + dLon))
-        )
+        // Longitude wraps across the antimeridian instead of
+        // sticking at +/-180 (joystick movement near Fiji etc.).
+        var wrapped = (longitude + dLon).truncatingRemainder(dividingBy: 360.0)
+        if wrapped > 180.0 { wrapped -= 360.0 }
+        if wrapped < -180.0 { wrapped += 360.0 }
+        return (min(90.0, max(-90.0, latitude + dLat)), wrapped)
     }
 
     /// The distance between two coordinates is independent of the route.
@@ -214,21 +216,43 @@ public enum RouteGeometry {
     static let maximumMapSegments = 512
 
     static func previewSegments(of points: [RoutePoint], vertexBudget: Int = 2_000) -> [PreviewSegment] {
-        guard !points.isEmpty else { return [] }
+        preview(of: points, vertexBudget: vertexBudget).segments
+    }
+
+    /// Segments plus whether the overlay cap truncated the drawing.
+    /// Comparing source segment count with drawn count is wrong once
+    /// antimeridian splits add drawn segments.
+    static func preview(of points: [RoutePoint], vertexBudget: Int = 2_000)
+        -> (segments: [PreviewSegment], isPartial: Bool) {
+        guard !points.isEmpty else { return ([], false) }
         let stride = max(1, Int(ceil(Double(points.count) / Double(max(2, vertexBudget)))))
         var result: [PreviewSegment] = []
         var start = 0
         for end in 1...points.count where end == points.count || points[end].boundary != nil {
-            guard result.count < maximumMapSegments else { break }
-            var coordinates = [CLLocationCoordinate2D]()
+            guard result.count < maximumMapSegments else { return (result, true) }
+            var indices = [Int]()
             for index in Swift.stride(from: start, to: end - 1, by: stride) {
-                coordinates.append(points[index].coordinate)
+                indices.append(index)
             }
-            coordinates.append(points[end - 1].coordinate)
-            result.append(PreviewSegment(id: start, coordinates: coordinates))
+            indices.append(end - 1)
+            // Split the drawing at the antimeridian: one polyline
+            // from 179 to -179 would streak across the whole map.
+            // Playback sampling already takes the shorter arc.
+            var segmentStart = 0
+            for position in 1...indices.count {
+                let crosses = position < indices.count
+                    && abs(points[indices[position]].longitude
+                           - points[indices[position - 1]].longitude) > 180
+                guard position == indices.count || crosses else { continue }
+                guard result.count < maximumMapSegments else { return (result, true) }
+                result.append(PreviewSegment(
+                    id: indices[segmentStart],
+                    coordinates: indices[segmentStart..<position].map { points[$0].coordinate }))
+                segmentStart = position
+            }
             start = end
         }
-        return result
+        return (result, false)
     }
 
     /// Formats a true compass bearing `[0, 360)` as cardinal + degrees, e.g. `"NE 045°"`.

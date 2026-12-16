@@ -169,6 +169,10 @@ final class DVTLocationViewModel: ObservableObject {
     // MARK: - Coordinate, search, favorites
 
     @Published var selectedCoordinate: CLLocationCoordinate2D?
+    /// Altitude of the selected pin. A single-point GPX import
+    /// carries its own elevation (e.g. 888 m); dropping it here
+    /// silently rewrote the export to the 10 m default.
+    @Published private(set) var selectedAltitude = 10.0
     @Published var selectedPlaceName: String = ""
     @Published private(set) var favorites: [FavoriteLocation] = []
     /// One private export per request. The map never shares a file
@@ -177,6 +181,10 @@ final class DVTLocationViewModel: ObservableObject {
     @Published private(set) var gpxBusy = false
     @Published private(set) var importedGPXID: UUID?
     private var gpxTask: Task<Void, Never>?
+    /// Bumped whenever the data behind a prepared export changes,
+    /// so an export generated from older speed/mode/coordinate
+    /// state is discarded instead of shared as current.
+    private var gpxExportGeneration = 0
     private var routeWaypoints: [RouteWaypoint] = []
     private(set) var previewSegments: [RouteGeometry.PreviewSegment] = []
     private(set) var previewDistance = 0.0
@@ -521,7 +529,7 @@ final class DVTLocationViewModel: ObservableObject {
 
     var validMotion: Bool {
         if motionMode == .route {
-            return routePoints.count > 1 && RouteGeometry.totalDistance(of: routePoints) > 0
+            return routePoints.count > 1 && previewDistance > 0
         }
         return selectedCoordinate != nil
     }
@@ -535,7 +543,7 @@ final class DVTLocationViewModel: ObservableObject {
     /// zone — otherwise a held joystick moved the pin once and
     /// stopped (57000002 audit).
     func joystickPreview(_ value: CGSize) {
-        guard !sessionPhase.isLive, motionMode == .joystick else {
+        guard !gpxBusy, !sessionPhase.isLive, motionMode == .joystick else {
             stopJoystickPreview()
             return
         }
@@ -600,8 +608,8 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     func appendPin() {
-        guard !sessionPhase.isLive, !sessionPhase.isBusy, let pin = selectedCoordinate else { return }
-        let point = RoutePoint(latitude: pin.latitude, longitude: pin.longitude)
+        guard !gpxBusy, !sessionPhase.isLive, !sessionPhase.isBusy, let pin = selectedCoordinate else { return }
+        let point = RoutePoint(latitude: pin.latitude, longitude: pin.longitude, altitude: selectedAltitude)
         if let previous = routePoints.last {
             guard previous.latitude != point.latitude || previous.longitude != point.longitude else { return }
             previewDistance += RouteGeometry.distanceMeters(from: previous, to: point)
@@ -613,7 +621,7 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     func clearRoute() {
-        guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
+        guard !gpxBusy, !sessionPhase.isLive, !sessionPhase.isBusy else { return }
         routePoints = []
         routeWaypoints = []
         previewSegments = []
@@ -774,7 +782,9 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     func startSimulation() async {
-        guard validMotion, let coordinate = motionMode == .route ? routePoints.first?.coordinate : selectedCoordinate else { return }
+        // Never start the previous route while a GPX import is
+        // still replacing it.
+        guard !gpxBusy, validMotion, let coordinate = motionMode == .route ? routePoints.first?.coordinate : selectedCoordinate else { return }
         if vpnState != .connected {
             await checkVPN()
             guard vpnState == .connected else { return }
@@ -963,11 +973,12 @@ final class DVTLocationViewModel: ObservableObject {
 
     // MARK: - Coordinate, favorites, GPX
 
-    func setPin(latitude: Double, longitude: Double, name: String) {
-        guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
+    func setPin(latitude: Double, longitude: Double, name: String, altitude: Double = 10.0) {
+        guard !gpxBusy, !sessionPhase.isLive, !sessionPhase.isBusy else { return }
         joystickHint = nil
         invalidateGPX()
         selectedCoordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        selectedAltitude = altitude.isFinite ? altitude : 10.0
         selectedPlaceName = name
     }
 
@@ -989,19 +1000,23 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     private enum GPXWorkResult: Sendable {
-        case imported(GPXImportResult, [RouteGeometry.PreviewSegment])
+        case imported(GPXImportResult, [RouteGeometry.PreviewSegment], Bool)
         case exported(TemporaryExport)
     }
 
     func cancelGPXWork() {
+        gpxExportGeneration += 1
         guard let task = gpxTask else { return }
         task.cancel()
         gpxTask = nil
         gpxBusy = false
     }
 
+    /// The prepared export no longer matches current data. This
+    /// must not cancel an in-flight import: changing speed or
+    /// mode while importing previously killed the import.
     func invalidateGPX() {
-        cancelGPXWork()
+        gpxExportGeneration += 1
         if let file = gpxExport {
             gpxExport = nil
             file.cleanUp()
@@ -1010,6 +1025,7 @@ final class DVTLocationViewModel: ObservableObject {
 
     private func runGPX(_ operation: @escaping @Sendable () throws -> GPXWorkResult) {
         cancelGPXWork()
+        let generation = gpxExportGeneration
         gpxMessage = nil
         gpxBusy = true
         let worker = Task.detached(priority: .userInitiated) {
@@ -1034,19 +1050,29 @@ final class DVTLocationViewModel: ObservableObject {
                 return
             }
             switch result {
-            case .success(.imported(let parsed, let segments)):
-                self.applyGPX(parsed, segments: segments)
+            case .success(.imported(let parsed, let segments, let isPartial)):
+                self.applyGPX(parsed, segments: segments, isPartial: isPartial)
             case .success(.exported(let file)):
+                guard generation == self.gpxExportGeneration else {
+                    file.cleanUp()
+                    return
+                }
                 self.gpxExport?.cleanUp()
                 self.gpxExport = file
             case .failure(let error as GPXCodecError):
-                self.gpxMessage = error.localizedDescription
+                self.gpxMessage = self.gpxFailureMessage(error.localizedDescription)
             case .failure:
-                self.gpxMessage = LilaCopy.localized(
+                self.gpxMessage = self.gpxFailureMessage(LilaCopy.localized(
                     "处理 GPX 文件失败，请检查文件状态和可用空间。",
-                    "Could not process the GPX file. Check the file and available storage.")
+                    "Could not process the GPX file. Check the file and available storage."))
             }
         }
+    }
+
+    private func gpxFailureMessage(_ message: String) -> String {
+        guard selectedCoordinate != nil || !routePoints.isEmpty else { return message }
+        return message + LilaCopy.localized(
+            "已保留上次有效数据。", " The last valid data was kept.")
     }
 
     func importGPX(from url: URL) {
@@ -1054,36 +1080,40 @@ final class DVTLocationViewModel: ObservableObject {
         endMapPreview()
         runGPX {
             let parsed = try GPXCodec.parse(fileURL: url)
-            return .imported(parsed, RouteGeometry.previewSegments(of: parsed.points))
+            let preview = RouteGeometry.preview(of: parsed.points)
+            return .imported(parsed, preview.segments, preview.isPartial)
         }
     }
 
-    private func applyGPX(_ parsed: GPXImportResult, segments: [RouteGeometry.PreviewSegment]) {
+    private func applyGPX(_ parsed: GPXImportResult, segments: [RouteGeometry.PreviewSegment], isPartial: Bool) {
         guard let point = parsed.points.first else { return }
         if parsed.isSinglePoint {
             clearRoute()
             setPin(latitude: point.latitude, longitude: point.longitude,
-                   name: parsed.name ?? parsed.waypoints.first?.name ?? L("dvt.map.gpx_point"))
+                   name: parsed.name ?? parsed.waypoints.first?.name ?? L("dvt.map.gpx_point"),
+                   altitude: point.altitude)
         } else {
             routePoints = parsed.points
             routeWaypoints = parsed.waypoints
             previewDistance = parsed.totalDistance
             previewSegments = segments
-            previewIsPartial = parsed.segmentCount > segments.count
+            previewIsPartial = isPartial
             playbackProgress = 0
             motionMode = .route
-            setPin(latitude: point.latitude, longitude: point.longitude, name: parsed.name ?? "GPX")
+            setPin(latitude: point.latitude, longitude: point.longitude, name: parsed.name ?? "GPX",
+                   altitude: point.altitude)
         }
         importedGPXID = UUID()
     }
 
     func exportGPX() {
-        guard !sessionPhase.isLive, !sessionPhase.isBusy, let coordinate = selectedCoordinate else { return }
+        guard !gpxBusy, !sessionPhase.isLive, !sessionPhase.isBusy, let coordinate = selectedCoordinate else { return }
         let name = selectedPlaceName.isEmpty ? "LilaShift" : selectedPlaceName
         let points = motionMode == .route && routePoints.count > 1 ? routePoints : []
         let waypoints = routeWaypoints
         let speed = speedPreset.metersPerSecond
-        let pin = TargetLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        let pin = TargetLocation(latitude: coordinate.latitude, longitude: coordinate.longitude,
+                                 altitude: selectedAltitude)
         runGPX {
             let data: Data
             if points.isEmpty {
@@ -1093,7 +1123,7 @@ final class DVTLocationViewModel: ObservableObject {
                     name: name, points: points, waypoints: waypoints, speedMetersPerSecond: speed)
             }
             try Task.checkCancellation()
-            return .exported(try GPXCodec.temporaryExport(name: "LilaShift", data: data))
+            return .exported(try GPXCodec.temporaryExport(name: name, data: data))
         }
     }
 

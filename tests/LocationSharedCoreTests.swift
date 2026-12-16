@@ -207,4 +207,81 @@ final class LocationSharedCoreTests: XCTestCase {
         let cancellations = await worker.value
         XCTAssertEqual(cancellations, 2)
     }
+
+    func testSinglePointAltitude888SurvivesCodecRoundTrip() throws {
+        let xml = #"<gpx version="1.1"><wpt lat="31.2" lon="121.5"><ele>888</ele><name>Peak</name></wpt></gpx>"#
+        let parsed = try GPXCodec.parse(data: Data(xml.utf8))
+        XCTAssertTrue(parsed.isSinglePoint)
+        XCTAssertEqual(parsed.points.first?.altitude, 888)
+        let exported = try GPXCodec.exportWaypoint(
+            name: "Peak",
+            location: TargetLocation(latitude: 31.2, longitude: 121.5, altitude: 888))
+        XCTAssertEqual(try GPXCodec.parse(data: exported).points.first?.altitude, 888)
+    }
+}
+
+@MainActor
+final class DVTLocationViewModelGPXTests: XCTestCase {
+    private func waitUntilIdle(_ viewModel: DVTLocationViewModel) async {
+        for _ in 0..<200 where viewModel.gpxBusy {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertFalse(viewModel.gpxBusy)
+    }
+
+    private func temporaryGPX(_ contents: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vm-gpx-\(UUID().uuidString).gpx")
+        try Data(contents.utf8).write(to: url)
+        return url
+    }
+
+    func testSinglePointImportKeepsAltitudeThroughExportAndFailureKeepsData() async throws {
+        let viewModel = DVTLocationViewModel()
+        let good = try temporaryGPX(
+            #"<gpx version="1.1"><wpt lat="31.2" lon="121.5"><ele>888</ele><name>Peak</name></wpt></gpx>"#)
+        defer { try? FileManager.default.removeItem(at: good) }
+        viewModel.importGPX(from: good)
+        await waitUntilIdle(viewModel)
+        XCTAssertEqual(viewModel.selectedAltitude, 888)
+        XCTAssertEqual(viewModel.selectedPlaceName, "Peak")
+
+        viewModel.exportGPX()
+        await waitUntilIdle(viewModel)
+        let exported = try XCTUnwrap(viewModel.gpxExport)
+        defer { exported.cleanUp() }
+        XCTAssertEqual(try GPXCodec.parse(fileURL: exported.url).points.first?.altitude, 888)
+
+        // A failed import must not replace the last valid pin.
+        let bad = try temporaryGPX("not xml")
+        defer { try? FileManager.default.removeItem(at: bad) }
+        viewModel.importGPX(from: bad)
+        await waitUntilIdle(viewModel)
+        XCTAssertEqual(viewModel.selectedAltitude, 888)
+        XCTAssertEqual(viewModel.selectedCoordinate?.latitude, 31.2)
+        XCTAssertNotNil(viewModel.gpxMessage)
+    }
+
+    func testDuplicateOnlyRouteIsNotPlayableAndChangingSpeedInvalidatesExport() async throws {
+        let viewModel = DVTLocationViewModel()
+        let duplicate = try temporaryGPX(
+            #"<gpx><trk><trkseg><trkpt lat="1" lon="2"/><trkpt lat="1" lon="2"/></trkseg></trk></gpx>"#)
+        defer { try? FileManager.default.removeItem(at: duplicate) }
+        viewModel.importGPX(from: duplicate)
+        await waitUntilIdle(viewModel)
+        XCTAssertEqual(viewModel.routePoints.count, 2)
+        XCTAssertFalse(viewModel.validMotion)
+
+        let route = try temporaryGPX(
+            #"<gpx><trk><name>Walk</name><trkseg><trkpt lat="1" lon="2"><ele>5</ele></trkpt><trkpt lat="1.001" lon="2"><ele>6</ele></trkpt></trkseg></trk></gpx>"#)
+        defer { try? FileManager.default.removeItem(at: route) }
+        viewModel.importGPX(from: route)
+        await waitUntilIdle(viewModel)
+        XCTAssertTrue(viewModel.validMotion)
+        viewModel.exportGPX()
+        await waitUntilIdle(viewModel)
+        XCTAssertNotNil(viewModel.gpxExport)
+        viewModel.invalidateGPX()
+        XCTAssertNil(viewModel.gpxExport)
+    }
 }
