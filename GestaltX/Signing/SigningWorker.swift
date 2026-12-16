@@ -12,6 +12,8 @@ struct SigningOverview: Sendable {
     var appleIDTeam: String?
     var appleIDTeamIsFree: Bool?
     var appleIDDeviceUDID: String?
+    /// UDID the saved material was checked against.
+    var savedDeviceUDID: String?
     var extraApp: String?
     /// Manually imported package waiting to install. It is
     /// independent of renewal staging: renewing another app
@@ -544,6 +546,7 @@ actor SigningWorker {
             result.earliestProfileExpiry = material?.profiles
                 .compactMap { try? SigningProfile(data: $0).expiration }.min()
             result.certificateExpiry = try? material?.identity().validUntil
+            result.savedDeviceUDID = material?.deviceUDID
         }
         if let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
             result.appleIDUsername = account.username
@@ -595,7 +598,11 @@ actor SigningWorker {
             identity.map { profile.certificates.contains($0.certificate) } ?? false
         }
         let usable = matching.filter { $0.expiration > now }
-        let udid = [overview.appleIDDeviceUDID, material?.team?.deviceUDID]
+        // Same UDID sources the import gate used, with the
+        // persisted import UDID first so capability answers
+        // match import decisions after a restart.
+        let udid = [material?.deviceUDID, overview.appleIDDeviceUDID,
+                    material?.team?.deviceUDID]
             .compactMap { $0 }.first { DeveloperTeam.isValidDeviceUDID($0) }
         func covers(_ profile: SigningProfile) -> Bool {
             profile.provisionsAllDevices
@@ -656,7 +663,8 @@ actor SigningWorker {
     /// saved, the saved team, or the saved Apple ID account.
     private func effectiveUDID(_ supplied: String?, team: DeveloperTeam?,
                                existing: SigningMaterial?) -> String? {
-        [supplied, team?.deviceUDID, existing?.team?.deviceUDID,
+        [supplied, team?.deviceUDID, existing?.deviceUDID,
+         existing?.team?.deviceUDID,
          SigningStorage.loadAccount()?.deviceUDID]
             .compactMap { $0 }
             .first { DeveloperTeam.isValidDeviceUDID($0) }
@@ -759,7 +767,8 @@ actor SigningWorker {
         }
         let material = SigningMaterial(
             archive: archive, password: password, profiles: usable,
-            team: team ?? (sameCertificate ? existing?.team : nil))
+            team: team ?? (sameCertificate ? existing?.team : nil),
+            deviceUDID: udid)
         try SigningStorage.save(material)
         return usable.count
     }
@@ -800,6 +809,7 @@ actor SigningWorker {
                     allowMissingTunnel: true,
                     variant: importVariant(for: profile))) != nil
             }
+        material.deviceUDID = udid
         try SigningStorage.save(material)
         return material.profiles.count
     }
@@ -849,8 +859,11 @@ actor SigningWorker {
                     account.state = updated
                     try? SigningStorage.saveAccount(account)
                 } else {
+                    // Placeholder keeps only the anisette
+                    // state: a failed or cancelled login must
+                    // not persist the entered credentials.
                     try? SigningStorage.saveAccount(AppleIDAccount(
-                        username: username, password: password, deviceUDID: deviceUDID,
+                        username: "", password: "", deviceUDID: deviceUDID,
                         teamID: "", teamIsFree: nil, state: updated))
                 }
             },
@@ -865,7 +878,7 @@ actor SigningWorker {
                 guard let profile = try? SigningProfile(data: raw) else { return false }
                 return !freshIDs.contains(profile.identifier)
             } + result.profiles,
-            team: nil)
+            team: nil, deviceUDID: deviceUDID)
 
         try SigningStorage.commit(
             material: material,
@@ -931,6 +944,7 @@ actor SigningWorker {
             guard let profile = try? SigningProfile(data: raw) else { return false }
             return !freshIDs.contains(profile.identifier)
         } + result.profiles
+        material.deviceUDID = account.deviceUDID
         var saved = account
         saved.teamID = result.teamID
         saved.teamIsFree = result.teamIsFree

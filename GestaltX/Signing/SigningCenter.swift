@@ -663,7 +663,6 @@ final class SigningCenter: ObservableObject {
             let before = overview.profileCount
             let count = try await worker.configure(archive: archive, password: password, profiles: profiles, team: team,
                                      deviceUDID: deviceUDID)
-            disableAuto()
             let overviewError = await readOverview()
                 ?? (overview.profileCount == count ? nil : signingDescription(SigningLocalError.readback))
             let outcome = signingSaveOutcome(
@@ -671,6 +670,13 @@ final class SigningCenter: ObservableObject {
                                   "Signing material saved encrypted on this device; profiles \(before) → \(overview.profileCount), verified against the certificate and entitlements."),
                 overviewError: overviewError)
             record(outcome.message)
+            if outcome.ok {
+                // Only a confirmed save turns automatic
+                // renewal off and recomputes reminders; a
+                // failed save keeps the previous setup.
+                disableAuto()
+                await syncScheduling()
+            }
             return outcome.ok
         } catch { record(signingDescription(error)); return false }
     }
@@ -683,7 +689,6 @@ final class SigningCenter: ObservableObject {
         do {
             let before = overview.profileCount
             let count = try await worker.addProfiles(profiles, deviceUDID: deviceUDID)
-            disableAuto()
             let overviewError = await readOverview()
                 ?? (overview.profileCount == count ? nil : signingDescription(SigningLocalError.readback))
             let outcome = signingSaveOutcome(
@@ -691,6 +696,13 @@ final class SigningCenter: ObservableObject {
                                   "Profiles merged and saved; \(before) → \(overview.profileCount) profiles, verified against the certificate and entitlements."),
                 overviewError: overviewError)
             record(outcome.message)
+            if outcome.ok {
+                // Only a confirmed save turns automatic
+                // renewal off and recomputes reminders; a
+                // failed save keeps the previous setup.
+                disableAuto()
+                await syncScheduling()
+            }
             return outcome.ok
         } catch { record(signingDescription(error)); return false }
     }
@@ -1008,8 +1020,6 @@ final class SigningCenter: ObservableObject {
                         }
                     }
                 })
-            disableAuto()
-
             let overviewError = await readOverview()
                 ?? (overview.appleIDUsername == username && overview.appleIDTeam != nil
                     && overview.appleIDTeamIsFree == outcome.teamIsFree
@@ -1038,6 +1048,10 @@ final class SigningCenter: ObservableObject {
                 success: successText + groupNote,
                 overviewError: overviewError)
             record(saveOutcome.message)
+            if saveOutcome.ok {
+                disableAuto()
+                await syncScheduling()
+            }
             return saveOutcome.ok
         } catch {
             record(signingDescription(error))
@@ -1056,16 +1070,37 @@ final class SigningCenter: ObservableObject {
                                   "Saved Apple ID sign-in removed. Certificate and profiles kept."),
                 overviewError: overviewError)
             record(outcome.message)
+            await syncScheduling()
         } catch { record(signingDescription(error)) }
     }
 
+    /// Clears material, records, caches and pending import
+    /// together with every piece of signing state that
+    /// referred to them: automatic scheduling, reminders,
+    /// retry/failure markers, background outcome and the
+    /// last result. The reminder lead preference is kept.
     func forget() async {
         guard !busy else { return }
-        await setAlerts(false)
         do {
             try await worker.forget()
-            record("")
+        } catch {
+            record(signingDescription(error))
             await readOverview()
-        } catch { record(signingDescription(error)) }
+            return
+        }
+        disableAuto()
+        alerts = false
+        defaults.set(false, forKey: Self.alertKey)
+        await removeAllReminders()
+        for key in defaults.dictionaryRepresentation().keys
+        where key.hasPrefix("aurora.signing.") && key != Self.leadKey {
+            defaults.removeObject(forKey: key)
+        }
+        deliveryWarning = ""
+        lastBackgroundAt = nil
+        lastBackgroundSucceeded = nil
+        lastBackgroundError = ""
+        message = ""
+        await readOverview()
     }
 }

@@ -764,7 +764,8 @@ struct SigningView: View {
         // Pairing first, then the UDID saved with the Apple ID
         // sign-in; manual input is never overwritten.
         let candidate = DeveloperTeam.isValidDeviceUDID(paired)
-            ? paired : trimmed(center.overview.appleIDDeviceUDID ?? "")
+            ? paired : trimmed(center.overview.savedDeviceUDID
+                               ?? center.overview.appleIDDeviceUDID ?? "")
         deviceField.refresh(validatedPeer: DeveloperTeam.isValidDeviceUDID(candidate) ? candidate : nil)
     }
 

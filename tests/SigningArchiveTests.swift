@@ -389,6 +389,55 @@ final class SigningArchiveTests: XCTestCase {
             cacheSaved: true, registrySaved: true, error: nil)), "")
     }
 
+    /// P1-06: the import UDID is part of the saved
+    /// material identity, and material/records written by
+    /// older builds (without the new fields) still decode.
+    func testMaterialUDIDAndLegacyDecoding() throws {
+        var saved = SigningMaterial(archive: Data([1]), password: "pw",
+                                    profiles: [], team: nil)
+        saved.deviceUDID = "01234567-89ABCDEF01234567"
+        XCTAssertTrue(SigningStorage.materialMatches(saved, saved))
+        var other = saved
+        other.deviceUDID = "ffffffff-ffffffffffffffff"
+        XCTAssertFalse(SigningStorage.materialMatches(saved, other))
+        other.deviceUDID = nil
+        XCTAssertFalse(SigningStorage.materialMatches(saved, other))
+
+        // Legacy material plist without deviceUDID.
+        let legacyMaterial: [String: Any] = [
+            "archive": Data([1]), "password": "pw", "profiles": [Data](),
+        ]
+        let materialData = try PropertyListSerialization.data(
+            fromPropertyList: legacyMaterial, format: .binary, options: 0)
+        let decoded = try PropertyListDecoder().decode(
+            SigningMaterial.self, from: materialData)
+        XCTAssertNil(decoded.deviceUDID)
+        XCTAssertEqual(decoded.password, "pw")
+
+        // Legacy signed-app record without suspension fields.
+        let legacyRecord: [String: Any] = [
+            "bundleID": "com.example.a", "version": "1.0", "build": "10",
+            "expiry": Date(timeIntervalSince1970: 1000),
+            "signedAt": Date(timeIntervalSince1970: 500),
+        ]
+        let recordData = try PropertyListSerialization.data(
+            fromPropertyList: legacyRecord, format: .binary, options: 0)
+        let record = try PropertyListDecoder().decode(
+            SignedAppRecord.self, from: recordData)
+        XCTAssertNil(record.suspension)
+        XCTAssertTrue(record.autoRenewActive)
+
+        // Round trip keeps the new fields.
+        var suspended = record
+        suspended.suspension = .notInstalled
+        suspended.autoRenewEnabled = false
+        let roundTrip = try PropertyListDecoder().decode(
+            SignedAppRecord.self,
+            from: PropertyListEncoder().encode(suspended))
+        XCTAssertEqual(roundTrip, suspended)
+        XCTAssertFalse(roundTrip.autoRenewActive)
+    }
+
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())
