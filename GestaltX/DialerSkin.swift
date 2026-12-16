@@ -80,10 +80,11 @@ enum DialerSkin {
         /// prefix (light mask, dark white, highlight variants, bold
         /// variants). The prefix is detected from the existing files
         /// on the device (see `regCode`).
+        static let appearances = ["--mask.png", "--white.png", "-hi-mask.png",
+                                  "-hi-white.png", "--white-bold.png", "--mask-bold.png"]
+
         func fileNames(withPrefix prefix: String) -> [String] {
-            ["--mask.png", "--white.png", "-hi-mask.png", "-hi-white.png",
-             "--white-bold.png", "--mask-bold.png"]
-                .map { prefix + keyFragment + $0 }
+            Self.appearances.map { prefix + keyFragment + $0 }
         }
 
         /// The file the Phone app reads for this key in the given
@@ -93,18 +94,29 @@ enum DialerSkin {
         }
     }
 
-    /// Detects the region-code prefix from existing TelephonyUI PNG
-    /// filenames: the first `-`-separated component of a PNG name,
-    /// unless it is `other`. Returns `"other"` when nothing usable
-    /// is found. Pure over filenames, so it is unit-testable.
+    /// Detects the language/region prefix from existing TelephonyUI
+    /// PNG filenames by stripping a known key fragment and
+    /// appearance suffix. Taking the first `-` component truncated
+    /// `zh-Hans-2-A B C--mask.png` to `zh`, so themed files were
+    /// written under a prefix the Phone app never reads. A
+    /// non-`other` prefix wins over `other`; returns `"other"` when
+    /// nothing usable is found. Pure, so it is unit-testable.
     static func regCode(from fileNames: [String]) -> String {
-        for name in fileNames where name.lowercased().hasSuffix(".png") {
-            let split = name.split(separator: "-").map(String.init)
-            if let first = split.first, !first.isEmpty, first != "other" {
-                return first
+        var fallback: String?
+        for name in fileNames {
+            for key in KeypadID.allCases {
+                for appearance in KeypadID.appearances {
+                    let suffix = key.keyFragment + appearance
+                    guard name.hasSuffix(suffix) else { continue }
+                    let prefix = String(name.dropLast(suffix.count))
+                    guard !prefix.isEmpty, !prefix.contains("/"),
+                          !prefix.contains("\\") else { continue }
+                    if prefix != "other" { return prefix }
+                    fallback = prefix
+                }
             }
         }
-        return "other"
+        return fallback ?? "other"
     }
 
     /// A PNG is valid when it is longer than 64 bytes, starts with
