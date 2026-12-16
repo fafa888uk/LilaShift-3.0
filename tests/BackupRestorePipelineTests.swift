@@ -908,11 +908,13 @@ extension BackupRestorePipelineTests {
             target[.professional] = .toggle(false)
             target[.grid] = .toggle(false)
             let plan = try await store.preview(LilaPreferenceBackup.data(for: target))
-            XCTAssertNil(try await store.pendingRestore(), "Journal existed before any restore")
+            let initialPending = try await store.pendingRestore()
+            XCTAssertNil(initialPending, "Journal existed before any restore")
             // Simulate a kill after preparation: pre-restore backup
             // and journal exist, preferences untouched.
             try await store.files.prepareRestore(plan)
-            let pending = try XCTUnwrap(try await store.pendingRestore(),
+            let pendingValue = try await store.pendingRestore()
+            let pending = try XCTUnwrap(pendingValue,
                                         "Interrupted restore left no recoverable record")
             XCTAssertEqual(pending.before, before, "Journal lost the pre-restore state")
             XCTAssertEqual(pending.targetDigest, plan.archive.sha256)
@@ -924,7 +926,8 @@ extension BackupRestorePipelineTests {
             let wrote = try await store.restore(plan)
             XCTAssertTrue(wrote, "Restore reported a no-op after writing")
             XCTAssertEqual(try store.snapshot(), target)
-            XCTAssertNil(try await store.pendingRestore(),
+            let clearedPending = try await store.pendingRestore()
+            XCTAssertNil(clearedPending,
                          "Verified restore left an unfinished-restore record")
             // Duplicate restore of the same preview is a truthful
             // no-op: no writes, no extra pre-restore copy.
@@ -932,9 +935,11 @@ extension BackupRestorePipelineTests {
             let again = try await store.restore(plan)
             XCTAssertFalse(again, "Duplicate restore claimed to write")
             XCTAssertEqual(try store.snapshot(), target)
-            XCTAssertEqual(try await store.files.list().count, copiesBefore,
+            let copiesAfter = try await store.files.list().count
+            XCTAssertEqual(copiesAfter, copiesBefore,
                            "Duplicate restore saved another pre-restore copy")
-            XCTAssertNil(try await store.pendingRestore())
+            let finalPending = try await store.pendingRestore()
+            XCTAssertNil(finalPending)
             _ = root
         }
     }
@@ -948,11 +953,13 @@ extension BackupRestorePipelineTests {
             target[.professional] = .toggle(false)
             let plan = try await store.preview(LilaPreferenceBackup.data(for: target))
             try await store.files.prepareRestore(plan)
-            XCTAssertNotNil(try await store.pendingRestore())
+            let pendingBeforeDismiss = try await store.pendingRestore()
+            XCTAssertNotNil(pendingBeforeDismiss)
             // User confirms current preferences: record clears,
             // preferences unchanged.
             try await store.files.dismissPendingRestore()
-            XCTAssertNil(try await store.pendingRestore())
+            let pendingAfterDismiss = try await store.pendingRestore()
+            XCTAssertNil(pendingAfterDismiss)
             XCTAssertEqual(try store.snapshot(), before, "Dismissing the record changed preferences")
             // A corrupt journal is an error, never silently dropped.
             let journal = root.appendingPathComponent("Copies/RestoreJournal.json")
@@ -976,9 +983,11 @@ extension BackupRestorePipelineTests {
             XCTAssertTrue(plan.changes.isEmpty)
             let wrote = try await store.restore(plan)
             XCTAssertFalse(wrote, "No-change restore claimed to write")
-            XCTAssertTrue(try await store.files.list().isEmpty,
+            let noChangeCopies = try await store.files.list()
+            XCTAssertTrue(noChangeCopies.isEmpty,
                           "No-change restore saved a pre-restore copy")
-            XCTAssertNil(try await store.pendingRestore(),
+            let noChangePending = try await store.pendingRestore()
+            XCTAssertNil(noChangePending,
                          "No-change restore left a journal")
         }
     }
@@ -1004,7 +1013,8 @@ extension BackupRestorePipelineTests {
                 XCTAssertEqual(error as? LilaPreferenceError, .recoveryRequired)
             }
             XCTAssertEqual(try store.snapshot(), before, "Refused restore wrote preferences")
-            XCTAssertEqual(try await store.pendingRestore()?.targetDigest,
+            let survivingPending = try await store.pendingRestore()
+            XCTAssertEqual(survivingPending?.targetDigest,
                            interrupted.archive.sha256, "Pending journal was replaced")
             // Returning to the pre-interruption state is allowed and
             // clears the record once verified (here it is a no-op
@@ -1014,7 +1024,8 @@ extension BackupRestorePipelineTests {
             let wrote = try await store.restore(backPlan)
             XCTAssertTrue(wrote)
             XCTAssertEqual(try store.snapshot(), before)
-            XCTAssertNil(try await store.pendingRestore(),
+            let returnedPending = try await store.pendingRestore()
+            XCTAssertNil(returnedPending,
                          "Verified return left the journal behind")
             // A corrupt journal also blocks preparation instead of
             // being overwritten.
