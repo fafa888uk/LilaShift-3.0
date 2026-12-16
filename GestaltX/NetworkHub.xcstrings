@@ -36,6 +36,41 @@
         }
       }
     },
+    "A single HTTPS line can be a subscription address fetched over the network, or an HTTPS proxy node stored locally. Choose which one this is; it will not be reclassified automatically.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单行 HTTPS 既可以是需要联网获取的订阅地址，也可以是本地保存的 HTTPS 代理节点。请选择用途，选错不会自动改判。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單行 HTTPS 既可以是需要連網取得的訂閱地址，也可以是本機儲存的 HTTPS 代理節點。請選擇用途，選錯不會自動改判。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A single HTTPS line can be a subscription address fetched over the network, or an HTTPS proxy node stored locally. Choose which one this is; it will not be reclassified automatically."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單行 HTTPS 既可以是需要連網取得的訂閱地址，也可以是本機儲存的 HTTPS 代理節點。請選擇用途，選錯不會自動改判。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "單行 HTTPS 既可以是需要連網取得的訂閱地址，也可以是本機儲存的 HTTPS 代理節點。請選擇用途，選錯不會自動改判。"
+          }
+        }
+      }
+    },
     "A subscription expires within 24 hours.": {
       "extractionState": "manual",
       "localizations": {
@@ -662,6 +697,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "前台自動更新"
+          }
+        }
+      }
+    },
+    "Automatic selection": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动优选"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動優選"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic selection"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動優選"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動優選"
           }
         }
       }
@@ -1611,6 +1681,41 @@
         }
       }
     },
+    "Choose candidate nodes to switch to": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择要切换的候选节点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇要切換的候選節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose candidate nodes to switch to"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇要切換的候選節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇要切換的候選節點"
+          }
+        }
+      }
+    },
     "Cipher": {
       "extractionState": "manual",
       "localizations": {
@@ -2377,6 +2482,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "本次測量"
+          }
+        }
+      }
+    },
+    "Current mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前模式"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前模式"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current mode"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前模式"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前模式"
+          }
+        }
+      }
+    },
+    "Current node": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前节点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current node"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前節點"
           }
         }
       }
@@ -4586,6 +4761,41 @@
         }
       }
     },
+    "Global direct uses no node, so there is nothing to switch. Disconnect first to reconnect in a proxy mode.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局直连不使用节点，没有可切换的节点。如需改用代理模式，请先断开再重新连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全域直連不使用節點，沒有可切換的節點。如需改用代理模式，請先中斷連接再重新連接。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global direct uses no node, so there is nothing to switch. Disconnect first to reconnect in a proxy mode."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全域直連不使用節點，沒有可切換的節點。如需改用代理模式，請先中斷連接再重新連接。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全域直連不使用節點，沒有可切換的節點。如需改用代理模式，請先中斷連接再重新連接。"
+          }
+        }
+      }
+    },
     "Global proxy": {
       "extractionState": "manual",
       "localizations": {
@@ -4866,6 +5076,76 @@
           }
         }
       },
+    "Import as a subscription address": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作为订阅地址导入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以訂閱地址匯入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import as a subscription address"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以訂閱地址匯入"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以訂閱地址匯入"
+          }
+        }
+      }
+    },
+    "Import as an HTTPS node": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作为 HTTPS 节点导入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以 HTTPS 節點匯入"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import as an HTTPS node"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以 HTTPS 節點匯入"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以 HTTPS 節點匯入"
+          }
+        }
+      }
+    },
     "Import configuration": {
       "extractionState": "manual",
       "localizations": {
@@ -5422,6 +5702,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "本地隱私"
+          }
+        }
+      }
+    },
+    "Local text is parsed only on this device and sends no request to any server. Node credentials stay on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地文本只在本机解析，不会向任何服务器发送请求。节点凭据仅保存在本机。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機文字僅在本機解析，不會向任何伺服器傳送請求。節點憑證僅儲存在本機。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local text is parsed only on this device and sends no request to any server. Node credentials stay on this device."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機文字僅在本機解析，不會向任何伺服器傳送請求。節點憑證僅儲存在本機。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本機文字僅在本機解析，不會向任何伺服器傳送請求。節點憑證僅儲存在本機。"
           }
         }
       }
@@ -6266,6 +6581,41 @@
         }
       }
     },
+    "No QR code was found in that photo. Choose a clearer photo with the whole code visible, or paste instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片中未识别到二维码。请换一张更清晰、二维码完整的照片，或改用剪贴板粘贴。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片中未辨識到二維碼。請換一張更清晰、二維碼完整的照片，或改用剪貼簿貼上。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No QR code was found in that photo. Choose a clearer photo with the whole code visible, or paste instead."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片中未辨識到二維碼。請換一張更清晰、二維碼完整的照片，或改用剪貼簿貼上。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片中未辨識到二維碼。請換一張更清晰、二維碼完整的照片，或改用剪貼簿貼上。"
+          }
+        }
+      }
+    },
     "No activity yet": {
       "extractionState": "manual",
       "localizations": {
@@ -6472,6 +6822,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "無可用計時"
+          }
+        }
+      }
+    },
+    "No tunnel extension in this package": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此包未包含隧道扩展"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此安裝包未包含隧道擴充功能"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No tunnel extension in this package"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此安裝包未包含隧道擴充功能"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此安裝包未包含隧道擴充功能"
           }
         }
       }
@@ -6962,6 +7347,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "永久清除網路中心資料？"
+          }
+        }
+      }
+    },
+    "Point the camera at a QR code. It fills the form when recognized and does not import automatically.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将二维码对准取景框，识别后自动填入，不会自动导入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將二維碼對準取景框，辨識後自動填入，不會自動匯入。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point the camera at a QR code. It fills the form when recognized and does not import automatically."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將二維碼對準取景框，辨識後自動填入，不會自動匯入。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將二維碼對準取景框，辨識後自動填入，不會自動匯入。"
           }
         }
       }
@@ -9031,6 +9451,41 @@
         }
       }
     },
+    "Subscription address or HTTPS node?": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是订阅地址还是 HTTPS 节点？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是訂閱地址還是 HTTPS 節點？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscription address or HTTPS node?"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是訂閱地址還是 HTTPS 節點？"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這是訂閱地址還是 HTTPS 節點？"
+          }
+        }
+      }
+    },
     "Subscription name": {
       "extractionState": "manual",
       "localizations": {
@@ -9451,6 +9906,41 @@
         }
       }
     },
+    "That photo contains several QR codes, so it is unclear which one to import. Crop it to a single code and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片中有多个二维码，无法确定要导入哪一个。请裁剪到只剩一个二维码后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片中有多個二維碼，無法確定要匯入哪一個。請裁剪至只剩一個二維碼後再試。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That photo contains several QR codes, so it is unclear which one to import. Crop it to a single code and try again."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片中有多個二維碼，無法確定要匯入哪一個。請裁剪至只剩一個二維碼後再試。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片中有多個二維碼，無法確定要匯入哪一個。請裁剪至只剩一個二維碼後再試。"
+          }
+        }
+      }
+    },
     "The QR code could not be read from the photo.": {
       "extractionState": "manual",
       "localizations": {
@@ -9661,6 +10151,41 @@
         }
       }
     },
+    "The clipboard has no text to paste. Copy a node or subscription address first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板中没有可粘贴的文本。请先复制节点或订阅地址。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪貼簿中沒有可貼上的文字。請先複製節點或訂閱地址。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard has no text to paste. Copy a node or subscription address first."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪貼簿中沒有可貼上的文字。請先複製節點或訂閱地址。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪貼簿中沒有可貼上的文字。請先複製節點或訂閱地址。"
+          }
+        }
+      }
+    },
     "The configuration exceeds the nesting limit.": {
       "extractionState": "manual",
       "localizations": {
@@ -9692,6 +10217,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定超出嵌套層數限制。"
+          }
+        }
+      }
+    },
+    "The connection could not be established and remains disconnected. Check the node and signing entitlements, then try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接未能建立，已保持断开。请检查节点可用性与签名权限后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接未能建立，已保持中斷。請檢查節點可用性與簽名權限後再試。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The connection could not be established and remains disconnected. Check the node and signing entitlements, then try again."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接未能建立，已保持中斷。請檢查節點可用性與簽名權限後再試。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接未能建立，已保持中斷。請檢查節點可用性與簽名權限後再試。"
+          }
+        }
+      }
+    },
+    "The current node is no longer in the library. The existing connection is unaffected; choose a new node before switching.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前节点已不在资料库中，现有连接不受影响；切换前请先选择新节点。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前節點已不在資料庫中，現有連接不受影響；切換前請先選擇新節點。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current node is no longer in the library. The existing connection is unaffected; choose a new node before switching."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前節點已不在資料庫中，現有連接不受影響；切換前請先選擇新節點。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前節點已不在資料庫中，現有連接不受影響；切換前請先選擇新節點。"
           }
         }
       }
@@ -9941,6 +10536,41 @@
           }
         }
       },
+    "The previously selected node is no longer in the library. Choose another node.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次选择的节点已不在资料库中，请重新选择。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次選擇的節點已不在資料庫中，請重新選擇。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previously selected node is no longer in the library. Choose another node."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次選擇的節點已不在資料庫中，請重新選擇。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次選擇的節點已不在資料庫中，請重新選擇。"
+          }
+        }
+      }
+    },
     "The request failed or complete transfer timing was unavailable.": {
       "extractionState": "manual",
       "localizations": {
@@ -10221,6 +10851,41 @@
         }
       }
     },
+    "This is already the current selection. Choose a different node to switch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是当前选择，换一个节点后才能切换。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是目前選擇，換一個節點後才能切換。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is already the current selection. Choose a different node to switch."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是目前選擇，換一個節點後才能切換。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是目前選擇，換一個節點後才能切換。"
+          }
+        }
+      }
+    },
     "This legacy format does not record a creation date or app version.": {
       "extractionState": "manual",
       "localizations": {
@@ -10252,6 +10917,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "舊格式未記錄創建時間或應用版本。"
+          }
+        }
+      }
+    },
+    "This package does not contain the LilaShiftPacketTunnel extension, so no VPN connection can start on this device. Nodes and subscriptions can still be imported and managed. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前安装包不含 LilaShiftPacketTunnel 隧道扩展，无法在本机建立 VPN 连接。节点与订阅仍可导入和管理；需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，免费 Apple ID（Personal Team）没有该权限。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴充功能，無法在本機建立 VPN 連接。節點與訂閱仍可匯入和管理；需要使用含隧道擴充功能的完整套件，並以具備 packet-tunnel-provider（Network Extension）權限的憑證與描述檔簽名，免費 Apple ID（Personal Team）沒有該權限。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This package does not contain the LilaShiftPacketTunnel extension, so no VPN connection can start on this device. Nodes and subscriptions can still be imported and managed. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴充功能，無法在本機建立 VPN 連接。節點與訂閱仍可匯入和管理；需要使用含隧道擴充功能的完整套件，並以具備 packet-tunnel-provider（Network Extension）權限的憑證與描述檔簽名，免費 Apple ID（Personal Team）沒有該權限。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴充功能，無法在本機建立 VPN 連接。節點與訂閱仍可匯入和管理；需要使用含隧道擴充功能的完整套件，並以具備 packet-tunnel-provider（Network Extension）權限的憑證與描述檔簽名，免費 Apple ID（Personal Team）沒有該權限。"
           }
         }
       }

@@ -2645,6 +2645,26 @@ Reorder and show or hide the diagnostics rows on the More Tools page. The order 
 %d of %d shown	已显示 %d/%d
 Catalog preview: %@	目录预览：%@
 All diagnostics sections are hidden. Re-enable them in System Personalization.	诊断分区已全部隐藏，请在系统个性化重新开启。
+A single HTTPS line can be a subscription address fetched over the network, or an HTTPS proxy node stored locally. Choose which one this is; it will not be reclassified automatically.	单行 HTTPS 既可以是需要联网获取的订阅地址，也可以是本地保存的 HTTPS 代理节点。请选择用途，选错不会自动改判。
+Automatic selection	自动优选
+Choose candidate nodes to switch to	选择要切换的候选节点
+Current mode	当前模式
+Current node	当前节点
+Global direct uses no node, so there is nothing to switch. Disconnect first to reconnect in a proxy mode.	全局直连不使用节点，没有可切换的节点。如需改用代理模式，请先断开再重新连接。
+Import as a subscription address	作为订阅地址导入
+Import as an HTTPS node	作为 HTTPS 节点导入
+Local text is parsed only on this device and sends no request to any server. Node credentials stay on this device.	本地文本只在本机解析，不会向任何服务器发送请求。节点凭据仅保存在本机。
+No QR code was found in that photo. Choose a clearer photo with the whole code visible, or paste instead.	照片中未识别到二维码。请换一张更清晰、二维码完整的照片，或改用剪贴板粘贴。
+No tunnel extension in this package	此包未包含隧道扩展
+Point the camera at a QR code. It fills the form when recognized and does not import automatically.	将二维码对准取景框，识别后自动填入，不会自动导入。
+Subscription address or HTTPS node?	这是订阅地址还是 HTTPS 节点？
+That photo contains several QR codes, so it is unclear which one to import. Crop it to a single code and try again.	照片中有多个二维码，无法确定要导入哪一个。请裁剪到只剩一个二维码后重试。
+The clipboard has no text to paste. Copy a node or subscription address first.	剪贴板中没有可粘贴的文本。请先复制节点或订阅地址。
+The connection could not be established and remains disconnected. Check the node and signing entitlements, then try again.	连接未能建立，已保持断开。请检查节点可用性与签名权限后重试。
+The current node is no longer in the library. The existing connection is unaffected; choose a new node before switching.	当前节点已不在资料库中，现有连接不受影响；切换前请先选择新节点。
+The previously selected node is no longer in the library. Choose another node.	上次选择的节点已不在资料库中，请重新选择。
+This is already the current selection. Choose a different node to switch.	已是当前选择，换一个节点后才能切换。
+This package does not contain the LilaShiftPacketTunnel extension, so no VPN connection can start on this device. Nodes and subscriptions can still be imported and managed. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement.	当前安装包不含 LilaShiftPacketTunnel 隧道扩展，无法在本机建立 VPN 连接。节点与订阅仍可导入和管理；需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，免费 Apple ID（Personal Team）没有该权限。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

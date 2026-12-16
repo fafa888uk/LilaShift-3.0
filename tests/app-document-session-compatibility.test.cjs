@@ -43,7 +43,15 @@ test('dashboard snapshots use the Aurora route owner and preserve the advanced s
   assert.doesNotMatch(tests, /ContentView\.dashboardSnapshot/);
   assert.match(tests, /destination\(\.advanced, try populatedManager\(\)\)/);
   assert.match(host, /case \.advanced:\s*AuroraAdvancedToolsView\(\)/);
-  assert.match(host, /ForEach\(\[ToolGroup\.advancedDiagnostics\] \+ ToolGroup\.categories\)/);
+  // The advanced suite is preserved, but the category groups are now
+  // filtered by the System Personalization visibleToolCards switches:
+  // advancedDiagnostics always stays, categories render only when
+  // visible, and hiding every category shows an empty state instead
+  // of a bare section.
+  assert.match(host, /private var visibleGroups: \[ToolGroup\] \{\s*let visible = Set\(PersonalizationCenter\.visibleToolCardIDs\(settings\)\)\s*return ToolGroup\.categories\.filter \{ visible\.contains\(\$0\.rawValue\) \}\s*\}/);
+  assert.match(host, /groupRow\(\.advancedDiagnostics\)\s*ForEach\(visibleGroups\) \{ group in\s*groupRow\(group\)\s*\}/);
+  assert.match(host, /if visibleGroups\.isEmpty \{\s*Text\(L\("All Tools cards are hidden\. Re-enable them in System Personalization\."\)\)/);
+  assert.doesNotMatch(host, /ForEach\(\[ToolGroup\.advancedDiagnostics\] \+ ToolGroup\.categories\)/);
 });
 
 test('Aurora retains consent, same physical inboxes and confirmation before writes', () => {
