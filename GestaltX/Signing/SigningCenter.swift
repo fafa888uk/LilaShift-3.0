@@ -221,6 +221,8 @@ func signingCacheOutcomeSuffix(_ commit: SigningCacheCommit) -> String {
         reason = signCopy("缓存校验未通过", "cache verification failed")
     case .registryFailed:
         reason = signCopy("续签记录保存失败", "saving the renewal record failed")
+    case .storageUnavailable:
+        reason = signCopy("本机存储目录不可用", "the local storage directory is unavailable")
     }
     if commit.registrySaved {
         return signCopy("。但续签缓存保存失败（\(reason)）；记录已更新且旧缓存仍为同一版本，下次续签前请确认缓存可用，必要时重新导入。",

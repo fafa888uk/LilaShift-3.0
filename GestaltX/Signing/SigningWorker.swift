@@ -232,6 +232,9 @@ enum SigningCacheError: Error, Sendable, Equatable {
     case copyFailed
     case verificationFailed
     case registryFailed
+    /// The local signing storage directory could not be
+    /// prepared, so neither cache nor record was saved.
+    case storageUnavailable
 
     static func mapping(_ error: Error) -> SigningCacheError {
         let ns = error as NSError
@@ -1098,6 +1101,86 @@ actor SigningWorker {
         }
     }
 
+    /// Persists the renewal cache and record after the
+    /// device install has already been verified. This
+    /// never throws: a local storage failure (including
+    /// `SigningStorage.prepare()`) is partial success --
+    /// the app really is installed -- reported through
+    /// the returned commit, never as an install failure.
+    /// `prepareStorage` is injectable for fault-injection
+    /// tests.
+    func persistVerifiedInstallCache(
+        bundleID id: String, version: String, build: String,
+        expiry: Date, sourcePackage: URL?,
+        prepareStorage: @Sendable () throws -> Void = {
+            try SigningStorage.prepare()
+        }) -> SigningCacheCommit {
+        // Keep the IPA and record for expiry renewal and
+        // validity display; only a verified install (device
+        // readback in the caller) is recorded, never a
+        // submission. The cache and registry commit as one
+        // unit.
+        let previous = signedApps().first(where: { $0.bundleID == id })
+        guard let sourcePackage else {
+            if previous != nil {
+                suspendSignedApp(id, reason: .cacheSaveFailed)
+            }
+            return SigningCacheCommit(cacheSaved: false,
+                                      registrySaved: false,
+                                      error: .copyFailed)
+        }
+        do {
+            try prepareStorage()
+        } catch {
+            if previous != nil {
+                // Record and device may now disagree; pause
+                // instead of renewing blindly. The suspend
+                // write itself is best-effort here because
+                // storage preparation just failed.
+                suspendSignedApp(id, reason: .cacheSaveFailed)
+            }
+            let mapped = SigningCacheError.mapping(error)
+            return SigningCacheCommit(
+                cacheSaved: false, registrySaved: false,
+                error: mapped == .outOfSpace ? .outOfSpace
+                                             : .storageUnavailable)
+        }
+        let record = SignedAppRecord(
+            bundleID: id, version: version, build: build,
+            expiry: expiry, signedAt: Date(),
+            autoRenewEnabled: previous?.autoRenewEnabled)
+        var records = signedApps().filter { $0.bundleID != id }
+        records.append(record)
+        var cacheCommit = cacheStore.commit(
+            source: sourcePackage, record: record, registry: records,
+            verify: { url in
+                let info = try DVTIPAPackageInspector.inspect(url)
+                return SigningPolicy.AppSnapshot(
+                    bundleID: info.bundleID, version: info.version,
+                    build: info.build)
+            },
+            saveRegistry: { try saveSignedApps($0) })
+        if !cacheCommit.cacheSaved {
+            // The old cache may already be this exact
+            // package (same-version renewal): then the
+            // registry alone can still be updated and
+            // the pair stays consistent.
+            let existingCache = (try? DVTIPAPackageInspector.inspect(storedIPA(id)))
+                .map { SigningPolicy.AppSnapshot(bundleID: $0.bundleID,
+                                                 version: $0.version,
+                                                 build: $0.build) }
+            if existingCache == record.snapshot,
+               (try? saveSignedApps(records)) != nil {
+                cacheCommit.registrySaved = true
+            } else if previous != nil {
+                // Record and device may now disagree;
+                // pause instead of renewing blindly.
+                suspendSignedApp(id, reason: .cacheSaveFailed)
+            }
+        }
+        return cacheCommit
+    }
+
     /// A fresh, user-paired local connection avoids changing any active
     /// simulation or submitting a location command just to install an app.
     func signAndInstall(task: SigningInstallTask,
@@ -1303,48 +1386,15 @@ actor SigningWorker {
             var cacheCommit = SigningCacheCommit(
                 cacheSaved: true, registrySaved: true, error: nil)
             if !renewSelf {
-                // Keep the IPA and record for expiry renewal and
-                // validity display; only a verified install (device
-                // readback above) is recorded, never a submission.
-                // The cache and registry commit as one unit; a
-                // failure here is partial success (the install
-                // already verified), never an install failure.
-                guard let sourcePackage else { throw SigningLocalError.invalidArchive }
-                try SigningStorage.prepare()
-                let previous = signedApps().first(where: { $0.bundleID == id })
-                let record = SignedAppRecord(
-                    bundleID: id, version: receipt.version, build: receipt.build,
-                    expiry: receipt.expiry, signedAt: Date(),
-                    autoRenewEnabled: previous?.autoRenewEnabled)
-                var records = signedApps().filter { $0.bundleID != id }
-                records.append(record)
-                cacheCommit = cacheStore.commit(
-                    source: sourcePackage, record: record, registry: records,
-                    verify: { url in
-                        let info = try DVTIPAPackageInspector.inspect(url)
-                        return SigningPolicy.AppSnapshot(
-                            bundleID: info.bundleID, version: info.version,
-                            build: info.build)
-                    },
-                    saveRegistry: { try saveSignedApps($0) })
-                if !cacheCommit.cacheSaved {
-                    // The old cache may already be this exact
-                    // package (same-version renewal): then the
-                    // registry alone can still be updated and
-                    // the pair stays consistent.
-                    let existingCache = (try? DVTIPAPackageInspector.inspect(storedIPA(id)))
-                        .map { SigningPolicy.AppSnapshot(bundleID: $0.bundleID,
-                                                         version: $0.version,
-                                                         build: $0.build) }
-                    if existingCache == record.snapshot,
-                       (try? saveSignedApps(records)) != nil {
-                        cacheCommit.registrySaved = true
-                    } else if previous != nil {
-                        // Record and device may now disagree;
-                        // pause instead of renewing blindly.
-                        suspendSignedApp(id, reason: .cacheSaveFailed)
-                    }
-                }
+                // The install is verified on the device at
+                // this point; saving the renewal cache and
+                // record is a separate, non-throwing step
+                // whose failure is partial success, never
+                // an install failure.
+                cacheCommit = persistVerifiedInstallCache(
+                    bundleID: id, version: receipt.version,
+                    build: receipt.build, expiry: receipt.expiry,
+                    sourcePackage: sourcePackage)
             }
             if case .manual(let pending) = task, cacheCommit.registrySaved {
                 // Installed and recorded: the pending slot is
