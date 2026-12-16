@@ -12,12 +12,13 @@ test('only verified root and matching verified channel manifests advance their r
   const channel = client.split('func fetchChannelManifest(')[1].split('func verifyReleaseSignature')[0];
   const signature = client.split('func verifyReleaseSignature(')[1].split('func fetchHistory')[0];
   assert.match(root, /guard OTASignatureVerifier\.verifyRaw[\s\S]*?throw OTAError\.signatureInvalid[\s\S]*?acceptVerifiedSequence\(manifest\.sequence, for: \.root\)/);
-  assert.match(channel, /guard manifest\.schemaVersion == 2,\s*manifest\.bundleIdentifier == Bundle\.main\.bundleIdentifier[\s\S]*?guard manifest\.channel == channel[\s\S]*?try await verifyReleaseSignature\(manifest\)[\s\S]*?acceptVerifiedSequence\(manifest\.sequence, for: \.channel\(channel\)\)/);
+  assert.match(channel, /guard manifest\.schemaVersion == 2,\s*manifest\.bundleIdentifier == Bundle\.main\.bundleIdentifier[\s\S]*?guard manifest\.channel == channel[\s\S]*?try await verifyReleaseSignature\(manifest\)[\s\S]*?acceptVerifiedSequence\(manifest\.sequence,\s*for: \.channelVariant\(channel, installedVariant\)\)/);
   assert.match(signature, /try\? await fetchRevoked\(\)[\s\S]*?OTASignatureVerifier\.verifyManifest\(manifest, keys: effectiveKeys\(\)\)[\s\S]*?throw OTAError\.signatureInvalid/);
   assert.doesNotMatch(signature, /acceptVerifiedSequence/);
   assert.doesNotMatch(client, /checkSequence\(manifest\.sequence\)/);
   const store = ota('OTAStore.swift');
   assert.match(store, /"channel\.\\\(channel\.rawValue\)"/);
-  assert.match(store, /return max\(legacy, current\)/);
+  assert.match(store, /var floor = max\(legacy,/);
+  assert.match(store, /case \.channelVariant\(let channel, \.full\)/);
   assert.match(store, /lock\.lock\(\); defer \{ lock\.unlock\(\) \}\s*guard sequence >= 0, sequence >= highestSeenSequence\(for: stream\)/);
 });
