@@ -14,12 +14,16 @@ Run: python3 tests/PrepareReleaseTests.py
 import hashlib
 import importlib.util
 import json
+import runpy
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "prepare-release.py"
+CANDIDATE_SCRIPT = ROOT / ".github/scripts/aurora-candidate.py"
 
 
 def load_prepare_release():
@@ -213,9 +217,8 @@ class ProjectVersionTests(unittest.TestCase):
         candidate = json.loads((ROOT / "Configuration/AuroraCandidate.json").read_text(encoding="utf-8"))
         self.assertEqual((candidate["version"], candidate["build"], candidate["channel"]),
                          (expected[0], str(expected[1]), "development"))
-        workflow = (ROOT / ".github/workflows/unsigned-aurora-ipa.yml").read_text(encoding="utf-8")
-        self.assertIn(f"AURORA_VERSION: '{expected[0]}'", workflow)
-        self.assertIn(f"AURORA_BUILD: '{expected[1]}'", workflow)
+        outputs = subprocess.check_output([sys.executable, str(CANDIDATE_SCRIPT)], text=True)
+        self.assertEqual(outputs.splitlines(), [f"version={expected[0]}", f"build={expected[1]}"])
         magic = (ROOT / "codemagic.yaml").read_text(encoding="utf-8").split("\n  lilashift-unsigned:\n", 1)
         self.assertEqual(len(magic), 2)
         # Codemagic reads version/build from AuroraCandidate.json
@@ -228,15 +231,58 @@ class ProjectVersionTests(unittest.TestCase):
             values = [line.strip() for line in magic[1].splitlines()
                       if line.strip().startswith(marker)]
             self.assertEqual(values, [])
-        # The GitHub workflow still hard-codes both values
-        # (workflow files are edited through the web UI);
-        # they must match the candidate until it also reads
-        # AuroraCandidate.json.
-        for key, value in zip(("VERSION", "BUILD"), expected):
-            marker = f"AURORA_{key}:"
-            values = [line.strip().removeprefix(marker).strip().strip("\"'")
-                      for line in workflow.splitlines() if line.strip().startswith(marker)]
-            self.assertEqual(values, [str(value)])
+
+    def test_workflow_uses_only_validated_candidate_outputs(self):
+        workflow = (ROOT / ".github/workflows/unsigned-aurora-ipa.yml").read_text(encoding="utf-8")
+        request, package = workflow.split("\n  unsigned-ipa:", 1)
+        self.assertIn('python3 .github/scripts/aurora-candidate.py >> "$GITHUB_OUTPUT"', request)
+        for key in ("version", "build"):
+            self.assertIn(key + ": ${{ steps.candidate.outputs." + key + " }}", request)
+            marker = f"AURORA_{key.upper()}:"
+            values = [line.strip().removeprefix(marker).strip() for line in package.splitlines()
+                      if line.strip().startswith(marker)]
+            self.assertEqual(values, ["${{ needs.request.outputs." + key + " }}"])
+
+    def test_candidate_rejects_inconsistent_or_invalid_inputs(self):
+        read_candidate = runpy.run_path(str(CANDIDATE_SCRIPT))["read_candidate"]
+        cfg = {"version": "5.7.0", "build": "57000010", "channel": "development"}
+        settings = "MARKETING_VERSION = 5.7.0;\nCURRENT_PROJECT_VERSION = 57000010;\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = root / "Configuration/AuroraCandidate.json"
+            project = root / "GestaltX.xcodeproj/project.pbxproj"
+            config.parent.mkdir()
+            project.parent.mkdir()
+            config.write_text(json.dumps(cfg), encoding="utf-8")
+            project.write_text(settings * 2, encoding="utf-8")
+            self.assertEqual(read_candidate(root), (cfg["version"], cfg["build"]))
+            for second in ("", settings.replace("57000010", "57000011"),
+                           settings.replace("5.7.0", "5.7.1")):
+                with self.subTest(second=second), self.assertRaises(ValueError):
+                    project.write_text(settings + second, encoding="utf-8")
+                    read_candidate(root)
+            project.write_text(settings * 2, encoding="utf-8")
+            for change in ({"channel": "stable"}, {"build": 57000010}, {"build": "57000000"},
+                           {"build": "57000010\nextra=value"}, {"version": "5.8.0"}):
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    config.write_text(json.dumps({**cfg, **change}), encoding="utf-8")
+                    read_candidate(root)
+
+    def test_quality_branch_is_validation_only(self):
+        workflows = ROOT / ".github/workflows"
+        branch = "codex/5.7.0-quality-final"
+        ci = (workflows / "ios-ci.yml").read_text(encoding="utf-8")
+        self.assertIn(branch, ci.split("  pull_request:", 1)[0])
+        self.assertIn("python3 .github/scripts/aurora-candidate.py", ci)
+        for check in ("aurora-interface-checks.yml", "aurora-signing-checks.yml"):
+            self.assertIn("uses: ./.github/workflows/" + check, ci)
+            self.assertIn("refs/heads/" + branch, (workflows / check).read_text(encoding="utf-8"))
+        self.assertNotIn("unsigned-aurora-ipa.yml", ci)
+        unsigned = (workflows / "unsigned-aurora-ipa.yml").read_text(encoding="utf-8")
+        self.assertNotIn(branch, unsigned)
+        gate = unsigned.split("\n  unsigned-ipa:", 1)[1].split("    needs:", 1)[0]
+        self.assertIn("github.ref == 'refs/heads/codex/5.7.0-aurora'", gate)
+        self.assertIn("needs.request.outputs.package == 'true'", gate)
 
     def test_bump_project_version_updates_all_occurrences(self):
         with tempfile.TemporaryDirectory() as tmp:

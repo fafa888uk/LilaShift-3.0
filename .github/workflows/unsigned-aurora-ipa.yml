@@ -32,14 +32,23 @@ concurrency:
 
 jobs:
   request:
+    if: github.ref == 'refs/heads/codex/5.7.0-aurora'
     runs-on: ubuntu-latest
     outputs:
       package: ${{ steps.request.outputs.package }}
+      version: ${{ steps.candidate.outputs.version }}
+      build: ${{ steps.candidate.outputs.build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           fetch-depth: 0
+      - id: candidate
+        name: Validate candidate against both Xcode configurations
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 .github/scripts/aurora-candidate.py >> "$GITHUB_OUTPUT"
       - id: request
         name: Package only an explicit candidate request
         env:
@@ -78,6 +87,7 @@ jobs:
     uses: ./.github/workflows/aurora-interface-checks.yml
 
   signing:
+    if: github.ref == 'refs/heads/codex/5.7.0-aurora'
     uses: ./.github/workflows/aurora-signing-checks.yml
 
   unsigned-ipa:
@@ -87,8 +97,8 @@ jobs:
     timeout-minutes: 55
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      AURORA_VERSION: '5.7.0'
-      AURORA_BUILD: '57000006'
+      AURORA_VERSION: ${{ needs.request.outputs.version }}
+      AURORA_BUILD: ${{ needs.request.outputs.build }}
     steps:
       - name: Checkout the tested source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -116,18 +126,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 - <<'PY'
-          import json, os, pathlib, re
-          cfg = json.loads(pathlib.Path("Configuration/AuroraCandidate.json").read_text())
-          project = pathlib.Path("GestaltX.xcodeproj/project.pbxproj").read_text()
-          for key, setting in (("version","MARKETING_VERSION"), ("build","CURRENT_PROJECT_VERSION")):
-              value = os.environ["AURORA_" + key.upper()]
-              entries = re.findall(r"^\s*" + setting + r"\s*=\s*([^;]+);", project, re.M)
-              if entries != [value, value] or cfg[key] != value:
-                  raise SystemExit(f"Candidate identity mismatch for {key}")
-          if cfg["channel"] != "development" or not re.fullmatch(r"570\d{5}", cfg["build"]) or int(cfg["build"]) <= 57000000:
-              raise SystemExit("Expected a 5.7 development build")
-          PY
           python3 scripts/check-aurora-ota-identity.py "$AURORA_VERSION" "$AURORA_BUILD"
           bash .github/scripts/prepare-ios-product.sh
       - name: Compile iPhoneOS Release and package one unsigned IPA

@@ -2,7 +2,7 @@ name: iOS product validation
 
 on:
   push:
-    branches: [codex/5.5.0-aurora-55000003, codex/aurora-55000008]
+    branches: [codex/5.5.0-aurora-55000003, codex/aurora-55000008, codex/5.7.0-quality-final]
   pull_request:
     branches: [codex/5.5.0-final-development]
     types: [opened, reopened, synchronize, ready_for_review]
@@ -35,14 +35,19 @@ permissions:
   contents: read
 concurrency:
   group: ios-ci-${{ inputs.source_sha || (github.ref == 'refs/heads/codex/5.7.0-aurora' && github.sha) || github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.ref == 'refs/heads/codex/5.7.0-aurora' && !inputs.source_sha) }}
+  cancel-in-progress: >-
+    ${{ github.event_name == 'pull_request' ||
+        (github.ref == 'refs/heads/codex/5.7.0-aurora' && !inputs.source_sha) ||
+        (github.ref == 'refs/heads/codex/5.7.0-quality-final' && github.event_name == 'push') }}
 
 jobs:
-  portable:
+  source:
     if: >-
       github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
       ((github.event_name == 'pull_request' && github.event.pull_request.number == 44 &&
         github.event.pull_request.head.repo.full_name == github.repository) ||
+       (github.ref == 'refs/heads/codex/5.7.0-quality-final' &&
+        (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
        (github.ref == 'refs/heads/codex/5.7.0-aurora' && github.event_name == 'push' && !inputs.source_sha) ||
        github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002' ||
        github.ref == 'refs/heads/codex/5.5.0-aurora-55000003' ||
@@ -50,10 +55,51 @@ jobs:
        ((github.ref == 'refs/heads/integration/5.5.0-55000013-main' || github.ref == 'refs/heads/integration/aurora-5.5.2' ||
          (github.ref == 'refs/heads/codex/5.7.0-aurora' && inputs.source_sha == github.sha)) &&
         (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && inputs.source_sha == github.sha))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - id: source
+        name: Select the exact source for all checks
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$GITHUB_REF" == refs/heads/codex/5.7.0-quality-final && "$SOURCE_SHA" != "$GITHUB_SHA" ]]; then
+            echo "::error::Quality checks require the branch head SHA ($GITHUB_SHA)"
+            exit 1
+          fi
+          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.ref == 'refs/heads/codex/5.7.0-quality-final'
+        with:
+          persist-credentials: false
+      - name: Check the quality candidate before starting macOS tests
+        if: github.ref == 'refs/heads/codex/5.7.0-quality-final'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 .github/scripts/aurora-candidate.py
+          python3 scripts/check-aurora-ota-identity.py --project
+
+  quality-interface:
+    needs: source
+    if: github.ref == 'refs/heads/codex/5.7.0-quality-final' && !inputs.compatibility_only
+    uses: ./.github/workflows/aurora-interface-checks.yml
+
+  quality-signing:
+    needs: source
+    if: github.ref == 'refs/heads/codex/5.7.0-quality-final' && !inputs.compatibility_only
+    uses: ./.github/workflows/aurora-signing-checks.yml
+
+  portable:
+    needs: source
     runs-on: ${{ inputs.compatibility_runner || 'macos-26-intel' }}
     timeout-minutes: 100
     env:
-      SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha || github.sha }}
+      SOURCE_SHA: ${{ needs.source.outputs.sha }}
     steps:
       - name: Checkout the same candidate without any signing credentials
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -150,23 +196,13 @@ jobs:
           retention-days: 14
 
   validate:
-    if: >-
-      !inputs.compatibility_only &&
-      github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private &&
-      ((github.event_name == 'pull_request' && github.event.pull_request.number == 44 &&
-        github.event.pull_request.head.repo.full_name == github.repository) ||
-       (github.ref == 'refs/heads/codex/5.7.0-aurora' && github.event_name == 'push' && !inputs.source_sha) ||
-       github.ref == 'refs/heads/codex/5.5.0-final-quality-55000002' ||
-       github.ref == 'refs/heads/codex/5.5.0-aurora-55000003' ||
-       github.ref == 'refs/heads/codex/aurora-55000008' ||
-       ((github.ref == 'refs/heads/integration/5.5.0-55000013-main' || github.ref == 'refs/heads/integration/aurora-5.5.2' ||
-         (github.ref == 'refs/heads/codex/5.7.0-aurora' && inputs.source_sha == github.sha)) &&
-        (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && inputs.source_sha == github.sha))))
+    needs: source
+    if: ${{ !inputs.compatibility_only }}
     runs-on: xcode-27
     timeout-minutes: 100
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha || github.sha }}
+      SOURCE_SHA: ${{ needs.source.outputs.sha }}
     steps:
       - name: Checkout exact candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
