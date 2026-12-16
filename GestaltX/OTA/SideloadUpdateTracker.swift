@@ -219,15 +219,68 @@ public enum SideloadUpdateTracker {
         guard let best = applicable.max(by: {
             VersionCompare.compare($0.tagName, $1.tagName) < 0
         }) else { return nil }
-        let ipa = best.assets.first { $0.name.lowercased().hasSuffix(".ipa") }
+        // No IPA, or no uniquely matching IPA: report the version
+        // only, never as an installable update.
+        let ipa = uniqueIPA(in: best, for: app)
         return AvailableUpdate(
             appID: app.id, appName: app.name, version: best.tagName,
             downloadURL: ipa?.browserDownloadURL,
             releaseNotes: best.body, isPrerelease: best.prerelease || prerelease(best.tagName))
     }
 
-    public static func releasesURL(repo: String) -> URL? {
-        URL(string: "https://api.github.com/repos/\(repo)/releases?per_page=20")
+    /// The single IPA asset that unambiguously belongs to the app.
+    /// With several IPAs, narrow by app name (display name, bundle-id
+    /// tail or repo name) and version; any tier that stays ambiguous
+    /// yields nil instead of guessing.
+    static func uniqueIPA(in release: GitHubRelease,
+                          for app: TrackedApp) -> GitHubRelease.Asset? {
+        let ipas = release.assets.filter { $0.name.lowercased().hasSuffix(".ipa") }
+        guard ipas.count > 1 else { return ipas.first }
+        func key(_ text: String) -> String {
+            text.lowercased().filter { $0.isLetter || $0.isNumber }
+        }
+        let nameKeys = [app.name,
+                        app.id.split(separator: ".").last.map(String.init) ?? "",
+                        app.githubRepo?.split(separator: "/").last.map(String.init) ?? ""]
+            .map(key).filter { !$0.isEmpty }
+        let version = VersionCompare.normalized(release.tagName)
+        func matchesName(_ asset: GitHubRelease.Asset) -> Bool {
+            let assetKey = key(asset.name)
+            return nameKeys.contains { assetKey.contains($0) }
+        }
+        func matchesVersion(_ asset: GitHubRelease.Asset) -> Bool {
+            !version.isEmpty && asset.name.lowercased().contains(version)
+        }
+        let tiers = [ipas.filter { matchesName($0) && matchesVersion($0) },
+                     ipas.filter { matchesName($0) },
+                     ipas.filter { matchesVersion($0) }]
+        for tier in tiers where !tier.isEmpty {
+            return tier.count == 1 ? tier.first : nil
+        }
+        return nil
+    }
+
+    public static let releasePageSize = 100
+    public static let maxReleasePages = 10
+
+    public static func releasesURL(repo: String, page: Int = 1) -> URL? {
+        guard (1...maxReleasePages).contains(page) else { return nil }
+        return URL(string: "https://api.github.com/repos/\(repo)/releases"
+            + "?per_page=\(releasePageSize)&page=\(page)")
+    }
+
+    public enum ReleasePagination: Equatable, Sendable {
+        case nextPage(Int)
+        case complete
+        /// All 10 pages were full, so releases beyond the check
+        /// limit may exist; the result must not be updated.
+        case incomplete
+    }
+
+    public static func pagination(afterPage page: Int,
+                                  receivedCount: Int) -> ReleasePagination {
+        if receivedCount < releasePageSize { return .complete }
+        return page < maxReleasePages ? .nextPage(page + 1) : .incomplete
     }
 
     // MARK: - AltStore source

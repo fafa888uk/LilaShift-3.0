@@ -161,6 +161,73 @@ final class SideloadUpdateTrackerTests: XCTestCase {
     }
 }
 
+final class SideloadReleaseSelectionTests: XCTestCase {
+    private func releases(_ assets: [String], tag: String = "v1.5.0") throws -> [GitHubRelease] {
+        let list = assets.map {
+            "{\"name\":\"\($0)\",\"browser_download_url\":\"https://example.com/\($0)\"}"
+        }.joined(separator: ",")
+        let json = "[{\"tag_name\":\"\(tag)\",\"name\":null,\"prerelease\":false,"
+            + "\"draft\":false,\"body\":null,\"assets\":[\(list)]}]"
+        return try JSONDecoder().decode([GitHubRelease].self, from: Data(json.utf8))
+    }
+    private var app: TrackedApp {
+        TrackedApp(id: "com.example.feather", name: "Feather", installedVersion: "1.4.0",
+                   githubRepo: "owner/Feather")
+    }
+
+    func testPaginationURLsAndLimits() {
+        XCTAssertEqual(SideloadUpdateTracker.releasesURL(repo: "o/r")?.absoluteString,
+                       "https://api.github.com/repos/o/r/releases?per_page=100&page=1")
+        XCTAssertEqual(SideloadUpdateTracker.releasesURL(repo: "o/r", page: 10)?.absoluteString,
+                       "https://api.github.com/repos/o/r/releases?per_page=100&page=10")
+        XCTAssertNil(SideloadUpdateTracker.releasesURL(repo: "o/r", page: 11))
+        XCTAssertEqual(SideloadUpdateTracker.pagination(afterPage: 1, receivedCount: 100),
+                       .nextPage(2))
+        XCTAssertEqual(SideloadUpdateTracker.pagination(afterPage: 3, receivedCount: 42),
+                       .complete)
+        XCTAssertEqual(SideloadUpdateTracker.pagination(afterPage: 10, receivedCount: 100),
+                       .incomplete)
+        XCTAssertEqual(SideloadUpdateTracker.pagination(afterPage: 10, receivedCount: 99),
+                       .complete)
+    }
+
+    func testUniqueIPASelection() throws {
+        // Single IPA wins outright.
+        var update = SideloadUpdateTracker.update(
+            from: try releases(["Whatever.ipa", "notes.txt"]), for: app)
+        XCTAssertEqual(update?.downloadURL?.lastPathComponent, "Whatever.ipa")
+        // Several IPAs: the one matching the app name.
+        update = SideloadUpdateTracker.update(
+            from: try releases(["Other.ipa", "Feather.ipa"]), for: app)
+        XCTAssertEqual(update?.downloadURL?.lastPathComponent, "Feather.ipa")
+        // Name matches two, version narrows to one.
+        update = SideloadUpdateTracker.update(
+            from: try releases(["Feather-1.4.0.ipa", "Feather-1.5.0.ipa"]), for: app)
+        XCTAssertEqual(update?.downloadURL?.lastPathComponent, "Feather-1.5.0.ipa")
+        // Version alone can identify it.
+        update = SideloadUpdateTracker.update(
+            from: try releases(["Alpha.ipa", "Beta-1.5.0.ipa"]), for: app)
+        XCTAssertEqual(update?.downloadURL?.lastPathComponent, "Beta-1.5.0.ipa")
+    }
+
+    func testAmbiguousOrMissingIPAIsVersionOnly() throws {
+        // Two name matches, no version to separate them.
+        var update = SideloadUpdateTracker.update(
+            from: try releases(["Feather-arm64.ipa", "Feather-universal.ipa"]), for: app)
+        XCTAssertEqual(update?.version, "v1.5.0")
+        XCTAssertNil(update?.downloadURL)
+        // No match at all.
+        update = SideloadUpdateTracker.update(
+            from: try releases(["Alpha.ipa", "Beta.ipa"]), for: app)
+        XCTAssertNil(update?.downloadURL)
+        // Best release has no IPA: version info only, not installable.
+        update = SideloadUpdateTracker.update(
+            from: try releases(["source.zip"]), for: app)
+        XCTAssertEqual(update?.version, "v1.5.0")
+        XCTAssertNil(update?.downloadURL)
+    }
+}
+
 final class SideloadCheckStateTests: XCTestCase {
     private let start = Date(timeIntervalSince1970: 1_700_000_000)
     private func update(_ version: String, installable: Bool = true) -> AvailableUpdate {
