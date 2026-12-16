@@ -57,7 +57,21 @@ def published_builds(root):
         entry = json.loads(path.read_text(encoding="utf-8"))
         if entry.get("schemaVersion") != 2 or entry.get("bundleIdentifier") != AURORA:
             raise ValueError(f"Unexpected Aurora channel identity in {path.name}")
-        if entry.get("channel") != path.stem:
+        # Channel files are either the legacy Aurora single
+        # package (<channel>.json, read by old clients) or a
+        # per-variant file (<channel>-free.json /
+        # <channel>-full.json). A variant file must carry a
+        # manifest of exactly that variant; the legacy file
+        # keeps the historical Aurora package for migration.
+        stem = path.stem
+        base, _, suffix = stem.rpartition("-")
+        if suffix in ("free", "full") and base:
+            if entry.get("channel") != base:
+                raise ValueError(f"Channel name does not match {path.name}")
+            if entry_variant(entry, entry["version"],
+                             entry["buildNumber"]) != suffix:
+                raise ValueError(f"Variant file {path.name} carries another variant")
+        elif entry.get("channel") != stem:
             raise ValueError(f"Channel name does not match {path.name}")
         entries.append(entry)
 

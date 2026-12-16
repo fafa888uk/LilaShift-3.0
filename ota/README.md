@@ -72,3 +72,21 @@ ota/
 ## 独立域名迁移方法
 
 迁移到独立域名时，只需改两处：客户端配置 `OTAConfig.baseURL`，以及本目录各清单内的绝对地址（总清单、通道清单、资源索引中的 `url` 等字段）。文件相对结构保持不变，不要只改其中一处。
+
+## Free / Full 双包清单（客户端已支持，发布时启用）
+
+同一构建号出 Free（无隧道扩展）与 Full（含隧道扩展）两个包时，通道清单按包型拆文件，互不覆盖：
+
+```text
+ota/aurora/channels/stable.json        历史 Aurora 单包清单（旧客户端仍读此文件）
+ota/aurora/channels/stable-free.json   Free 包清单（variant: "free"）
+ota/aurora/channels/stable-full.json   Full 包清单（variant: "full"）
+```
+
+规则：
+
+- 新客户端按已安装包组件判定包型（主程序+分享扩展=Free，再加隧道=Full），只读自己包型的清单；包型清单 404 时回退历史单包清单，Aurora 单包只迁移到 Full，Free 遇到 Aurora/Full 清单拦截不下载。
+- 清单 `variant` 字段与下载文件名 `LilaShift_(Free|Full|Aurora)_<version>_<build>_(unsigned|resign).ipa` 必须自洽（Aurora 文件名可承载 free/full 显式字段）；`variant` 不参与签名规范化，由已签名的下载地址绑定，下载后客户端再按包内扩展组件最终确认包型，错误变体不交给安装器。
+- `sequence` 按通道+包型分流防重放；Full 清单序号须延续历史 Aurora 单包序号单调递增，Free 清单序号独立递增。回退到历史清单时其序号记入当前包型流，后续包型清单序号不得低于它。
+- 历史记录 `aurora/history/releases.json` 同构建号 Free/Full 各一条（带 `variant` 字段），客户端按包型隔离展示；撤销列表条目可带 `variant`，缺省表示全部包型撤销，`aurora` 只撤销历史单包与 Full 脉络。
+- 发布双包前先发包型清单文件再更新历史单包清单指向 Full 包，保证旧 Aurora 用户迁移到 Full、新 Free 用户不被单包清单误导。
