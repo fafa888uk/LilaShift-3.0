@@ -306,7 +306,7 @@ struct DVTLocationPage: View {
                 }
             }
             .pickerStyle(.segmented)
-            .disabled(viewModel.sessionPhase.isBusy)
+            .disabled(viewModel.sessionPhase.isBusy || viewModel.gpxBusy)
             .onChange(of: viewModel.motionMode) { _, _ in viewModel.motionModeChanged() }
             if viewModel.motionMode != .pin {
                 Picker(AL("route.speed"), selection: $viewModel.speedPreset) {
@@ -332,7 +332,7 @@ struct DVTLocationPage: View {
                             Spacer()
                             Button(AL("route.clear")) { viewModel.clearRoute() }
                                 .disabled(viewModel.routePoints.isEmpty)
-                        }.disabled(viewModel.sessionPhase.isBusy)
+                        }.disabled(viewModel.sessionPhase.isBusy || viewModel.gpxBusy)
                     } else {
                         ProgressView(value: viewModel.playbackProgress)
                         if viewModel.routeEnded { Text(AL("route.ended")).font(.caption) }
@@ -376,7 +376,8 @@ struct DVTLocationPage: View {
     }
 
     private var canStart: Bool {
-        viewModel.validMotion
+        !viewModel.gpxBusy
+            && viewModel.validMotion
             && viewModel.vpnState == .connected
             && (viewModel.sessionPhase == .idle
                 || viewModel.sessionPhase == .failed
@@ -384,6 +385,9 @@ struct DVTLocationPage: View {
     }
 
     private var startBlockReason: String? {
+        if viewModel.gpxBusy {
+            return LilaCopy.localized("GPX 处理中，完成后再开始。", "GPX is processing; wait for it to finish before starting.")
+        }
         if viewModel.selectedCoordinate == nil { return L("dvt.session.no_coordinate") }
         if !viewModel.validMotion { return AL("route.invalid") }
         if viewModel.vpnState != .connected { return L("dvt.session.vpn_required") }
