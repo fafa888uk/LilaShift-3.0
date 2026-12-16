@@ -292,8 +292,24 @@ struct CustomizationFileTransaction {
                 try write(changes[path]!, to: path)
             }
         } catch {
+            // Roll back only what this transaction still owns: a path
+            // whose current value is neither the pre-transaction value
+            // nor the value this transaction wrote was changed (or
+            // deleted, or added-then-rewritten) by someone else after
+            // our write. Their version stays untouched, and the
+            // failure below — not the original write error — is what
+            // the caller sees, so a preserved external edit is never
+            // reported as a clean rollback. (Ownership semantics
+            // follow upstream GestaltX c60bce4, GPL-3.0.)
             var recovered = true
-            for path in written.reversed() { do { try write(before[path]!, to: path) } catch { recovered = false } }
+            for path in written.reversed() {
+                do {
+                    let actual = try current(path)
+                    if actual == before[path] { continue }
+                    guard actual == changes[path] else { recovered = false; continue }
+                    try write(before[path]!, to: path)
+                } catch { recovered = false }
+            }
             if !recovered { throw CustomizationFailure("Some files could not be restored. The backup has been kept.") }
             throw error
         }
