@@ -45,7 +45,7 @@ final class FeatureCardDetailTests: XCTestCase {
     // MARK: - Completeness for all 96 items
 
     func testEveryItemHasACompleteDetail() {
-        XCTAssertEqual(FeatureCatalog.allItems.count, 96)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 97)
         for item in FeatureCatalog.allItems {
             let detail = unreadDetail(for: item)
             XCTAssertEqual(detail.itemID, item.id)
@@ -126,7 +126,7 @@ final class FeatureCardDetailTests: XCTestCase {
             FeatureCardDetailBuilder.systemWritingPageIDs,
             ["page.brightnessWrite", "page.dvtLocation",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
-             "page.facetWalletCard", "page.facetBackups"])
+             "page.facetWalletCard", "page.facetRespring", "page.facetBackups"])
         for id in FeatureCardDetailBuilder.systemWritingPageIDs {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
                 XCTFail("System-writing page \(id) is not in the catalog")
@@ -142,6 +142,8 @@ final class FeatureCardDetailTests: XCTestCase {
             case "page.facetStatusBar", "page.facetIconTheme",
                  "page.facetBadges", "page.facetWalletCard":
                 expectedRecovery = L("Restore from Personalization Backups, or the restore button on the tool page.")
+            case "page.facetRespring":
+                expectedRecovery = L("No recovery needed")
             default:
                 expectedRecovery = L("Restore from the Backups page.")
             }

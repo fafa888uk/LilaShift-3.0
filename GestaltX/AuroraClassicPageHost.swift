@@ -143,6 +143,7 @@ struct AuroraFeatureRouteView: View {
         case .facetIconTheme: FacetToolHost(title: L("Custom App Icons")) { IconThemeTool() }
         case .facetBadges: FacetToolHost(title: L("App Badges")) { BadgeTool() }
         case .facetWalletCard: FacetToolHost(title: L("Wallet Card Face")) { WalletCardTool() }
+        case .facetRespring: FacetToolHost(title: L("Refresh SpringBoard")) { RespringTool() }
         case .facetBackups: FacetToolHost(title: L("Personalization Backups")) { FacetBackupsView() }
         }
     }

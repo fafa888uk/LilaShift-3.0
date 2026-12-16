@@ -143,7 +143,7 @@ enum FeatureCardDetailBuilder {
     static let systemWritingPageIDs: Set<String> = [
         "page.brightnessWrite", "page.dvtLocation",
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
-        "page.facetWalletCard", "page.facetBackups",
+        "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
     ]
 
     /// Pages that need a device condition before they can do
@@ -156,7 +156,7 @@ enum FeatureCardDetailBuilder {
         // Facet optional module: needs the hotd0g access channel,
         // which a future iOS update can patch away.
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
-        "page.facetWalletCard", "page.facetBackups",
+        "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
     ]
 
     /// The detail for one catalog item. `entry` is the preset
@@ -303,6 +303,8 @@ enum FeatureCardDetailBuilder {
                 return L("App badge values")
             case "page.facetWalletCard":
                 return L("Wallet card artwork files")
+            case "page.facetRespring":
+                return L("Reloads the Home Screen process")
             case "page.facetBackups":
                 return L("Restores the four personalization backups")
             default:
@@ -332,7 +334,7 @@ enum FeatureCardDetailBuilder {
     /// else is unknown statically, and the card says so.
     private static func pageNeedsRestart(for item: FeatureCatalogItem) -> Bool? {
         switch item.id {
-        case "page.brightnessWrite", "page.dvtLocation", "page.launchArtwork":
+        case "page.brightnessWrite", "page.dvtLocation", "page.launchArtwork", "page.facetRespring":
             return false
         default:
             return nil
@@ -358,6 +360,8 @@ enum FeatureCardDetailBuilder {
             return L("Restore Original")
         case "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard":
             return L("Restore from Personalization Backups, or the restore button on the tool page.")
+        case "page.facetRespring":
+            return L("No recovery needed")
         default:
             if modifiesSystem {
                 return L("Restore from the Backups page.")

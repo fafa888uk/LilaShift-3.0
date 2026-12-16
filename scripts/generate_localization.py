@@ -2571,7 +2571,13 @@ Override the cellular name shown in the status bar. The second SIM only appears 
 Personalization Backups	个性化备份
 Puts the original pre-write artwork files back.	把写入前的原始卡面文件放回去。
 Read/write failed:	读写失败：
-Refresh SpringBoard	刷新 SpringBoard
+Refresh SpringBoard	重新整理 SpringBoard
+Reload the Home Screen so status bar, icon, badge and other system changes take effect. This does not restart your device.	重新载入主画面，让状态栏、图标、角标等系统变更生效。不会重启设备。
+Reloads the Home Screen (SpringBoard) so changes to the status bar, app icons, badges and other system personalization take effect.	重新载入主画面（SpringBoard），让状态栏、应用图标、角标等系统个性化变更生效。
+Your device will not restart. The screen may go black for a few seconds, then return to the Lock Screen or Home Screen.	不会重启设备。屏幕可能会黑几秒，然后回到锁定屏幕或主画面。
+Save any unsaved work in other apps first.	请先保存其他应用中未保存的内容。
+Refresh SpringBoard now?	现在重新整理 SpringBoard？
+Reloads the Home Screen process	重新载入主画面进程
 Refreshing SpringBoard…	正在刷新 SpringBoard…
 Remove All Custom Icons & Restore Layout	移除所有自定义图标并还原布局
 Replace Home Screen app icons with your own images via WebClips. Needs the hotd0g access channel; the original layout is backed up in place.	用 WebClip 把主屏幕应用图标换成自己的图片。需要 hotd0g 访问通道；原始布局原地备份。

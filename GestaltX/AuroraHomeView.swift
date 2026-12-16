@@ -699,6 +699,7 @@ struct AuroraHomeView: View {
         case .ignored: return LilaCopy.localized("已忽略此版本", "Version ignored")
         case .rolloutExcluded: return LilaCopy.localized("暂未推送", "Not offered yet")
         case .revokedWarning: return LilaCopy.localized("版本已撤回", "Version withdrawn")
+        case .variantMismatch: return LilaCopy.localized("更新包型不匹配", "Update package type mismatch")
         case .upToDate: return LilaCopy.localized("暂无更新", "No update available")
         default: return nil
         }
@@ -711,7 +712,7 @@ struct AuroraHomeView: View {
         case .updateAvailable: return .updateAvailable
         case .revokedWarning: return .failed
         case .incompatibleDevice: return .incompatible
-        case .ignored, .rolloutExcluded: return .notEnabled
+        case .ignored, .rolloutExcluded, .variantMismatch: return .notEnabled
         case nil: return updateCenter.lastError == nil ? .notChecked : .failed
         }
     }

@@ -378,7 +378,7 @@ final class AuroraDesignSystemTests: XCTestCase {
         // Tools directory must not duplicate them.
         let personalizationIDs = ["page.personalization", "page.brightnessWrite", "page.passcodeTheme",
                                   "page.walletCardSkin", "page.facetStatusBar", "page.facetIconTheme",
-                                  "page.facetBadges", "page.facetWalletCard",
+                                  "page.facetBadges", "page.facetWalletCard", "page.facetRespring",
                                   "page.notificationSoundCaptureGuide"]
         XCTAssertEqual(LilaFeatureRegistry.features(in: .studio).filter {
             personalizationIDs.contains($0.id)

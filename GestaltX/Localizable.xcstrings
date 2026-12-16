@@ -99084,7 +99084,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "刷新 SpringBoard"
+            "value": "重新整理 SpringBoard"
           }
         },
         "es": {
@@ -99133,6 +99133,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新整理 SpringBoard"
+          }
+        }
+      }
+    },
+    "Refresh SpringBoard now?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh SpringBoard now?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在重新整理 SpringBoard？"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Actualizar SpringBoard ahora?"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اکنون SpringBoard تازه‌سازی شود؟"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今すぐ SpringBoard を更新しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금 SpringBoard를 새로 고칠까요?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить SpringBoard сейчас?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Làm mới SpringBoard ngay bây giờ?"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在重新整理 SpringBoard？"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "現在重新整理 SpringBoard？"
           }
         }
       }
@@ -100157,6 +100221,198 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用關係"
+          }
+        }
+      }
+    },
+    "Reload the Home Screen so status bar, icon, badge and other system changes take effect. This does not restart your device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload the Home Screen so status bar, icon, badge and other system changes take effect. This does not restart your device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新载入主画面，让状态栏、图标、角标等系统变更生效。不会重启设备。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recarga la pantalla de inicio para que se apliquen los cambios de la barra de estado, los iconos, las insignias y otros ajustes del sistema. Esto no reinicia tu dispositivo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفحه اصلی را دوباره بارگذاری کنید تا تغییرات نوار وضعیت، نمادها، نشان‌ها و سایر تغییرات سیستم اعمال شوند. این کار دستگاه شما را راه‌اندازی مجدد نمی‌کند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面を再読み込みして、ステータスバー、アイコン、バッジなどのシステム変更を反映します。デバイスは再起動しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면을 다시 불러와 상태 표시줄, 아이콘, 배지 등 시스템 변경 사항을 적용합니다. 기기가 재시작되지는 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезагружает экран «Домой», чтобы изменения строки состояния, значков, бейджей и других системных настроек вступили в силу. Устройство при этом не перезапускается."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải lại Màn hình chính để các thay đổi về thanh trạng thái, biểu tượng, huy hiệu và hệ thống có hiệu lực. Thao tác này không khởi động lại thiết bị."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入主畫面，讓狀態列、圖示、角標等系統變更生效。不會重新啟動裝置。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入主畫面，讓狀態列、圖示、角標等系統變更生效。不會重新啟動裝置。"
+          }
+        }
+      }
+    },
+    "Reloads the Home Screen (SpringBoard) so changes to the status bar, app icons, badges and other system personalization take effect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloads the Home Screen (SpringBoard) so changes to the status bar, app icons, badges and other system personalization take effect."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新载入主画面（SpringBoard），让状态栏、应用图标、角标等系统个性化变更生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recarga la pantalla de inicio (SpringBoard) para que se apliquen los cambios en la barra de estado, los iconos de las apps, las insignias y demás personalización del sistema."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفحه اصلی (SpringBoard) را دوباره بارگذاری می‌کند تا تغییرات نوار وضعیت، نماد برنامه‌ها، نشان‌ها و سایر شخصی‌سازی‌های سیستم اعمال شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面（SpringBoard）を再読み込みして、ステータスバー、アプリアイコン、バッジなどのシステムのカスタマイズを反映します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면(SpringBoard)을 다시 불러와 상태 표시줄, 앱 아이콘, 배지 등 시스템 개인화 변경 사항을 적용합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезагружает экран «Домой» (SpringBoard), чтобы изменения строки состояния, значков приложений, бейджей и других системных настроек вступили в силу."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải lại Màn hình chính (SpringBoard) để các thay đổi về thanh trạng thái, biểu tượng ứng dụng, huy hiệu và cá nhân hóa hệ thống khác có hiệu lực."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入主畫面（SpringBoard），讓狀態列、App 圖示、角標等系統個人化變更生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入主畫面（SpringBoard），讓狀態列、App 圖示、角標等系統個人化變更生效。"
+          }
+        }
+      }
+    },
+    "Reloads the Home Screen process": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloads the Home Screen process"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新载入主画面进程"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recarga el proceso de la pantalla de inicio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فرایند صفحه اصلی را دوباره بارگذاری می‌کند"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面のプロセスを再読み込み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면 프로세스를 다시 불러옵니다"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезагружает процесс экрана «Домой»"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải lại tiến trình Màn hình chính"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入主畫面程序"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新載入主畫面程序"
           }
         }
       }
@@ -108925,6 +109181,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "儲存本地更改"
+          }
+        }
+      }
+    },
+    "Save any unsaved work in other apps first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save any unsaved work in other apps first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先保存其他应用中未保存的内容。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda primero cualquier trabajo sin guardar en otras apps."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابتدا کارهای ذخیره‌نشده در برنامه‌های دیگر را ذخیره کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先に、他のアプリで未保存の作業を保存してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 다른 앱에서 저장하지 않은 작업을 저장하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала сохраните несохранённую работу в других приложениях."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy lưu mọi nội dung chưa lưu trong các ứng dụng khác trước."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先儲存其他 App 中未儲存的內容。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先儲存其他 App 中未儲存的內容。"
           }
         }
       }
@@ -151165,6 +151485,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "裝置可能會短暫返回鎖定螢幕。"
+          }
+        }
+      }
+    },
+    "Your device will not restart. The screen may go black for a few seconds, then return to the Lock Screen or Home Screen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your device will not restart. The screen may go black for a few seconds, then return to the Lock Screen or Home Screen."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不会重启设备。屏幕可能会黑几秒，然后回到锁定屏幕或主画面。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu dispositivo no se reiniciará. La pantalla puede quedarse en negro unos segundos y luego volver a la pantalla de bloqueo o de inicio."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دستگاه شما راه‌اندازی مجدد نمی‌شود. صفحه ممکن است چند ثانیه سیاه شود و سپس به صفحه قفل یا صفحه اصلی برگردد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイスは再起動しません。画面が数秒間真っ暗になった後、ロック画面またはホーム画面に戻ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기가 재시작되지는 않습니다. 화면이 몇 초간 검게 표시된 뒤 잠금 화면이나 홈 화면으로 돌아옵니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Устройство не перезапустится. Экран может погаснуть на несколько секунд, затем вернётся экран блокировки или экран «Домой»."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết bị sẽ không khởi động lại. Màn hình có thể đen vài giây, rồi trở về Màn hình khóa hoặc Màn hình chính."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不會重新啟動裝置。畫面可能會黑幾秒，然後回到鎖定畫面或主畫面。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不會重新啟動裝置。畫面可能會黑幾秒，然後回到鎖定畫面或主畫面。"
           }
         }
       }

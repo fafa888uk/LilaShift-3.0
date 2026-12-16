@@ -48,6 +48,7 @@ enum AuroraOfficialPage: String, Equatable {
     case facetIconTheme
     case facetBadges
     case facetWalletCard
+    case facetRespring
     case facetBackups
 }
 
