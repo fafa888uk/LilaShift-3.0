@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Foundation
+import XCTest
+@testable import NetworkHubCore
+
+final class HubImportIntentTests: XCTestCase {
+    func testSingleLineHTTPSWithoutCredentialsIsAmbiguous() {
+        XCTAssertEqual(HubImportClassifier.classify("https://example.test/sub?token=abc"), .ambiguousHTTPS)
+        XCTAssertEqual(HubImportClassifier.classify("  HTTPS://example.test:8443/list \n"), .ambiguousHTTPS)
+    }
+
+    func testHTTPSNodeWithCredentialsOrNameIsLocalText() {
+        XCTAssertEqual(HubImportClassifier.classify("https://user:secret@example.test:8443"), .localText)
+        XCTAssertEqual(HubImportClassifier.classify("https://user@example.test:8443"), .localText)
+        XCTAssertEqual(HubImportClassifier.classify("https://example.test:8443#MyNode"), .localText)
+    }
+
+    func testSubSchemeIsRemoteAndNodeTextIsLocal() {
+        XCTAssertEqual(HubImportClassifier.classify("sub://aHR0cHM6Ly9leGFtcGxlLnRlc3Q="), .remoteSubscription)
+        XCTAssertEqual(HubImportClassifier.classify("vless://example.test:443"), .localText)
+        XCTAssertEqual(HubImportClassifier.classify("proxies:\n  - {name: A}"), .localText)
+        XCTAssertEqual(HubImportClassifier.classify("https://example.test/a\nhttps://example.test/b"), .localText)
+        XCTAssertEqual(HubImportClassifier.classify(""), .localText)
+        XCTAssertEqual(HubImportClassifier.classify("   \n "), .localText)
+    }
+
+    func testHTTPSNodeParsesLocallyButIsNotASubscriptionURL() throws {
+        let node = "https://user:secret@example.test:8443#Example"
+        let parsed = try HubSubscriptionParser.parse(Data(node.utf8))
+        XCTAssertEqual(parsed.nodes.first?.scheme, "https")
+        XCTAssertEqual(parsed.nodes.first?.host, "example.test")
+        XCTAssertEqual(parsed.nodes.first?.port, 8443)
+        XCTAssertThrowsError(try HubSubscriptionParser.subscriptionURL(node)) {
+            XCTAssertEqual($0 as? HubError, .invalidURL)
+        }
+    }
+
+    func testDuplicateLocalImportDetection() throws {
+        let text = "https://user:secret@example.test:8443#Example\ntrojan://secret@example.org:443#Other"
+        let parsed = try HubSubscriptionParser.parse(Data(text.utf8))
+        var library = HubLibrary()
+        XCTAssertFalse(library.containsEquivalentLocalImport(parsed.nodes))
+        library.subscriptions.append(HubSubscription(name: "First", source: nil, nodes: parsed.nodes))
+        // Same nodes in a different order under a different name still match.
+        XCTAssertTrue(library.containsEquivalentLocalImport(Array(parsed.nodes.reversed())))
+        // A subset is a different collection, and empty imports never match.
+        XCTAssertFalse(library.containsEquivalentLocalImport(Array(parsed.nodes.prefix(1))))
+        XCTAssertFalse(library.containsEquivalentLocalImport([]))
+        // Remote subscriptions de-duplicate on source URL, not node identity.
+        var remoteOnly = HubLibrary()
+        remoteOnly.subscriptions.append(HubSubscription(
+            name: "Remote",
+            source: try HubSubscriptionParser.subscriptionURL("https://example.test/sub"),
+            nodes: parsed.nodes))
+        XCTAssertFalse(remoteOnly.containsEquivalentLocalImport(parsed.nodes))
+    }
+}
