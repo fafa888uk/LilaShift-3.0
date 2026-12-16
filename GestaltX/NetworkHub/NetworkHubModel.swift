@@ -304,7 +304,8 @@ final class NetworkHubModel {
                 try Task.checkCancellation()
                 var subscription = HubSubscription(name: hubText("共享节点", "Shared nodes"), source: nil, nodes: parsed.nodes)
                 subscription.id = entry.id
-                try await self.add(subscription, parsed: parsed)
+                // Shared entries already de-duplicate on their entry id.
+                try await self.add(subscription, parsed: parsed, allowDuplicateLocal: true)
             }
             try entry.remove()
             self.sharedConfiguration = nil
@@ -379,8 +380,18 @@ final class NetworkHubModel {
         }, onCancel: { worker.cancel() })
     }
 
-    private func add(_ subscription: HubSubscription, parsed: HubParsedSubscription) async throws {
+    private func add(
+        _ subscription: HubSubscription, parsed: HubParsedSubscription, allowDuplicateLocal: Bool = false
+    ) async throws {
         library = try await vault.update { library in
+            // Re-importing the same file, QR code or pasted text must not
+            // pile up identical local collections. The check runs inside
+            // the vault transaction so a concurrent import cannot slip a
+            // second copy past a stale in-memory snapshot.
+            if !allowDuplicateLocal, subscription.source == nil,
+               library.containsEquivalentLocalImport(parsed.nodes) {
+                throw HubError.duplicateSource
+            }
             library.subscriptions.append(subscription)
             Self.recordImport(in: &library, parsed: parsed, kind: .imported)
         }

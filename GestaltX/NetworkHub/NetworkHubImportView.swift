@@ -19,6 +19,11 @@ struct NetworkHubImportView: View {
     @State private var camera = false
     @State private var photo: PhotosPickerItem?
     @State private var submitted: UUID?
+    /// A single-line HTTPS value waiting for the user to say whether it
+    /// is a subscription address or an HTTPS proxy node.
+    @State private var pendingAmbiguous: String?
+    @State private var pendingFile: URL?
+    @State private var fileInspection: UUID?
 
     var body: some View {
         NavigationStack {
@@ -45,7 +50,13 @@ struct NetworkHubImportView: View {
                 }
                 Section {
                     Button(hubText("从剪贴板粘贴", "Paste from clipboard"), systemImage: "clipboard") {
-                        if let value = UIPasteboard.general.string { accept(value) }
+                        if let value = UIPasteboard.general.string,
+                           !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            accept(value)
+                        } else {
+                            model.error = hubText("剪贴板中没有可粘贴的文本。请先复制节点或订阅地址。",
+                                                  "The clipboard has no text to paste. Copy a node or subscription address first.")
+                        }
                     }
                     Button(hubText("从文件导入", "Import from Files"), systemImage: "document") { filePicker = true }
                     PhotosPicker(selection: $photo, matching: .images) {
@@ -66,13 +77,30 @@ struct NetworkHubImportView: View {
                 if remote {
                     Text(hubText("导入时会连接你提供的订阅服务器。订阅地址和节点凭据仅保存在本机。", "Import contacts the subscription server you provide. LilaShift stores the URL and node credentials on this device."))
                         .font(.footnote).foregroundStyle(LilaColors.muted)
+                } else {
+                    Text(hubText("本地文本只在本机解析，不会向任何服务器发送请求。节点凭据仅保存在本机。",
+                                 "Local text is parsed only on this device and sends no request to any server. Node credentials stay on this device."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
                 }
             }
             .scrollContentBackground(.hidden)
             .background(LilaAuroraBackground())
             .navigationTitle(hubText("导入", "Import"))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(hubText("关闭", "Close")) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(hubText("关闭", "Close")) {
+                        // Drop any pasted credentials and pending choices
+                        // instead of leaving them in retained view state.
+                        text = ""
+                        address = ""
+                        name = ""
+                        pendingAmbiguous = nil
+                        pendingFile = nil
+                        fileInspection = nil
+                        photo = nil
+                        dismiss()
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(hubText("导入", "Import")) {
                         submitted = model.importText(input, remote: remote, name: name)
@@ -82,7 +110,7 @@ struct NetworkHubImportView: View {
             .fileImporter(isPresented: $filePicker, allowedContentTypes: [.data]) { result in
                 switch result {
                 case let .success(url):
-                    submitted = model.importFile(url)
+                    inspectFile(url)
                 case let .failure(error):
                     if (error as? CocoaError)?.code != .userCancelled {
                         model.error = LilaCopy.localized("无法打开所选文件，请重新选择。", "Could not open that file. Choose it again.")
@@ -95,42 +123,132 @@ struct NetworkHubImportView: View {
             .task(id: photo) { if let photo { await readPhoto(photo) } }
             .sheet(isPresented: $camera) {
                 NavigationStack {
-                    HubQRScanner { value in
+                    HubQRScanner(onScan: { value in
                         camera = false
                         accept(value)
+                    }, onUnavailable: {
+                        camera = false
+                        model.error = hubText("相机扫码不可用：请确认已允许紫序使用相机，或改用相册二维码、剪贴板粘贴。相机仅用于扫描节点及订阅二维码。",
+                                              "Camera scanning is unavailable: allow LilaShift to use the camera, or read a QR code from Photos or paste instead. The camera is only used to scan node and subscription QR codes.")
+                    })
+                    .safeAreaInset(edge: .bottom) {
+                        Text(hubText("将二维码对准取景框，识别后自动填入，不会自动导入。",
+                                     "Point the camera at a QR code. It fills the form when recognized and does not import automatically."))
+                            .font(.footnote)
+                            .padding(12)
                     }
                     .navigationTitle(hubText("扫描二维码", "Scan QR code"))
                     .toolbar { Button(hubText("关闭", "Close")) { camera = false } }
                 }
             }
+            .confirmationDialog(
+                hubText("这是订阅地址还是 HTTPS 节点？", "Subscription address or HTTPS node?"),
+                isPresented: Binding(
+                    get: { pendingAmbiguous != nil },
+                    set: { if !$0 { pendingAmbiguous = nil; pendingFile = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button(hubText("作为订阅地址导入", "Import as a subscription address")) { resolveAmbiguous(remote: true) }
+                Button(hubText("作为 HTTPS 节点导入", "Import as an HTTPS node")) { resolveAmbiguous(remote: false) }
+                Button(hubText("取消", "Cancel"), role: .cancel) {
+                    pendingAmbiguous = nil
+                    pendingFile = nil
+                }
+            } message: {
+                Text(hubText("单行 HTTPS 既可以是需要联网获取的订阅地址，也可以是本地保存的 HTTPS 代理节点。请选择用途，选错不会自动改判。",
+                             "A single HTTPS line can be a subscription address fetched over the network, or an HTTPS proxy node stored locally. Choose which one this is; it will not be reclassified automatically."))
+            }
+            .onDisappear {
+                // A late file/photo result must not act on a page the
+                // user already left, and no credential text may linger.
+                fileInspection = nil
+                pendingAmbiguous = nil
+                pendingFile = nil
+                camera = false
+                photo = nil
+            }
             .modifier(HubFeedback(model: model))
         }
     }
 
+    /// Clipboard, QR scan, Photos and Files all land here so every entry
+    /// point classifies content the same way. Unambiguous content fills
+    /// the matching field; a single-line HTTPS value could be either a
+    /// subscription address or an HTTPS proxy node, so the user decides
+    /// instead of the form silently overriding their chosen import type.
     private func accept(_ value: String) {
         guard value.utf8.count <= HubSubscriptionParser.byteLimit else {
             model.error = HubError.tooLarge.userFacingMessage
             return
         }
-        // A provider token must never move from a masked field to the plain
-        // configuration editor when the user changes the import mode.
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        let prefix = trimmed.prefix(8).lowercased()
-        // A single-line subscription URL (scanned, pasted, or read from
-        // Photos) is always a remote subscription, whatever mode the form
-        // was left in; parsing it as node text would treat the URL itself
-        // as an HTTPS proxy node and never fetch the subscription.
-        if (prefix == "https://" || prefix.hasPrefix("sub://")) && !trimmed.contains(where: { $0.isNewline }) {
+        switch HubImportClassifier.classify(value) {
+        case .remoteSubscription:
             remote = true
             address = trimmed
-            if (try? HubSubscriptionParser.subscriptionURL(trimmed)) == nil {
-                model.error = HubError.invalidURL.userFacingMessage
-            } else {
-                model.error = nil
-            }
-        } else {
+            model.error = (try? HubSubscriptionParser.subscriptionURL(trimmed)) == nil
+                ? HubError.invalidURL.userFacingMessage : nil
+        case .localText:
+            // A provider token must never move from a masked field to the
+            // plain configuration editor when the import mode changes:
+            // the address field keeps its own value untouched.
             text = value
             remote = false
+            model.error = nil
+        case .ambiguousHTTPS:
+            pendingFile = nil
+            pendingAmbiguous = trimmed
+        }
+    }
+
+    private func resolveAmbiguous(remote chosenRemote: Bool) {
+        guard let value = pendingAmbiguous else { return }
+        let file = pendingFile
+        pendingAmbiguous = nil
+        pendingFile = nil
+        if let file {
+            // Files import immediately, like the unambiguous file path.
+            submitted = chosenRemote
+                ? model.importText(value, remote: true, name: name)
+                : model.importFile(file)
+            return
+        }
+        if chosenRemote {
+            remote = true
+            address = value
+            model.error = (try? HubSubscriptionParser.subscriptionURL(value)) == nil
+                ? HubError.invalidURL.userFacingMessage : nil
+        } else {
+            remote = false
+            text = value
+            model.error = nil
+        }
+    }
+
+    /// Files get the same ambiguity check as pasted or scanned text: a
+    /// file holding one HTTPS line asks its purpose instead of being
+    /// silently stored as a node. Anything else imports as a file.
+    private func inspectFile(_ url: URL) {
+        let token = UUID()
+        fileInspection = token
+        Task {
+            let content = await Task.detached(priority: .userInitiated) { () -> String? in
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? NetworkHubVault.read(url, limit: HubSubscriptionParser.byteLimit) else { return nil }
+                return String(data: data, encoding: .utf8)
+            }.value
+            // The user may have closed the page while the file was read;
+            // a stale inspection must not import into a new page.
+            guard fileInspection == token else { return }
+            fileInspection = nil
+            if let content, HubImportClassifier.classify(content) == .ambiguousHTTPS {
+                pendingFile = url
+                pendingAmbiguous = content.trimmingCharacters(in: .whitespacesAndNewlines)
+            } else {
+                submitted = model.importFile(url)
+            }
         }
     }
 
@@ -152,21 +270,31 @@ struct NetworkHubImportView: View {
                 return Set((request.results ?? []).compactMap(\.payloadStringValue))
             }.value
             try Task.checkCancellation()
-            guard matches.count == 1, let value = matches.first else {
-                model.error = hubText("请选取只含一个可读二维码的照片。", "Choose a photo with one readable QR code.")
-                return
+            if matches.isEmpty {
+                model.error = hubText("照片中未识别到二维码。请换一张更清晰、二维码完整的照片，或改用剪贴板粘贴。",
+                                      "No QR code was found in that photo. Choose a clearer photo with the whole code visible, or paste instead.")
+            } else if matches.count > 1 {
+                model.error = hubText("照片中有多个二维码，无法确定要导入哪一个。请裁剪到只剩一个二维码后重试。",
+                                      "That photo contains several QR codes, so it is unclear which one to import. Crop it to a single code and try again.")
+            } else if let value = matches.first {
+                accept(value)
             }
-            accept(value)
-        } catch is CancellationError {} catch {
+        } catch is CancellationError {
+            return
+        } catch {
             model.error = hubText("无法读取照片中的二维码。", "The QR code could not be read from the photo.")
         }
+        // Clear the selection so picking the same photo again re-runs
+        // recognition instead of being swallowed as "no change".
+        if photo?.itemIdentifier == item.itemIdentifier { photo = nil }
     }
 }
 
 private struct HubQRScanner: UIViewControllerRepresentable {
     let onScan: (String) -> Void
+    let onUnavailable: () -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(onScan) }
+    func makeCoordinator() -> Coordinator { Coordinator(onScan, onUnavailable: onUnavailable) }
     func makeUIViewController(context: Context) -> DataScannerViewController {
         let controller = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.qr])],
                                                    qualityLevel: .balanced, recognizesMultipleItems: false,
@@ -175,7 +303,9 @@ private struct HubQRScanner: UIViewControllerRepresentable {
         return controller
     }
     func updateUIViewController(_ controller: DataScannerViewController, context: Context) {
-        if !controller.isScanning { try? controller.startScanning() }
+        guard !controller.isScanning else { return }
+        do { try controller.startScanning() }
+        catch { context.coordinator.reportUnavailable() }
     }
     static func dismantleUIViewController(_ controller: DataScannerViewController, coordinator: Coordinator) {
         controller.stopScanning()
@@ -183,8 +313,25 @@ private struct HubQRScanner: UIViewControllerRepresentable {
 
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
         let onScan: (String) -> Void
+        let onUnavailable: () -> Void
         private var delivered = false
-        init(_ onScan: @escaping (String) -> Void) { self.onScan = onScan }
+        private var reportedUnavailable = false
+        init(_ onScan: @escaping (String) -> Void, onUnavailable: @escaping () -> Void) {
+            self.onScan = onScan
+            self.onUnavailable = onUnavailable
+        }
+
+        /// Permission denial or a camera failure must surface once with
+        /// an explanation, not leave a dead viewfinder on screen.
+        func reportUnavailable() {
+            guard !delivered, !reportedUnavailable else { return }
+            reportedUnavailable = true
+            onUnavailable()
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didBecomeUnavailableWithError error: DataScannerViewController.ScanningUnavailable) {
+            reportUnavailable()
+        }
 
         // Recognize automatically as soon as a code is readable; requiring
         // a tap on the highlighted code made scanning look broken. Deliver
