@@ -83,6 +83,14 @@ def stage(dest):
     for name in ("DeviceDiagnosticsTests", "NetworkHubPlatformTests", "LocationSharedCoreTests", "WallpaperLibraryTests",
                  "OTAUpdateCenterTests", "ShareLilaShiftTests"):
         shutil.copy2(TEST / (name + ".swift"), tests)
+    # DVTLocationViewModel pulls the whole DVT engine, which this
+    # presentation library does not stage; its GPX view-model tests
+    # run in the real test target (validate job), not here.
+    location_tests = tests / "LocationSharedCoreTests.swift"
+    text = location_tests.read_text(encoding="utf-8")
+    marker = "@MainActor\nfinal class DVTLocationViewModelGPXTests"
+    if marker in text:
+        location_tests.write_text(text[:text.index(marker)], encoding="utf-8")
     imports = "import Foundation\nimport SwiftUI\nimport UIKit\nimport CryptoKit\nimport ImageIO\nimport UniformTypeIdentifiers\n"
     def declaration(file, name):
         return block(APP / (file + ".swift"), name)
