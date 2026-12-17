@@ -1072,7 +1072,7 @@ final class OTAVariantTests: XCTestCase {
             changelog: OTAChangelog(zh: ["测试"], en: ["Test"]),
             rolloutPercentage: 100, revoked: false,
             resourceManifestURL: "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
-            bundleIdentifier: Bundle.main.bundleIdentifier ?? aurora,
+            bundleIdentifier: aurora,
             variant: variant)
     }
 

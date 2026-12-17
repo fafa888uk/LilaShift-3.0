@@ -137,17 +137,28 @@ final class InterfaceJourneyTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
     }
 
+    /// Quick actions sit below the nine core entries, so the lazy
+    /// home stack only builds them after a real scroll.
+    @MainActor
+    private func scrollHomeToShortcut(_ app: XCUIApplication) -> XCUIElement {
+        let shortcut = app.buttons["aurora-quick-action.extra.networkHub"]
+        let home = app.scrollViews["aurora-screen-home"]
+        for _ in 0..<6 where !shortcut.isHittable {
+            home.swipeUp()
+        }
+        return shortcut
+    }
+
     @MainActor
     func testCustomHomeShortcutReturnsToTheSingleNetworkRoot() {
         let app = launch(networkFirst: true)
-        let shortcut = app.buttons["aurora-quick-action.extra.networkHub"]
-        tap(shortcut, in: app)
+        tap(scrollHomeToShortcut(app), in: app)
         visible(app.navigationBars["网络中心"], in: app)
         tap(app.buttons["network-route-subscriptions"], in: app)
         visible(app.navigationBars["我的订阅"], in: app)
         tab("首页", app: app)
         // This is a new accessibility hierarchy after the tab change.
-        tap(app.buttons["aurora-quick-action.extra.networkHub"], in: app)
+        tap(scrollHomeToShortcut(app), in: app)
         visible(app.navigationBars["网络中心"], in: app)
         XCTAssertTrue(app.tabBars.buttons["网络"].isSelected)
         XCTAssertFalse(app.navigationBars["我的订阅"].exists)

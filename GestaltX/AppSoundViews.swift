@@ -105,7 +105,7 @@ final class AppSoundCatalogModel: ObservableObject {
     /// that could not be read may still hold the sounds — so it
     /// keeps a previously confirmed app; only a complete scan
     /// confirmed empty removes it. Finding files always confirms.
-    static func mergedExisting(_ existing: Set<String>, appID: String,
+    nonisolated static func mergedExisting(_ existing: Set<String>, appID: String,
                                result: AppSoundDirectory.Scan) -> Set<String> {
         var existing = existing
         if !result.files.isEmpty { existing.insert(appID) }

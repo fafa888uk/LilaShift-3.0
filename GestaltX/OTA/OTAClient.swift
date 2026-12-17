@@ -188,7 +188,7 @@ actor OTAClient {
         let manifest: OTAReleaseManifest = try await fetchJSON(url)
         try manifest.validate()
         guard manifest.schemaVersion == 2,
-              manifest.bundleIdentifier == Bundle.main.bundleIdentifier else {
+              manifest.bundleIdentifier == OTAConfig.releaseBundleIdentifier else {
             throw OTAError.invalidManifest(LilaCopy.localized("更新需要当前安装身份的 Aurora 清单", "The update requires an Aurora manifest for the current install identity"))
         }
         guard manifest.channel == channel else {
