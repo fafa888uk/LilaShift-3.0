@@ -282,8 +282,9 @@ actor CustomizationStore {
                 // while the apply was interrupted.
                 for entry in pack.installations {
                     let target = try installationURL(entry.relative, root: root)
+                    let changed = try changedTrackedFiles(entry, at: target)
                     let intact = fm.fileExists(atPath: target.path)
-                        && !(try changedTrackedFiles(entry, at: target))
+                        && !changed
                         && entry.files.keys.allSatisfy { fm.fileExists(atPath: target.appendingPathComponent($0).path) }
                     guard intact
                     else {

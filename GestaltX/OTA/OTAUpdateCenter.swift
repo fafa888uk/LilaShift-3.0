@@ -175,7 +175,7 @@ final class OTAUpdateCenter: ObservableObject {
     /// `BundleSigner.variant`（主程序+分享=Free，再加隧道=
     /// Full）；其严格清单校验失败时回退扫描 PlugIns 扩展
     /// 标识再判定；仍不匹配返回 nil。
-    static func detectInstalledVariant(
+    nonisolated static func detectInstalledVariant(
         bundleURL: URL = Bundle.main.bundleURL) -> OTAPackageVariant? {
         if let variant = (try? BundleSigner.variant(in: bundleURL)) ?? nil {
             return variant == .free ? .free : .full
