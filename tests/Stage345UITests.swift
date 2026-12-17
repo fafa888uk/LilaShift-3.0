@@ -77,16 +77,16 @@ final class Stage345UITests: XCTestCase {
                 alpha(of: image, at: corner), 0,
                 "AppMark corner \(corner) must be transparent (original logo)")
         }
-        // A known opaque artwork pixel near the top of the mark
-        // (504, 112 in the shipped transparent originals): pink —
-        // bright red and blue, green held back.
-        XCTAssertEqual(alpha(of: image, at: CGPoint(x: 504, y: 112)), 255)
-        let star = color(of: image, at: CGPoint(x: 504, y: 112))
+        // The main star centre (512, 512 in the 2026-12-17
+        // three-star artwork): opaque violet — blue dominant,
+        // green held back.
+        XCTAssertEqual(alpha(of: image, at: CGPoint(x: 512, y: 512)), 255)
+        let star = color(of: image, at: CGPoint(x: 512, y: 512))
         XCTAssertNotNil(star, "artwork pixel must be readable")
         if let star {
-            XCTAssertGreaterThan(star.red, 0.8, "artwork pixel must be bright red")
-            XCTAssertLessThan(star.green, 0.8, "artwork pixel must be pink, not white")
-            XCTAssertGreaterThan(star.blue, 0.8, "artwork pixel must be bright blue")
+            XCTAssertGreaterThan(star.red, 0.5, "artwork pixel must carry red")
+            XCTAssertLessThan(star.green, 0.75, "artwork pixel must be violet, not white")
+            XCTAssertGreaterThan(star.blue, 0.9, "artwork pixel must be bright blue")
         }
     }
 

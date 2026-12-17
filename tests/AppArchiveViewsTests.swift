@@ -30,7 +30,7 @@ final class AppArchiveViewsTests: XCTestCase {
                       "The retained tool group must navigate to AppArchiveView")
         let aurora = readSource("GestaltX/AuroraClassicPageHost.swift")
         XCTAssertTrue(aurora.contains("ToolGroupView(group: group"))
-        XCTAssertTrue(aurora.contains("ToolGroup.advancedDiagnostics"))
+        XCTAssertTrue(aurora.contains("groupRow(.advancedDiagnostics)"))
         XCTAssertTrue(content.contains("App Archive & Cache"),
                       "The navigation label must be 'App Archive & Cache'")
     }
