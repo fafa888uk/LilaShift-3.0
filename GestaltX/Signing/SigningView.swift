@@ -122,7 +122,9 @@ struct SigningView: View {
         picking = true
     }
 
-    var body: some View {
+    var body: some View { signingPresentations }
+
+    private var signingContent: some View {
         // Presentations attach to this Group, not to the
         // Form: the Form is disabled while busy, and a
         // confirmation dialog presented from a disabled
@@ -306,6 +308,10 @@ struct SigningView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             refillDeviceIfNeeded()
         }
+    }
+
+    private var signingPresentations: some View {
+        signingContent
         .sheet(isPresented: $picking) {
             SigningFilePicker(allowsMultipleSelection: picker == .profiles) { urls in
                 handlePick(kind: picker, urls: urls)
