@@ -206,6 +206,7 @@ enum LilaFeatureRegistry {
         case "page.networkCheck": return ["网络出口检查", "公网 IP"]
         case "page.devicePairingGuide": return ["设备配对指引"]
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
+        case "page.appGlass": return ["微信", "微信液态玻璃", "液态玻璃", "QQ", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
         default: return []
@@ -274,7 +275,7 @@ enum LilaFeatureRegistry {
             return .profile
         case "page.brightnessWrite", "page.personalization", "page.walletCardSkin", "page.passcodeTheme",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
-             "page.facetRespring",
+             "page.facetRespring", "page.appGlass",
              "page.notificationSoundCaptureGuide":
             // System personalization lives on the Create tab only;
             // the Tools directory no longer duplicates these entries.

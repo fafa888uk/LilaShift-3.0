@@ -155,6 +155,7 @@ struct AuroraHomeView: View {
                     .accessibilityIdentifier("aurora-device-overview")
                     readRecovery
                     coreSection
+                    newFeatureSection
                     if gridEnabled && !quickActionFeatures.isEmpty { quickActionsSection }
                     smartStatusSection
                     recentSection
@@ -568,6 +569,40 @@ struct AuroraHomeView: View {
             .font(.footnote.weight(.medium))
             .foregroundStyle(LilaColors.muted)
             .accessibilityHidden(true)
+    }
+
+    // MARK: New feature (WeChat Liquid Glass)
+
+    /// Headline entry for the newest tool, directly under the core
+    /// tiers: WeChat Liquid Glass (extensible to QQ and the rest of
+    /// the AppGlass catalog from the same page).
+    private var newFeatureSection: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            LilaSectionHeader(title: L("New Feature"))
+            NavigationLink(value: AuroraCatalogRoute(featureID: "page.appGlass")) {
+                LilaGlassCard {
+                    HStack(spacing: LilaSpacing.medium) {
+                        LilaFeatureGlyph(symbol: "message.fill", size: 44)
+                        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                            Text(L("WeChat Liquid Glass"))
+                                .font(LilaTypography.cardTitle)
+                                .foregroundStyle(LilaColors.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(L("Turn on Liquid Glass inside WeChat and QQ. Backs up the original switch first."))
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        coreChevron
+                    }
+                    .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("aurora-home-new.appGlass")
+        }
     }
 
     // MARK: Quick actions

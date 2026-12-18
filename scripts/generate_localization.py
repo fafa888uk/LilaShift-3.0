@@ -2671,6 +2671,46 @@ The current node is no longer in the library. The existing connection is unaffec
 The previously selected node is no longer in the library. Choose another node.	上次选择的节点已不在资料库中，请重新选择。
 This is already the current selection. Choose a different node to switch.	已是当前选择，换一个节点后才能切换。
 This package does not contain the LilaShiftPacketTunnel extension, so no VPN connection can start on this device. Nodes and subscriptions can still be imported and managed. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement.	当前安装包不含 LilaShiftPacketTunnel 隧道扩展，无法在本机建立 VPN 连接。节点与订阅仍可导入和管理；需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，免费 Apple ID（Personal Team）没有该权限。
+WeChat Liquid Glass	微信液态玻璃
+Turn on the Liquid Glass interface inside WeChat and other apps by writing each app's own local experiment switch. Needs the hotd0g access channel; the original state is backed up before the first write.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。需要 hotd0g 访问通道；首次写入前会备份原始状态。
+Turn on the Liquid Glass interface inside WeChat and other apps, by writing each app's own local experiment switch. No injection and no re-signing of the target app.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。不注入、不重签目标应用。
+Needs the hotd0g access channel; if this iOS version has patched it, this page explains why it is unavailable.	需要 hotd0g 访问通道；若当前 iOS 版本已修复该通道，本页会说明不可用的原因。
+New Feature	新功能
+Turn on Liquid Glass inside WeChat and QQ. Backs up the original switch first.	开启微信与 QQ 内的液态玻璃。会先备份原始开关状态。
+WeChat	微信
+QQ	QQ
+Weibo	微博
+Taobao	淘宝
+Xiaohongshu	小红书
+Bilibili	哔哩哔哩
+X	X
+WeCom	企业微信
+Catalogued	已收录
+Not Checked	未检查
+Check Status	检查状态
+Catalogued with its verified switch; the writer for this app is not in LilaShift yet, so there is no toggle here.	已收录其已核实的开关；紫序尚未实现该应用的写入，因此这里没有开关。
+Liquid Glass is on	液态玻璃已开启
+Liquid Glass is off	液态玻璃未开启
+Cache locked	缓存已锁定
+Access token	访问令牌
+If writes fail with an access error, this build's certificate may not be accepted by the helper service. Paste a blobswap sandbox token instead — that works with any certificate.	若写入因访问错误失败，可能是当前证书不被辅助服务接受。改为粘贴 blobswap 沙盒令牌——任何证书都能用。
+Fully quit the app first	请先完全退出该应用
+Swipe the app away in the app switcher so it is fully quit, then confirm. Writing while it is running can be overwritten when it syncs. The original state is backed up before the first write.	在多任务界面上滑结束该应用，确保完全退出后再确认。运行中写入可能被它同步时覆盖。首次写入前会备份原始状态。
+I quit it — Enable	已退出，开启
+I quit it — Disable	已退出，关闭
+I quit it — Restore	已退出，还原
+Written. Fully quit the app, then reopen it to see Liquid Glass.	已写入。请完全退出该应用后重新打开，即可看到液态玻璃。
+Turned off. Fully quit the app, then reopen it.	已关闭。请完全退出该应用后重新打开。
+Restored to the original state. Fully quit the app, then reopen it.	已还原到原始状态。请完全退出该应用后重新打开。
+Could not find the data container for	找不到该应用的数据容器：
+Make sure the app is installed and has been opened and signed in at least once.	请确认已安装该应用，并至少打开登录过一次。
+Could not find the experiment cache for	找不到该应用的实验缓存：
+Open the app, sign in, fully quit it, then try again.	请打开该应用登录，再完全退出后重试。
+No signed-in account switch was found for	没有找到已登录账号的开关：
+No original-state backup exists for	没有该应用的原始状态备份：
+Read-back verification failed; the original files were restored.	回读校验失败，已恢复原始文件。
+WeChat/QQ local experiment switch	微信/QQ 本地实验开关
+Use Restore on the tool page to put the original switch state back.	在工具页点「还原」，即可恢复原始开关状态。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

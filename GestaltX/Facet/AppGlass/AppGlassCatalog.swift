@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  AppGlassCatalog.swift
+//  Extensible catalog of apps whose Liquid Glass interface is gated
+//  by a local experiment/rollout value that can be written through
+//  LilaShift's existing cross-container channel (Facet hotd0g /
+//  blobswap token). No injection, no re-signing of the target app.
+//
+//  Key names and file paths below were cross-checked 2026-12-19
+//  against GlassForSlabs (VincentGan260), LiquidGlassHelper
+//  (zhosix) and WCLab (huami1314), all GPL-3.0; see
+//  THIRD_PARTY_NOTICES.md. Only entries marked `.writable` have a
+//  LilaShift writer today. The rest are listed with their verified
+//  key/path so the catalog can grow without pretending a switch
+//  exists before its writer, backup and restore are implemented
+//  and device-verified.
+//
+
+import Foundation
+
+enum AppGlassSupport: Equatable, Sendable {
+    /// LilaShift can check, enable, disable and restore this app.
+    case writable
+    /// Verified key/path on record; writer not implemented yet.
+    /// The UI shows the facts and no toggle.
+    case catalogOnly
+}
+
+struct AppGlassTarget: Identifiable, Equatable, Sendable {
+    let id: String
+    /// Display name key (English source string for L()).
+    let name: String
+    let bundleID: String
+    let symbol: String
+    let support: AppGlassSupport
+    /// Verified experiment/preference key(s), shown verbatim.
+    let keySummary: String
+    /// Verified file location inside the app's data container.
+    let pathSummary: String
+}
+
+enum AppGlassCatalog {
+    static let wechat = AppGlassTarget(
+        id: "wechat", name: "WeChat", bundleID: "com.tencent.xin",
+        symbol: "message.fill", support: .writable,
+        keySummary: "clicfg_ios26_redesign_enabled",
+        pathSummary: "Library/WechatPrivate/<account>/mmexpt/exptappkey.cache + exptappitem.cache")
+
+    static let qq = AppGlassTarget(
+        id: "qq", name: "QQ", bundleID: "com.tencent.mqq",
+        symbol: "bubble.left.and.bubble.right.fill", support: .writable,
+        keySummary: "qq_liquid_glass_enabled_<uin>",
+        pathSummary: "Library/Preferences/com.tencent.mqq.plist")
+
+    /// Writable first (WeChat is the headline entry), then the
+    /// catalog-only apps in the order their writers are planned.
+    static let all: [AppGlassTarget] = [
+        wechat,
+        qq,
+        AppGlassTarget(
+            id: "weibo", name: "Weibo", bundleID: "com.sina.weibo",
+            symbol: "text.bubble.fill", support: .catalogOnly,
+            keySummary: "p_current_liquidGlass_tab_enable / feature_use_liquidGlass_tab_disable",
+            pathSummary: "Library/Preferences/<uid>_WBAB2Configuration.plist"),
+        AppGlassTarget(
+            id: "taobao", name: "Taobao", bundleID: "com.taobao.taobao4iphone",
+            symbol: "bag.fill", support: .catalogOnly,
+            keySummary: "DeprecatedSystemTabV2 / enableLiquidGlassOverlayTouchPriority",
+            pathSummary: "Documents/orange_storage/orange_config_*_TBUIKitConfig.json"),
+        AppGlassTarget(
+            id: "xhs", name: "Xiaohongshu", bundleID: "com.xingin.discover",
+            symbol: "book.fill", support: .catalogOnly,
+            keySummary: "ios_liquid_glass_enable / ios_device_foldable_arr",
+            pathSummary: "Documents/XYStorageCoreRoot/Infra/storage.infra.configCenter (JSON + MMKV v3)"),
+        AppGlassTarget(
+            id: "bilibili", name: "Bilibili", bundleID: "tv.danmaku.bilianime",
+            symbol: "play.tv.fill", support: .catalogOnly,
+            keySummary: "dd.adaptive_layout.enabled / adaptive_layout.ios_models",
+            pathSummary: "Library/Preferences/dd_core_data.plist"),
+        AppGlassTarget(
+            id: "x", name: "X", bundleID: "com.atebits.Tweetie2",
+            symbol: "xmark", support: .catalogOnly,
+            keySummary: "ios_liquid_glass_redesign_enabled (overrideConfig)",
+            pathSummary: "Documents/com.twitter.TFSFeatureSwitches.config"),
+        AppGlassTarget(
+            id: "wecom", name: "WeCom", bundleID: "com.tencent.ww",
+            symbol: "briefcase.fill", support: .catalogOnly,
+            keySummary: "WWKLegacyUIKitAppearanceForceEnabled",
+            pathSummary: "Documents/MMappedKV/mmkv.default"),
+    ]
+
+    static func target(id: String) -> AppGlassTarget? {
+        all.first { $0.id == id }
+    }
+}

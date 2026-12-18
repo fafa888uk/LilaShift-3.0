@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Static wiring checks for App Liquid Glass (WeChat first).
+
+The Swift engine tests live in tests/AppGlassTests.swift and need
+Xcode; these checks run anywhere and pin the catalog facts, the
+home/registry wiring, localization coverage and third-party
+attribution so a merge cannot silently drop them.
+"""
+import json
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+APPGLASS = ROOT / "GestaltX" / "Facet" / "AppGlass"
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class AppGlassWiringTests(unittest.TestCase):
+    def test_engine_uses_verified_wechat_key_and_files(self):
+        engine = (APPGLASS / "WeChatExptEngine.swift").read_text(encoding="utf-8")
+        self.assertIn("clicfg_ios26_redesign_enabled", engine)
+        self.assertIn("exptappkey.cache", engine)
+        self.assertIn("exptappitem.cache", engine)
+        self.assertIn("GPL-3.0", engine)
+
+    def test_catalog_writable_first_then_catalog_only(self):
+        catalog = (APPGLASS / "AppGlassCatalog.swift").read_text(encoding="utf-8")
+        self.assertLess(catalog.index('id: "wechat"'), catalog.index('id: "qq"'))
+        self.assertIn("com.tencent.xin", catalog)
+        self.assertIn("qq_liquid_glass_enabled_<uin>", catalog)
+        for bundle in ("com.sina.weibo", "com.taobao.taobao4iphone",
+                       "com.xingin.discover", "tv.danmaku.bilianime",
+                       "com.atebits.Tweetie2", "com.tencent.ww"):
+            self.assertIn(bundle, catalog)
+
+    def test_home_and_route_wiring(self):
+        self.assertIn("page.appGlass", read("GestaltX/AuroraHomeView.swift"))
+        self.assertIn("case appGlass", read("GestaltX/AuroraDestination.swift"))
+        self.assertIn("AppGlassView()", read("GestaltX/AuroraClassicPageHost.swift"))
+        self.assertIn('page(id: "page.appGlass"', read("GestaltX/FeatureCatalog.swift"))
+        self.assertIn('"page.appGlass"', read("GestaltX/AuroraFeatureRegistry.swift"))
+
+    def test_store_backs_up_locks_and_verifies(self):
+        store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
+        self.assertIn("snapshotWeChatIfNeeded", store)
+        self.assertIn("setWeChatLocked(dir: dir, locked: true)", store)
+        self.assertIn("verificationFailed", store)
+        self.assertIn("Hotd0g.consumeSavedTokens()", store)
+
+    def test_localization_covers_new_strings(self):
+        strings = json.loads(read("GestaltX/Localizable.xcstrings"))["strings"]
+        keys = set()
+        for path in APPGLASS.glob("*.swift"):
+            keys.update(re.findall(r'\bL\("((?:[^"\\]|\\.)*)"\)',
+                                   path.read_text(encoding="utf-8")))
+        self.assertTrue(keys)
+        for key in keys:
+            self.assertIn(key, strings, key)
+            loc = strings[key]["localizations"]
+            self.assertIn("zh-Hans", loc, key)
+            self.assertTrue(any(k.startswith("zh-Hant") for k in loc), key)
+            self.assertIn("en", loc, key)
+
+    def test_third_party_notices_credit_sources(self):
+        for path in ("THIRD_PARTY_NOTICES.md",
+                     "GestaltX/Licenses/ThirdPartyNotices.txt"):
+            text = read(path)
+            for url in ("https://github.com/huami1314/WCLab",
+                        "https://github.com/zhosix/LiquidGlassHelper",
+                        "https://github.com/VincentGan260/GlassForSlabs"):
+                self.assertIn(url, text, path)
+
+
+if __name__ == "__main__":
+    unittest.main()

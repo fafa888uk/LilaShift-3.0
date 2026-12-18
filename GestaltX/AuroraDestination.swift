@@ -50,6 +50,8 @@ enum AuroraOfficialPage: String, Equatable {
     case facetWalletCard
     case facetRespring
     case facetBackups
+    // App Liquid Glass (hotd0g): WeChat first, extensible catalog.
+    case appGlass
 }
 
 enum AuroraCreativePage: String, Equatable {
