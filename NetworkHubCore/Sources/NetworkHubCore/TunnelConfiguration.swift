@@ -38,10 +38,11 @@ public enum HubTunnelConfiguration {
     public static func make(
         mode: HubTunnelMode, node: HubNode?, dns: HubTunnelDNS = .https, customRules: String = "",
         filter: HubDNSFilter = HubDNSFilter(), automaticNodes: [HubNode] = [],
-        directResolver: HubTunnelDNSProvider = .cloudflare, proxyResolver: HubTunnelDNSProvider = .cloudflare,
+        directResolver: HubTunnelDNSProvider = .ali, proxyResolver: HubTunnelDNSProvider = .cloudflare,
         ruleFeeds: [HubTunnelRuleFeed] = []
     ) throws -> Data {
-        var outbounds: [[String: Any]] = [["type": "direct", "tag": "direct"]]
+        var outbounds: [[String: Any]] = [["type": "direct", "tag": "direct",
+            "domain_resolver": Self.bootstrapResolver]]
         if mode != .direct {
             if automaticNodes.isEmpty {
                 guard let node else { throw HubTunnelConfigurationError.missingNode }
@@ -65,10 +66,20 @@ public enum HubTunnelConfiguration {
             }
         }
         let throughProxy = mode != .direct
-        let bootstrap = resolver("bootstrap", protocol: .https, provider: .cloudflare, detour: nil)
-        let directDNS = resolver("direct-dns", protocol: dns, provider: directResolver, detour: nil)
+        // Bootstrap resolves node domains and encrypted-DNS hostnames before
+        // any proxy exists, so it must be reachable from a mainland network
+        // with no tunnel: plain UDP to domestic anycast resolvers. The old
+        // Cloudflare DoH bootstrap (1.1.1.1) is unreachable there, which left
+        // the tunnel "connected" with every lookup dead.
+        let bootstrap = udpResolver("bootstrap", server: "223.5.5.5")
+        let bootstrapBackup = udpResolver("bootstrap-backup", server: "119.29.29.29")
+        // Direct DNS also leaves without the proxy, so overseas providers
+        // (blocked or reset on mainland networks) fall back to AliDNS here;
+        // they remain available for proxy-dns, which travels via the node.
+        let domesticDirect: HubTunnelDNSProvider = [.ali, .dnsPod].contains(directResolver) ? directResolver : .ali
+        let directDNS = resolver("direct-dns", protocol: dns, provider: domesticDirect, detour: nil)
         let resolverName = throughProxy ? "proxy-dns" : "direct-dns"
-        var servers = [bootstrap, directDNS]
+        var servers = [bootstrap, bootstrapBackup, directDNS]
         if throughProxy {
             servers.append(resolver("proxy-dns", protocol: dns, provider: proxyResolver, detour: "proxy"))
         }
@@ -112,6 +123,19 @@ public enum HubTunnelConfiguration {
             let directRule: [String: Any] = ["domain_suffix": criticalDomains, "action": "route", "server": "direct-dns"]
             dnsRules.insert(directRule, at: 0)
         }
+        // Fallback chain for everything not matched above: evaluate the
+        // primary and a domestic backup in parallel, prefer the primary's
+        // successful answer, and use the backup when the primary fails or
+        // times out (dead node, blocked DoH) instead of failing the lookup.
+        // The backup query does leave directly; that is the price of DNS
+        // that keeps working when the proxy path is broken.
+        let fallbackServer = throughProxy ? "direct-dns" : "bootstrap-backup"
+        dnsRules += [
+            ["action": "evaluate", "server": resolverName, "tag": "primary", "timeout": "5s"],
+            ["action": "evaluate", "server": fallbackServer, "tag": "fallback"],
+            ["match_response": "primary", "response_rcode": 0, "action": "respond"],
+            ["match_response": "fallback", "action": "respond"]
+        ]
         let root: [String: Any] = [
             "inbounds": [[
                 "type": "tun", "tag": "packet-flow", "mtu": mtu, "stack": "gvisor",
@@ -120,26 +144,50 @@ public enum HubTunnelConfiguration {
                 "dns_address": [dns4Address, dns6Address]
             ]],
             "outbounds": outbounds,
-            "dns": ["servers": servers, "final": resolverName, "rules": dnsRules, "cache_capacity": 1024],
+            // prefer_ipv4: on networks without IPv6 uplink, AAAA answers and
+            // IPv6-first dials black-hole inside the tunnel; IPv4-first
+            // keeps IPv6 available through the proxy without stalling.
+            "dns": ["servers": servers, "final": resolverName, "rules": dnsRules,
+                    "strategy": "prefer_ipv4", "cache_capacity": 1024],
             "route": ["rules": rules, "final": finalOutbound, "rule_set": inlineRules,
-                      "default_domain_resolver": "bootstrap"]
+                      "default_domain_resolver": Self.bootstrapResolver]
         ]
         let data = try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
         guard data.count <= 262_144 else { throw HubError.tooLarge }
         return data
     }
 
+    /// Domain resolution for outbound server names: domestic UDP bootstrap,
+    /// IPv4-first, bounded so a dead resolver fails fast instead of hanging
+    /// every connection attempt.
+    static let bootstrapResolver: [String: Any] = [
+        "server": "bootstrap", "strategy": "prefer_ipv4", "timeout": "5s"
+    ]
+
+    private static func udpResolver(_ tag: String, server: String) -> [String: Any] {
+        ["type": "udp", "tag": tag, "server": server, "server_port": 53]
+    }
+
     private static func resolver(
         _ tag: String, protocol proto: HubTunnelDNS, provider: HubTunnelDNSProvider, detour: String?
     ) -> [String: Any] {
         let host = provider.hostname(for: proto)
-        let directAddress = tag == "bootstrap" || (provider == .cloudflare && detour == nil) ? "1.1.1.1" : nil
+        // Well-known anycast addresses avoid a bootstrap lookup (and its
+        // possible pollution) for the encrypted endpoint itself; TLS still
+        // verifies against the provider hostname via server_name.
+        let address: String? = switch provider {
+        case .cloudflare: "1.1.1.1"
+        case .google: "8.8.8.8"
+        case .quad9: "9.9.9.9"
+        case .adGuard: "94.140.14.14"
+        case .ali, .dnsPod: nil
+        }
         var result: [String: Any] = [
-            "type": proto.rawValue, "tag": tag, "server": directAddress ?? host,
+            "type": proto.rawValue, "tag": tag, "server": address ?? host,
             "server_port": proto == .https ? 443 : 853, "tls": ["server_name": host]
         ]
         if proto == .https { result["path"] = "/dns-query" }
-        if directAddress == nil { result["domain_resolver"] = "bootstrap" }
+        if address == nil { result["domain_resolver"] = "bootstrap" }
         result["detour"] = detour
         return result
     }
@@ -175,6 +223,7 @@ public enum HubTunnelConfiguration {
             }
         }
         result["tag"] = "proxy"
+        result["domain_resolver"] = bootstrapResolver
         return result
     }
 
@@ -187,8 +236,10 @@ public enum HubTunnelConfiguration {
         guard let url = URLComponents(string: node.configuration) else { throw HubTunnelConfigurationError.unsupportedNode }
         var options: [String: String] = [:]
         for option in url.queryItems ?? [] { options[option.name.lowercased()] = option.value ?? "" }
-        if options.removeValue(forKey: "allowinsecure").map({ $0 != "0" && $0.lowercased() != "false" }) == true {
-            throw HubTunnelConfigurationError.unsafeTLS
+        for insecureKey in ["allowinsecure", "allow_insecure", "insecure"] {
+            if options.removeValue(forKey: insecureKey).map({ $0 != "0" && $0.lowercased() != "false" }) == true {
+                throw HubTunnelConfigurationError.unsafeTLS
+            }
         }
         var result: [String: Any] = ["server": node.host, "server_port": Int(node.port)]
         switch node.scheme {
@@ -200,6 +251,31 @@ public enum HubTunnelConfiguration {
             result["type"] = "vless"
             result["uuid"] = user
             result["flow"] = options.removeValue(forKey: "flow")
+            result["packet_encoding"] = try packetEncoding(&options)
+            result["tls"] = try tls(&options, defaultEnabled: false)
+            result["transport"] = try transport(&options)
+        case "vmess":
+            // Xray-style vmess://uuid@host:port?encryption=auto&security=tls&
+            // type=ws&host=...&path=... (the base64 JSON form is handled
+            // before this switch). This form previously had no conversion
+            // at all and always failed as unsupported.
+            guard let user = url.user, UUID(uuidString: user) != nil, url.password == nil else {
+                throw HubTunnelConfigurationError.unrecognizedParameter
+            }
+            let cipher = options.removeValue(forKey: "encryption") ?? "auto"
+            guard ["auto", "none", "zero", "aes-128-cfb", "aes-128-gcm", "chacha20-poly1305"].contains(cipher) else {
+                throw HubTunnelConfigurationError.unrecognizedParameter
+            }
+            result["type"] = "vmess"
+            result["uuid"] = user
+            result["security"] = cipher
+            if let alter = options.removeValue(forKey: "alterid") {
+                guard let value = Int(alter), (0...65_535).contains(value) else {
+                    throw HubTunnelConfigurationError.unrecognizedParameter
+                }
+                result["alter_id"] = value
+            }
+            result["packet_encoding"] = try packetEncoding(&options)
             result["tls"] = try tls(&options, defaultEnabled: false)
             result["transport"] = try transport(&options)
         case "trojan":
@@ -208,6 +284,8 @@ public enum HubTunnelConfiguration {
             }
             result["type"] = "trojan"
             result["password"] = password
+            if options["sni"] == nil { options["sni"] = options.removeValue(forKey: "peer") }
+            else { options.removeValue(forKey: "peer") }
             result["tls"] = try tls(&options, defaultEnabled: true)
             result["transport"] = try transport(&options)
         case "hysteria2", "hy2":
@@ -244,6 +322,11 @@ public enum HubTunnelConfiguration {
             let credentials = try shadowsocksCredentials(node.configuration)
             result["method"] = credentials.0
             result["password"] = credentials.1
+            if let plugin = options.removeValue(forKey: "plugin") {
+                let converted = try shadowsocksPlugin(plugin)
+                result["plugin"] = converted.0
+                result["plugin_opts"] = converted.1
+            }
         default:
             throw HubTunnelConfigurationError.unsupportedNode
         }
@@ -283,6 +366,16 @@ public enum HubTunnelConfiguration {
         case "ws":
             var value: [String: Any] = ["type": "ws", "path": options.removeValue(forKey: "path") ?? "/"]
             if let host = options.removeValue(forKey: "host") { value["headers"] = ["Host": host] }
+            if let early = options.removeValue(forKey: "maxearlydata") {
+                guard let count = Int(early), (0...65_535).contains(count) else {
+                    throw HubTunnelConfigurationError.unrecognizedParameter
+                }
+                value["max_early_data"] = count
+                value["early_data_header_name"] = options.removeValue(forKey: "earlydataheadername")
+                    ?? "Sec-WebSocket-Protocol"
+            } else {
+                options.removeValue(forKey: "earlydataheadername")
+            }
             return value
         case "grpc":
             return ["type": "grpc", "service_name": options.removeValue(forKey: "servicename") ?? ""]
@@ -292,6 +385,27 @@ public enum HubTunnelConfiguration {
             return value
         default: throw HubTunnelConfigurationError.unrecognizedParameter
         }
+    }
+
+    static func packetEncoding(_ options: inout [String: String]) throws -> String? {
+        guard let value = options.removeValue(forKey: "packetencoding")?.lowercased() else { return nil }
+        guard ["xudp", "packetaddr"].contains(value) else {
+            throw HubTunnelConfigurationError.unrecognizedParameter
+        }
+        return value
+    }
+
+    /// SIP003 plugin string from an ss URI ("obfs-local;obfs=http;obfs-host=x"
+    /// or "v2ray-plugin;mode=websocket;host=x;path=/ws;tls"). sing-box ships
+    /// both plugins; anything else stays rejected instead of silently
+    /// connecting without the obfuscation the server expects.
+    static func shadowsocksPlugin(_ raw: String) throws -> (String, String?) {
+        let parts = raw.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
+        guard let name = parts.first?.lowercased(), ["obfs-local", "v2ray-plugin"].contains(name) else {
+            throw HubTunnelConfigurationError.unrecognizedParameter
+        }
+        let opts = parts.dropFirst().joined(separator: ";")
+        return (name, opts.isEmpty ? nil : opts)
     }
 
     private static func shadowsocksCredentials(_ raw: String) throws -> (String, String) {

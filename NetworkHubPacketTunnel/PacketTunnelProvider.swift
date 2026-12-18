@@ -63,6 +63,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
     }
 
+    // MTU stays 1500 to match the core's gVisor endpoint exactly: a smaller
+    // system MTU than the core accepts is safe, but a larger one would have
+    // oversized packets dropped by the core's packet validation. The IPv6
+    // default route stays even on IPv4-only networks so IPv6 traffic cannot
+    // bypass the tunnel; the core's prefer_ipv4 DNS strategy keeps IPv6
+    // answers from black-holing connection attempts there.
     private static func settings() -> NEPacketTunnelNetworkSettings {
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "172.19.0.2")
         let ipv4 = NEIPv4Settings(addresses: ["172.19.0.1"], subnetMasks: ["255.255.255.252"])
@@ -165,19 +171,23 @@ private final class PacketSession: @unchecked Sendable {
         let proxyUpload: UInt64
         let proxyDownload: UInt64
         let routeMatches: UInt64
+        let droppedPackets: UInt64?
     }
 
     func measureProxy(_ complete: ((Data?) -> Void)?) {
         measurementQueue.async {
             let now = ContinuousClock.now
-            guard self.isActive,
-                  self.lastMeasurement.map({ $0.duration(to: now) >= .seconds(15) }) ?? true else {
-                complete?(nil)
+            guard self.isActive else {
+                complete?(Data(#"{"error":"not_running"}"#.utf8))
+                return
+            }
+            guard self.lastMeasurement.map({ $0.duration(to: now) >= .seconds(15) }) ?? true else {
+                complete?(Data(#"{"error":"rate_limited"}"#.utf8))
                 return
             }
             self.lastMeasurement = now
             let result = self.core.measureProxy()
-            complete?(result.isEmpty ? nil : Data(result.utf8))
+            complete?(result.isEmpty ? Data(#"{"error":"unknown"}"#.utf8) : Data(result.utf8))
         }
     }
 

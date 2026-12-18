@@ -17,7 +17,7 @@ import (
 const (
 	maxConfigBytes = 256 * 1024
 	mtu            = 1500
-	queueDepth     = 64
+	queueDepth     = 512
 )
 
 type Core struct {

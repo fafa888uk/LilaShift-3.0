@@ -67,24 +67,93 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertThrowsError(try HubTunnelConfiguration.make(mode: .rules, node: node, customRules: "IP-CIDR, 1.2.3.4/64, DIRECT"))
     }
 
-    func testCriticalDNSUsesConfiguredDirectResolverAndOtherDNSUsesProxy() throws {
+    func testCriticalDNSUsesDomesticDirectResolverAndOtherDNSUsesProxy() throws {
         let node = try XCTUnwrap(HubSubscriptionParser.parse(Data("trojan://fixture@example.test:443".utf8)).nodes.first)
+        // Overseas direct provider: unreachable without the proxy on a
+        // mainland network, so direct-dns must fall back to AliDNS while
+        // proxy-dns keeps the configured provider via the node.
         let data = try HubTunnelConfiguration.make(
             mode: .rules, node: node, dns: .tls, directResolver: .google, proxyResolver: .quad9
         )
         let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let dns = try XCTUnwrap(root["dns"] as? [String: Any])
         let servers = try XCTUnwrap(dns["servers"] as? [[String: Any]])
-        XCTAssertEqual(servers[0]["server"] as? String, "1.1.1.1")
-        XCTAssertEqual(servers[1]["server"] as? String, "dns.google")
-        XCTAssertEqual(servers[1]["server_port"] as? Int, 853)
-        XCTAssertNil(servers[1]["detour"])
-        XCTAssertEqual(servers[2]["server"] as? String, "dns.quad9.net")
-        XCTAssertEqual(servers[2]["detour"] as? String, "proxy")
+        XCTAssertEqual(servers[0]["tag"] as? String, "bootstrap")
+        XCTAssertEqual(servers[0]["type"] as? String, "udp")
+        XCTAssertEqual(servers[0]["server"] as? String, "223.5.5.5")
+        XCTAssertEqual(servers[1]["tag"] as? String, "bootstrap-backup")
+        XCTAssertEqual(servers[1]["server"] as? String, "119.29.29.29")
+        XCTAssertEqual(servers[2]["tag"] as? String, "direct-dns")
+        XCTAssertEqual(servers[2]["server"] as? String, "dns.alidns.com")
+        XCTAssertEqual(servers[2]["server_port"] as? Int, 853)
+        XCTAssertNil(servers[2]["detour"])
+        XCTAssertEqual(servers[3]["tag"] as? String, "proxy-dns")
+        XCTAssertEqual(servers[3]["server"] as? String, "9.9.9.9")
+        XCTAssertEqual((servers[3]["tls"] as? [String: Any])?["server_name"] as? String, "dns.quad9.net")
+        XCTAssertEqual(servers[3]["detour"] as? String, "proxy")
         XCTAssertEqual(dns["final"] as? String, "proxy-dns")
+        XCTAssertEqual(dns["strategy"] as? String, "prefer_ipv4")
         let rules = try XCTUnwrap(dns["rules"] as? [[String: Any]])
         XCTAssertEqual(rules.first?["server"] as? String, "direct-dns")
         XCTAssertTrue((rules.first?["domain_suffix"] as? [String])?.contains("apple.com") == true)
+        // Fallback chain: primary proxy-dns, backup direct-dns.
+        XCTAssertEqual(rules.dropFirst().map { $0["action"] as? String },
+                       ["evaluate", "evaluate", "respond", "respond"])
+        XCTAssertEqual(rules[1]["server"] as? String, "proxy-dns")
+        XCTAssertEqual(rules[2]["server"] as? String, "direct-dns")
+        let route = try XCTUnwrap(root["route"] as? [String: Any])
+        let defaultResolver = try XCTUnwrap(route["default_domain_resolver"] as? [String: Any])
+        XCTAssertEqual(defaultResolver["server"] as? String, "bootstrap")
+        XCTAssertEqual(defaultResolver["strategy"] as? String, "prefer_ipv4")
+        let proxy = try self.proxy(in: root)
+        XCTAssertEqual((proxy["domain_resolver"] as? [String: Any])?["server"] as? String, "bootstrap")
+    }
+
+    func testVMessXrayURIAndShadowsocksPluginConvert() throws {
+        let vmess = "vmess://a4f0665f-8f72-4f9b-b278-f61a2e85e567@example.test:443?encryption=aes-128-gcm&security=tls&type=ws&host=edge.example.test&path=%2Ffeed&sni=tls.example.test&alterId=4"
+        let out = try proxy(in: configuration(vmess, mode: .proxy))
+        XCTAssertEqual(out["type"] as? String, "vmess")
+        XCTAssertEqual(out["security"] as? String, "aes-128-gcm")
+        XCTAssertEqual(out["alter_id"] as? Int, 4)
+        let transport = try XCTUnwrap(out["transport"] as? [String: Any])
+        XCTAssertEqual(transport["path"] as? String, "/feed")
+        XCTAssertEqual((transport["headers"] as? [String: String])?["Host"], "edge.example.test")
+        XCTAssertEqual((out["tls"] as? [String: Any])?["server_name"] as? String, "tls.example.test")
+
+        let ss = "ss://YWVzLTEyOC1nY206Zml4dHVyZQ@example.test:8388?plugin=obfs-local%3Bobfs%3Dhttp%3Bobfs-host%3Dcdn.example.test"
+        let ssOut = try proxy(in: configuration(ss, mode: .proxy))
+        XCTAssertEqual(ssOut["plugin"] as? String, "obfs-local")
+        XCTAssertEqual(ssOut["plugin_opts"] as? String, "obfs=http;obfs-host=cdn.example.test")
+    }
+
+    func testClashHysteria2AndVMessH2Convert() throws {
+        let hy2 = """
+        - {name: HY2 fixture, type: hysteria2, server: example.test, port: 443, password: fixture, sni: tls.example.test, obfs: salamander, obfs-password: obfs-fixture, alpn: [h3]}
+        """
+        let hy2Out = try proxy(in: configuration(hy2, mode: .proxy))
+        XCTAssertEqual(hy2Out["type"] as? String, "hysteria2")
+        XCTAssertEqual((hy2Out["obfs"] as? [String: Any])?["password"] as? String, "obfs-fixture")
+        XCTAssertEqual((hy2Out["tls"] as? [String: Any])?["server_name"] as? String, "tls.example.test")
+        XCTAssertNil(hy2Out["transport"])
+
+        let vmess = """
+        - name: VMess H2
+          type: vmess
+          server: example.test
+          port: 443
+          uuid: a4f0665f-8f72-4f9b-b278-f61a2e85e567
+          alterId: 0
+          cipher: auto
+          tls: true
+          servername: tls.example.test
+          network: h2
+          h2-opts: {host: [edge.example.test], path: /feed}
+        """
+        let vmessOut = try proxy(in: configuration(vmess, mode: .proxy))
+        let transport = try XCTUnwrap(vmessOut["transport"] as? [String: Any])
+        XCTAssertEqual(transport["type"] as? String, "http")
+        XCTAssertEqual(transport["path"] as? String, "/feed")
+        XCTAssertEqual(transport["host"] as? [String], ["edge.example.test"])
     }
 
     func testFilteringDoesNotBlockCriticalOrAllowListedDomains() throws {
@@ -189,7 +258,7 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertThrowsError(try configuration(yaml.replacingOccurrences(of: "udp: true", with: "unsupported: true"), mode: .proxy))
     }
 
-    func testClashShadowsocksPreservesCipherAndRejectsPlugins() throws {
+    func testClashShadowsocksPreservesCipherAndPlugin() throws {
         let yaml = """
         - {name: SS fixture, type: ss, server: example.test, port: 8388, cipher: aes-128-gcm, password: fixture}
         """
@@ -197,7 +266,13 @@ final class TunnelConfigurationTests: XCTestCase {
         XCTAssertEqual(out["type"] as? String, "shadowsocks")
         XCTAssertEqual(out["method"] as? String, "aes-128-gcm")
         XCTAssertEqual(out["password"] as? String, "fixture")
-        let unsupported = yaml.replacingOccurrences(of: "password: fixture", with: "password: fixture, plugin: v2ray-plugin")
+        let obfs = yaml.replacingOccurrences(
+            of: "password: fixture",
+            with: "password: fixture, plugin: obfs, plugin-opts: {mode: http, host: cdn.example.test}")
+        let obfsOut = try proxy(in: configuration(obfs, mode: .proxy))
+        XCTAssertEqual(obfsOut["plugin"] as? String, "obfs-local")
+        XCTAssertEqual(obfsOut["plugin_opts"] as? String, "obfs=http;obfs-host=cdn.example.test")
+        let unsupported = yaml.replacingOccurrences(of: "password: fixture", with: "password: fixture, plugin: unknown-plugin")
         XCTAssertThrowsError(try configuration(unsupported, mode: .proxy))
     }
 

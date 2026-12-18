@@ -44,6 +44,8 @@ func packetCoreContext(ctx context.Context) context.Context {
 
 	resolver := dns.NewTransportRegistry()
 	local.RegisterTransport(resolver)
+	transport.RegisterUDP(resolver)
+	transport.RegisterTCP(resolver)
 	transport.RegisterHTTPS(resolver)
 	transport.RegisterTLS(resolver)
 	return box.Context(ctx, input, output, endpoint.NewRegistry(), resolver, boxservice.NewRegistry(), certificate.NewRegistry())
