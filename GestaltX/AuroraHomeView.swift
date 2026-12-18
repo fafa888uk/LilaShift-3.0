@@ -120,7 +120,7 @@ enum AuroraHomeCore {
                     entryIDs: ["dash.aiOnly", "dash.esimRegion"]),
             Section(id: "signingNetwork",
                     title: LilaCopy.localized("签名与网络", "Signing & Network"),
-                    entryIDs: [signingID, "extra.networkHub", "page.networkProbe"]),
+                    entryIDs: [signingID, "extra.networkHub", "page.networkProbe", "page.siriLLM"]),
             Section(id: "locationPersonalization",
                     title: LilaCopy.localized("定位与个性化", "Location & Personalization"),
                     entryIDs: ["page.dvtLocation", "page.facetStatusBar",

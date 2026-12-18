@@ -145,6 +145,7 @@ struct AuroraFeatureRouteView: View {
         case .facetWalletCard: FacetToolHost(title: L("Wallet Card Face")) { WalletCardTool() }
         case .facetRespring: FacetToolHost(title: L("Refresh SpringBoard")) { RespringTool() }
         case .facetBackups: FacetToolHost(title: L("Personalization Backups")) { FacetBackupsView() }
+        case .siriLLM: SiriLLMView()
         }
     }
 

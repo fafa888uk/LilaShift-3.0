@@ -50,6 +50,7 @@ enum AuroraOfficialPage: String, Equatable {
     case facetWalletCard
     case facetRespring
     case facetBackups
+    case siriLLM
 }
 
 enum AuroraCreativePage: String, Equatable {
