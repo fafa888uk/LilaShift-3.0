@@ -110,9 +110,20 @@ enum SharedLocalization {
 
     static var systemPreferences: [String] {
         #if canImport(Darwin)
-        let global = CFPreferencesCopyValue(
-            "AppleLanguages" as CFString, kCFPreferencesAnyApplication,
-            kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String]
+        // Multi-route read: on iOS the CopyValue global route can
+        // return nil in-sandbox while CopyAppValue returns the
+        // system list; NSGlobalDomain is a third route. First
+        // non-empty list wins; Locale.current breaks ties against
+        // a stale per-app override in the fallback.
+        let routes: [[String]?] = [
+            CFPreferencesCopyAppValue("AppleLanguages" as CFString,
+                                      kCFPreferencesAnyApplication) as? [String],
+            CFPreferencesCopyValue(
+                "AppleLanguages" as CFString, kCFPreferencesAnyApplication,
+                kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String],
+            UserDefaults.standard.persistentDomain(forName: "NSGlobalDomain")?["AppleLanguages"] as? [String],
+        ]
+        let global = routes.compactMap { $0 }.first { !$0.isEmpty }
         return systemPreferences(global: global, fallback: Locale.preferredLanguages,
                                  current: Locale.current.identifier)
         #else

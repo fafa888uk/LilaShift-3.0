@@ -93,7 +93,16 @@ func signingInstallStageName(_ stage: DVTInstallStage) -> String {
 func signingDVTDescription(_ issue: DVTError, stage: DVTInstallStage?) -> String {
     let stageText = stage.map { signingInstallStageName($0) }
     if case .underlying(let code, let subCode, let message) = issue {
-        let detail = String(message.prefix(240))
+        let category: String
+        switch code {
+        case 104: category = "XPC"
+        case 106: category = "AFC"
+        case 107: category = "InstallationProxy"
+        case 203: category = "ApplicationVerificationFailed"
+        case 16, 36: category = "InternalError"
+        default: category = "FFI"
+        }
+        let detail = category + " · " + String(message.prefix(240))
         if let stage, let stageText {
             return signCopy("安装在\(stageText)阶段被系统拒绝（错误码 \(code)/\(subCode)：\(detail)）。未确认安装成功；请确认配对、回环连接与开发者模式后重试，反复出现请导出诊断反馈。",
                             "Install was rejected at the \(stage.rawValue) stage (code \(code)/\(subCode): \(detail)). Installation is not confirmed; check pairing, the loopback and Developer Mode, then retry or export diagnostics.")
