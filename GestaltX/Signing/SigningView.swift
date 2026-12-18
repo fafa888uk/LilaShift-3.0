@@ -103,6 +103,15 @@ struct SigningView: View {
             original, target)
     }
 
+    private func teamSubtitle(_ team: AppleTeam) -> String {
+        let kind: String = team.isFree
+            ? signCopy("免费个人团队", "Free personal team")
+            : signCopy("付费团队", "Paid team")
+        let installed: String = team.id == center.overview.installed?.team
+            ? signCopy(" · 当前安装团队", " · installed copy's team") : ""
+        return team.id + " · " + kind + installed
+    }
+
     private func trimmed(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -352,11 +361,7 @@ struct SigningView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(team.name)
-                                    Text(team.id + " · " + (team.isFree
-                                        ? signCopy("免费个人团队", "Free personal team")
-                                        : signCopy("付费团队", "Paid team"))
-                                        + (team.id == center.overview.installed?.team
-                                            ? signCopy(" · 当前安装团队", " · installed copy's team") : ""))
+                                    Text(teamSubtitle(team))
                                         .font(.footnote).foregroundStyle(.secondary)
                                 }
                             }
