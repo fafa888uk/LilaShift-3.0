@@ -74,6 +74,40 @@ func signingStageDescription(_ token: String) -> String {
     }
 }
 
+func signingInstallStageName(_ stage: DVTInstallStage) -> String {
+    switch stage {
+    case .validate: return signCopy("检查安装包", "validate")
+    case .lookupBefore: return signCopy("确认现有版本", "lookupBefore")
+    case .upload: return signCopy("上传到安装通道", "upload")
+    case .installOrUpgrade: return signCopy("系统安装", "installOrUpgrade")
+    case .lookupAfter: return signCopy("回读确认", "lookupAfter")
+    case .cleanup: return signCopy("清理临时文件", "cleanup")
+    }
+}
+
+/// DVT failures must name their stage and, for unmapped FFI
+/// errors, the raw code/sub-code/message. Rendering only the
+/// localised "unknown error" string (57000011 device report)
+/// made pairing, tunnel, upload and system-install failures
+/// indistinguishable.
+func signingDVTDescription(_ issue: DVTError, stage: DVTInstallStage?) -> String {
+    let stageText = stage.map { signingInstallStageName($0) }
+    if case .underlying(let code, let subCode, let message) = issue {
+        let detail = String(message.prefix(240))
+        if let stage, let stageText {
+            return signCopy("安装在\(stageText)阶段被系统拒绝（错误码 \(code)/\(subCode)：\(detail)）。未确认安装成功；请确认配对、回环连接与开发者模式后重试，反复出现请导出诊断反馈。",
+                            "Install was rejected at the \(stage.rawValue) stage (code \(code)/\(subCode): \(detail)). Installation is not confirmed; check pairing, the loopback and Developer Mode, then retry or export diagnostics.")
+        }
+        return signCopy("本机通道出错（错误码 \(code)/\(subCode)：\(detail)）。请确认配对与回环连接后重试。",
+                        "The local channel failed (code \(code)/\(subCode): \(detail)). Check pairing and the loopback, then retry.")
+    }
+    if let stage, let stageText {
+        return signCopy("安装在\(stageText)阶段失败：", "Install failed at the \(stage.rawValue) stage: ")
+            + L(issue.messageKey)
+    }
+    return L(issue.messageKey)
+}
+
 func signingDescription(_ error: Error) -> String {
     switch error {
     case let failure as URLError:
@@ -219,26 +253,30 @@ func signingDescription(_ error: Error) -> String {
             return signCopy("苹果开发者服务返回 HTTP \(status)，稍后重试或换网络。",
                             "The developer service returned HTTP \(status). Retry later or on another network.")
         }
-    case let issue as DVTError: return L(issue.messageKey)
+    case let issue as DVTError: return signingDVTDescription(issue, stage: nil)
     case let issue as DVTInstallError:
         switch issue {
-        case .transport(_, let underlying): return L(underlying.messageKey)
-        case .invalidPackage:
-            return signCopy("安装包检查未通过，未提交安装。", "Package inspection failed; nothing was installed.")
+        case .transport(let stage, let underlying):
+            return signingDVTDescription(underlying, stage: stage)
+        case .invalidPackage(let detail):
+            return signCopy("安装包检查未通过（检查阶段：\(detail)），未提交安装。",
+                            "Package inspection failed (validate stage: \(detail)); nothing was installed.")
         case .fairPlayEncrypted:
             return signCopy("该应用带有 FairPlay 加密，无法签名安装。", "This app is FairPlay-encrypted and cannot be signed.")
         case .alreadyInProgress:
             return signCopy("已有签名或安装任务正在进行，请等它结束。", "Another signing or install task is already running.")
         case .cancelled:
             return signCopy("操作已取消。", "The operation was cancelled.")
-        case .lookupMismatch:
-            return signCopy("安装后回读的版本与预期不符，请打开应用核对。", "The installed version does not match expectations. Open the app to check.")
+        case .lookupMismatch(let detail):
+            return signCopy("安装后回读确认失败（回读阶段：\(detail)），请打开应用核对是否已安装。",
+                            "Post-install verification failed (lookupAfter stage: \(detail)). Open the app to check whether it installed.")
         case .notInstalled:
             return signCopy("该应用已不在设备上，续签已暂停，不会重新安装它。", "This app is no longer installed; renewal is paused and will not reinstall it.")
         case .installedMismatch:
             return signCopy("设备上已是其他版本，续签已暂停，不会用旧缓存覆盖。", "A different version is installed; renewal is paused and will not overwrite it with the old cache.")
-        case .generic:
-            return signCopy("本机安装通道出错，请确认配对与回环连接后重试。", "The local install channel failed. Check pairing and the loopback, then retry.")
+        case .generic(let stage, let message):
+            return signCopy("本机安装通道在\(signingInstallStageName(stage))阶段出错（\(message)），请确认配对与回环连接后重试。",
+                            "The local install channel failed at the \(stage.rawValue) stage (\(message)). Check pairing and the loopback, then retry.")
         }
     default:
         let ns = error as NSError

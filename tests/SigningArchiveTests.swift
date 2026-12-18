@@ -297,6 +297,15 @@ final class SigningArchiveTests: XCTestCase {
         }
         XCTAssertNotEqual(signingDescription(DVTInstallError.notInstalled(bundleID: "x")),
                           signingDescription(DVTInstallError.installedMismatch(bundleID: "x")))
+        // Unmapped FFI failures name stage + code, never a bare
+        // "unknown error" (57000011 device report).
+        let rejected = signingDescription(DVTInstallError.transport(
+            stage: .installOrUpgrade,
+            underlying: .underlying(code: 42, subCode: 7, message: "InstallFailed")))
+        XCTAssertTrue(rejected.contains("42/7"), rejected)
+        XCTAssertTrue(rejected.contains("InstallFailed"), rejected)
+        XCTAssertFalse(rejected.contains("未知错误"), rejected)
+        XCTAssertFalse(rejected.contains("unknown error"), rejected)
     }
 
     /// P1-07: cache and registry commit as one unit. Copy

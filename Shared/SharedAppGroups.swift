@@ -94,8 +94,17 @@ enum SharedLocalization {
     /// global preference domain always holds the system list,
     /// so Follow System means the system again, immediately.
     /// The in-app picker remains the single manual source.
-    static func systemPreferences(global: [String]?, fallback: [String]) -> [String] {
+    static func systemPreferences(global: [String]?, fallback: [String],
+                                  current: String? = nil) -> [String] {
         if let global, !global.isEmpty { return global }
+        // Sandbox denial of the global domain must not resurrect a
+        // stale per-app AppleLanguages override: Locale.current
+        // carries the system region/script, so when it disagrees
+        // with the fallback's Chinese script it wins.
+        if let current, resolve(preferences: [current]) != resolve(preferences: fallback),
+           current.lowercased().hasPrefix("zh") {
+            return [current] + fallback
+        }
         return fallback
     }
 
@@ -104,7 +113,8 @@ enum SharedLocalization {
         let global = CFPreferencesCopyValue(
             "AppleLanguages" as CFString, kCFPreferencesAnyApplication,
             kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String]
-        return systemPreferences(global: global, fallback: Locale.preferredLanguages)
+        return systemPreferences(global: global, fallback: Locale.preferredLanguages,
+                                 current: Locale.current.identifier)
         #else
         return Locale.preferredLanguages
         #endif
@@ -126,6 +136,13 @@ enum SharedLocalization {
     /// reset is one-time), so `systemPreferences` also reads
     /// the global domain directly.
     static let appleLanguagesResetKey = "LilaShift.language.appleLanguagesReset.v1"
+    /// 57000012 one-time reset: builds up to 57000011 could promote
+    /// an auto-detected Traditional value into a stored manual
+    /// choice, locking Simplified systems to Traditional. When the
+    /// system resolves Simplified and the stored choice is
+    /// Traditional, reset once to Follow System; a Traditional
+    /// choice made afterwards in the picker is respected.
+    static let traditionalLockResetKey = "LilaShift.language.traditionalLockReset.v1"
 
     /// Canonical form of a stored selection, or nil when the value
     /// carries no usable choice. Regional/script variants written
@@ -155,13 +172,29 @@ enum SharedLocalization {
     /// mistake registered defaults or extension mirrors for
     /// evidence: only the persistent domain is read.
     @discardableResult
-    static func migrateLanguage(in defaults: UserDefaults, domain: String) -> String? {
+    static func migrateLanguage(in defaults: UserDefaults, domain: String,
+                                systemCode: String = systemDefault) -> String? {
         let stored = defaults.persistentDomain(forName: domain) ?? [:]
+        // Clear a stale per-app override on every launch unless the
+        // in-app picker itself chose Traditional: iOS re-applies
+        // AppleLanguages, and the one-time clear was not enough.
+        if normalizedSelection(stored[storageKey] as? String) != "zh-Hant",
+           stored["AppleLanguages"] != nil {
+            defaults.removeObject(forKey: "AppleLanguages")
+        }
         if stored[appleLanguagesResetKey] == nil {
-            if stored["AppleLanguages"] != nil {
-                defaults.removeObject(forKey: "AppleLanguages")
-            }
             defaults.set(true, forKey: appleLanguagesResetKey)
+        }
+        if stored[traditionalLockResetKey] == nil {
+            defaults.set(true, forKey: traditionalLockResetKey)
+            if normalizedSelection(stored[storageKey] as? String) == "zh-Hant",
+               systemCode == "zh-Hans" {
+                defaults.set("system", forKey: storageKey)
+                if stored["AppleLanguages"] != nil {
+                    defaults.removeObject(forKey: "AppleLanguages")
+                }
+                return nil
+            }
         }
         func clearLegacy() {
             for key in [v1Key, v2Key] where stored[key] != nil {
