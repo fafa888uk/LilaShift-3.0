@@ -93,6 +93,14 @@ struct SigningView: View {
     }
 
     var body: some View {
+        // Presentations attach to this Group, not to the
+        // Form: the Form is disabled while busy, and a
+        // confirmation dialog presented from a disabled
+        // view inherits that state, so its confirm button
+        // silently ignored taps whenever busy flipped on
+        // (for example a background check) with the dialog
+        // open.
+        Group {
         Form {
             renewalCentre
             if center.busy || !center.message.isEmpty || !center.deliveryWarning.isEmpty || !problem.isEmpty {
@@ -112,8 +120,43 @@ struct SigningView: View {
                 .accessibilityIdentifier("signing-ipa")
                 if let app = center.overview.extraApp {
                     Text(app).font(.footnote.monospaced()).textSelection(.enabled)
+                    if let diagnosis = center.overview.pendingDiagnosis,
+                       let pending = center.overview.pendingImport {
+                        Text(signingProfileDiagnosisDescription(
+                            SigningProfileError(componentID: pending.bundleID,
+                                                diagnosis: diagnosis)))
+                            .font(.footnote).foregroundStyle(.orange)
+                            .textSelection(.enabled)
+                            .accessibilityIdentifier("signing-install-warning")
+                    }
                     Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
-                        .disabled(center.overview.certificateExpiry == nil)
+                        .disabled(center.overview.certificateExpiry == nil || center.busy)
+                        .accessibilityIdentifier("signing-install")
+                }
+                // Install progress and its outcome live beside
+                // the button that started it. The status
+                // section at the top of the form is off-screen
+                // down here, which made a fast failure (for
+                // example a bundle-ID mismatch) look like the
+                // confirm tap had done nothing.
+                if center.busy {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text(center.message.isEmpty
+                             ? signCopy("正在处理…", "Working…") : center.message)
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .accessibilityIdentifier("signing-install-progress")
+                } else if !center.message.isEmpty {
+                    Text(center.message)
+                        .font(.footnote)
+                        .foregroundStyle(center.messageFailed ? .red : .secondary)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("signing-install-status")
+                }
+                if !problem.isEmpty {
+                    Text(problem).font(.footnote).foregroundStyle(.red)
+                        .textSelection(.enabled)
                 }
                 ForEach(center.overview.signedApps) { app in
                     VStack(alignment: .leading, spacing: 2) {
@@ -177,6 +220,7 @@ struct SigningView: View {
             }
         }
         .disabled(center.busy)
+        }
         .lilaPageBackground()
         .tint(LilaColors.brand)
         .navigationTitle(signCopy("应用签名", "App Signing"))
@@ -286,9 +330,18 @@ struct SigningView: View {
         }
         .confirmationDialog(center.overview.extraApp ?? "", isPresented: $confirmInstall, titleVisibility: .visible) {
             Button(signCopy("确认安装或覆盖", "Install or replace")) {
-                if let pending = center.overview.pendingImport {
-                    Task { await center.installPending(pending) }
-                }
+                Task { await center.install(renewSelf: false) }
+            }
+            Button(signCopy("取消", "Cancel"), role: .cancel) {}
+        } message: {
+            if let diagnosis = center.overview.pendingDiagnosis,
+               let pending = center.overview.pendingImport {
+                Text(signingProfileDiagnosisDescription(
+                    SigningProfileError(componentID: pending.bundleID,
+                                        diagnosis: diagnosis)))
+            } else {
+                Text(signCopy("将用当前保存的证书与描述文件签名，并通过本机安装通道安装或覆盖。进度与结果会显示在「签名并安装」按钮下方。",
+                              "Signs with the saved certificate and profiles and installs or replaces through the local install channel. Progress and the result appear under the Sign and install button."))
             }
         }
         .confirmationDialog(signCopy("用当前签名资料覆盖安装本机紫序？", "Reinstall this copy of LilaShift?"),

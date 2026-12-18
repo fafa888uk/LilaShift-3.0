@@ -19,6 +19,15 @@ struct SigningOverview: Sendable {
     /// independent of renewal staging: renewing another app
     /// must never replace or clear it.
     var pendingImport: PendingImport?
+    /// Why the saved material cannot sign the pending
+    /// import's main identifier, when that is already
+    /// certain before signing starts (no Apple ID account
+    /// to fetch a fresh profile). Nil when it can sign, or
+    /// when an Apple ID refresh may still fix it. Shown
+    /// beside the install button so a package that cannot
+    /// install says so up front instead of after a tap
+    /// that looks like it did nothing.
+    var pendingDiagnosis: SigningPolicy.ProfileMatchDiagnosis?
     var signedApps: [SignedAppRecord] = []
     /// Recorded apps whose renewal cache file is gone.
     var cacheMissingIDs: Set<String> = []
@@ -581,6 +590,21 @@ actor SigningWorker {
         result.capabilities = result.capabilityFacts.map(SigningPolicy.capabilities)
         result.pendingImport = pendingImport()
         result.extraApp = result.pendingImport?.displayText
+        if let pending = result.pendingImport, let material,
+           result.appleIDUsername == nil,
+           let identity = try? material.identity() {
+            let diagnosis = SigningPolicy.diagnoseProfile(
+                componentID: pending.bundleID,
+                profiles: material.profiles.compactMap { data in
+                    (try? SigningProfile(data: data)).map {
+                        SigningPolicy.ProfileMatchFacts(
+                            identifier: $0.identifier, expiration: $0.expiration,
+                            containsCertificate: $0.certificates.contains(identity.certificate))
+                    }
+                },
+                now: Date())
+            result.pendingDiagnosis = diagnosis == .ok ? nil : diagnosis
+        }
         result.signedApps = signedApps()
         result.cacheMissingIDs = Set(result.signedApps
             .filter { !fm.fileExists(atPath: storedIPA($0.bundleID).path) }

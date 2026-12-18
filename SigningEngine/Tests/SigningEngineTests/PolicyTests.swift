@@ -547,6 +547,67 @@ final class FreeFullVariantTests: XCTestCase {
         XCTAssertFalse(result.systemVPN)
     }
 
+    /// A random bundle-ID certificate signing another app
+    /// must classify as an identifier mismatch naming the
+    /// bound identifier, never as a generic failure: that
+    /// is the 57000009 imported-IPA case (profile bound to
+    /// a random id, package com.zhosix.glass).
+    func testProfileDiagnosisClassifiesEveryMismatch() {
+        func facts(_ id: String, cert: Bool = true, expired: Bool = false)
+            -> SigningPolicy.ProfileMatchFacts {
+            SigningPolicy.ProfileMatchFacts(
+                identifier: id,
+                expiration: now.addingTimeInterval(expired ? -60 : 86400),
+                containsCertificate: cert)
+        }
+        let glass = "com.zhosix.glass"
+        XCTAssertEqual(
+            SigningPolicy.diagnoseProfile(componentID: glass, profiles: [], now: now),
+            .noProfiles)
+        XCTAssertEqual(
+            SigningPolicy.diagnoseProfile(
+                componentID: glass, profiles: [facts(glass)], now: now),
+            .ok)
+        XCTAssertEqual(
+            SigningPolicy.diagnoseProfile(
+                componentID: glass, profiles: [facts("com.zhosix.*")], now: now),
+            .ok)
+        XCTAssertEqual(
+            SigningPolicy.diagnoseProfile(
+                componentID: glass, profiles: [facts("*")], now: now),
+            .ok)
+        XCTAssertEqual(
+            SigningPolicy.diagnoseProfile(
+                componentID: glass, profiles: [facts("com.random9x.app")], now: now),
+            .identifierMismatch(available: ["com.random9x.app"]))
+        // Extension components diagnose against their own id.
+        XCTAssertEqual(
+            SigningPolicy.diagnoseProfile(
+                componentID: glass + ".Widget",
+                profiles: [facts(glass)], now: now),
+            .identifierMismatch(available: [glass]))
+        XCTAssertEqual(
+            SigningPolicy.diagnoseProfile(
+                componentID: glass, profiles: [facts(glass, cert: false)], now: now),
+            .certificateMismatch(matching: [glass]))
+        XCTAssertEqual(
+            SigningPolicy.diagnoseProfile(
+                componentID: glass,
+                profiles: [facts("com.random9x.app", cert: false)], now: now),
+            .identifierAndCertificateMismatch(available: ["com.random9x.app"]))
+        XCTAssertEqual(
+            SigningPolicy.diagnoseProfile(
+                componentID: glass, profiles: [facts(glass, expired: true)], now: now),
+            .expired(matching: [glass]))
+        // An expired match does not mask a usable wildcard.
+        XCTAssertEqual(
+            SigningPolicy.diagnoseProfile(
+                componentID: glass,
+                profiles: [facts(glass, expired: true), facts("com.zhosix.*")],
+                now: now),
+            .ok)
+    }
+
     func testBareCertificateInfoRejectsGarbage() {
         XCTAssertThrowsError(try SigningCertificateInfo(data: Data([1, 2, 3])))
         XCTAssertThrowsError(try SigningCertificateInfo(data: Data()))

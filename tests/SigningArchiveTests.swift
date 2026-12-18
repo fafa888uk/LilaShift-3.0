@@ -481,6 +481,43 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertFalse(roundTrip.autoRenewActive)
     }
 
+    /// The imported-IPA failure must name both identifiers
+    /// and the way out; stage tokens must never reach the
+    /// user as raw log words.
+    func testProfileDiagnosisAndStageCopyAreActionable() {
+        let mismatch = signingDescription(SigningProfileError(
+            componentID: "com.zhosix.glass",
+            diagnosis: .identifierMismatch(available: ["com.random9x.app"])))
+        XCTAssertTrue(mismatch.contains("com.zhosix.glass"), mismatch)
+        XCTAssertTrue(mismatch.contains("com.random9x.app"), mismatch)
+        let others: [SigningProfileError] = [
+            SigningProfileError(componentID: "com.zhosix.glass", diagnosis: .noProfiles),
+            SigningProfileError(componentID: "com.zhosix.glass",
+                                diagnosis: .certificateMismatch(matching: ["com.zhosix.glass"])),
+            SigningProfileError(componentID: "com.zhosix.glass",
+                                diagnosis: .identifierAndCertificateMismatch(available: ["com.random9x.app"])),
+            SigningProfileError(componentID: "com.zhosix.glass",
+                                diagnosis: .expired(matching: ["com.zhosix.glass"])),
+            SigningProfileError(componentID: "com.zhosix.glass",
+                                diagnosis: .teamMismatch(teams: ["TEAMAAAAAA", "TEAMBBBBBB"])),
+        ]
+        let texts = others.map(signingDescription)
+        XCTAssertEqual(Set(texts + [mismatch]).count, texts.count + 1)
+        XCTAssertTrue(texts.allSatisfy { $0.contains("com.zhosix.glass") })
+        XCTAssertNotEqual(mismatch, signingDescription(SigningFailure.profileMismatch))
+
+        let stages = ["Apple ID", "Apple Developer", "ZSign", "LocalDevVPN",
+                      "validate", "lookupBefore", "upload", "installOrUpgrade",
+                      "lookupAfter", "cleanup", "something-new"]
+        let stageTexts = stages.map(signingStageDescription)
+        XCTAssertTrue(stageTexts.allSatisfy { !$0.isEmpty })
+        for (token, text) in zip(stages, stageTexts) where token != "Apple ID" {
+            XCTAssertNotEqual(text, token)
+            XCTAssertFalse(text.contains(token), text)
+        }
+        XCTAssertEqual(Set(stageTexts.dropLast()).count, stages.count - 1)
+    }
+
     func testSigningMaterialDoesNotPersistInUserDefaults() throws {
         let payload = SigningMaterial(archive: Data([1]), password: "ephemeral-test-input", profiles: [], team: nil)
         XCTAssertThrowsError(try payload.identity())

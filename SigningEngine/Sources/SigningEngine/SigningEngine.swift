@@ -8,6 +8,19 @@ public enum SigningFailure: String, Error, Equatable {
     case invalidPackage, expired, duplicateBundle, signingFailed, readbackFailed, noExtension
 }
 
+/// No saved profile can sign this component, with the
+/// component identifier and the classified reason, so the
+/// interface can name both identifiers instead of reporting
+/// a bare mismatch the user cannot act on.
+public struct SigningProfileError: Error, Equatable, Sendable {
+    public let componentID: String
+    public let diagnosis: SigningPolicy.ProfileMatchDiagnosis
+    public init(componentID: String, diagnosis: SigningPolicy.ProfileMatchDiagnosis) {
+        self.componentID = componentID
+        self.diagnosis = diagnosis
+    }
+}
+
 public struct SigningIdentity: Sendable {
     public let certificate: Data
     public let validUntil: Date
@@ -213,6 +226,68 @@ public enum SigningPolicy {
         return id.hasPrefix(String(pattern.dropLast(1)))
     }
 
+
+    /// The facts about one saved profile that decide whether
+    /// it can sign a given component, separated from the
+    /// Apple-signed profile itself so the diagnosis below is
+    /// testable without signed fixtures.
+    public struct ProfileMatchFacts: Sendable, Equatable {
+        public let identifier: String
+        public let expiration: Date
+        public let containsCertificate: Bool
+        public init(identifier: String, expiration: Date, containsCertificate: Bool) {
+            self.identifier = identifier
+            self.expiration = expiration
+            self.containsCertificate = containsCertificate
+        }
+    }
+
+    /// Why no saved profile can sign a component. The cases
+    /// are kept apart because the way out differs: a random
+    /// bundle-ID certificate (its profile is bound to some
+    /// other identifier) can never sign this package as-is,
+    /// while a matching profile that lacks the certificate
+    /// means the wrong certificate was imported.
+    public enum ProfileMatchDiagnosis: Sendable, Equatable {
+        case ok
+        case noProfiles
+        /// Profiles containing the certificate exist, but
+        /// none is bound to this identifier (random
+        /// bundle-ID material signing another app).
+        case identifierMismatch(available: [String])
+        /// A profile is bound to this identifier, but the
+        /// imported certificate is not inside it.
+        case certificateMismatch(matching: [String])
+        /// Neither the identifier nor the certificate lines
+        /// up with any saved profile.
+        case identifierAndCertificateMismatch(available: [String])
+        /// A matching profile containing the certificate
+        /// exists but has expired.
+        case expired(matching: [String])
+        /// Usable profiles span more than one team.
+        case teamMismatch(teams: [String])
+    }
+
+    public static func diagnoseProfile(
+        componentID: String, profiles: [ProfileMatchFacts], now: Date
+    ) -> ProfileMatchDiagnosis {
+        guard !profiles.isEmpty else { return .noProfiles }
+        let matching = profiles.filter { matches(pattern: $0.identifier, id: componentID) }
+        let usable = matching.filter { $0.containsCertificate && $0.expiration > now }
+        if !usable.isEmpty { return .ok }
+        if matching.contains(where: { $0.containsCertificate }) {
+            return .expired(matching: Array(Set(matching.map(\.identifier))).sorted())
+        }
+        if !matching.isEmpty {
+            return .certificateMismatch(matching: Array(Set(matching.map(\.identifier))).sorted())
+        }
+        let withCertificate = profiles.filter(\.containsCertificate)
+        let available = Array(Set(profiles.map(\.identifier))).sorted()
+        return withCertificate.isEmpty
+            ? .identifierAndCertificateMismatch(available: available)
+            : .identifierMismatch(
+                available: Array(Set(withCertificate.map(\.identifier))).sorted())
+    }
 
     public static func probeID(pattern: String) -> String {
         if pattern == "*" { return "probe" }
@@ -740,14 +815,27 @@ public enum BundleSigner {
     public static func sign(copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
                             renewalExpiry: Date? = nil, now: Date = Date()) throws -> SignedReceipt {
         let components = try inventory(app)
+        guard identity.validUntil > now else { throw SigningFailure.expired }
         let selected = try components.map { item -> SigningProfile in
-            let matches = profiles.filter { SigningPolicy.matches(pattern: $0.identifier, id: item.id) && $0.certificates.contains(identity.certificate) }
-            guard let profile = matches.max(by: { $0.expiration < $1.expiration }) else { throw SigningFailure.profileMismatch }
-            guard profile.expiration > now, identity.validUntil > now else { throw SigningFailure.expired }
+            let matches = profiles.filter { SigningPolicy.matches(pattern: $0.identifier, id: item.id) && $0.certificates.contains(identity.certificate) && $0.expiration > now }
+            guard let profile = matches.max(by: { $0.expiration < $1.expiration }) else {
+                throw SigningProfileError(
+                    componentID: item.id,
+                    diagnosis: SigningPolicy.diagnoseProfile(
+                        componentID: item.id,
+                        profiles: profiles.map {
+                            SigningPolicy.ProfileMatchFacts(
+                                identifier: $0.identifier, expiration: $0.expiration,
+                                containsCertificate: $0.certificates.contains(identity.certificate))
+                        },
+                        now: now))
+            }
             return profile
         }
         guard Set(selected.map(\.team)).count == 1, let minDate = selected.map(\.expiration).min() else {
-            throw SigningFailure.profileMismatch
+            throw SigningProfileError(
+                componentID: components.first?.id ?? "",
+                diagnosis: .teamMismatch(teams: Array(Set(selected.map(\.team))).sorted()))
         }
         let expiry = min(identity.validUntil, minDate)
         try SigningPolicy.checkValidity(
