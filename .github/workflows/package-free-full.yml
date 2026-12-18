@@ -1,12 +1,15 @@
 name: Package LilaShift Free and Full unsigned IPAs
 
 on:
+  push:
+    branches: [package/57000009-free-full]
   workflow_dispatch:
     inputs:
       source_sha:
         description: Exact candidate source SHA to package
         type: string
-        required: true
+        required: false
+        default: 9640b0d1696bab49248ff1ded29cfce88cd3d80c
 
 permissions:
   contents: read
@@ -18,7 +21,7 @@ jobs:
     timeout-minutes: 55
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      SOURCE_SHA: ${{ inputs.source_sha }}
+      SOURCE_SHA: ${{ inputs.source_sha || '9640b0d1696bab49248ff1ded29cfce88cd3d80c' }}
     steps:
       - name: Checkout exact candidate source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
