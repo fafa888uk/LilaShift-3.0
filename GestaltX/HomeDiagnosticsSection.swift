@@ -10,7 +10,7 @@
 // PersonalizationSettings (`homeSectionOrder`). The categories are
 // fixed and semantically clear — each id names one diagnostic area,
 // and the order is the enum's CaseIterable order unless the user
-// reordered them in the System Personalization.
+// reordered them in 工具排序 (Tool Sorting).
 import SwiftUI
 
 /// One diagnostic area on the More Tools page. The raw value is the
@@ -70,7 +70,7 @@ enum HomeDiagnosticsSectionID: String, CaseIterable, Identifiable, Sendable {
         case .acceptance: return L("Post-Modification Acceptance")
         case .faultDiagnosis: return L("Smart Fault Diagnosis")
         case .presetCatalog: return L("Preset Catalog")
-        case .personalization: return L("System Personalization")
+        case .personalization: return LilaCopy.localized("工具排序", "Tool Sorting")
         case .diagnosticsExpansion: return L("Diagnostics Expansion")
         case .deviceDiagnostics: return L("Device Diagnostics")
         case .structuredLog: return L("Structured Log")

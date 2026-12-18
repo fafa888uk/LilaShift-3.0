@@ -137,7 +137,7 @@ final class InterfaceJourneyTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
     }
 
-    /// Quick actions sit below the nine core entries, so the lazy
+    /// Quick actions sit below the categorized core entries, so the lazy
     /// home stack only builds them after a real scroll.
     @MainActor
     private func scrollHomeToShortcut(_ app: XCUIApplication) -> XCUIElement {

@@ -4,9 +4,12 @@ import SwiftUI
 /// Groups describe the user's goal, in the fixed display order
 /// 系统功能 / 应用管理 / 设备工具 / 网络工具 / 定位工具 / 个性化 /
 /// 更多工具. A group with no directory members (today: 网络工具,
-/// whose pages live on the Network tab and are not duplicated here)
+/// whose pages live on the Network tab, and 定位工具, whose
+/// 虚拟定位 entry lives on Home — neither is duplicated here)
 /// is omitted from the picker and the section list rather than shown
-/// empty. All items remain owned by the registry and use their
+/// empty. Home-owned entries （核心解锁 / 签名与网络 / 定位与个性化）
+/// are filed under `.home` in the registry and never appear in
+/// this directory. All items remain owned by the registry and use their
 /// original destination and persistence ID; every directory feature
 /// belongs to exactly one group.
 enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
@@ -28,7 +31,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
 
     static func group(for feature: LilaFeature) -> Self {
         switch feature.id {
-        case "dash.aiOnly", "dash.siriAIMode", "dash.unlock", "dash.esimRegion",
+        case "dash.siriAIMode", "dash.unlock",
              "page.lilaIntelligence", "dash.presets", "classic.fields",
              "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore":
             return .system
@@ -38,14 +41,12 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
              "page.liveCharts", "page.healthScore", "page.intelligenceReport",
              "page.pairingFile", "page.devicePairingGuide":
             return .device
-        case "extra.networkHub", "page.networkProbe", "page.networkCheck", "page.egressProbe":
+        case "extra.networkHub", "page.networkCheck", "page.egressProbe":
             return .network
-        case "page.dvtLocation":
-            return .location
         case "page.facetBackups":
-            // The personalization entries themselves live on the
-            // Create tab only; their unified backups stay reachable
-            // here without duplicating the main entries.
+            // The Facet personalization entries themselves live on
+            // Home （定位与个性化）; their unified backups stay
+            // reachable here without duplicating the main entries.
             return .personalization
         default:
             return .more
@@ -64,8 +65,8 @@ enum LilaToolDirectory {
     /// Display order follows the group order above; within a group
     /// the core entries come first and overview pages last.
     private static let displayOrder = [
-        // 系统功能
-        "dash.aiOnly", "dash.esimRegion", "dash.unlock", "dash.siriAIMode",
+        // 系统功能 (Apple Intelligence / 国行 eSIM 突破 live on Home)
+        "dash.unlock", "dash.siriAIMode",
         "page.lilaIntelligence", "dash.presets", "classic.fields",
         "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore",
         // 应用管理
@@ -74,8 +75,7 @@ enum LilaToolDirectory {
         "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor",
         "page.liveCharts", "page.healthScore", "page.intelligenceReport",
         "page.pairingFile", "page.devicePairingGuide",
-        // 定位工具 (网络工具 has no directory members; see group doc)
-        "page.dvtLocation",
+        // 定位工具 / 网络工具 have no directory members (see group doc)
         // 个性化
         "page.facetBackups",
         // 更多工具
