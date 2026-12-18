@@ -7,6 +7,12 @@ import CryptoKit
 
 enum SharedAppGroups {
     static let hostURLScheme = "lilashiftaurora"
+    static var hostBundleIdentifier: String { "com.fafa.lilashift.aurora" }
+}
+
+enum SharedPlistInbox {
+    static let maximumByteCount = 16 * 1024 * 1024
+    static let maximumWallpaperByteCount = 256 * 1024 * 1024
 }
 
 extension SharedNetworkInbox {

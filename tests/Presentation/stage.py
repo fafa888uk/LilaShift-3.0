@@ -47,6 +47,7 @@ def stage(dest):
     resources.mkdir(parents=True)
     shutil.copy2(BASE / "Package.swift", dest)
     shutil.copy2(BASE / "Boundaries.swift", src)
+    shutil.copy2(ROOT / "Shared/SharedFileRouting.swift", src)
     shutil.copy2(BASE / "JourneyContent.swift", src)
     # The system negotiates package languages against the application's
     # supported locales. Both hosts declare the real Aurora string catalog.
