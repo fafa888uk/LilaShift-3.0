@@ -103,6 +103,16 @@ struct SigningView: View {
             original, target)
     }
 
+    private func renameNote(bundleID: String, target: String) -> String {
+        if renameEnabled {
+            return renameExplanation(original: bundleID, target: target)
+        }
+        let diagnosis = center.overview.pendingDiagnosis
+            ?? .identifierMismatch(available: [target])
+        return signingProfileDiagnosisDescription(
+            SigningProfileError(componentID: bundleID, diagnosis: diagnosis))
+    }
+
     private func teamSubtitle(_ team: AppleTeam) -> String {
         let kind: String = team.isFree
             ? signCopy("免费个人团队", "Free personal team")
@@ -123,6 +133,141 @@ struct SigningView: View {
     }
 
     var body: some View { signingPresentations }
+
+    @ViewBuilder private var otherAppsSection: some View {
+        Section {
+            Button { pick(.app) } label: {
+                Label(signCopy("导入 IPA", "Import IPA"), systemImage: "square.and.arrow.down")
+            }
+            .accessibilityIdentifier("signing-ipa")
+            if let app = center.overview.extraApp {
+                Text(app).font(.footnote.monospaced()).textSelection(.enabled)
+                if let target = renameTarget,
+                   let pending = center.overview.pendingImport {
+                    Toggle(hubText("改包名重签（证书绑定包名与 IPA 不一致时）",
+                                   "Rename bundle ID when signing (profile bound to a different identifier)"),
+                           isOn: $renameEnabled)
+                        .accessibilityIdentifier("signing-rename-toggle")
+                    if center.overview.pendingRenameCandidates.count > 1 {
+                        Picker(hubText("改成包名", "Rename to"),
+                               selection: Binding(
+                                   get: { target },
+                                   set: { renameTargetSelection = $0 })) {
+                            ForEach(center.overview.pendingRenameCandidates,
+                                    id: \.self) { candidate in
+                                Text(verbatim: candidate).tag(candidate)
+                            }
+                        }
+                        .accessibilityIdentifier("signing-rename-target")
+                    }
+                    Text(renameNote(bundleID: pending.bundleID, target: target))
+                        .font(.footnote)
+                        .foregroundStyle(renameEnabled ? .secondary : .orange)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("signing-rename-note")
+                } else if let diagnosis = center.overview.pendingDiagnosis,
+                   let pending = center.overview.pendingImport {
+                    Text(signingProfileDiagnosisDescription(
+                        SigningProfileError(componentID: pending.bundleID,
+                                            diagnosis: diagnosis)))
+                        .font(.footnote).foregroundStyle(.orange)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("signing-install-warning")
+                }
+                Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
+                    .disabled(center.overview.certificateExpiry == nil || center.busy)
+                    .accessibilityIdentifier("signing-install")
+            }
+            // Install progress and its outcome live beside
+            // the button that started it. The status
+            // section at the top of the form is off-screen
+            // down here, which made a fast failure (for
+            // example a bundle-ID mismatch) look like the
+            // confirm tap had done nothing.
+            if center.busy {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(center.message.isEmpty
+                         ? signCopy("正在处理…", "Working…") : center.message)
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .accessibilityIdentifier("signing-install-progress")
+            } else if !center.message.isEmpty {
+                Text(center.message)
+                    .font(.footnote)
+                    .foregroundStyle(center.messageFailed ? .red : .secondary)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("signing-install-status")
+            }
+            if !problem.isEmpty {
+                Text(problem).font(.footnote).foregroundStyle(.red)
+                    .textSelection(.enabled)
+            }
+            ForEach(center.overview.signedApps) { app in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(app.bundleID).font(.footnote.monospaced())
+                    if let renamedFrom = app.renamedFrom {
+                        Text(String(format: hubText(
+                            "原包名 %@（已改包名安装）",
+                            "Original bundle ID %@ (installed renamed)"),
+                            renamedFrom))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Text(signCopy("版本 \(app.version) (\(app.build)) · 签名有效期至 ",
+                                  "Version \(app.version) (\(app.build)) · signing valid through ")
+                         + app.expiry.formatted(date: .abbreviated, time: .shortened))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    if let suspension = app.suspension {
+                        Text(signingSuspensionDescription(suspension))
+                            .font(.footnote).foregroundStyle(.orange)
+                    } else if center.overview.cacheMissingIDs.contains(app.bundleID) {
+                        Text(signingSuspensionDescription(.cacheMissing))
+                            .font(.footnote).foregroundStyle(.orange)
+                    } else if app.autoRenewEnabled == false {
+                        Text(signCopy("自动续签已停止（记录与缓存保留，可手动续签）。",
+                                      "Auto-renewal stopped (record and cache kept; manual renewal still works)."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        Button(signCopy("立即续签", "Renew now")) {
+                            Task { await center.renewSignedApp(app) }
+                        }
+                        .disabled(center.overview.certificateExpiry == nil)
+                        .accessibilityIdentifier("signing-renew-app")
+                        Menu(signCopy("管理", "Manage")) {
+                            if app.suspension != nil {
+                                Button(signCopy("恢复续签", "Resume renewal")) {
+                                    Task { await center.resumeSignedApp(app) }
+                                }
+                            }
+                            if app.autoRenewEnabled == false {
+                                Button(signCopy("恢复自动续签", "Resume auto-renewal")) {
+                                    Task { await center.setAutoRenew(app, enabled: true) }
+                                }
+                            } else {
+                                Button(signCopy("停止自动续签", "Stop auto-renewal")) {
+                                    Task { await center.setAutoRenew(app, enabled: false) }
+                                }
+                            }
+                            Button(signCopy("清理续签缓存", "Clear renewal cache")) {
+                                Task { await center.clearSignedAppCache(app) }
+                            }
+                            Button(signCopy("移除续签记录", "Remove renewal record"),
+                                   role: .destructive) {
+                                confirmRemoveApp = app
+                            }
+                        }
+                        .accessibilityIdentifier("signing-manage-app")
+                    }
+                }
+            }
+        } header: {
+            Text(signCopy("其他应用", "Other apps"))
+        } footer: {
+            Text(signCopy("仅导入有权签名的未加密应用。主程序和每个扩展都要有标识符匹配的描述文件；证书绑定包名与 IPA 不一致时可开启改包名重签，把主程序与扩展包名改成证书绑定包名加原后缀。安装成功后 IPA 保存在本机并记录有效期，开启自动续签后到期前自动重签安装并通知结果；续签必须延长有效期，否则明确失败。安装后请打开应用验证。",
+                          "Import only unencrypted apps you are authorized to sign. Each app and extension needs a matching profile; when the certificate is bound to a different identifier, Rename bundle ID when signing rewrites the app and extension identifiers to the bound identifier plus their original suffix. After a verified install the IPA is kept on this device with its expiry; with auto-renewal on it is re-signed before expiry and the result notified. Renewal must extend validity or it fails clearly. Open the installed app to verify."))
+        }
+    }
 
     private var signingContent: some View {
         // Presentations attach to this Group, not to the
@@ -145,145 +290,7 @@ struct SigningView: View {
             }
             appleIDSection
             material
-            Section {
-                Button { pick(.app) } label: {
-                    Label(signCopy("导入 IPA", "Import IPA"), systemImage: "square.and.arrow.down")
-                }
-                .accessibilityIdentifier("signing-ipa")
-                if let app = center.overview.extraApp {
-                    Text(app).font(.footnote.monospaced()).textSelection(.enabled)
-                    if let target = renameTarget,
-                       let pending = center.overview.pendingImport {
-                        Toggle(hubText("改包名重签（证书绑定包名与 IPA 不一致时）",
-                                       "Rename bundle ID when signing (profile bound to a different identifier)"),
-                               isOn: $renameEnabled)
-                            .accessibilityIdentifier("signing-rename-toggle")
-                        if center.overview.pendingRenameCandidates.count > 1 {
-                            Picker(hubText("改成包名", "Rename to"),
-                                   selection: Binding(
-                                       get: { target },
-                                       set: { renameTargetSelection = $0 })) {
-                                ForEach(center.overview.pendingRenameCandidates,
-                                        id: \.self) { candidate in
-                                    Text(verbatim: candidate).tag(candidate)
-                                }
-                            }
-                            .accessibilityIdentifier("signing-rename-target")
-                        }
-                        Text(renameEnabled
-                             ? renameExplanation(original: pending.bundleID,
-                                                 target: target)
-                             : signingProfileDiagnosisDescription(
-                                SigningProfileError(
-                                    componentID: pending.bundleID,
-                                    diagnosis: center.overview.pendingDiagnosis
-                                        ?? .identifierMismatch(available: [target]))))
-                            .font(.footnote)
-                            .foregroundStyle(renameEnabled ? .secondary : .orange)
-                            .textSelection(.enabled)
-                            .accessibilityIdentifier("signing-rename-note")
-                    } else if let diagnosis = center.overview.pendingDiagnosis,
-                       let pending = center.overview.pendingImport {
-                        Text(signingProfileDiagnosisDescription(
-                            SigningProfileError(componentID: pending.bundleID,
-                                                diagnosis: diagnosis)))
-                            .font(.footnote).foregroundStyle(.orange)
-                            .textSelection(.enabled)
-                            .accessibilityIdentifier("signing-install-warning")
-                    }
-                    Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
-                        .disabled(center.overview.certificateExpiry == nil || center.busy)
-                        .accessibilityIdentifier("signing-install")
-                }
-                // Install progress and its outcome live beside
-                // the button that started it. The status
-                // section at the top of the form is off-screen
-                // down here, which made a fast failure (for
-                // example a bundle-ID mismatch) look like the
-                // confirm tap had done nothing.
-                if center.busy {
-                    HStack(spacing: 8) {
-                        ProgressView()
-                        Text(center.message.isEmpty
-                             ? signCopy("正在处理…", "Working…") : center.message)
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    .accessibilityIdentifier("signing-install-progress")
-                } else if !center.message.isEmpty {
-                    Text(center.message)
-                        .font(.footnote)
-                        .foregroundStyle(center.messageFailed ? .red : .secondary)
-                        .textSelection(.enabled)
-                        .accessibilityIdentifier("signing-install-status")
-                }
-                if !problem.isEmpty {
-                    Text(problem).font(.footnote).foregroundStyle(.red)
-                        .textSelection(.enabled)
-                }
-                ForEach(center.overview.signedApps) { app in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(app.bundleID).font(.footnote.monospaced())
-                        if let renamedFrom = app.renamedFrom {
-                            Text(String(format: hubText(
-                                "原包名 %@（已改包名安装）",
-                                "Original bundle ID %@ (installed renamed)"),
-                                renamedFrom))
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                        Text(signCopy("版本 \(app.version) (\(app.build)) · 签名有效期至 ",
-                                      "Version \(app.version) (\(app.build)) · signing valid through ")
-                             + app.expiry.formatted(date: .abbreviated, time: .shortened))
-                            .font(.footnote).foregroundStyle(.secondary)
-                        if let suspension = app.suspension {
-                            Text(signingSuspensionDescription(suspension))
-                                .font(.footnote).foregroundStyle(.orange)
-                        } else if center.overview.cacheMissingIDs.contains(app.bundleID) {
-                            Text(signingSuspensionDescription(.cacheMissing))
-                                .font(.footnote).foregroundStyle(.orange)
-                        } else if app.autoRenewEnabled == false {
-                            Text(signCopy("自动续签已停止（记录与缓存保留，可手动续签）。",
-                                          "Auto-renewal stopped (record and cache kept; manual renewal still works)."))
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                        HStack {
-                            Button(signCopy("立即续签", "Renew now")) {
-                                Task { await center.renewSignedApp(app) }
-                            }
-                            .disabled(center.overview.certificateExpiry == nil)
-                            .accessibilityIdentifier("signing-renew-app")
-                            Menu(signCopy("管理", "Manage")) {
-                                if app.suspension != nil {
-                                    Button(signCopy("恢复续签", "Resume renewal")) {
-                                        Task { await center.resumeSignedApp(app) }
-                                    }
-                                }
-                                if app.autoRenewEnabled == false {
-                                    Button(signCopy("恢复自动续签", "Resume auto-renewal")) {
-                                        Task { await center.setAutoRenew(app, enabled: true) }
-                                    }
-                                } else {
-                                    Button(signCopy("停止自动续签", "Stop auto-renewal")) {
-                                        Task { await center.setAutoRenew(app, enabled: false) }
-                                    }
-                                }
-                                Button(signCopy("清理续签缓存", "Clear renewal cache")) {
-                                    Task { await center.clearSignedAppCache(app) }
-                                }
-                                Button(signCopy("移除续签记录", "Remove renewal record"),
-                                       role: .destructive) {
-                                    confirmRemoveApp = app
-                                }
-                            }
-                            .accessibilityIdentifier("signing-manage-app")
-                        }
-                    }
-                }
-            } header: {
-                Text(signCopy("其他应用", "Other apps"))
-            } footer: {
-                Text(signCopy("仅导入有权签名的未加密应用。主程序和每个扩展都要有标识符匹配的描述文件；证书绑定包名与 IPA 不一致时可开启改包名重签，把主程序与扩展包名改成证书绑定包名加原后缀。安装成功后 IPA 保存在本机并记录有效期，开启自动续签后到期前自动重签安装并通知结果；续签必须延长有效期，否则明确失败。安装后请打开应用验证。",
-                              "Import only unencrypted apps you are authorized to sign. Each app and extension needs a matching profile; when the certificate is bound to a different identifier, Rename bundle ID when signing rewrites the app and extension identifiers to the bound identifier plus their original suffix. After a verified install the IPA is kept on this device with its expiry; with auto-renewal on it is re-signed before expiry and the result notified. Renewal must extend validity or it fails clearly. Open the installed app to verify."))
-            }
+            otherAppsSection
             if center.overview.certificateExpiry != nil || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil {
                 Button(signCopy("清除本机签名资料", "Remove signing material"), role: .destructive) { confirmingErase = true }
             }
