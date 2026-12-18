@@ -12670,6 +12670,286 @@
           }
         }
       }
+    },
+    "Rename bundle ID when signing (profile bound to a different identifier)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改包名重签（证书绑定包名与 IPA 不一致时）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改包名重簽（證書綁定包名與 IPA 不一致時）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename bundle ID when signing (profile bound to a different identifier)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改包名重簽（證書綁定包名與 IPA 不一致時）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改包名重簽（證書綁定包名與 IPA 不一致時）"
+          }
+        }
+      }
+    },
+    "Rename to": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改成包名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改成包名"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename to"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改成包名"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改成包名"
+          }
+        }
+      }
+    },
+    "The bundle ID will change from %@ to %@, the identifier the certificate's profile is bound to; extension identifiers keep their suffix under the new identifier. The installed app uses the new identifier, does not replace the original-identifier app and does not share its data. App Groups and other rights follow what the profile actually grants.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将把包名从 %@ 改为证书描述文件绑定的 %@，扩展包名同步改为新包名加原后缀。安装后是新包名的应用，与原包名应用互不覆盖、数据不互通；应用组等权限按描述文件实际授予为准。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將把包名從 %@ 改為證書描述文件綁定的 %@，擴展包名同步改為新包名加原後綴。安裝後是新包名的應用，與原包名應用互不覆蓋、數據不互通；應用組等權限按描述文件實際授予為準。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bundle ID will change from %@ to %@, the identifier the certificate's profile is bound to; extension identifiers keep their suffix under the new identifier. The installed app uses the new identifier, does not replace the original-identifier app and does not share its data. App Groups and other rights follow what the profile actually grants."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將把包名從 %@ 改為證書描述文件綁定的 %@，擴展包名同步改為新包名加原後綴。安裝後是新包名的應用，與原包名應用互不覆蓋、數據不互通；應用組等權限按描述文件實際授予為準。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將把包名從 %@ 改為證書描述文件綁定的 %@，擴展包名同步改為新包名加原後綴。安裝後是新包名的應用，與原包名應用互不覆蓋、數據不互通；應用組等權限按描述文件實際授予為準。"
+          }
+        }
+      }
+    },
+    "Rename to %@ and install": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改包名为 %@ 并安装"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改包名為 %@ 並安裝"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename to %@ and install"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改包名為 %@ 並安裝"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改包名為 %@ 並安裝"
+          }
+        }
+      }
+    },
+    "Original bundle ID %@ (installed renamed)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原包名 %@（已改包名安装）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原包名 %@（已改包名安裝）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original bundle ID %@ (installed renamed)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原包名 %@（已改包名安裝）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原包名 %@（已改包名安裝）"
+          }
+        }
+      }
+    },
+    "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Turn on Rename bundle ID when signing below to rename the package to the bound identifier and install it (extensions are renamed too, and each extension needs its own profile), or use a profile matching %@ or a wildcard profile. Nothing was installed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法按原包名签名安装：证书的描述文件绑定包名 %@，与 IPA 包名 %@ 不一致。开启下方「改包名重签」可把包名改成证书绑定包名再安装（扩展同步改名，且每个扩展都要有自己的描述文件）；或换与 %@ 匹配的描述文件或通配描述文件。未安装任何应用。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。開啟下方「改包名重簽」可把包名改成證書綁定包名再安裝（擴展同步改名，且每個擴展都要有自己的描述文件）；或換與 %@ 匹配的描述文件或通配描述文件。未安裝任何應用。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Turn on Rename bundle ID when signing below to rename the package to the bound identifier and install it (extensions are renamed too, and each extension needs its own profile), or use a profile matching %@ or a wildcard profile. Nothing was installed."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。開啟下方「改包名重簽」可把包名改成證書綁定包名再安裝（擴展同步改名，且每個擴展都要有自己的描述文件）；或換與 %@ 匹配的描述文件或通配描述文件。未安裝任何應用。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法按原包名簽名安裝：證書的描述文件綁定包名 %@，與 IPA 包名 %@ 不一致。開啟下方「改包名重簽」可把包名改成證書綁定包名再安裝（擴展同步改名，且每個擴展都要有自己的描述文件）；或換與 %@ 匹配的描述文件或通配描述文件。未安裝任何應用。"
+          }
+        }
+      }
+    },
+    "Cannot install with a renamed bundle ID: no unexpired profile containing the certificate is bound to the renamed extension identifier(s): %@. Each extension needs its own profile (or a wildcard profile). Nothing was installed and no extension was removed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法改包名安装：以下扩展改名后没有绑定新包名且包含证书的未过期描述文件：%@。每个扩展都要有自己的描述文件（或通配描述文件）；未安装任何应用，也没有删除任何扩展。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法改包名安裝：以下擴展改名後沒有綁定新包名且包含證書的未過期描述文件：%@。每個擴展都要有自己的描述文件（或通配描述文件）；未安裝任何應用，也沒有刪除任何擴展。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot install with a renamed bundle ID: no unexpired profile containing the certificate is bound to the renamed extension identifier(s): %@. Each extension needs its own profile (or a wildcard profile). Nothing was installed and no extension was removed."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法改包名安裝：以下擴展改名後沒有綁定新包名且包含證書的未過期描述文件：%@。每個擴展都要有自己的描述文件（或通配描述文件）；未安裝任何應用，也沒有刪除任何擴展。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法改包名安裝：以下擴展改名後沒有綁定新包名且包含證書的未過期描述文件：%@。每個擴展都要有自己的描述文件（或通配描述文件）；未安裝任何應用，也沒有刪除任何擴展。"
+          }
+        }
+      }
+    },
+    ". Bundle ID renamed: %@ → %@; the device readback confirmed the new identifier": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "。已改包名：%@ → %@，设备已按新包名回读确认"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "。已改包名：%@ → %@，設備已按新包名回讀確認"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". Bundle ID renamed: %@ → %@; the device readback confirmed the new identifier"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "。已改包名：%@ → %@，設備已按新包名回讀確認"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "。已改包名：%@ → %@，設備已按新包名回讀確認"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

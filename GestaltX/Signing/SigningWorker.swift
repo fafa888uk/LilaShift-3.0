@@ -19,6 +19,22 @@ struct SigningOverview: Sendable {
     /// independent of renewal staging: renewing another app
     /// must never replace or clear it.
     var pendingImport: PendingImport?
+    /// Why the saved material cannot sign the pending
+    /// import's main identifier, when that is already
+    /// certain before signing starts (no Apple ID account
+    /// to fetch a fresh profile). Nil when it can sign, or
+    /// when an Apple ID refresh may still fix it. Shown
+    /// beside the install button so a package that cannot
+    /// install says so up front instead of after a tap
+    /// that looks like it did nothing.
+    var pendingDiagnosis: SigningPolicy.ProfileMatchDiagnosis?
+    /// Explicit identifiers the pending import could be
+    /// renamed to with the saved material (random bundle-ID
+    /// certificate bound to another identifier). Empty when
+    /// it can sign as-is or renaming cannot help. The user
+    /// confirms the rename in the interface; nothing is
+    /// renamed without that confirmation.
+    var pendingRenameCandidates: [String] = []
     var signedApps: [SignedAppRecord] = []
     /// Recorded apps whose renewal cache file is gone.
     var cacheMissingIDs: Set<String> = []
@@ -74,6 +90,11 @@ struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     var suspendedAt: Date?
     /// nil means enabled (records from older builds).
     var autoRenewEnabled: Bool?
+    /// Original IPA identifier when this app was installed
+    /// renamed to the certificate's bound identifier;
+    /// `bundleID` is always the installed identifier.
+    /// Optional so records saved by older builds decode.
+    var renamedFrom: String?
     var id: String { bundleID }
     var autoRenewActive: Bool { suspension == nil && autoRenewEnabled != false }
     var snapshot: SigningPolicy.AppSnapshot {
@@ -262,6 +283,12 @@ struct SigningCacheCommit: Sendable, Equatable {
 struct SigningInstallOutcome: Sendable {
     var receipt: SignedReceipt
     var cache: SigningCacheCommit
+    /// Identifier actually installed and read back on the
+    /// device; differs from the imported IPA identifier
+    /// when the package was renamed to sign.
+    var bundleID: String
+    /// Original IPA identifier when a rename was applied.
+    var renamedFrom: String?
 }
 
 /// Transactional renewal-cache store. The new package is
@@ -581,6 +608,22 @@ actor SigningWorker {
         result.capabilities = result.capabilityFacts.map(SigningPolicy.capabilities)
         result.pendingImport = pendingImport()
         result.extraApp = result.pendingImport?.displayText
+        if let pending = result.pendingImport, let material,
+           result.appleIDUsername == nil,
+           let identity = try? material.identity() {
+            let facts = material.profiles.compactMap { data in
+                (try? SigningProfile(data: data)).map {
+                    SigningPolicy.ProfileMatchFacts(
+                        identifier: $0.identifier, expiration: $0.expiration,
+                        containsCertificate: $0.certificates.contains(identity.certificate))
+                }
+            }
+            let diagnosis = SigningPolicy.diagnoseProfile(
+                componentID: pending.bundleID, profiles: facts, now: Date())
+            result.pendingDiagnosis = diagnosis == .ok ? nil : diagnosis
+            result.pendingRenameCandidates = SigningPolicy.renameCandidates(
+                mainID: pending.bundleID, profiles: facts, now: Date())
+        }
         result.signedApps = signedApps()
         result.cacheMissingIDs = Set(result.signedApps
             .filter { !fm.fileExists(atPath: storedIPA($0.bundleID).path) }
@@ -1111,7 +1154,7 @@ actor SigningWorker {
     /// tests.
     func persistVerifiedInstallCache(
         bundleID id: String, version: String, build: String,
-        expiry: Date, sourcePackage: URL?,
+        expiry: Date, sourcePackage: URL?, renamedFrom: String? = nil,
         prepareStorage: @Sendable () throws -> Void = {
             try SigningStorage.prepare()
         }) -> SigningCacheCommit {
@@ -1148,7 +1191,8 @@ actor SigningWorker {
         let record = SignedAppRecord(
             bundleID: id, version: version, build: build,
             expiry: expiry, signedAt: Date(),
-            autoRenewEnabled: previous?.autoRenewEnabled)
+            autoRenewEnabled: previous?.autoRenewEnabled,
+            renamedFrom: renamedFrom ?? previous?.renamedFrom)
         var records = signedApps().filter { $0.bundleID != id }
         records.append(record)
         var cacheCommit = cacheStore.commit(
@@ -1183,7 +1227,12 @@ actor SigningWorker {
 
     /// A fresh, user-paired local connection avoids changing any active
     /// simulation or submitting a location command just to install an app.
+    /// `renameTarget` is the explicit identifier the user
+    /// confirmed renaming a manual import to; renewal and
+    /// self-renewal never rename, so a scheduled renewal
+    /// can never silently install under a new identifier.
     func signAndInstall(task: SigningInstallTask,
+                        renameTarget: String? = nil,
                         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String = { _ in
                             throw AppleIDError.twoFactorRejected
                         },
@@ -1291,7 +1340,27 @@ actor SigningWorker {
                 bundleID: info.bundleID, version: info.version, build: info.build)
             app = try SigningArchive.extract(snapshot, in: staging)
         }
-        let recordedApp = signedApps().first(where: { $0.bundleID == id })
+        // A confirmed rename applies only to a manual
+        // import that cannot sign under its own identifier
+        // with the saved material; the effective identifier
+        // is what gets signed, installed, read back and
+        // recorded, while the pending import keeps its
+        // original identity until the install is verified.
+        var effectiveID = id
+        var confirmedRenameTarget: String?
+        if case .manual = task, let renameTarget, renameTarget != id {
+            let saved = try material.profiles.map { try SigningProfile(data: $0) }
+            let usableAsIs = saved.contains {
+                SigningPolicy.matches(pattern: $0.identifier, id: id)
+                    && $0.certificates.contains(identity.certificate)
+                    && $0.expiration > Date()
+            }
+            if !usableAsIs {
+                effectiveID = renameTarget
+                confirmedRenameTarget = renameTarget
+            }
+        }
+        let recordedApp = signedApps().first(where: { $0.bundleID == effectiveID })
         let installKind: SigningPolicy.InstallKind = {
             switch task {
             case .renewSelf:
@@ -1301,14 +1370,21 @@ actor SigningWorker {
             case .manual:
                 guard let cacheSnapshot else { return .firstInstall }
                 return SigningPolicy.installKind(
-                    isSelf: false, record: recordedApp?.snapshot, package: cacheSnapshot)
+                    isSelf: false, record: recordedApp?.snapshot,
+                    package: SigningPolicy.AppSnapshot(
+                        bundleID: effectiveID, version: cacheSnapshot.version,
+                        build: cacheSnapshot.build))
             }
         }()
         if case .renewApp(let record) = task, let cacheSnapshot {
             try Task.checkCancellation()
             try await verifyRenewalInstalled(record: record, cache: cacheSnapshot)
         }
-        if !renewSelf, let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
+        // A confirmed rename signs with the saved material
+        // as-is; requesting fresh Apple ID profiles for the
+        // original identifier would undo the user's choice.
+        if !renewSelf, confirmedRenameTarget == nil,
+           let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
             let saved = try material.profiles.map { try SigningProfile(data: $0) }
             // Renewal must extend validity: a profile that merely
             // has not expired yet would re-sign to the same expiry.
@@ -1341,14 +1417,25 @@ actor SigningWorker {
         }
         let renewalExpiry = installKind.requiresExtension
             ? (prior?.expiry ?? recordedApp?.expiry) : nil
-        let receipt = try BundleSigner.sign(copy: app, identity: identity, profiles: profiles, renewalExpiry: renewalExpiry)
+        let signed = try BundleSigner.signWithOutcome(
+            copy: app, identity: identity, profiles: profiles,
+            renewalExpiry: renewalExpiry, renameTo: confirmedRenameTarget)
+        let receipt = signed.receipt
+        // The signed package must carry exactly the
+        // identifier the user confirmed; a rename that did
+        // not happen (or happened to another identifier)
+        // never reaches the install channel.
+        guard (signed.rename?.renamedMainID ?? id) == effectiveID,
+              receipt.identifiers[effectiveID] != nil else {
+            throw SigningLocalError.installUnverified
+        }
         if let prior {
             guard receipt.team == prior.team, receipt.version == prior.version, receipt.build == prior.build else {
                 throw SigningLocalError.wrongTeam
             }
         }
         let output = staging.appendingPathComponent("signed.ipa")
-        try SigningArchive.package(app, at: output, receipt: receipt, bundleID: id)
+        try SigningArchive.package(app, at: output, receipt: receipt, bundleID: effectiveID)
         try Task.checkCancellation()
         report("LocalDevVPN")
         let store = DVTPairingStore()
@@ -1379,7 +1466,10 @@ actor SigningWorker {
             } onCancel: {
                 pipeline.cancel()
             }
-            guard result.bundleID == id, result.version == receipt.version, result.build == receipt.build else {
+            // Readback is by the effective identifier: the
+            // pipeline looks the package's own (possibly
+            // renamed) identifier up on the device.
+            guard result.bundleID == effectiveID, result.version == receipt.version, result.build == receipt.build else {
                 throw SigningLocalError.installUnverified
             }
             await transport.close()
@@ -1390,11 +1480,16 @@ actor SigningWorker {
                 // this point; saving the renewal cache and
                 // record is a separate, non-throwing step
                 // whose failure is partial success, never
-                // an install failure.
+                // an install failure. A renamed install
+                // caches the renamed package itself, so the
+                // cache, the record and the installed app all
+                // carry the effective identifier and renewal
+                // re-signs it as-is.
                 cacheCommit = persistVerifiedInstallCache(
-                    bundleID: id, version: receipt.version,
+                    bundleID: effectiveID, version: receipt.version,
                     build: receipt.build, expiry: receipt.expiry,
-                    sourcePackage: sourcePackage)
+                    sourcePackage: signed.rename == nil ? sourcePackage : output,
+                    renamedFrom: signed.rename?.originalMainID)
             }
             if case .manual(let pending) = task, cacheCommit.registrySaved {
                 // Installed and recorded: the pending slot is
@@ -1405,7 +1500,10 @@ actor SigningWorker {
                 // package stays so the user can retry.
                 pendingStore.clear(ifMatches: pending)
             }
-            return SigningInstallOutcome(receipt: receipt, cache: cacheCommit)
+            return SigningInstallOutcome(
+                receipt: receipt, cache: cacheCommit,
+                bundleID: effectiveID,
+                renamedFrom: signed.rename?.originalMainID)
         } catch {
             await transport.close()
             if renewSelf { try? clearPending() }
