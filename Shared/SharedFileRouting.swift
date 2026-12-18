@@ -13,7 +13,7 @@ import Foundation
 /// wins over the declared type because senders routinely label files
 /// with a generic type (an IPA as a zip, a GPX as XML, a .p12 as
 /// public.data).
-enum SharedFileKind: String, CaseIterable, Sendable {
+enum SharedFileKind: String, CaseIterable, Codable, Sendable {
     case mobileGestaltPlist
     case wallpaper
     case network
