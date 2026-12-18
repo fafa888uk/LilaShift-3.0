@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "sequence": 6,
+  "version": "5.7.0",
+  "buildNumber": 57000011,
+  "channel": "beta",
+  "releaseDate": "2026-12-18T22:16:25Z",
+  "minimumIOS": "26.0",
+  "minimumSupportedVersion": "5.4.0",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.7.0-beta.57000011/LilaShift_Full_5.7.0_57000011_unsigned.ipa",
+  "fileSize": 29754767,
+  "sha256": "883e558c29ce193100a3342ea04e9ef29cc451b036658cabf8f5ec95c6911add",
+  "signature": "P3MrFHcJny/0pY4frXyirrkLHJ4qe7bF0YrS3HmDVTM22APHfa+/ecAp1gwGYGpNksE4EvImtbAdGxEPG3I4Dg==",
+  "keyID": "ota-2026-01",
+  "changelog": {
+    "zh": [
+      "5.7.0 测试版 RC（Full）：Apple ID 登录、VPN、主页新功能重排修复尝试",
+      "已知问题：界面繁体未修好，导入 IPA 签名安装可能报未知错误",
+      "Full 版需带 packet-tunnel 权限证书签名"
+    ],
+    "en": [
+      "5.7.0 beta RC (Full): Apple ID sign-in, VPN and home layout fixes",
+      "Known issues: Traditional Chinese UI remains; IPA install may report an unknown error",
+      "Full requires a certificate with packet-tunnel entitlement"
+    ]
+  },
+  "rolloutPercentage": 100,
+  "revoked": false,
+  "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
+  "bundleIdentifier": "com.fafa.lilashift.aurora",
+  "variant": "full",
+  "status": "published"
+}
