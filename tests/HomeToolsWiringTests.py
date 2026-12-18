@@ -10,7 +10,7 @@ def read(relative):
 
 class HomeToolsWiringTests(unittest.TestCase):
     def test_personalization_switches_have_real_rendering_consumers(self):
-        # P2-03: every System Personalization switch must land in
+        # P2-03: every 工具排序 (Tool Sorting) switch must land in
         # real rendering, not just persist. The More Tools page is
         # the consumer for group visibility and diagnostics order.
         host = read("GestaltX/AuroraClassicPageHost.swift")
@@ -22,14 +22,45 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn("Catalog preview:", views)
         self.assertEqual(views.count("%d of %d shown"), 2)
 
-    def test_home_core_tiers_keep_fixed_order(self):
+    def test_home_core_categories_keep_fixed_order(self):
         home = read("GestaltX/AuroraHomeView.swift")
-        home_tiers = home.split("static let tiers", 1)[1][:400]
-        self.assertIn('"dash.aiOnly", "dash.esimRegion", "page.launchArtwork"', home_tiers)
-        self.assertLess(home_tiers.index("dash.aiOnly"), home_tiers.index("signingID"))
-        self.assertLess(home_tiers.index("signingID"), home_tiers.index("page.networkProbe"))
-        self.assertIn('"extra.networkHub", "page.dvtLocation"', home_tiers)
-        self.assertIn('"page.personalization", moreToolsID', home_tiers)
+        sections = home.split("static var sections", 1)[1].split(
+            "static var orderedIDs", 1)[0]
+        # 核心解锁 / 签名与网络 / 定位与个性化, in this order.
+        for title in ("核心解锁", "签名与网络", "定位与个性化"):
+            self.assertIn(title, sections)
+        self.assertLess(sections.index("核心解锁"), sections.index("签名与网络"))
+        self.assertLess(sections.index("签名与网络"), sections.index("定位与个性化"))
+        self.assertIn('"dash.aiOnly", "dash.esimRegion"', sections)
+        self.assertIn('[signingID, "extra.networkHub", "page.networkProbe"]', sections)
+        facet_order = [
+            "page.dvtLocation", "page.facetStatusBar", "page.facetIconTheme",
+            "page.facetBadges", "page.facetWalletCard", "page.facetRespring",
+            "page.launchArtwork",
+        ]
+        positions = [sections.index(entry) for entry in facet_order]
+        self.assertEqual(positions, sorted(positions))
+        # 系统个性化 no longer sits on Home; 更多工具 is the trailing row.
+        self.assertNotIn("page.personalization", sections)
+        self.assertIn("sections.flatMap { $0.entryIDs } + [moreToolsID]", home)
+
+    def test_home_entries_not_duplicated_and_sorting_renamed(self):
+        registry = read("GestaltX/AuroraFeatureRegistry.swift")
+        # Home-owned entries file under .home; 工具排序 under .profile.
+        self.assertIn('"page.facetStatusBar", "page.facetIconTheme", "page.facetBadges"',
+                      registry)
+        self.assertIn("return .home", registry)
+        self.assertIn('"page.backups", "page.appearance", "page.personalization"',
+                      registry)
+        self.assertIn('LilaCopy.localized("工具排序", "Tool Sorting")', registry)
+        directory = read("GestaltX/AuroraToolDirectory.swift")
+        for entry in ("dash.aiOnly", "dash.esimRegion", "page.dvtLocation",
+                      "page.facetStatusBar", "page.launchArtwork"):
+            self.assertNotIn(f'"{entry}"', directory)
+        # 工具排序 stays reachable from the preferences.
+        root = read("GestaltX/AuroraRootView.swift")
+        self.assertIn('feature(id: "page.personalization")', root)
+        self.assertIn("aurora-settings-tool-sorting", root)
 
 
 if __name__ == "__main__":

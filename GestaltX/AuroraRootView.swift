@@ -498,6 +498,12 @@ struct AuroraSettingsView: View {
                 } label: {
                     Label(LilaCopy.localized("整理工具", "Organize Tools"), systemImage: "slider.horizontal.3")
                 }
+                if let feature = LilaFeatureRegistry.feature(id: "page.personalization") {
+                    AuroraFeatureLink(feature: feature) {
+                        Label(feature.displayName, systemImage: feature.systemImage)
+                    }
+                    .accessibilityIdentifier("aurora-settings-tool-sorting")
+                }
                 NavigationLink {
                     LilaPreferencesBackupView()
                 } label: {

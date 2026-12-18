@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// System Personalization (系统个性化) — custom presets and real,
+// 工具排序 (Tool Sorting, formerly 系统个性化) — custom presets and real,
 // working personalization settings. Pure Foundation — no SwiftUI, no
 // UIKit, no singletons, no global mutable state.
 //
@@ -418,7 +418,7 @@ enum PersonalizationCenter {
 
     /// The single read path for the shared settings: every surface
     /// (catalog cards, More Tools page) loads through here so a
-    /// change saved in System Personalization is the same value
+    /// change saved in 工具排序 (Tool Sorting) is the same value
     /// everywhere. Defaults when history is unavailable yet.
     static func loadSettings() -> PersonalizationSettings {
         wallpaperSettingsStore()?.load().settings ?? .defaults

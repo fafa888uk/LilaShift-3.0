@@ -185,7 +185,7 @@ private struct AuroraLaunchArtworkPage: View {
 
 /// The Aurora toolbox hosts the old category-specific controls that do not
 /// have an individual catalog route. Each group constructs only its own tools.
-/// This page is where the System Personalization switches land:
+/// This page is where the 工具排序 (Tool Sorting) switches land:
 /// `visibleToolCards` filters the tool groups below and
 /// `homeSectionOrder`/`hiddenHomeSections` order and filter the
 /// diagnostics rows, so no personalization toggle is decorative.
@@ -209,14 +209,16 @@ private struct AuroraAdvancedToolsView: View {
                     groupRow(group)
                 }
                 if visibleGroups.isEmpty {
-                    Text(L("All Tools cards are hidden. Re-enable them in System Personalization."))
+                    Text(LilaCopy.localized("工具页卡片已全部隐藏，请在工具排序重新开启。",
+                                            "All Tools cards are hidden. Re-enable them in Tool Sorting."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
             Section(L("Diagnostics")) {
                 if diagnosticsSections.isEmpty {
-                    Text(L("All diagnostics sections are hidden. Re-enable them in System Personalization."))
+                    Text(LilaCopy.localized("诊断分区已全部隐藏，请在工具排序重新开启。",
+                                            "All diagnostics sections are hidden. Re-enable them in Tool Sorting."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

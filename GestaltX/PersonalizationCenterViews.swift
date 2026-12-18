@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// System Personalization (系统个性化) — read-only SwiftUI display.
+// 工具排序 (Tool Sorting, formerly 系统个性化) — read-only SwiftUI display.
 //
 // Shows the user's custom presets (create / edit / delete, checked
 // by the dependency analyzer and the SafePatch simulator) and the
@@ -85,7 +85,7 @@ struct PersonalizationCenterCard: View {
                 HStack(spacing: GlassTokens.rowSpacing) {
                     GlassIconPedestal(systemImage: "paintpalette", tint: .gestaltAccent, size: GlassTokens.iconSize)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L("System Personalization"))
+                        Text(LilaCopy.localized("工具排序", "Tool Sorting"))
                             .font(.headline)
                             .foregroundStyle(.primary)
                         Text(L("Custom presets, catalog sort and Tools page cards — saved on this device only."))

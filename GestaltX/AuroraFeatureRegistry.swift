@@ -208,6 +208,16 @@ enum LilaFeatureRegistry {
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
+        case "page.personalization":
+            // Renamed from 系统个性化 to 工具排序 (it sorts the
+            // catalog and toggles tool cards); the old name stays
+            // searchable so nobody loses the way in.
+            return ["工具排序", "排序", "系统个性化", "个性化", "tool sorting", "sort"]
+        case "page.facetStatusBar": return ["状态栏", "运营商", "status bar"]
+        case "page.facetIconTheme": return ["自定义图标", "应用图标", "图标", "custom icons"]
+        case "page.facetBadges": return ["红点角标", "角标", "红点", "badges"]
+        case "page.facetWalletCard": return ["钱包卡面", "卡面", "wallet card"]
+        case "page.facetRespring": return ["重新整理", "刷新主屏幕", "respring", "SpringBoard"]
         default: return []
         }
     }
@@ -231,27 +241,38 @@ enum LilaFeatureRegistry {
         }
     }
 
-    /// The default quick actions, in the home tier order
-    /// (Apple Intelligence / 国行 eSIM 突破 / 应用启动图, then
-    /// VPN 连接 / 虚拟定位, then 网络诊断 / 系统个性化 / 更多工具;
-    /// 应用签名 has no registry entry and 更多工具 resolves to the
-    /// advanced-tools page here). Every id must resolve in the
+    /// The home registry entries in category order （核心解锁,
+    /// then 签名与网络 without 应用签名， which has no registry
+    /// entry, then 定位与个性化）. Every id must resolve in the
     /// registry (a unit test pins this).
     static let defaultQuickActionIDs: [String] = [
-        "dash.aiOnly", "dash.esimRegion", "page.launchArtwork",
-        "extra.networkHub", "page.dvtLocation",
-        "page.networkProbe", "page.personalization", "dash.advanced",
+        "dash.aiOnly", "dash.esimRegion",
+        "extra.networkHub", "page.networkProbe",
+        "page.dvtLocation", "page.facetStatusBar", "page.facetIconTheme",
+        "page.facetBadges", "page.facetWalletCard", "page.facetRespring",
+        "page.launchArtwork",
     ]
 
     // MARK: Catalog-generated features
 
     private static var catalogFeatures: [LilaFeature] {
         FeatureCatalog.pageItems.map { item in
-            LilaFeature(
+            // 工具排序： the catalog key stays "System
+            // Personalization" for localization history, but the
+            // page sorts the catalog and toggles tool cards — the
+            // old name read like the Facet personalization tools
+            // and users landed here by mistake.
+            let isToolSorting = item.id == "page.personalization"
+            return LilaFeature(
                 id: item.id,
-                nameZH: item.chineseName,
-                nameEN: item.englishTitle,
-                summary: item.chineseDescription,
+                nameZH: isToolSorting
+                    ? LilaCopy.localized("工具排序", "Tool Sorting")
+                    : item.chineseName,
+                nameEN: isToolSorting ? "Tool Sorting" : item.englishTitle,
+                summary: isToolSorting
+                    ? LilaCopy.localized("目录排序、收藏优先与工具卡片显示",
+                                         "Catalog sort, favorites first and tool card visibility")
+                    : item.chineseDescription,
                 keywords: [item.englishTitle, item.id],
                 initials: initials(of: item.englishTitle),
                 category: category(for: item),
@@ -268,16 +289,24 @@ enum LilaFeatureRegistry {
     /// legacy catalog files them under diagnostics.
     private static func category(for item: FeatureCatalogItem) -> LilaCategory {
         switch item.id {
-        case "page.networkProbe", "page.networkCheck", "page.egressProbe":
+        case "page.networkProbe", "page.dvtLocation", "page.launchArtwork",
+             "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
+             "page.facetWalletCard", "page.facetRespring":
+            // Home-owned entries （签名与网络 / 定位与个性化）: filed
+            // under Home so the Tools directory, the network-tools
+            // catalog and the Create tab no longer repeat them.
+            // Search, favorites and recent use resolve by ID and
+            // are unaffected.
+            return .home
+        case "page.networkCheck", "page.egressProbe":
             return .network
-        case "page.backups", "page.appearance":
+        case "page.backups", "page.appearance", "page.personalization":
+            // 工具排序 lives with the preferences (Profile →
+            // 外观与偏好）, not on the Create tab where it was
+            // mistaken for a personalization feature.
             return .profile
-        case "page.brightnessWrite", "page.personalization", "page.walletCardSkin", "page.passcodeTheme",
-             "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
-             "page.facetRespring",
+        case "page.brightnessWrite", "page.walletCardSkin", "page.passcodeTheme",
              "page.notificationSoundCaptureGuide":
-            // System personalization lives on the Create tab only;
-            // the Tools directory no longer duplicates these entries.
             return .studio
         case "page.facetBackups":
             return .tools
@@ -400,7 +429,11 @@ enum LilaFeatureRegistry {
 
     private static func category(for destination: DashboardV3Destination) -> LilaCategory {
         switch destination {
-        case .unlock, .aiOnly, .siriAIMode, .esimRegion, .diagnostics, .advanced, .dvtLocation:
+        case .aiOnly, .esimRegion:
+            // 核心解锁 on Home; the Tools directory no longer
+            // repeats these entries.
+            return .home
+        case .unlock, .siriAIMode, .diagnostics, .advanced, .dvtLocation:
             return .tools
         case .restore, .presets:
             return .profile
@@ -423,8 +456,8 @@ enum LilaUsageStore {
     static let shortcutsKey = "LilaShift.aurora.home.shortcuts.v1"
     static let toolsOrderKey = "LilaShift.aurora.tools.order.v1"
     static let toolsHiddenKey = "LilaShift.aurora.tools.hidden.v1"
-    /// Default home shortcuts. The nine core entries are always on
-    /// Home in their fixed tiers, so the defaults point at the
+    /// Default home shortcuts. The categorized core entries are
+    /// always on Home, so the defaults point at the
     /// next most useful pages instead of duplicating them.
     static let recommended = "dash.unlock,page.backups,extra.otaUpdateCenter,page.deviceDiagnostics"
 
