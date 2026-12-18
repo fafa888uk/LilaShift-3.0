@@ -62,7 +62,8 @@ enum LilaLanguage {
     /// `zh-Hant` environment locale made SwiftUI `LocalizedStringKey`
     /// lookups miss the main catalog (which has no generic zh-Hant
     /// table) and render raw keys such as `screen.heading`.
-    static func locale(for selection: String, preferences: [String] = Locale.preferredLanguages) -> Locale {
+    static func locale(for selection: String,
+                       preferences: [String] = SharedLocalization.systemPreferences) -> Locale {
         let code = SharedLocalization.effectiveCode(stored: selection, preferences: preferences)
         return Locale(identifier: code == "zh-Hant" ? "zh-Hant-TW" : code)
     }
@@ -75,7 +76,7 @@ enum LilaLanguage {
         let manual = SharedLocalization.isManualSelection(stored)
         let code = selected
         let title = languages.first(where: { $0.code == code })?.title ?? code
-        let systemFirst = Locale.preferredLanguages.first.map {
+        let systemFirst = SharedLocalization.systemPreferences.first.map {
             locale.localizedString(forIdentifier: $0) ?? $0
         } ?? "—"
         if manual {

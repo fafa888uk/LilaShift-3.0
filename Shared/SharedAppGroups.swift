@@ -83,7 +83,34 @@ enum SharedLocalization {
         return "en"
     }
 
-    static var systemDefault: String { resolve(preferences: Locale.preferredLanguages) }
+    /// The system's own language list, bypassing any per-app
+    /// override. `Locale.preferredLanguages` reports the
+    /// per-app `AppleLanguages` choice when iOS Settings has
+    /// one for this app, so a stale per-app Traditional choice
+    /// (set while chasing the old locked-Traditional bug) made
+    /// Follow System render Traditional on a Simplified system
+    /// — and deleting the override only takes effect on the
+    /// next launch, if the system does not re-apply it. The
+    /// global preference domain always holds the system list,
+    /// so Follow System means the system again, immediately.
+    /// The in-app picker remains the single manual source.
+    static func systemPreferences(global: [String]?, fallback: [String]) -> [String] {
+        if let global, !global.isEmpty { return global }
+        return fallback
+    }
+
+    static var systemPreferences: [String] {
+        #if canImport(Darwin)
+        let global = CFPreferencesCopyValue(
+            "AppleLanguages" as CFString, kCFPreferencesAnyApplication,
+            kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String]
+        return systemPreferences(global: global, fallback: Locale.preferredLanguages)
+        #else
+        return Locale.preferredLanguages
+        #endif
+    }
+
+    static var systemDefault: String { resolve(preferences: systemPreferences) }
 
     /// One-time reset of the iOS per-app language override. iOS
     /// stores a per-app choice as `AppleLanguages` in the app's own
@@ -94,7 +121,10 @@ enum SharedLocalization {
     /// Simplified system even with the in-app picker on Follow
     /// System. The in-app picker is the single manual source, so
     /// clear the override once; a per-app choice made afterwards
-    /// is the user's and is left alone.
+    /// is the user's and is left alone. Clearing alone was not
+    /// enough (it cannot change the running process, and the
+    /// reset is one-time), so `systemPreferences` also reads
+    /// the global domain directly.
     static let appleLanguagesResetKey = "LilaShift.language.appleLanguagesReset.v1"
 
     /// Canonical form of a stored selection, or nil when the value
@@ -191,7 +221,7 @@ enum SharedLocalization {
 
     static var selected: String {
         let code = selection(in: .standard, extensionMirrors: isExtension ? groupDefaults : nil)
-        return effectiveCode(stored: code, preferences: Locale.preferredLanguages)
+        return effectiveCode(stored: code, preferences: systemPreferences)
     }
 
     static func mirrorSelection(_ code: String) {

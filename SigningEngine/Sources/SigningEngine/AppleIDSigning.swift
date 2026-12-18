@@ -87,7 +87,11 @@ public struct AnisetteState: Codable, Sendable, Equatable {
     }
 
     public var localUserID: String {
-        SHA256.hash(data: identifier).map { String(format: "%02x", $0) }.joined()
+        // X-Apple-I-MD-LU is the uppercase hex SHA-256 of the
+        // 16-byte identifier (the shape akd and every public
+        // anisette client send); lowercase is a different value
+        // to GrandSlam's identity matching.
+        SHA256.hash(data: identifier).map { String(format: "%02X", $0) }.joined()
     }
 }
 
@@ -306,6 +310,7 @@ public final class AnisetteClient: @unchecked Sendable {
             "X-Apple-I-Client-Time": ISO8601DateFormatter().string(from: Date()),
             "X-Apple-Locale": "en_US",
             "X-Apple-I-TimeZone": "UTC",
+            "X-Apple-I-SRL-NO": "0",
             // GrandSlam's edge rejects text/x-xml-plist on the provisioning
             // host and application/x-xml-plist on the sign-in host;
             // text/xml is accepted by both (observed 2026-10-30).
@@ -362,7 +367,48 @@ public final class AnisetteClient: @unchecked Sendable {
         onState(state)
     }
 
+    /// Servers to try for one headers fetch, in order. A server
+    /// the user picked from the built-in list fails over to the
+    /// remaining built-in servers (a dead public anisette must
+    /// not dead-end sign-in); a custom server is used alone, so
+    /// a self-hosted identity is never silently replaced by a
+    /// public one. Failover only happens at the anisette stage,
+    /// before any credential reaches GrandSlam.
+    static func failoverOrder(current: String,
+                              defaults: [String] = AnisetteClient.defaultServers) -> [String] {
+        guard defaults.contains(current) else { return [current] }
+        return [current] + defaults.filter { $0 != current }
+    }
+
     func headers() async throws -> [String: String] {
+        let order = Self.failoverOrder(current: state.server)
+        var lastError: Error = AppleIDError.invalidServer
+        for (index, server) in order.enumerated() {
+            if index > 0 {
+                // The adi.pb/client identity belong to the server
+                // that provisioned them; a new server reprovisions
+                // from the same identifier. The adopted modern
+                // claim, if any, is kept.
+                state.server = server
+                state.adiPb = nil
+                state.clientInfo = ""
+                state.userAgent = ""
+                onState(state)
+            }
+            do {
+                return try await headersFromCurrentServer()
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch let error as URLError where error.code == .cancelled {
+                throw error
+            } catch {
+                lastError = error
+            }
+        }
+        throw lastError
+    }
+
+    private func headersFromCurrentServer() async throws -> [String: String] {
         try await fetchClientInfo()
         if state.adiPb == nil { try await provision() }
         do {
@@ -500,16 +546,22 @@ enum SRP {
         sha256(padded(modulus), padded(generator))
     }
 
-    /// s2k derivation: PBKDF2-HMAC-SHA256 over SHA256(password), then
-    /// x = SHA256(salt || derived). Only s2k is offered in `ps`, so the
-    /// server cannot select a derivation this client does not implement.
+    /// s2k derivation: PBKDF2-HMAC-SHA256 over SHA256(password)
+    /// (s2k_fo feeds the lowercase hex digest instead), giving P,
+    /// then x = SHA256(salt || SHA256(":" || P)). The inner
+    /// hash is corecrypto's noUsernameInX form — textbook SRP
+    /// hashes "username:password", GrandSlam hashes only
+    /// ":P". Omitting it (x = SHA256(salt || P)) makes every
+    /// M1 proof wrong, so Apple answers -22406 ("enter the
+    /// correct password") even for the correct password; that
+    /// was the 57000009 login failure.
     static func privateKey(password: String, salt: Data, iterations: Int, protocolName: String = "s2k") -> Data {
         let digest = sha256(Data(password.utf8))
         let input = protocolName == "s2k_fo"
             ? Data(digest.map { String(format: "%02x", $0) }.joined().utf8)
             : digest
         let derived = pbkdf2SHA256(password: input, salt: salt, iterations: iterations)
-        return sha256(salt, derived)
+        return sha256(salt, sha256(Data(":".utf8), derived))
     }
 
     struct Proof {
@@ -528,13 +580,21 @@ enum SRP {
               A.contains(where: { $0 != 0 }) else { throw AppleIDError.invalidResponse }
         guard let verifier = LSModPow(generator, x, modulus) else { throw AppleIDError.invalidResponse }
         let u = sha256(padded(A), padded(B))
-        guard let secret = LSSRPSharedSecret(B, multiplier(), verifier, a, u, x, modulus) else {
+        guard u.contains(where: { $0 != 0 }),
+              let secret = LSSRPSharedSecret(B, multiplier(), verifier, a, u, x, modulus) else {
             throw AppleIDError.invalidResponse
         }
-        let sessionKey = sha256(secret)
+        // Every group element that is hashed is left-padded to
+        // 256 bytes (corecrypto's SRP6a hashing): K = H(PAD(S)),
+        // M1 over PAD(A)/PAD(B), M2 over PAD(A). Hashing the
+        // minimal-length encoding instead only agrees when the
+        // value happens to fill 256 bytes, so roughly 1 in 256
+        // attempts per value would fail proof verification.
+        let sessionKey = sha256(padded(secret))
         let xor = zip(sha256(padded(modulus)), sha256(padded(generator))).map { $0 ^ $1 }
-        let clientProof = sha256(Data(xor), sha256(Data(username.utf8)), salt, A, B, sessionKey)
-        let serverProof = sha256(A, clientProof, sessionKey)
+        let clientProof = sha256(Data(xor), sha256(Data(username.utf8)), salt,
+                                 padded(A), padded(B), sessionKey)
+        let serverProof = sha256(padded(A), clientProof, sessionKey)
         return Proof(clientProof: clientProof, sessionKey: sessionKey, expectedServerProof: serverProof)
     }
 }
@@ -591,24 +651,78 @@ enum GrandSlam {
         return try ApplePlist.parse(data)
     }
 
+    /// `cpd` (client provided data) for one GrandSlam request.
+    /// The anisette machine values must ride inside the plist
+    /// body as well as in the HTTP headers — that is the shape
+    /// akd sends and the identity GrandSlam binds the SRP
+    /// session to; headers alone leave the session unbound.
+    /// `X-MMe-Client-Info` deliberately stays out: it is the
+    /// header identity, and a cpd copy that disagrees with it
+    /// is what -80044 rejects. The same fetched header set
+    /// feeds both places so the one-time MD values match.
+    static func clientProvidedData(headers: [String: String]) -> [String: Any] {
+        var cpd: [String: Any] = ["bootstrap": true, "icscrec": true, "pbe": false,
+                                  "prkgen": true, "svct": "iCloud",
+                                  "loc": headers["X-Apple-Locale"] ?? "en_US"]
+        for key in ["X-Apple-I-MD", "X-Apple-I-MD-M", "X-Apple-I-MD-RINFO",
+                    "X-Apple-I-MD-LU", "X-Mme-Device-Id"] {
+            if let value = headers[key] { cpd[key] = value }
+        }
+        return cpd
+    }
+
     private static func operation(_ name: String, parameters: [String: Any],
                                   headers: @Sendable () async throws -> [String: String]) async throws -> [String: Any] {
+        let fetched = try await headers()
         var request = parameters
         request["o"] = name
-        request["cpd"] = ["bootstrap": true, "icscrec": true, "pbe": false,
-                          "prkgen": true, "svct": "iCloud"]
+        request["cpd"] = clientProvidedData(headers: fetched)
         let response = try await plistPost(service.absoluteString,
                                            body: ["Header": ["Version": "1.0.1"], "Request": request],
-                                           headers: headers)
+                                           headers: { fetched })
         guard let inner = response["Response"] as? [String: Any] else {
             throw AppleIDError.invalidResponse
         }
         if let status = inner["Status"] as? [String: Any],
            let code = (status["ec"] as? NSNumber)?.intValue, code != 0 {
-            let message = String(((status["em"] as? String) ?? "").prefix(160))
-            throw AppleIDError.classifyGrandSlam(code: code, message: message)
+            // A second-factor challenge is not a failure: it
+            // arrives with Status.au (and hsc 409) alongside the
+            // session data, and the caller branches on it.
+            let isSecondFactor = status["au"] as? String != nil
+                || (status["hsc"] as? NSNumber)?.intValue == 409
+            if !isSecondFactor {
+                let message = String(((status["em"] as? String) ?? "").prefix(160))
+                throw AppleIDError.classifyGrandSlam(code: code, message: message)
+            }
         }
         return inner
+    }
+
+    /// Negotiation proof `np` from the complete reply: an HMAC
+    /// binding the offered/chosen s2k variant and the `spd`/`sc`
+    /// blobs to the session key, so the negotiation cannot be
+    /// downgraded in transit. It is not the server proof M2;
+    /// comparing `np` against M2 (the old code) rejects every
+    /// successful sign-in. Transcript: the `ps` list joined by
+    /// commas, then `sp`, then each binary blob framed as a
+    /// little-endian length prefix + bytes (absent blobs append
+    /// nothing), fields separated by `|`.
+    static func negotiationProof(sessionKey: Data, protocols: [String], selected: String,
+                                 spd: Data?, sc: Data?) -> Data {
+        var transcript = Data((protocols.joined(separator: ",") + "||" + selected + "|").utf8)
+        for blob in [spd, sc] {
+            if let blob {
+                let length = UInt32(blob.count)
+                transcript.append(contentsOf: [UInt8(length & 0xff),
+                                               UInt8((length >> 8) & 0xff),
+                                               UInt8((length >> 16) & 0xff),
+                                               UInt8((length >> 24) & 0xff)])
+                transcript.append(blob)
+            }
+            transcript.append(Data("|".utf8))
+        }
+        let key = hmacSHA256(key: sessionKey, message: Data("HMAC key:".utf8))
+        return hmacSHA256(key: key, message: sha256(transcript))
     }
 
     /// SRP sign-in. Returns the session plus whether a second factor is
@@ -616,32 +730,46 @@ enum GrandSlam {
     static func signIn(username: String, password: String,
                        headers: @Sendable () async throws -> [String: String]) async throws -> (GrandSlamSession, String?) {
         let username = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let ephemeral = Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
+        var ephemeral = Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
+        while ephemeral.allSatisfy({ $0 == 0 }) {
+            ephemeral = Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
+        }
         guard let publicEphemeral = LSModPow(SRP.generator, ephemeral, SRP.modulus) else {
             throw AppleIDError.invalidResponse
         }
+        let offered = ["s2k", "s2k_fo"]
         let initResponse = try await operation("init", parameters: [
-            "u": username, "A2k": publicEphemeral, "ps": ["s2k", "s2k_fo"],
+            "u": username, "A2k": SRP.padded(publicEphemeral), "ps": offered,
         ], headers: headers)
         guard let salt = initResponse["s"] as? Data, !salt.isEmpty,
               let serverPublic = initResponse["B"] as? Data, !serverPublic.isEmpty,
               let challenge = initResponse["c"] as? String, !challenge.isEmpty,
               let iterations = (initResponse["i"] as? NSNumber)?.intValue,
               (1...1_000_000).contains(iterations),
-              ["s2k", "s2k_fo"].contains(initResponse["sp"] as? String ?? "") else {
+              let selected = initResponse["sp"] as? String, offered.contains(selected) else {
             throw AppleIDError.invalidResponse
         }
-        let x = SRP.privateKey(password: password, salt: salt, iterations: iterations, protocolName: initResponse["sp"] as? String ?? "s2k")
+        let x = SRP.privateKey(password: password, salt: salt, iterations: iterations, protocolName: selected)
         let proof = try SRP.proof(username: username, salt: salt, privateKey: x,
                                   serverPublic: serverPublic, privateEphemeral: ephemeral,
                                   publicEphemeral: publicEphemeral)
         let complete = try await operation("complete", parameters: [
             "u": username, "c": challenge, "M1": proof.clientProof,
         ], headers: headers)
-        if let serverProof = complete["np"] as? Data, serverProof != proof.expectedServerProof {
+        // M2 proves the server derived the same session key;
+        // np separately binds the negotiation (see
+        // negotiationProof). Verify each against its own value
+        // when Apple sends it, before trusting spd.
+        if let serverProof = complete["M2"] as? Data, serverProof != proof.expectedServerProof {
             throw AppleIDError.invalidResponse
         }
         guard let encrypted = complete["spd"] as? Data else { throw AppleIDError.invalidResponse }
+        if let negotiation = complete["np"] as? Data,
+           negotiation != negotiationProof(sessionKey: proof.sessionKey, protocols: offered,
+                                           selected: selected, spd: encrypted,
+                                           sc: complete["sc"] as? Data) {
+            throw AppleIDError.invalidResponse
+        }
         let spd = try decryptSessionData(encrypted, sessionKey: proof.sessionKey)
         guard let adsid = spd["adsid"] as? String ?? (spd["dsid"] as? NSNumber)?.stringValue,
               let token = spd["GsIdmsToken"] as? String,
@@ -649,8 +777,14 @@ enum GrandSlam {
             throw AppleIDError.invalidResponse
         }
         let cookie = complete["c"] as? Data ?? Data()
+        // The second-factor mode rides in Status.au, not at the
+        // top level of the response; reading only the top level
+        // meant 2FA was never triggered and token exchange
+        // failed on every 2FA account.
+        let authType = ((complete["Status"] as? [String: Any])?["au"] as? String)
+            ?? (complete["au"] as? String)
         return (GrandSlamSession(adsid: adsid, idmsToken: token, sessionKey: sessionKey, cookie: cookie),
-                complete["au"] as? String)
+                authType)
     }
 
     static func decryptSessionData(_ encrypted: Data, sessionKey: Data) throws -> [String: Any] {
@@ -991,9 +1125,12 @@ public enum AppleIDProvisioner {
         var session: GrandSlamSession
         var authTypeValue: String?
         (session, authTypeValue) = try await signInOnce()
-        if let authType = authTypeValue, authType.contains("secondaryAuth") || authType.contains("trustedDevice") {
+        if let authType = authTypeValue, authType.lowercased().contains("secondaryauth") {
+            // Status.au values: "trustedDeviceSecondaryAuth" is
+            // the trusted-device push; bare "secondaryAuth" is
+            // the SMS route. Neither contains the letters "sms".
             let smsOptions = try await GrandSlam.beginTwoFactor(session: session, headers: headers)
-            if let sms = smsOptions.first, authType.lowercased().contains("sms") {
+            if let sms = smsOptions.first, authType == "secondaryAuth" {
                 try await GrandSlam.sendSMS(session: session, phoneID: sms.id, headers: headers)
                 let code = try await twoFactor(.sms(sms.label))
                 try await GrandSlam.submitTwoFactor(session: session, code: code, phoneID: sms.id,
@@ -1006,7 +1143,7 @@ public enum AppleIDProvisioner {
             // A fresh sign-in after verification returns a session Apple
             // accepts for token exchange on every account shape.
             (session, authTypeValue) = try await signInOnce()
-            if let authType = authTypeValue, authType.contains("secondaryAuth") {
+            if let authType = authTypeValue, authType.lowercased().contains("secondaryauth") {
                 throw AppleIDError.twoFactorRejected
             }
         }
