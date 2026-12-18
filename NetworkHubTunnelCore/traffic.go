@@ -62,6 +62,7 @@ type routeTrafficSnapshot struct {
 	ProxyUpload    int64 `json:"proxyUpload"`
 	ProxyDownload  int64 `json:"proxyDownload"`
 	RouteMatches   int64 `json:"routeMatches"`
+	DroppedPackets int64 `json:"droppedPackets"`
 }
 
 // TrafficSnapshot exposes aggregate payload bytes and accepted rule matches.
@@ -76,7 +77,7 @@ func (c *Core) TrafficSnapshot() string {
 	data, _ := json.Marshal(routeTrafficSnapshot{
 		DirectUpload: t.direct.up.Load(), DirectDownload: t.direct.down.Load(),
 		ProxyUpload: t.proxy.up.Load(), ProxyDownload: t.proxy.down.Load(),
-		RouteMatches: t.hits.Load(),
+		RouteMatches: t.hits.Load(), DroppedPackets: c.run.packets.dropped.Load(),
 	})
 	return string(data)
 }

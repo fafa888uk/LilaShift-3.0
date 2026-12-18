@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/sagernet/gvisor/pkg/buffer"
@@ -26,6 +27,7 @@ type packetTunnel struct {
 	output   chan []byte
 	done     chan struct{}
 	once     sync.Once
+	dropped  atomic.Int64
 }
 
 func newPacketTunnel() *packetTunnel {
@@ -87,16 +89,28 @@ func (p *packetTunnel) WritePacket(pkt *stack.PacketBuffer) (int, error) {
 	return p.emit(raw)
 }
 
+// emit applies brief backpressure instead of dropping on a momentarily full
+// queue: the Swift writer drains in batches, so a short wait absorbs bursts
+// (DNS replies, TCP window updates) that an instant drop would turn into
+// multi-second retransmit stalls. The wait is bounded so a stalled writer
+// cannot wedge the userspace stack, and drops are counted for diagnostics.
 func (p *packetTunnel) emit(packet []byte) (int, error) {
 	select {
+	case p.output <- packet:
+		return len(packet), nil
 	case <-p.ctx.Done():
 		return 0, net.ErrClosed
 	default:
 	}
+	timer := time.NewTimer(25 * time.Millisecond)
+	defer timer.Stop()
 	select {
 	case p.output <- packet:
 		return len(packet), nil
-	default:
+	case <-p.ctx.Done():
+		return 0, net.ErrClosed
+	case <-timer.C:
+		p.dropped.Add(1)
 		return 0, errors.New("packet flow queue full")
 	}
 }

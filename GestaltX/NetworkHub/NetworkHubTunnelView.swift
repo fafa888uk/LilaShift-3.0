@@ -14,8 +14,32 @@ struct HubTrafficSample: Identifiable {
 }
 
 struct HubProxyMeasurement: Decodable {
-    let address: String
-    let milliseconds: Double
+    let address: String?
+    let milliseconds: Double?
+    let error: String?
+    let detail: String?
+
+    /// Specific Simplified Chinese diagnosis for the failure category the
+    /// tunnel core reported, so a dead outbound says why it is dead.
+    var failureText: String? {
+        switch error {
+        case nil: nil
+        case "not_running": hubText("隧道核心未运行，请重新连接后再检测。", "The tunnel core is not running. Reconnect and retry.")
+        case "no_proxy": hubText("当前没有可用的代理出站（全局直连模式无代理出口）。", "No proxy outbound is active (global direct mode has no proxy egress).")
+        case "rate_limited": hubText("检测太频繁，请间隔至少 15 秒重试。", "Checks are rate limited. Wait at least 15 seconds.")
+        case "dns": hubText("节点域名解析失败：引导 DNS 无响应或返回异常，请检查当前网络。", "Node domain resolution failed: bootstrap DNS did not answer.")
+        case "connect_refused": hubText("连接节点被拒绝：节点端口未开放或节点已下线。", "Connection to the node was refused: port closed or node offline.")
+        case "connect_reset": hubText("连接被重置：节点协议/密码可能不匹配，或链路被干扰。", "Connection was reset: protocol or credential mismatch, or interference.")
+        case "unreachable": hubText("节点不可达：当前网络无法路由到节点地址。", "The node is unreachable from the current network.")
+        case "timeout": hubText("连接节点超时：节点无响应，可能被封锁或已下线。", "Connection to the node timed out.")
+        case "tls": hubText("TLS 握手失败：节点 TLS 参数（SNI/证书）可能不匹配。", "TLS handshake failed: node TLS settings may mismatch.")
+        case "auth": hubText("节点认证失败：请核对 UUID/密码。", "Node authentication failed: check the UUID or password.")
+        case "http_status": hubText("已连通代理，但出口检测服务返回异常状态。", "Proxy connected, but the egress check service returned an error.")
+        case "bad_response": hubText("已连通代理，但出口检测响应无法解析。", "Proxy connected, but the egress check response was invalid.")
+        case "canceled": hubText("检测已取消。", "The check was canceled.")
+        default: hubText("检测失败，原因未分类。", "The check failed for an unclassified reason.")
+        }
+    }
 }
 
 private struct HubPacketTraffic: Decodable {
@@ -31,6 +55,7 @@ struct HubRouteTraffic: Decodable {
     let proxyUpload: UInt64
     let proxyDownload: UInt64
     let routeMatches: UInt64
+    let droppedPackets: UInt64?
 }
 
 /// Rule-set source URLs can carry tokens, so they live in the
@@ -84,6 +109,7 @@ final class NetworkHubTunnelController {
     var measuring = false
     var measurement: HubProxyMeasurement?
     var hasMeasurementError = false
+    var measurementFailure: String?
     var uploaded: UInt64?
     var downloaded: UInt64?
     var residentMemory: UInt64?
@@ -214,6 +240,7 @@ final class NetworkHubTunnelController {
             samples = []
             measurement = nil
             hasMeasurementError = false
+            measurementFailure = nil
         }
     }
 
@@ -366,13 +393,22 @@ final class NetworkHubTunnelController {
         guard status == .connected, let sessionStart = connectedAt, !measuring else { return }
         measuring = true
         hasMeasurementError = false
+        measurementFailure = nil
         defer { measuring = false }
-        guard let data = await message(2), let result = try? JSONDecoder().decode(HubProxyMeasurement.self, from: data),
-              result.milliseconds.isFinite, result.milliseconds >= 0 else {
+        guard let data = await message(2), let result = try? JSONDecoder().decode(HubProxyMeasurement.self, from: data) else {
             if status == .connected, connectedAt == sessionStart { hasMeasurementError = true }
             return
         }
-        if status == .connected, connectedAt == sessionStart { measurement = result }
+        guard status == .connected, connectedAt == sessionStart else { return }
+        if let failure = result.failureText {
+            measurementFailure = result.detail.map { failure + "\n" + $0 } ?? failure
+            hasMeasurementError = true
+        } else if let milliseconds = result.milliseconds, milliseconds.isFinite, milliseconds >= 0,
+                  result.address != nil {
+            measurement = result
+        } else {
+            hasMeasurementError = true
+        }
     }
 
     private func message(_ kind: UInt8) async -> Data? {
@@ -484,6 +520,9 @@ struct NetworkHubTunnelView: View {
                 }
                 if form.mode != .proxy {
                     dnsPicker(hubText("直连 DNS", "Direct DNS"), selection: $form.directDNS)
+                    Text(hubText("直连 DNS 不走代理，国内网络下海外 DNS 不可达时会自动改用 AliDNS；海外 DNS 仍可用于代理 DNS。",
+                                 "Direct DNS bypasses the proxy; overseas providers unreachable on mainland networks fall back to AliDNS. They remain available for proxy DNS."))
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 if form.mode != .direct {
                     dnsPicker(hubText("代理 DNS", "Proxy DNS"), selection: $form.proxyDNS)
@@ -683,6 +722,9 @@ struct NetworkHubTunnelView: View {
                     LabeledContent(hubText("代理载荷 ↑ / ↓", "Proxy payload ↑ / ↓"),
                                    value: formatted(routes.proxyUpload) + " / " + formatted(routes.proxyDownload))
                     LabeledContent(hubText("已放行的规则命中", "Accepted rule matches"), value: routes.routeMatches.formatted())
+                    if let dropped = routes.droppedPackets, dropped > 0 {
+                        LabeledContent(hubText("隧道队列丢包", "Tunnel queue drops"), value: dropped.formatted())
+                    }
                 }
                 if let since = tunnel.connectedAt {
                     LabeledContent(hubText("已连接", "Connected for")) {
@@ -715,14 +757,16 @@ struct NetworkHubTunnelView: View {
                     Task { await tunnel.runProxyMeasurement() }
                 }.disabled(tunnel.measuring)
                 if tunnel.measuring { ProgressView() }
-                if let result = tunnel.measurement {
-                    LabeledContent(hubText("代理出口 IP", "Proxy egress IP"), value: result.address).privacySensitive()
-                    LabeledContent(hubText("HTTPS 耗时", "HTTPS latency"), value: hubMilliseconds(result.milliseconds))
+                if let result = tunnel.measurement, let address = result.address,
+                   let milliseconds = result.milliseconds {
+                    LabeledContent(hubText("代理出口 IP", "Proxy egress IP"), value: address).privacySensitive()
+                    LabeledContent(hubText("HTTPS 耗时", "HTTPS latency"), value: hubMilliseconds(milliseconds))
                 }
                 if tunnel.hasMeasurementError {
-                    Text(hubText("检测未取得结果。请确认已使用代理并间隔至少 15 秒重试。",
-                                 "No measurement was returned. Confirm a proxy is active and wait at least 15 seconds between checks."))
-                        .font(.footnote)
+                    Text(tunnel.measurementFailure ?? hubText(
+                        "检测未取得结果。请确认已使用代理并间隔至少 15 秒重试。",
+                        "No measurement was returned. Confirm a proxy is active and wait at least 15 seconds between checks."))
+                        .font(.footnote).privacySensitive()
                 }
             }
         }

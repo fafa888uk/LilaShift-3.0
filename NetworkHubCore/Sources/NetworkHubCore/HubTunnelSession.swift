@@ -19,7 +19,7 @@ public struct HubTunnelSessionSettings: Codable, Equatable, Sendable {
 
     public init(
         mode: HubTunnelMode = .rules, nodeID: UUID? = nil, dns: HubTunnelDNS = .https,
-        directDNS: HubTunnelDNSProvider = .cloudflare, proxyDNS: HubTunnelDNSProvider = .cloudflare,
+        directDNS: HubTunnelDNSProvider = .ali, proxyDNS: HubTunnelDNSProvider = .cloudflare,
         automatic: Bool = false, candidateIDs: [UUID] = [], ruleSources: String = ""
     ) {
         self.mode = mode
