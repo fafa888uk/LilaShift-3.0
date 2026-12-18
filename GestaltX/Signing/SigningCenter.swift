@@ -23,8 +23,12 @@ func signingProfileDiagnosisDescription(_ issue: SigningProfileError) -> String 
         return signCopy("无法签名安装 \(id)：本机还没有保存任何描述文件。请先在签名资料区导入与该包名匹配的描述文件（或通配描述文件），或登录 Apple ID 申请。未安装任何应用。",
                         "Cannot sign \(id): no profile is saved on this device. Import a profile matching this identifier (or a wildcard profile), or sign in with an Apple ID. Nothing was installed.")
     case .identifierMismatch(let available):
-        return signCopy("无法签名安装：证书的描述文件绑定包名 \(list(available))，与 IPA 包名 \(id) 不一致。随机包名证书只能签包名相同的应用。请换与 \(id) 匹配的描述文件或通配描述文件；或先把 IPA 改包名为 \(available.first ?? "")（扩展包名也要同步改成该包名加后缀，且每个扩展都要有自己的描述文件）再重新导入。未安装任何应用。",
-                        "Cannot sign: the certificate's profile is bound to \(list(available)), which does not match the IPA identifier \(id). A random bundle-ID certificate can only sign a package with the same identifier. Use a profile matching \(id) or a wildcard profile, or change the IPA identifier to \(available.first ?? "") first (extensions too, each with its own profile) and re-import. Nothing was installed.")
+        // hubText + NetworkHub catalog so the Traditional
+        // wording is a reviewed entry, not a transform.
+        return String(format: hubText(
+            "无法按原包名签名安装：证书的描述文件绑定包名 %@，与 IPA 包名 %@ 不一致。开启下方「改包名重签」可把包名改成证书绑定包名再安装（扩展同步改名，且每个扩展都要有自己的描述文件）；或换与 %@ 匹配的描述文件或通配描述文件。未安装任何应用。",
+            "Cannot sign under the original identifier: the certificate's profile is bound to %@, which does not match the IPA identifier %@. Turn on Rename bundle ID when signing below to rename the package to the bound identifier and install it (extensions are renamed too, and each extension needs its own profile), or use a profile matching %@ or a wildcard profile. Nothing was installed."),
+            list(available), id, id)
     case .certificateMismatch(let matching):
         return signCopy("无法签名安装 \(id)：已有绑定该包名的描述文件（\(list(matching))），但导入的证书不在描述文件内。请导入与该描述文件配套的 .p12 证书，或换一套证书与描述文件。未安装任何应用。",
                         "Cannot sign \(id): a profile for this identifier exists (\(list(matching))) but the imported certificate is not inside it. Import the .p12 that belongs with that profile, or use another certificate and profile set. Nothing was installed.")
@@ -78,6 +82,13 @@ func signingDescription(_ error: Error) -> String {
         }
         return signCopy("网络请求未完成，请检查连接。", "The network request did not complete. Check your connection.")
     case let issue as SigningProfileError: return signingProfileDiagnosisDescription(issue)
+    case let issue as SigningRenameError:
+        return String(format: hubText(
+            "无法改包名安装：以下扩展改名后没有绑定新包名且包含证书的未过期描述文件：%@。每个扩展都要有自己的描述文件（或通配描述文件）；未安装任何应用，也没有删除任何扩展。",
+            "Cannot install with a renamed bundle ID: no unexpired profile containing the certificate is bound to the renamed extension identifier(s): %@. Each extension needs its own profile (or a wildcard profile). Nothing was installed and no extension was removed."),
+            issue.missingComponents
+                .map { "\($0.originalID) → \($0.renamedID)" }
+                .joined(separator: "、"))
     case let issue as SigningFailure:
         switch issue {
         case .invalidIdentity: return signCopy("证书文件无法解析，或密码与证书不匹配。请重新选择 .p12 并核对密码。", "The certificate file could not be read, or the password does not match. Re-select the .p12 and check the password.")
@@ -855,9 +866,14 @@ final class SigningCenter: ObservableObject {
 
     /// Install the pending manual import the user confirmed.
     /// The confirmed identity must still be the pending one.
+    /// `renameTarget` is the bound identifier the user
+    /// confirmed renaming to, when the saved certificate
+    /// cannot sign the package under its own identifier.
     @discardableResult
-    func installPending(_ pending: PendingImport) async -> Bool {
-        await perform(task: .manual(pending), scheduled: false)
+    func installPending(_ pending: PendingImport,
+                        renameTarget: String? = nil) async -> Bool {
+        await perform(task: .manual(pending), scheduled: false,
+                      renameTarget: renameTarget)
     }
 
     @discardableResult
@@ -894,7 +910,8 @@ final class SigningCenter: ObservableObject {
     }
 
     @discardableResult
-    private func perform(task: SigningInstallTask, scheduled: Bool) async -> Bool {
+    private func perform(task: SigningInstallTask, scheduled: Bool,
+                         renameTarget: String? = nil) async -> Bool {
         guard !busy else {
             record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
             return false
@@ -913,7 +930,7 @@ final class SigningCenter: ObservableObject {
         if renewSelf { defaults.set(Date().addingTimeInterval(4 * 3600), forKey: Self.retryKey) }
         do {
             let outcome = try await worker.signAndInstall(
-                task: task,
+                task: task, renameTarget: renameTarget,
                 twoFactor: { [weak self] kind in
                     guard let self, !scheduled else { throw AppleIDError.twoFactorRejected }
                     return try await self.requestTwoFactor(kind)
@@ -931,8 +948,11 @@ final class SigningCenter: ObservableObject {
             } else {
                 // Wording follows the install kind decided
                 // before the task: first install, ordinary
-                // upgrade, or same-version renewal.
-                let previous = overview.signedApps.first(where: { $0.bundleID == appID })
+                // upgrade, or same-version renewal. Records
+                // are keyed by the installed identifier, which
+                // is the renamed one after a rename install.
+                let previous = overview.signedApps.first(
+                    where: { $0.bundleID == outcome.bundleID })
                 let kindText: String
                 if isRenewal {
                     kindText = signCopy("续签完成，设备已回读安装版本 ", "Renewed; device reports installed version ")
@@ -945,9 +965,17 @@ final class SigningCenter: ObservableObject {
                     kindText = signCopy("安装完成，设备已回读安装版本 ", "Installed; device reports installed version ")
                 }
                 await readOverview()
-                let expiry = overview.signedApps.first(where: { $0.bundleID == appID })?.expiry
+                let expiry = overview.signedApps.first(
+                    where: { $0.bundleID == outcome.bundleID })?.expiry
+                let renameText = outcome.renamedFrom.map { original in
+                    String(format: hubText(
+                        "。已改包名：%@ → %@，设备已按新包名回读确认",
+                        ". Bundle ID renamed: %@ → %@; the device readback confirmed the new identifier"),
+                        original, outcome.bundleID)
+                } ?? ""
                 let text = kindText
                     + receipt.version + " (\(receipt.build))"
+                    + renameText
                     + (expiry.map { signCopy("，签名有效期至 ", ", signing valid through ") + $0.formatted() } ?? "")
                 let fullText = text + signingCacheOutcomeSuffix(outcome.cache)
                 if isRenewal {

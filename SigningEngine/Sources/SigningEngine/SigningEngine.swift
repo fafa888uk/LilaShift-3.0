@@ -21,6 +21,34 @@ public struct SigningProfileError: Error, Equatable, Sendable {
     }
 }
 
+/// Renaming to the profile-bound identifier cannot finish
+/// because one or more extensions have no usable profile
+/// for their renamed identifier. iOS requires every
+/// extension to carry a profile matching its own
+/// identifier, and an explicit main-app profile cannot be
+/// derived into extension profiles, so signing fails
+/// naming each extension instead of silently dropping it
+/// or embedding a profile installd would reject.
+public struct SigningRenameError: Error, Equatable, Sendable {
+    public struct Component: Equatable, Sendable {
+        public let originalID: String
+        public let renamedID: String
+        public init(originalID: String, renamedID: String) {
+            self.originalID = originalID
+            self.renamedID = renamedID
+        }
+    }
+    public let originalMainID: String
+    public let renamedMainID: String
+    public let missingComponents: [Component]
+    public init(originalMainID: String, renamedMainID: String,
+                missingComponents: [Component]) {
+        self.originalMainID = originalMainID
+        self.renamedMainID = renamedMainID
+        self.missingComponents = missingComponents
+    }
+}
+
 public struct SigningIdentity: Sendable {
     public let certificate: Data
     public let validUntil: Date
@@ -289,6 +317,163 @@ public enum SigningPolicy {
                 available: Array(Set(withCertificate.map(\.identifier))).sorted())
     }
 
+    /// A profile identifier bound to exactly one bundle
+    /// identifier (random bundle-ID material), as opposed
+    /// to a wildcard pattern that already covers many.
+    public static func isExplicitIdentifier(_ pattern: String) -> Bool {
+        pattern != "*" && !pattern.hasSuffix(".*") && validID(pattern)
+    }
+
+    /// Renaming one package to the identifier its explicit
+    /// profile is bound to: the main identifier becomes the
+    /// profile identifier and every extension keeps its
+    /// original suffix under the new main identifier
+    /// (`com.zhosix.glass.Widget` renamed to a profile bound
+    /// to `com.random9x.app` becomes
+    /// `com.random9x.app.Widget`), which is the shape iOS
+    /// requires of embedded components.
+    public struct RenamePlan: Sendable, Equatable {
+        public let originalMainID: String
+        public let renamedMainID: String
+        /// Original component identifier -> renamed one,
+        /// including the main app itself.
+        public let componentIDs: [String: String]
+        public init(originalMainID: String, renamedMainID: String,
+                    componentIDs: [String: String]) {
+            self.originalMainID = originalMainID
+            self.renamedMainID = renamedMainID
+            self.componentIDs = componentIDs
+        }
+        public func renamedID(for originalID: String) -> String? {
+            componentIDs[originalID]
+        }
+    }
+
+    /// The rename a package needs to sign under an explicit
+    /// profile bound to another identifier, or nil when no
+    /// rename applies or is allowed: wildcard profiles
+    /// never rename, a profile already bound to the main
+    /// identifier needs none, LilaShift itself is never
+    /// renamed, the target must not collide with a
+    /// LilaShift component, and every component must sit
+    /// under the original main identifier with a renamed
+    /// identifier that stays valid.
+    public static func renamePlan(mainID: String, componentIDs: [String],
+                                  profileIdentifier: String) -> RenamePlan? {
+        guard isExplicitIdentifier(profileIdentifier),
+              profileIdentifier != mainID,
+              validID(mainID), mainID != aurora,
+              !requiredIDs.contains(profileIdentifier),
+              componentIDs.contains(mainID),
+              Set(componentIDs).count == componentIDs.count else { return nil }
+        var mapping: [String: String] = [:]
+        for id in componentIDs {
+            let renamed: String
+            if id == mainID {
+                renamed = profileIdentifier
+            } else if id.hasPrefix(mainID + ".") {
+                renamed = profileIdentifier + String(id.dropFirst(mainID.count))
+            } else {
+                return nil
+            }
+            guard validID(renamed) else { return nil }
+            mapping[id] = renamed
+        }
+        guard Set(mapping.values).count == mapping.count else { return nil }
+        return RenamePlan(originalMainID: mainID,
+                          renamedMainID: profileIdentifier,
+                          componentIDs: mapping)
+    }
+
+    /// Explicit identifiers this package could be renamed
+    /// to with the saved material: unexpired profiles
+    /// containing the certificate, bound to an identifier
+    /// other than the package's own. Empty when a usable
+    /// profile already matches the package as-is (no rename
+    /// needed) and when only wildcard, expired or
+    /// certificate-less profiles exist (rename cannot help).
+    public static func renameCandidates(
+        mainID: String, profiles: [ProfileMatchFacts], now: Date
+    ) -> [String] {
+        let usable = profiles.filter {
+            $0.containsCertificate && $0.expiration > now
+        }
+        guard !usable.contains(where: {
+            matches(pattern: $0.identifier, id: mainID)
+        }) else { return [] }
+        let explicit = Set(usable.map(\.identifier).filter {
+            isExplicitIdentifier($0) && $0 != mainID
+                && !requiredIDs.contains($0) && mainID != aurora
+        })
+        // A profile bound under another candidate is that
+        // candidate's extension profile, not a main-app
+        // rename target.
+        return explicit.filter { candidate in
+            !explicit.contains { candidate.hasPrefix($0 + ".") }
+        }.sorted()
+    }
+
+    /// One component's Info.plist rewritten for a rename.
+    /// Identifier references that must follow the bundle
+    /// identifier are rewritten (the component's own
+    /// identifier, the watch companion identifier, URL type
+    /// names, background-task and user-activity identifiers
+    /// derived from the bundle identifier, and string values
+    /// inside NSExtension). URL schemes are deliberately
+    /// left alone: they are not tied to the profile, and
+    /// keeping the original scheme preserves deep-link and
+    /// OAuth callbacks that address the app by it.
+    public static func rewrittenInfoPlist(
+        _ info: [String: Any], plan: RenamePlan
+    ) -> [String: Any] {
+        func renamed(_ value: String) -> String? {
+            if let mapped = plan.componentIDs[value] { return mapped }
+            if value.hasPrefix(plan.originalMainID + ".") {
+                return plan.renamedMainID
+                    + String(value.dropFirst(plan.originalMainID.count))
+            }
+            return nil
+        }
+        func rewriteValue(_ value: Any) -> Any {
+            switch value {
+            case let text as String:
+                return renamed(text) ?? text
+            case let list as [Any]:
+                return list.map(rewriteValue)
+            case let dict as [String: Any]:
+                return dict.mapValues(rewriteValue)
+            default:
+                return value
+            }
+        }
+        var result = info
+        for key in ["CFBundleIdentifier", "WKCompanionAppBundleIdentifier"] {
+            if let value = result[key] as? String, let new = renamed(value) {
+                result[key] = new
+            }
+        }
+        if let types = result["CFBundleURLTypes"] as? [[String: Any]] {
+            result["CFBundleURLTypes"] = types.map { type in
+                var type = type
+                if let name = type["CFBundleURLName"] as? String,
+                   let new = renamed(name) {
+                    type["CFBundleURLName"] = new
+                }
+                return type
+            }
+        }
+        for key in ["BGTaskSchedulerPermittedIdentifiers",
+                    "NSUserActivityTypes"] {
+            if let values = result[key] as? [String] {
+                result[key] = values.map { renamed($0) ?? $0 }
+            }
+        }
+        if let extensionInfo = result["NSExtension"] {
+            result["NSExtension"] = rewriteValue(extensionInfo)
+        }
+        return result
+    }
+
     public static func probeID(pattern: String) -> String {
         if pattern == "*" { return "probe" }
         if pattern.hasSuffix(".*") { return String(pattern.dropLast(1)) + "probe" }
@@ -396,6 +581,22 @@ public enum SigningPolicy {
                 if groups.contains(optional) { selected.append(optional) }
             }
             if !selected.isEmpty { rights[groupKey] = selected }
+        } else {
+            // Other apps keep the App Groups their profile
+            // actually grants, so an app and its extensions
+            // signed with matching profiles still share a
+            // container after a bundle-ID rename. Groups the
+            // profile does not grant are never invented (the
+            // original group name cannot be kept unless the
+            // profile grants it), and system groups stay out:
+            // they are LilaShift material grants, not rights
+            // to hand to a third-party package.
+            let groupKey = "com.apple.security.application-groups"
+            let granted = (allowed[groupKey] as? [String] ?? [])
+                .filter { $0.hasPrefix("group.") }
+            var seen: Set<String> = []
+            let groups = granted.filter { seen.insert($0).inserted }
+            if !groups.isEmpty { rights[groupKey] = groups }
         }
         return rights
     }
@@ -808,39 +1009,134 @@ public enum BundleSigner {
                              team: first.team, version: main.version, build: main.build)
     }
 
+    /// What one signing job produced: the verified receipt
+    /// (keyed by the identifiers actually signed) and the
+    /// rename that was applied, when the package was renamed
+    /// to the explicit profile's identifier.
+    public struct Outcome: Sendable {
+        public let receipt: SignedReceipt
+        public let rename: SigningPolicy.RenamePlan?
+        public init(receipt: SignedReceipt, rename: SigningPolicy.RenamePlan?) {
+            self.receipt = receipt
+            self.rename = rename
+        }
+    }
+
     /// The caller owns a private disposable copy, never the live application.
     /// `renewalExpiry` is the current expiry a renewal must
     /// extend beyond; pass nil for first installs and
     /// ordinary upgrades, which only need a future expiry.
     public static func sign(copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
-                            renewalExpiry: Date? = nil, now: Date = Date()) throws -> SignedReceipt {
+                            renewalExpiry: Date? = nil, now: Date = Date(),
+                            renameTo: String? = nil) throws -> SignedReceipt {
+        try signWithOutcome(copy: app, identity: identity, profiles: profiles,
+                            renewalExpiry: renewalExpiry, now: now,
+                            renameTo: renameTo).receipt
+    }
+
+    /// Signs the disposable copy. `renameTo` is the explicit
+    /// identifier the user confirmed renaming to (the
+    /// identifier a random bundle-ID profile is bound to);
+    /// it applies only when no usable profile already
+    /// matches the main identifier as-is, so a package that
+    /// can sign under its own identifier is never renamed,
+    /// and wildcard material never renames at all. Every
+    /// component is preflighted against its effective
+    /// (possibly renamed) identifier before any Info.plist
+    /// is touched: an extension without a usable profile
+    /// for its renamed identifier fails by name
+    /// (`SigningRenameError`) instead of being dropped or
+    /// signed with the main profile installd would reject.
+    public static func signWithOutcome(
+        copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
+        renewalExpiry: Date? = nil, now: Date = Date(),
+        renameTo: String? = nil) throws -> Outcome {
         let components = try inventory(app)
-        guard identity.validUntil > now else { throw SigningFailure.expired }
-        let selected = try components.map { item -> SigningProfile in
-            let matches = profiles.filter { SigningPolicy.matches(pattern: $0.identifier, id: item.id) && $0.certificates.contains(identity.certificate) && $0.expiration > now }
-            guard let profile = matches.max(by: { $0.expiration < $1.expiration }) else {
-                throw SigningProfileError(
-                    componentID: item.id,
-                    diagnosis: SigningPolicy.diagnoseProfile(
-                        componentID: item.id,
-                        profiles: profiles.map {
-                            SigningPolicy.ProfileMatchFacts(
-                                identifier: $0.identifier, expiration: $0.expiration,
-                                containsCertificate: $0.certificates.contains(identity.certificate))
-                        },
-                        now: now))
+        guard identity.validUntil > now, let main = components.first else {
+            throw SigningFailure.expired
+        }
+        func facts() -> [SigningPolicy.ProfileMatchFacts] {
+            profiles.map {
+                SigningPolicy.ProfileMatchFacts(
+                    identifier: $0.identifier, expiration: $0.expiration,
+                    containsCertificate: $0.certificates.contains(identity.certificate))
             }
-            return profile
+        }
+        func usableProfile(for id: String) -> SigningProfile? {
+            profiles.filter {
+                SigningPolicy.matches(pattern: $0.identifier, id: id)
+                    && $0.certificates.contains(identity.certificate)
+                    && $0.expiration > now
+            }.max(by: { $0.expiration < $1.expiration })
+        }
+        var plan: SigningPolicy.RenamePlan?
+        if let renameTo, renameTo != main.id,
+           usableProfile(for: main.id) == nil {
+            guard let rename = SigningPolicy.renamePlan(
+                mainID: main.id, componentIDs: components.map(\.id),
+                profileIdentifier: renameTo) else {
+                throw SigningProfileError(
+                    componentID: main.id,
+                    diagnosis: SigningPolicy.diagnoseProfile(
+                        componentID: main.id, profiles: facts(), now: now))
+            }
+            plan = rename
+        }
+        let effectiveIDs = components.map { plan?.componentIDs[$0.id] ?? $0.id }
+        var selected: [SigningProfile] = []
+        var missing: [SigningRenameError.Component] = []
+        for (index, item) in components.enumerated() {
+            let effectiveID = effectiveIDs[index]
+            if let profile = usableProfile(for: effectiveID) {
+                selected.append(profile)
+            } else if plan != nil, index > 0 {
+                missing.append(SigningRenameError.Component(
+                    originalID: item.id, renamedID: effectiveID))
+            } else {
+                throw SigningProfileError(
+                    componentID: effectiveID,
+                    diagnosis: SigningPolicy.diagnoseProfile(
+                        componentID: effectiveID, profiles: facts(), now: now))
+            }
+        }
+        if let plan, !missing.isEmpty {
+            throw SigningRenameError(
+                originalMainID: plan.originalMainID,
+                renamedMainID: plan.renamedMainID,
+                missingComponents: missing)
         }
         guard Set(selected.map(\.team)).count == 1, let minDate = selected.map(\.expiration).min() else {
             throw SigningProfileError(
-                componentID: components.first?.id ?? "",
+                componentID: effectiveIDs.first ?? "",
                 diagnosis: .teamMismatch(teams: Array(Set(selected.map(\.team))).sorted()))
         }
         let expiry = min(identity.validUntil, minDate)
         try SigningPolicy.checkValidity(
             kind: renewalExpiry == nil ? .firstInstall : .renewal,
             current: renewalExpiry, proposed: expiry, now: now)
+        if let plan {
+            // Rewrite every component's Info.plist before
+            // signing so the signature, the embedded
+            // profiles and the entitlements all describe the
+            // renamed identifiers, then read the package
+            // back: the inventory must show exactly the
+            // renamed component set.
+            for item in components {
+                let plistURL = item.root.appendingPathComponent("Info.plist")
+                guard let info = try PropertyListSerialization.propertyList(
+                    from: Data(contentsOf: plistURL), format: nil) as? [String: Any]
+                else { throw SigningFailure.invalidPackage }
+                let rewritten = SigningPolicy.rewrittenInfoPlist(info, plan: plan)
+                try PropertyListSerialization.data(
+                    fromPropertyList: rewritten, format: .binary, options: 0)
+                    .write(to: plistURL, options: .atomic)
+            }
+            let renamed = try inventory(app)
+            guard renamed.first?.id == plan.renamedMainID,
+                  Set(renamed.map(\.id)) == Set(effectiveIDs) else {
+                throw SigningFailure.readbackFailed
+            }
+        }
         let fm = FileManager.default
         let working = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try fm.createDirectory(at: working, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
@@ -863,7 +1159,11 @@ public enum BundleSigner {
             let file = working.appendingPathComponent("\(i).mobileprovision")
             let rights = working.appendingPathComponent("\(i).plist")
             try profile.data.write(to: file)
-            try profile.rights(bundleID: components[i].id, variant: variant).write(to: rights)
+            // Entitlements are generated for the effective
+            // identifier, so a renamed package gets the
+            // profile-bound application-identifier and the
+            // App Groups that profile grants.
+            try profile.rights(bundleID: effectiveIDs[i], variant: variant).write(to: rights)
             paths.append(file.path)
             entitlements.append(rights.path)
         }
@@ -878,7 +1178,10 @@ public enum BundleSigner {
             }
         }
         let result = try receipt(in: app, identity: identity)
-        guard result.expiry == expiry else { throw SigningFailure.readbackFailed }
-        return result
+        guard result.expiry == expiry,
+              Set(result.identifiers.keys) == Set(effectiveIDs) else {
+            throw SigningFailure.readbackFailed
+        }
+        return Outcome(receipt: result, rename: plan)
     }
 }

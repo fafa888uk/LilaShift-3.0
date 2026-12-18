@@ -46,9 +46,20 @@ final class PolicyTests: XCTestCase {
         XCTAssertThrowsError(try SigningPolicy.entitlements(allowed: values, team: team, id: bundle))
     }
     func testNoUnrequestedRightsOnOtherApps() throws {
-        let rights = try SigningPolicy.entitlements(allowed: allowed("example.app"), team: team, id: "example.app")
-        XCTAssertNil(rights[group])
+        // Other apps keep only the App Groups the profile
+        // actually grants (so a renamed app and its
+        // extensions still share a container); system
+        // groups and unrequested rights never leak across.
+        var source = allowed("example.app")
+        source[group] = ["group.example.app", "group.example.app",
+                         "systemgroup.com.apple.mobilegestaltcache"]
+        let rights = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
+        XCTAssertEqual(rights[group] as? [String], ["group.example.app"])
         XCTAssertNil(rights[network])
+        XCTAssertNil(rights["unused"])
+        source[group] = ["systemgroup.com.apple.mobilegestaltcache"]
+        let stripped = try SigningPolicy.entitlements(allowed: source, team: team, id: "example.app")
+        XCTAssertNil(stripped[group])
     }
     func testReinstallingSameProfileIsNotRenewal() {
         let expiry = now.addingTimeInterval(60)
@@ -606,6 +617,145 @@ final class FreeFullVariantTests: XCTestCase {
                 profiles: [facts(glass, expired: true), facts("com.zhosix.*")],
                 now: now),
             .ok)
+    }
+
+    /// Random bundle-ID material signing another app: the
+    /// package renames to the bound identifier, extensions
+    /// keep their suffix, and wildcard or already-matching
+    /// profiles never rename.
+    func testRenamePlanRewritesMainAndExtensionSuffixes() {
+        let glass = "com.zhosix.glass"
+        let components = [glass, glass + ".Widget", glass + ".ShareExtension"]
+        let plan = SigningPolicy.renamePlan(
+            mainID: glass, componentIDs: components,
+            profileIdentifier: "com.random9x.app")
+        XCTAssertEqual(plan?.originalMainID, glass)
+        XCTAssertEqual(plan?.renamedMainID, "com.random9x.app")
+        XCTAssertEqual(plan?.componentIDs, [
+            glass: "com.random9x.app",
+            glass + ".Widget": "com.random9x.app.Widget",
+            glass + ".ShareExtension": "com.random9x.app.ShareExtension",
+        ])
+        XCTAssertEqual(plan?.renamedID(for: glass + ".Widget"),
+                       "com.random9x.app.Widget")
+        // No extensions: the main identifier alone renames.
+        XCTAssertEqual(
+            SigningPolicy.renamePlan(mainID: glass, componentIDs: [glass],
+                                     profileIdentifier: "com.random9x.app")?
+                .componentIDs,
+            [glass: "com.random9x.app"])
+    }
+
+    func testRenamePlanRefusesWildcardMatchingAndUnsafeTargets() {
+        let glass = "com.zhosix.glass"
+        for target in ["*", "com.random9x.*", glass, "not a bundle id",
+                       SigningPolicy.aurora, SigningPolicy.shareID] {
+            XCTAssertNil(
+                SigningPolicy.renamePlan(
+                    mainID: glass, componentIDs: [glass, glass + ".Widget"],
+                    profileIdentifier: target),
+                target)
+        }
+        // LilaShift itself is never renamed, a component
+        // outside the main identifier cannot be mapped, and
+        // a renamed identifier that stops being valid fails.
+        XCTAssertNil(SigningPolicy.renamePlan(
+            mainID: SigningPolicy.aurora,
+            componentIDs: [SigningPolicy.aurora],
+            profileIdentifier: "com.random9x.app"))
+        XCTAssertNil(SigningPolicy.renamePlan(
+            mainID: glass, componentIDs: [glass, "com.other.Widget"],
+            profileIdentifier: "com.random9x.app"))
+        XCTAssertNil(SigningPolicy.renamePlan(
+            mainID: glass,
+            componentIDs: [glass, glass + "." + String(repeating: "a", count: 250)],
+            profileIdentifier: "com.random9x.app"))
+    }
+
+    func testRenameCandidatesOnlyUsableExplicitProfiles() {
+        func facts(_ id: String, cert: Bool = true, expired: Bool = false)
+            -> SigningPolicy.ProfileMatchFacts {
+            SigningPolicy.ProfileMatchFacts(
+                identifier: id,
+                expiration: now.addingTimeInterval(expired ? -60 : 86400),
+                containsCertificate: cert)
+        }
+        let glass = "com.zhosix.glass"
+        XCTAssertEqual(
+            SigningPolicy.renameCandidates(
+                mainID: glass,
+                profiles: [facts("com.random9x.app"), facts("com.random9x.app"),
+                           // Extension profile of the candidate:
+                           // not itself a main-app rename target.
+                           facts("com.random9x.app.Widget"),
+                           facts("com.other.app", cert: false),
+                           facts("com.expired.app", expired: true),
+                           facts("com.wild.*"), facts("*")],
+                now: now),
+            ["com.random9x.app"])
+        // A usable matching or wildcard profile signs as-is:
+        // no rename is offered.
+        XCTAssertEqual(
+            SigningPolicy.renameCandidates(
+                mainID: glass, profiles: [facts(glass), facts("com.random9x.app")],
+                now: now),
+            [])
+        XCTAssertEqual(
+            SigningPolicy.renameCandidates(
+                mainID: glass, profiles: [facts("com.zhosix.*")], now: now),
+            [])
+        XCTAssertEqual(
+            SigningPolicy.renameCandidates(mainID: glass, profiles: [], now: now),
+            [])
+    }
+
+    func testRewrittenInfoPlistFollowsRenameButKeepsURLSchemes() throws {
+        let glass = "com.zhosix.glass"
+        let plan = try XCTUnwrap(SigningPolicy.renamePlan(
+            mainID: glass, componentIDs: [glass, glass + ".Widget"],
+            profileIdentifier: "com.random9x.app"))
+        let info: [String: Any] = [
+            "CFBundleIdentifier": glass + ".Widget",
+            "WKCompanionAppBundleIdentifier": glass,
+            "CFBundleURLTypes": [[
+                "CFBundleURLName": glass,
+                "CFBundleURLSchemes": [glass, "glassapp"],
+            ]],
+            "BGTaskSchedulerPermittedIdentifiers": [glass + ".refresh"],
+            "NSUserActivityTypes": [glass + ".viewing", "com.other.activity"],
+            "NSExtension": [
+                "NSExtensionPointIdentifier": "com.apple.widgetkit-extension",
+                "NSExtensionAttributes": ["host": glass],
+            ],
+            "CFBundleDisplayName": "Glass",
+        ]
+        let rewritten = SigningPolicy.rewrittenInfoPlist(info, plan: plan)
+        XCTAssertEqual(rewritten["CFBundleIdentifier"] as? String,
+                       "com.random9x.app.Widget")
+        XCTAssertEqual(rewritten["WKCompanionAppBundleIdentifier"] as? String,
+                       "com.random9x.app")
+        let urlTypes = try XCTUnwrap(
+            rewritten["CFBundleURLTypes"] as? [[String: Any]])
+        XCTAssertEqual(urlTypes.first?["CFBundleURLName"] as? String,
+                       "com.random9x.app")
+        // Schemes stay: deep links and OAuth callbacks
+        // address the app by its original scheme.
+        XCTAssertEqual(urlTypes.first?["CFBundleURLSchemes"] as? [String],
+                       [glass, "glassapp"])
+        XCTAssertEqual(
+            rewritten["BGTaskSchedulerPermittedIdentifiers"] as? [String],
+            ["com.random9x.app.refresh"])
+        XCTAssertEqual(rewritten["NSUserActivityTypes"] as? [String],
+                       ["com.random9x.app.viewing", "com.other.activity"])
+        let extensionInfo = try XCTUnwrap(
+            rewritten["NSExtension"] as? [String: Any])
+        XCTAssertEqual(extensionInfo["NSExtensionPointIdentifier"] as? String,
+                       "com.apple.widgetkit-extension")
+        XCTAssertEqual(
+            (extensionInfo["NSExtensionAttributes"] as? [String: Any])?["host"]
+                as? String,
+            "com.random9x.app")
+        XCTAssertEqual(rewritten["CFBundleDisplayName"] as? String, "Glass")
     }
 
     func testBareCertificateInfoRejectsGarbage() {

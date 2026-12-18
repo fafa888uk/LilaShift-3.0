@@ -479,6 +479,21 @@ final class SigningArchiveTests: XCTestCase {
             from: PropertyListEncoder().encode(suspended))
         XCTAssertEqual(roundTrip, suspended)
         XCTAssertFalse(roundTrip.autoRenewActive)
+
+        // A renamed install records the installed identifier
+        // as the record identity and keeps the original IPA
+        // identifier for display; legacy records decode with
+        // no original identifier.
+        XCTAssertNil(record.renamedFrom)
+        var renamed = record
+        renamed.bundleID = "com.random9x.app"
+        renamed.renamedFrom = "com.zhosix.glass"
+        let renamedRoundTrip = try PropertyListDecoder().decode(
+            SignedAppRecord.self,
+            from: PropertyListEncoder().encode(renamed))
+        XCTAssertEqual(renamedRoundTrip, renamed)
+        XCTAssertEqual(renamedRoundTrip.bundleID, "com.random9x.app")
+        XCTAssertEqual(renamedRoundTrip.renamedFrom, "com.zhosix.glass")
     }
 
     /// The imported-IPA failure must name both identifiers
@@ -505,6 +520,24 @@ final class SigningArchiveTests: XCTestCase {
         XCTAssertEqual(Set(texts + [mismatch]).count, texts.count + 1)
         XCTAssertTrue(texts.allSatisfy { $0.contains("com.zhosix.glass") })
         XCTAssertNotEqual(mismatch, signingDescription(SigningFailure.profileMismatch))
+        // The mismatch copy offers the in-app rename instead
+        // of telling the user to rebuild the IPA elsewhere.
+        XCTAssertTrue(mismatch.contains("改包名") || mismatch.contains("Rename"),
+                      mismatch)
+
+        // An extension without a profile for its renamed
+        // identifier fails by name, original and renamed.
+        let renameFailure = signingDescription(SigningRenameError(
+            originalMainID: "com.zhosix.glass",
+            renamedMainID: "com.random9x.app",
+            missingComponents: [.init(
+                originalID: "com.zhosix.glass.Widget",
+                renamedID: "com.random9x.app.Widget")]))
+        XCTAssertTrue(renameFailure.contains("com.zhosix.glass.Widget"),
+                      renameFailure)
+        XCTAssertTrue(renameFailure.contains("com.random9x.app.Widget"),
+                      renameFailure)
+        XCTAssertNotEqual(renameFailure, mismatch)
 
         let stages = ["Apple ID", "Apple Developer", "ZSign", "LocalDevVPN",
                       "validate", "lookupBefore", "upload", "installOrUpgrade",

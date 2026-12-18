@@ -81,6 +81,27 @@ struct SigningView: View {
     @State private var lastProfileAdded = 0
     @State private var confirmRemoveApp: SignedAppRecord?
     @State private var copiedDeviceID = false
+    /// Rename-to-bound-identifier confirmation for a manual
+    /// import the saved certificate cannot sign as-is.
+    /// Default on; the confirm dialog still names the
+    /// original and new identifiers before anything runs.
+    @State private var renameEnabled = true
+    @State private var renameTargetSelection = ""
+
+    private var renameTarget: String? {
+        let candidates = center.overview.pendingRenameCandidates
+        return candidates.contains(renameTargetSelection)
+            ? renameTargetSelection : candidates.first
+    }
+    private var confirmedRenameTarget: String? {
+        renameEnabled ? renameTarget : nil
+    }
+    private func renameExplanation(original: String, target: String) -> String {
+        String(format: hubText(
+            "将把包名从 %@ 改为证书描述文件绑定的 %@，扩展包名同步改为新包名加原后缀。安装后是新包名的应用，与原包名应用互不覆盖、数据不互通；应用组等权限按描述文件实际授予为准。",
+            "The bundle ID will change from %@ to %@, the identifier the certificate's profile is bound to; extension identifiers keep their suffix under the new identifier. The installed app uses the new identifier, does not replace the original-identifier app and does not share its data. App Groups and other rights follow what the profile actually grants."),
+            original, target)
+    }
 
     private func trimmed(_ value: String) -> String {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -120,7 +141,37 @@ struct SigningView: View {
                 .accessibilityIdentifier("signing-ipa")
                 if let app = center.overview.extraApp {
                     Text(app).font(.footnote.monospaced()).textSelection(.enabled)
-                    if let diagnosis = center.overview.pendingDiagnosis,
+                    if let target = renameTarget,
+                       let pending = center.overview.pendingImport {
+                        Toggle(hubText("改包名重签（证书绑定包名与 IPA 不一致时）",
+                                       "Rename bundle ID when signing (profile bound to a different identifier)"),
+                               isOn: $renameEnabled)
+                            .accessibilityIdentifier("signing-rename-toggle")
+                        if center.overview.pendingRenameCandidates.count > 1 {
+                            Picker(hubText("改成包名", "Rename to"),
+                                   selection: Binding(
+                                       get: { target },
+                                       set: { renameTargetSelection = $0 })) {
+                                ForEach(center.overview.pendingRenameCandidates,
+                                        id: \.self) { candidate in
+                                    Text(verbatim: candidate).tag(candidate)
+                                }
+                            }
+                            .accessibilityIdentifier("signing-rename-target")
+                        }
+                        Text(renameEnabled
+                             ? renameExplanation(original: pending.bundleID,
+                                                 target: target)
+                             : signingProfileDiagnosisDescription(
+                                SigningProfileError(
+                                    componentID: pending.bundleID,
+                                    diagnosis: center.overview.pendingDiagnosis
+                                        ?? .identifierMismatch(available: [target]))))
+                            .font(.footnote)
+                            .foregroundStyle(renameEnabled ? .secondary : .orange)
+                            .textSelection(.enabled)
+                            .accessibilityIdentifier("signing-rename-note")
+                    } else if let diagnosis = center.overview.pendingDiagnosis,
                        let pending = center.overview.pendingImport {
                         Text(signingProfileDiagnosisDescription(
                             SigningProfileError(componentID: pending.bundleID,
@@ -161,6 +212,13 @@ struct SigningView: View {
                 ForEach(center.overview.signedApps) { app in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(app.bundleID).font(.footnote.monospaced())
+                        if let renamedFrom = app.renamedFrom {
+                            Text(String(format: hubText(
+                                "原包名 %@（已改包名安装）",
+                                "Original bundle ID %@ (installed renamed)"),
+                                renamedFrom))
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
                         Text(signCopy("版本 \(app.version) (\(app.build)) · 签名有效期至 ",
                                       "Version \(app.version) (\(app.build)) · signing valid through ")
                              + app.expiry.formatted(date: .abbreviated, time: .shortened))
@@ -212,8 +270,8 @@ struct SigningView: View {
             } header: {
                 Text(signCopy("其他应用", "Other apps"))
             } footer: {
-                Text(signCopy("仅导入有权签名的未加密应用。主程序和每个扩展都要有标识符匹配的描述文件。安装成功后 IPA 保存在本机并记录有效期，开启自动续签后到期前自动重签安装并通知结果；续签必须延长有效期，否则明确失败。安装后请打开应用验证。",
-                              "Import only unencrypted apps you are authorized to sign. Each app and extension needs a matching profile. After a verified install the IPA is kept on this device with its expiry; with auto-renewal on it is re-signed before expiry and the result notified. Renewal must extend validity or it fails clearly. Open the installed app to verify."))
+                Text(signCopy("仅导入有权签名的未加密应用。主程序和每个扩展都要有标识符匹配的描述文件；证书绑定包名与 IPA 不一致时可开启改包名重签，把主程序与扩展包名改成证书绑定包名加原后缀。安装成功后 IPA 保存在本机并记录有效期，开启自动续签后到期前自动重签安装并通知结果；续签必须延长有效期，否则明确失败。安装后请打开应用验证。",
+                              "Import only unencrypted apps you are authorized to sign. Each app and extension needs a matching profile; when the certificate is bound to a different identifier, Rename bundle ID when signing rewrites the app and extension identifiers to the bound identifier plus their original suffix. After a verified install the IPA is kept on this device with its expiry; with auto-renewal on it is re-signed before expiry and the result notified. Renewal must extend validity or it fails clearly. Open the installed app to verify."))
             }
             if center.overview.certificateExpiry != nil || center.overview.profileCount > 0 || center.overview.hasTeam || center.overview.appleIDUsername != nil {
                 Button(signCopy("清除本机签名资料", "Remove signing material"), role: .destructive) { confirmingErase = true }
@@ -226,6 +284,12 @@ struct SigningView: View {
         .navigationTitle(signCopy("应用签名", "App Signing"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await center.readOverview(); refillDeviceIfNeeded() }
+        .onChange(of: center.overview.pendingImport?.bundleID) { _, _ in
+            // Each newly imported package starts from the
+            // default: rename on, first candidate selected.
+            renameEnabled = true
+            renameTargetSelection = ""
+        }
         .onAppear { refillDeviceIfNeeded() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             refillDeviceIfNeeded()
@@ -329,12 +393,29 @@ struct SigningView: View {
             }
         }
         .confirmationDialog(center.overview.extraApp ?? "", isPresented: $confirmInstall, titleVisibility: .visible) {
-            Button(signCopy("确认安装或覆盖", "Install or replace")) {
-                Task { await center.install(renewSelf: false) }
+            if let target = confirmedRenameTarget,
+               let pending = center.overview.pendingImport {
+                Button(String(format: hubText("改包名为 %@ 并安装",
+                                              "Rename to %@ and install"),
+                              target)) {
+                    Task {
+                        await center.installPending(pending,
+                                                    renameTarget: target)
+                    }
+                }
+                .accessibilityIdentifier("signing-install-renamed")
+            } else {
+                Button(signCopy("确认安装或覆盖", "Install or replace")) {
+                    Task { await center.install(renewSelf: false) }
+                }
             }
             Button(signCopy("取消", "Cancel"), role: .cancel) {}
         } message: {
-            if let diagnosis = center.overview.pendingDiagnosis,
+            if let target = confirmedRenameTarget,
+               let pending = center.overview.pendingImport {
+                Text(renameExplanation(original: pending.bundleID,
+                                       target: target))
+            } else if let diagnosis = center.overview.pendingDiagnosis,
                let pending = center.overview.pendingImport {
                 Text(signingProfileDiagnosisDescription(
                     SigningProfileError(componentID: pending.bundleID,
