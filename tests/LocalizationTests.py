@@ -446,6 +446,13 @@ class LocalizationTests(unittest.TestCase):
         self.assertIn("SharedLocalization.mirrorSelection", root)
         localization = (ROOT / "GestaltX/Localization.swift").read_text(encoding="utf-8")
         self.assertIn('code == "zh-Hant" ? "zh-Hant-TW" : code', localization)
+        # Follow System reads the global AppleLanguages domain,
+        # not Locale.preferredLanguages: the latter reports a
+        # stale per-app Traditional override and kept the UI
+        # Traditional on a Simplified system (57000009).
+        self.assertIn("kCFPreferencesAnyApplication", shared)
+        self.assertIn("effectiveCode(stored: code, preferences: systemPreferences)", shared)
+        self.assertIn("SharedLocalization.systemPreferences", localization)
         # Registry/catalog caches must key on the selected language.
         for name in ("GestaltX/AuroraFeatureRegistry.swift", "GestaltX/FeatureCatalog.swift"):
             source = (ROOT / name).read_text(encoding="utf-8")

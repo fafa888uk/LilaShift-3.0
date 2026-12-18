@@ -9,9 +9,17 @@ final class AppleIDTests: XCTestCase {
     private func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
 
     func testSRPPrivateKeyDerivation() {
+        // x = H(salt || H(":" || P)), P the PBKDF2 output. The
+        // inner hash is the whole point: without it every proof
+        // is wrong and Apple answers -22406 for the correct
+        // password (57000009). Vectors computed with Python
+        // hashlib from the protocol formula, not from this code.
         let salt = Data(hex: "00112233445566778899aabbccddeeff")
         let x = SRP.privateKey(password: "correct horse battery staple", salt: salt, iterations: 1000)
-        XCTAssertEqual(hex(x), "40b08f60e64d740d152885eb9f2b3d896a1e7c00cdec1692385cd2220d454ff3")
+        XCTAssertEqual(hex(x), "7ec9ff6141dad08fb0f6df75ea6977769056cd6431e20d6811fe0a8bddd0e847")
+        let xFo = SRP.privateKey(password: "correct horse battery staple", salt: salt,
+                                 iterations: 1000, protocolName: "s2k_fo")
+        XCTAssertEqual(hex(xFo), "b07058c4fc1fe4b6dcb55afc834d38795318021121ea29cc31f369371e422da0")
     }
 
     func testSRPProofVector() throws {
@@ -23,11 +31,11 @@ final class AppleIDTests: XCTestCase {
         let proof = try SRP.proof(username: "user@example.com", salt: salt, privateKey: x,
                                   serverPublic: publicB, privateEphemeral: a, publicEphemeral: publicA)
         XCTAssertEqual(hex(proof.sessionKey),
-                       "b94ca575c61b7c7be245be97965b3f1d4bc66e3ce5b67bf30f078ce158db8158")
+                       "b0ad82f974abc1faa74bf84c9a32ee02e5b6a74f71cbf46b520b18cd0ce9dd01")
         XCTAssertEqual(hex(proof.clientProof),
-                       "c62da2839c31cb07d6993b53456ba1541e9d123d255ebbac6b4ea03463386573")
+                       "a88fd34c9c661145067d22bc5e6cf8e34b659649cc726749ef002f27caaba7ee")
         XCTAssertEqual(hex(proof.expectedServerProof),
-                       "5d65c359437e59000a5a7482581976fb488de0846d8892b4e4c2e9ecf6f41760")
+                       "72fa96a070a2c97e01786040f95cdbf5836b14f659c532e2b4dbfb9f55f3a9c1")
     }
 
     func testAnisetteIdentityDerivation() {
@@ -35,7 +43,7 @@ final class AppleIDTests: XCTestCase {
         state.identifier = Data((0..<16).map { UInt8($0) })
         XCTAssertEqual(state.deviceID, "00010203-0405-0607-0809-0A0B0C0D0E0F")
         XCTAssertEqual(state.localUserID,
-                       "be45cb2605bf36bebde684841a28f0fd43c69850a3dce5fedba69928ee3a8991")
+                       "BE45CB2605BF36BEBDE684841A28F0FD43C69850A3DCE5FEDBA69928EE3A8991")
     }
 
     func testAppTokenChecksumVector() {
@@ -118,6 +126,51 @@ final class AppleIDTests: XCTestCase {
             serverPublic: Data(repeating: 0, count: 256),
             privateEphemeral: Data(repeating: 1, count: 32),
             publicEphemeral: Data(repeating: 2, count: 256)))
+    }
+
+    func testNegotiationProofVector() {
+        // np is its own HMAC transcript, not M2. Session key is
+        // the proof vector's K; spd = 00..0f, sc absent/present.
+        let key = Data(hex: "b0ad82f974abc1faa74bf84c9a32ee02e5b6a74f71cbf46b520b18cd0ce9dd01")
+        let spd = Data((0..<16).map { UInt8($0) })
+        XCTAssertEqual(hex(GrandSlam.negotiationProof(
+            sessionKey: key, protocols: ["s2k", "s2k_fo"], selected: "s2k", spd: spd, sc: nil)),
+            "36a130131368e1accb369239496a34f16588b4981a760ce7003a298e3de93e01")
+        XCTAssertEqual(hex(GrandSlam.negotiationProof(
+            sessionKey: key, protocols: ["s2k", "s2k_fo"], selected: "s2k", spd: spd,
+            sc: Data(hex: "aabb"))),
+            "97a92268aa028b6b13bd2958069970f1b6a55cc8d8b72ddaaec3c82b9fdb92a2")
+    }
+
+    func testClientProvidedDataCarriesAnisetteIdentity() {
+        let headers = ["X-Apple-I-MD": "md", "X-Apple-I-MD-M": "mdm",
+                       "X-Apple-I-MD-RINFO": "17106176", "X-Apple-I-MD-LU": "LU",
+                       "X-Mme-Device-Id": "device", "X-Apple-Locale": "en_US",
+                       "X-MMe-Client-Info": "<Mac> <Mac OS X;13.6.7;22G720> <com.apple.akd/1.0>",
+                       "User-Agent": "akd/1.0"]
+        let cpd = GrandSlam.clientProvidedData(headers: headers)
+        XCTAssertEqual(cpd["X-Apple-I-MD"] as? String, "md")
+        XCTAssertEqual(cpd["X-Apple-I-MD-M"] as? String, "mdm")
+        XCTAssertEqual(cpd["X-Apple-I-MD-RINFO"] as? String, "17106176")
+        XCTAssertEqual(cpd["X-Apple-I-MD-LU"] as? String, "LU")
+        XCTAssertEqual(cpd["X-Mme-Device-Id"] as? String, "device")
+        XCTAssertEqual(cpd["loc"] as? String, "en_US")
+        XCTAssertEqual(cpd["svct"] as? String, "iCloud")
+        XCTAssertEqual(cpd["bootstrap"] as? Bool, true)
+        XCTAssertEqual(cpd["pbe"] as? Bool, false)
+        // Header identity never rides in cpd (-80044 mismatch).
+        XCTAssertNil(cpd["X-MMe-Client-Info"])
+        XCTAssertNil(cpd["User-Agent"])
+    }
+
+    func testAnisetteFailoverOrder() {
+        let defaults = AnisetteClient.defaultServers
+        XCTAssertEqual(AnisetteClient.failoverOrder(current: defaults[0]), defaults)
+        XCTAssertEqual(AnisetteClient.failoverOrder(current: defaults[1]),
+                       [defaults[1], defaults[0], defaults[2]])
+        // A custom server is never silently replaced.
+        XCTAssertEqual(AnisetteClient.failoverOrder(current: "https://ani.example.com"),
+                       ["https://ani.example.com"])
     }
 
     func testProvisionRejectsBadInputsLocally() async {

@@ -468,6 +468,30 @@ final class LanguagePreferenceTests: XCTestCase {
             stored: "system", preferences: ["zh-Hans-CN"]), "zh-Hans")
     }
 
+    func testFollowSystemIgnoresPerAppOverride() {
+        // Locale.preferredLanguages reports the per-app
+        // AppleLanguages override (stale Traditional) while the
+        // global domain holds the Simplified system list.
+        // Follow System must read the global list, so the UI is
+        // Simplified immediately, without a relaunch; a manual
+        // Traditional choice still wins over both.
+        let preferences = SharedLocalization.systemPreferences(
+            global: ["zh-Hans-CN", "en"], fallback: ["zh-Hant-TW"])
+        XCTAssertEqual(preferences, ["zh-Hans-CN", "en"])
+        XCTAssertEqual(SharedLocalization.effectiveCode(
+            stored: "system", preferences: preferences), "zh-Hans")
+        XCTAssertEqual(SharedLocalization.effectiveCode(
+            stored: nil, preferences: preferences), "zh-Hans")
+        XCTAssertEqual(SharedLocalization.effectiveCode(
+            stored: "zh-Hant", preferences: preferences), "zh-Hant")
+        // No global list (or an empty one) falls back to the
+        // process list instead of guessing.
+        XCTAssertEqual(SharedLocalization.systemPreferences(
+            global: nil, fallback: ["zh-Hant-TW"]), ["zh-Hant-TW"])
+        XCTAssertEqual(SharedLocalization.systemPreferences(
+            global: [], fallback: ["zh-Hans-CN"]), ["zh-Hans-CN"])
+    }
+
     func testBareAndRegionalChineseTagsResolveByScript() {
         // A bare zh carries no script or region: Simplified, never
         // Traditional, so a Simplified system cannot render 繁體.
