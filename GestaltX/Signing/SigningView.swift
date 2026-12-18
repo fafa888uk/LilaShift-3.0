@@ -162,7 +162,7 @@ struct SigningView: View {
                     }
                     Text(renameNote(bundleID: pending.bundleID, target: target))
                         .font(.footnote)
-                        .foregroundStyle(renameEnabled ? .secondary : .orange)
+                        .foregroundStyle(renameEnabled ? Color.secondary : Color.orange)
                         .textSelection(.enabled)
                         .accessibilityIdentifier("signing-rename-note")
                 } else if let diagnosis = center.overview.pendingDiagnosis,
