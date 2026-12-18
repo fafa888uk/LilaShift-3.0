@@ -2,6 +2,7 @@
 // Fun Tools pages. Each page states its real reach up front
 // (what it writes, what it cannot), backs up before writing,
 // confirms before deleting, and reports verified results only.
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -114,7 +115,7 @@ struct FunRingtoneView: View {
         }
         .task { refresh() }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.audio]) { result in
-            guard case .success(let urls) = result, let url = urls.first else { return }
+            guard case .success(let url) = result else { return }
             let toneName = name
             runner.run({
                 let data = try FunToolsPaths.readPicked(url)
@@ -139,7 +140,7 @@ struct FunRingtoneView: View {
             if let tone = pendingDelete {
                 Button(ft("删除（先备份）", "Delete (back up first)"), role: .destructive) {
                     pendingDelete = nil
-                    runner.run({ try FunRingtones.delete(tone); return tone.name }) { deleted in
+                    runner.run({ try FunRingtones.delete(tone); return tone.name }) { (deleted: String) in
                         runner.status = ft("已删除 \(deleted)，备份在紫序文档/FunToolsBackups。",
                                            "Deleted \(deleted); backup kept in Documents/FunToolsBackups.")
                         refresh()
@@ -533,7 +534,7 @@ struct FunMigrationView: View {
         }
         .fileImporter(isPresented: $pickingArchive,
                       allowedContentTypes: [.zip, .data]) { result in
-            if case .success(let urls) = result, let url = urls.first {
+            if case .success(let url) = result {
                 pendingRestore = url
             }
         }
@@ -633,7 +634,7 @@ struct FunDuplicatesView: View {
         }
         .fileImporter(isPresented: $pickingFolder,
                       allowedContentTypes: [.folder]) { result in
-            if case .success(let urls) = result, let url = urls.first {
+            if case .success(let url) = result {
                 scan(url)
             }
         }
@@ -735,7 +736,7 @@ struct FunWiFiShareView: View {
         .onDisappear { server.stop() }
         .onChange(of: server.lastEvent) { _, _ in files = server.files() }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
-            guard case .success(let urls) = result, let url = urls.first else { return }
+            guard case .success(let url) = result else { return }
             do {
                 let name = try FunToolsPaths.addToShareFolder(url)
                 status = ft("已添加：\(name)", "Added: \(name)")
