@@ -32,7 +32,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertLess(sections.index("核心解锁"), sections.index("签名与网络"))
         self.assertLess(sections.index("签名与网络"), sections.index("定位与个性化"))
         self.assertIn('"dash.aiOnly", "dash.esimRegion"', sections)
-        self.assertIn('[signingID, "extra.networkHub", "page.networkProbe"]', sections)
+        self.assertIn('[signingID, "extra.networkHub", "page.networkProbe", "page.siriLLM"]', sections)
         facet_order = [
             "page.dvtLocation", "page.facetStatusBar", "page.facetIconTheme",
             "page.facetBadges", "page.facetWalletCard", "page.facetRespring",

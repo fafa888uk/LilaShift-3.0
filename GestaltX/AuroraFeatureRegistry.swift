@@ -257,7 +257,7 @@ enum LilaFeatureRegistry {
     /// registry (a unit test pins this).
     static let defaultQuickActionIDs: [String] = [
         "dash.aiOnly", "dash.esimRegion",
-        "extra.networkHub", "page.networkProbe",
+        "extra.networkHub", "page.networkProbe", "page.siriLLM",
         "page.dvtLocation", "page.facetStatusBar", "page.facetIconTheme",
         "page.facetBadges", "page.facetWalletCard", "page.facetRespring",
         "page.launchArtwork",
@@ -299,7 +299,7 @@ enum LilaFeatureRegistry {
     /// legacy catalog files them under diagnostics.
     private static func category(for item: FeatureCatalogItem) -> LilaCategory {
         switch item.id {
-        case "page.networkProbe", "page.dvtLocation", "page.launchArtwork",
+        case "page.networkProbe", "page.siriLLM", "page.dvtLocation", "page.launchArtwork",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
              "page.facetWalletCard", "page.facetRespring", "page.appGlass",
              "page.funRingtone", "page.funContainers", "page.funCacheClean",

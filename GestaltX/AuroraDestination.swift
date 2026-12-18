@@ -62,6 +62,7 @@ enum AuroraOfficialPage: String, Equatable {
     case funDataMigration
     case funDuplicates
     case funWiFiShare
+    case siriLLM
 }
 
 enum AuroraCreativePage: String, Equatable {

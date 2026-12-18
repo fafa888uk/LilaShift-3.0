@@ -155,6 +155,7 @@ struct AuroraFeatureRouteView: View {
         case .funDataMigration: FacetToolHost(title: L("App Data Migration")) { FunMigrationView() }
         case .funDuplicates: FunDuplicatesView()
         case .funWiFiShare: FunWiFiShareView()
+        case .siriLLM: SiriLLMView()
         }
     }
 
