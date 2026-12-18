@@ -195,7 +195,7 @@ struct SigningView: View {
             } else if !center.message.isEmpty {
                 Text(center.message)
                     .font(.footnote)
-                    .foregroundStyle(center.messageFailed ? .red : .secondary)
+                    .foregroundStyle(center.messageFailed ? Color.red : Color.secondary)
                     .textSelection(.enabled)
                     .accessibilityIdentifier("signing-install-status")
             }
