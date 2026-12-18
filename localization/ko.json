@@ -2667,5 +2667,9 @@
   "这里只列出前25项。": "여기에는 처음 25개 항목만 표시됩니다.",
   "远程资源中心": "원격 리소스 센터",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": ".tendies 팩의 구조와 매니페스트를 투시하고 경로 안전성을 검사한 뒤 원본을 내보냅니다.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "자이로스코프 패럴랙스, 입체 깊이 25%~100% 조절 가능. 정적 PNG로 내보냅니다."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "자이로스코프 패럴랙스, 입체 깊이 25%~100% 조절 가능. 정적 PNG로 내보냅니다.",
+  "This file type is not supported. Share a MobileGestalt plist, an IPA, a .p12 certificate, a provisioning profile, a GPX route, a network configuration, or a wallpaper pack.": "지원되지 않는 파일 형식입니다. MobileGestalt plist, IPA, .p12 인증서, 프로비저닝 프로파일, GPX 경로, 네트워크 구성 또는 배경화면 팩을 공유하세요.",
+  "The shared file is too large to import.": "공유된 파일이 너무 커서 가져올 수 없습니다.",
+  "Open LilaShift to import the GPX route in Virtual Location.": "LilaShift를 열어 가상 위치에서 GPX 경로를 가져오세요.",
+  "Open LilaShift to finish importing in App Signing.": "LilaShift를 열어 앱 서명에서 가져오기를 완료하세요."
 }

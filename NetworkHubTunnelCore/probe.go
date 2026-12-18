@@ -3,6 +3,7 @@ package hubcore
 
 import (
 	"context"
+	"regexp"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
@@ -24,7 +25,9 @@ type proxyMeasurement struct {
 	Milliseconds float64 `json:"milliseconds,omitempty"`
 	// Error is a stable machine-readable category so the app can show a
 	// specific Simplified Chinese diagnosis instead of a bare failure.
-	// Detail carries the underlying error text for on-device debugging.
+	// Detail carries the underlying error text for on-device
+	// debugging, redacted: node credentials, subscription URLs and
+	// UUIDs must never reach the UI or a shared diagnostic.
 	Error  string `json:"error,omitempty"`
 	Detail string `json:"detail,omitempty"`
 }
@@ -32,17 +35,34 @@ type proxyMeasurement struct {
 func measurementFailure(category string, err error) string {
 	result := proxyMeasurement{Error: category}
 	if err != nil {
-		detail := err.Error()
-		if len(detail) > 240 {
-			detail = detail[:240]
-		}
-		result.Detail = detail
+		result.Detail = redactProbeDetail(err.Error())
 	}
 	data, marshalErr := json.Marshal(result)
 	if marshalErr != nil {
 		return `{"error":"unknown"}`
 	}
 	return string(data)
+}
+
+var (
+	probeURLPattern   = regexp.MustCompile(`[a-zA-Z][a-zA-Z0-9+.-]*://[^\s"'<>]+`)
+	probeUUIDPattern  = regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
+	probeTokenPattern = regexp.MustCompile(`[A-Za-z0-9+/=_-]{32,}`)
+)
+
+// redactProbeDetail strips anything credential-shaped from a dialer
+// error before it is shown: full URLs (subscription links, proxy
+// URIs with embedded passwords), UUIDs (node identities) and long
+// opaque tokens. Host names and the failure wording stay, which is
+// what makes the detail useful on device.
+func redactProbeDetail(detail string) string {
+	detail = probeURLPattern.ReplaceAllString(detail, "[url]")
+	detail = probeUUIDPattern.ReplaceAllString(detail, "[uuid]")
+	detail = probeTokenPattern.ReplaceAllString(detail, "[token]")
+	if len(detail) > 240 {
+		detail = detail[:240]
+	}
+	return detail
 }
 
 // classifyProbeError buckets a measurement failure by the stage that broke:

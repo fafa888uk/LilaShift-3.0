@@ -2667,5 +2667,9 @@
   "这里只列出前25项。": "Aquí solo se muestran los primeros 25 elementos.",
   "远程资源中心": "Centro de recursos remotos",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "Inspecciona la estructura y el manifiesto de un paquete .tendies, comprueba la seguridad de las rutas y exporta el original.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax por giroscopio con profundidad del 25 % al 100 %; exporta un PNG estático."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax por giroscopio con profundidad del 25 % al 100 %; exporta un PNG estático.",
+  "This file type is not supported. Share a MobileGestalt plist, an IPA, a .p12 certificate, a provisioning profile, a GPX route, a network configuration, or a wallpaper pack.": "Este tipo de archivo no es compatible. Comparte un plist de MobileGestalt, un IPA, un certificado .p12, un perfil de aprovisionamiento, una ruta GPX, una configuración de red o un paquete de fondos.",
+  "The shared file is too large to import.": "El archivo compartido es demasiado grande para importarlo.",
+  "Open LilaShift to import the GPX route in Virtual Location.": "Abre LilaShift para importar la ruta GPX en Ubicación virtual.",
+  "Open LilaShift to finish importing in App Signing.": "Abre LilaShift para terminar la importación en Firma de apps."
 }

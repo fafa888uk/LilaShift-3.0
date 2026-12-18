@@ -739,7 +739,10 @@ final class SigningCenter: ObservableObject {
 
     func save(archive: Data, password: String, profiles: [Data], team: DeveloperTeam?,
               deviceUDID: String? = nil) async -> Bool {
-        guard !busy else { return false }
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return false
+        }
         busy = true
         defer { busy = false }
         do {
@@ -766,7 +769,10 @@ final class SigningCenter: ObservableObject {
 
     /// Adds profiles to the saved certificate (no .p12 re-import).
     func saveProfiles(_ profiles: [Data], deviceUDID: String? = nil) async -> Bool {
-        guard !busy else { return false }
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return false
+        }
         busy = true
         defer { busy = false }
         do {
@@ -820,7 +826,10 @@ final class SigningCenter: ObservableObject {
     }
 
     func setAutoRenew(_ app: SignedAppRecord, enabled: Bool) async {
-        guard !busy else { return }
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return
+        }
         do {
             try await worker.setAutoRenew(app.bundleID, enabled: enabled)
             record(enabled
@@ -832,7 +841,10 @@ final class SigningCenter: ObservableObject {
     }
 
     func resumeSignedApp(_ app: SignedAppRecord) async {
-        guard !busy else { return }
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return
+        }
         do {
             try await worker.resumeSignedApp(app.bundleID)
             record(signCopy("\(app.bundleID) 已恢复续签，下次检查会重新核对设备上的实际安装状态。",
@@ -843,7 +855,10 @@ final class SigningCenter: ObservableObject {
     }
 
     func removeSignedApp(_ app: SignedAppRecord, clearCache: Bool) async {
-        guard !busy else { return }
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return
+        }
         do {
             try await worker.removeSignedApp(app.bundleID, clearCache: clearCache)
             record(signCopy("已移除 \(app.bundleID) 的续签记录\(clearCache ? "与缓存" : "")，设备上的应用未受影响。",
@@ -854,7 +869,10 @@ final class SigningCenter: ObservableObject {
     }
 
     func clearSignedAppCache(_ app: SignedAppRecord) async {
-        guard !busy else { return }
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return
+        }
         do {
             try await worker.clearSignedAppCache(app.bundleID)
             record(signCopy("已清理 \(app.bundleID) 的续签缓存，续签已暂停；重新导入安装可重建。",
@@ -1071,7 +1089,10 @@ final class SigningCenter: ObservableObject {
     /// installed package, material, pairing and reminder
     /// state and reports what was actually measured.
     func checkEnvironment() async {
-        guard !busy else { return }
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return
+        }
         let error = await readOverview()
         if let error { record(error); return }
         if alerts {
@@ -1093,7 +1114,10 @@ final class SigningCenter: ObservableObject {
     }
 
     func loginAppleID(username: String, password: String, deviceUDID: String, server: String) async -> Bool {
-        guard !busy else { return false }
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return false
+        }
         busy = true
         defer { busy = false; cancelTwoFactor(); cancelTeamChoice() }
         message = signCopy("正在登录 Apple ID…", "Signing in to Apple ID…")
@@ -1170,7 +1194,10 @@ final class SigningCenter: ObservableObject {
     }
 
     func forgetAppleID() async {
-        guard !busy else { return }
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return
+        }
         do {
             try await worker.forgetAppleID()
             let overviewError = await readOverview()
@@ -1190,7 +1217,10 @@ final class SigningCenter: ObservableObject {
     /// retry/failure markers, background outcome and the
     /// last result. The reminder lead preference is kept.
     func forget() async {
-        guard !busy else { return }
+        guard !busy else {
+            record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
+            return
+        }
         do {
             try await worker.forget()
         } catch {

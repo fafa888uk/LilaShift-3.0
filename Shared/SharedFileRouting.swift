@@ -1,0 +1,295 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Foundation
+
+/// Type dispatch for every file that reaches LilaShift from outside:
+/// the share extension, Files "open in", or a document URL.
+///
+/// Before this routing existed, anything that was not a wallpaper pack
+/// or a network configuration fell into the MobileGestalt plist inbox,
+/// so sharing an IPA, a .p12 certificate, a provisioning profile or a
+/// GPX route failed with a MobileGestalt CacheExtra error. The
+/// classifier is pure logic (name + declared type identifiers) so the
+/// dispatch table is unit-testable without a device; the extension
+/// wins over the declared type because senders routinely label files
+/// with a generic type (an IPA as a zip, a GPX as XML, a .p12 as
+/// public.data).
+enum SharedFileKind: String, CaseIterable, Sendable {
+    case mobileGestaltPlist
+    case wallpaper
+    case network
+    case ipa
+    case certificate
+    case profile
+    case teamKey
+    case gpx
+    case unknown
+
+    /// Kinds delivered to the signing centre through the routed inbox.
+    var isSigningMaterial: Bool {
+        switch self {
+        case .ipa, .certificate, .profile, .teamKey: true
+        default: false
+        }
+    }
+
+    /// Kinds that travel through the routed inbox instead of the
+    /// dedicated plist / wallpaper / sealed-network queues.
+    var usesRoutedInbox: Bool {
+        switch self {
+        case .ipa, .certificate, .profile, .teamKey, .gpx, .network: true
+        case .mobileGestaltPlist, .wallpaper, .unknown: false
+        }
+    }
+
+    var byteLimit: Int {
+        switch self {
+        case .ipa: 1 << 30
+        case .certificate, .profile, .teamKey: 4 * 1024 * 1024
+        case .gpx: 32 * 1024 * 1024
+        case .network: SharedNetworkInbox.maxBytes
+        case .mobileGestaltPlist: SharedPlistInbox.maximumByteCount
+        case .wallpaper: SharedPlistInbox.maximumWallpaperByteCount
+        case .unknown: 0
+        }
+    }
+
+    static func classify(name: String, typeIdentifiers: [String] = []) -> SharedFileKind {
+        let ext = (name as NSString).pathExtension.lowercased()
+        switch ext {
+        case "plist", "xml": return .mobileGestaltPlist
+        case "tendies", "tendis", "zip": return .wallpaper
+        case "yaml", "yml", "json", "txt", "lilanodes": return .network
+        case "ipa": return .ipa
+        case "p12", "pfx", "cer": return .certificate
+        case "mobileprovision", "provisionprofile": return .profile
+        case "p8": return .teamKey
+        case "gpx": return .gpx
+        default: break
+        }
+        // No (or an unrecognised) extension: fall back to the declared
+        // types. A generic public.data / public.item label proves
+        // nothing and stays unknown, never MobileGestalt.
+        for identifier in typeIdentifiers {
+            switch identifier.lowercased() {
+            case "com.apple.property-list": return .mobileGestaltPlist
+            case "com.fafa.lilashift.aurora.wallpaper", "com.huami.gestaltx.wallpaper",
+                 "public.zip-archive": return .wallpaper
+            case "public.yaml", "public.json", "public.plain-text": return .network
+            case "com.fafa.lilashift.ipa", "com.apple.itunes.ipa": return .ipa
+            case "com.fafa.lilashift.pkcs12", "com.rsa.pkcs-12": return .certificate
+            case "com.fafa.lilashift.mobileprovision", "com.apple.mobileprovision": return .profile
+            case "com.fafa.lilashift.teamkey": return .teamKey
+            case "com.topografix.gpx", "com.fafa.lilashift.gpx": return .gpx
+            default: continue
+            }
+        }
+        return .unknown
+    }
+}
+
+/// Durable handoff for routed kinds (signing material, GPX, and
+/// network files opened directly in the app, which have no sealed
+/// share envelope). The share extension writes into the App Group
+/// container; a direct document open writes into the app container.
+/// The destination page claims the oldest entry of its kind, which
+/// copies the payload to an owned temporary file and deletes the
+/// inbox copy, so certificate material does not linger in the shared
+/// container. Entries expire after 24 hours.
+enum SharedRoutedInbox {
+    static let notification = Notification.Name("LilaShift.sharedRoutedFile")
+    private static let retention: TimeInterval = 24 * 3600
+
+    struct Entry: Codable, Identifiable, Sendable {
+        let id: UUID
+        let kind: SharedFileKind
+        let name: String
+        let created: Date
+        let byteCount: Int
+        /// Inbox directory holding this entry; not persisted.
+        var directory: URL? = nil
+        private enum CodingKeys: String, CodingKey { case id, kind, name, created, byteCount }
+    }
+
+    enum InboxError: LocalizedError {
+        case unsupported
+        case tooLarge
+        case unavailable
+        var errorDescription: String? {
+            switch self {
+            case .unsupported:
+                SharedLocalization.localized(
+                    "This file type is not supported. Share a MobileGestalt plist, an IPA, a .p12 certificate, a provisioning profile, a GPX route, a network configuration, or a wallpaper pack.")
+            case .tooLarge:
+                SharedLocalization.localized("The shared file is too large to import.")
+            case .unavailable:
+                SharedLocalization.localized(
+                    "Sign LilaShift and its share extension with the same App Group, then try again.")
+            }
+        }
+    }
+
+    /// Containers scanned for pending entries, most specific first.
+    private static var roots: [URL] {
+        var result = GXEntitlementsReader.usableAppGroups().compactMap {
+            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
+        }
+        if Bundle.main.bundleURL.pathExtension != "appex",
+           let support = FileManager.default.urls(for: .applicationSupportDirectory,
+                                                  in: .userDomainMask).first {
+            result.append(support)
+        }
+        return result
+    }
+
+    private static func folder(in root: URL, kind: SharedFileKind) -> URL {
+        root.appendingPathComponent("GestaltX/RoutedInbox", isDirectory: true)
+            .appendingPathComponent(SharedAppGroups.hostBundleIdentifier, isDirectory: true)
+            .appendingPathComponent(kind.rawValue, isDirectory: true)
+    }
+
+    /// Copy `source` into the first writable container. The caller
+    /// keeps ownership of `source`; only the copy is queued.
+    @discardableResult
+    static func stage(_ source: URL, kind: SharedFileKind, name: String) throws -> Entry {
+        guard kind.usesRoutedInbox else { throw InboxError.unsupported }
+        let values = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true else {
+            throw InboxError.unsupported
+        }
+        if let size = values.fileSize, size > kind.byteLimit { throw InboxError.tooLarge }
+        var firstError: Error?
+        for root in roots {
+            do { return try publish(source, kind: kind, name: name, in: root) }
+            catch { if firstError == nil { firstError = error } }
+        }
+        throw firstError ?? InboxError.unavailable
+    }
+
+    private static func publish(_ source: URL, kind: SharedFileKind, name: String, in root: URL) throws -> Entry {
+        let fm = FileManager.default
+        let parent = folder(in: root, kind: kind)
+        try fm.createDirectory(at: parent, withIntermediateDirectories: true,
+                               attributes: [.posixPermissions: 0o700])
+        let id = UUID()
+        let staging = parent.appendingPathComponent(".\(id.uuidString).pending", isDirectory: true)
+        let published = parent.appendingPathComponent(id.uuidString, isDirectory: true)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: false,
+                               attributes: [.posixPermissions: 0o700])
+        do {
+            let ext = (name as NSString).pathExtension.lowercased()
+            let payload = staging.appendingPathComponent(ext.isEmpty ? "payload" : "payload.\(ext)")
+            let count = try copyLimited(source, to: payload, limit: kind.byteLimit)
+            let entry = Entry(id: id, kind: kind, name: displayName(name, kind: kind),
+                              created: Date(), byteCount: count, directory: published)
+            let metadata = try JSONEncoder().encode(entry)
+            try metadata.write(to: staging.appendingPathComponent("entry.json"),
+                               options: [.atomic, .completeFileProtection])
+            try fm.moveItem(at: staging, to: published)
+            return entry
+        } catch {
+            try? fm.removeItem(at: staging)
+            throw error
+        }
+    }
+
+    private static func copyLimited(_ source: URL, to destination: URL, limit: Int) throws -> Int {
+        let scoped = source.startAccessingSecurityScopedResource()
+        defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+        guard FileManager.default.createFile(atPath: destination.path, contents: nil,
+                                             attributes: [.posixPermissions: 0o600,
+                                                          .protectionKey: FileProtectionType.complete]) else {
+            throw InboxError.unavailable
+        }
+        let input = try FileHandle(forReadingFrom: source)
+        defer { try? input.close() }
+        let output = try FileHandle(forWritingTo: destination)
+        defer { try? output.close() }
+        var total = 0
+        while let chunk = try input.read(upToCount: 256 * 1024), !chunk.isEmpty {
+            total += chunk.count
+            guard total <= limit else { throw InboxError.tooLarge }
+            try output.write(contentsOf: chunk)
+        }
+        guard total > 0 else { throw InboxError.unsupported }
+        return total
+    }
+
+    /// Pending entries of the given kinds, oldest first. Expired
+    /// entries are deleted while scanning.
+    static func pending(kinds: [SharedFileKind], now: Date = Date()) -> [Entry] {
+        let fm = FileManager.default
+        var result: [Entry] = []
+        for root in roots {
+            for kind in kinds {
+                let parent = folder(in: root, kind: kind)
+                guard let children = try? fm.contentsOfDirectory(
+                    at: parent, includingPropertiesForKeys: nil,
+                    options: [.skipsHiddenFiles]) else { continue }
+                for child in children {
+                    guard UUID(uuidString: child.lastPathComponent) != nil,
+                          let data = try? Data(contentsOf: child.appendingPathComponent("entry.json")),
+                          var entry = try? JSONDecoder().decode(Entry.self, from: data),
+                          entry.kind == kind, entry.id.uuidString == child.lastPathComponent
+                    else { continue }
+                    if now.timeIntervalSince(entry.created) > retention {
+                        try? fm.removeItem(at: child)
+                        continue
+                    }
+                    entry.directory = child
+                    result.append(entry)
+                }
+            }
+        }
+        return result.sorted { $0.created < $1.created }
+    }
+
+    static func hasPending(kinds: [SharedFileKind]) -> Bool {
+        !pending(kinds: kinds).isEmpty
+    }
+
+    /// Claim the oldest entry of a kind: copy its payload to an owned
+    /// temporary file under the original name and delete the inbox
+    /// copy. Returns nil when nothing is waiting.
+    static func claimOldest(kind: SharedFileKind) throws -> (entry: Entry, file: URL)? {
+        guard let entry = pending(kinds: [kind]).first, let directory = entry.directory else {
+            return nil
+        }
+        let ext = (entry.name as NSString).pathExtension.lowercased()
+        let payload = directory.appendingPathComponent(ext.isEmpty ? "payload" : "payload.\(ext)")
+        let owned = FileManager.default.temporaryDirectory
+            .appendingPathComponent("RoutedImport-\(entry.id.uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: owned, withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        let file = owned.appendingPathComponent(entry.name)
+        do {
+            _ = try copyLimited(payload, to: file, limit: kind.byteLimit)
+        } catch {
+            try? FileManager.default.removeItem(at: owned)
+            throw error
+        }
+        try? FileManager.default.removeItem(at: directory)
+        return (entry, file)
+    }
+
+    static func discard(_ entry: Entry) {
+        if let directory = entry.directory {
+            try? FileManager.default.removeItem(at: directory)
+        }
+    }
+
+    private static func displayName(_ name: String, kind: SharedFileKind) -> String {
+        let leaf = (name as NSString).lastPathComponent
+            .filter { !$0.isNewline && !$0.unicodeScalars.contains { $0.value < 32 || $0.value == 127 } }
+        let trimmed = String(leaf.prefix(200))
+        if !trimmed.isEmpty { return trimmed }
+        switch kind {
+        case .ipa: return "shared.ipa"
+        case .certificate: return "shared.p12"
+        case .profile: return "shared.mobileprovision"
+        case .teamKey: return "shared.p8"
+        case .gpx: return "shared.gpx"
+        case .network: return "shared.yaml"
+        default: return "shared"
+        }
+    }
+}

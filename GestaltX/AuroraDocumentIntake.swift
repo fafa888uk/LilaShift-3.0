@@ -60,6 +60,10 @@ struct AuroraDocumentIntake: ViewModifier {
     @State private var showsSharedWallpapers = false
     @State private var showsShareNotice = false
     @State private var showsPreviewReview = false
+    @State private var showsRoutedSigning = false
+    @State private var showsRoutedLocation = false
+    @State private var presentedRoutedIDs: Set<UUID> = []
+    @Environment(\.signingDestination) private var signingDestination
     @State private var isCheckingSharedImport = false
     @State private var pendingSharedImport = false
     @State private var capturingDirectImports = 0
@@ -119,13 +123,21 @@ struct AuroraDocumentIntake: ViewModifier {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
+        .sheet(isPresented: $showsRoutedSigning) {
+            NavigationStack {
+                if let signingDestination { signingDestination() }
+            }
+        }
+        .sheet(isPresented: $showsRoutedLocation) {
+            NavigationStack { DVTLocationPage() }
+        }
         .sheet(isPresented: $showsPreviewReview) {
             ChangeReviewView().environmentObject(model)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
         .lilaMessageToast(message: $model.message,
-                            blocked: showsPreviewReview || showsImportConfirmation || showsWallpaperConfirmation || showsSharedWallpapers)
+                            blocked: showsPreviewReview || showsImportConfirmation || showsWallpaperConfirmation || showsSharedWallpapers || showsRoutedSigning || showsRoutedLocation)
         .alert(L("Import Plist"), isPresented: $showsImportConfirmation) {
             Button(L("Cancel"), role: .cancel) {
                 if let offer = importOffer { model.discardImport(offer) }
@@ -271,8 +283,26 @@ struct AuroraDocumentIntake: ViewModifier {
             DVTLocationViewModel.shared.noteReturnedToForeground()
         case .sharedInbox:
             restoreNavigation()
-            Task { await resumeSharedImports() }
+            Task {
+                await presentRoutedImports()
+                await resumeSharedImports()
+            }
         case .file:
+            // Dispatch by kind first: only a MobileGestalt plist may
+            // enter the plist queue and its verification. Signing
+            // material, GPX routes and network files go to their own
+            // pages; anything else gets a clear message here instead
+            // of a MobileGestalt error later.
+            switch SharedFileKind.classify(name: url.lastPathComponent) {
+            case .unknown:
+                model.message = SharedRoutedInbox.InboxError.unsupported.localizedDescription
+                return
+            case .ipa, .certificate, .profile, .teamKey, .gpx, .network:
+                captureRouted(url)
+                return
+            case .mobileGestaltPlist, .wallpaper:
+                break
+            }
             do {
                 // Own the bytes before deferring presentation. The same
                 // durable confirmation queue handles Files and share events.
@@ -296,6 +326,59 @@ struct AuroraDocumentIntake: ViewModifier {
                 }
             } catch { model.message = error.localizedDescription }
         }
+    }
+
+    /// Copy a routed file into the routed inbox while the document
+    /// URL is still valid, then present its destination page, which
+    /// claims the entry on appear.
+    private func captureRouted(_ url: URL) {
+        let kind = SharedFileKind.classify(name: url.lastPathComponent)
+        let scoped = url.startAccessingSecurityScopedResource()
+        Task {
+            let result = await Task.detached(priority: .userInitiated) { () -> Result<Void, Error> in
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                do {
+                    _ = try SharedRoutedInbox.stage(url, kind: kind, name: url.lastPathComponent)
+                    return .success(())
+                } catch { return .failure(error) }
+            }.value
+            switch result {
+            case .success: await presentRoutedImports()
+            case .failure(let error): model.message = error.localizedDescription
+            }
+        }
+    }
+
+    /// Present the destination for the oldest waiting routed file.
+    /// Signing material and GPX open their page as a sheet (the page
+    /// claims the entry); network files switch to the Network tab,
+    /// whose model offers the import. Returns true when a routed
+    /// file was presented.
+    @discardableResult
+    private func presentRoutedImports() async -> Bool {
+        guard acceptedWelcome, !isPreviewSession else { return false }
+        let pending = await Task.detached(priority: .utility) {
+            SharedRoutedInbox.pending(kinds: [.ipa, .certificate, .profile, .teamKey, .gpx, .network])
+        }.value
+        // Present each entry once per process: a dismissed sheet or
+        // a network prompt the user has not acted on must not yank
+        // navigation on every foreground. The destination page
+        // still claims the entry whenever it is opened manually.
+        guard let first = pending.first(where: { !presentedRoutedIDs.contains($0.id) })
+        else { return false }
+        presentedRoutedIDs.insert(first.id)
+        switch first.kind {
+        case .ipa, .certificate, .profile, .teamKey:
+            if !showsRoutedSigning { showsRoutedSigning = true }
+        case .gpx:
+            if !showsRoutedLocation { showsRoutedLocation = true }
+        case .network:
+            selectNetwork()
+            NotificationCenter.default.post(name: SharedNetworkInbox.notification, object: nil)
+        default:
+            return false
+        }
+        return true
     }
 
     private var simulatorArguments: [String] {
@@ -341,6 +424,7 @@ struct AuroraDocumentIntake: ViewModifier {
 
     private func resumeSharedImports() async {
         guard scenePhase == .active, acceptedWelcome, !isPreviewSession else { return }
+        if await presentRoutedImports() { return }
         if await checkSharedImport() { return }
         // Initial automatic reading may have yielded to an import that was
         // subsequently cancelled or rejected. Resume it when the queue empties.
@@ -384,6 +468,17 @@ struct AuroraDocumentIntake: ViewModifier {
                         inbox.reject(entry)
                         return .rejected(error.localizedDescription)
                     }
+                }
+                // Entries queued by older builds may be signing
+                // material or GPX shared before type dispatch
+                // existed. They must not reach MobileGestalt
+                // verification; reject with the way out instead.
+                let queuedKind = SharedFileKind.classify(name: entry.name)
+                guard queuedKind == .mobileGestaltPlist else {
+                    inbox.reject(entry)
+                    return .rejected(LilaCopy.localized(
+                        "已收到 \(entry.name)，但它不是 MobileGestalt plist，未送入校验。请重新分享一次，紫序会按文件类型送到对应页面（IPA/证书/描述文件→应用签名，GPX→虚拟定位，订阅配置→网络中心）。",
+                        "Received \(entry.name), but it is not a MobileGestalt plist, so it was not sent to verification. Share it again and LilaShift will route it by type (IPA/certificate/profile to App Signing, GPX to Virtual Location, network configuration to Network Hub)."))
                 }
                 switch await model.prepareSharedPlist(entry, from: inbox) {
                 case .ready(let offer): return .ready(.plist(offer))

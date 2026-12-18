@@ -24,7 +24,6 @@
 			<array>
 				<string>com.apple.property-list</string>
 				<string>public.xml</string>
-				<string>public.data</string>
 			</array>
 		</dict>
 		<dict>
@@ -39,6 +38,45 @@
 				<string>com.fafa.lilashift.aurora.wallpaper</string>
 				<string>com.huami.gestaltx.wallpaper</string>
 				<string>public.zip-archive</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Signing Material</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.fafa.lilashift.ipa</string>
+				<string>com.fafa.lilashift.pkcs12</string>
+				<string>com.fafa.lilashift.mobileprovision</string>
+				<string>com.fafa.lilashift.teamkey</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>GPX Route</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.fafa.lilashift.gpx</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Network Configuration</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.fafa.lilashift.network-config</string>
 			</array>
 		</dict>
 	</array>
@@ -162,6 +200,42 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>ipa</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.fafa.lilashift.gpx</string>
+			<key>UTTypeDescription</key>
+			<string>GPX Route</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>gpx</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.fafa.lilashift.network-config</string>
+			<key>UTTypeDescription</key>
+			<string>Network Configuration</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>yaml</string>
+					<string>yml</string>
+					<string>lilanodes</string>
 				</array>
 			</dict>
 		</dict>

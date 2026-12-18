@@ -13,6 +13,8 @@
 		A57000000000000000000001 /* SigningEngine in Frameworks */ = {isa = PBXBuildFile; productRef = A57000000000000000000003 /* SigningEngine */; };
 		B4744A96043D22FABB760005 /* AuroraNavigationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4744A96043D22FABB760004; };
 		B52000000000000000000101 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
+		B57000000000000000000101 = {isa = PBXBuildFile; fileRef = B57000000000000000000103; };
+		B57000000000000000000102 = {isa = PBXBuildFile; fileRef = B57000000000000000000103; };
 		B52000000000000000000102 = {isa = PBXBuildFile; fileRef = B52000000000000000000103; };
 		B52000000000000000000001 = {isa = PBXBuildFile; fileRef = B52000000000000000000005; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		B52000000000000000000002 = {isa = PBXBuildFile; fileRef = B52000000000000000000006; };
@@ -58,6 +60,7 @@
 		CE535AB5A74C2589694F9003 /* DevicePlistWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BE403A1A6162A55EEB49526 /* DevicePlistWriterTests.swift */; };
 		D8C8C3E66A40EE88C05C80CD /* DiagnosticsExpansionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62FE7EED50EE5B354CDF6095 /* DiagnosticsExpansionTests.swift */; };
 		D1332AA5CE785D36063A2482 /* DirectFileImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A7CA29527636479FD55D67 /* DirectFileImportTests.swift */; };
+		B57000000000000000000201 /* SharedFileRoutingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B57000000000000000000203 /* SharedFileRoutingTests.swift */; };
 		1F793972E2C9050A1241AAAF /* DocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DF5FE712C4EF09E12CC2189 /* DocumentTests.swift */; };
 		ED1B043BC1BE14427177BDB4 /* DynamicIslandRestorationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D67DD34971368417B9820C5B /* DynamicIslandRestorationTests.swift */; };
 		FC298E278A443D211F9C18BF /* FeatureCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469502F19AC9390429C0DBCD /* FeatureCatalogTests.swift */; };
@@ -224,6 +227,7 @@
 		B4744A96043D22FABB760004 /* AuroraNavigationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraNavigationUITests.swift; sourceTree = "<group>"; };
 		B4744A96043D22FABB760002 /* GestaltXUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = GestaltXUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B52000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNetworkInbox.swift; sourceTree = "<group>"; };
+		B57000000000000000000103 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedFileRouting.swift; sourceTree = "<group>"; };
 		B52000000000000000000005 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LilaShiftPacketTunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B52000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
 		B52000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = HubPacketFlow.xcframework; sourceTree = "<group>"; };
@@ -269,6 +273,7 @@
 		3BE403A1A6162A55EEB49526 /* DevicePlistWriterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DevicePlistWriterTests.swift; sourceTree = "<group>"; };
 		62FE7EED50EE5B354CDF6095 /* DiagnosticsExpansionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DiagnosticsExpansionTests.swift; sourceTree = "<group>"; };
 		D5A7CA29527636479FD55D67 /* DirectFileImportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DirectFileImportTests.swift; sourceTree = "<group>"; };
+		B57000000000000000000203 /* SharedFileRoutingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedFileRoutingTests.swift; sourceTree = "<group>"; };
 		2DF5FE712C4EF09E12CC2189 /* DocumentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DocumentTests.swift; sourceTree = "<group>"; };
 		D67DD34971368417B9820C5B /* DynamicIslandRestorationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DynamicIslandRestorationTests.swift; sourceTree = "<group>"; };
 		469502F19AC9390429C0DBCD /* FeatureCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FeatureCatalogTests.swift; sourceTree = "<group>"; };
@@ -450,6 +455,7 @@
 			children = (
 				B86A3FA0033C5ECD3A1B95B1 /* SharedPlistInbox.swift */,
 				B52000000000000000000103,
+				B57000000000000000000103,
 				D4CE69FA6A4B81D2287B60D1 /* SharedAppGroups.swift */,
 				D4B26403D3B2CF0AF602120A /* GXEntitlementsReader.m */,
 				D8F975A2C87AA5E090A58F7F /* GXEntitlementsReader.h */,
@@ -559,6 +565,7 @@
 				3BE403A1A6162A55EEB49526 /* DevicePlistWriterTests.swift */,
 				62FE7EED50EE5B354CDF6095 /* DiagnosticsExpansionTests.swift */,
 				D5A7CA29527636479FD55D67 /* DirectFileImportTests.swift */,
+				B57000000000000000000203 /* SharedFileRoutingTests.swift */,
 				2DF5FE712C4EF09E12CC2189 /* DocumentTests.swift */,
 				D67DD34971368417B9820C5B /* DynamicIslandRestorationTests.swift */,
 				469502F19AC9390429C0DBCD /* FeatureCatalogTests.swift */,
@@ -839,6 +846,7 @@
 			files = (
 				67975CDCBA5A29222352F292 /* SharedPlistInbox.swift in Sources */,
 				B52000000000000000000102,
+				B57000000000000000000101,
 				A0D119FCB3963A4F9C1EAF17 /* SharedAppGroups.swift in Sources */,
 			);
 		};
@@ -849,6 +857,7 @@
 				4590AC67EAB2441BAD0E6ED1 /* ItemProviderLoad.swift in Sources */,
 				62ED10EDA2F9C8B69DEC64B2 /* SharedPlistInbox.swift in Sources */,
 				B52000000000000000000101,
+				B57000000000000000000102,
 				C0E60E90A46F41C928987332 /* SharedAppGroups.swift in Sources */,
 				4DD89F9BEC1BCAEA76190943 /* GXEntitlementsReader.m in Sources */,
 				7D7396741BEF3E946DADCBBA /* ShareViewController.swift in Sources */,
@@ -898,6 +907,7 @@
 				8CD35CF6D39FBACD8631455F /* DialerSkinTests.swift in Sources */,
 				ED7BD374ED8D4860B7B2E1B1 /* ProxyRuleInjectorTests.swift in Sources */,
 				D1332AA5CE785D36063A2482 /* DirectFileImportTests.swift in Sources */,
+				B57000000000000000000201 /* SharedFileRoutingTests.swift in Sources */,
 				1F793972E2C9050A1241AAAF /* DocumentTests.swift in Sources */,
 				ED1B043BC1BE14427177BDB4 /* DynamicIslandRestorationTests.swift in Sources */,
 				FC298E278A443D211F9C18BF /* FeatureCatalogTests.swift in Sources */,

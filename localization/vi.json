@@ -2667,5 +2667,9 @@
   "这里只列出前25项。": "Chỉ 25 mục đầu tiên được liệt kê tại đây.",
   "远程资源中心": "Trung tâm tài nguyên từ xa",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": "Soi cấu trúc và bản kê của gói .tendies, kiểm tra an toàn đường dẫn, xuất bản gốc.",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax con quay hồi chuyển, độ sâu 25%–100% tùy chỉnh; xuất PNG tĩnh."
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "Parallax con quay hồi chuyển, độ sâu 25%–100% tùy chỉnh; xuất PNG tĩnh.",
+  "This file type is not supported. Share a MobileGestalt plist, an IPA, a .p12 certificate, a provisioning profile, a GPX route, a network configuration, or a wallpaper pack.": "Loại tệp này không được hỗ trợ. Hãy chia sẻ plist MobileGestalt, IPA, chứng chỉ .p12, hồ sơ cấp phép, tuyến GPX, cấu hình mạng hoặc gói hình nền.",
+  "The shared file is too large to import.": "Tệp được chia sẻ quá lớn để nhập.",
+  "Open LilaShift to import the GPX route in Virtual Location.": "Mở LilaShift để nhập tuyến GPX trong Vị trí ảo.",
+  "Open LilaShift to finish importing in App Signing.": "Mở LilaShift để hoàn tất nhập trong Ký ứng dụng."
 }

@@ -72,7 +72,7 @@ struct NetworkHubView: View {
                 }
             }
             Section(hubText("资料库", "Library")) {
-                if model.sharedConfiguration != nil {
+                if model.sharedConfiguration != nil || model.sharedRoutedConfiguration != nil {
                     VStack(alignment: .leading, spacing: 10) {
                         Label(hubText("共享配置待导入", "Shared configuration waiting"), systemImage: "square.and.arrow.down")
                         HStack {

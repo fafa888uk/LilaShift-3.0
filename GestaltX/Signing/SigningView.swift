@@ -290,7 +290,10 @@ struct SigningView: View {
             renameEnabled = true
             renameTargetSelection = ""
         }
-        .onAppear { refillDeviceIfNeeded() }
+        .onAppear { refillDeviceIfNeeded(); claimRoutedImports() }
+        .onReceive(NotificationCenter.default.publisher(for: SharedRoutedInbox.notification)) { _ in
+            claimRoutedImports()
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             refillDeviceIfNeeded()
         }
@@ -406,7 +409,17 @@ struct SigningView: View {
                 .accessibilityIdentifier("signing-install-renamed")
             } else {
                 Button(signCopy("确认安装或覆盖", "Install or replace")) {
-                    Task { await center.install(renewSelf: false) }
+                    Task {
+                        // Bind the confirmed identity, like the
+                        // rename path; install() re-reading the
+                        // pending import could sign a different
+                        // package than the one just confirmed.
+                        if let pending = center.overview.pendingImport {
+                            await center.installPending(pending)
+                        } else {
+                            await center.install(renewSelf: false)
+                        }
+                    }
                 }
             }
             Button(signCopy("取消", "Cancel"), role: .cancel) {}
@@ -558,9 +571,41 @@ struct SigningView: View {
         }
     }
 
+    /// Files shared or opened into LilaShift (IPA, certificate,
+    /// profile, team key) wait in the routed inbox; claim them into
+    /// the same handlers the file picker uses. Profiles are claimed
+    /// as one batch, matching the multi-select picker.
+    private func claimRoutedImports() {
+        var profiles: [URL] = []
+        var singles: [(SigningIntake, URL)] = []
+        for _ in 0..<24 {
+            let pending = SharedRoutedInbox.pending(
+                kinds: [.ipa, .certificate, .profile, .teamKey])
+            guard let first = pending.first else { break }
+            do {
+                guard let claimed = try SharedRoutedInbox.claimOldest(kind: first.kind) else { break }
+                switch first.kind {
+                case .ipa: singles.append((.app, claimed.file))
+                case .certificate: singles.append((.identity, claimed.file))
+                case .teamKey: singles.append((.team, claimed.file))
+                case .profile: profiles.append(claimed.file)
+                default: break
+                }
+            } catch {
+                problem = signingDescription(error)
+                break
+            }
+        }
+        if !profiles.isEmpty { handlePick(kind: .profiles, urls: profiles) }
+        for (kind, url) in singles { handlePick(kind: kind, urls: [url]) }
+    }
+
     private func handlePick(kind: SigningIntake, urls: [URL]) {
         do {
-            guard let first = urls.first else { return }
+            guard let first = urls.first else {
+                problem = signCopy("没有收到文件，请重新选择。", "No file was received. Choose again.")
+                return
+            }
             guard urls.allSatisfy({ kind.accepts($0) }) else {
                 problem = signCopy("文件类型不符，请按当前导入项重新选择。", "Choose a file matching this import type.")
                 return
