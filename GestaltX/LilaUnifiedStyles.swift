@@ -1,39 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// W11 Liquid Glass UI (LilaShift 5.0.0 Wave 2): the unified button,
-// alert and settings-row styles. Before W11 the glass primary
-// button lived in LiquidGlass.swift and every other button was
-// hand-styled per view (ad-hoc capsule fills, ad-hoc fonts, no
-// shared minimum height, no shared haptic). New and touched views
-// use these; the primary glass style stays where it is and now
-// reads the same motion tokens.
+// Unified button, alert and settings-row styles, mapped onto
+// the Native tokens (DESIGN.md).
 //
 // Callers pass already-localized strings to `LilaAlert` (via
 // `L()`): the alert builders take `String`, and `Text(String)` /
 // `Button(String)` do not localize a second time.
 import SwiftUI
 
-/// Secondary action button: accent-tinted capsule on a translucent
-/// fill. Used for non-primary actions such as Export; the primary
-/// glass gradient (`GlassPrimaryButtonStyle`) stays reserved for
-/// the one-tap unlock / apply actions.
-struct LilaSecondaryButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color.gestaltAccent)
-            .frame(minHeight: GlassTokens.buttonMinHeight)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(Color.gestaltAccent.opacity(0.12), in: Capsule())
-            .overlay(Capsule().stroke(Color.gestaltAccent.opacity(0.35), lineWidth: 0.5))
-            .scaleEffect(configuration.isPressed && !reduceMotion ? LilaMotion.pressScale : 1)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(reduceMotion ? nil : LilaMotion.quick, value: configuration.isPressed)
-            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, newValue in newValue }
-    }
-}
+/// Secondary action: glass capsule, ink text (Native).
+typealias LilaSecondaryButtonStyle = NativeSecondaryButtonStyle
 
 /// Plain text button for list rows (Show / Hide, row actions):
 /// accent text, the platform 44pt minimum height, no fill.
@@ -42,8 +17,8 @@ struct LilaTextButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color.gestaltAccent)
+            .font(.body)
+            .foregroundStyle(NativeDesign.ink)
             .frame(minHeight: GlassTokens.buttonMinHeight)
             .opacity(configuration.isPressed ? 0.6 : 1)
             .animation(reduceMotion ? nil : LilaMotion.quick, value: configuration.isPressed)
@@ -97,7 +72,7 @@ struct LilaSettingsRow<Content: View>: View {
         title: String,
         subtitle: String? = nil,
         systemImage: String,
-        tint: Color = .gestaltAccent,
+        tint: Color = NativeDesign.ink2,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title

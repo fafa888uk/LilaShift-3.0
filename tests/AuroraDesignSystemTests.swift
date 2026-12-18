@@ -490,8 +490,8 @@ final class AuroraDesignSystemTests: XCTestCase {
         for mode in LilaThemeMode.allCases {
             XCTAssertEqual(LilaThemeMode.stored(mode.rawValue), mode)
         }
-        XCTAssertEqual(LilaThemeMode.stored("unknown-future-value"), .lavender)
-        XCTAssertEqual(LilaThemeMode.defaultMode, .lavender)
+        XCTAssertEqual(LilaThemeMode.stored("unknown-future-value"), .system)
+        XCTAssertEqual(LilaThemeMode.defaultMode, .system)
         for savedMode in LilaThemeMode.allCases {
             let appearance = LilaTheme(mode: savedMode)
             XCTAssertEqual(appearance.background(for: .light), LilaColors.lightBackground)
@@ -506,6 +506,18 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(LilaThemeMode.dark.preferredScheme, .dark)
         XCTAssertEqual(LilaThemeMode.oled.preferredScheme, .dark)
         XCTAssertEqual(LilaThemeMode.aurora.preferredScheme, .dark)
+    }
+
+    func testNativeTokenMetrics() {
+        XCTAssertEqual(NativeDesign.radiusTile, 24)
+        XCTAssertEqual(NativeDesign.radiusPanel, 26)
+        XCTAssertEqual(NativeDesign.radiusHero, 28)
+        XCTAssertEqual(NativeDesign.rowHeight, 54)
+        XCTAssertEqual(NativeDesign.rowHeightTwoLine, 66)
+        XCTAssertEqual(NativeDesign.tabBarHeight, 62)
+        XCTAssertEqual(LilaSpacing.cardRadius, NativeDesign.radiusPanel)
+        XCTAssertEqual(LilaSpacing.tileRadius, NativeDesign.radiusTile)
+        XCTAssertEqual(GlassTokens.cardRadius, NativeDesign.radiusPanel)
     }
 
     func testBrandHexParsing() {

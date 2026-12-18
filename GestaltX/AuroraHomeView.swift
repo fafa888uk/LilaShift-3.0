@@ -174,7 +174,7 @@ struct AuroraHomeView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
+            LazyVStack(alignment: .leading, spacing: NativeDesign.panelGap) {
                 if LilaFeatureRegistry.searchKey(searchText).isEmpty {
                     NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
                         deviceOverviewCard
@@ -191,7 +191,8 @@ struct AuroraHomeView: View {
                     searchResultsSection
                 }
             }
-            .padding(LilaSpacing.large)
+            .padding(.horizontal, NativeDesign.pageMarginHero)
+            .padding(.vertical, NativeDesign.panelGap)
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
@@ -336,7 +337,7 @@ struct AuroraHomeView: View {
         }
         .padding(LilaSpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LilaColors.secondarySurface, in: RoundedRectangle(cornerRadius: LilaSpacing.tileRadius))
+        .nativeGlassPanel(cornerRadius: NativeDesign.radiusHero)
     }
 
     @ViewBuilder

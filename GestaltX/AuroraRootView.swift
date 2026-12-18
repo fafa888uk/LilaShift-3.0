@@ -97,7 +97,7 @@ struct AuroraCatalogRoute: Hashable {
 struct AuroraProductTabs: View {
     @Binding var navigation: AuroraProductNavigation
     let homeInputs: AuroraHomeSnapshotInputs?
-    private let theme = LilaTheme(mode: .lavender)
+    private let theme = LilaTheme()
 
     init(navigation: Binding<AuroraProductNavigation>, homeInputs: AuroraHomeSnapshotInputs? = nil) {
         _navigation = navigation
@@ -105,11 +105,10 @@ struct AuroraProductTabs: View {
     }
 
     var body: some View {
-        // Native tab bar only: on regular width (Duo inner display,
-        // iPad) iOS centers it as a floating pill instead of
-        // stretching it edge to edge, and on compact it is the
-        // standard bottom bar. A custom bar would have to re-create
-        // selection, badges and accessibility for no layout gain.
+        // Native floating glass capsule tab bar (iOS 26 system
+        // chrome): amber selected glyph + label over the glass,
+        // content scrolls beneath it. A custom bar would have to
+        // re-create selection, badges and accessibility.
         TabView(selection: $navigation.selectedTab) {
             stack(tab: .home) {
                 AuroraHomeView(snapshotInputs: homeInputs, selectCategory: { navigation.selectCategory($0) })
@@ -142,7 +141,6 @@ struct AuroraProductTabs: View {
             navigation.openExternalNetwork(.init(featureID: ExternalNetworkRoute.featureID))
         })
         .environment(\.lilaTheme, theme)
-        .preferredColorScheme(.light)
         .background(LilaAuroraBackground())
         .scrollContentBackground(.hidden)
         .tint(theme.accent)
@@ -161,7 +159,7 @@ struct AuroraProductTabs: View {
                         .lilaPageBackground()
                 }
         }
-        .contentMargins(.bottom, LilaSpacing.large, for: .scrollContent)
+        .contentMargins(.bottom, NativeDesign.bottomContentPadding, for: .scrollContent)
     }
 
     @ViewBuilder
@@ -477,7 +475,7 @@ struct AuroraSettingsView: View {
                 LabeledContent(AL("Theme")) {
                     HStack(spacing: LilaSpacing.small) {
                         Circle().fill(LilaColors.brand).frame(width: 14, height: 14).accessibilityHidden(true)
-                        Text(AL("Lavender")).foregroundStyle(LilaColors.selectedInk)
+                        Text(verbatim: "Native").foregroundStyle(LilaColors.ink)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }

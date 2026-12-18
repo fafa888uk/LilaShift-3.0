@@ -9,7 +9,7 @@ import XCTest
 /// No shipping executable, simulated success, or device session is involved.
 final class PresentationTests: XCTestCase {
     @MainActor
-    func testLaunchArtworkAndLavenderUnderBothSystemAppearances() throws {
+    func testLaunchArtworkAndNativeCanvasUnderBothSystemAppearances() throws {
         let light = UITraitCollection(userInterfaceStyle: .light)
         let dark = UITraitCollection(userInterfaceStyle: .dark)
         let bundle = LilaResources.bundle
@@ -29,9 +29,9 @@ final class PresentationTests: XCTestCase {
             XCTAssertEqual(g * 255, rgb.1, accuracy: 1)
             XCTAssertEqual(b * 255, rgb.2, accuracy: 1)
         }
-        check(launch.resolvedColor(with: light), (247, 245, 255))
-        check(launch.resolvedColor(with: dark), (244, 241, 253))
-        check(accent.resolvedColor(with: light), (134, 82, 220))
+        check(launch.resolvedColor(with: light), (246, 246, 244))
+        check(launch.resolvedColor(with: dark), (11, 11, 13))
+        check(accent.resolvedColor(with: light), (180, 121, 31))
     }
 
     func testCatalogSearchRetainsExistingChineseNamesAndUsesReadableEnglishTerms() {
@@ -67,14 +67,22 @@ final class PresentationTests: XCTestCase {
             XCTAssertEqual(a, 1, accuracy: 0.001)
             return LilaColors.relativeLuminance(red: Double(r), green: Double(g), blue: Double(b))
         }
-        for canvas in [LilaColors.lightBackground, LilaColors.surface, LilaColors.selection, LilaColors.secondarySurface] {
+        // Body text keeps AA on canvas and glass surfaces.
+        for canvas in [LilaColors.lightBackground, LilaColors.surface, LilaColors.secondarySurface] {
             for text in [LilaColors.ink, LilaColors.muted, LilaColors.selectedInk] {
                 let ratio = try LilaColors.contrastRatio(luma(text), luma(canvas))
                 XCTAssertGreaterThanOrEqual(ratio, 4.5)
             }
         }
+        // The well (selection pill) carries ink / deepened amber.
+        for text in [LilaColors.ink, LilaColors.selectedInk] {
+            let ratio = try LilaColors.contrastRatio(luma(text), luma(LilaColors.selection))
+            XCTAssertGreaterThanOrEqual(ratio, 4.5)
+        }
+        // The amber tint is a mark/icon colour, never body text:
+        // it clears the 3:1 large-text/icon bar on canvas.
         let accentRatio = try LilaColors.contrastRatio(luma(LilaColors.brand), luma(LilaColors.lightBackground))
-        XCTAssertGreaterThanOrEqual(accentRatio, 4.5)
+        XCTAssertGreaterThanOrEqual(accentRatio, 3.0)
     }
 
     private func milliseconds(since start: ContinuousClock.Instant) -> Double {
