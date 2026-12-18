@@ -144,6 +144,7 @@ enum FeatureCardDetailBuilder {
         "page.brightnessWrite", "page.dvtLocation",
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
         "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
+        "page.appGlass",
     ]
 
     /// Pages that need a device condition before they can do
@@ -157,6 +158,7 @@ enum FeatureCardDetailBuilder {
         // which a future iOS update can patch away.
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
         "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
+        "page.appGlass",
     ]
 
     /// The detail for one catalog item. `entry` is the preset
@@ -307,6 +309,8 @@ enum FeatureCardDetailBuilder {
                 return L("Reloads the Home Screen process")
             case "page.facetBackups":
                 return L("Restores the four personalization backups")
+            case "page.appGlass":
+                return L("WeChat/QQ local experiment switch")
             default:
                 return L("Preview and export only — nothing is changed.")
             }
@@ -321,7 +325,7 @@ enum FeatureCardDetailBuilder {
         if item.id == "page.dvtLocation" {
             return L("dvt.catalog.subtitle")
         }
-        if item.id.hasPrefix("page.facet") {
+        if item.id.hasPrefix("page.facet") || item.id == "page.appGlass" {
             return L("Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.")
         }
         return L("None")
@@ -360,6 +364,8 @@ enum FeatureCardDetailBuilder {
             return L("Restore Original")
         case "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard":
             return L("Restore from Personalization Backups, or the restore button on the tool page.")
+        case "page.appGlass":
+            return L("Use Restore on the tool page to put the original switch state back.")
         case "page.facetRespring":
             return L("No recovery needed")
         default:
@@ -375,7 +381,7 @@ enum FeatureCardDetailBuilder {
     ) -> String? {
         switch status {
         case .needsDeviceCondition:
-            if item.id.hasPrefix("page.facet") {
+            if item.id.hasPrefix("page.facet") || item.id == "page.appGlass" {
                 return L("Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.")
             }
             return L("dvt.catalog.subtitle")

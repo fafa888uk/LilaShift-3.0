@@ -2675,6 +2675,64 @@ This file type is not supported. Share a MobileGestalt plist, an IPA, a .p12 cer
 The shared file is too large to import.	分享的文件太大，无法导入。
 Open LilaShift to import the GPX route in Virtual Location.	打开紫序，在虚拟定位中导入 GPX 路线。
 Open LilaShift to finish importing in App Signing.	打开紫序，在应用签名中完成导入。
+WeChat Liquid Glass	微信液态玻璃
+Turn on the Liquid Glass interface inside WeChat and other apps by writing each app's own local experiment switch. Needs the hotd0g access channel; the original state is backed up before the first write.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。需要 hotd0g 访问通道；首次写入前会备份原始状态。
+Turn on the Liquid Glass interface inside WeChat and other apps, by writing each app's own local experiment switch. No injection and no re-signing of the target app.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。不注入、不重签目标应用。
+Needs the hotd0g access channel; if this iOS version has patched it, this page explains why it is unavailable.	需要 hotd0g 访问通道；若当前 iOS 版本已修复该通道，本页会说明不可用的原因。
+New Feature	新功能
+Turn on Liquid Glass inside WeChat and QQ. Backs up the original switch first.	开启微信与 QQ 内的液态玻璃。会先备份原始开关状态。
+WeChat	微信
+QQ	QQ
+Weibo	微博
+Taobao	淘宝
+Xiaohongshu	小红书
+Bilibili	哔哩哔哩
+X	X
+WeCom	企业微信
+Catalogued	已收录
+Not Checked	未检查
+Check Status	检查状态
+Catalogued with its verified switch; the writer for this app is not in LilaShift yet, so there is no toggle here.	已收录其已核实的开关；紫序尚未实现该应用的写入，因此这里没有开关。
+Liquid Glass is on	液态玻璃已开启
+Liquid Glass is off	液态玻璃未开启
+Cache locked	缓存已锁定
+Access token	访问令牌
+If writes fail with an access error, this build's certificate may not be accepted by the helper service. Paste a blobswap sandbox token instead — that works with any certificate.	若写入因访问错误失败，可能是当前证书不被辅助服务接受。改为粘贴 blobswap 沙盒令牌——任何证书都能用。
+Fully quit the app first	请先完全退出该应用
+Swipe the app away in the app switcher so it is fully quit, then confirm. Writing while it is running can be overwritten when it syncs. The original state is backed up before the first write.	在多任务界面上滑结束该应用，确保完全退出后再确认。运行中写入可能被它同步时覆盖。首次写入前会备份原始状态。
+I quit it — Enable	已退出，开启
+I quit it — Disable	已退出，关闭
+I quit it — Restore	已退出，还原
+Written. Fully quit the app, then reopen it to see Liquid Glass.	已写入。请完全退出该应用后重新打开，即可看到液态玻璃。
+Turned off. Fully quit the app, then reopen it.	已关闭。请完全退出该应用后重新打开。
+Restored to the original state. Fully quit the app, then reopen it.	已还原到原始状态。请完全退出该应用后重新打开。
+Could not find the data container for	找不到该应用的数据容器：
+Make sure the app is installed and has been opened and signed in at least once.	请确认已安装该应用，并至少打开登录过一次。
+Could not find the experiment cache for	找不到该应用的实验缓存：
+Open the app, sign in, fully quit it, then try again.	请打开该应用登录，再完全退出后重试。
+No signed-in account switch was found for	没有找到已登录账号的开关：
+No original-state backup exists for	没有该应用的原始状态备份：
+Read-back verification failed; the original files were restored.	回读校验失败，已恢复原始文件。
+WeChat/QQ local experiment switch	微信/QQ 本地实验开关
+Use Restore on the tool page to put the original switch state back.	在工具页点「还原」，即可恢复原始开关状态。
+System Ringtone Import	系统铃声导入
+Import audio as a ringtone file, verify it, and manage imported tones. Needs the hotd0g access channel; appearance in Settings is not guaranteed.	导入音频为铃声文件并校验，可管理已导入铃声。需要 hotd0g 通道；不保证在「设置」中出现。
+App Container Manager	应用容器管理
+Browse verified app data containers, measure cache, and clear only cache folders with confirmation.	浏览已核实的应用数据容器，测量缓存，确认后只清理缓存目录。
+True Cache Cleaner	真清缓存
+Measure and really delete safe cache files in this app and other apps, with a freed-space report.	测量并真实删除本应用与其他应用的安全缓存文件，报告释放量。
+Camera Pro Switches	相机专业开关
+Toggle Camera histogram, pro indicators and capture options. Backs up first; reboot to apply.	开关相机直方图、专业指示器与拍摄选项。先备份，重启生效。
+Metal Performance HUD	Metal 性能 HUD
+Force the Metal performance overlay on Metal apps. Backs up first; reboot to apply.	在 Metal 应用上强制显示性能浮层。先备份，重启生效。
+Freeze Clock Second Hand	时钟秒针冻结
+Stop the live second hand on the Clock app icon. Backs up first; reboot to apply.	停住时钟图标上的实时秒针。先备份，重启生效。
+App Data Migration	应用数据迁移
+Export an app's Documents and preferences to a verified archive and restore it with rollback backup.	把应用的文档与偏好导出为带校验的迁移包，恢复时带回滚备份。
+Duplicate File Finder	重复文件查找
+Find identical files by size and SHA-256 in a folder you pick, then delete extras with confirmation.	在所选文件夹按大小与 SHA-256 找完全相同的文件，确认后删除多余副本。
+Wi-Fi File Sharing	Wi-Fi 文件分享
+Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.	用一次性 PIN 在局域网分享与接收文件，离开页面自动停止。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

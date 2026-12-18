@@ -206,6 +206,16 @@ enum LilaFeatureRegistry {
         case "page.networkCheck": return ["网络出口检查", "公网 IP"]
         case "page.devicePairingGuide": return ["设备配对指引"]
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
+        case "page.appGlass": return ["微信", "微信液态玻璃", "液态玻璃", "QQ", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
+        case "page.funRingtone": return ["铃声", "系统铃声", "ringtone", "ls"]
+        case "page.funContainers": return ["容器", "应用容器", "container", "yrq"]
+        case "page.funCacheClean": return ["缓存", "清缓存", "真清缓存", "cache", "qhc"]
+        case "page.funCameraPro": return ["相机", "相机专业", "直方图", "camera", "xj"]
+        case "page.funMetalHUD": return ["Metal", "性能HUD", "帧率", "hud"]
+        case "page.funClockFreeze": return ["时钟", "秒针", "秒针冻结", "clock"]
+        case "page.funDataMigration": return ["迁移", "数据迁移", "备份迁移", "migration"]
+        case "page.funDuplicates": return ["重复文件", "去重", "duplicate"]
+        case "page.funWiFiShare": return ["Wi-Fi分享", "文件分享", "局域网", "wifi"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
         case "page.personalization":
@@ -291,7 +301,10 @@ enum LilaFeatureRegistry {
         switch item.id {
         case "page.networkProbe", "page.dvtLocation", "page.launchArtwork",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
-             "page.facetWalletCard", "page.facetRespring":
+             "page.facetWalletCard", "page.facetRespring", "page.appGlass",
+             "page.funRingtone", "page.funContainers", "page.funCacheClean",
+             "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
+             "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.

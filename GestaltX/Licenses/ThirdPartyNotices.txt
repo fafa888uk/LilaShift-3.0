@@ -582,3 +582,41 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GPLv3 section 13; the AGPL-3.0 full text ships as
   GestaltX/Licenses/Reloc-AGPL-3.0.txt. No Facet widget or
   TrollStore (.tipa) entitlement material is bundled.
+
+## App Liquid Glass (WeChat/QQ experiment switches, 5.7 development)
+
+- **WCLab** (research reference and reused format facts, GPL-3.0-only) —
+  Copyright (C) 2026 huami1314 (huamidev).
+  Source: https://github.com/huami1314/WCLab (checked at
+  f4ca825b49b75d0740f8d4f3a7c52d79ee79e2e8, 2026-12-19).
+  License: GNU GPL v3; full text: GestaltX/Licenses/GestaltX-GPL-3.0.txt
+  (identical to LICENSE). The WeChat mmexpt cache layout
+  (Library/WechatPrivate/<account>/mmexpt/exptappkey.cache +
+  exptappitem.cache), the Liquid Glass experiment key
+  clicfg_ios26_redesign_enabled, the synthetic-exptId range and the
+  lock-after-write behaviour were cross-checked against WCLab's
+  WCLabExptEngine/WCSandbox. No WCLab code is copied:
+  GestaltX/Facet/AppGlass/WeChatExptEngine.swift is an original Swift
+  reimplementation of the format, and container access reuses
+  LilaShift's existing Facet hotd0g channel.
+- **LiquidGlassHelper** (research reference, GPL-3.0) — by zhosix.
+  Source: https://github.com/zhosix/LiquidGlassHelper (checked at
+  e6a8d0c536c25a6dc73dce836e423e3b4d7a5de7, 2026-12-19).
+  License: GNU GPL v3 (full text as above). The WeChat key and the QQ
+  preference key qq_liquid_glass_enabled_<uin> in
+  Library/Preferences/com.tencent.mqq.plist were cross-checked
+  against it. No code is copied.
+- **GlassForSlabs** (research reference, GPL-3.0) — by VincentGan260.
+  Source: https://github.com/VincentGan260/GlassForSlabs (checked at
+  ce11e14ee4f40572efba494d5b8e4ecf70330bdb, 2026-12-19).
+  License: GNU GPL v3 (full text as above). The multi-app catalog
+  facts (Weibo, Taobao, Xiaohongshu, Bilibili, X, WeCom switch keys
+  and container paths) and the WeChat snapshot/lock/restore workflow
+  were cross-checked against it. No code is copied; catalog-only
+  entries ship no writer.
+  Per-file check (2026-12-19): the three repositories' LICENSE files
+  are GPL v3, their source headers are GPL-3.0-only or unmarked
+  under the repository license, and no AGPL or unlicensed material
+  from them is used. WeChat, QQ and the other named apps are
+  trademarks of their owners; LilaShift is not affiliated with them
+  and does not inject into or re-sign their apps.

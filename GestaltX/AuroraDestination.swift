@@ -50,6 +50,18 @@ enum AuroraOfficialPage: String, Equatable {
     case facetWalletCard
     case facetRespring
     case facetBackups
+    // App Liquid Glass (hotd0g): WeChat first, extensible catalog.
+    case appGlass
+    // Fun Tools (2026-12-19): nine Home 新功能 tools.
+    case funRingtone
+    case funContainers
+    case funCacheClean
+    case funCameraPro
+    case funMetalHUD
+    case funClockFreeze
+    case funDataMigration
+    case funDuplicates
+    case funWiFiShare
 }
 
 enum AuroraCreativePage: String, Equatable {

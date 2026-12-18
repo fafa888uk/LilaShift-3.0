@@ -1,0 +1,724 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Fun Tools (2026-12-19): nine original tools on Home's 新功能
+// section. Everything reuses an existing channel — hotd0g
+// (Facet), PlistStore preference writes with per-key snapshots,
+// CacheAnalyzer's protection rules, AppSoundCodec validation and
+// ZIPFoundation archives. Nothing here adds a new escape, and a
+// tool that cannot really write says so instead of pretending:
+// every write is preceded by a backup, verified by read-back,
+// and deletions only ever touch paths this module enumerated,
+// after an explicit confirmation in the UI.
+import CryptoKit
+import Foundation
+import ZIPFoundation
+
+enum FunToolsError: LocalizedError {
+    case message(String)
+    var errorDescription: String? {
+        switch self { case .message(let text): return text }
+    }
+    static func zh(_ chinese: String, _ english: String) -> FunToolsError {
+        .message(LilaCopy.localized(chinese, english))
+    }
+}
+
+enum FunToolsPaths {
+    static var documents: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+    static var backups: URL { documents.appendingPathComponent("FunToolsBackups", isDirectory: true) }
+    static var shareFolder: URL { documents.appendingPathComponent("WiFiShare", isDirectory: true) }
+    static var migrationFolder: URL { documents.appendingPathComponent("AppMigration", isDirectory: true) }
+    static func ensure(_ url: URL) throws {
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    }
+    /// Reads a user-picked file (security-scoped) for the views,
+    /// which never touch the file system directly.
+    static func readPicked(_ url: URL) throws -> Data {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        return try Data(contentsOf: url)
+    }
+    /// Copies a picked file into the Wi-Fi share folder.
+    static func addToShareFolder(_ url: URL) throws -> String {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        try ensure(shareFolder)
+        var target = shareFolder.appendingPathComponent(url.lastPathComponent)
+        if FileManager.default.fileExists(atPath: target.path) {
+            target = shareFolder.appendingPathComponent(
+                "\(Int(Date().timeIntervalSince1970))-\(url.lastPathComponent)")
+        }
+        try FileManager.default.copyItem(at: url, to: target)
+        return target.lastPathComponent
+    }
+    static func deleteShared(_ name: String) throws {
+        guard !name.contains("/"), !name.contains("..") else {
+            throw FunToolsError.zh("文件名无效。", "Invalid file name.")
+        }
+        try FileManager.default.removeItem(
+            at: shareFolder.appendingPathComponent(name))
+    }
+    /// Restores a picked migration archive (copied locally first).
+    static func restorePickedArchive(_ url: URL, into container: FunContainer) throws -> Int {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let local = FileManager.default.temporaryDirectory
+            .appendingPathComponent("migration-\(UUID().uuidString).zip")
+        try FileManager.default.copyItem(at: url, to: local)
+        defer { try? FileManager.default.removeItem(at: local) }
+        return try FunMigration.restore(local, into: container)
+    }
+    static func bytes(_ count: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: count, countStyle: .file)
+    }
+}
+
+// MARK: - App containers (hotd0g)
+
+struct FunContainer: Identifiable, Equatable, Sendable {
+    let bundleID: String
+    let path: String
+    var id: String { path }
+    var shortID: String { String(path.split(separator: "/").last ?? "") }
+}
+
+struct FunFileEntry: Identifiable, Equatable, Sendable {
+    let relativePath: String
+    let size: Int64
+    var id: String { relativePath }
+}
+
+enum FunContainers {
+    static let root = "/private/var/mobile/Containers/Data/Application"
+    static let maxScanEntries = 20_000
+
+    /// Every data container whose metadata plist identifies it.
+    /// Unidentified containers are skipped, never guessed.
+    static func list() throws -> [FunContainer] {
+        Hotd0g.consumeSavedTokens()
+        do { try Hotd0g.grant("/private/var/mobile/Containers") } catch {
+            if !Hotd0g.hasTokenCoverage(for: root) && !Hotd0g.isUnsandboxed { throw error }
+        }
+        var found: [FunContainer] = []
+        for entry in Hotd0g.listDirectory(root) {
+            let path = root + "/" + entry
+            if let bundleID = metadataIdentifier(of: path) {
+                found.append(FunContainer(bundleID: bundleID, path: path))
+            }
+        }
+        guard !found.isEmpty else {
+            throw FunToolsError.zh("没有读到任何应用容器。需要 hotd0g 通道或沙盒令牌，且目标应用至少打开过一次。",
+                                   "No app containers could be read. This needs the hotd0g channel or a sandbox token, and each app opened at least once.")
+        }
+        return found.sorted { $0.bundleID < $1.bundleID }
+    }
+
+    private static func metadataIdentifier(of container: String) -> String? {
+        for name in [".com.apple.mobile_container_manager.metadata.plist",
+                     "com.apple.mobile_container_manager.metadata.plist"] {
+            guard let data = (try? Hotd0g.readOptional(container + "/" + name)) ?? nil,
+                  let plist = try? PropertyListSerialization.propertyList(
+                    from: data, options: [], format: nil) as? [String: Any],
+                  let id = plist["MCMMetadataIdentifier"] as? String,
+                  !id.isEmpty else { continue }
+            return id
+        }
+        return nil
+    }
+
+    /// Recursive file listing under `relative` inside a container,
+    /// bounded. Sizes come from the file system; unreadable files
+    /// are counted in `unreadable`, never sized by guessing.
+    static func files(in container: FunContainer, relative: String)
+        -> (entries: [FunFileEntry], unreadable: Int, truncated: Bool) {
+        var entries: [FunFileEntry] = []
+        var unreadable = 0
+        var truncated = false
+        var stack: [String] = [relative]
+        var visited = 0
+        while let dir = stack.popLast() {
+            let absolute = dir.isEmpty ? container.path : container.path + "/" + dir
+            for name in Hotd0g.listDirectory(absolute) {
+                if name.hasPrefix(".com.apple.mobile_container_manager") { continue }
+                visited += 1
+                if visited > maxScanEntries { truncated = true; stack.removeAll(); break }
+                let childRel = dir.isEmpty ? name : dir + "/" + name
+                let childAbs = container.path + "/" + childRel
+                var isDir: ObjCBool = false
+                if FileManager.default.fileExists(atPath: childAbs, isDirectory: &isDir), isDir.boolValue {
+                    stack.append(childRel)
+                } else if let size = (try? FileManager.default.attributesOfItem(atPath: childAbs))?[.size] as? NSNumber {
+                    entries.append(FunFileEntry(relativePath: childRel, size: size.int64Value))
+                } else if Hotd0g.fileExists(childAbs) {
+                    // Exists but size unreadable: list it as unknown
+                    // size 0 and count it, do not invent a size.
+                    unreadable += 1
+                    entries.append(FunFileEntry(relativePath: childRel, size: 0))
+                }
+            }
+        }
+        entries.sort { $0.size > $1.size }
+        return (entries, unreadable, truncated)
+    }
+
+    static func topLevel(in container: FunContainer) -> [String] {
+        Hotd0g.listDirectory(container.path).filter {
+            !$0.hasPrefix(".com.apple.mobile_container_manager")
+        }
+    }
+}
+
+// MARK: - True cache cleaning
+
+struct FunCacheReport: Sendable {
+    var entries: [FunFileEntry] = []
+    var protectedCount = 0
+    var unreadable = 0
+    var truncated = false
+    var deletableBytes: Int64 { entries.reduce(0) { $0 + $1.size } }
+}
+
+struct FunDeleteReport: Sendable {
+    var deleted = 0
+    var freedBytes: Int64 = 0
+    var failed: [String] = []
+    var summary: String {
+        LilaCopy.localized("已删除 \(deleted) 个文件，释放 \(FunToolsPaths.bytes(freedBytes))",
+                           "Deleted \(deleted) files, freed \(FunToolsPaths.bytes(freedBytes))")
+            + (failed.isEmpty ? "" : LilaCopy.localized("，\(failed.count) 个失败", ", \(failed.count) failed"))
+    }
+}
+
+enum FunCacheCleaner {
+    /// Only these two roots inside another app's container are
+    /// ever touched. Documents, Preferences and everything else
+    /// are out of scope for cleaning, by construction.
+    static let cacheRoots = ["Library/Caches", "tmp"]
+
+    static func measure(_ container: FunContainer) -> FunCacheReport {
+        var report = FunCacheReport()
+        for root in cacheRoots {
+            let scan = FunContainers.files(in: container, relative: root)
+            report.unreadable += scan.unreadable
+            report.truncated = report.truncated || scan.truncated
+            for entry in scan.entries {
+                let lower = entry.relativePath.lowercased()
+                if CacheAnalyzer.protectedNameFragments.contains(where: { lower.contains($0) }) {
+                    report.protectedCount += 1
+                } else {
+                    report.entries.append(entry)
+                }
+            }
+        }
+        report.entries.sort { $0.size > $1.size }
+        return report
+    }
+
+    /// Deletes exactly the measured entries (re-checked against
+    /// the cache-root allowlist and protection rules), verifying
+    /// each file is really gone before counting it.
+    static func delete(_ entries: [FunFileEntry], in container: FunContainer) -> FunDeleteReport {
+        var report = FunDeleteReport()
+        for entry in entries {
+            let rel = entry.relativePath
+            guard cacheRoots.contains(where: { rel.hasPrefix($0 + "/") }),
+                  !rel.contains(".."),
+                  !CacheAnalyzer.protectedNameFragments.contains(
+                    where: { rel.lowercased().contains($0) }) else {
+                report.failed.append(rel)
+                continue
+            }
+            let absolute = container.path + "/" + rel
+            do {
+                try Hotd0g.remove(absolute)
+                guard !Hotd0g.fileExists(absolute) else {
+                    report.failed.append(rel)
+                    continue
+                }
+                report.deleted += 1
+                report.freedBytes += entry.size
+            } catch {
+                report.failed.append(rel)
+            }
+        }
+        return report
+    }
+}
+
+// MARK: - Preference switches (Camera Pro / Metal HUD / Clock)
+
+struct FunSwitch: Identifiable, Sendable {
+    let key: String
+    let domain: PlistDomain
+    let titleZH: String
+    let titleEN: String
+    let detailZH: String
+    let detailEN: String
+    var companionKeys: [String] = []
+    var id: String { key }
+    var title: String { LilaCopy.localized(titleZH, titleEN) }
+    var detail: String { LilaCopy.localized(detailZH, detailEN) }
+}
+
+enum FunSwitches {
+    /// Keys already catalogued (and licence-noted) in SBCatalog;
+    /// these pages surface them directly instead of hiding them
+    /// in a group list. Writing goes through PlistStore, which
+    /// snapshots each key's original value before the first write.
+    static let camera: [FunSwitch] = [
+        .init(key: "CAMUserPreferenceEnableHistogram", domain: .camera,
+              titleZH: "实时直方图", titleEN: "Live histogram",
+              detailZH: "取景器显示实时亮度/色彩直方图。",
+              detailEN: "Shows a real-time luminance/color histogram in the viewfinder.",
+              companionKeys: ["CAMFeatureDevelopmentEnableHistogram"]),
+        .init(key: "CAMUserPreferenceEnableCaptureIndicators", domain: .camera,
+              titleZH: "取景器专业指示器", titleEN: "Viewfinder pro indicators",
+              detailZH: "取景器顶栏显示拍摄指示器。",
+              detailEN: "Enables top-bar capture indicators in the viewfinder.",
+              companionKeys: ["CAMFeatureDevelopmentCaptureIndicatorsSupported"]),
+        .init(key: "CAMUserPreferenceAlwaysShowExposureDurationIndicator", domain: .camera,
+              titleZH: "常显快门速度", titleEN: "Always show shutter speed",
+              detailZH: "取景器常显曝光时长。",
+              detailEN: "Keeps the live exposure duration visible."),
+        .init(key: "CAMUserPreferenceAlwaysShowWhiteBalanceIndicator", domain: .camera,
+              titleZH: "常显白平衡", titleEN: "Always show white balance",
+              detailZH: "取景器常显白平衡读数。",
+              detailEN: "Keeps the live white balance visible."),
+        .init(key: "CAMUserPreferenceAlwaysShowLensApertureIndicator", domain: .camera,
+              titleZH: "常显镜头光圈", titleEN: "Always show lens aperture",
+              detailZH: "取景器常显物理光圈读数。",
+              detailEN: "Keeps the live physical aperture readout visible."),
+        .init(key: "CAMUserPreferenceAlwaysShowLensPositionIndicator", domain: .camera,
+              titleZH: "常显对焦距离", titleEN: "Always show focus distance",
+              detailZH: "取景器常显手动对焦位置。",
+              detailEN: "Keeps the live manual focus position visible."),
+        .init(key: "CAMUserPreferenceEnableZoomPIP", domain: .camera,
+              titleZH: "长焦画中画", titleEN: "Telephoto zoom PIP",
+              detailZH: "变焦时角落显示取景预览小窗。",
+              detailEN: "Shows a corner framing preview when zoomed in."),
+        .init(key: "CAMUserPreferencePreserveAllSettings", domain: .camera,
+              titleZH: "保留全部相机设置", titleEN: "Preserve all Camera settings",
+              detailZH: "跨启动记住相机模式与参数。",
+              detailEN: "Remembers Camera modes and parameters across launches."),
+        .init(key: "CAMUserPreferenceDisableBurstFromTimer", domain: .camera,
+              titleZH: "定时单拍（不连拍）", titleEN: "Single shot on timer",
+              detailZH: "自拍定时只拍一张，不拍 10 连拍。",
+              detailEN: "Takes a single photo instead of a 10-photo burst on the timer."),
+    ]
+
+    static let metal = FunSwitch(
+        key: "MetalForceHudEnabled", domain: .globalPreferences,
+        titleZH: "Metal 性能 HUD", titleEN: "Metal performance HUD",
+        detailZH: "在用 Metal 渲染的应用上强制显示性能浮层（帧率/帧时间）。重启生效；只对 Metal 应用有效。",
+        detailEN: "Forces the Metal performance overlay on Metal apps. Reboot to apply; Metal apps only.")
+
+    static let clockFreeze = FunSwitch(
+        key: "SBDisableClockIconSecondsHand", domain: .globalPreferences,
+        titleZH: "时钟秒针冻结", titleEN: "Freeze Clock second hand",
+        detailZH: "停住时钟应用图标上的实时秒针。重启生效。",
+        detailEN: "Stops the live second hand on the Clock app icon. Reboot to apply.")
+
+    static func isOn(_ item: FunSwitch) -> Bool {
+        (PlistStore.shared.value(forKey: item.key, domain: item.domain) as? Bool) ?? false
+    }
+
+    /// Writes one switch (plus companions), then reads back and
+    /// verifies. PlistStore snapshots originals before writing,
+    /// so `restore` can put the exact pre-edit state back.
+    static func set(_ item: FunSwitch, on: Bool) throws {
+        var changes: [String: Any?] = [:]
+        changes.updateValue(on ? true : nil, forKey: item.key)
+        for extra in item.companionKeys { changes.updateValue(on ? true : nil, forKey: extra) }
+        try PlistStore.shared.write(item.domain, changes: changes, log: { _ in })
+        guard isOn(item) == on else {
+            throw FunToolsError.zh("写入后回读不一致，未确认生效。请重启后再看，或用还原恢复。",
+                                   "Read-back did not match the write; not confirmed. Reboot and check, or restore.")
+        }
+    }
+
+    static func hasBackup(_ domain: PlistDomain) -> Bool {
+        PlistStore.shared.hasBackup(domain)
+    }
+
+    static func restore(_ domain: PlistDomain) throws {
+        let did = try PlistStore.shared.restore(domain, log: { _ in })
+        guard did else {
+            throw FunToolsError.zh("没有可还原的原始状态备份。",
+                                   "No original-state backup to restore.")
+        }
+    }
+}
+
+// MARK: - System ringtone import
+
+struct FunRingtone: Identifiable, Equatable, Sendable {
+    let name: String
+    let size: Int64
+    var id: String { name }
+}
+
+enum FunRingtones {
+    static let directory = "/private/var/mobile/Media/iTunes_Control/Ringtones"
+    static let maxBytes = 32 * 1024 * 1024
+
+    static func list() -> [FunRingtone] {
+        Hotd0g.consumeSavedTokens()
+        return Hotd0g.listDirectory(directory)
+            .filter { $0.lowercased().hasSuffix(".m4r") }
+            .map { name in
+                let size = (try? FileManager.default.attributesOfItem(
+                    atPath: directory + "/" + name))?[.size] as? NSNumber
+                return FunRingtone(name: name, size: size?.int64Value ?? 0)
+            }
+            .sorted { $0.name < $1.name }
+    }
+
+    /// Validates the audio with AppSoundCodec (≤30s, ≤32MB),
+    /// converts to AAC (.m4r container), writes it into the
+    /// system ringtone folder through hotd0g and verifies by
+    /// read-back hash. Honest limit: the file really lands and
+    /// is verified, but whether Settings lists it depends on
+    /// the media library database, which this tool does not
+    /// rewrite — the UI says so and also offers .m4r export.
+    static func importTone(data: Data, sourceExtension: String, displayName: String) throws -> FunRingtone {
+        let safeName = displayName
+            .components(separatedBy: CharacterSet(charactersIn: "/\\:"))
+            .joined(separator: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !safeName.isEmpty, safeName.utf8.count <= 80 else {
+            throw FunToolsError.zh("铃声名称无效。", "Invalid ringtone name.")
+        }
+        _ = try AppSoundCodec.inspect(data, extension: sourceExtension)
+        let converted = try AppSoundCodec.namedReplacement(
+            data, suffix: sourceExtension, targetSuffix: "m4a")
+        let fileName = safeName + ".m4r"
+        let path = directory + "/" + fileName
+        if Hotd0g.fileExists(path) {
+            // Back up the existing tone before replacing it.
+            if let old = try Hotd0g.readOptional(path) {
+                try FunToolsPaths.ensure(FunToolsPaths.backups)
+                try old.write(to: FunToolsPaths.backups.appendingPathComponent(
+                    "ringtone-\(fileName).bak"), options: .atomic)
+            }
+        }
+        try Hotd0g.ensureDirectory(directory)
+        try Hotd0g.writeCreating(path, converted)
+        guard let back = try Hotd0g.readOptional(path),
+              BackupEngine.sha256Hex(of: back) == BackupEngine.sha256Hex(of: converted) else {
+            // Roll back a bad write rather than leave a corrupt tone.
+            try? Hotd0g.remove(path)
+            throw FunToolsError.zh("写入后校验失败，已删除该文件，未导入。",
+                                   "Read-back verification failed; the file was removed, nothing imported.")
+        }
+        return FunRingtone(name: fileName, size: Int64(converted.count))
+    }
+
+    /// Deletes one imported tone after backing it up locally.
+    static func delete(_ tone: FunRingtone) throws {
+        let path = directory + "/" + tone.name
+        if let data = try Hotd0g.readOptional(path) {
+            try FunToolsPaths.ensure(FunToolsPaths.backups)
+            try data.write(to: FunToolsPaths.backups.appendingPathComponent(
+                "ringtone-\(tone.name).bak"), options: .atomic)
+        }
+        try Hotd0g.remove(path)
+        guard !Hotd0g.fileExists(path) else {
+            throw FunToolsError.zh("删除后文件仍在，未确认删除。",
+                                   "The file is still there after delete; not confirmed.")
+        }
+    }
+
+    /// Converts picked audio to a shareable .m4r in Documents
+    /// (the route that works without any system write).
+    static func exportTone(data: Data, sourceExtension: String, displayName: String) throws -> URL {
+        _ = try AppSoundCodec.inspect(data, extension: sourceExtension)
+        let converted = try AppSoundCodec.namedReplacement(
+            data, suffix: sourceExtension, targetSuffix: "m4a")
+        try FunToolsPaths.ensure(FunToolsPaths.documents)
+        let safe = displayName.components(separatedBy: CharacterSet(charactersIn: "/\\:"))
+            .joined(separator: "-")
+        let url = FunToolsPaths.documents.appendingPathComponent(
+            (safe.isEmpty ? "ringtone" : safe) + ".m4r")
+        try converted.write(to: url, options: .atomic)
+        return url
+    }
+}
+
+// MARK: - App data migration (export / restore with rollback)
+
+struct FunMigrationManifest: Codable, Sendable {
+    struct Entry: Codable, Sendable {
+        let relativePath: String
+        let size: Int
+        let sha256: String
+    }
+    let bundleID: String
+    let createdAt: Date
+    let entries: [Entry]
+    let skipped: [String]
+}
+
+enum FunMigration {
+    /// Only user-data roots are migrated. Caches are excluded
+    /// (they regenerate), keychain/system data is never touched.
+    static let roots = ["Documents", "Library/Preferences", "Library/Application Support"]
+    static let maxFiles = 2_000
+    static let maxTotalBytes: Int64 = 512 * 1024 * 1024
+    static let maxFileBytes: Int64 = 64 * 1024 * 1024
+
+    static func export(_ container: FunContainer) throws -> (url: URL, manifest: FunMigrationManifest) {
+        var entries: [FunMigrationManifest.Entry] = []
+        var payloads: [(String, Data)] = []
+        var skipped: [String] = []
+        var total: Int64 = 0
+        for root in roots {
+            let scan = FunContainers.files(in: container, relative: root)
+            for entry in scan.entries {
+                if entries.count >= maxFiles || total + entry.size > maxTotalBytes
+                    || entry.size > maxFileBytes {
+                    skipped.append(entry.relativePath)
+                    continue
+                }
+                guard let data = try Hotd0g.readOptional(container.path + "/" + entry.relativePath) else {
+                    skipped.append(entry.relativePath)
+                    continue
+                }
+                total += Int64(data.count)
+                entries.append(.init(relativePath: entry.relativePath, size: data.count,
+                                     sha256: BackupEngine.sha256Hex(of: data)))
+                payloads.append((entry.relativePath, data))
+            }
+        }
+        guard !entries.isEmpty else {
+            throw FunToolsError.zh("该应用没有可迁移的文档/偏好文件（或通道不可用）。",
+                                   "No migratable Documents/preferences files found (or the channel is unavailable).")
+        }
+        let manifest = FunMigrationManifest(
+            bundleID: container.bundleID, createdAt: Date(),
+            entries: entries, skipped: skipped)
+        try FunToolsPaths.ensure(FunToolsPaths.migrationFolder)
+        let stamp = ISO8601DateFormatter().string(from: Date())
+            .replacingOccurrences(of: ":", with: "-")
+        let url = FunToolsPaths.migrationFolder.appendingPathComponent(
+            "\(container.bundleID)-\(stamp).lilamig.zip")
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.sortedKeys]
+        let manifestData = try encoder.encode(manifest)
+        do {
+            let archive = try Archive(url: url, accessMode: .create)
+            try addData(archive, name: "manifest.json", data: manifestData)
+            for (path, data) in payloads {
+                try addData(archive, name: "files/" + path, data: data)
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: url)
+            throw error
+        }
+        // Verify the archive we just wrote before reporting success.
+        _ = try verify(url)
+        return (url, manifest)
+    }
+
+    private static func addData(_ archive: Archive, name: String, data: Data) throws {
+        try archive.addEntry(with: name, type: .file,
+                             uncompressedSize: Int64(data.count),
+                             compressionMethod: .deflate) { position, size in
+            let start = Int(position)
+            let end = min(start + size, data.count)
+            guard start < end else { return Data() }
+            return data.subdata(in: start..<end)
+        }
+    }
+
+    static func verify(_ url: URL) throws -> FunMigrationManifest {
+        let archive = try Archive(url: url, accessMode: .read)
+        guard let manifestEntry = archive["manifest.json"] else {
+            throw FunToolsError.zh("迁移包缺少清单。", "Migration archive has no manifest.")
+        }
+        var manifestData = Data()
+        _ = try archive.extract(manifestEntry) { manifestData.append($0) }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let manifest = try decoder.decode(FunMigrationManifest.self, from: manifestData)
+        var total: Int64 = 0
+        for entry in manifest.entries {
+            guard roots.contains(where: { entry.relativePath.hasPrefix($0 + "/") }),
+                  !entry.relativePath.contains("..") else {
+                throw FunToolsError.zh("迁移包包含不允许的路径：\(entry.relativePath)",
+                                       "Migration archive contains a disallowed path: \(entry.relativePath)")
+            }
+            guard let fileEntry = archive["files/" + entry.relativePath] else {
+                throw FunToolsError.zh("迁移包缺少文件：\(entry.relativePath)",
+                                       "Migration archive is missing: \(entry.relativePath)")
+            }
+            var data = Data()
+            _ = try archive.extract(fileEntry) { data.append($0) }
+            total += Int64(data.count)
+            guard total <= maxTotalBytes, data.count == entry.size,
+                  BackupEngine.sha256Hex(of: data) == entry.sha256 else {
+                throw FunToolsError.zh("迁移包校验失败：\(entry.relativePath)",
+                                       "Migration archive verification failed: \(entry.relativePath)")
+            }
+        }
+        return manifest
+    }
+
+    /// Restores into the container with the same bundle ID.
+    /// Every file that will be overwritten is backed up first
+    /// (into FunToolsBackups), each write is read-back verified,
+    /// and any failure rolls the already-written files back.
+    static func restore(_ url: URL, into container: FunContainer) throws -> Int {
+        let manifest = try verify(url)
+        guard manifest.bundleID == container.bundleID else {
+            throw FunToolsError.zh("迁移包属于 \(manifest.bundleID)，与所选应用 \(container.bundleID) 不一致，未写入。",
+                                   "Archive belongs to \(manifest.bundleID), not \(container.bundleID). Nothing written.")
+        }
+        let archive = try Archive(url: url, accessMode: .read)
+        // Phase 1: back up current state of every target file.
+        try FunToolsPaths.ensure(FunToolsPaths.backups)
+        let backupDir = FunToolsPaths.backups.appendingPathComponent(
+            "migration-\(container.bundleID)-\(Int(Date().timeIntervalSince1970))", isDirectory: true)
+        try FunToolsPaths.ensure(backupDir)
+        var originals: [String: Data?] = [:]
+        for entry in manifest.entries {
+            let current = try Hotd0g.readOptional(container.path + "/" + entry.relativePath)
+            originals[entry.relativePath] = current
+            if let current {
+                let backupURL = backupDir.appendingPathComponent(entry.relativePath)
+                try FunToolsPaths.ensure(backupURL.deletingLastPathComponent())
+                try current.write(to: backupURL, options: .atomic)
+            }
+        }
+        // Phase 2: write + verify, roll back on any failure.
+        var written: [String] = []
+        do {
+            for entry in manifest.entries {
+                guard let fileEntry = archive["files/" + entry.relativePath] else {
+                    throw FunToolsError.zh("迁移包缺少文件。", "Migration archive is missing a file.")
+                }
+                var data = Data()
+                _ = try archive.extract(fileEntry) { data.append($0) }
+                let target = container.path + "/" + entry.relativePath
+                let dir = (target as NSString).deletingLastPathComponent
+                try Hotd0g.ensureDirectory(dir)
+                try Hotd0g.writeCreating(target, data)
+                guard let back = try Hotd0g.readOptional(target),
+                      BackupEngine.sha256Hex(of: back) == entry.sha256 else {
+                    throw FunToolsError.zh("写入校验失败：\(entry.relativePath)",
+                                           "Write verification failed: \(entry.relativePath)")
+                }
+                written.append(entry.relativePath)
+            }
+        } catch {
+            for path in written {
+                let target = container.path + "/" + path
+                if let original = originals[path] ?? nil {
+                    try? Hotd0g.writeCreating(target, original)
+                } else {
+                    try? Hotd0g.remove(target)
+                }
+            }
+            throw FunToolsError.zh("恢复失败，已回滚 \(written.count) 个文件。备份保留在紫序文档/FunToolsBackups。原因：\(error.localizedDescription)",
+                                   "Restore failed; rolled back \(written.count) files. Backup kept in Documents/FunToolsBackups. Reason: \(error.localizedDescription)")
+        }
+        return written.count
+    }
+}
+
+// MARK: - Duplicate file finder
+
+struct FunDuplicateGroup: Identifiable, Sendable {
+    let sha256: String
+    let size: Int64
+    var paths: [String]
+    var id: String { sha256 }
+    var reclaimable: Int64 { size * Int64(max(0, paths.count - 1)) }
+}
+
+enum FunDuplicates {
+    static let maxFiles = 20_000
+
+    /// Scans a user-picked folder (security-scoped) or this
+    /// app's Documents. Groups by size first, then SHA-256, so
+    /// only same-size files are ever hashed.
+    static func scan(root: URL) throws -> [FunDuplicateGroup] {
+        let scoped = root.startAccessingSecurityScopedResource()
+        defer { if scoped { root.stopAccessingSecurityScopedResource() } }
+        var bySize: [Int64: [String]] = [:]
+        var count = 0
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey]
+        guard let enumerator = FileManager.default.enumerator(
+            at: root, includingPropertiesForKeys: keys,
+            options: [.skipsHiddenFiles]) else {
+            throw FunToolsError.zh("无法读取所选文件夹。", "Could not read the selected folder.")
+        }
+        for case let fileURL as URL in enumerator {
+            count += 1
+            if count > maxFiles { break }
+            guard let values = try? fileURL.resourceValues(forKeys: Set(keys)),
+                  values.isRegularFile == true, values.isSymbolicLink != true,
+                  let size = values.fileSize, size > 0 else { continue }
+            bySize[Int64(size), default: []].append(fileURL.path)
+        }
+        var groups: [FunDuplicateGroup] = []
+        for (size, paths) in bySize where paths.count > 1 {
+            var byHash: [String: [String]] = [:]
+            for path in paths {
+                if let hash = try? sha256(ofFileAt: path) {
+                    byHash[hash, default: []].append(path)
+                }
+            }
+            for (hash, dupes) in byHash where dupes.count > 1 {
+                groups.append(FunDuplicateGroup(
+                    sha256: hash, size: size, paths: dupes.sorted()))
+            }
+        }
+        return groups.sorted { $0.reclaimable > $1.reclaimable }
+    }
+
+    static func sha256(ofFileAt path: String) throws -> String {
+        let handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Deletes the chosen extras. Refuses to delete every copy
+    /// of a group: at least one path per group must survive.
+    static func delete(paths: [String], groups: [FunDuplicateGroup],
+                       root: URL) -> FunDeleteReport {
+        var report = FunDeleteReport()
+        let chosen = Set(paths)
+        for group in groups {
+            let survivors = group.paths.filter { !chosen.contains($0) }
+            guard !survivors.isEmpty else {
+                report.failed.append(contentsOf: group.paths.filter { chosen.contains($0) })
+                continue
+            }
+            for path in group.paths where chosen.contains(path) {
+                // Only inside the scanned root, never a symlink target.
+                guard path.hasPrefix(root.standardizedFileURL.path + "/") else {
+                    report.failed.append(path)
+                    continue
+                }
+                do {
+                    try FileManager.default.removeItem(atPath: path)
+                    guard !FileManager.default.fileExists(atPath: path) else {
+                        report.failed.append(path)
+                        continue
+                    }
+                    report.deleted += 1
+                    report.freedBytes += group.size
+                } catch {
+                    report.failed.append(path)
+                }
+            }
+        }
+        return report
+    }
+}

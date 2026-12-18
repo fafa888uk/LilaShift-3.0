@@ -127,6 +127,13 @@ enum AuroraHomeCore {
                                "page.facetIconTheme", "page.facetBadges",
                                "page.facetWalletCard", "page.facetRespring",
                                "page.launchArtwork"]),
+            Section(id: "newFeatures",
+                    title: L("New Feature"),
+                    entryIDs: ["page.appGlass", "page.funRingtone",
+                               "page.funContainers", "page.funCacheClean",
+                               "page.funCameraPro", "page.funMetalHUD",
+                               "page.funClockFreeze", "page.funDataMigration",
+                               "page.funDuplicates", "page.funWiFiShare"]),
         ]
     }
 
