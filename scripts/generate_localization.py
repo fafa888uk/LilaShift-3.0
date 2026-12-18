@@ -2671,6 +2671,10 @@ The current node is no longer in the library. The existing connection is unaffec
 The previously selected node is no longer in the library. Choose another node.	上次选择的节点已不在资料库中，请重新选择。
 This is already the current selection. Choose a different node to switch.	已是当前选择，换一个节点后才能切换。
 This package does not contain the LilaShiftPacketTunnel extension, so no VPN connection can start on this device. Nodes and subscriptions can still be imported and managed. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement.	当前安装包不含 LilaShiftPacketTunnel 隧道扩展，无法在本机建立 VPN 连接。节点与订阅仍可导入和管理；需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，免费 Apple ID（Personal Team）没有该权限。
+This file type is not supported. Share a MobileGestalt plist, an IPA, a .p12 certificate, a provisioning profile, a GPX route, a network configuration, or a wallpaper pack.	不支持这种文件类型。请分享 MobileGestalt plist、IPA、.p12 证书、描述文件、GPX 路线、网络配置或壁纸包。
+The shared file is too large to import.	分享的文件太大，无法导入。
+Open LilaShift to import the GPX route in Virtual Location.	打开紫序，在虚拟定位中导入 GPX 路线。
+Open LilaShift to finish importing in App Signing.	打开紫序，在应用签名中完成导入。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

@@ -2667,5 +2667,9 @@
   "这里只列出前25项。": "ここには最初の 25 件のみ表示されます。",
   "远程资源中心": "リモートリソースセンター",
   "透视.tendies包结构与清单，检查路径安全，导出原包。": ".tendiesパックの構造とマニフェストを透視し、パスの安全性を確認して原本を書き出します。",
-  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "ジャイロ視差、立体深度25%～100%調整可。静止PNGを書き出します。"
+  "陀螺仪视差，立体深度25%–100%可调；导出静态PNG。": "ジャイロ視差、立体深度25%～100%調整可。静止PNGを書き出します。",
+  "This file type is not supported. Share a MobileGestalt plist, an IPA, a .p12 certificate, a provisioning profile, a GPX route, a network configuration, or a wallpaper pack.": "このファイル形式には対応していません。MobileGestalt plist、IPA、.p12 証明書、プロビジョニングプロファイル、GPX ルート、ネットワーク設定、または壁紙パックを共有してください。",
+  "The shared file is too large to import.": "共有されたファイルが大きすぎて読み込めません。",
+  "Open LilaShift to import the GPX route in Virtual Location.": "LilaShift を開いて、仮想ロケーションで GPX ルートを読み込んでください。",
+  "Open LilaShift to finish importing in App Signing.": "LilaShift を開いて、アプリ署名で読み込みを完了してください。"
 }

@@ -123,6 +123,10 @@ final class NetworkHubModel {
     @ObservationIgnored private var vpnObserver: NSObjectProtocol?
     @ObservationIgnored private var enabledNodeProjection: [HubNode]?
     var sharedConfiguration: SharedNetworkInbox.Entry?
+    /// A network file opened directly in the app (Files "open in")
+    /// has no sealed share envelope; it waits in the routed inbox
+    /// and is offered through the same import prompt.
+    var sharedRoutedConfiguration: SharedRoutedInbox.Entry?
     private(set) var nodeLibraryRevision: UInt64 = 0
     private(set) var library = HubLibrary() {
         didSet {
@@ -270,15 +274,20 @@ final class NetworkHubModel {
     }
 
     func findSharedConfiguration() {
-        guard sharedConfiguration == nil, !changingInbox else { return }
+        guard sharedConfiguration == nil, sharedRoutedConfiguration == nil, !changingInbox else { return }
         guard inboxScan == nil else { rescanInbox = true; return }
-        let scan = Task.detached(priority: .utility) { SharedNetworkInbox.oldest() }
+        let scan = Task.detached(priority: .utility) {
+            (SharedNetworkInbox.oldest(), SharedRoutedInbox.pending(kinds: [.network]).first)
+        }
         inboxScan = Task { [weak self] in
-            let oldest = await withTaskCancellationHandler(operation: { await scan.value },
+            let found = await withTaskCancellationHandler(operation: { await scan.value },
                                                           onCancel: { scan.cancel() })
             guard !Task.isCancelled, let self else { return }
             self.inboxScan = nil
-            if self.sharedConfiguration == nil { self.sharedConfiguration = oldest }
+            if self.sharedConfiguration == nil { self.sharedConfiguration = found.0 }
+            if self.sharedConfiguration == nil, self.sharedRoutedConfiguration == nil {
+                self.sharedRoutedConfiguration = found.1
+            }
             if self.rescanInbox {
                 self.rescanInbox = false
                 self.findSharedConfiguration()
@@ -291,11 +300,19 @@ final class NetworkHubModel {
             do { try entry.remove() }
             catch { self.error = HubError.storageFailure.userFacingMessage; return }
         }
+        if let entry = sharedRoutedConfiguration {
+            SharedRoutedInbox.discard(entry)
+        }
         sharedConfiguration = nil
+        sharedRoutedConfiguration = nil
         findSharedConfiguration()
     }
 
     func acceptSharedConfiguration() {
+        if sharedConfiguration == nil, let routed = sharedRoutedConfiguration {
+            acceptRoutedConfiguration(routed)
+            return
+        }
         guard let entry = sharedConfiguration else { return }
         perform(hubText("导入共享配置", "Importing shared configuration")) {
             if !self.library.subscriptions.contains(where: { $0.id == entry.id }) {
@@ -309,6 +326,27 @@ final class NetworkHubModel {
             }
             try entry.remove()
             self.sharedConfiguration = nil
+            self.findSharedConfiguration()
+        }
+    }
+
+    private func acceptRoutedConfiguration(_ entry: SharedRoutedInbox.Entry) {
+        perform(hubText("导入共享配置", "Importing shared configuration")) {
+            if !self.library.subscriptions.contains(where: { $0.id == entry.id }) {
+                guard let claimed = try SharedRoutedInbox.claimOldest(kind: .network),
+                      claimed.entry.id == entry.id else {
+                    throw HubError.storageFailure
+                }
+                let data = try Data(contentsOf: claimed.file)
+                let parsed = try await Self.parseSubscription { data }
+                try Task.checkCancellation()
+                var subscription = HubSubscription(name: hubText("共享节点", "Shared nodes"), source: nil, nodes: parsed.nodes)
+                subscription.id = entry.id
+                try await self.add(subscription, parsed: parsed, allowDuplicateLocal: true)
+            } else {
+                SharedRoutedInbox.discard(entry)
+            }
+            self.sharedRoutedConfiguration = nil
             self.findSharedConfiguration()
         }
     }
@@ -824,6 +862,10 @@ final class NetworkHubModel {
             NetworkHubLocalSettings.eraseRoutingSettings()
             UserDefaults.standard.removeObject(forKey: HubNodeListSettings.sortKey)
             self.sharedConfiguration = nil
+            if let routed = self.sharedRoutedConfiguration {
+                SharedRoutedInbox.discard(routed)
+                self.sharedRoutedConfiguration = nil
+            }
             try? await self.vault.prepareShare()
             self.serviceResults = [:]
             self.publicIPv4 = nil

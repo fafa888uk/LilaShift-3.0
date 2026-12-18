@@ -8,10 +8,11 @@ final class ShareViewController: UIViewController {
     private enum Receipt: Sendable {
         case file(SharedPlistInbox, SharedPlistEntry)
         case network(SharedNetworkInbox.Entry)
+        case routed(SharedRoutedInbox.Entry)
 
         var route: String {
             switch self {
-            case .file: "share"
+            case .file, .routed: "share"
             case .network: "network-share"
             }
         }
@@ -23,12 +24,19 @@ final class ShareViewController: UIViewController {
                     : "Open LilaShift to confirm importing the plist."
             case .network:
                 "Open Network Hub in LilaShift to confirm importing the network configuration."
+            case .routed(let entry):
+                switch entry.kind {
+                case .gpx: "Open LilaShift to import the GPX route in Virtual Location."
+                case .network: "Open Network Hub in LilaShift to confirm importing the network configuration."
+                default: "Open LilaShift to finish importing in App Signing."
+                }
             }
         }
         func cancel() {
             switch self {
             case .file(let inbox, let entry): try? inbox.acknowledge(entry)
             case .network(let entry): try? entry.remove()
+            case .routed(let entry): SharedRoutedInbox.discard(entry)
             }
         }
     }
@@ -107,14 +115,12 @@ final class ShareViewController: UIViewController {
         let wallpaperTypes = ["com.fafa.lilashift.aurora.wallpaper", "com.huami.gestaltx.wallpaper"]
         var types = wallpaperTypes + [UTType.zip.identifier, UTType.propertyList.identifier,
                                       UTType.xml.identifier, UTType.data.identifier]
-        let archiveHint = provider.registeredTypeIdentifiers.contains {
-            wallpaperTypes.contains($0) || UTType($0)?.conforms(to: .zip) == true
-        }
+        let typeIdentifiers = provider.registeredTypeIdentifiers
         types += provider.registeredTypeIdentifiers.filter { !types.contains($0) && $0 != UTType.fileURL.identifier }
         var firstError: Error?
         for type in types where provider.hasItemConformingToTypeIdentifier(type) {
             for inPlace in [false, true] {
-                do { return try await readFile(provider, type: type, inPlace: inPlace, archiveHint: archiveHint) }
+                do { return try await readFile(provider, type: type, inPlace: inPlace, typeIdentifiers: typeIdentifiers) }
                 catch {
                     try Task.checkCancellation()
                     if firstError == nil { firstError = error }
@@ -122,7 +128,7 @@ final class ShareViewController: UIViewController {
             }
         }
         guard provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else {
-            throw firstError ?? SharedPlistError(key: "Choose a MobileGestalt plist or a wallpaper pack.")
+            throw firstError ?? SharedRoutedInbox.InboxError.unsupported
         }
         let suggestedName = provider.suggestedName
         return try await ItemProviderLoad<Receipt>.load { request in
@@ -131,21 +137,21 @@ final class ShareViewController: UIViewController {
                     if let error { throw error }
                     let url = (item as? URL) ?? (item as? Data).flatMap { URL(dataRepresentation: $0, relativeTo: nil) }
                     guard let url else { throw SharedPlistError(key: "The shared plist could not be read. Share it again.") }
-                    return try Self.save(url, suggestedName: suggestedName, archiveHint: archiveHint, checkCancellation: request.checkCancellation)
+                    return try Self.save(url, suggestedName: suggestedName, typeIdentifiers: typeIdentifiers, checkCancellation: request.checkCancellation)
                 }
             }
             return nil
         }
     }
 
-    private func readFile(_ provider: NSItemProvider, type: String, inPlace: Bool, archiveHint: Bool) async throws -> Receipt {
+    private func readFile(_ provider: NSItemProvider, type: String, inPlace: Bool, typeIdentifiers: [String]) async throws -> Receipt {
         let suggestedName = provider.suggestedName
         return try await ItemProviderLoad<Receipt>.load { request in
             let complete: @Sendable (URL?, Error?) -> Void = { url, error in
                 request.complete(onDiscard: { $0.cancel() }) {
                     if let error { throw error }
                     guard let url else { throw SharedPlistError(key: "The shared plist could not be read. Share it again.") }
-                    return try Self.save(url, suggestedName: suggestedName, archiveHint: archiveHint, checkCancellation: request.checkCancellation)
+                    return try Self.save(url, suggestedName: suggestedName, typeIdentifiers: typeIdentifiers, checkCancellation: request.checkCancellation)
                 }
             }
             if inPlace {
@@ -156,29 +162,48 @@ final class ShareViewController: UIViewController {
         }
     }
 
-    nonisolated private static func save(_ url: URL, suggestedName: String?, archiveHint: Bool, checkCancellation: () throws -> Void) throws -> Receipt {
-        if !archiveHint && (SharedNetworkInbox.isNetworkFile(suggestedName ?? "") || SharedNetworkInbox.isNetworkFile(url.lastPathComponent)) {
+    /// Dispatch by file kind. Only a MobileGestalt plist reaches the
+    /// plist inbox (and its CacheExtra/device verification); signing
+    /// material and GPX go to the routed inbox for their own pages,
+    /// network files keep the sealed envelope, wallpaper packs keep
+    /// the archive queue, and anything else is refused with a clear
+    /// message instead of a MobileGestalt error.
+    nonisolated private static func save(_ url: URL, suggestedName: String?, typeIdentifiers: [String], checkCancellation: () throws -> Void) throws -> Receipt {
+        let name = suggestedName ?? url.lastPathComponent
+        var kind = SharedFileKind.classify(name: name, typeIdentifiers: typeIdentifiers)
+        if kind == .unknown {
+            kind = SharedFileKind.classify(name: url.lastPathComponent, typeIdentifiers: typeIdentifiers)
+        }
+        switch kind {
+        case .network:
             let data = try SharedPlistInbox.readAttachment(at: url, limit: SharedNetworkInbox.maxBytes)
             try checkCancellation()
             let receipt = Receipt.network(try SharedNetworkInbox.stage(data))
             do { try checkCancellation() } catch { receipt.cancel(); throw error }
             return receipt
-        }
-        let wallpaper = archiveHint || SharedPlistInbox.isWallpaperName(suggestedName ?? "") || SharedPlistInbox.isWallpaperName(url.lastPathComponent)
-        let inbox = wallpaper ? SharedAppGroups.wallpaperInboxes.first : SharedAppGroups.inboxes.first
-        guard let inbox else { throw SharedPlistError(key: "Sign LilaShift and its share extension with the same App Group, then try again.") }
-        let name = suggestedName ?? url.lastPathComponent
-        try checkCancellation()
-        let entry: SharedPlistEntry
-        if wallpaper { entry = try inbox.enqueueWallpaper(at: url, name: name, checkCancellation: checkCancellation) }
-        else {
-            let data = try SharedPlistInbox.readDocument(at: url)
+        case .ipa, .certificate, .profile, .teamKey, .gpx:
             try checkCancellation()
-            entry = try inbox.enqueue(data, name: name)
+            let receipt = Receipt.routed(try SharedRoutedInbox.stage(url, kind: kind, name: name))
+            do { try checkCancellation() } catch { receipt.cancel(); throw error }
+            return receipt
+        case .mobileGestaltPlist, .wallpaper:
+            let wallpaper = kind == .wallpaper
+            let inbox = wallpaper ? SharedAppGroups.wallpaperInboxes.first : SharedAppGroups.inboxes.first
+            guard let inbox else { throw SharedPlistError(key: "Sign LilaShift and its share extension with the same App Group, then try again.") }
+            try checkCancellation()
+            let entry: SharedPlistEntry
+            if wallpaper { entry = try inbox.enqueueWallpaper(at: url, name: name, checkCancellation: checkCancellation) }
+            else {
+                let data = try SharedPlistInbox.readDocument(at: url)
+                try checkCancellation()
+                entry = try inbox.enqueue(data, name: name)
+            }
+            let receipt = Receipt.file(inbox, entry)
+            do { try checkCancellation() } catch { receipt.cancel(); throw error }
+            return receipt
+        case .unknown:
+            throw SharedRoutedInbox.InboxError.unsupported
         }
-        let receipt = Receipt.file(inbox, entry)
-        do { try checkCancellation() } catch { receipt.cancel(); throw error }
-        return receipt
     }
 
     // Same modern responder-chain open used by LoadController. No sharedApplication.

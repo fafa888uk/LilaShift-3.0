@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/sagernet/sing-box/protocol/socks"
@@ -65,5 +66,19 @@ func TestProxyMeasurementUsesTheAuthenticatedOutbound(t *testing.T) {
 	}
 	if _, err := probe(build("wrong")); err == nil {
 		t.Fatal("measurement bypassed proxy authentication")
+	}
+}
+
+func TestRedactProbeDetail(t *testing.T) {
+	detail := redactProbeDetail("dial vmess://a4f0665f-8f72-4f9b-b278-f61a2e85e567@node.example.test:443 " +
+		"uuid a4f0665f-8f72-4f9b-b278-f61a2e85e567 token abcdefghijklmnopqrstuvwxyz0123456789 " +
+		"sub https://example.test/sub?token=secretvalue: connection refused")
+	for _, leaked := range []string{"vmess://", "a4f0665f", "abcdefghijklmnopqrstuvwxyz0123456789", "secretvalue", "https://"} {
+		if strings.Contains(detail, leaked) {
+			t.Fatalf("redacted detail leaks %q: %s", leaked, detail)
+		}
+	}
+	if !strings.Contains(detail, "connection refused") {
+		t.Fatalf("redacted detail lost the failure wording: %s", detail)
 	}
 }
