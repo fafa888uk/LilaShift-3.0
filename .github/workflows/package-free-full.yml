@@ -1,0 +1,82 @@
+name: Package LilaShift Free and Full unsigned IPAs
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact candidate source SHA to package
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.repository == 'fafa888uk/LilaShift-3.0' && !github.event.repository.private
+    runs-on: xcode-27
+    timeout-minutes: 55
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      SOURCE_SHA: ${{ inputs.source_sha }}
+    steps:
+      - name: Checkout exact candidate source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - name: Verify candidate identity
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          python3 .github/scripts/aurora-candidate.py
+      - name: Install pinned Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Restore pinned IDevice framework
+        uses: actions/cache/restore@v4
+        with:
+          path: GestaltX/DVTPort/FFI/IDevice.xcframework
+          key: idevice-xcframework-c8fff6d7fb2690eaeb591ce510754effa7b1e19b-v4
+      - name: Restore Packet Flow framework built with Xcode 27.2
+        id: packet
+        uses: actions/cache/restore@v4
+        with:
+          path: NetworkHubPacketTunnel/HubPacketFlow.xcframework
+          key: packet-flow-xcode27.2-go1.26.11-${{ hashFiles('NetworkHubTunnelCore/*.go', 'NetworkHubTunnelCore/go.*', 'NetworkHubTunnelCore/third_party/sing-vmess/**', '.github/scripts/build-network-hub-tunnel.sh') }}
+      - name: Prepare full product and package Free and Full
+        env:
+          IOS_PACKET_FLOW_CACHE_HIT: ${{ steps.packet.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          cp .github/locks/xcode-27.2-Package.resolved GestaltX.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+          bash .github/scripts/build-idevice-xcframework.sh
+          if [[ "$IOS_PACKET_FLOW_CACHE_HIT" != true ]]; then
+            bash .github/scripts/build-network-hub-tunnel.sh
+          fi
+          test -s NetworkHubPacketTunnel/HubPacketFlow.xcframework/Info.plist
+          IOS_PACKET_FLOW_CACHE_HIT=true bash .github/scripts/prepare-ios-product.sh full
+          build_root="$RUNNER_TEMP/build-root"
+          output="$RUNNER_TEMP/unsigned-output"
+          git show -s --format=%cs HEAD | tr -d '\n' > GestaltX/BuildDate.txt
+          python3 scripts/generate_localization.py
+          xcodebuild -quiet -project GestaltX.xcodeproj -target GestaltX -configuration Release -sdk iphoneos -disableAutomaticPackageResolution SYMROOT="$build_root" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
+          app="$build_root/Release-iphoneos/GestaltX.app"
+          test -d "$app/PlugIns/LilaShiftPacketTunnel.appex"
+          test -x "$app/PlugIns/LilaShiftPacketTunnel.appex/LilaShiftPacketTunnel"
+          mkdir -p "$output/free" "$output/full"
+          LILASHIFT_APP_PATH="$app" bash .github/scripts/package-unsigned-variant.sh free "$output/free"
+          LILASHIFT_APP_PATH="$app" bash .github/scripts/package-unsigned-variant.sh full "$output/full"
+          (cd "$output" && shasum -a 256 free/*.ipa full/*.ipa | tee SHA256SUMS)
+          printf '%s\n' "$SOURCE_SHA" > "$output/source-commit.txt"
+          xcodebuild -version > "$output/xcode.txt"
+      - name: Upload Free and Full unsigned IPAs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: LilaShift-Free-Full-${{ env.SOURCE_SHA }}
+          path: ${{ runner.temp }}/unsigned-output
+          if-no-files-found: error
+          retention-days: 14
