@@ -139,23 +139,26 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     func testHomeCoreCategoriesKeepFixedOrderAndResolve() {
         XCTAssertEqual(AuroraHomeCore.sections.map(\.id),
-                       ["common", "network", "beauty", "files", "tools", "experimental"])
+                       ["common", "unlock", "enhance", "signing",
+                        "network", "beauty", "files", "experimental"])
         XCTAssertEqual(AuroraHomeCore.sections.map(\.entryIDs), [
-            ["dash.aiOnly", "dash.esimRegion", AuroraHomeCore.signingID,
-             "extra.networkHub", "page.appGlass", "page.duoAdaptation"],
-            ["page.networkProbe", "page.siriLLM", "page.funWiFiShare"],
-            ["page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
-             "page.facetWalletCard", "page.wallpaperStudio", "page.launchArtwork",
-             "page.funHomeLayout", "page.funFontInstaller", "page.funSpringBoard",
-             "page.facetRespring"],
-            ["page.funCacheClean", "page.funContainers", "page.fileBrowser",
-             "page.funDuplicates", "page.funDataMigration", "page.backups"],
-            ["page.dvtLocation", "page.funCallTone", "page.funRingtone", "page.ipaAudit"],
+            ["page.appGlass", "page.duoAdaptation", "page.networkProbe",
+             "extra.networkHub", AuroraHomeCore.signingID, "page.funCacheClean",
+             "page.dvtLocation", "page.facetStatusBar"],
+            ["dash.aiOnly", "dash.esimRegion", "page.globalRefresh"],
+            ["page.funCallTone", "page.funRingtone"],
+            ["page.ipaAudit", "page.backups"],
+            ["page.siriLLM", "page.funWiFiShare"],
+            ["page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
+             "page.wallpaperStudio", "page.launchArtwork", "page.funHomeLayout",
+             "page.funFontInstaller", "page.funSpringBoard", "page.facetRespring"],
+            ["page.funContainers", "page.fileBrowser", "page.funDuplicates",
+             "page.funDataMigration"],
             ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
-        // 32 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 33)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 33)
+        // 33 categorized entries plus the 更多工具 trailing row.
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 34)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 34)
         XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)

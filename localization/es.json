@@ -2743,5 +2743,7 @@
   "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "Copia y restaura diseños de iconos en ranuras con nombre, con exportación e importación. Necesita el canal hotd0g.",
   "Duo Full-Screen Adaptation": "Adaptación de pantalla completa Duo",
   "Font Installer": "Instalador de fuentes",
-  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Importa y previsualiza fuentes e intenta la instalación de fuentes de documento del sistema. No cambia la fuente de la interfaz."
+  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Importa y previsualiza fuentes e intenta la instalación de fuentes de documento del sistema. No cambia la fuente de la interfaz.",
+  "Global High Refresh": "Alta frecuencia global",
+  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "Un PiP transparente diminuto que permite que escenas limitadas a unos 80 Hz vuelvan al máximo adaptativo, hasta 120 Hz. No fija 120 fps ni ayuda a apps bloqueadas a 60 fps."
 }

@@ -160,6 +160,7 @@ struct AuroraFeatureRouteView: View {
         case .funHomeLayout: FacetToolHost(title: L("Home Screen Layout Backup")) { FunHomeLayoutView() }
         case .funFontInstaller: FunFontInstallerView()
         case .duoAdaptation: FacetToolHost(title: L("Duo Full-Screen Adaptation")) { DuoAdaptationView() }
+        case .globalRefresh: GlobalRefreshView()
         case .siriLLM: SiriLLMView()
         }
     }

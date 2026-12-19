@@ -195,7 +195,7 @@ enum LilaFeatureRegistry {
         case "page.wallpaperStudio": return ["创作", "壁纸", "壁纸工坊", "视频壁纸", "动态壁纸", "素材", "wallpaper", "spbz"]
         case "page.structuredLog": return ["结构化日志"]
         case "page.ipaAudit": return ["IPA 安全审计"]
-        case "page.networkProbe": return ["网络探针", "Ping", "网络环境检测", "环境检测", "风控值", "纯净度", "泄露检测", "DNS泄露", "WebRTC", "ping0", "hj"]
+        case "page.networkProbe": return ["网络探针", "Ping", "网络环境检测", "环境检测", "风控", "风控值", "纯净度", "泄露检测", "DNS泄露", "WebRTC", "ping0", "hj"]
         case "page.reportLens": return ["透明报告解码"]
         case "page.faultTranslator": return ["故障翻译器", "诊断摘要"]
         case "page.egressProbe": return ["出口与 QUIC / TLS 探针", "QUIC", "TLS"]
@@ -206,7 +206,8 @@ enum LilaFeatureRegistry {
         case "page.networkCheck": return ["网络出口检查", "公网 IP"]
         case "page.devicePairingGuide": return ["设备配对指引"]
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
-        case "page.appGlass": return ["微信", "微信液态玻璃", "液态玻璃", "QQ", "QQ液态玻璃", "淘宝", "小红书", "哔哩哔哩", "B站", "微博", "企业微信", "X液态玻璃", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
+        case "page.globalRefresh": return ["全局高刷", "高刷", "120帧", "120Hz", "刷新率", "高刷新率", "ProMotion", "gq"]
+        case "page.appGlass": return ["玻璃", "微信", "微信液态玻璃", "液态玻璃", "QQ", "QQ液态玻璃", "淘宝", "小红书", "哔哩哔哩", "B站", "微博", "企业微信", "X液态玻璃", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
         case "page.funRingtone": return ["铃声", "系统铃声", "ringtone", "ls"]
         case "page.funContainers": return ["容器", "应用容器", "container", "yrq"]
         case "page.funCacheClean": return ["缓存", "清缓存", "真清缓存", "cache", "qhc"]
@@ -310,7 +311,7 @@ enum LilaFeatureRegistry {
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
              "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
-             "page.duoAdaptation":
+             "page.duoAdaptation", "page.globalRefresh":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.

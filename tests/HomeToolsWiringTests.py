@@ -28,14 +28,15 @@ class HomeToolsWiringTests(unittest.TestCase):
             "static var orderedIDs", 1)[0]
         # 常用 / 网络与代理 / 美化与系统 / 文件与清理 / 实用工具 /
         # 实验功能, practical first, experimental last and labelled.
-        titles = ("常用", "网络与代理", "美化与系统", "文件与清理",
-                  "实用工具", "实验功能")
+        titles = ("常用", "解锁与适配", "应用增强", "签名与安装",
+                  "网络与代理", "美化与系统", "文件与清理", "实验功能")
         positions = [sections.index(title) for title in titles]
         self.assertEqual(positions, sorted(positions))
         self.assertIn("实验性功能，效果因机型与系统版本而异", sections)
         # Common section leads with the high-frequency entries.
-        common = ['"dash.aiOnly"', '"dash.esimRegion"', "signingID",
-                  '"extra.networkHub"', '"page.appGlass"', '"page.duoAdaptation"']
+        common = ['"page.appGlass"', '"page.duoAdaptation"', '"page.networkProbe"',
+                  '"extra.networkHub"', "signingID", '"page.funCacheClean"',
+                  '"page.dvtLocation"', '"page.facetStatusBar"']
         positions = [sections.index(entry) for entry in common]
         self.assertEqual(positions, sorted(positions))
         # Practical features all on Home; no flat 新功能 bucket.

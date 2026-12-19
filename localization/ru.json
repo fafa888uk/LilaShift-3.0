@@ -2743,5 +2743,7 @@
   "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "Резервное копирование и восстановление макетов значков в именованных слотах, с экспортом и импортом. Нужен канал hotd0g.",
   "Duo Full-Screen Adaptation": "Полноэкранная адаптация Duo",
   "Font Installer": "Установка шрифтов",
-  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Импорт и предпросмотр шрифтов и попытка системной установки документных шрифтов. Шрифт интерфейса системы не меняется."
+  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Импорт и предпросмотр шрифтов и попытка системной установки документных шрифтов. Шрифт интерфейса системы не меняется.",
+  "Global High Refresh": "Глобальная высокая частота",
+  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "Крошечный прозрачный PiP, возвращающий сценам, ограниченным примерно 80 Гц, адаптивный максимум панели до 120 Гц. Не фиксирует 120 fps и не помогает приложениям с лимитом 60 fps."
 }

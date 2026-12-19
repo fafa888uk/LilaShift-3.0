@@ -3,6 +3,7 @@
 // and recent activity. Detailed reports live in their original routes.
 import Combine
 import Network
+import NetworkExtension
 import SwiftUI
 import UIKit
 
@@ -124,29 +125,38 @@ enum AuroraHomeCore {
 
     static var sections: [Section] {
         [
+            // First screen: the eight shortcuts people open most
+            // (2026-12-20 user-confirmed order).
             Section(id: "common",
                     title: LilaCopy.localized("常用", "Common"),
-                    entryIDs: ["dash.aiOnly", "dash.esimRegion", signingID,
-                               "extra.networkHub", "page.appGlass", "page.duoAdaptation"]),
+                    entryIDs: ["page.appGlass", "page.duoAdaptation",
+                               "page.networkProbe", "extra.networkHub",
+                               signingID, "page.funCacheClean",
+                               "page.dvtLocation", "page.facetStatusBar"]),
+            Section(id: "unlock",
+                    title: LilaCopy.localized("解锁与适配", "Unlock & Adaptation"),
+                    entryIDs: ["dash.aiOnly", "dash.esimRegion",
+                               "page.globalRefresh"]),
+            Section(id: "enhance",
+                    title: LilaCopy.localized("应用增强", "App Enhancements"),
+                    entryIDs: ["page.funCallTone", "page.funRingtone"]),
+            Section(id: "signing",
+                    title: LilaCopy.localized("签名与安装", "Signing & Install"),
+                    entryIDs: ["page.ipaAudit", "page.backups"]),
             Section(id: "network",
                     title: LilaCopy.localized("网络与代理", "Network & Proxy"),
-                    entryIDs: ["page.networkProbe", "page.siriLLM", "page.funWiFiShare"]),
+                    entryIDs: ["page.siriLLM", "page.funWiFiShare"]),
             Section(id: "beauty",
-                    title: LilaCopy.localized("美化与系统", "Beauty & System"),
-                    entryIDs: ["page.facetStatusBar", "page.facetIconTheme",
-                               "page.facetBadges", "page.facetWalletCard",
-                               "page.wallpaperStudio", "page.launchArtwork",
-                               "page.funHomeLayout", "page.funFontInstaller",
-                               "page.funSpringBoard", "page.facetRespring"]),
+                    title: LilaCopy.localized("美化与系统", "Appearance & System"),
+                    entryIDs: ["page.facetIconTheme", "page.facetBadges",
+                               "page.facetWalletCard", "page.wallpaperStudio",
+                               "page.launchArtwork", "page.funHomeLayout",
+                               "page.funFontInstaller", "page.funSpringBoard",
+                               "page.facetRespring"]),
             Section(id: "files",
                     title: LilaCopy.localized("文件与清理", "Files & Cleanup"),
-                    entryIDs: ["page.funCacheClean", "page.funContainers",
-                               "page.fileBrowser", "page.funDuplicates",
-                               "page.funDataMigration", "page.backups"]),
-            Section(id: "tools",
-                    title: LilaCopy.localized("实用工具", "Practical Tools"),
-                    entryIDs: ["page.dvtLocation", "page.funCallTone",
-                               "page.funRingtone", "page.ipaAudit"]),
+                    entryIDs: ["page.funContainers", "page.fileBrowser",
+                               "page.funDuplicates", "page.funDataMigration"]),
             Section(id: "experimental",
                     title: LilaCopy.localized("实验功能", "Experimental"),
                     note: LilaCopy.localized("实验性功能，效果因机型与系统版本而异",
@@ -189,6 +199,9 @@ struct AuroraHomeView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.signingDestination) private var signingDestination
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
+    @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
+    @State private var certExpiryText: String?
+    @State private var vpnStatusText: String?
     @Environment(\.scenePhase) private var scenePhase
     @State private var searchText = ""
     @StateObject private var searchDebouncer = SearchDebouncer()
@@ -216,7 +229,10 @@ struct AuroraHomeView: View {
                     .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
                     .lilaScrollFade()
                     readRecovery
+                    homeStatusCard
                     coreSlogan
+                    favoritesSection
+                    recentSection
                     ForEach(Array(AuroraHomeCore.sections.enumerated()), id: \.element.id) { index, section in
                         coreCategory(section, entranceIndex: index + 2)
                     }
@@ -227,7 +243,6 @@ struct AuroraHomeView: View {
                     if gridEnabled && !quickActionFeatures.isEmpty { quickActionsSection }
                     smartStatusSection
                         .lilaEntrance(index: 7, key: "home.smartStatus", enabled: entranceEnabled)
-                    recentSection
                     recentModificationsSection
                 } else {
                     searchResultsSection
@@ -238,6 +253,11 @@ struct AuroraHomeView: View {
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
+        .onScrollPhaseChange { _, phase in
+            // Refresh-rate hint only while actually scrolling.
+            if phase == .idle { RefreshRateHint.shared.release() }
+            else { RefreshRateHint.shared.activate() }
+        }
         .background(NativeBackdrop())
         .navigationTitle(AL("Home"))
         .navigationBarTitleDisplayMode(.inline)
@@ -447,7 +467,7 @@ struct AuroraHomeView: View {
         case AuroraHomeCore.signingID:
             return CoreEntry(
                 id: id,
-                title: LilaCopy.localized("应用签名", "App Signing"),
+                title: LilaCopy.localized("签名与自动续签", "Signing & Auto-Renewal"),
                 subtitle: LilaCopy.localized("轻松签名，自动续签，到期提前提醒",
                                              "Sign easily, renew automatically, get expiry reminders"),
                 symbol: "signature")
@@ -476,6 +496,10 @@ struct AuroraHomeView: View {
                 (feature.displayName,
                  LilaCopy.localized("订阅、节点、规则导入，一键连接",
                                     "Subscriptions, nodes and rule import, one-tap connect"))
+            case "page.globalRefresh":
+                (LilaCopy.localized("全局高刷", "Global High Refresh"),
+                 LilaCopy.localized("透明画中画恢复最高 120Hz 自适应刷新",
+                                    "Transparent PiP restores up to 120 Hz adaptive refresh"))
             case "page.wallpaperStudio":
                 (LilaCopy.localized("壁纸与视频壁纸", "Wallpapers & Video Wallpaper"),
                  LilaCopy.localized("视频壁纸生成、壁纸制作与导入管理",
@@ -492,6 +516,106 @@ struct AuroraHomeView: View {
     /// direct child of the home LazyVStack (flattened in `body`),
     /// so off-screen sections are not built until scrolled to —
     /// the old single VStack built every row up front.
+    /// Top status card: version, certificate expiry, VPN and
+    /// update state — each read for real, placeholder when the
+    /// read has not landed or is unavailable. Never invented.
+    private var homeStatusCard: some View {
+        LilaGlassCard {
+            LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading),
+                                GridItem(.flexible(), alignment: .leading)],
+                      alignment: .leading, spacing: LilaSpacing.medium) {
+                statusItem(LilaCopy.localized("版本", "Version"), "app.badge",
+                           "\(LilaResources.marketingVersion ?? "—") (\(LilaResources.buildNumber ?? "—"))")
+                statusItem(LilaCopy.localized("证书到期", "Certificate expiry"), "signature",
+                           certExpiryText ?? LilaCopy.localized("读取中", "Loading"))
+                statusItem(LilaCopy.localized("VPN 状态", "VPN"), "lock.shield",
+                           vpnStatusText ?? LilaCopy.localized("读取中", "Loading"))
+                statusItem(LilaCopy.localized("更新状态", "Updates"), "arrow.down.circle",
+                           softwareUpdateDetail ?? (softwareUpdateStatus == .updateAvailable
+                               ? LilaCopy.localized("有可用更新", "Update available")
+                               : LilaCopy.localized("未检查", "Not checked")))
+            }
+        }
+        .task { await loadHomeStatus() }
+    }
+
+    private func statusItem(_ label: String, _ symbol: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+            Label(label, systemImage: symbol)
+                .font(.footnote)
+                .foregroundStyle(LilaColors.muted)
+            Text(value)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(LilaColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func loadHomeStatus() async {
+        guard snapshotInputs == nil else {
+            certExpiryText = AL("Not Checked")
+            vpnStatusText = AL("Not Checked")
+            return
+        }
+        if let overview = try? await SigningWorker().overview(),
+           let expiry = overview.installed?.expiry {
+            certExpiryText = expiry.formatted(date: .abbreviated, time: .omitted)
+        } else {
+            certExpiryText = LilaCopy.localized("未读取到", "Unavailable")
+        }
+        let manager = NEVPNManager.shared()
+        do {
+            try await manager.loadFromPreferences()
+            switch manager.connection.status {
+            case .connected: vpnStatusText = LilaCopy.localized("已连接", "Connected")
+            case .connecting, .reasserting: vpnStatusText = LilaCopy.localized("连接中", "Connecting")
+            case .disconnecting: vpnStatusText = LilaCopy.localized("断开中", "Disconnecting")
+            case .disconnected: vpnStatusText = LilaCopy.localized("未连接", "Not connected")
+            case .invalid: vpnStatusText = LilaCopy.localized("未配置", "Not configured")
+            @unknown default: vpnStatusText = LilaCopy.localized("未知", "Unknown")
+            }
+        } catch {
+            vpnStatusText = LilaCopy.localized("未读取到", "Unavailable")
+        }
+    }
+
+    /// Long-press any home row to pin it here （收藏置顶）; the
+    /// context menu lives in AuroraFeatureLink.
+    @ViewBuilder
+    private var favoritesSection: some View {
+        let favorites = LilaFeatureRegistry.features(
+            ids: snapshotInputs?.favoriteIDs ?? LilaUsageStore.decode(favoritesRaw))
+        if !favorites.isEmpty {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                LilaSectionHeader(title: LilaCopy.localized("收藏置顶", "Pinned Favorites"))
+                LilaGlassCard {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(favorites.enumerated()), id: \.element.id) { index, feature in
+                            AuroraFeatureLink(feature: feature, pressKind: .row) {
+                                HStack(spacing: LilaSpacing.medium) {
+                                    LilaFeatureGlyph(symbol: feature.systemImage)
+                                    Text(feature.displayName)
+                                        .font(.body)
+                                        .foregroundStyle(LilaColors.ink)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "star.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(LilaColors.warning)
+                                }
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                            }
+                            if index < favorites.count - 1 {
+                                Divider().padding(.leading, 44)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private var coreSlogan: some View {
         Text(AL("Your iPhone, styled your way."))
             .font(.title3.weight(.semibold))

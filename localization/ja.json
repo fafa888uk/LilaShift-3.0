@@ -2743,5 +2743,7 @@
   "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "名前付きスロットでアイコンレイアウトをバックアップ・復元、書き出しと読み込み対応。hotd0g チャネルが必要。",
   "Duo Full-Screen Adaptation": "Duo フルスクリーン適応",
   "Font Installer": "フォントインストーラー",
-  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "フォントを読み込んでプレビューし、システムレベルのドキュメントフォント導入を試行。システム UI フォントは変わりません。"
+  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "フォントを読み込んでプレビューし、システムレベルのドキュメントフォント導入を試行。システム UI フォントは変わりません。",
+  "Global High Refresh": "グローバル高リフレッシュ",
+  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "極小の透明ピクチャ・イン・ピクチャで、約80Hzに制限されたシーンを画面の適応最大（最大120Hz）に戻します。120fps固定ではなく、60fps固定アプリには効きません。"
 }

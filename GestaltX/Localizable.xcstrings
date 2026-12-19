@@ -175680,6 +175680,136 @@
           }
         }
       }
+    },
+    "Global High Refresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global High Refresh"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局高刷"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全域高刷新率"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全域高刷新率"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alta frecuencia global"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نرخ تازه‌سازی بالای سراسری"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グローバル高リフレッシュ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전역 고주사율"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глобальная высокая частота"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tần số quét cao toàn cục"
+          }
+        }
+      }
+    },
+    "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "极小透明画中画，让被限制约 80Hz 的场景恢复屏幕自适应最高刷新率，最高 120Hz。不保证固定 120 帧，锁 60 帧应用无效。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "極小透明畫中畫，讓被限制約 80Hz 的場景恢復螢幕自適應最高刷新率，最高 120Hz。不保證固定 120 幀，鎖 60 幀應用無效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "極小透明畫中畫，讓被限制約 80Hz 的場景恢復螢幕自適應最高刷新率，最高 120Hz。不保證固定 120 幀，鎖 60 幀應用無效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un PiP transparente diminuto que permite que escenas limitadas a unos 80 Hz vuelvan al máximo adaptativo, hasta 120 Hz. No fija 120 fps ni ayuda a apps bloqueadas a 60 fps."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصویر در تصویر شفاف و بسیار کوچک که صحنه‌های محدود به حدود ۸۰ هرتز را به حداکثر تطبیقی نمایشگر تا ۱۲۰ هرتز برمی‌گرداند. ۱۲۰ فریم ثابت تضمین نمی‌شود و برای برنامه‌های قفل‌شده روی ۶۰ فریم بی‌اثر است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "極小の透明ピクチャ・イン・ピクチャで、約80Hzに制限されたシーンを画面の適応最大（最大120Hz）に戻します。120fps固定ではなく、60fps固定アプリには効きません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아주 작은 투명 PiP로 약 80Hz로 제한된 장면을 패널 적응 최대값(최대 120Hz)으로 되돌립니다. 120fps 고정이 아니며 60fps 고정 앱에는 효과가 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Крошечный прозрачный PiP, возвращающий сценам, ограниченным примерно 80 Гц, адаптивный максимум панели до 120 Гц. Не фиксирует 120 fps и не помогает приложениям с лимитом 60 fps."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PiP trong suốt rất nhỏ giúp các cảnh bị giới hạn khoảng 80 Hz trở lại mức tối đa thích ứng của màn hình, tối đa 120 Hz. Không khóa 120 fps và không giúp ứng dụng khóa 60 fps."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -2743,5 +2743,7 @@
   "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "이름 있는 슬롯에 아이콘 레이아웃을 백업하고 복원하며 내보내기/가져오기 지원. hotd0g 채널 필요.",
   "Duo Full-Screen Adaptation": "Duo 전체 화면 적응",
   "Font Installer": "글꼴 설치 프로그램",
-  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "글꼴을 가져와 미리 보고 시스템 수준 문서 글꼴 설치를 시도합니다. 시스템 인터페이스 글꼴은 바뀌지 않습니다."
+  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "글꼴을 가져와 미리 보고 시스템 수준 문서 글꼴 설치를 시도합니다. 시스템 인터페이스 글꼴은 바뀌지 않습니다.",
+  "Global High Refresh": "전역 고주사율",
+  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "아주 작은 투명 PiP로 약 80Hz로 제한된 장면을 패널 적응 최대값(최대 120Hz)으로 되돌립니다. 120fps 고정이 아니며 60fps 고정 앱에는 효과가 없습니다."
 }

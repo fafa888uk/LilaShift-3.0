@@ -7,6 +7,8 @@ SpringBoard and system preference switches with original-value backup and restor
 Home Screen Layout Backup	桌面布局备份
 Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.	多槽位备份与恢复桌面图标布局，可导出导入。需要 hotd0g 通道。
 Duo Full-Screen Adaptation	Duo 全屏适配
+Global High Refresh	全局高刷
+A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.	极小透明画中画，让被限制约 80Hz 的场景恢复屏幕自适应最高刷新率，最高 120Hz。不保证固定 120 帧，锁 60 帧应用无效。
 Font Installer	字体安装
 Import and preview fonts and try system-level document font installation. Does not change the system interface font.	导入预览字体，尝试系统级文档字体安装。不改变系统界面字体。
 Douyin	抖音

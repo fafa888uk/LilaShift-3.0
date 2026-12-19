@@ -655,3 +655,8 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   and Douyin are trademarks of their owners; LilaShift is not
   affiliated with them and does not modify or re-sign their
   apps.
+
+- Yoroin/GlobalRefresh-PiP (no license file found 2026-12-20):
+  only the transparent-PiP high-refresh idea was cross-checked;
+  no code copied. GestaltX/GlobalRefreshView.swift is an
+  independent clean-room implementation on public AVKit API.

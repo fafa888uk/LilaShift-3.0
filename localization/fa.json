@@ -2743,5 +2743,7 @@
   "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "پشتیبان و بازیابی چیدمان نمادها در جایگاه‌های نام‌دار، با خروجی و ورودی. به کانال hotd0g نیاز دارد.",
   "Duo Full-Screen Adaptation": "سازگاری تمام‌صفحه Duo",
   "Font Installer": "نصب‌کننده فونت",
-  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "فونت‌ها را وارد و پیش‌نمایش کنید و نصب فونت سند سیستمی را امتحان کنید. فونت رابط سیستم را تغییر نمی‌دهد."
+  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "فونت‌ها را وارد و پیش‌نمایش کنید و نصب فونت سند سیستمی را امتحان کنید. فونت رابط سیستم را تغییر نمی‌دهد.",
+  "Global High Refresh": "نرخ تازه‌سازی بالای سراسری",
+  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "تصویر در تصویر شفاف و بسیار کوچک که صحنه‌های محدود به حدود ۸۰ هرتز را به حداکثر تطبیقی نمایشگر تا ۱۲۰ هرتز برمی‌گرداند. ۱۲۰ فریم ثابت تضمین نمی‌شود و برای برنامه‌های قفل‌شده روی ۶۰ فریم بی‌اثر است."
 }
