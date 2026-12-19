@@ -172,6 +172,7 @@ struct AuroraHomeView: View {
     @Environment(\.signingDestination) private var signingDestination
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var searchText = ""
     @StateObject private var searchDebouncer = SearchDebouncer()
     @State private var appliedSearch = ""
@@ -180,6 +181,15 @@ struct AuroraHomeView: View {
     @State private var storageReadAt: ContinuousClock.Instant?
     @State private var batteryPercent: Int?
     @State private var ownsBatteryMonitoring = false
+    /// Bucketed scroll position for backdrop parallax and the
+    /// brand header settle. Bucketing (LilaMotion) keeps body
+    /// re-evaluation to a handful of steps per screenful.
+    @State private var scrollBucket = 0
+
+    /// Entrance stagger plays only in the live app; snapshot
+    /// hosts inject inputs and capture the first frame, which
+    /// must already show the finished page.
+    private var entranceEnabled: Bool { snapshotInputs == nil }
 
     var body: some View {
         ScrollView {
@@ -188,12 +198,15 @@ struct AuroraHomeView: View {
                     NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
                         deviceOverviewCard
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(LilaCardPressStyle())
                     .accessibilityIdentifier("aurora-device-overview")
+                    .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
+                    .lilaScrollFade()
                     readRecovery
                     coreSection
                     if gridEnabled && !quickActionFeatures.isEmpty { quickActionsSection }
                     smartStatusSection
+                        .lilaEntrance(index: 7, key: "home.smartStatus", enabled: entranceEnabled)
                     recentSection
                     recentModificationsSection
                 } else {
@@ -205,7 +218,12 @@ struct AuroraHomeView: View {
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(LilaAuroraBackground())
+        .onScrollGeometryChange(for: Int.self) { geometry in
+            LilaMotion.backdropBucket(offset: geometry.contentOffset.y + geometry.contentInsets.top)
+        } action: { _, bucket in
+            scrollBucket = bucket
+        }
+        .background(NativeBackdrop(parallax: LilaMotion.backdropParallax(bucket: scrollBucket)))
         .navigationTitle(AL("Home"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -216,6 +234,7 @@ struct AuroraHomeView: View {
                         .frame(minWidth: LilaSpacing.minTapTarget, minHeight: LilaSpacing.minTapTarget)
                         .contentShape(Rectangle())
                 }
+                .buttonStyle(LilaCardPressStyle(scale: 0.9))
                 .accessibilityLabel(AL("Settings"))
             }
         }
@@ -265,6 +284,8 @@ struct AuroraHomeView: View {
                 .font(.headline)
                 .foregroundStyle(LilaColors.ink)
         }
+        .scaleEffect(reduceMotion ? 1 : 1 - CGFloat(scrollBucket) * 0.008)
+        .animation(reduceMotion ? nil : LilaMotion.quick, value: scrollBucket)
         .accessibilityElement(children: .combine)
     }
 
@@ -443,47 +464,65 @@ struct AuroraHomeView: View {
                 .foregroundStyle(LilaColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("aurora-home-slogan")
-            ForEach(AuroraHomeCore.sections) { section in
-                coreCategory(section)
+                .lilaEntrance(index: 1, key: "home.slogan", enabled: entranceEnabled)
+            ForEach(Array(AuroraHomeCore.sections.enumerated()), id: \.element.id) { index, section in
+                coreCategory(section, entranceIndex: index + 2)
             }
             if let entry = coreEntry(AuroraHomeCore.moreToolsID) {
                 coreCard(entry, style: .rowCard)
+                    .lilaEntrance(index: 6, key: "home.moreTools", enabled: entranceEnabled)
             }
         }
     }
 
-    private func coreCategory(_ section: AuroraHomeCore.Section) -> some View {
+    private func coreCategory(_ section: AuroraHomeCore.Section, entranceIndex: Int) -> some View {
         let entries = section.entryIDs.compactMap(coreEntry)
+        let isTiles = section.id == "coreUnlock" && !textSize.isAccessibilitySize
+        // Wide layouts show each row as its own card and those
+        // stagger individually (coreRows); only the single
+        // glass list panel rises as one block.
+        let isCardGrid = !isTiles && horizontalSizeClass == .regular && !textSize.isAccessibilitySize
         return VStack(alignment: .leading, spacing: LilaSpacing.medium) {
             LilaSectionHeader(title: section.title)
                 .accessibilityIdentifier("aurora-home-section.\(section.id)")
-            if section.id == "coreUnlock" && !textSize.isAccessibilitySize {
-                coreUnlockTiles(entries)
+                .lilaEntrance(index: entranceIndex, key: "home.section.\(section.id)",
+                              enabled: entranceEnabled && (isTiles || isCardGrid))
+            if isTiles {
+                coreUnlockTiles(entries, entranceIndex: entranceIndex)
             } else {
-                coreRows(entries)
+                coreRows(entries, entranceIndex: entranceIndex)
             }
         }
+        // Row categories rise as one glass panel; tile
+        // categories stagger header and tiles separately, so
+        // the block itself stays at rest there.
+        .lilaEntrance(index: entranceIndex, key: "home.category.\(section.id)",
+                      enabled: entranceEnabled && !isTiles && !isCardGrid)
     }
 
-    private func coreUnlockTiles(_ entries: [CoreEntry]) -> some View {
+    private func coreUnlockTiles(_ entries: [CoreEntry], entranceIndex: Int) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top),
                                  count: 2),
                   spacing: LilaSpacing.medium) {
-            ForEach(entries) { entry in
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 coreCard(entry, style: .compact)
+                    .lilaEntrance(index: entranceIndex + index, key: "home.core.\(entry.id)",
+                                  enabled: entranceEnabled)
             }
         }
     }
 
     @ViewBuilder
-    private func coreRows(_ entries: [CoreEntry]) -> some View {
+    private func coreRows(_ entries: [CoreEntry], entranceIndex: Int) -> some View {
         if horizontalSizeClass == .regular && !textSize.isAccessibilitySize {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top),
                                      count: LilaLayout.rowColumns(horizontalSizeClass,
                                                                   accessibility: textSize.isAccessibilitySize)),
                       spacing: LilaSpacing.medium) {
-                ForEach(entries) { entry in
+                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                     coreCard(entry, style: .rowCard)
+                        .lilaEntrance(index: entranceIndex + index, key: "home.coreCard.\(entry.id)",
+                                      enabled: entranceEnabled)
                 }
             }
         } else {
@@ -502,6 +541,9 @@ struct AuroraHomeView: View {
 
     @ViewBuilder
     private func coreCard(_ entry: CoreEntry, style: CoreCardStyle) -> some View {
+        // Rows inside the shared glass panel wash on press;
+        // standalone tiles and cards settle.
+        let pressKind: LilaPressKind = style == .row ? .row : .card
         Group {
             if entry.id == AuroraHomeCore.signingID, let signingDestination {
                 NavigationLink { signingDestination() } label: {
@@ -513,7 +555,7 @@ struct AuroraHomeView: View {
                 }
             } else if let feature = LilaFeatureRegistry.feature(
                 id: entry.id == AuroraHomeCore.moreToolsID ? "dash.advanced" : entry.id) {
-                AuroraFeatureLink(feature: feature) {
+                AuroraFeatureLink(feature: feature, pressKind: pressKind) {
                     coreCardContent(entry, style: style)
                 }
             } else {
@@ -522,7 +564,7 @@ struct AuroraHomeView: View {
                 coreCardContent(entry, style: style)
             }
         }
-        .buttonStyle(.plain)
+        .lilaPressStyle(pressKind)
         .accessibilityIdentifier("aurora-home-core.\(entry.id)")
     }
 
@@ -603,17 +645,20 @@ struct AuroraHomeView: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .fixedSize(horizontal: true, vertical: false)
                 }
+                .buttonStyle(LilaRowPressStyle())
                 .accessibilityIdentifier("aurora-home-edit")
             }
+            .lilaEntrance(index: 5, key: "home.quickActions", enabled: entranceEnabled)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium),
                                      count: LilaLayout.gridColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)),
                       spacing: LilaSpacing.medium) {
-                ForEach(quickActionFeatures) { feature in
+                ForEach(Array(quickActionFeatures.enumerated()), id: \.element.id) { index, feature in
                     AuroraFeatureLink(feature: feature) {
                         LilaFeatureCard(feature: feature, compact: true)
                     }
-                    .buttonStyle(.plain)
                     .accessibilityIdentifier("aurora-quick-action.\(feature.id)")
+                    .lilaEntrance(index: index + 6, key: "home.quick.\(feature.id)",
+                                  enabled: entranceEnabled)
                 }
             }
         }
@@ -642,7 +687,10 @@ struct AuroraHomeView: View {
                                 }
                                 .font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
                             }
-                        }.buttonStyle(.plain)
+                        }
+                        .buttonStyle(LilaCardPressStyle())
+                        .lilaEntrance(index: 8, key: "home.recentMod.\(entry.id)",
+                                      enabled: entranceEnabled)
                     }
                 }
             }
@@ -666,11 +714,13 @@ struct AuroraHomeView: View {
                         }
                     }
                     if let feature = LilaFeatureRegistry.feature(id: "page.modifiedValues") {
-                        AuroraFeatureLink(feature: feature) {
+                        AuroraFeatureLink(feature: feature, pressKind: .row) {
                             Label(AL("View All Modified Values"), systemImage: "list.bullet")
                                 .font(LilaTypography.body)
+                                .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget,
+                                       alignment: .leading)
+                                .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -773,7 +823,7 @@ struct AuroraHomeView: View {
     @ViewBuilder
     private func statusRow(_ route: AuroraStatusRoute, label: String, status: LilaFeatureStatus, detail: String?) -> some View {
         if let feature = LilaFeatureRegistry.feature(id: route.rawValue) {
-            AuroraFeatureLink(feature: feature) {
+            AuroraFeatureLink(feature: feature, pressKind: .row) {
                 let stacked = textSize.isAccessibilitySize || textSize >= .xxxLarge
                 let layout = stacked
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.xSmall))
@@ -820,6 +870,7 @@ struct AuroraHomeView: View {
                     LilaSectionHeader(title: AL("Recent"))
                     if let selectCategory {
                         Button(LilaCategory.tools.title) { selectCategory(.tools) }
+                            .buttonStyle(LilaRowPressStyle())
                             .font(.subheadline)
                             .frame(minWidth: 44, minHeight: 44)
                             .fixedSize(horizontal: true, vertical: false)
@@ -827,12 +878,13 @@ struct AuroraHomeView: View {
                 }
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: LilaSpacing.medium) {
-                        ForEach(recentFeatures) { feature in
+                        ForEach(Array(recentFeatures.enumerated()), id: \.element.id) { index, feature in
                             AuroraFeatureLink(feature: feature) {
                                 LilaFeatureCard(feature: feature, compact: true)
                                     .frame(width: textSize.isAccessibilitySize ? 264 : (horizontalSizeClass == .regular ? 220 : 174))
                             }
-                            .buttonStyle(.plain)
+                            .lilaEntrance(index: index, key: "home.recent.\(feature.id)",
+                                          enabled: entranceEnabled)
                         }
                     }.scrollTargetLayout()
                 }
@@ -855,12 +907,13 @@ struct AuroraHomeView: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top),
                                          count: LilaLayout.rowColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)),
                           spacing: LilaSpacing.medium) {
-                    ForEach(searchMatches) { feature in
+                    ForEach(Array(searchMatches.enumerated()), id: \.element.id) { index, feature in
                         AuroraFeatureLink(feature: feature) {
                             LilaFeatureCard(feature: feature)
                         }
-                        .buttonStyle(.plain)
                         .accessibilityIdentifier("aurora-home-search.\(feature.id)")
+                        .lilaEntrance(index: index, key: "home.search.\(feature.id)",
+                                      enabled: entranceEnabled)
                     }
                 }
             }

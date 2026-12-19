@@ -25,10 +25,54 @@ enum LilaMotion {
     /// Press scale shared by every button style (was 0.97 in the
     /// glass primary style only).
     static let pressScale: CGFloat = 0.97
+    /// Press scale for a full-width glass card: a large surface
+    /// moving 3% reads as a layout jump, so cards settle less
+    /// than buttons and let the brightness dip carry the press.
+    static let cardPressScale: CGFloat = 0.985
+    /// Entrance rise for list content (points). Transform and
+    /// opacity only — no blur, so a staggered column of glass
+    /// panels stays on the GPU at 120Hz.
+    static let entranceOffset: CGFloat = 14
+    /// Delay added per stagger step, and the step after which
+    /// later items share the last delay instead of queueing up
+    /// behind a long list.
+    static let staggerStep: TimeInterval = 0.045
+    static let staggerMaxIndex = 8
+    /// Backdrop parallax is bucketed (see `backdropBucket`) so
+    /// scrolling re-renders the page a handful of times over the
+    /// first screenful, never once per frame.
+    static let parallaxBucketHeight: CGFloat = 48
+    static let parallaxMaxBucket = 8
+    static let parallaxPerBucket: CGFloat = 4.5
 
     static var quick: Animation { .easeOut(duration: quickDuration) }
     static var standard: Animation { .easeInOut(duration: standardDuration) }
     static var slow: Animation { .easeInOut(duration: slowDuration) }
+    /// Press down fast, settle back with a hint of spring.
+    static var press: Animation { .spring(response: 0.28, dampingFraction: 0.82) }
+    /// List entrance: a soft spring rise, no overshoot past rest.
+    static var entrance: Animation { .spring(response: 0.5, dampingFraction: 0.88) }
+
+    /// Stagger delay for the item at `index`, clamped so items
+    /// past the first screenful do not wait on the whole list.
+    static func staggerDelay(index: Int) -> TimeInterval {
+        TimeInterval(min(max(index, 0), staggerMaxIndex)) * staggerStep
+    }
+
+    /// Which parallax bucket a scroll offset falls in. The
+    /// caller feeds `contentOffset.y + contentInsets.top`, so
+    /// rest is 0 and overscroll stays in bucket 0.
+    static func backdropBucket(offset: CGFloat) -> Int {
+        guard offset > 0 else { return 0 }
+        return min(Int(offset / parallaxBucketHeight), parallaxMaxBucket)
+    }
+
+    /// Backdrop drift for a bucket: the atmosphere moves up a
+    /// few points per bucket while content scrolls past it,
+    /// capped well inside the glow's fade so no edge shows.
+    static func backdropParallax(bucket: Int) -> CGFloat {
+        -CGFloat(min(max(bucket, 0), parallaxMaxBucket)) * parallaxPerBucket
+    }
 
     /// Runs `body` inside the standard animation transaction and
     /// returns its value. For programmatic state changes that
@@ -95,5 +139,178 @@ enum LilaHaptics {
         } else {
             DispatchQueue.main.async(execute: work)
         }
+    }
+}
+
+// MARK: - Press feedback
+
+/// How a tappable surface answers a press. Cards settle and
+/// dim; rows inside a panel wash with warm light instead of
+/// scaling text against its dividers; plain keeps the system
+/// behaviour for chrome that already highlights itself.
+enum LilaPressKind {
+    case card
+    case row
+    case plain
+}
+
+/// Card press: a slight settle, a brightness dip and a light
+/// impact on touch-down. Reduce Motion keeps only the dip
+/// (instant, no movement); lightweight drops the haptic too.
+struct LilaCardPressStyle: ButtonStyle {
+    var scale: CGFloat = LilaMotion.cardPressScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lilaLightweightEffects) private var lightweight
+
+    func makeBody(configuration: Configuration) -> some View {
+        let animate = LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion,
+                                                         lightweight: lightweight)
+        return configuration.label
+            .scaleEffect(configuration.isPressed && animate ? scale : 1)
+            .brightness(configuration.isPressed ? -0.02 : 0)
+            .animation(animate ? LilaMotion.press : nil, value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .light), trigger: configuration.isPressed) { _, pressed in
+                pressed && !lightweight
+            }
+    }
+}
+
+/// Row press: a warm wash behind the row (the one amber tint
+/// as light, per DESIGN.md) plus a selection tick. The wash
+/// bleeds 10pt past the text column via negative padding so
+/// layout, dividers and hit area do not move.
+struct LilaRowPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lilaLightweightEffects) private var lightweight
+
+    func makeBody(configuration: Configuration) -> some View {
+        let animate = LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion,
+                                                         lightweight: lightweight)
+        return configuration.label
+            .background {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(NativeDesign.glow.opacity(configuration.isPressed ? 0.22 : 0))
+                    .padding(.horizontal, -10)
+                    .padding(.vertical, -2)
+            }
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(animate ? LilaMotion.quick : nil, value: configuration.isPressed)
+            .sensoryFeedback(.selection, trigger: configuration.isPressed) { _, pressed in
+                pressed && !lightweight
+            }
+    }
+}
+
+private struct LilaPressStyleModifier: ViewModifier {
+    let kind: LilaPressKind
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch kind {
+        case .card:
+            content.buttonStyle(LilaCardPressStyle())
+        case .row:
+            content.buttonStyle(LilaRowPressStyle())
+        case .plain:
+            content.buttonStyle(.plain)
+        }
+    }
+}
+
+extension View {
+    func lilaPressStyle(_ kind: LilaPressKind) -> some View {
+        modifier(LilaPressStyleModifier(kind: kind))
+    }
+}
+
+// MARK: - Entrance
+
+/// Remembers which entrance keys already played this session,
+/// so returning from a detail page does not replay the home
+/// stagger. Keys are claimed once; later appearances render
+/// at rest immediately.
+private final class LilaEntranceLedger: @unchecked Sendable {
+    static let shared = LilaEntranceLedger()
+    private var seen: Set<String> = []
+    private let lock = NSLock()
+
+    /// Returns true the first time a key is claimed.
+    func claim(_ key: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return seen.insert(key).inserted
+    }
+}
+
+/// One-shot staggered entrance: fade plus a short rise,
+/// delayed by `index`. Disabled entirely (renders at rest)
+/// under Reduce Motion, lightweight effects, or when the
+/// caller passes `enabled: false` — snapshot hosts do, so a
+/// synchronous first-frame capture never sees hidden content.
+private struct LilaEntranceModifier: ViewModifier {
+    let index: Int
+    let key: String
+    let enabled: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lilaLightweightEffects) private var lightweight
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        let animate = enabled && LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion,
+                                                                    lightweight: lightweight)
+        return content
+            .opacity(!animate || shown ? 1 : 0)
+            .offset(y: !animate || shown ? 0 : LilaMotion.entranceOffset)
+            .onAppear {
+                guard animate, !shown else {
+                    shown = true
+                    return
+                }
+                if LilaEntranceLedger.shared.claim(key) {
+                    withAnimation(LilaMotion.entrance.delay(LilaMotion.staggerDelay(index: index))) {
+                        shown = true
+                    }
+                } else {
+                    shown = true
+                }
+            }
+    }
+}
+
+/// Scroll-linked settle for a hero card: as it leaves the top
+/// of the viewport it shrinks a touch and fades, so content
+/// passing under the navigation bar feels layered instead of
+/// clipped. Render-time transform only (`scrollTransition`
+/// never re-evaluates the view body), and identity at rest,
+/// so snapshots and Reduce Motion see the plain card.
+private struct LilaScrollFadeModifier: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lilaLightweightEffects) private var lightweight
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion, lightweight: lightweight) {
+            content.scrollTransition { view, phase in
+                view
+                    .scaleEffect(phase.isIdentity ? 1 : 0.965, anchor: .top)
+                    .opacity(phase.isIdentity ? 1 : 0.45)
+                    .offset(y: phase.isIdentity ? 0 : 6)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    /// Staggered one-shot entrance. `key` must be stable per
+    /// item (feature ID, section ID) so the stagger plays once
+    /// per session, not on every return to the page.
+    func lilaEntrance(index: Int, key: String, enabled: Bool = true) -> some View {
+        modifier(LilaEntranceModifier(index: index, key: key, enabled: enabled))
+    }
+
+    func lilaScrollFade() -> some View {
+        modifier(LilaScrollFadeModifier())
     }
 }

@@ -12950,6 +12950,251 @@
           }
         }
       }
+    },
+    "Import rule configuration file": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入规则配置文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導入規則設定檔"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import rule configuration file"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導入規則設定檔"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "導入規則設定檔"
+          }
+        }
+      }
+    },
+    "Import rules from clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从剪贴板导入规则"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從剪貼簿導入規則"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import rules from clipboard"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從剪貼簿導入規則"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從剪貼簿導入規則"
+          }
+        }
+      }
+    },
+    "The clipboard has no text to import. Copy a rule configuration first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板中没有可导入的文本。请先复制规则配置内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪貼簿中沒有可導入的文字。請先複製規則設定內容。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard has no text to import. Copy a rule configuration first."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪貼簿中沒有可導入的文字。請先複製規則設定內容。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪貼簿中沒有可導入的文字。請先複製規則設定內容。"
+          }
+        }
+      }
+    },
+    "Supports Shadowrocket/Surge [Rule] sections, Clash YAML rules lists, and plain rule text. Importing replaces the rules above and keeps at most 256; group policies map to PROXY and REJECT variants to REJECT.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持 Shadowrocket/Surge 配置的 [Rule] 段、Clash YAML 的 rules 列表和纯规则文本；导入会替换上方规则，最多保留 256 条，节点组等策略映射为 PROXY，REJECT 类映射为 REJECT。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援 Shadowrocket/Surge 設定的 [Rule] 段、Clash YAML 的 rules 清單和純規則文字；導入會取代上方規則，最多保留 256 條，節點群組等策略對應為 PROXY，REJECT 類對應為 REJECT。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supports Shadowrocket/Surge [Rule] sections, Clash YAML rules lists, and plain rule text. Importing replaces the rules above and keeps at most 256; group policies map to PROXY and REJECT variants to REJECT."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援 Shadowrocket/Surge 設定的 [Rule] 段、Clash YAML 的 rules 清單和純規則文字；導入會取代上方規則，最多保留 256 條，節點群組等策略對應為 PROXY，REJECT 類對應為 REJECT。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援 Shadowrocket/Surge 設定的 [Rule] 段、Clash YAML 的 rules 清單和純規則文字；導入會取代上方規則，最多保留 256 條，節點群組等策略對應為 PROXY，REJECT 類對應為 REJECT。"
+          }
+        }
+      }
+    },
+    "Could not open that file. Choose it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开所选文件，请重新选择。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟所選檔案，請重新選擇。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open that file. Choose it again."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟所選檔案，請重新選擇。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟所選檔案，請重新選擇。"
+          }
+        }
+      }
+    },
+    "That file is larger than 4 MB and cannot be imported as rules.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选文件超过 4 MB，无法导入规则。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選檔案超過 4 MB，無法導入規則。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file is larger than 4 MB and cannot be imported as rules."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選檔案超過 4 MB，無法導入規則。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選檔案超過 4 MB，無法導入規則。"
+          }
+        }
+      }
+    },
+    "Could not read that file: a UTF-8 text configuration file is required.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取所选文件：需要 UTF-8 文本配置文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取所選檔案：需要 UTF-8 文字設定檔。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read that file: a UTF-8 text configuration file is required."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取所選檔案：需要 UTF-8 文字設定檔。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取所選檔案：需要 UTF-8 文字設定檔。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

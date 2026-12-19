@@ -200,6 +200,11 @@ extension EnvironmentValues {
 /// between). Long-press offers favorites and the detail page.
 struct AuroraFeatureLink<Content: View>: View {
     let feature: LilaFeature
+    /// Press feedback for the label: cards settle, rows inside
+    /// a panel wash. Applied here, inside the link, because an
+    /// outer `.buttonStyle` cannot reach the button this view
+    /// builds.
+    var pressKind: LilaPressKind = .card
     @ViewBuilder var label: () -> Content
 
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
@@ -220,7 +225,7 @@ struct AuroraFeatureLink<Content: View>: View {
                 NavigationLink { AuroraFeatureRouteView(feature: feature) } label: { label() }
             }
         }
-        .buttonStyle(.plain)
+        .lilaPressStyle(pressKind)
         .contextMenu {
             Button {
                 favoritesRaw = LilaUsageStore.togglingFavorite(feature.id, in: favoritesRaw)

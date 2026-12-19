@@ -5,6 +5,7 @@ import NetworkHubCore
 import Observation
 import Security
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct HubTrafficSample: Identifiable {
     let id = UUID()
@@ -476,6 +477,8 @@ struct NetworkHubTunnelView: View {
     /// mode, node, DNS and automatic selection, not form defaults.
     @State private var form: HubTunnelSessionSettings
     @State private var choosingNodes = false
+    @State private var importingRuleFile = false
+    @State private var ruleImportMessage: String?
     @AppStorage(NetworkHubLocalSettings.rules) private var rules = ""
     @AppStorage(NetworkHubLocalSettings.dnsFilterEnabled) private var filterEnabled = false
     @AppStorage(NetworkHubLocalSettings.dnsFilterAllow) private var allow = ""
@@ -507,6 +510,10 @@ struct NetworkHubTunnelView: View {
         .sheet(isPresented: $choosingNodes) {
             HubTunnelNodePicker(nodes: model.nodes, multiple: pickerMultiple, selected: $form.nodeID,
                                 candidates: candidateBinding)
+        }
+        .fileImporter(isPresented: $importingRuleFile, allowedContentTypes: [.item],
+                      allowsMultipleSelection: false) { result in
+            importRuleFile(result)
         }
         .onChange(of: form) { _, updated in tunnel.remember(updated) }
         .onDisappear { tunnel.flushRuleSources() }
@@ -701,12 +708,101 @@ struct NetworkHubTunnelView: View {
         }
     }
 
+    private func importRuleFile(_ result: Result<URL, Error>) {
+        switch result {
+        case let .failure(error):
+            if (error as? CocoaError)?.code != .userCancelled {
+                ruleImportMessage = hubText("无法打开所选文件，请重新选择。",
+                                            "Could not open that file. Choose it again.")
+            }
+        case let .success(url):
+            let access = url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            let values = try? url.resourceValues(forKeys: [.fileSizeKey])
+            if let size = values?.fileSize, size > 4 * 1024 * 1024 {
+                ruleImportMessage = hubText("所选文件超过 4 MB，无法导入规则。",
+                                            "That file is larger than 4 MB and cannot be imported as rules.")
+                return
+            }
+            guard let data = try? Data(contentsOf: url), data.count <= 4 * 1024 * 1024,
+                  let text = String(data: data, encoding: .utf8) else {
+                ruleImportMessage = hubText("无法读取所选文件：需要 UTF-8 文本配置文件。",
+                                            "Could not read that file: a UTF-8 text configuration file is required.")
+                return
+            }
+            importRules(from: text)
+        }
+    }
+
+    /// Fills the custom rules from an external configuration. A source
+    /// with nothing importable leaves the existing rules untouched, and
+    /// the outcome message always reports what was skipped or mapped.
+    private func importRules(from text: String) {
+        let result = HubRuleConfigImporter.parse(text)
+        guard result.importedCount > 0 else {
+            ruleImportMessage = hubText(
+                "未找到可导入的规则，原有规则未改动（跳过 \(result.skippedCount) 条）。支持 Shadowrocket/Surge 的 [Rule] 段、Clash YAML 的 rules 列表和纯规则文本。",
+                "No importable rules found; existing rules were left unchanged (\(result.skippedCount) skipped). Supports Shadowrocket/Surge [Rule] sections, Clash YAML rules lists, and plain rule text.")
+            return
+        }
+        rules = result.rulesText
+        let formatChinese: String
+        let formatEnglish: String
+        switch result.sourceFormat {
+        case .shadowrocketSurge:
+            formatChinese = "Shadowrocket/Surge 配置"
+            formatEnglish = "a Shadowrocket/Surge configuration"
+        case .clashYAML:
+            formatChinese = "Clash YAML 配置"
+            formatEnglish = "a Clash YAML configuration"
+        case .plainText:
+            formatChinese = "纯规则文本"
+            formatEnglish = "plain rule text"
+        }
+        var chinese = "已从\(formatChinese)导入 \(result.importedCount) 条规则，跳过 \(result.skippedCount) 条"
+        var english = "Imported \(result.importedCount) rules from \(formatEnglish), skipped \(result.skippedCount)"
+        if result.mappedPolicyCount > 0 {
+            let names = result.mappedPolicies.prefix(5).joined(separator: "、")
+            let moreChinese = result.mappedPolicies.count > 5 ? " 等 \(result.mappedPolicies.count) 个" : ""
+            let moreEnglish = result.mappedPolicies.count > 5 ? ", \(result.mappedPolicies.count) in total" : ""
+            chinese += "；\(result.mappedPolicyCount) 条策略已映射（\(names)\(moreChinese)：节点组等映射为 PROXY，REJECT 类映射为 REJECT）"
+            english += "; \(result.mappedPolicyCount) policies mapped (\(names)\(moreEnglish): groups map to PROXY, REJECT variants to REJECT)"
+        }
+        if result.truncatedCount > 0 {
+            chinese += "；其中 \(result.truncatedCount) 条因 256 条上限或位于 FINAL 之后被截断"
+            english += "; \(result.truncatedCount) of the skipped rules were truncated by the 256-rule limit or appeared after FINAL"
+        }
+        if result.referenceCount > 0 {
+            chinese += "；\(result.referenceCount) 条 GEOIP/GEOSITE/RULE-SET 规则需要在下方配置同名规则集来源，否则连接会失败"
+            english += "; \(result.referenceCount) GEOIP/GEOSITE/RULE-SET rules need a rule-set source of the same name below, or connecting will fail"
+        }
+        ruleImportMessage = hubText(chinese + "。", english + ".")
+    }
+
     @ViewBuilder private var priorityRulesSection: some View {
         if form.mode == .rules, canConnect, !tunnel.busy {
             Section(hubText("优先规则", "Priority rules")) {
                 TextEditor(text: $rules).frame(minHeight: 110)
                     .font(.body.monospaced()).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .accessibilityLabel(hubText("自定义规则", "Custom rules"))
+                Button(hubText("导入规则配置文件", "Import rule configuration file"), systemImage: "document") {
+                    importingRuleFile = true
+                }
+                Button(hubText("从剪贴板导入规则", "Import rules from clipboard"), systemImage: "clipboard") {
+                    if let text = UIPasteboard.general.string,
+                       !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        importRules(from: text)
+                    } else {
+                        ruleImportMessage = hubText("剪贴板中没有可导入的文本。请先复制规则配置内容。",
+                                                    "The clipboard has no text to import. Copy a rule configuration first.")
+                    }
+                }
+                if let ruleImportMessage {
+                    Text(ruleImportMessage).font(.footnote).foregroundStyle(.secondary).privacySensitive()
+                }
+                Text(hubText("支持 Shadowrocket/Surge 配置的 [Rule] 段、Clash YAML 的 rules 列表和纯规则文本；导入会替换上方规则，最多保留 256 条，节点组等策略映射为 PROXY，REJECT 类映射为 REJECT。",
+                             "Supports Shadowrocket/Surge [Rule] sections, Clash YAML rules lists, and plain rule text. Importing replaces the rules above and keeps at most 256; group policies map to PROXY and REJECT variants to REJECT."))
+                    .font(.footnote).foregroundStyle(.secondary)
                 Text("DOMAIN-SUFFIX, example.net, DIRECT\nIP-CIDR6, fd00::/8, DIRECT")
                     .font(.caption).foregroundStyle(.secondary)
                 Text(hubText("按行匹配域名、关键词、CIDR 和规则集。用 DIRECT、PROXY 或 REJECT，FINAL 位于末尾。",

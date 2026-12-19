@@ -29,7 +29,7 @@ struct FeatureCardView: View {
     let detail: FeatureCardDetail
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 GlassStatusBadge(text: detail.status.title, tint: detail.status.tint)
                     .accessibilityLabel(detail.status.title)
@@ -41,6 +41,7 @@ struct FeatureCardView: View {
                 }
                 Spacer(minLength: 4)
             }
+            Rectangle().fill(NativeDesign.hairline).frame(height: 0.5)
             factRow(label: L("What it does"), value: detail.purpose)
             factRow(label: L("What it changes"), value: detail.changes)
             factRow(label: L("Device requirements"), value: detail.deviceRequirements)
@@ -76,11 +77,20 @@ struct FeatureCardView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             NavigationLink(value: DashboardV3Destination.restore) {
-                Label(L("Backup & Restore"), systemImage: "clock.arrow.circlepath")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.gestaltAccent)
+                HStack(spacing: 8) {
+                    Label(L("Backup & Restore"), systemImage: "clock.arrow.circlepath")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.gestaltAccent)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(NativeDesign.ink3)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(LilaRowPressStyle())
         }
     }
 
@@ -104,11 +114,13 @@ struct FeatureCardView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(NativeDesign.ink2)
             Text(value)
-                .font(.caption)
-                .foregroundStyle(.primary)
+                .font(.subheadline)
+                .foregroundStyle(NativeDesign.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func riskTitle(_ risk: CapabilityRiskLevel) -> String {
