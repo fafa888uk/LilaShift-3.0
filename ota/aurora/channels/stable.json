@@ -6,11 +6,11 @@
   "releaseDate": "2026-12-19T15:32:23Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "rRNo+6cWcJfoamUM1o2cf82sOlLXLxtld/iTkjwfxdIp8ds2tCAslsrJw4O1ax0oDXRr6p+j2KT8mKMqRcoEDg==",
+  "signature": "",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.7.0 正式版（Build 57000016）：真机验收通过",
+      "5.7.0 正式版（Build 57000016）",
       "简体中文锁定、hotd0g 令牌导入诊断、微信液态玻璃修复",
       "VPN 保活与连接竞态修复，节点连接稳定"
     ],
