@@ -963,12 +963,12 @@ extension AppGlassStore {
         let context = try xContext()
         var accounts: [AppGlassAccountStatus] = []
         for file in context.files {
-            var main = false
-            var companion = false
+            var main = ObjCBool(false)
+            var companion = ObjCBool(false)
             guard GXAppGlassXArchiveState(file.data, &main, &companion) else {
                 throw AppGlassError.unknownFormat("X")
             }
-            let on = main && companion
+            let on = main.boolValue && companion.boolValue
             accounts.append(AppGlassAccountStatus(
                 id: tag(for: file.path), isOn: on, value: on ? "1" : "0",
                 locked: false,

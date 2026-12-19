@@ -4,6 +4,7 @@
 import Combine
 import Network
 import NetworkExtension
+import SigningEngine
 import SwiftUI
 import UIKit
 
@@ -13,21 +14,21 @@ import UIKit
 @MainActor
 final class AuroraNetworkProbe: ObservableObject {
     struct Snapshot: Equatable {
-        let status: NWPath.Status
+        let status: Network.NWPath.Status
         let interfaceKind: String?
     }
 
     @Published private(set) var snapshot: Snapshot?
-    var pathStatus: NWPath.Status? { snapshot?.status }
+    var pathStatus: Network.NWPath.Status? { snapshot?.status }
     var interfaceKind: String? { snapshot?.interfaceKind }
 
-    private var monitor: NWPathMonitor?
+    private var monitor: Network.NWPathMonitor?
     private var generation = UUID()
     private let queue = DispatchQueue(label: "com.huami.gestultx.aurora.network-probe")
 
     func start() {
         guard monitor == nil else { return }
-        let monitor = NWPathMonitor()
+        let monitor = Network.NWPathMonitor()
         let ticket = generation
         monitor.pathUpdateHandler = { [weak self] path in
             let kind: String?

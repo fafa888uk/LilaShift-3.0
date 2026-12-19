@@ -156,7 +156,7 @@ enum SystemTweaksStore {
     static func setOTADisabled(_ disabled: Bool) throws {
         var changes: [String: Any?] = [:]
         for (key, value) in otaKeys {
-            changes[key] = disabled ? value : nil
+            changes[key] = disabled ? Optional(value) : nil
         }
         var lastError: Error?
         var applied = 0
