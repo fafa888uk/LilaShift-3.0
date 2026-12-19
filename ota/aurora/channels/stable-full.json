@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "version": "5.7.0",
+  "buildNumber": 57000012,
+  "channel": "stable",
+  "releaseDate": "2026-12-19T10:57:38Z",
+  "minimumIOS": "26.0",
+  "minimumSupportedVersion": "5.4.0",
+  "signature": "5MO/u9g4pBPcY6/QwUKaNi8zF0G7i1+g50+G+tpvoiGNTL/GLZnCYaQyP4ZnmXDOK1yJ1wD0yG0COLUXfn2+Bg==",
+  "keyID": "ota-2026-01",
+  "changelog": {
+    "zh": [
+      "5.7.0 正式版：Native 界面、主页新功能重排",
+      "Apple ID 签名、证书导入、内置 VPN、Facet",
+      "微信液态玻璃、Siri 大模型与九项新工具"
+    ],
+    "en": [
+      "5.7.0 stable: Native UI and reorganized home features",
+      "Apple ID signing, certificate import, built-in VPN and Facet",
+      "WeChat liquid glass, Siri model setup and nine new tools"
+    ]
+  },
+  "rolloutPercentage": 100,
+  "revoked": false,
+  "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
+  "bundleIdentifier": "com.fafa.lilashift.aurora",
+  "status": "published",
+  "sequence": 5,
+  "variant": "full",
+  "fileSize": 30139978,
+  "sha256": "edeeb2a2d30a3e88b7043b43c5ec27224a4ff28f79fdcd682181ac43078a15d0",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.7.0/LilaShift_Full_5.7.0_57000012_unsigned.ipa"
+}
