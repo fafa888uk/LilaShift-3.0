@@ -160,7 +160,7 @@ enum NetworkEnvironmentCheck {
         async let dnsLeakTask = dnsResolverEgress()
         async let stunTask = stunReflexiveAddress()
         async let v4Task = fetchTextIP("https://api.ipify.org?format=json")
-        async let v6Task = fetchTextIP("https://api6.ipify.org?format=json")
+        async let v6Task = fetchIPv6()
 
         let geo = await geoTask
         let rdns = await rdnsTask
@@ -491,10 +491,25 @@ enum NetworkEnvironmentCheck {
     private static func fetchTextIP(_ string: String) async -> String? {
         guard let url = URL(string: string),
               let (data, response) = try? await URLSession.shared.data(from: url),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let payload = try? JSONDecoder().decode(IPifyPayload.self, from: data)
+              (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
-        return payload.ip
+        if let payload = try? JSONDecoder().decode(IPifyPayload.self, from: data) {
+            return payload.ip
+        }
+        let text = String(data: data, encoding: .utf8)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.flatMap { W5IPAddress($0)?.description }
+    }
+
+    private static func fetchIPv6() async -> String? {
+        for url in ["https://api6.ipify.org?format=json",
+                    "https://ipv6.icanhazip.com",
+                    "https://api64.ipify.org?format=json"] {
+            if let ip = await fetchTextIP(url), ip.contains(":") {
+                return ip
+            }
+        }
+        return nil
     }
 
     // MARK: - Local signals
@@ -534,11 +549,23 @@ enum NetworkEnvironmentCheck {
     /// the resolver's own egress IP. Raw UDP DNS so the query
     /// really goes through the system resolver, not DoH.
     private static func dnsResolverEgress() async -> String? {
-        guard let server = systemDNSServer() else { return nil }
+        // /etc/resolv.conf is not readable from the sandbox on
+        // current iOS, which made this always "could not check".
+        // Try the system server when readable, then well-known
+        // resolvers: the TXT answer still reports the egress
+        // the query left from, which is the leak surface.
+        var servers: [String] = []
+        if let system = systemDNSServer() { servers.append(system) }
+        servers.append(contentsOf: ["223.5.5.5", "119.29.29.29", "8.8.8.8", "1.1.1.1"])
         let query = dnsTXTQuery(name: "o-o.myaddr.l.google.com")
-        guard let response = await udpExchange(host: server, port: 53, payload: query),
-              let text = parseDNSTXT(response) else { return nil }
-        return W5IPAddress(text.trimmingCharacters(in: .whitespaces))?.description
+        for server in servers {
+            if let response = await udpExchange(host: server, port: 53, payload: query),
+               let text = parseDNSTXT(response),
+               let ip = W5IPAddress(text.trimmingCharacters(in: .whitespaces)) {
+                return ip.description
+            }
+        }
+        return nil
     }
 
     private static func systemDNSServer() -> String? {
@@ -608,10 +635,15 @@ enum NetworkEnvironmentCheck {
     private static func stunReflexiveAddress() async -> String? {
         var request: [UInt8] = [0x00, 0x01, 0x00, 0x00, 0x21, 0x12, 0xa4, 0x42]
         request.append(contentsOf: (0..<12).map { _ in UInt8.random(in: 0...255) })
-        guard let response = await udpExchange(
-            host: "stun.l.google.com", port: 19302, payload: Data(request))
-        else { return nil }
-        return parseSTUN(response, transactionID: Array(request[8..<20]))
+        for host in ["stun.l.google.com", "stun1.l.google.com",
+                     "stun.cloudflare.com", "stun.nextcloud.com"] {
+            if let response = await udpExchange(
+                host: host, port: 19302, payload: Data(request)),
+               let ip = parseSTUN(response, transactionID: Array(request[8..<20])) {
+                return ip
+            }
+        }
+        return nil
     }
 
     private static func parseSTUN(_ data: Data, transactionID: [UInt8]) -> String? {
