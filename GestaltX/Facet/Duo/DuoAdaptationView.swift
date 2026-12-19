@@ -52,11 +52,25 @@ enum DuoAppStatus {
 @MainActor
 final class DuoAdaptationModel: ObservableObject {
     @Published private(set) var apps: [DuoAppRecord] = []
+    /// Rows with status/search key precomputed once per load, so
+    /// rendering a row never re-derives anything on the main
+    /// thread. visibleRows/pendingCount are cached derived
+    /// state, refreshed only when their inputs change — the
+    /// view body must not filter or recount per render (that,
+    /// with a non-lazy stack of glass cards, froze this page).
+    @Published private(set) var visibleRows: [DuoRowData] = []
+    @Published private(set) var pendingCount = 0
     @Published private(set) var loading = false
     @Published private(set) var applying = false
     @Published var selection: Set<String> = []
-    @Published var search = ""
+    @Published var search = "" {
+        didSet { scheduleSearch() }
+    }
     @Published var alertMessage: String?
+
+    private var rows: [DuoRowData] = []
+    private var appliedSearch = ""
+    private var searchTask: Task<Void, Never>?
 
     private var forced: Set<String> = []
     private var originals: [String: DuoOriginalSDK] = [:]
@@ -101,14 +115,6 @@ final class DuoAdaptationModel: ObservableObject {
         status(of: app) != .native
     }
 
-    var visibleApps: [DuoAppRecord] {
-        apps.filter { app in
-            search.isEmpty
-                || app.name.localizedCaseInsensitiveContains(search)
-                || app.bundleID.localizedCaseInsensitiveContains(search)
-        }
-    }
-
     var pendingChanges: [String: DuoSDKVersion] {
         var changes: [String: DuoSDKVersion] = [:]
         for app in apps {
@@ -124,16 +130,41 @@ final class DuoAdaptationModel: ObservableObject {
         return changes
     }
 
-    func binding(for app: DuoAppRecord) -> Binding<Bool> {
-        Binding(
-            get: { self.selection.contains(app.bundleID) },
-            set: { on in
-                if on {
-                    self.selection.insert(app.bundleID)
-                } else {
-                    self.selection.remove(app.bundleID)
-                }
-            })
+    func setSelected(_ id: String, _ on: Bool) {
+        if on {
+            selection.insert(id)
+        } else {
+            selection.remove(id)
+        }
+        refreshDerived()
+    }
+
+    private func scheduleSearch() {
+        searchTask?.cancel()
+        let query = search
+        searchTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            guard !Task.isCancelled, let self, self.search == query else { return }
+            self.appliedSearch = query
+            self.refreshDerived()
+        }
+    }
+
+    private func refreshDerived() {
+        let query = appliedSearch.lowercased()
+        visibleRows = query.isEmpty
+            ? rows
+            : rows.filter { $0.searchKey.contains(query) }
+        pendingCount = pendingChanges.count
+    }
+
+    private func rebuildRows() {
+        rows = apps.map { app in
+            DuoRowData(app: app, status: status(of: app),
+                       canToggle: canToggle(app),
+                       searchKey: (app.name + "\n" + app.bundleID).lowercased())
+        }
+        refreshDerived()
     }
 
     func reload() {
@@ -142,16 +173,19 @@ final class DuoAdaptationModel: ObservableObject {
         Task {
             let result: Result<[DuoAppRecord], Error> =
                 await Task.detached(priority: .userInitiated) {
-                    do { return .success(try DuoAdaptationEngine.loadApps()) }
+                    do {
+                        return .success(try DuoAdaptationEngine.loadApps().filter {
+                            !($0.signer.isEmpty && $0.bundleID.hasPrefix("com.apple."))
+                        })
+                    }
                     catch { return .failure(error) }
                 }.value
             loading = false
             switch result {
             case .success(let list):
-                apps = list.filter {
-                    !($0.signer.isEmpty && $0.bundleID.hasPrefix("com.apple."))
-                }
+                apps = list
                 reconcile()
+                rebuildRows()
             case .failure(let error):
                 alertMessage = L("Failed:") + " " + error.localizedDescription
             }
@@ -220,12 +254,73 @@ final class DuoAdaptationModel: ObservableObject {
     }
 }
 
+
+/// Precomputed row: everything the cell shows, derived once per
+/// load. Equatable so a toggle re-renders only the flipped row
+/// instead of every card in the list.
+struct DuoRowData: Identifiable, Equatable {
+    let app: DuoAppRecord
+    let status: DuoAppStatus
+    let canToggle: Bool
+    let searchKey: String
+    var id: String { app.bundleID }
+}
+
+private struct DuoAppRow: View, Equatable {
+    let row: DuoRowData
+    let isOn: Bool
+    let applying: Bool
+    let onToggle: (Bool) -> Void
+
+    static func == (a: DuoAppRow, b: DuoAppRow) -> Bool {
+        a.row == b.row && a.isOn == b.isOn && a.applying == b.applying
+    }
+
+    var body: some View {
+        // Lightweight panel for list rows: gradient + rim only,
+        // no compositingGroup/shadow raster per card (the full
+        // glass panel on hundreds of rows dropped frames and
+        // made taps feel dead while scrolling).
+        HStack(spacing: LilaSpacing.medium) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.app.name)
+                    .font(.headline)
+                    .foregroundStyle(LilaColors.ink)
+                    .lineLimit(1)
+                Text(row.app.bundleID)
+                    .font(.caption)
+                    .foregroundStyle(LilaColors.muted)
+                    .lineLimit(1)
+                Text(LilaCopy.localized(
+                    "SDK \(row.app.sdk) · \(row.status.label)",
+                    "SDK \(row.app.sdk) · \(row.status.label)"))
+                    .font(.caption)
+                    .foregroundStyle(row.status == .forced ? LilaColors.brand : LilaColors.muted)
+            }
+            Spacer()
+            Toggle("", isOn: Binding(get: { isOn }, set: onToggle))
+                .labelsHidden()
+                .disabled(!row.canToggle || applying)
+        }
+        .padding(NativeDesign.panelPadding)
+        .background(
+            RoundedRectangle(cornerRadius: LilaSpacing.cardRadius, style: .continuous)
+                .fill(LinearGradient(colors: [NativeDesign.glass, NativeDesign.glassClear],
+                                     startPoint: .top, endPoint: .bottom)))
+        .overlay(
+            RoundedRectangle(cornerRadius: LilaSpacing.cardRadius, style: .continuous)
+                .stroke(NativeDesign.rim, lineWidth: 0.5)
+                .allowsHitTesting(false))
+        .accessibilityIdentifier("duo-adaptation.\(row.app.bundleID)")
+    }
+}
+
 struct DuoAdaptationView: View {
     @StateObject private var model = DuoAdaptationModel()
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 header
                 if model.loading && model.apps.isEmpty {
                     HStack(spacing: LilaSpacing.small) {
@@ -235,8 +330,13 @@ struct DuoAdaptationView: View {
                             .foregroundStyle(LilaColors.muted)
                     }
                 }
-                ForEach(model.visibleApps) { app in
-                    row(for: app)
+                ForEach(model.visibleRows) { row in
+                    DuoAppRow(row: row,
+                              isOn: model.selection.contains(row.id),
+                              applying: model.applying) { on in
+                        model.setSelected(row.id, on)
+                    }
+                    .equatable()
                 }
                 if !model.loading && model.apps.isEmpty {
                     Text(LilaCopy.localized(
@@ -258,7 +358,7 @@ struct DuoAdaptationView: View {
                 Spacer()
                 Button(applyTitle) { model.apply() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(model.pendingChanges.isEmpty || model.applying)
+                    .disabled(model.pendingCount == 0 || model.applying)
             }
             .padding(LilaSpacing.medium)
             .background(.ultraThinMaterial)
@@ -275,7 +375,7 @@ struct DuoAdaptationView: View {
     }
 
     private var applyTitle: String {
-        let count = model.pendingChanges.count
+        let count = model.pendingCount
         return count == 0
             ? LilaCopy.localized("应用", "Apply")
             : LilaCopy.localized("应用 \(count) 项", "Apply \(count)")
@@ -296,30 +396,4 @@ struct DuoAdaptationView: View {
         }
     }
 
-    @ViewBuilder
-    private func row(for app: DuoAppRecord) -> some View {
-        let status = model.status(of: app)
-        LilaGlassCard {
-            HStack(spacing: LilaSpacing.medium) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(app.name)
-                        .font(.headline)
-                        .foregroundStyle(LilaColors.ink)
-                    Text(app.bundleID)
-                        .font(.caption)
-                        .foregroundStyle(LilaColors.muted)
-                    Text(LilaCopy.localized(
-                        "SDK \(app.sdk) · \(status.label)",
-                        "SDK \(app.sdk) · \(status.label)"))
-                        .font(.caption)
-                        .foregroundStyle(status == .forced ? LilaColors.brand : LilaColors.muted)
-                }
-                Spacer()
-                Toggle("", isOn: model.binding(for: app))
-                    .labelsHidden()
-                    .disabled(!model.canToggle(app) || model.applying)
-            }
-        }
-        .accessibilityIdentifier("duo-adaptation.\(app.bundleID)")
-    }
 }

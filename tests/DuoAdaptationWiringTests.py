@@ -77,6 +77,18 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         self.assertIn("forOpeningContentTypes: [.item], asCopy: true", view)
         self.assertNotIn("fileImporter(isPresented: $importingRuleFile", view)
 
+    def test_list_rendering_stays_lazy_and_cached(self):
+        # Regression: non-lazy stack of glass cards + per-render
+        # filtering/recounting froze the page and ate taps.
+        view = (DUO / "DuoAdaptationView.swift").read_text(encoding="utf-8")
+        self.assertIn("LazyVStack", view)
+        self.assertIn(".equatable()", view)
+        self.assertIn("visibleRows", view)
+        self.assertIn("pendingCount", view)
+        self.assertNotIn("model.visibleApps", view)
+        self.assertNotIn("model.pendingChanges", view)
+        self.assertNotIn("LilaGlassCard", view)
+
     def test_attribution(self):
         notices = read("THIRD_PARTY_NOTICES.md")
         self.assertIn("ForceDuoApp", notices)
