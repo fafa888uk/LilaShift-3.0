@@ -242,6 +242,11 @@ struct AppGlassView: View {
                             .foregroundStyle(LilaColors.warning)
                     }
                     Spacer()
+                    if let exptId = account.exptId {
+                        Text("exptId " + exptId)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(LilaColors.muted)
+                    }
                     Text(account.id)
                         .font(.caption.monospaced())
                         .foregroundStyle(LilaColors.muted)

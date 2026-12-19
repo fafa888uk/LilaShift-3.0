@@ -35,7 +35,7 @@ final class AppGlassTests: XCTestCase {
                        AppGlassCatalog.all.count)
     }
 
-    func testEnableMissingKeyReusesDonorAndKeepsSibling() throws {
+    func testEnableMissingKeyCreatesDedicatedItemAndKeepsSibling() throws {
         let cache = fixtureCache()
         let outcome = try WeChatExptEngine.write(
             key: key, value: "1", keyData: cache.keyData, itemData: cache.itemData)
@@ -43,7 +43,9 @@ final class AppGlassTests: XCTestCase {
             key: key, keyData: outcome.keyData, itemData: outcome.itemData)
         XCTAssertTrue(state.exists)
         XCTAssertTrue(state.isOn)
-        XCTAssertEqual(state.exptId, "12345")
+        // Dedicated synthetic item, never borrowed onto the donor.
+        let numeric = try XCTUnwrap(UInt32(state.exptId ?? ""))
+        XCTAssertGreaterThanOrEqual(numeric, WeChatExptEngine.syntheticExptIdBase)
         let sibling = try WeChatExptEngine.state(
             key: "clicfg_sibling", keyData: outcome.keyData, itemData: outcome.itemData)
         XCTAssertEqual(sibling.value, "keep")
@@ -107,6 +109,54 @@ final class AppGlassTests: XCTestCase {
         XCTAssertThrowsError(try WeChatExptEngine.write(
             key: key, value: "1",
             keyData: Data([0xFF, 0xFF, 0xFF]), itemData: Data()))
+    }
+
+    func testDuplicateMappingsLastWinsAndWriteDedupes() throws {
+        // PBCoder appends; WeChat decodes last-wins. A later
+        // appended "0" must read as off, and re-enabling must
+        // leave exactly one mapping, appended last.
+        let onItem = WeChatExptEngine.encodeItem(
+            exptId: WeChatExptEngine.syntheticExptIdBase, key: key, value: "1")
+        let offItem = WeChatExptEngine.encodeItem(
+            exptId: 999, key: key, value: "0")
+        let keys = WeChatExptEngine.encodeContainer(.init(pairs: [
+            (Data(key.utf8), Data(String(WeChatExptEngine.syntheticExptIdBase).utf8)),
+            (Data(key.utf8), Data("999".utf8)),
+        ], hasHeader: true))
+        let items = WeChatExptEngine.encodeContainer(.init(pairs: [
+            (Data(String(WeChatExptEngine.syntheticExptIdBase).utf8), onItem),
+            (Data("999".utf8), offItem),
+        ], hasHeader: true))
+        XCTAssertFalse(try WeChatExptEngine.state(
+            key: key, keyData: keys, itemData: items).isOn)
+
+        let outcome = try WeChatExptEngine.write(
+            key: key, value: "1", keyData: keys, itemData: items)
+        let state = try WeChatExptEngine.state(
+            key: key, keyData: outcome.keyData, itemData: outcome.itemData)
+        XCTAssertTrue(state.isOn)
+        let parsed = try WeChatExptEngine.parseContainer(outcome.keyData)
+        XCTAssertEqual(parsed.pairs.filter { $0.0 == Data(key.utf8) }.count, 1)
+        XCTAssertEqual(parsed.pairs.last?.0, Data(key.utf8))
+    }
+
+    func testWriteScrubsKeyFromPollutedDonorItem() throws {
+        // Previous donor-borrowing build left our key inside a
+        // server item; enabling must remove that copy.
+        let donor = WeChatExptEngine.encodeItem(
+            exptId: 12345, key: key, value: "1")
+        let keys = WeChatExptEngine.encodeContainer(.init(
+            pairs: [(Data(key.utf8), Data("12345".utf8))], hasHeader: true))
+        let items = WeChatExptEngine.encodeContainer(.init(
+            pairs: [(Data("12345".utf8), donor)], hasHeader: true))
+        let outcome = try WeChatExptEngine.write(
+            key: key, value: "1", keyData: keys, itemData: items)
+        let parsedItems = try WeChatExptEngine.parseContainer(outcome.itemData)
+        let donorAfter = try XCTUnwrap(
+            parsedItems.pairs.last(where: { $0.0 == Data("12345".utf8) })?.1)
+        XCTAssertNil(WeChatExptEngine.argsDictionary(ofItem: donorAfter)[key])
+        XCTAssertTrue(try WeChatExptEngine.state(
+            key: key, keyData: outcome.keyData, itemData: outcome.itemData).isOn)
     }
 
     func testWiringResolvesHomeEntry() {

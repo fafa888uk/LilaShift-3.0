@@ -16,9 +16,12 @@
 //    back (never a whole-file overwrite of a live config that may
 //    have changed since, except the QQ preference keys we own);
 //  - writes are verified by read-back; a mismatch rolls back;
-//  - WeChat's cache files are locked (UF_IMMUTABLE) after enabling
-//    so WeChat cannot overwrite the switch on next sync, and
-//    unlocked on disable/restore. A failed write never locks.
+//  - WeChat's cache files are NOT locked after enabling. The
+//    dedicated-entry tools (WCDuoGlass) ship unlocked and server
+//    sync does not remove inserted entries; an immutable cache
+//    can instead make WeChat fail to open its experiment table
+//    read-write and fall back to defaults. Enabling unlocks any
+//    lock a previous build left behind.
 //
 
 import Foundation
@@ -60,6 +63,9 @@ struct AppGlassAccountStatus: Identifiable, Equatable, Sendable {
     let value: String?
     let locked: Bool
     let hasBackup: Bool
+    /// Experiment id the switch currently maps to (diagnosis:
+    /// synthetic-range ids are our dedicated item).
+    var exptId: String? = nil
 }
 
 struct AppGlassStatus: Equatable, Sendable {
@@ -153,10 +159,25 @@ enum AppGlassStore {
         }
         var dirs: [String] = []
         for container in containers {
-            for base in ["Library/WechatPrivate", "Library/Caches"] {
+            // WeChat 8.0.81: Library/WechatPrivate/<account>/mmexpt.
+            // Older/other layouts nest one level deeper or sit under
+            // Caches/Documents/Library, so scan two levels under each
+            // base (mirroring WCLab's targeted search) instead of
+            // only the two fixed paths — a missed current-account
+            // directory writes every stale copy and changes nothing.
+            for base in ["Library/WechatPrivate", "Library/Caches",
+                         "Documents", "Library"] {
                 let root = container + "/" + base
-                for account in Hotd0g.listDirectory(root) {
-                    let dir = root + "/" + account + "/mmexpt"
+                var candidates = [root]
+                for child in Hotd0g.listDirectory(root) {
+                    candidates.append(root + "/" + child)
+                    for grandchild in Hotd0g.listDirectory(root + "/" + child) {
+                        candidates.append(root + "/" + child + "/" + grandchild)
+                    }
+                }
+                for candidate in candidates {
+                    let dir = candidate.hasSuffix("/mmexpt")
+                        ? candidate : candidate + "/mmexpt"
                     if Hotd0g.fileExists(dir + "/" + WeChatExptEngine.keyCacheName)
                         || Hotd0g.fileExists(dir + "/" + WeChatExptEngine.fallbackKeyCacheName) {
                         dirs.append(dir)
@@ -200,9 +221,7 @@ enum AppGlassStore {
     }
 
     private static func setWeChatLocked(dir: String, locked: Bool) {
-        for name in [WeChatExptEngine.keyCacheName, WeChatExptEngine.itemCacheName,
-                     WeChatExptEngine.fallbackKeyCacheName,
-                     WeChatExptEngine.fallbackItemCacheName] {
+        for name in [WeChatExptEngine.keyCacheName, WeChatExptEngine.itemCacheName] {
             let path = dir + "/" + name
             if Hotd0g.fileExists(path) {
                 try? Hotd0g.setLocked(path, locked)
@@ -222,7 +241,8 @@ enum AppGlassStore {
             accounts.append(AppGlassAccountStatus(
                 id: tag(for: dir), isOn: state.isOn, value: state.value,
                 locked: weChatLocked(dir: dir),
-                hasBackup: FileManager.default.fileExists(atPath: backup.path)))
+                hasBackup: FileManager.default.fileExists(atPath: backup.path),
+                exptId: state.exptId))
         }
         return AppGlassStatus(accounts: accounts)
     }
@@ -287,9 +307,9 @@ enum AppGlassStore {
                         key: WeChatExptEngine.liquidGlassKey, value: "1",
                         keyData: cache.keyData, itemData: cache.itemData)
                     try writeWeChatCache(dir: dir, cache: cache, outcome: outcome)
-                    // Lock only after a verified write, so WeChat
-                    // cannot sync the old experiment table back.
-                    setWeChatLocked(dir: dir, locked: true)
+                    // Deliberately no UF_IMMUTABLE lock (see header):
+                    // the pre-write unlock above also clears locks
+                    // left by earlier builds.
                 } else {
                     try restoreWeChat(dir: dir, cache: cache, removeSnapshot: true)
                 }

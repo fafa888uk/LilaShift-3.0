@@ -44,10 +44,14 @@ class AppGlassWiringTests(unittest.TestCase):
         self.assertIn('page(id: "page.appGlass"', read("GestaltX/FeatureCatalog.swift"))
         self.assertIn('"page.appGlass"', read("GestaltX/AuroraFeatureRegistry.swift"))
 
-    def test_store_backs_up_locks_and_verifies(self):
+    def test_store_backs_up_unlocks_and_verifies(self):
+        # 57000017: enabling must NOT lock the cache (dedicated-entry
+        # tools ship unlocked; an immutable cache can make WeChat
+        # fall back to defaults) and must clear earlier locks.
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
         self.assertIn("snapshotWeChatIfNeeded", store)
-        self.assertIn("setWeChatLocked(dir: dir, locked: true)", store)
+        self.assertNotIn("setWeChatLocked(dir: dir, locked: true)", store)
+        self.assertIn("setWeChatLocked(dir: dir, locked: false)", store)
         self.assertIn("verificationFailed", store)
         self.assertIn("Hotd0g.consumeSavedTokens()", store)
 
