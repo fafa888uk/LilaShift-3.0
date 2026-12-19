@@ -70,6 +70,7 @@ enum AuroraOfficialPage: String, Equatable {
     case duoAdaptation
     case globalRefresh
     case systemTweaks
+    case signingHealth
     case siriLLM
 }
 

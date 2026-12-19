@@ -15,7 +15,15 @@ import SwiftUI
 enum SystemTweaksStore {
     static let thermalPath = "/var/db/com.apple.xpc.launchd/disabled.plist"
     static let thermalKey = "com.apple.thermalmonitord"
-    static let otaPath = "/private/var/mobile/Library/Preferences/com.apple.MobileAsset.plist"
+    /// Two candidate domains: Vellum writes the mobile
+    /// preferences path, Nugget the managed-preferences path.
+    /// Both are written and read back; cfprefsd may cache, so
+    /// acceptance is Software Update listing no new version
+    /// (reboot if it still lists one).
+    static let otaPaths = [
+        "/private/var/mobile/Library/Preferences/com.apple.MobileAsset.plist",
+        "/private/var/Managed Preferences/mobile/com.apple.MobileAsset.plist",
+    ]
     static let otaSeedURL = "https://mesu.apple.com/assets/tvOS18DeveloperSeed"
     static let otaKeys: [String: Any] = [
         "MobileAssetAssetAudience": "1195a98c-04c7-43cb-90d6-d60267feff10",
@@ -134,7 +142,8 @@ enum SystemTweaksStore {
     }
 
     static var otaDisabled: Bool? {
-        guard let plist = readPlist(otaPath) else { return nil }
+        let plists = otaPaths.compactMap(readPlist)
+        guard let plist = plists.first else { return nil }
         return otaKeys.allSatisfy { key, value in
             switch (value, plist[key]) {
             case let (expected as String, actual as String): return expected == actual
@@ -149,9 +158,17 @@ enum SystemTweaksStore {
         for (key, value) in otaKeys {
             changes[key] = disabled ? value : nil
         }
-        try apply(
-            path: otaPath, backupName: "ota.plist", changes: changes,
-            unwritableHint: "MobileAsset 偏好文件不可写，禁止升级未生效。请确认访问令牌有效后重试。")
+        var lastError: Error?
+        var applied = 0
+        for (index, path) in otaPaths.enumerated() {
+            do {
+                try apply(
+                    path: path, backupName: "ota-\(index).plist", changes: changes,
+                    unwritableHint: "MobileAsset 偏好文件不可写，禁止升级未生效。请确认访问令牌有效后重试。")
+                applied += 1
+            } catch { lastError = error }
+        }
+        if applied == 0, let lastError { throw lastError }
     }
 }
 
@@ -247,5 +264,110 @@ struct SystemTweaksView: View {
                 }
             }
         }
+    }
+}
+
+/// 签名体检 (2026-12-20; idea cross-checked against SigCheck,
+/// MIT, in hjbbn146/vellum — Vellum itself is not fully open
+/// source and no closed module is copied): does the signing
+/// identity match this Bundle ID, is it wildcard, and are the
+/// Siri / mobile-container entitlements present, with plain
+/// failure reasons instead of a bare pass/fail.
+struct SigningHealthView: View {
+    @State private var rows: [(String, String, Bool?)] = []
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
+                LilaGlassCard {
+                    VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                        ForEach(rows, id: \.0) { row in
+                            HStack(alignment: .top, spacing: LilaSpacing.medium) {
+                                Image(systemName: row.2 == nil ? "questionmark.circle"
+                                      : (row.2! ? "checkmark.circle.fill" : "xmark.circle.fill"))
+                                    .foregroundStyle(row.2 == nil ? LilaColors.muted
+                                                     : (row.2! ? LilaColors.success : LilaColors.error))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(row.0).font(LilaTypography.body.bold())
+                                    Text(row.1)
+                                        .font(.subheadline)
+                                        .foregroundStyle(LilaColors.muted)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                        }
+                    }
+                }
+                Text(LilaCopy.localized(
+                    "失败原因对照：Bundle ID 不一致多为随机包名证书未改包名；缺 Siri 权限时 blobswap 令牌助手无法生成；缺容器权限时跨容器写入会被拒。容器自检文案统一区分未安装、找不到容器、取权失败、写入被拒、回读不一致。",
+                    "Reading failures: a Bundle ID mismatch usually means a random-bundle certificate was not renamed; missing Siri entitlement blocks the blobswap helper; missing container entitlement rejects cross-container writes."))
+                    .font(.subheadline)
+                    .foregroundStyle(LilaColors.muted)
+            }
+            .padding(LilaSpacing.large)
+            .lilaContentWidth()
+        }
+        .background(LilaAuroraBackground())
+        .navigationTitle(LilaCopy.localized("签名体检", "Signing Health Check"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { rows = Self.check() }
+    }
+
+    private static func check() -> [(String, String, Bool?)] {
+        let bundleID = Bundle.main.bundleIdentifier ?? "—"
+        var entitlements: [String: Any]?
+        if let executable = Bundle.main.executableURL,
+           let data = try? Data(contentsOf: executable) {
+            entitlements = GXEntitlementsReader.entitlements(inMachOData: data)
+                as? [String: Any]
+        }
+        let appID = entitlements?["application-identifier"] as? String
+        let team = entitlements?["com.apple.developer.team-identifier"] as? String
+        let signedBundle = appID.flatMap { value -> String? in
+            guard let dot = value.firstIndex(of: ".") else { return nil }
+            return String(value[value.index(after: dot)...])
+        }
+        let wildcard = signedBundle?.contains("*") ?? false
+        let matches = signedBundle.map { $0 == bundleID || wildcard }
+        let siri = entitlements?["com.apple.developer.siri"] as? Bool
+        let mcm = entitlements?.keys.contains {
+            $0.contains("mobile-container") || $0.contains("MobileContainer")
+        }
+        func zh(_ chinese: String, _ english: String) -> String {
+            LilaCopy.localized(chinese, english)
+        }
+        return [
+            (zh("当前 Bundle ID", "Current Bundle ID"), bundleID, true),
+            (zh("签名身份", "Signing identity"),
+             appID ?? zh("未读取到签名 application-identifier（未签名或解析失败）",
+                         "No application-identifier read (unsigned or parse failure)"),
+             appID == nil ? nil : true),
+            (zh("Bundle ID 是否一致", "Bundle ID match"),
+             matches == nil ? zh("无法判断", "Unknown")
+                 : (matches! ? zh("一致", "Matches")
+                    : zh("不一致：签名属于 \(signedBundle ?? "—")，请按证书绑定包名重新签名",
+                         "Mismatch: signed for \(signedBundle ?? "—"); re-sign with the certificate's bundle ID")),
+             matches),
+            (zh("是否通配证书", "Wildcard certificate"),
+             entitlements == nil ? zh("无法判断", "Unknown")
+                 : (wildcard ? zh("通配，可直接使用 Facet", "Wildcard; Facet works directly")
+                    : zh("非通配，随机包名需 blobswap 令牌", "Not wildcard; random bundle IDs need a blobswap token")),
+             entitlements == nil ? nil : wildcard),
+            (zh("Siri 权限", "Siri entitlement"),
+             siri == nil ? zh("未读取到", "Not read")
+                 : (siri! ? zh("已包含 com.apple.developer.siri", "com.apple.developer.siri present")
+                    : zh("缺失：令牌助手无法生成 blobswap 令牌", "Missing: the helper cannot mint a blobswap token")),
+             siri),
+            (zh("容器权限 (MCM)", "Container entitlement (MCM)"),
+             mcm == nil ? zh("未读取到", "Not read")
+                 : (mcm! ? zh("已包含容器相关权限", "Container entitlement present")
+                    : zh("未发现容器权限，跨容器写入可能被拒", "No container entitlement found; cross-container writes may be rejected")),
+             mcm),
+            (zh("团队标识", "Team identifier"), team ?? zh("未读取到", "Not read"),
+             team == nil ? nil : true),
+            (zh("通道签名摘要", "Channel signing summary"),
+             Hotd0g.signingSummary(), !Hotd0g.bundleMismatch()),
+        ]
     }
 }

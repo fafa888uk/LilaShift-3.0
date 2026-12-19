@@ -162,6 +162,7 @@ struct AuroraFeatureRouteView: View {
         case .duoAdaptation: FacetToolHost(title: L("Duo Full-Screen Adaptation")) { DuoAdaptationView() }
         case .globalRefresh: GlobalRefreshView()
         case .systemTweaks: SystemTweaksView()
+        case .signingHealth: SigningHealthView()
         case .siriLLM: SiriLLMView()
         }
     }

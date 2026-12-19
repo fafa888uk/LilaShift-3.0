@@ -2747,5 +2747,7 @@
   "Global High Refresh": "グローバル高リフレッシュ",
   "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "極小の透明ピクチャ・イン・ピクチャで、約80Hzに制限されたシーンを画面の適応最大（最大120Hz）に戻します。120fps固定ではなく、60fps固定アプリには効きません。",
   "Thermal & Updates": "熱制御とアップデート",
-  "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "高リスク：熱スロットリング無効化（root所有ファイルで端末から書けない場合あり、再起動で有効）とtvOSシードによるアップデート遮断。元のキーはバックアップされ復元可能。"
+  "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "高リスク：熱スロットリング無効化（root所有ファイルで端末から書けない場合あり、再起動で有効）とtvOSシードによるアップデート遮断。元のキーはバックアップされ復元可能。",
+  "Signing Health Check": "署名ヘルスチェック",
+  "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": "署名IDとBundle IDの一致、ワイルドカード証明書か、Siriとコンテナ権限の有無を分かりやすい理由付きで確認します。"
 }

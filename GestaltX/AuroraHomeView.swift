@@ -142,7 +142,7 @@ enum AuroraHomeCore {
                     entryIDs: ["page.funCallTone", "page.funRingtone"]),
             Section(id: "signing",
                     title: LilaCopy.localized("签名与安装", "Signing & Install"),
-                    entryIDs: ["page.ipaAudit", "page.backups"]),
+                    entryIDs: ["page.signingHealth", "page.ipaAudit", "page.backups"]),
             Section(id: "network",
                     title: LilaCopy.localized("网络与代理", "Network & Proxy"),
                     entryIDs: ["page.siriLLM", "page.funWiFiShare"]),

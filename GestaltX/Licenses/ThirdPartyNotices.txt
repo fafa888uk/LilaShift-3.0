@@ -636,3 +636,7 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   key and MobileAsset tvOS-seed OTA-block keys cross-checked
   2026-12-20; GestaltX/SystemTweaksView.swift is an independent
   implementation, no code copied.
+
+- SigCheck (MIT, via hjbbn146/vellum; Vellum is not fully open
+  source and no closed module is copied): signing-health check
+  idea cross-checked 2026-12-20; implementation independent.

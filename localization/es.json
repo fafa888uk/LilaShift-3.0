@@ -2747,5 +2747,7 @@
   "Global High Refresh": "Alta frecuencia global",
   "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "Un PiP transparente diminuto que permite que escenas limitadas a unos 80 Hz vuelvan al máximo adaptativo, hasta 120 Hz. No fija 120 fps ni ayuda a apps bloqueadas a 60 fps.",
   "Thermal & Updates": "Térmica y actualizaciones",
-  "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "Riesgo alto: desactivar la limitación térmica (archivo de root, puede no ser escribible; reiniciar) y bloquear actualizaciones con el canal semilla tvOS. Claves originales respaldadas."
+  "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "Riesgo alto: desactivar la limitación térmica (archivo de root, puede no ser escribible; reiniciar) y bloquear actualizaciones con el canal semilla tvOS. Claves originales respaldadas.",
+  "Signing Health Check": "Comprobación de firma",
+  "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": "Comprueba si la identidad de firma coincide con el Bundle ID, si el certificado es comodín y si están los permisos Siri y de contenedor, con motivos claros."
 }

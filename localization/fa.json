@@ -2747,5 +2747,7 @@
   "Global High Refresh": "نرخ تازه‌سازی بالای سراسری",
   "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "تصویر در تصویر شفاف و بسیار کوچک که صحنه‌های محدود به حدود ۸۰ هرتز را به حداکثر تطبیقی نمایشگر تا ۱۲۰ هرتز برمی‌گرداند. ۱۲۰ فریم ثابت تضمین نمی‌شود و برای برنامه‌های قفل‌شده روی ۶۰ فریم بی‌اثر است.",
   "Thermal & Updates": "حرارت و به‌روزرسانی‌ها",
-  "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "پرخطر: غیرفعال‌کردن محدودیت حرارتی (فایل متعلق به root، شاید در دستگاه قابل نوشتن نباشد؛ راه‌اندازی مجدد) و مسدودکردن به‌روزرسانی با کانال tvOS. کلیدهای اصلی پشتیبان‌گیری می‌شوند."
+  "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "پرخطر: غیرفعال‌کردن محدودیت حرارتی (فایل متعلق به root، شاید در دستگاه قابل نوشتن نباشد؛ راه‌اندازی مجدد) و مسدودکردن به‌روزرسانی با کانال tvOS. کلیدهای اصلی پشتیبان‌گیری می‌شوند.",
+  "Signing Health Check": "بررسی سلامت امضا",
+  "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": "بررسی می‌کند هویت امضا با Bundle ID یکی است یا نه، گواهی wildcard است یا نه و مجوزهای Siri و کانتینر وجود دارند یا نه، با دلیل روشن."
 }
