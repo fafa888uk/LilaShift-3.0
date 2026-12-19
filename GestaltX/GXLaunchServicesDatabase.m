@@ -135,4 +135,20 @@ static NSString *GXLSSignature;
         return sizes;
     }
 }
+
++ (NSString *)storePathDiscoveringIfNeeded:(BOOL)discover {
+    @synchronized(self){
+        NSString *key=@"GestaltX.launch.database";
+        NSString *path=[NSUserDefaults.standardUserDefaults stringForKey:key];
+        if(GXLSStoreContainer(path))return path;
+        if(!discover)return nil;
+        path=GXLSFindStore();
+        if(!GXLSStoreContainer(path))return nil;
+        [NSUserDefaults.standardUserDefaults setObject:path forKey:key];
+        return path;
+    }
+}
++ (NSString *)storeContainerForPath:(NSString *)path {
+    return GXLSStoreContainer(path);
+}
 @end

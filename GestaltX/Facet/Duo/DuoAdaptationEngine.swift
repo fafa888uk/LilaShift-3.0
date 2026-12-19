@@ -375,7 +375,7 @@ enum DuoAdaptationEngine {
     }
 
     private static func isStoreName(_ name: String) -> Bool {
-        name.hasPrefix("com.apple.LaunchServices-") && name.hasSuffix("-v2.csstore")
+        name.hasPrefix("com.apple.LaunchServices-") && name.hasSuffix(".csstore")
     }
 
     /// Newest active store inside one directory, or nil.
@@ -417,14 +417,58 @@ enum DuoAdaptationEngine {
         return dirs
     }
 
-    /// Locate, read and parse the live store.
+    /// Run `body` holding the worse_query lease for the store's
+    /// InternalDaemon container, the same access the app-inventory
+    /// features use. Without the lease the sandbox denies both
+    /// listing the container and opening the store, which is why
+    /// the guessed-directory scan alone reported "not found" on
+    /// device. When no lease can be acquired, still try directly
+    /// (unsandboxed installs and hotd0g tokens need none).
+    static func withStoreLease<T>(path: String, _ body: () throws -> T) throws -> T {
+        guard let container = GXLaunchServicesDatabase.storeContainer(forPath: path)
+        else { return try body() }
+        var outcome: Result<T, Error>?
+        let ran = GXCustomizationAccess.withLease(for: container) {
+            outcome = Result { try body() }
+        }
+        if ran, let outcome { return try outcome.get() }
+        return try body()
+    }
+
+    private static func readStoreFile(_ path: String) -> Data? {
+        let fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { return nil }
+        defer { close(fd) }
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_size >= 0x64,
+              info.st_size <= off_t(maxStoreBytes) else { return nil }
+        return readAll(fd: fd, count: Int(info.st_size))
+    }
+
+    /// Locate, read and parse the live store. Primary route is
+    /// the shared LaunchServices discovery (fsgetpath inode scan
+    /// + container validation); the directory guesses remain a
+    /// fallback for layouts the scan does not recognise.
     static func load() throws -> (path: String, data: Data, apps: [DuoAppRecord]) {
         var lastError: Error?
+        var paths: [String] = []
+        if let discovered = GXLaunchServicesDatabase.storePathDiscoveringIfNeeded(true) {
+            paths.append(discovered)
+        }
         for directory in candidateDirectories() {
-            guard let path = storeIn(directory: directory) else { continue }
+            if let path = storeIn(directory: directory), !paths.contains(path) {
+                paths.append(path)
+            }
+        }
+        for path in paths {
             do {
-                try Hotd0g.grant(directory)
-                guard let data = try Hotd0g.readOptional(path), data.count >= 0x64,
+                let data = try withStoreLease(path: path) { () -> Data? in
+                    if let direct = readStoreFile(path) { return direct }
+                    let directory = (path as NSString).deletingLastPathComponent
+                    try? Hotd0g.grant(directory)
+                    return try Hotd0g.readOptional(path)
+                }
+                guard let data, data.count >= 0x64,
                       data.count <= maxStoreBytes else { continue }
                 let apps = try parse(data)
                 UserDefaults.standard.set(path, forKey: storePathKey)
@@ -449,6 +493,13 @@ enum DuoAdaptationEngine {
     /// Returns a human-readable summary of what changed.
     static func apply(changes: [String: DuoSDKVersion]) throws -> String {
         let (path, original, apps) = try load()
+        return try withStoreLease(path: path) {
+            try applyLocked(path: path, original: original, apps: apps, changes: changes)
+        }
+    }
+
+    private static func applyLocked(path: String, original: Data, apps: [DuoAppRecord],
+                                    changes: [String: DuoSDKVersion]) throws -> String {
         let directory = (path as NSString).deletingLastPathComponent
         try Hotd0g.grant(directory)
 

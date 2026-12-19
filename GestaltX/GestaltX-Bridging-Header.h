@@ -16,6 +16,7 @@
 
 #import "GXDeviceIdentity.h"
 #import "GXCustomizationAccess.h"
+#import "GXLaunchServicesDatabase.h"
 
 // Facet transplant (v0.2.3, GPL-3.0): hotd0g access shim + status-bar
 // override blob builder. See GestaltX/Facet/ and THIRD_PARTY_NOTICES.md.

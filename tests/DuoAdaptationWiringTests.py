@@ -52,6 +52,22 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         self.assertIn('#import "GXDuoStoreChecksum.h"',
                       read("GestaltX/GestaltX-Bridging-Header.h"))
 
+    def test_store_discovery_uses_shared_scan_and_lease(self):
+        # Regression: guessing candidate directories and listing
+        # them can never enter the InternalDaemon UUID container,
+        # so the page reported "cache not found" on device. The
+        # engine must use the shared fsgetpath discovery and hold
+        # the worse_query lease for reads and the in-place write.
+        engine = (DUO / "DuoAdaptationEngine.swift").read_text(encoding="utf-8")
+        self.assertIn("storePathDiscoveringIfNeeded(true)", engine)
+        self.assertIn("GXCustomizationAccess.withLease", engine)
+        self.assertIn("withStoreLease(path: path)", engine)
+        header = read("GestaltX/GXLaunchServicesDatabase.h")
+        self.assertIn("storePathDiscoveringIfNeeded", header)
+        self.assertIn("storeContainerForPath", header)
+        self.assertIn('#import "GXLaunchServicesDatabase.h"',
+                      read("GestaltX/GestaltX-Bridging-Header.h"))
+
     def test_attribution(self):
         notices = read("THIRD_PARTY_NOTICES.md")
         self.assertIn("ForceDuoApp", notices)
