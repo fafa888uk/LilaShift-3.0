@@ -2741,6 +2741,7 @@
   "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": "元の値のバックアップと復元付き SpringBoard／システム設定スイッチ。hotd0g チャネルが必要。再起動で適用。",
   "Home Screen Layout Backup": "ホーム画面レイアウトのバックアップ",
   "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "名前付きスロットでアイコンレイアウトをバックアップ・復元、書き出しと読み込み対応。hotd0g チャネルが必要。",
+  "Duo Full-Screen Adaptation": "Duo フルスクリーン適応",
   "Font Installer": "フォントインストーラー",
   "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "フォントを読み込んでプレビューし、システムレベルのドキュメントフォント導入を試行。システム UI フォントは変わりません。"
 }

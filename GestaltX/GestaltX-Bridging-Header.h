@@ -21,3 +21,6 @@
 // override blob builder. See GestaltX/Facet/ and THIRD_PARTY_NOTICES.md.
 #import "Facet/Access/Hotd0gShim.h"
 #import "Facet/Access/StatusBar.h"
+
+// Duo full-screen adaptation: CoreServicesStore validation.
+#import "GXDuoStoreChecksum.h"

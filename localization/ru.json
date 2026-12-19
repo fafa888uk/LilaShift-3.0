@@ -2741,6 +2741,7 @@
   "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": "Переключатели SpringBoard и системы с резервной копией исходного значения и восстановлением. Нужен канал hotd0g; перезагрузка для применения.",
   "Home Screen Layout Backup": "Резервная копия макета экрана",
   "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "Резервное копирование и восстановление макетов значков в именованных слотах, с экспортом и импортом. Нужен канал hotd0g.",
+  "Duo Full-Screen Adaptation": "Полноэкранная адаптация Duo",
   "Font Installer": "Установка шрифтов",
   "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Импорт и предпросмотр шрифтов и попытка системной установки документных шрифтов. Шрифт интерфейса системы не меняется."
 }

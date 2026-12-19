@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Static wiring checks for Duo full-screen adaptation.
+
+Pins the verified record layouts, the safety rules (unknown
+layouts refused, native apps never written back to a guessed
+legacy SDK, backup + read-back verify), home/registry wiring
+and ForceDuoApp GPL-3.0 attribution.
+"""
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DUO = ROOT / "GestaltX" / "Facet" / "Duo"
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class DuoAdaptationWiringTests(unittest.TestCase):
+    def test_engine_verified_layouts_and_target(self):
+        engine = (DUO / "DuoAdaptationEngine.swift").read_text(encoding="utf-8")
+        for size in ("592", "604", "608"):
+            self.assertIn(size + ":", engine)
+        self.assertIn("DuoSDKVersion(major: 27, minor: 1, patch: 0)", engine)
+        self.assertIn("com.ss.iphone.ugc.Aweme", engine)
+        self.assertIn("GPL-3.0", engine)
+        self.assertIn("ForceDuoApp", engine)
+
+    def test_engine_safety_rules(self):
+        engine = (DUO / "DuoAdaptationEngine.swift").read_text(encoding="utf-8")
+        # Only allowed bytes may differ; checksum via the system
+        # framework; backup before write; rollback on mismatch.
+        self.assertIn("allowed.contains(index)", engine)
+        self.assertIn("GXDuoStoreOpens", engine)
+        self.assertIn("Backups", engine)
+        self.assertIn("original bytes were restored", engine)
+        # No guessed legacy fallback anywhere in the feature.
+        view = (DUO / "DuoAdaptationView.swift").read_text(encoding="utf-8")
+        self.assertNotIn("legacyFallback", engine + view)
+        self.assertNotIn("major: 26, minor: 0", engine + view)
+        self.assertIn("canToggle", view)
+        self.assertIn("status(of: app) != .native", view)
+
+    def test_home_and_route_wiring(self):
+        self.assertIn('"page.duoAdaptation"', read("GestaltX/AuroraHomeView.swift"))
+        self.assertIn("case duoAdaptation", read("GestaltX/AuroraDestination.swift"))
+        self.assertIn("DuoAdaptationView()", read("GestaltX/AuroraClassicPageHost.swift"))
+        self.assertIn('page(id: "page.duoAdaptation"', read("GestaltX/FeatureCatalog.swift"))
+        self.assertIn('"page.duoAdaptation"', read("GestaltX/AuroraFeatureRegistry.swift"))
+        self.assertIn('"page.duoAdaptation"', read("GestaltX/FeatureCardDetail.swift"))
+        self.assertIn('#import "GXDuoStoreChecksum.h"',
+                      read("GestaltX/GestaltX-Bridging-Header.h"))
+
+    def test_attribution(self):
+        notices = read("THIRD_PARTY_NOTICES.md")
+        self.assertIn("ForceDuoApp", notices)
+        self.assertIn("34306", notices)
+        self.assertIn("GPL-3.0", notices)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -629,3 +629,23 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   and Wallpaper.plist/userInfo field names. No code and no template
   bytes are copied; GestaltX/CamloVideoWallpaper.swift generates
   every file with its own Swift code.
+- **ForceDuoApp** (research reference for Duo full-screen
+  adaptation, GPL-3.0) — by 34306.
+  Source: https://github.com/34306/ForceDuoApp (checked
+  2026-12-20, version 2.1).
+  License: GNU GPL v3 (full text as above), the same license as
+  LilaShift. Only interoperability format facts were
+  cross-checked: the CoreServicesStore v2 header and hash
+  tables, the verified 592/604/608-byte Bundle record layouts
+  and field offsets, the recorded SDK version triple, the
+  uint16 store checksum at offset 6 and its validation through
+  the CoreServicesStore framework. No code is copied;
+  GestaltX/Facet/Duo/DuoAdaptationEngine.swift,
+  DuoAdaptationView.swift and GestaltX/GXDuoStoreChecksum.m are
+  independently implemented and stricter than upstream (unknown
+  layouts refused, natively adapted apps never written back to
+  a guessed legacy SDK). Access uses LilaShift's existing
+  hotd0g channel; no new sandbox escape is added. iPhone Duo
+  and Douyin are trademarks of their owners; LilaShift is not
+  affiliated with them and does not modify or re-sign their
+  apps.

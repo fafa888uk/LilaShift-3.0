@@ -220,6 +220,7 @@ enum LilaFeatureRegistry {
         case "page.funSpringBoard": return ["SpringBoard", "主屏幕调整", "系统开关", "springboard", "zpm"]
         case "page.funHomeLayout": return ["桌面布局", "布局备份", "图标布局", "layout backup", "zmbj"]
         case "page.funFontInstaller": return ["字体", "字体安装", "font", "zt"]
+        case "page.duoAdaptation": return ["Duo", "全屏适配", "抖音全屏", "内屏", "黑边", "duo", "qpsp"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
         case "page.personalization":
@@ -309,7 +310,8 @@ enum LilaFeatureRegistry {
              "page.funRingtone", "page.funContainers", "page.funCacheClean",
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
-             "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller":
+             "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
+             "page.duoAdaptation":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.

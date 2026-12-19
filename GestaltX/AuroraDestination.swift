@@ -66,6 +66,8 @@ enum AuroraOfficialPage: String, Equatable {
     case funSpringBoard
     case funHomeLayout
     case funFontInstaller
+    // Duo full-screen adaptation (hotd0g): per-app SDK tag.
+    case duoAdaptation
     case siriLLM
 }
 

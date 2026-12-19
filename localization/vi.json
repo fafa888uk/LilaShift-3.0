@@ -2741,6 +2741,7 @@
   "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": "Công tắc SpringBoard và hệ thống với sao lưu giá trị gốc và khôi phục. Cần kênh hotd0g; khởi động lại để áp dụng.",
   "Home Screen Layout Backup": "Sao lưu bố cục màn hình chính",
   "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "Sao lưu và khôi phục bố cục biểu tượng theo ô có tên, có xuất và nhập. Cần kênh hotd0g.",
+  "Duo Full-Screen Adaptation": "Thích ứng toàn màn hình Duo",
   "Font Installer": "Cài đặt phông chữ",
   "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Nhập và xem trước phông chữ, thử cài phông tài liệu cấp hệ thống. Không đổi phông giao diện hệ thống."
 }

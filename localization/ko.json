@@ -2741,6 +2741,7 @@
   "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": "원래 값 백업과 복원이 있는 SpringBoard 및 시스템 환경설정 스위치. hotd0g 채널 필요; 재시작 후 적용.",
   "Home Screen Layout Backup": "홈 화면 레이아웃 백업",
   "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "이름 있는 슬롯에 아이콘 레이아웃을 백업하고 복원하며 내보내기/가져오기 지원. hotd0g 채널 필요.",
+  "Duo Full-Screen Adaptation": "Duo 전체 화면 적응",
   "Font Installer": "글꼴 설치 프로그램",
   "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "글꼴을 가져와 미리 보고 시스템 수준 문서 글꼴 설치를 시도합니다. 시스템 인터페이스 글꼴은 바뀌지 않습니다."
 }

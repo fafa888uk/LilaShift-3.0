@@ -6,6 +6,7 @@ SpringBoard Tweaks	SpringBoard 调整
 SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.	SpringBoard 与系统偏好开关，写前备份原值可还原。需要 hotd0g 通道；重启生效。
 Home Screen Layout Backup	桌面布局备份
 Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.	多槽位备份与恢复桌面图标布局，可导出导入。需要 hotd0g 通道。
+Duo Full-Screen Adaptation	Duo 全屏适配
 Font Installer	字体安装
 Import and preview fonts and try system-level document font installation. Does not change the system interface font.	导入预览字体，尝试系统级文档字体安装。不改变系统界面字体。
 Douyin	抖音

@@ -2741,6 +2741,7 @@
   "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": "Interruptores de SpringBoard y del sistema con copia del valor original y restauración. Necesita el canal hotd0g; reinicia para aplicar.",
   "Home Screen Layout Backup": "Copia del diseño de inicio",
   "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "Copia y restaura diseños de iconos en ranuras con nombre, con exportación e importación. Necesita el canal hotd0g.",
+  "Duo Full-Screen Adaptation": "Adaptación de pantalla completa Duo",
   "Font Installer": "Instalador de fuentes",
   "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Importa y previsualiza fuentes e intenta la instalación de fuentes de documento del sistema. No cambia la fuente de la interfaz."
 }
