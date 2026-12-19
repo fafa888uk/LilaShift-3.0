@@ -51,14 +51,41 @@ enum SystemTweaksStore {
             .appendingPathComponent(name)
     }
 
-    private static func readPlist(_ path: String) -> [String: Any]? {
+    enum PlistRead {
+        case loaded([String: Any])
+        case missing
+        case unreadable(String)
+    }
+
+    /// Reads through the worse_query channel, granting both the
+    /// parent directory and the file itself. Missing and
+    /// unreadable are distinct: a missing MobileAsset plist can
+    /// be created, an unreadable one must not be blind-written.
+    private static func readPlistResult(_ path: String) -> PlistRead {
         Hotd0g.consumeSavedTokens()
+        _ = Hotd0g.connect()
         try? Hotd0g.grant((path as NSString).deletingLastPathComponent)
-        guard let data = (try? Hotd0g.readOptional(path)) ?? nil,
-              let plist = try? PropertyListSerialization.propertyList(
+        try? Hotd0g.grant(path)
+        do {
+            guard let data = try Hotd0g.readOptional(path) else {
+                return .missing
+            }
+            guard let plist = try? PropertyListSerialization.propertyList(
                 from: data, options: [], format: nil) as? [String: Any]
-        else { return nil }
-        return plist
+            else {
+                return .unreadable(LilaCopy.localized(
+                    "文件存在但格式无法解析", "File exists but cannot be parsed"))
+            }
+            return .loaded(plist)
+        } catch {
+            if !Hotd0g.fileExists(path) { return .missing }
+            return .unreadable(error.localizedDescription)
+        }
+    }
+
+    private static func readPlist(_ path: String) -> [String: Any]? {
+        if case .loaded(let plist) = readPlistResult(path) { return plist }
+        return nil
     }
 
     /// Apply `changes` (nil value deletes the key) with backup,
@@ -129,28 +156,66 @@ enum SystemTweaksStore {
         }
     }
 
-    static var thermalDisabled: Bool? {
-        guard let plist = readPlist(thermalPath) else { return nil }
-        return (plist[thermalKey] as? Bool) == true
+    /// (value, note): value nil means unreadable, note explains
+    /// why; missing stock file reads as not-disabled with a note
+    /// and creating it from scratch is refused (stock keys must
+    /// be preserved, never write a one-key replacement).
+    static var thermalState: (Bool?, String?) {
+        switch readPlistResult(thermalPath) {
+        case .loaded(let plist):
+            return ((plist[thermalKey] as? Bool) == true, nil)
+        case .missing:
+            return (false, LilaCopy.localized(
+                "未找到 disabled.plist（可能通道未授权或系统路径不同），开启时会先复查，找不到原厂文件不会盲写。",
+                "disabled.plist not found; enabling re-checks first and never blind-writes."))
+        case .unreadable(let reason):
+            return (nil, LilaCopy.localized(
+                "状态读取失败（\(reason)）。可点开关尝试写入，写入前会再次读取校验，失败会说明原因。",
+                "State read failed (\(reason)). Toggling retries with verification."))
+        }
     }
 
     static func setThermalDisabled(_ disabled: Bool) throws {
+        if case .missing = readPlistResult(thermalPath) {
+            throw TweakError.zh(
+                "未找到原厂 disabled.plist，已停止：不能只写一个键的新文件覆盖系统配置。请确认访问令牌有效后重试。",
+                "Stock disabled.plist not found; refusing to create a one-key replacement.")
+        }
         try apply(
             path: thermalPath, backupName: "thermal.plist",
             changes: [thermalKey: disabled ? true : nil],
             unwritableHint: "disabled.plist 属于 root，本机 App 可能写不进。温控未被修改，不要相信任何“已成功”提示；可改用电脑端 Nugget 写入。")
     }
 
-    static var otaDisabled: Bool? {
-        let plists = otaPaths.compactMap(readPlist)
-        guard let plist = plists.first else { return nil }
-        return otaKeys.allSatisfy { key, value in
-            switch (value, plist[key]) {
-            case let (expected as String, actual as String): return expected == actual
-            case let (expected as Bool, actual as Bool): return expected == actual
-            default: return false
+    static var otaState: (Bool?, String?) {
+        var unreadable: [String] = []
+        for path in otaPaths {
+            switch readPlistResult(path) {
+            case .loaded(let plist):
+                let on = otaKeys.allSatisfy { key, value in
+                    switch (value, plist[key]) {
+                    case let (expected as String, actual as String): return expected == actual
+                    case let (expected as Bool, actual as Bool): return expected == actual
+                    default: return false
+                    }
+                }
+                return (on, nil)
+            case .missing:
+                continue
+            case .unreadable(let reason):
+                unreadable.append(reason)
             }
         }
+        if unreadable.count == otaPaths.count {
+            return (nil, LilaCopy.localized(
+                "两处 MobileAsset 文件都读取失败（\(unreadable[0])）。可点开关尝试写入，至少一处可写即生效并回读校验。",
+                "Both MobileAsset files unreadable. Toggling tries both paths; one writable path is enough."))
+        }
+        // At least one path is missing (creatable): not disabled,
+        // and enabling will create/write and read back.
+        return (false, LilaCopy.localized(
+            "未检测到禁止升级配置，开启时将写入并回读校验。",
+            "No update-block config found; enabling writes and verifies."))
     }
 
     static func setOTADisabled(_ disabled: Bool) throws {
@@ -174,7 +239,9 @@ enum SystemTweaksStore {
 
 struct SystemTweaksView: View {
     @State private var thermal: Bool?
+    @State private var thermalNote: String?
     @State private var ota: Bool?
+    @State private var otaNote: String?
     @State private var message: String?
     @State private var busy = false
 
@@ -184,7 +251,7 @@ struct SystemTweaksView: View {
                 card(
                     title: LilaCopy.localized("移除温控（高风险）", "Disable Thermal Throttling (High Risk)"),
                     symbol: "thermometer.sun.fill",
-                    state: thermal,
+                    state: thermal, note: thermalNote,
                     body: LilaCopy.localized(
                         "只在原 disabled.plist 字典合并 com.apple.thermalmonitord=true，保留全部原厂键，绝不清空文件；重启后生效，重启后请回来复查开关状态，关闭只删该键还原。警告：可能写不进（文件属 root，失败明确报错、绝不假装成功）；长期不降频加速电池与主板老化、可能出现电池未知部件提示、过热关机，A15 及以后机型不保证完全解除限频。",
                         "Disables the thermalmonitord daemon; takes effect after reboot. Turning off removes the key. Warning: sustained no-throttle use accelerates battery and board aging. The file is root-owned and may not be writable from this app; failures are reported, never faked."),
@@ -192,7 +259,7 @@ struct SystemTweaksView: View {
                 card(
                     title: LilaCopy.localized("禁止系统升级", "Block System Updates"),
                     symbol: "arrow.down.circle.dotted",
-                    state: ota,
+                    state: ota, note: otaNote,
                     body: LilaCopy.localized(
                         "把 MobileAsset 更新源指向 tvOS 种子通道（共 7 个键），软件更新将不再列出新版本；关闭开关全部删除还原。验证：设置 → 通用 → 软件更新，不再出现新版本即生效。写入前备份原键、回读校验、失败回滚。",
                         "Points MobileAsset update sources at the tvOS seed channel (7 keys) so Software Update lists nothing; turning off removes all keys. Verify in Settings → General → Software Update. Original keys are backed up, read back, and rolled back on failure."),
@@ -213,7 +280,8 @@ struct SystemTweaksView: View {
     }
 
     private func card(title: String, symbol: String, state: Bool?,
-                      body: String, toggle: @escaping (Bool) -> Void) -> some View {
+                      note: String?, body: String,
+                      toggle: @escaping (Bool) -> Void) -> some View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 HStack {
@@ -224,12 +292,9 @@ struct SystemTweaksView: View {
                         get: { state ?? false },
                         set: { toggle($0) }))
                         .labelsHidden()
-                        .disabled(busy || state == nil)
+                        .disabled(busy)
                 }
-                Text(state == nil
-                     ? LilaCopy.localized("当前状态未读取到（文件不可读或不存在），开关已禁用，避免盲写。",
-                                          "Current state could not be read; the switch is disabled to avoid blind writes.")
-                     : body)
+                Text(note.map { $0 + "\n" + body } ?? body)
                     .font(LilaTypography.body)
                     .foregroundStyle(LilaColors.muted)
             }
@@ -237,8 +302,16 @@ struct SystemTweaksView: View {
     }
 
     private func refresh() {
-        thermal = SystemTweaksStore.thermalDisabled
-        ota = SystemTweaksStore.otaDisabled
+        Task.detached(priority: .userInitiated) {
+            let thermal = SystemTweaksStore.thermalState
+            let ota = SystemTweaksStore.otaState
+            await MainActor.run {
+                self.thermal = thermal.0
+                self.thermalNote = thermal.1
+                self.ota = ota.0
+                self.otaNote = ota.1
+            }
+        }
     }
 
     private func setThermal(_ value: Bool) {

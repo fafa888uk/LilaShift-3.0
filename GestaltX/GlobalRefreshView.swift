@@ -22,6 +22,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
     static let shared = GlobalRefreshController()
 
     @Published private(set) var isRunning = false
+    @Published private(set) var isStarting = false
     @Published private(set) var failure: String?
 
     private var pip: AVPictureInPictureController?
@@ -45,8 +46,22 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         // PiP slot; starting ours would fight it. Detect via an
         // already-active controller is not public, so rely on
         // the start-failure delegate and surface it plainly.
+        // PiP silently refuses to start without an active
+        // playback audio session (the audio background mode is
+        // declared in Info.plist); activate it first and report
+        // refusal instead of doing nothing.
+        do {
+            try AVAudioSession.sharedInstance().setCategory(
+                .playback, mode: .default, options: [.mixWithOthers])
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            failure = LilaCopy.localized(
+                "开启失败：音频会话激活被系统拒绝（\(error.localizedDescription)）。请关闭其他画中画/通话后重试。",
+                "Could not start: audio session refused (\(error.localizedDescription)).")
+            return
+        }
         let displayLayer = AVSampleBufferDisplayLayer()
-        displayLayer.frame = CGRect(x: 0, y: 0, width: 2, height: 2)
+        displayLayer.frame = CGRect(x: 0, y: 0, width: 32, height: 18)
         displayLayer.backgroundColor = UIColor.clear.cgColor
         displayLayer.opacity = 0.01
         displayLayer.videoGravity = .resizeAspectFill
@@ -60,7 +75,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
                 "No active window; return to LilaShift and try again.")
             return
         }
-        let host = UIView(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 32, height: 18))
         host.backgroundColor = .clear
         host.isUserInteractionEnabled = false
         host.layer.addSublayer(displayLayer)
@@ -76,8 +91,37 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         layer = displayLayer
         hostView = host
         pip = controller
-        enqueueFrame()
+        // Sample-buffer PiP needs a running control timebase and
+        // frames already queued, or isPictureInPicturePossible
+        // stays false and start is silently dropped.
+        var timebase: CMTimebase?
+        if CMTimebaseCreateWithSourceClock(
+            allocator: kCFAllocatorDefault,
+            sourceClock: CMClockGetHostTimeClock(),
+            timebaseOut: &timebase) == noErr, let timebase {
+            CMTimebaseSetRate(timebase, rate: 1.0)
+            displayLayer.controlTimebase = timebase
+        }
+        for _ in 0..<5 { enqueueFrame() }
+        guard controller.isPictureInPicturePossible else {
+            failure = LilaCopy.localized(
+                "开启失败：系统当前不允许画中画（可能已有其他画中画、正在通话，或画中画被系统设置关闭）。请关闭其他画中画，并在设置中确认画中画已开启后重试。",
+                "Could not start: Picture in Picture is not currently possible (another PiP, a call, or PiP disabled in Settings).")
+            teardown()
+            return
+        }
+        isStarting = true
         controller.startPictureInPicture()
+        // Never stay silent: if neither didStart nor failure
+        // arrives shortly, report and clean up.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard let self, self.isStarting, !self.isRunning else { return }
+            self.failure = LilaCopy.localized(
+                "开启失败：系统未响应画中画请求。请关闭其他画中画、回到紫序前台后重试。",
+                "Could not start: the system did not respond to the PiP request.")
+            self.teardown()
+        }
         // Frames keep flowing at ~30 fps while PiP is active;
         // the timer only runs in this state.
         let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
@@ -102,6 +146,9 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         layer = nil
         pip = nil
         isRunning = false
+        isStarting = false
+        try? AVAudioSession.sharedInstance().setActive(
+            false, options: .notifyOthersOnDeactivation)
     }
 
     private func enqueueFrame() {
@@ -168,7 +215,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
 
     nonisolated func pictureInPictureControllerDidStartPictureInPicture(
         _ controller: AVPictureInPictureController) {
-        Task { @MainActor in self.isRunning = true }
+        Task { @MainActor in self.isRunning = true; self.isStarting = false }
     }
 
     nonisolated func pictureInPictureController(
@@ -224,6 +271,8 @@ struct GlobalRefreshView: View {
                         Label(
                             controller.isRunning
                                 ? LilaCopy.localized("全局高刷运行中", "Global high refresh is on")
+                                : controller.isStarting
+                                ? LilaCopy.localized("全局高刷开启中…", "Starting…")
                                 : LilaCopy.localized("全局高刷未开启", "Global high refresh is off"),
                             systemImage: controller.isRunning ? "bolt.fill" : "bolt.slash")
                             .font(LilaTypography.body.bold())
@@ -246,6 +295,7 @@ struct GlobalRefreshView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(LilaAuroraPrimaryButtonStyle())
+                        .disabled(controller.isStarting)
                     }
                 }
                 LilaGlassCard {
