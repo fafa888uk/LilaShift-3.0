@@ -186,7 +186,7 @@ struct SystemTweaksView: View {
                     symbol: "thermometer.sun.fill",
                     state: thermal,
                     body: LilaCopy.localized(
-                        "禁用 thermalmonitord 温控守护进程，重启后生效；关闭开关删除该键还原。警告：长期不降频会加速电池与主板老化、发热更明显。该文件属于 root，本机 App 可能写不进，失败会明确报错、绝不假装成功。",
+                        "只在原 disabled.plist 字典合并 com.apple.thermalmonitord=true，保留全部原厂键，绝不清空文件；重启后生效，重启后请回来复查开关状态，关闭只删该键还原。警告：可能写不进（文件属 root，失败明确报错、绝不假装成功）；长期不降频加速电池与主板老化、可能出现电池未知部件提示、过热关机，A15 及以后机型不保证完全解除限频。",
                         "Disables the thermalmonitord daemon; takes effect after reboot. Turning off removes the key. Warning: sustained no-throttle use accelerates battery and board aging. The file is root-owned and may not be writable from this app; failures are reported, never faked."),
                     toggle: { setThermal($0) })
                 card(
