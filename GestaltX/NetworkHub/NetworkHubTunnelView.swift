@@ -468,6 +468,41 @@ enum NetworkHubLocalSettings {
     }
 }
 
+/// Document picker for rule configuration files (.conf,
+/// .sgmodule, Clash YAML, plain text). See the sheet call site
+/// for why this is not SwiftUI's fileImporter.
+private struct HubRuleFilePicker: UIViewControllerRepresentable {
+    @Environment(\.dismiss) private var dismiss
+    let complete: ([URL]) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(complete: complete, cancel: { dismiss() })
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let complete: ([URL]) -> Void
+        let cancel: () -> Void
+        init(complete: @escaping ([URL]) -> Void, cancel: @escaping () -> Void) {
+            self.complete = complete
+            self.cancel = cancel
+        }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { cancel() }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            complete(urls)
+            cancel()
+        }
+    }
+}
+
 struct NetworkHubTunnelView: View {
     let model: NetworkHubModel
     @Environment(\.scenePhase) private var scenePhase
@@ -511,9 +546,13 @@ struct NetworkHubTunnelView: View {
             HubTunnelNodePicker(nodes: model.nodes, multiple: pickerMultiple, selected: $form.nodeID,
                                 candidates: candidateBinding)
         }
-        .fileImporter(isPresented: $importingRuleFile, allowedContentTypes: [.item],
-                      allowsMultipleSelection: false) { result in
-            importRuleFile(result)
+        .sheet(isPresented: $importingRuleFile) {
+            // SwiftUI fileImporter greys out .conf/.sgmodule on
+            // device even with public.item (same failure as .p12
+            // in SigningView); UIDocumentPicker in copy mode with
+            // public.item lets every file be picked, and
+            // importRuleFile validates size and UTF-8 content.
+            HubRuleFilePicker { urls in importRuleFile(.success(urls)) }
         }
         .onChange(of: form) { _, updated in tunnel.remember(updated) }
         .onDisappear { tunnel.flushRuleSources() }

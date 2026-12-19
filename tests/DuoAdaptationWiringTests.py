@@ -68,6 +68,15 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         self.assertIn('#import "GXLaunchServicesDatabase.h"',
                       read("GestaltX/GestaltX-Bridging-Header.h"))
 
+    def test_rule_file_picker_not_swiftui_file_importer(self):
+        # Regression: .conf was greyed out in the SwiftUI
+        # fileImporter even with public.item; rule import must
+        # use UIDocumentPicker copy mode like SigningView.
+        view = read("GestaltX/NetworkHub/NetworkHubTunnelView.swift")
+        self.assertIn("HubRuleFilePicker", view)
+        self.assertIn("forOpeningContentTypes: [.item], asCopy: true", view)
+        self.assertNotIn("fileImporter(isPresented: $importingRuleFile", view)
+
     def test_attribution(self):
         notices = read("THIRD_PARTY_NOTICES.md")
         self.assertIn("ForceDuoApp", notices)
