@@ -10,6 +10,8 @@ Duo Full-Screen Adaptation	Duo 全屏适配
 Global High Refresh	全局高刷
 Thermal & Updates	温控与升级
 Signing Health Check	签名体检
+Auto Restore After Unlock	解锁后自动恢复
+After a reboot, opening LilaShift runs your restore sequence once: open apps (including Shadowrocket connect), shortcuts, URLs and waits, in order. iOS does not allow silent auto-launch after unlock.	重启后打开紫序，自动执行一次恢复序列：按顺序打开应用（含小火箭连接）、快捷指令、网址与等待。iOS 不允许解锁后静默自启。
 Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.	检查签名身份与 Bundle ID 是否一致、是否通配、Siri 与容器权限是否齐全，并给出直白失败原因。
 High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.	高风险：移除温控（文件属 root，本机可能写不进；重启生效）与禁止系统升级（tvOS 种子通道）。原键已备份、可还原。
 A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.	极小透明画中画，让被限制约 80Hz 的场景恢复屏幕自适应最高刷新率，最高 120Hz。不保证固定 120 帧，锁 60 帧应用无效。

@@ -129,7 +129,7 @@ final class AuroraDesignSystemTests: XCTestCase {
             "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
             "page.appGlass", "page.duoAdaptation", "page.networkProbe",
             "page.funCacheClean", "page.dvtLocation", "page.facetStatusBar",
-            "page.wallpaperStudio", "page.funCallTone", "page.siriLLM",
+            "page.wallpaperStudio", "page.autoRestore", "page.siriLLM",
         ])
         for id in LilaFeatureRegistry.defaultQuickActionIDs {
             XCTAssertNotNil(LilaFeatureRegistry.feature(id: id),
@@ -148,7 +148,7 @@ final class AuroraDesignSystemTests: XCTestCase {
             ["dash.aiOnly", "dash.esimRegion", "page.globalRefresh", "page.systemTweaks"],
             ["page.funCallTone", "page.funRingtone"],
             ["page.signingHealth", "page.ipaAudit", "page.backups"],
-            ["page.siriLLM", "page.funWiFiShare"],
+            ["page.autoRestore", "page.siriLLM", "page.funWiFiShare"],
             ["page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
              "page.wallpaperStudio", "page.launchArtwork", "page.funHomeLayout",
              "page.funFontInstaller", "page.funSpringBoard", "page.facetRespring"],
@@ -157,8 +157,8 @@ final class AuroraDesignSystemTests: XCTestCase {
             ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
         // 33 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 36)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 36)
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 37)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 37)
         XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)

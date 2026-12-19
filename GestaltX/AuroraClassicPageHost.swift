@@ -163,6 +163,7 @@ struct AuroraFeatureRouteView: View {
         case .globalRefresh: GlobalRefreshView()
         case .systemTweaks: SystemTweaksView()
         case .signingHealth: SigningHealthView()
+        case .autoRestore: AutoRestoreView()
         case .siriLLM: SiriLLMView()
         }
     }

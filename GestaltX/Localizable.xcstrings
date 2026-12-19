@@ -9281,6 +9281,70 @@
         }
       }
     },
+    "After a reboot, opening LilaShift runs your restore sequence once: open apps (including Shadowrocket connect), shortcuts, URLs and waits, in order. iOS does not allow silent auto-launch after unlock.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a reboot, opening LilaShift runs your restore sequence once: open apps (including Shadowrocket connect), shortcuts, URLs and waits, in order. iOS does not allow silent auto-launch after unlock."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重启后打开紫序，自动执行一次恢复序列：按顺序打开应用（含小火箭连接）、快捷指令、网址与等待。iOS 不允许解锁后静默自启。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras reiniciar, abrir LilaShift ejecuta una vez tu secuencia: apps (incluido Shadowrocket), atajos, URL y esperas, en orden. iOS no permite inicio silencioso tras desbloquear."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس از راه‌اندازی مجدد، باز کردن LilaShift یک‌بار توالی بازیابی را اجرا می‌کند: برنامه‌ها (از جمله اتصال Shadowrocket)، میانبرها، نشانی‌ها و انتظارها به ترتیب. iOS اجازه شروع بی‌صدا پس از باز کردن قفل نمی‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再起動後にLilaShiftを開くと復元シーケンスを1回実行：アプリ（Shadowrocket接続含む）、ショートカット、URL、待機を順に。iOSはロック解除後の無音自動起動を許可しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "재시동 후 LilaShift를 열면 복원 순서를 한 번 실행합니다: 앱(Shadowrocket 연결 포함), 단축어, URL, 대기를 순서대로. iOS는 잠금 해제 후 무음 자동 실행을 허용하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После перезагрузки открытие LilaShift один раз выполняет последовательность: приложения (включая подключение Shadowrocket), команды, URL и ожидания по порядку. iOS не разрешает тихий автозапуск после разблокировки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau khi khởi động lại, mở LilaShift sẽ chạy chuỗi khôi phục một lần: ứng dụng (gồm kết nối Shadowrocket), phím tắt, URL và chờ, theo thứ tự. iOS không cho tự chạy lặng sau khi mở khóa."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重啟後打開紫序，自動執行一次恢復序列：按順序打開應用（含小火箭連接）、捷徑、網址與等待。iOS 不允許解鎖後靜默自啟。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重啟後打開紫序，自動執行一次恢復序列：按順序打開應用（含小火箭連接）、捷徑、網址與等待。iOS 不允許解鎖後靜默自啟。"
+          }
+        }
+      }
+    },
     "After applying, restart, then check the related entries in system Settings.": {
       "localizations": {
         "en": {
@@ -16509,6 +16573,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "作者 @steam8871"
+          }
+        }
+      }
+    },
+    "Auto Restore After Unlock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto Restore After Unlock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁后自动恢复"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restauración automática tras desbloquear"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازیابی خودکار پس از باز کردن قفل"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック解除後の自動復元"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠금 해제 후 자동 복원"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Автовосстановление после разблокировки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự khôi phục sau khi mở khóa"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖後自動恢復"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解鎖後自動恢復"
           }
         }
       }

@@ -59,6 +59,7 @@ struct GestaltXApp: App {
                 // RTL languages mirror correctly. (License text keeps
                 // its own explicit LTR scope in LicenseTextView.)
                 .modifier(LilaSystemEffects())
+                .task { AutoRestoreEngine.shared.checkAfterBoot() }
         }
     }
 }

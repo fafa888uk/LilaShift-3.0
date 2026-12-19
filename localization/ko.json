@@ -2749,5 +2749,7 @@
   "Thermal & Updates": "발열 및 업데이트",
   "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "고위험: 발열 스로틀링 해제(root 소유 파일이라 기기에서 쓰지 못할 수 있음, 재시동 필요) 및 tvOS 시드 채널로 업데이트 차단. 원래 키는 백업·복원 가능.",
   "Signing Health Check": "서명 상태 점검",
-  "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": "서명 신원과 Bundle ID 일치 여부, 와일드카드 인증서 여부, Siri 및 컨테이너 권한 유무를 쉬운 사유와 함께 확인합니다."
+  "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": "서명 신원과 Bundle ID 일치 여부, 와일드카드 인증서 여부, Siri 및 컨테이너 권한 유무를 쉬운 사유와 함께 확인합니다.",
+  "Auto Restore After Unlock": "잠금 해제 후 자동 복원",
+  "After a reboot, opening LilaShift runs your restore sequence once: open apps (including Shadowrocket connect), shortcuts, URLs and waits, in order. iOS does not allow silent auto-launch after unlock.": "재시동 후 LilaShift를 열면 복원 순서를 한 번 실행합니다: 앱(Shadowrocket 연결 포함), 단축어, URL, 대기를 순서대로. iOS는 잠금 해제 후 무음 자동 실행을 허용하지 않습니다."
 }

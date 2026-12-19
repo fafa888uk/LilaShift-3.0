@@ -206,6 +206,7 @@ enum LilaFeatureRegistry {
         case "page.networkCheck": return ["网络出口检查", "公网 IP"]
         case "page.devicePairingGuide": return ["设备配对指引"]
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
+        case "page.autoRestore": return ["自动恢复", "自动连接", "开机自启", "重启恢复", "解锁后自动恢复", "小火箭自动连接", "autorestore"]
         case "page.signingHealth": return ["签名体检", "证书体检", "通配", "Siri权限", "signing check"]
         case "page.systemTweaks": return ["温控", "移除温控", "降频", "禁止升级", "屏蔽更新", "禁止系统升级", "thermal", "ota"]
         case "page.globalRefresh": return ["全局高刷", "高刷", "120帧", "120Hz", "刷新率", "高刷新率", "ProMotion", "gq"]
@@ -267,7 +268,7 @@ enum LilaFeatureRegistry {
         "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
         "page.appGlass", "page.duoAdaptation", "page.networkProbe",
         "page.funCacheClean", "page.dvtLocation", "page.facetStatusBar",
-        "page.wallpaperStudio", "page.funCallTone", "page.siriLLM",
+        "page.wallpaperStudio", "page.autoRestore", "page.siriLLM",
     ]
 
     // MARK: Catalog-generated features
@@ -313,7 +314,7 @@ enum LilaFeatureRegistry {
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
              "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
-             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.signingHealth":
+             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.signingHealth", "page.autoRestore":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.

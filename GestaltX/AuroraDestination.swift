@@ -71,6 +71,7 @@ enum AuroraOfficialPage: String, Equatable {
     case globalRefresh
     case systemTweaks
     case signingHealth
+    case autoRestore
     case siriLLM
 }
 

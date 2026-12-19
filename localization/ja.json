@@ -2749,5 +2749,7 @@
   "Thermal & Updates": "熱制御とアップデート",
   "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "高リスク：熱スロットリング無効化（root所有ファイルで端末から書けない場合あり、再起動で有効）とtvOSシードによるアップデート遮断。元のキーはバックアップされ復元可能。",
   "Signing Health Check": "署名ヘルスチェック",
-  "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": "署名IDとBundle IDの一致、ワイルドカード証明書か、Siriとコンテナ権限の有無を分かりやすい理由付きで確認します。"
+  "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": "署名IDとBundle IDの一致、ワイルドカード証明書か、Siriとコンテナ権限の有無を分かりやすい理由付きで確認します。",
+  "Auto Restore After Unlock": "ロック解除後の自動復元",
+  "After a reboot, opening LilaShift runs your restore sequence once: open apps (including Shadowrocket connect), shortcuts, URLs and waits, in order. iOS does not allow silent auto-launch after unlock.": "再起動後にLilaShiftを開くと復元シーケンスを1回実行：アプリ（Shadowrocket接続含む）、ショートカット、URL、待機を順に。iOSはロック解除後の無音自動起動を許可しません。"
 }
