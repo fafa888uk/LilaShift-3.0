@@ -306,6 +306,14 @@ final class NetworkHubTunnelController {
             manager.protocolConfiguration = proto
             manager.localizedDescription = "LilaShift Network Hub"
             manager.isEnabled = true
+            // Mirror the configuration into the App Group container and
+            // enable on-demand so iOS revives the tunnel if the system
+            // kills the extension in the background instead of leaving
+            // the VPN silently disconnected. Manual disconnect turns
+            // on-demand back off first (see stop()).
+            SharedTunnelConfiguration.save(configuration)
+            manager.onDemandRules = [NEOnDemandRuleConnect()]
+            manager.isOnDemandEnabled = true
             try await manager.saveToPreferences()
             try await manager.loadFromPreferences()
             guard gate.isCurrent(token) else { updateStatus(); return }
@@ -345,6 +353,10 @@ final class NetworkHubTunnelController {
             }
             if (current == .disconnected || current == .invalid), sawConnecting || tick >= 5 {
                 activeSettings = nil
+                if let manager {
+                    manager.isOnDemandEnabled = false
+                    try? await manager.saveToPreferences()
+                }
                 updateStatus()
                 error = hubText("连接未能建立，已保持断开。请检查节点可用性与签名权限后重试。",
                                 "The connection could not be established and remains disconnected. Check the node and signing entitlements, then try again.")
@@ -360,7 +372,16 @@ final class NetworkHubTunnelController {
         // the user's final action and must not be overridden by an
         // attempt that is still downloading rules or waiting to start.
         gate.invalidate()
-        manager?.connection.stopVPNTunnel()
+        guard let manager else { updateStatus(); return }
+        // On-demand must be off before stopping, or iOS reconnects the
+        // tunnel immediately after the manual disconnect.
+        manager.isOnDemandEnabled = false
+        Task { @MainActor in
+            try? await manager.saveToPreferences()
+            manager.connection.stopVPNTunnel()
+            SharedTunnelConfiguration.clear()
+            updateStatus()
+        }
         updateStatus()
     }
 
@@ -846,5 +867,31 @@ private struct HubTunnelNodePicker: View {
                 Button(hubText("完成", "Done")) { dismiss() }
             }
         }
+    }
+}
+
+
+/// Mirror of the extension's helper: last user-started configuration
+/// in the shared App Group container, read by the packet tunnel on
+/// on-demand restarts (which carry no start options).
+enum SharedTunnelConfiguration {
+    private static var fileURL: URL? {
+        let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
+        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
+            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+                return container.appendingPathComponent("lilashift-tunnel-configuration.json")
+            }
+        }
+        return nil
+    }
+
+    static func save(_ data: Data) {
+        guard let fileURL else { return }
+        try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+    }
+
+    static func clear() {
+        guard let fileURL else { return }
+        try? FileManager.default.removeItem(at: fileURL)
     }
 }

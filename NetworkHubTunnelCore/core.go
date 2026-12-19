@@ -4,6 +4,7 @@ package hubcore
 
 import (
 	"errors"
+	"runtime/debug"
 	"sync"
 	"time"
 
@@ -16,8 +17,12 @@ import (
 
 const (
 	maxConfigBytes = 256 * 1024
-	mtu            = 1500
-	queueDepth     = 512
+	// 1280 is the IPv6 minimum MTU: smaller packets and queues keep the
+	// packet-tunnel extension (jetsam limit ~50 MB) from being killed
+	// under burst traffic from other apps, which users saw as the VPN
+	// dropping within a minute of switching apps.
+	mtu        = 1280
+	queueDepth = 128
 )
 
 type Core struct {
@@ -31,12 +36,26 @@ type runningCore struct {
 	traffic *routeTraffic
 }
 
+func init() { applyMemoryBudget() }
+
+// applyMemoryBudget caps the Go heap well below the extension jetsam
+// limit and collects more eagerly; sing-box + gVisor otherwise grow
+// until iOS terminates the extension in the background.
+func applyMemoryBudget() {
+	debug.SetMemoryLimit(30 << 20)
+	debug.SetGCPercent(50)
+}
+
 func NewCore() *Core { return &Core{} }
+
+// TrimMemory returns freed heap pages to the OS on memory pressure.
+func (c *Core) TrimMemory() { debug.FreeOSMemory() }
 
 // Start installs exactly one userspace TUN inbound. The native caller applies
 // device routes before handing over any packets. Config comes from the app's
 // config builder; it is never loaded from a subscription by the extension.
 func (c *Core) Start(config string) error {
+	applyMemoryBudget()
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.run != nil {

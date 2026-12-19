@@ -28,7 +28,7 @@ public enum HubTunnelConfiguration {
     public static let ip6Address = "fdfe:dcba:9876::1"
     public static let dns4Address = "172.19.0.2"
     public static let dns6Address = "fdfe:dcba:9876::2"
-    public static let mtu = 1500
+    public static let mtu = 1280
 
     private static let criticalDomains = [
         "apple.com", "icloud.com", "icloud-content.com", "mzstatic.com", "wechat.com", "weixin.qq.com",
@@ -148,7 +148,7 @@ public enum HubTunnelConfiguration {
             // IPv6-first dials black-hole inside the tunnel; IPv4-first
             // keeps IPv6 available through the proxy without stalling.
             "dns": ["servers": servers, "final": resolverName, "rules": dnsRules,
-                    "strategy": "prefer_ipv4", "cache_capacity": 1024],
+                    "strategy": "prefer_ipv4", "cache_capacity": 256],
             "route": ["rules": rules, "final": finalOutbound, "rule_set": inlineRules,
                       "default_domain_resolver": Self.bootstrapResolver]
         ]

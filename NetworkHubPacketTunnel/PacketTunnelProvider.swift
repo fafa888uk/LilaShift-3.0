@@ -11,7 +11,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var startID: UUID?
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
-        guard let data = options?["LilaShift.configuration"] as? Data,
+        // On-demand restarts carry no start options: fall back to the
+        // configuration the app mirrored into the App Group container
+        // when the user connected, so iOS can revive a killed tunnel.
+        let data = (options?["LilaShift.configuration"] as? Data) ?? SharedTunnelConfiguration.load()
+        guard let data,
               (1...262_144).contains(data.count), let config = String(data: data, encoding: .utf8) else {
             completionHandler(TunnelError.invalidConfiguration)
             return
@@ -63,7 +67,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
     }
 
-    // MTU stays 1500 to match the core's gVisor endpoint exactly: a smaller
+    // MTU stays 1280 to match the core's gVisor endpoint exactly: a smaller
     // system MTU than the core accepts is safe, but a larger one would have
     // oversized packets dropped by the core's packet validation. The IPv6
     // default route stays even on IPv4-only networks so IPv6 traffic cannot
@@ -80,7 +84,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let dns = NEDNSSettings(servers: ["172.19.0.2", "fdfe:dcba:9876::2"])
         dns.matchDomains = [""]
         settings.dnsSettings = dns
-        settings.mtu = 1500
+        settings.mtu = 1280
         return settings
     }
 
@@ -109,7 +113,9 @@ private final class PacketSession: @unchecked Sendable {
     private var active = true
     private var upload: UInt64 = 0
     private var download: UInt64 = 0
-    private var lastPath: Network.NWPath?
+    private var lastPathSignature: String?
+    private var pendingReset: DispatchWorkItem?
+    private var memoryPressure: DispatchSourceMemoryPressure?
 
     init(core: HubcoreCore, flow: NEPacketTunnelFlow) {
         self.core = core
@@ -121,18 +127,36 @@ private final class PacketSession: @unchecked Sendable {
     func start() {
         monitor.pathUpdateHandler = { [weak self] path in
             guard let self, self.isActive else { return }
-            if let previous = self.lastPath, previous != path, path.status == .satisfied {
+            // Only a real uplink change warrants ResetNetwork: compare
+            // status + interface types, and debounce bursts (the tunnel
+            // itself perturbs the path when it comes up). Resetting on
+            // every path object change tore down live connections.
+            let signature = "\(path.status)|" + path.availableInterfaces.map { "\($0.type)" }.joined(separator: ",")
+            guard signature != self.lastPathSignature else { return }
+            let first = self.lastPathSignature == nil
+            self.lastPathSignature = signature
+            guard !first, path.status == .satisfied else { return }
+            self.pendingReset?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.isActive else { return }
                 self.core.networkChanged()
             }
-            self.lastPath = path
+            self.pendingReset = work
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 1.5, execute: work)
         }
         monitor.start(queue: DispatchQueue(label: "LilaShift.PacketFlow.path"))
+        let pressure = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .global(qos: .utility))
+        pressure.setEventHandler { [weak self] in self?.core.trimMemory() }
+        pressure.resume()
+        memoryPressure = pressure
         readOutbound()
         writer.async { [weak self] in self?.writeInbound() }
     }
 
     func stop() {
         lock.withLock { active = false }
+        pendingReset?.cancel()
+        memoryPressure?.cancel()
         monitor.cancel()
         core.stop()
     }
@@ -223,5 +247,28 @@ private final class PacketSession: @unchecked Sendable {
                 lock.withLock { download += valid.reduce(0) { $0 + UInt64($1.0.count) } }
             }
         }
+    }
+}
+
+
+/// Mirror of the app's helper: the last user-started configuration,
+/// kept in the shared App Group container for on-demand restarts.
+/// Candidate groups cover the shipped identifier and re-signed builds
+/// whose group follows the host bundle identifier.
+enum SharedTunnelConfiguration {
+    private static var fileURL: URL? {
+        let host = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+        let hostID = Bundle(url: host)?.bundleIdentifier ?? "com.fafa.lilashift.aurora"
+        for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
+            if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
+                return container.appendingPathComponent("lilashift-tunnel-configuration.json")
+            }
+        }
+        return nil
+    }
+
+    static func load() -> Data? {
+        guard let fileURL else { return nil }
+        return try? Data(contentsOf: fileURL)
     }
 }
