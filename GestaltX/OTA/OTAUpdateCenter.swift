@@ -171,28 +171,30 @@ final class OTAUpdateCenter: ObservableObject {
     /// 失败关闭，绝不猜测包型去下载。
     var installedVariant: OTAPackageVariant? { installedVariantProvider() }
 
-    /// 由已安装包组件判定包型：优先复用签名侧同一事实源
-    /// `BundleSigner.variant`（主程序+分享=Free，再加隧道=
-    /// Full）；其严格清单校验失败时回退扫描 PlugIns 扩展
-    /// 标识再判定；仍不匹配返回 nil。
+    /// 包型判定只看包内结构，不看 Bundle ID：用户用全能签
+    /// 等工具改包名签名后标识全变，旧判定（BundleSigner
+    /// 严格清单 + 发布包名守卫）必然失效并暂停检查。
+    /// 规则：PlugIns 里存在 PacketTunnel 扩展（扩展点
+    /// com.apple.networkextension.packet-tunnel）即 Full，
+    /// 否则 Free。扩展点读不到时按扩展名/可执行名兜底。
     nonisolated static func detectInstalledVariant(
         bundleURL: URL = Bundle.main.bundleURL) -> OTAPackageVariant? {
-        if let variant = (try? BundleSigner.variant(in: bundleURL)) ?? nil {
-            return variant == .free ? .free : .full
-        }
-        guard Bundle(url: bundleURL)?.bundleIdentifier
-                == OTAConfig.releaseBundleIdentifier else { return nil }
-        var identifiers: Set<String> = [OTAConfig.releaseBundleIdentifier]
         let plugins = bundleURL.appendingPathComponent("PlugIns", isDirectory: true)
         let appexes = (try? FileManager.default.contentsOfDirectory(
             at: plugins, includingPropertiesForKeys: nil)) ?? []
         for appex in appexes where appex.pathExtension == "appex" {
-            guard let identifier = Bundle(url: appex)?.bundleIdentifier else {
-                return nil
+            if let info = Bundle(url: appex)?.infoDictionary,
+               let extensionInfo = info["NSExtension"] as? [String: Any],
+               let point = extensionInfo["NSExtensionPointIdentifier"] as? String,
+               point == "com.apple.networkextension.packet-tunnel" {
+                return .full
             }
-            identifiers.insert(identifier)
+            let name = appex.deletingPathExtension().lastPathComponent.lowercased()
+            if name.contains("packettunnel") || name.contains("tunnel") {
+                return .full
+            }
         }
-        return OTAPackageVariant.installed(componentIDs: identifiers)
+        return .free
     }
 
     init(store: OTAStore = OTAStore(),

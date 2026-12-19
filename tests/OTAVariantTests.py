@@ -154,7 +154,8 @@ class SwiftVariantContractTests(unittest.TestCase):
         self.assertIn('aurora + ".ShareExtension"', models)
         self.assertIn('aurora + ".PacketTunnel"', models)
         center = self.read("GestaltX/OTA/OTAUpdateCenter.swift")
-        self.assertIn("BundleSigner.variant(in: bundleURL)", center)
+        self.assertIn("com.apple.networkextension.packet-tunnel", center)
+        self.assertNotIn("releaseBundleIdentifier else { return nil }", center)
         self.assertIn("guard let installed = installedVariant else", center)
 
     def test_client_fetches_per_variant_with_legacy_fallback(self):

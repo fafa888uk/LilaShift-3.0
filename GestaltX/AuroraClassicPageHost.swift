@@ -186,7 +186,10 @@ struct AuroraFeatureRouteView: View {
 
     private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         ScrollView {
-            content().padding()
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+                .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
         .background(GlassBackground())

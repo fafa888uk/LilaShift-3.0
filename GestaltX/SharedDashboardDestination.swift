@@ -72,7 +72,9 @@ struct SharedDashboardDestination<Advanced: View>: View {
     private func cards<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16, content: content)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
+                .lilaContentWidth()
         }
         .background(GlassBackground())
         .navigationTitle(destination.title)

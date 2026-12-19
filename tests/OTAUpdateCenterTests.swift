@@ -1118,10 +1118,18 @@ final class OTAVariantTests: XCTestCase {
             bundleURL: try fixture(appexes: [share])), .free)
         XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(
             bundleURL: try fixture(appexes: [share, tunnel])), .full)
-        XCTAssertNil(OTAUpdateCenter.detectInstalledVariant(
-            bundleURL: try fixture(appexes: [])))
-        XCTAssertNil(OTAUpdateCenter.detectInstalledVariant(
-            bundleURL: try fixture(appexes: [tunnel])))
+        // 改包名签名后标识全变：只看 PacketTunnel 扩展
+        // 是否存在，仍须正确判定，不再暂停检查。
+        let renamedShare = ("GestaltXShare", "com.xhetA.iIajgfD.ShareExtension")
+        let renamedTunnel = ("LilaShiftPacketTunnel", "com.xhetA.iIajgfD.PacketTunnel")
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(
+            bundleURL: try fixture(appexes: [renamedShare])), .free)
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(
+            bundleURL: try fixture(appexes: [renamedShare, renamedTunnel])), .full)
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(
+            bundleURL: try fixture(appexes: [])), .free)
+        XCTAssertEqual(OTAUpdateCenter.detectInstalledVariant(
+            bundleURL: try fixture(appexes: [tunnel])), .full)
     }
 
     func testManifestVariantValidationAndEffectiveVariant() throws {

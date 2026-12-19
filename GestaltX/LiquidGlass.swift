@@ -98,7 +98,11 @@ struct GlassCard<Content: View>: View {
     }
 
     var body: some View {
+        // Cards always span the available column width; without
+        // this, shrink-wrapped content centers in a ScrollView
+        // with wide empty margins (acceptance page regression).
         content
+            .frame(maxWidth: .infinity, alignment: .leading)
             .modifier(GlassCardModifier(cornerRadius: cornerRadius, tint: tint,
                                         reduceTransparency: reduceTransparency))
     }
