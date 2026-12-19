@@ -127,8 +127,8 @@ enum FontInstaller {
     /// handler, not an out-parameter. Returns (ok, error detail).
     private static func register(_ url: URL, scope: CTFontManagerScope) -> (Bool, String) {
         var detail = ""
-        let ok = CTFontManagerRegisterFontURLs([url], scope, true) { errors, _ in
-            detail = describeErrors(errors)
+        let ok = CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, scope, true) { errors, _ in
+            detail = describeErrors(errors as? [NSError] ?? [])
             return true
         }
         return (ok, detail)
@@ -136,8 +136,8 @@ enum FontInstaller {
 
     private static func unregister(_ url: URL, scope: CTFontManagerScope) -> (Bool, String) {
         var detail = ""
-        let ok = CTFontManagerUnregisterFontURLs([url], scope) { errors, _ in
-            detail = describeErrors(errors)
+        let ok = CTFontManagerUnregisterFontURLs([url as CFURL] as CFArray, scope) { errors, _ in
+            detail = describeErrors(errors as? [NSError] ?? [])
             return true
         }
         return (ok, detail)
