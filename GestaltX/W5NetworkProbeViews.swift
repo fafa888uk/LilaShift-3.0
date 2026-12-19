@@ -142,6 +142,8 @@ struct NetworkProbeCard: View {
                     }
                 }
 
+                NetworkEnvironmentSection()
+                Divider()
                 pingSection
                 Divider()
                 traceSection
