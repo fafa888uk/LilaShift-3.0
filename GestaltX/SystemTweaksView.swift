@@ -243,6 +243,7 @@ struct SystemTweaksView: View {
     @State private var ota: Bool?
     @State private var otaNote: String?
     @State private var message: String?
+    @State private var messageIsError = true
     @State private var busy = false
 
     var body: some View {
@@ -264,10 +265,17 @@ struct SystemTweaksView: View {
                         "把 MobileAsset 更新源指向 tvOS 种子通道（共 7 个键），软件更新将不再列出新版本；关闭开关全部删除还原。验证：设置 → 通用 → 软件更新，不再出现新版本即生效。写入前备份原键、回读校验、失败回滚。",
                         "Points MobileAsset update sources at the tvOS seed channel (7 keys) so Software Update lists nothing; turning off removes all keys. Verify in Settings → General → Software Update. Original keys are backed up, read back, and rolled back on failure."),
                     toggle: { setOTA($0) })
+                if busy {
+                    Label(LilaCopy.localized("正在写入并回读校验…", "Writing and verifying…"),
+                          systemImage: "hourglass")
+                        .font(LilaTypography.body)
+                        .foregroundStyle(LilaColors.muted)
+                }
                 if let message {
                     Text(message)
                         .font(LilaTypography.body)
-                        .foregroundStyle(LilaColors.error)
+                        .foregroundStyle(messageIsError ? LilaColors.error : LilaColors.success)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(LilaSpacing.large)
@@ -315,24 +323,46 @@ struct SystemTweaksView: View {
     }
 
     private func setThermal(_ value: Bool) {
-        run { try SystemTweaksStore.setThermalDisabled(value) }
+        run(success: value
+            ? LilaCopy.localized("移除温控已写入并回读校验通过，重启后生效，请重启后回来复查。",
+                                 "Thermal tweak written and verified; reboot to apply.")
+            : LilaCopy.localized("温控已还原（键已删除）并回读校验通过，重启后生效。",
+                                 "Thermal tweak removed and verified; reboot to apply.")) {
+            try SystemTweaksStore.setThermalDisabled(value)
+        }
     }
 
     private func setOTA(_ value: Bool) {
-        run { try SystemTweaksStore.setOTADisabled(value) }
+        run(success: value
+            ? LilaCopy.localized("禁止系统升级已写入并回读校验通过。请到设置 → 通用 → 软件更新确认不再列出新版本（仍列出时重启再看）。",
+                                 "Update block written and verified. Check Settings → General → Software Update.")
+            : LilaCopy.localized("禁止系统升级已关闭，相关键已删除并回读校验通过。",
+                                 "Update block removed and verified.")) {
+            try SystemTweaksStore.setOTADisabled(value)
+        }
     }
 
-    private func run(_ operation: @escaping () throws -> Void) {
+    /// Every tap reports back: busy indicator while writing,
+    /// then a success line or the concrete failure reason.
+    /// Never silent.
+    private func run(success: String, _ operation: @escaping () throws -> Void) {
         busy = true
         message = nil
         Task.detached(priority: .userInitiated) {
             do {
                 try operation()
-                await MainActor.run { busy = false; refresh() }
+                await MainActor.run {
+                    busy = false
+                    message = success
+                    messageIsError = false
+                    refresh()
+                }
             } catch {
                 await MainActor.run {
                     busy = false
-                    message = error.localizedDescription
+                    message = LilaCopy.localized("操作失败：", "Failed: ")
+                        + error.localizedDescription
+                    messageIsError = true
                     refresh()
                 }
             }
