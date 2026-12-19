@@ -77,7 +77,85 @@ enum Hotd0g {
         var p = path
         while p.count > 1 && p.hasSuffix("/") { p.removeLast() }
         if p.hasPrefix("/var/") { p = "/private" + p }
+        // Sandbox-extension tokens carry a downcased path, so a
+        // token for Containers/Data/Application extracts as
+        // .../containers/data/application and never matched the
+        // real-case target in coverage checks. Canonicalise the
+        // known hotd0g roots (coverage only; the token string
+        // itself is never altered, its MAC covers the remainder).
+        let knownRoots = [
+            "/private/var/mobile/containers/data/application":
+                "/private/var/mobile/Containers/Data/Application",
+            "/private/var/mobile/containers":
+                "/private/var/mobile/Containers",
+            "/private/var/mobile/library": "/private/var/mobile/Library",
+            "/private/var/mobile/media": "/private/var/mobile/Media",
+        ]
+        let lowered = p.lowercased()
+        for (downcased, canonical) in knownRoots {
+            if lowered == downcased { return canonical }
+            if lowered.hasPrefix(downcased + "/") {
+                return canonical + String(p.dropFirst(downcased.count))
+            }
+        }
         return p
+    }
+
+    /// Extract sandbox-extension tokens from arbitrary pasted text.
+    /// The hotd0g/blobswap Token copy can arrive wrapped across
+    /// lines, space- or pipe-separated, quoted, or with labels
+    /// around it; the old newline-only split then handed the
+    /// kernel a mangled string and reported "no valid token" for
+    /// a complete token. A token is a 64-hex MAC followed by
+    /// semicolon fields ending in an absolute path.
+    static func extractTokens(from raw: String) -> [String] {
+        let flattened = raw
+            .replacingOccurrences(of: "\u{00A0}", with: " ")
+            .components(separatedBy: .whitespacesAndNewlines)
+            .joined()
+        var found: [String] = []
+        let pattern = "[0-9a-fA-F]{64}(?:;[^;\\s\"'|,]+)+;/[^\\s\"'|,]+"
+        if let regex = try? NSRegularExpression(pattern: pattern) {
+            let range = NSRange(flattened.startIndex..., in: flattened)
+            for match in regex.matches(in: flattened, range: range) {
+                if let r = Range(match.range, in: flattened) {
+                    let token = String(flattened[r])
+                    if !found.contains(token) { found.append(token) }
+                }
+            }
+        }
+        // A label glued after the path (whitespace was flattened)
+        // pollutes the last field; also offer the token truncated
+        // at a known root so the kernel sees the exact string.
+        var variants: [String] = []
+        for token in found {
+            variants.append(token)
+            let lowered = token.lowercased()
+            for root in ["/private/var/mobile/containers/data/application",
+                         "/private/var/mobile/containers",
+                         "/private/var/mobile/library",
+                         "/private/var/mobile/media",
+                         "/var/mobile/containers/data/application",
+                         "/var/mobile/library", "/var/mobile/media"] {
+                if let r = lowered.range(of: ";" + root),
+                   r.upperBound < lowered.endIndex {
+                    let cut = token.index(token.startIndex,
+                                          offsetBy: lowered.distance(
+                                            from: lowered.startIndex, to: r.upperBound))
+                    let truncated = String(token[..<cut])
+                    if !variants.contains(truncated) { variants.append(truncated) }
+                }
+            }
+        }
+        found = variants
+        if found.isEmpty {
+            // Fall back to the original line split for any token
+            // shape the pattern does not recognise.
+            found = raw.components(separatedBy: .newlines)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+        }
+        return found
     }
 
     static func hasTokenCoverage(for path: String) -> Bool {
@@ -101,8 +179,10 @@ enum Hotd0g {
         guard !saved.isEmpty else { return [] }
         var okRoots: Set<String> = []
         for raw in saved {
-            if hd_consume_token(raw) >= 0, let p = extractPath(from: raw) {
-                okRoots.insert(normalizePath(p))
+            for tok in extractTokens(from: raw) {
+                if hd_consume_token(tok) >= 0, let p = extractPath(from: tok) {
+                    okRoots.insert(normalizePath(p))
+                }
             }
         }
         tokenLock.lock()
@@ -116,10 +196,7 @@ enum Hotd0g {
     /// from YangJiiii/blobswap), consumes them immediately, and persists valid ones.
     @discardableResult
     static func importTokens(_ raw: String) -> (consumed: Int, paths: [String]) {
-        let candidates = raw
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
+        let candidates = extractTokens(from: raw)
 
         var validTokens = savedTokenStrings
         var consumedCount = 0
