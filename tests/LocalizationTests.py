@@ -426,7 +426,7 @@ class LocalizationTests(unittest.TestCase):
         aurora = self._catalog("Aurora")
         slogan = "Your iPhone, styled your way."
         self.assertEqual(value(aurora, slogan, "zh-Hans"),
-                         "让你的 iPhone，拥有更多可能。")
+                         "让你的 iPhone 拥有更多可能。")
         self.assertEqual(value(aurora, slogan, "zh-Hant"),
                          "讓你的 iPhone，擁有更多可能。")
 
