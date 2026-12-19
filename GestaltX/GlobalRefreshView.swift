@@ -140,28 +140,28 @@ final class GlobalRefreshController: NSObject, ObservableObject,
 
     // MARK: Playback delegate
 
-    nonisolated func pictureInPictureControllerTimeRangeForPlayback(
+    func pictureInPictureControllerTimeRangeForPlayback(
         _ controller: AVPictureInPictureController) -> CMTimeRange {
         CMTimeRange(start: .negativeInfinity, duration: .positiveInfinity)
     }
 
-    nonisolated func pictureInPictureControllerIsPlaybackPaused(
+    func pictureInPictureControllerIsPlaybackPaused(
         _ controller: AVPictureInPictureController) -> Bool { false }
 
-    nonisolated func pictureInPictureController(
+    func pictureInPictureController(
         _ controller: AVPictureInPictureController, didTransitionToRenderSize newRenderSize: CMVideoDimensions) {}
 
-    nonisolated func pictureInPictureController(
+    func pictureInPictureController(
         _ controller: AVPictureInPictureController, setPlaying playing: Bool) {}
 
     // MARK: Controller delegate
 
-    nonisolated func pictureInPictureControllerDidStartPictureInPicture(
+    func pictureInPictureControllerDidStartPictureInPicture(
         _ controller: AVPictureInPictureController) {
         Task { @MainActor in self.isRunning = true }
     }
 
-    nonisolated func pictureInPictureController(
+    func pictureInPictureController(
         _ controller: AVPictureInPictureController,
         failedToStartPictureInPictureWithError error: Error) {
         Task { @MainActor in
@@ -172,7 +172,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         }
     }
 
-    nonisolated func pictureInPictureControllerDidStopPictureInPicture(
+    func pictureInPictureControllerDidStopPictureInPicture(
         _ controller: AVPictureInPictureController) {
         Task { @MainActor in self.teardown() }
     }
