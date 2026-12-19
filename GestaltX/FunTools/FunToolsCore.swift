@@ -97,7 +97,7 @@ enum FunContainers {
     /// Unidentified containers are skipped, never guessed.
     static func list() throws -> [FunContainer] {
         Hotd0g.consumeSavedTokens()
-        do { try Hotd0g.grant("/private/var/mobile/Containers") } catch {
+        do { try Hotd0g.grant(root) } catch {
             if !Hotd0g.hasTokenCoverage(for: root) && !Hotd0g.isUnsandboxed { throw error }
         }
         var found: [FunContainer] = []

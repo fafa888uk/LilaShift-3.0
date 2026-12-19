@@ -78,7 +78,7 @@ enum AppGlassStore {
     static func containers(for bundleID: String) throws -> [String] {
         Hotd0g.consumeSavedTokens()
         do {
-            try Hotd0g.grant("/private/var/mobile/Containers")
+            try Hotd0g.grant(containersRoot)
         } catch {
             // Token coverage / unsandboxed builds may still list.
             if !Hotd0g.hasTokenCoverage(for: containersRoot) && !Hotd0g.isUnsandboxed {

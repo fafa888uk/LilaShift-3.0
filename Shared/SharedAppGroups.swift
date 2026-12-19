@@ -154,6 +154,14 @@ enum SharedLocalization {
     /// Traditional, reset once to Follow System; a Traditional
     /// choice made afterwards in the picker is respected.
     static let traditionalLockResetKey = "LilaShift.language.traditionalLockReset.v1"
+    /// 57000013 second reset: the v1 reset only fired when the
+    /// system resolved Simplified, but the multi-route system read
+    /// can itself return the stale per-app Traditional override,
+    /// so the lock survived 57000012 on device. Reset a stored
+    /// Traditional choice to Follow System once, unconditionally;
+    /// a Traditional choice made afterwards in the picker (which
+    /// writes after this key exists) is respected.
+    static let traditionalLockResetV2Key = "LilaShift.language.traditionalLockReset.v2"
 
     /// Canonical form of a stored selection, or nil when the value
     /// carries no usable choice. Regional/script variants written
@@ -200,6 +208,17 @@ enum SharedLocalization {
             defaults.set(true, forKey: traditionalLockResetKey)
             if normalizedSelection(stored[storageKey] as? String) == "zh-Hant",
                systemCode == "zh-Hans" {
+                defaults.set("system", forKey: storageKey)
+                if stored["AppleLanguages"] != nil {
+                    defaults.removeObject(forKey: "AppleLanguages")
+                }
+                defaults.set(true, forKey: traditionalLockResetV2Key)
+                return nil
+            }
+        }
+        if stored[traditionalLockResetV2Key] == nil {
+            defaults.set(true, forKey: traditionalLockResetV2Key)
+            if normalizedSelection(stored[storageKey] as? String) == "zh-Hant" {
                 defaults.set("system", forKey: storageKey)
                 if stored["AppleLanguages"] != nil {
                     defaults.removeObject(forKey: "AppleLanguages")

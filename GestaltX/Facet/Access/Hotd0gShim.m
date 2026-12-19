@@ -954,17 +954,28 @@ NSDictionary *hd_grant_path(NSString *path) {
 
     NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
     L(@"grant: %@", canonical);
-    if ([canonical isEqualToString:@"/private/var/mobile/Library"] ||
-        [canonical hasPrefix:@"/private/var/mobile/Library/"]) {
-        NSDictionary *grant = hd_fid_grant(canonical);
-        // FileProvider refuses hidden items such as .facet-backups (EPERM);
-        // the Library token covers every descendant, so fall back to it.
-        if (![grant[@"ok"] boolValue] && !ConnectionLost() &&
-            ![canonical isEqualToString:@"/private/var/mobile/Library"]) {
-            L(@"grant %@ failed (%@), falling back to Library", canonical, grant[@"detail"]);
-            grant = hd_fid_grant(@"/private/var/mobile/Library");
+    // The three hotd0g roots (Library, Containers, Media) must all go
+    // through the fid grant: a sandboxed process cannot lstat or
+    // bookmark Containers paths, so the bookmark route fails with
+    // EPERM (NSPOSIXErrorDomain 1) even when the XPC channel itself
+    // is accepted — that broke cross-container tools such as WeChat
+    // Liquid Glass while Library-based Facet tools kept working.
+    for (NSString *root in @[@"/private/var/mobile/Library",
+                             @"/private/var/mobile/Containers",
+                             @"/private/var/mobile/Media"]) {
+        if ([canonical isEqualToString:root] ||
+            [canonical hasPrefix:[root stringByAppendingString:@"/"]]) {
+            NSDictionary *grant = hd_fid_grant(canonical);
+            // FileProvider refuses some items (EPERM, e.g. hidden
+            // .facet-backups); the root token covers every
+            // descendant, so fall back to the root grant.
+            if (![grant[@"ok"] boolValue] && !ConnectionLost() &&
+                ![canonical isEqualToString:root]) {
+                L(@"grant %@ failed (%@), falling back to %@", canonical, grant[@"detail"], root);
+                grant = hd_fid_grant(root);
+            }
+            return grant;
         }
-        return grant;
     }
     return hd_bookmark_grant(canonical);
 }

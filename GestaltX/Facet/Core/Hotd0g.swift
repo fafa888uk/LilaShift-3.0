@@ -174,6 +174,14 @@ enum Hotd0g {
     static func grant(_ path: String) throws {
         if isUnsandboxed { return }
         if hasTokenCoverage(for: path) { return }
+        // A blobswap token covers the Containers/Data/Application
+        // root itself; asking to grant its parent must not fall
+        // through to the shim, which cannot bookmark that parent.
+        let target = normalizePath(path)
+        tokenLock.lock()
+        let roots = consumedRoots
+        tokenLock.unlock()
+        if roots.contains(where: { $0.hasPrefix(target + "/") }) { return }
         try check(dict(hd_grant_path(path)))
     }
 

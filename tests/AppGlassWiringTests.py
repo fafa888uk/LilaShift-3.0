@@ -51,6 +51,19 @@ class AppGlassWiringTests(unittest.TestCase):
         self.assertIn("verificationFailed", store)
         self.assertIn("Hotd0g.consumeSavedTokens()", store)
 
+    def test_containers_grant_uses_fid_route_not_bookmark(self):
+        # 57000012 device failure: granting Containers went through
+        # the bookmark route and died with EPERM while Library fid
+        # grants worked. All three hotd0g roots must use fid.
+        shim = read("GestaltX/Facet/Access/Hotd0gShim.m")
+        for root in ("/private/var/mobile/Library",
+                     "/private/var/mobile/Containers",
+                     "/private/var/mobile/Media"):
+            self.assertIn(f'@"{root}"', shim)
+        self.assertIn("hd_fid_grant(canonical)", shim)
+        store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
+        self.assertIn("Hotd0g.grant(containersRoot)", store)
+
     def test_localization_covers_new_strings(self):
         strings = json.loads(read("GestaltX/Localizable.xcstrings"))["strings"]
         keys = set()
