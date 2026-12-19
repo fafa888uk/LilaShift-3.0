@@ -91,6 +91,13 @@ enum AppGlassStore {
             let container = containersRoot + "/" + entry
             if metadataIdentifier(of: container) == bundleID {
                 found.append(container)
+            } else if bundleID == AppGlassCatalog.qq.bundleID,
+                      metadataIdentifier(of: container) == nil,
+                      isQQMarkerContainer(container) {
+                // Same unreadable-metadata fallback as WeChat: QQ's
+                // preference plist name is unique to QQ, and readQQ
+                // re-verifies it parses before any write.
+                found.append(container)
             } else if bundleID == AppGlassCatalog.wechat.bundleID,
                       metadataIdentifier(of: container) == nil,
                       isWeChatMarkerContainer(container) {
@@ -117,6 +124,10 @@ enum AppGlassStore {
             return id
         }
         return nil
+    }
+
+    private static func isQQMarkerContainer(_ container: String) -> Bool {
+        Hotd0g.fileExists(container + "/Library/Preferences/com.tencent.mqq.plist")
     }
 
     private static func isWeChatMarkerContainer(_ container: String) -> Bool {
