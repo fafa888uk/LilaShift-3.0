@@ -708,14 +708,15 @@ struct NetworkHubTunnelView: View {
         }
     }
 
-    private func importRuleFile(_ result: Result<URL, Error>) {
+    private func importRuleFile(_ result: Result<[URL], Error>) {
         switch result {
         case let .failure(error):
             if (error as? CocoaError)?.code != .userCancelled {
                 ruleImportMessage = hubText("无法打开所选文件，请重新选择。",
                                             "Could not open that file. Choose it again.")
             }
-        case let .success(url):
+        case let .success(urls):
+            guard let url = urls.first else { return }
             let access = url.startAccessingSecurityScopedResource()
             defer { if access { url.stopAccessingSecurityScopedResource() } }
             let values = try? url.resourceValues(forKeys: [.fileSizeKey])

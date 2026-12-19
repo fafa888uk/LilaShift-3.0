@@ -128,8 +128,8 @@ enum FontInstaller {
     /// usable for preview, so it is reported as success.
     static func registerForPreview(_ url: URL) -> String? {
         var errors: CFArray?
-        let ok = CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, .process, true) { list, _ in errors = list; return true }
-        if ok { return nil }
+        CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, .process, true) { list, _ in errors = list; return true }
+        if describeErrors(errors).isEmpty { return nil }
         let detail = describeErrors(errors)
         if detail.localizedCaseInsensitiveContains("already") {
             return nil
@@ -141,7 +141,7 @@ enum FontInstaller {
 
     static func unregisterPreview(_ url: URL) {
         var errors: CFArray?
-        _ = CTFontManagerUnregisterFontURLs([url as CFURL] as CFArray, .process) { list, _ in errors = list; return true }
+        CTFontManagerUnregisterFontURLs([url as CFURL] as CFArray, .process) { list, _ in errors = list; return true }
         _ = describeErrors(errors)
     }
 
@@ -152,8 +152,8 @@ enum FontInstaller {
     /// font-install entitlement.
     static func attemptPersistentInstall(_ url: URL) -> (installed: Bool, message: String) {
         var errors: CFArray?
-        let ok = CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, .persistent, true) { list, _ in errors = list; return true }
-        if ok {
+        CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, .persistent, true) { list, _ in errors = list; return true }
+        if describeErrors(errors).isEmpty {
             return (true, fontText("系统级注册成功：支持选字体的 App 现在可以使用该字体（设置 → 通用 → 字体 中也可查看）。系统界面字体不会改变。",
                                    "System-wide registration succeeded: apps that offer font picking can now use this font (also visible in Settings → General → Fonts). The system UI font does not change."))
         }
@@ -165,8 +165,8 @@ enum FontInstaller {
 
     static func attemptPersistentUninstall(_ url: URL) -> (removed: Bool, message: String) {
         var errors: CFArray?
-        let ok = CTFontManagerUnregisterFontURLs([url as CFURL] as CFArray, .persistent) { list, _ in errors = list; return true }
-        if ok {
+        CTFontManagerUnregisterFontURLs([url as CFURL] as CFArray, .persistent) { list, _ in errors = list; return true }
+        if describeErrors(errors).isEmpty {
             return (true, fontText("已注销系统级注册。", "System-wide registration removed."))
         }
         let detail = describeErrors(errors)
