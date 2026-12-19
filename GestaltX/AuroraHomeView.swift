@@ -559,11 +559,27 @@ struct AuroraHomeView: View {
             vpnStatusText = AL("Not Checked")
             return
         }
-        if let overview = try? await SigningWorker().overview(),
-           let expiry = overview.installed?.expiry {
-            certExpiryText = expiry.formatted(date: .abbreviated, time: .omitted)
+        // Certificate expiry comes from the imported signing
+        // material first: an externally signed install (e.g.
+        // 全能签） has no in-bundle receipt, so installed?.expiry
+        // alone read as 未读取到 even with a saved profile.
+        if let overview = try? await SigningWorker().overview() {
+            if let expiry = overview.certificateExpiry
+                ?? overview.earliestProfileExpiry
+                ?? overview.installed?.expiry {
+                certExpiryText = expiry.formatted(date: .abbreviated, time: .omitted)
+            } else if overview.profileCount > 0 {
+                certExpiryText = LilaCopy.localized(
+                    "已导入，解析失败 · 见签名页",
+                    "Imported, parse failed · see Signing")
+            } else {
+                certExpiryText = LilaCopy.localized(
+                    "未导入 · 点签名导入",
+                    "Not imported · open Signing")
+            }
         } else {
-            certExpiryText = LilaCopy.localized("未读取到", "Unavailable")
+            certExpiryText = LilaCopy.localized(
+                "读取失败 · 见签名页", "Read failed · see Signing")
         }
         let manager = NEVPNManager.shared()
         do {
@@ -573,7 +589,8 @@ struct AuroraHomeView: View {
             case .connecting, .reasserting: vpnStatusText = LilaCopy.localized("连接中", "Connecting")
             case .disconnecting: vpnStatusText = LilaCopy.localized("断开中", "Disconnecting")
             case .disconnected: vpnStatusText = LilaCopy.localized("未连接", "Not connected")
-            case .invalid: vpnStatusText = LilaCopy.localized("未配置", "Not configured")
+            case .invalid: vpnStatusText = LilaCopy.localized(
+                "未配置 · 点 VPN 连接配置", "Not set up · open VPN Connection")
             @unknown default: vpnStatusText = LilaCopy.localized("未知", "Unknown")
             }
         } catch {

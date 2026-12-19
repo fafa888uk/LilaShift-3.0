@@ -8577,6 +8577,70 @@
         }
       }
     },
+    "Adjust screen brightness and confirm the result. Leaving the app restores the original level.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust screen brightness and confirm the result. Leaving the app restores the original level."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整屏幕亮度并确认效果，离开应用后恢复原亮度。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajusta el brillo y confirma; al salir se restaura el nivel original."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روشنایی را تنظیم و تأیید کنید؛ با خروج سطح اصلی برمی‌گردد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明るさを調整して確認します。アプリを離れると元に戻ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "밝기를 조절하고 확인합니다. 앱을 나가면 원래 밝기로 돌아갑니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройте яркость и подтвердите; при выходе уровень восстановится."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều chỉnh độ sáng và xác nhận; rời ứng dụng sẽ khôi phục mức gốc."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調整螢幕亮度並確認效果，離開應用後恢復原亮度。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調整螢幕亮度並確認效果，離開應用後恢復原亮度。"
+          }
+        }
+      }
+    },
     "Advanced": {
       "localizations": {
         "en": {
@@ -12609,6 +12673,70 @@
         }
       }
     },
+    "Appearance & Preferences": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance & Preferences"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观与偏好"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apariencia y preferencias"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ظاهر و ترجیحات"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外観と設定"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모양 및 환경설정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Внешний вид и настройки"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giao diện và tùy chọn"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀與偏好"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀與偏好"
+          }
+        }
+      }
+    },
     "Appearance Aware": {
       "localizations": {
         "en": {
@@ -12989,6 +13117,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple 智慧功能標記"
+          }
+        }
+      }
+    },
+    "Apple Intelligence Report": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence Report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 智能报告"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informe de Apple Intelligence"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزارش Apple Intelligence"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence レポート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence 보고서"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отчёт Apple Intelligence"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Báo cáo Apple Intelligence"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 智能報告"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 智能報告"
           }
         }
       }
@@ -21057,6 +21249,70 @@
         }
       }
     },
+    "Browse files and review selected folders. Storage figures are for reference only.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browse files and review selected folders. Storage figures are for reference only."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浏览文件并查看所选文件夹，空间数据仅供参考。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explora archivos y carpetas; las cifras de espacio son orientativas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل‌ها و پوشه‌ها را مرور کنید؛ ارقام فضا فقط مرجع‌اند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルとフォルダを確認します。容量表示は参考値です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일과 폴더를 살펴봅니다. 저장 공간 수치는 참고용입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Просмотр файлов и папок; цифры хранилища справочные."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duyệt tệp và thư mục; số liệu dung lượng chỉ để tham khảo."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "瀏覽檔案並查看所選資料夾，空間數據僅供參考。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "瀏覽檔案並查看所選資料夾，空間數據僅供參考。"
+          }
+        }
+      }
+    },
     "Browse verified app data containers, measure cache, and clear only cache folders with confirmation.": {
       "localizations": {
         "en": {
@@ -27585,6 +27841,70 @@
         }
       }
     },
+    "Check the display, biometric hardware, power mode and free storage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the display, biometric hardware, power mode and free storage."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查显示、生物识别硬件、电源模式与可用空间。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba pantalla, biometría, energía y espacio libre."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمایشگر، زیست‌سنجی، حالت انرژی و فضای آزاد را بررسی کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示、生体認証、電源モード、空き容量を確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디스플레이, 생체 인식, 전원 모드와 여유 공간을 확인합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте дисплей, биометрию, режим питания и свободное место."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra màn hình, sinh trắc học, chế độ nguồn và dung lượng trống."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查顯示、生物識別硬件、電源模式與可用空間。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查顯示、生物辨識硬體、電源模式與可用空間。"
+          }
+        }
+      }
+    },
     "Check the network in one tap and pinpoint connection issues": {
       "localizations": {
         "en": {
@@ -32001,6 +32321,70 @@
         }
       }
     },
+    "Combine a background and transparent foreground, preview the layers and export a static PNG.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combine a background and transparent foreground, preview the layers and export a static PNG."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "组合背景与透明前景，预览图层并导出静态 PNG。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Combina fondo y primer plano transparente, previsualiza y exporta PNG."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس‌زمینه و پیش‌زمینه شفاف را ترکیب، پیش‌نمایش و PNG صادر کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景と透明前景を合成し、プレビューして PNG を書き出します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배경과 투명 전경을 합치고 미리 본 뒤 PNG로 내보냅니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соедините фон и прозрачный передний план, посмотрите и экспортируйте PNG."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết hợp nền và tiền cảnh trong suốt, xem trước và xuất PNG."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組合背景與透明前景，預覽圖層並匯出靜態 PNG。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組合背景與透明前景，預覽圖層並匯出靜態 PNG。"
+          }
+        }
+      }
+    },
     "Common Features": {
       "localizations": {
         "en": {
@@ -35905,6 +36289,70 @@
         }
       }
     },
+    "Count requests in a selected report without retaining its contents.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Count requests in a selected report without retaining its contents."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "统计所选报告中的请求数，不保留其内容。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta solicitudes del informe sin conservar su contenido."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درخواست‌های گزارش را بدون نگه‌داشتن محتوا بشمارید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容を保持せずにレポート内のリクエスト数を数えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내용을 보관하지 않고 보고서의 요청 수를 셉니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подсчёт запросов в отчёте без сохранения содержимого."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đếm yêu cầu trong báo cáo mà không giữ nội dung."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "統計所選報告中的請求數，不保留其內容。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "統計所選報告中的請求數，不保留其內容。"
+          }
+        }
+      }
+    },
     "Crash Diagnostics": {
       "localizations": {
         "en": {
@@ -38781,6 +39229,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "個人化"
+          }
+        }
+      }
+    },
+    "Customize shortcuts, organize your tools or back up preferences. The app uses a light lavender theme.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize shortcuts, organize your tools or back up preferences. The app uses a light lavender theme."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义快捷入口、整理工具或备份偏好。应用使用浅紫主题。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personaliza accesos, organiza herramientas o respalda preferencias. Tema lavanda claro."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "میانبرها را سفارشی و ابزارها را مرتب کنید یا از ترجیحات پشتیبان بگیرید. تم بنفش روشن."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカットやツールを整理し設定をバックアップ。淡いラベンダーテーマ。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바로가기를 맞춤 설정하고 도구를 정리하거나 환경설정을 백업합니다. 연보라 테마입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройте ярлыки, организуйте инструменты или сохраните настройки. Светло-лавандовая тема."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tùy chỉnh lối tắt, sắp xếp công cụ hoặc sao lưu tùy chọn. Chủ đề tím nhạt."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂快捷入口、整理工具或備份偏好。應用使用淺紫主題。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂快捷入口、整理工具或備份偏好。應用使用淺紫主題。"
           }
         }
       }
@@ -43265,6 +43777,70 @@
         }
       }
     },
+    "Diagnostic Summary": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnostic Summary"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "诊断摘要"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumen de diagnóstico"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خلاصه تشخیص"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診断サマリー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "진단 요약"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сводка диагностики"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tóm tắt chẩn đoán"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診斷摘要"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診斷摘要"
+          }
+        }
+      }
+    },
     "Diagnostics": {
       "localizations": {
         "en": {
@@ -46525,6 +47101,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "編輯欄位"
+          }
+        }
+      }
+    },
+    "Edit an imported copy, review differences and restore a prior version. The source is unchanged.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit an imported copy, review differences and restore a prior version. The source is unchanged."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑导入副本、查看差异并恢复旧版本，源文件不变。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edita una copia importada, revisa diferencias y restaura; el origen no cambia."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخه واردشده را ویرایش و تفاوت‌ها را ببینید؛ منبع دست‌نخورده می‌ماند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インポートしたコピーを編集し差分を確認、旧版へ復元。元は不変です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "가져온 사본을 편집하고 차이를 확인해 이전 버전으로 복원합니다. 원본은 그대로입니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Редактируйте импортированную копию, смотрите различия и восстанавливайте; источник неизменен."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉnh sửa bản sao đã nhập, xem khác biệt và khôi phục; nguồn không đổi."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯匯入副本、查看差異並恢復舊版本，源檔案不變。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯匯入副本、查看差異並恢復舊版本，源檔案不變。"
           }
         }
       }
@@ -54529,6 +55169,70 @@
         }
       }
     },
+    "Filter activity from this session and export the visible entries.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter activity from this session and export the visible entries."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筛选本次会话活动并导出可见条目。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtra la actividad de esta sesión y exporta lo visible."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فعالیت این نشست را پالایش و موارد دیده‌شده را صادر کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このセッションのアクティビティを絞り込み、表示項目を書き出します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 세션 활동을 필터링하고 보이는 항목을 내보냅니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отфильтруйте активность сеанса и экспортируйте видимые записи."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lọc hoạt động phiên này và xuất các mục đang hiển thị."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "篩選本次工作階段活動並匯出可見條目。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "篩選本次工作階段活動並匯出可見條目。"
+          }
+        }
+      }
+    },
     "Filter by date": {
       "localizations": {
         "en": {
@@ -55165,6 +55869,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "字體安裝"
+          }
+        }
+      }
+    },
+    "Force legacy apps such as Douyin to lay out full-screen on the iPhone Duo inner display by raising their recorded SDK tag to 27.1. Needs the hotd0g access channel; the cache is backed up first and every app can be reverted.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force legacy apps such as Douyin to lay out full-screen on the iPhone Duo inner display by raising their recorded SDK tag to 27.1. Needs the hotd0g access channel; the cache is backed up first and every app can be reverted."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让抖音等旧版应用在 iPhone Duo 内屏铺满显示。需要 hotd0g 通道；写入前备份缓存，每个应用都可还原。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz que apps antiguas como Douyin ocupen toda la pantalla interna del iPhone Duo. Requiere hotd0g; se respalda la caché y todo es reversible."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برنامه‌های قدیمی مثل Douyin را در نمایشگر داخلی iPhone Duo تمام‌صفحه کنید. نیازمند hotd0g؛ پشتیبان گرفته می‌شود و قابل بازگشت است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin などの旧アプリを iPhone Duo 内画面で全画面表示します。hotd0g が必要で、キャッシュをバックアップし元に戻せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin 같은 구형 앱을 iPhone Duo 내부 화면에 전체 화면으로 표시합니다. hotd0g가 필요하며 백업 후 되돌릴 수 있습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Растяните старые приложения, например Douyin, на весь внутренний экран iPhone Duo. Нужен hotd0g; кэш резервируется, всё обратимо."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buộc các ứng dụng cũ như Douyin hiển thị toàn màn hình trong iPhone Duo. Cần hotd0g; có sao lưu và khôi phục được."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓抖音等舊版應用在 iPhone Duo 內屏鋪滿顯示。需要 hotd0g 通道；寫入前備份快取，每個應用都可還原。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓抖音等舊版應用在 iPhone Duo 內螢幕鋪滿顯示。需要 hotd0g 通道；寫入前備份快取，每個應用都可還原。"
           }
         }
       }
@@ -60221,6 +60989,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "ICMP 插槽不可用（錯誤碼"
+          }
+        }
+      }
+    },
+    "IPA Review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA Review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA 检查"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisión de IPA"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی IPA"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA チェック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA 검사"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка IPA"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra IPA"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA 檢查"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IPA 檢查"
           }
         }
       }
@@ -66237,6 +67069,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "舊版備份——完整性未經驗證（未記錄摘要）。"
+          }
+        }
+      }
+    },
+    "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让 Siri 用你的 GPT 中转模型回答：模型选择、一键导入代理模块、证书引导与连接测试。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri responde con tu modelo GPT: elección, importación de módulo, certificados y prueba."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri با مدل GPT شما پاسخ می‌دهد: انتخاب مدل، وارد کردن ماژول، راهنمای گواهی و آزمون اتصال."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri が GPT 中継モデルで回答：モデル選択、モジュール取込、証明書案内、接続テスト。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri가 GPT 중계 모델로 답합니다: 모델 선택, 모듈 가져오기, 인증서 안내, 연결 테스트."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri отвечает вашей GPT-моделью: выбор, импорт модуля, сертификаты и тест соединения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri trả lời bằng mô hình GPT của bạn: chọn mô hình, nhập mô-đun, hướng dẫn chứng chỉ và kiểm tra kết nối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓 Siri 用你的 GPT 中轉模型回答：模型選擇、一鍵匯入代理模組、證書引導與連接測試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓 Siri 用你的 GPT 中轉模型回答：模型選擇、一鍵匯入代理模組、憑證引導與連線測試。"
           }
         }
       }
@@ -76929,6 +77825,70 @@
         }
       }
     },
+    "Network Endpoint Checks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Network Endpoint Checks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络端点检查"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobación de extremos de red"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی نقاط پایانی شبکه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネットワークエンドポイント確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네트워크 엔드포인트 검사"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка сетевых конечных точек"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra điểm cuối mạng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡端點檢查"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網路端點檢查"
+          }
+        }
+      }
+    },
     "Network type": {
       "localizations": {
         "en": {
@@ -86333,6 +87293,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "通知音擷取指引"
+          }
+        }
+      }
+    },
+    "Notification Sound Guide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification Sound Guide"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知音指南"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guía de sonidos de notificación"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "راهنمای صدای اعلان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知音ガイド"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알림음 가이드"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Руководство по звукам уведомлений"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hướng dẫn âm thanh thông báo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知音指南"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知音指南"
           }
         }
       }
@@ -98177,6 +99201,70 @@
         }
       }
     },
+    "Public IP Check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public IP Check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公网 IP 检查"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobación de IP pública"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی IP عمومی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パブリック IP 確認"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "공인 IP 검사"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка публичного IP"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra IP công cộng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公網 IP 檢查"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公網 IP 檢查"
+          }
+        }
+      }
+    },
     "Public device info comes from system APIs. Document features need this device's MobileGestalt plist — import it here, or share it to LilaShift from Files.": {
       "localizations": {
         "en": {
@@ -100029,6 +101117,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "檢視上游相容性說明"
+          }
+        }
+      }
+    },
+    "Read a plain-language explanation of recognized messages in a pasted log.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read a plain-language explanation of recognized messages in a pasted log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用通俗语言解释粘贴日志中可识别的信息。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Explicación sencilla de los mensajes reconocidos en un registro pegado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توضیح ساده پیام‌های شناخته‌شده در گزارش چسبانده‌شده."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼り付けたログの認識メッセージを分かりやすく説明します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "붙여넣은 로그에서 인식된 메시지를 쉽게 설명합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Понятное объяснение распознанных сообщений во вставленном логе."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giải thích dễ hiểu các thông điệp nhận diện được trong nhật ký đã dán."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用通俗語言解釋貼上日誌中可識別的資訊。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用通俗語言解釋貼上日誌中可識別的資訊。"
           }
         }
       }
@@ -104769,6 +105921,70 @@
         }
       }
     },
+    "Report Reader": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report Reader"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告阅读器"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lector de informes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزارش‌خوان"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レポートリーダー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보고서 리더"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение отчётов"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc báo cáo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告閱讀器"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "報告閱讀器"
+          }
+        }
+      }
+    },
     "Report sections": {
       "localizations": {
         "en": {
@@ -105341,6 +106557,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "解析度"
+          }
+        }
+      }
+    },
+    "Resource Charts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resource Charts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资源图表"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gráficos de recursos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نمودار منابع"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リソースグラフ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리소스 차트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Графики ресурсов"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biểu đồ tài nguyên"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資源圖表"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資源圖表"
+          }
+        }
+      }
+    },
+    "Resource Monitor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resource Monitor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资源监视器"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monitor de recursos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پایش منابع"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リソースモニター"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "리소스 모니터"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Монитор ресурсов"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giám sát tài nguyên"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資源監視器"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資源監視器"
           }
         }
       }
@@ -110465,6 +111809,134 @@
         }
       }
     },
+    "Review device requirements and pairing status information.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review device requirements and pairing status information."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看设备要求与配对状态信息。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requisitos del dispositivo y estado de emparejamiento."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الزامات دستگاه و وضعیت جفت‌سازی را ببینید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デバイス要件とペアリング状態を確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기 요구 사항과 페어링 상태를 확인합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Требования устройства и состояние сопряжения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem yêu cầu thiết bị và trạng thái ghép nối."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看裝置要求與配對狀態資訊。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看裝置要求與配對狀態資訊。"
+          }
+        }
+      }
+    },
+    "Review metadata for a file you choose. The app does not install or run it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review metadata for a file you choose. The app does not install or run it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看所选文件的元数据，不会安装或运行它。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa los metadatos del archivo elegido; no se instala ni se ejecuta."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فراداده فایل انتخابی را ببینید؛ نصب یا اجرا نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択ファイルのメタデータを確認します。インストールも実行もしません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택한 파일의 메타데이터를 확인합니다. 설치하거나 실행하지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Просмотр метаданных выбранного файла; он не устанавливается и не запускается."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem siêu dữ liệu của tệp đã chọn; không cài đặt hay chạy tệp."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看所選檔案的中繼資料，不會安裝或執行。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看所選檔案的中繼資料，不會安裝或執行。"
+          }
+        }
+      }
+    },
     "Review required": {
       "localizations": {
         "en": {
@@ -110525,6 +111997,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要複核"
+          }
+        }
+      }
+    },
+    "Review requirements and status messages for the sound library.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review requirements and status messages for the sound library."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看声音库的要求与状态信息。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requisitos y mensajes de estado de la biblioteca de sonidos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الزامات و پیام‌های وضعیت کتابخانه صدا را ببینید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サウンドライブラリの要件と状態メッセージを確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사운드 라이브러리의 요구 사항과 상태 메시지를 확인합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Требования и сообщения состояния звуковой библиотеки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem yêu cầu và thông điệp trạng thái của thư viện âm thanh."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看聲音庫的要求與狀態資訊。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看聲音庫的要求與狀態資訊。"
           }
         }
       }
@@ -115073,6 +116609,70 @@
         }
       }
     },
+    "Search this session’s app activity, filter by level and export JSON.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search this session’s app activity, filter by level and export JSON."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索本次会话活动，按级别筛选并导出 JSON。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca actividad de la sesión, filtra por nivel y exporta JSON."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فعالیت نشست را جستجو، بر اساس سطح پالایش و JSON صادر کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッション活動を検索し、レベルで絞り込み JSON を書き出します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세션 활동을 검색하고 수준별로 필터링해 JSON으로 내보냅니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поиск активности сеанса, фильтр по уровню и экспорт JSON."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm hoạt động phiên, lọc theo cấp độ và xuất JSON."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋本次工作階段活動，按級別篩選並匯出 JSON。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋本次工作階段活動，按級別篩選並匯出 JSON。"
+          }
+        }
+      }
+    },
     "Search, filter and save presets — from the catalog only.": {
       "localizations": {
         "en": {
@@ -115389,6 +116989,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "安全研究裝置"
+          }
+        }
+      }
+    },
+    "See memory use, pressure events and measured traffic for this app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See memory use, pressure events and measured traffic for this app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看本应用的内存占用、压力事件与实测流量。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memoria, eventos de presión y tráfico medido de esta app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصرف حافظه، رویدادهای فشار و ترافیک اندازه‌گیری‌شده این برنامه."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリのメモリ使用量、圧力イベント、実測トラフィック。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 앱의 메모리 사용량, 압력 이벤트, 측정된 트래픽을 봅니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Память, события давления и измеренный трафик этого приложения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem bộ nhớ, sự kiện áp lực và lưu lượng đo được của ứng dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看本應用的記憶體佔用、壓力事件與實測流量。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看本應用的記憶體佔用、壓力事件與實測流量。"
+          }
+        }
+      }
+    },
+    "See the public IP address observed by RIPEstat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the public IP address observed by RIPEstat."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 RIPEstat 观测到的公网 IP 地址。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IP pública observada por RIPEstat."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IP عمومی مشاهده‌شده توسط RIPEstat."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RIPEstat が観測したパブリック IP アドレス。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RIPEstat에서 관측한 공인 IP 주소를 봅니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Публичный IP, наблюдаемый RIPEstat."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem địa chỉ IP công cộng do RIPEstat quan sát."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 RIPEstat 觀測到的公網 IP 地址。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看 RIPEstat 觀測到的公網 IP 位址。"
           }
         }
       }
@@ -118465,6 +120193,70 @@
         }
       }
     },
+    "Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the hotd0g access channel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the hotd0g access channel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以等长静音替换通话录音提示音，原文件已备份可还原。需要 hotd0g 通道。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silencia los tonos de grabación con silencio de igual duración. Respaldo restaurable; requiere hotd0g."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صدای ضبط تماس را با سکوت هم‌مدت جایگزین کنید. پشتیبان قابل بازگشت؛ نیازمند hotd0g."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話録音トーンを同長の無音に置換。バックアップ復元可、hotd0g が必要。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통화 녹음음을 같은 길이의 무음으로 바꿉니다. 백업 복원 가능, hotd0g 필요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Замените тона записи звонка тишиной той же длины. Есть резервная копия; нужен hotd0g."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thay âm ghi âm cuộc gọi bằng khoảng lặng cùng độ dài. Có sao lưu; cần hotd0g."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以等長靜音替換通話錄音提示音，原檔案已備份可還原。需要 hotd0g 通道。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以等長靜音替換通話錄音提示音，原檔案已備份可還原。需要 hotd0g 通道。"
+          }
+        }
+      }
+    },
     "Simulation": {
       "localizations": {
         "en": {
@@ -118845,6 +120637,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "僅 Siri AI 模式"
+          }
+        }
+      }
+    },
+    "Siri LLM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri LLM"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 大模型"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri con LLM"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri LLM"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri LLM"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri LLM"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri LLM"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri LLM"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 大模型"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri 大模型"
           }
         }
       }
@@ -124221,6 +126077,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "建議的修復方法"
+          }
+        }
+      }
+    },
+    "Summarize a selected JSON or IPS report on this device. The original stays private.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summarize a selected JSON or IPS report on this device. The original stays private."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本机汇总所选 JSON 或 IPS 报告，原文不外传。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume en el dispositivo un informe JSON o IPS; el original queda privado."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزارش JSON یا IPS را روی دستگاه خلاصه کنید؛ اصل خصوصی می‌ماند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON / IPS レポートを端末上で要約します。原本は非公開のままです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JSON 또는 IPS 보고서를 기기에서 요약합니다. 원본은 비공개로 유지됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сводка отчёта JSON или IPS на устройстве; оригинал остаётся приватным."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tóm tắt báo cáo JSON hoặc IPS trên thiết bị; bản gốc vẫn riêng tư."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本機彙總所選 JSON 或 IPS 報告，原文不外傳。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本機彙總所選 JSON 或 IPS 報告，原文不外傳。"
           }
         }
       }
@@ -148225,6 +150145,70 @@
         }
       }
     },
+    "Track this app’s memory, traffic and runtime in charts.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track this app’s memory, traffic and runtime in charts."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以图表跟踪本应用的内存、流量与运行时间。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue memoria, tráfico y tiempo de ejecución en gráficos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حافظه، ترافیک و زمان اجرا را در نمودار دنبال کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリ、トラフィック、実行時間をグラフで追跡します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모리, 트래픽, 실행 시간을 차트로 추적합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отслеживайте память, трафик и время работы на графиках."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo dõi bộ nhớ, lưu lượng và thời gian chạy bằng biểu đồ."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以圖表追蹤本應用的記憶體、流量與運行時間。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以圖表追蹤本應用的記憶體、流量與運行時間。"
+          }
+        }
+      }
+    },
     "Translate pasted text": {
       "localizations": {
         "en": {
@@ -153153,6 +155137,70 @@
         }
       }
     },
+    "View the results of your connection checks for network egress, QUIC and TLS.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View the results of your connection checks for network egress, QUIC and TLS."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看网络出口、QUIC 与 TLS 连接检查结果。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resultados de salida de red, QUIC y TLS."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نتایج خروج شبکه، QUIC و TLS را ببینید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネットワーク出口、QUIC、TLS の確認結果を表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "네트워크 출구, QUIC, TLS 검사 결과를 봅니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Результаты проверок сетевого выхода, QUIC и TLS."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem kết quả kiểm tra đầu ra mạng, QUIC và TLS."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看網絡出口、QUIC 與 TLS 連接檢查結果。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看網路出口、QUIC 與 TLS 連線檢查結果。"
+          }
+        }
+      }
+    },
     "Vision could not run on this image.": {
       "localizations": {
         "en": {
@@ -153981,6 +156029,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "背景圖片設定"
+          }
+        }
+      }
+    },
+    "Wallpaper Studio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wallpaper Studio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁纸工坊"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estudio de fondos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استودیو پس‌زمینه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁紙スタジオ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "배경화면 스튜디오"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Студия обоев"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xưởng hình nền"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁紙工坊"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "桌布工坊"
           }
         }
       }

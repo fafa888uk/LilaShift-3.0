@@ -7,6 +7,39 @@ SpringBoard and system preference switches with original-value backup and restor
 Home Screen Layout Backup	桌面布局备份
 Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.	多槽位备份与恢复桌面图标布局，可导出导入。需要 hotd0g 通道。
 Duo Full-Screen Adaptation	Duo 全屏适配
+Force legacy apps such as Douyin to lay out full-screen on the iPhone Duo inner display by raising their recorded SDK tag to 27.1. Needs the hotd0g access channel; the cache is backed up first and every app can be reverted.	让抖音等旧版应用在 iPhone Duo 内屏铺满显示。需要 hotd0g 通道；写入前备份缓存，每个应用都可还原。
+Check the display, biometric hardware, power mode and free storage.	检查显示、生物识别硬件、电源模式与可用空间。
+Filter activity from this session and export the visible entries.	筛选本次会话活动并导出可见条目。
+IPA Review	IPA 检查
+Review metadata for a file you choose. The app does not install or run it.	查看所选文件的元数据，不会安装或运行它。
+Report Reader	报告阅读器
+Summarize a selected JSON or IPS report on this device. The original stays private.	在本机汇总所选 JSON 或 IPS 报告，原文不外传。
+Diagnostic Summary	诊断摘要
+Read a plain-language explanation of recognized messages in a pasted log.	用通俗语言解释粘贴日志中可识别的信息。
+Network Endpoint Checks	网络端点检查
+View the results of your connection checks for network egress, QUIC and TLS.	查看网络出口、QUIC 与 TLS 连接检查结果。
+Browse files and review selected folders. Storage figures are for reference only.	浏览文件并查看所选文件夹，空间数据仅供参考。
+Adjust screen brightness and confirm the result. Leaving the app restores the original level.	调整屏幕亮度并确认效果，离开应用后恢复原亮度。
+Apple Intelligence Report	Apple 智能报告
+Count requests in a selected report without retaining its contents.	统计所选报告中的请求数，不保留其内容。
+Resource Monitor	资源监视器
+See memory use, pressure events and measured traffic for this app.	查看本应用的内存占用、压力事件与实测流量。
+Resource Charts	资源图表
+Track this app’s memory, traffic and runtime in charts.	以图表跟踪本应用的内存、流量与运行时间。
+Public IP Check	公网 IP 检查
+See the public IP address observed by RIPEstat.	查看 RIPEstat 观测到的公网 IP 地址。
+Wallpaper Studio	壁纸工坊
+Combine a background and transparent foreground, preview the layers and export a static PNG.	组合背景与透明前景，预览图层并导出静态 PNG。
+Edit an imported copy, review differences and restore a prior version. The source is unchanged.	编辑导入副本、查看差异并恢复旧版本，源文件不变。
+Search this session’s app activity, filter by level and export JSON.	搜索本次会话活动，按级别筛选并导出 JSON。
+Appearance & Preferences	外观与偏好
+Customize shortcuts, organize your tools or back up preferences. The app uses a light lavender theme.	自定义快捷入口、整理工具或备份偏好。应用使用浅紫主题。
+Review device requirements and pairing status information.	查看设备要求与配对状态信息。
+Notification Sound Guide	通知音指南
+Review requirements and status messages for the sound library.	查看声音库的要求与状态信息。
+Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the hotd0g access channel.	以等长静音替换通话录音提示音，原文件已备份可还原。需要 hotd0g 通道。
+Siri LLM	Siri 大模型
+Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.	让 Siri 用你的 GPT 中转模型回答：模型选择、一键导入代理模块、证书引导与连接测试。
 Global High Refresh	全局高刷
 Thermal & Updates	温控与升级
 Signing Health Check	签名体检
