@@ -2,7 +2,7 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [5.8.0] - Build 58000024 · Development candidate
+## [5.8.0] - Build 58000025 · Development candidate
 
 - Fix English subtitles on Home (Duo adaptation and 32 catalog entries now localized), certificate expiry now reads imported signing material, VPN status guides to setup. Device acceptance pending.
 - Home reorder by task with status card, favorites and recent; App Liquid Glass writers for Weibo/X/WeCom plus QQ/Bilibili container fixes; global high refresh; thermal/OTA tweaks and signing health check. Device acceptance pending.

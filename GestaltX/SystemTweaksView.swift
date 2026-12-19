@@ -13,7 +13,7 @@ import SwiftUI
 /// Both back up original keys first, read back after writing,
 /// and roll back on mismatch. Removing the keys restores stock.
 enum SystemTweaksStore {
-    static let thermalPath = "/var/db/com.apple.xpc.launchd/disabled.plist"
+    static let thermalPath = "/private/var/db/com.apple.xpc.launchd/disabled.plist"
     static let thermalKey = "com.apple.thermalmonitord"
     /// Two candidate domains: Vellum writes the mobile
     /// preferences path, Nugget the managed-preferences path.
@@ -189,9 +189,11 @@ enum SystemTweaksStore {
 
     static var otaState: (Bool?, String?) {
         var unreadable: [String] = []
+        var sawLoadedOrMissing = false
         for path in otaPaths {
             switch readPlistResult(path) {
             case .loaded(let plist):
+                sawLoadedOrMissing = true
                 let on = otaKeys.allSatisfy { key, value in
                     switch (value, plist[key]) {
                     case let (expected as String, actual as String): return expected == actual
@@ -199,29 +201,34 @@ enum SystemTweaksStore {
                     default: return false
                     }
                 }
-                return (on, nil)
+                // On in either domain counts as on: a partial
+                // turn-off must not read back as off.
+                if on { return (true, nil) }
             case .missing:
-                continue
+                sawLoadedOrMissing = true
             case .unreadable(let reason):
                 unreadable.append(reason)
             }
         }
-        if unreadable.count == otaPaths.count {
+        if !sawLoadedOrMissing {
             return (nil, LilaCopy.localized(
-                "两处 MobileAsset 文件都读取失败（\(unreadable[0])）。可点开关尝试写入，至少一处可写即生效并回读校验。",
+                "两处 MobileAsset 文件都读取失败。可点开关尝试写入，至少一处可写即生效并回读校验。",
                 "Both MobileAsset files unreadable. Toggling tries both paths; one writable path is enough."))
         }
-        // At least one path is missing (creatable): not disabled,
-        // and enabling will create/write and read back.
         return (false, LilaCopy.localized(
             "未检测到禁止升级配置，开启时将写入并回读校验。",
             "No update-block config found; enabling writes and verifies."))
     }
 
-    static func setOTADisabled(_ disabled: Bool) throws {
+    /// Returns how many of the two paths were written.
+    @discardableResult
+    static func setOTADisabled(_ disabled: Bool) throws -> Int {
         var changes: [String: Any?] = [:]
         for (key, value) in otaKeys {
-            changes[key] = disabled ? Optional(value) : nil
+            // updateValue, not subscript assignment: assigning
+            // nil through the subscript deletes the entry, which
+            // made turning off apply zero changes.
+            changes.updateValue(disabled ? value : nil, forKey: key)
         }
         var lastError: Error?
         var applied = 0
@@ -234,6 +241,7 @@ enum SystemTweaksStore {
             } catch { lastError = error }
         }
         if applied == 0, let lastError { throw lastError }
+        return applied
     }
 }
 
@@ -333,12 +341,20 @@ struct SystemTweaksView: View {
     }
 
     private func setOTA(_ value: Bool) {
-        run(success: value
-            ? LilaCopy.localized("禁止系统升级已写入并回读校验通过。请到设置 → 通用 → 软件更新确认不再列出新版本（仍列出时重启再看）。",
-                                 "Update block written and verified. Check Settings → General → Software Update.")
-            : LilaCopy.localized("禁止系统升级已关闭，相关键已删除并回读校验通过。",
-                                 "Update block removed and verified.")) {
-            try SystemTweaksStore.setOTADisabled(value)
+        run {
+            let applied = try SystemTweaksStore.setOTADisabled(value)
+            let partial = applied < SystemTweaksStore.otaPaths.count
+            if value {
+                return LilaCopy.localized(
+                    "禁止系统升级已写入并回读校验通过（\(applied)/\(SystemTweaksStore.otaPaths.count) 处路径）。系统偏好有缓存：请重启手机，再到设置 → 通用 → 软件更新确认不再列出新版本；重启后仍列出说明当前系统不认这组键，请反馈。",
+                    "Update block written and verified (\(applied)/\(SystemTweaksStore.otaPaths.count) paths). Reboot, then check Settings → General → Software Update.")
+                    + (partial ? LilaCopy.localized(
+                        "注意：有一处路径写不进，可能影响生效。",
+                        " Note: one path was not writable and may affect it.") : "")
+            }
+            return LilaCopy.localized(
+                "禁止系统升级已关闭，7 个键已删除并回读校验通过（\(applied)/\(SystemTweaksStore.otaPaths.count) 处路径）。重启后软件更新恢复正常检查。",
+                "Update block removed and verified (\(applied)/\(SystemTweaksStore.otaPaths.count) paths). Reboot to restore update checks.")
         }
     }
 
@@ -346,11 +362,15 @@ struct SystemTweaksView: View {
     /// then a success line or the concrete failure reason.
     /// Never silent.
     private func run(success: String, _ operation: @escaping () throws -> Void) {
+        run { try operation(); return success }
+    }
+
+    private func run(_ operation: @escaping () throws -> String) {
         busy = true
         message = nil
         Task.detached(priority: .userInitiated) {
             do {
-                try operation()
+                let success = try operation()
                 await MainActor.run {
                     busy = false
                     message = success
