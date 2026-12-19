@@ -180,6 +180,12 @@ struct AuroraHomeView: View {
     @State private var storageReadAt: ContinuousClock.Instant?
     @State private var batteryPercent: Int?
     @State private var ownsBatteryMonitoring = false
+
+    /// Entrance stagger plays only in the live app; snapshot
+    /// hosts inject inputs and capture the first frame, which
+    /// must already show the finished page.
+    private var entranceEnabled: Bool { snapshotInputs == nil }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NativeDesign.panelGap) {
@@ -189,10 +195,13 @@ struct AuroraHomeView: View {
                     }
                     .buttonStyle(LilaCardPressStyle())
                     .accessibilityIdentifier("aurora-device-overview")
+                    .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
+                    .lilaScrollFade()
                     readRecovery
                     coreSection
                     if gridEnabled && !quickActionFeatures.isEmpty { quickActionsSection }
                     smartStatusSection
+                        .lilaEntrance(index: 7, key: "home.smartStatus", enabled: entranceEnabled)
                     recentSection
                     recentModificationsSection
                 } else {
@@ -443,11 +452,13 @@ struct AuroraHomeView: View {
                 .foregroundStyle(LilaColors.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("aurora-home-slogan")
+                .lilaEntrance(index: 1, key: "home.slogan", enabled: entranceEnabled)
             ForEach(Array(AuroraHomeCore.sections.enumerated()), id: \.element.id) { index, section in
                 coreCategory(section, entranceIndex: index + 2)
             }
             if let entry = coreEntry(AuroraHomeCore.moreToolsID) {
                 coreCard(entry, style: .rowCard)
+                    .lilaEntrance(index: 6, key: "home.moreTools", enabled: entranceEnabled)
             }
         }
     }
@@ -462,6 +473,8 @@ struct AuroraHomeView: View {
         return VStack(alignment: .leading, spacing: LilaSpacing.medium) {
             LilaSectionHeader(title: section.title)
                 .accessibilityIdentifier("aurora-home-section.\(section.id)")
+                .lilaEntrance(index: entranceIndex, key: "home.section.\(section.id)",
+                              enabled: entranceEnabled && (isTiles || isCardGrid))
             if isTiles {
                 coreUnlockTiles(entries, entranceIndex: entranceIndex)
             } else {
@@ -471,6 +484,8 @@ struct AuroraHomeView: View {
         // Row categories rise as one glass panel; tile
         // categories stagger header and tiles separately, so
         // the block itself stays at rest there.
+        .lilaEntrance(index: entranceIndex, key: "home.category.\(section.id)",
+                      enabled: entranceEnabled && !isTiles && !isCardGrid)
     }
 
     private func coreUnlockTiles(_ entries: [CoreEntry], entranceIndex: Int) -> some View {
@@ -479,6 +494,8 @@ struct AuroraHomeView: View {
                   spacing: LilaSpacing.medium) {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 coreCard(entry, style: .compact)
+                    .lilaEntrance(index: entranceIndex + index, key: "home.core.\(entry.id)",
+                                  enabled: entranceEnabled)
             }
         }
     }
@@ -492,6 +509,8 @@ struct AuroraHomeView: View {
                       spacing: LilaSpacing.medium) {
                 ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                     coreCard(entry, style: .rowCard)
+                        .lilaEntrance(index: entranceIndex + index, key: "home.coreCard.\(entry.id)",
+                                      enabled: entranceEnabled)
                 }
             }
         } else {
@@ -617,6 +636,7 @@ struct AuroraHomeView: View {
                 .buttonStyle(LilaRowPressStyle())
                 .accessibilityIdentifier("aurora-home-edit")
             }
+            .lilaEntrance(index: 5, key: "home.quickActions", enabled: entranceEnabled)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium),
                                      count: LilaLayout.gridColumns(horizontalSizeClass, accessibility: textSize.isAccessibilitySize)),
                       spacing: LilaSpacing.medium) {
@@ -625,6 +645,8 @@ struct AuroraHomeView: View {
                         LilaFeatureCard(feature: feature, compact: true)
                     }
                     .accessibilityIdentifier("aurora-quick-action.\(feature.id)")
+                    .lilaEntrance(index: index + 6, key: "home.quick.\(feature.id)",
+                                  enabled: entranceEnabled)
                 }
             }
         }
@@ -655,6 +677,8 @@ struct AuroraHomeView: View {
                             }
                         }
                         .buttonStyle(LilaCardPressStyle())
+                        .lilaEntrance(index: 8, key: "home.recentMod.\(entry.id)",
+                                      enabled: entranceEnabled)
                     }
                 }
             }
@@ -847,6 +871,8 @@ struct AuroraHomeView: View {
                                 LilaFeatureCard(feature: feature, compact: true)
                                     .frame(width: textSize.isAccessibilitySize ? 264 : (horizontalSizeClass == .regular ? 220 : 174))
                             }
+                            .lilaEntrance(index: index, key: "home.recent.\(feature.id)",
+                                          enabled: entranceEnabled)
                         }
                     }.scrollTargetLayout()
                 }
@@ -874,6 +900,8 @@ struct AuroraHomeView: View {
                             LilaFeatureCard(feature: feature)
                         }
                         .accessibilityIdentifier("aurora-home-search.\(feature.id)")
+                        .lilaEntrance(index: index, key: "home.search.\(feature.id)",
+                                      enabled: entranceEnabled)
                     }
                 }
             }
