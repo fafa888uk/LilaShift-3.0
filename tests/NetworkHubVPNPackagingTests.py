@@ -35,6 +35,8 @@ class NetworkHubVPNPackagingTests(unittest.TestCase):
         self.assertIn("相机仅用于扫描节点及订阅二维码", source)
         info = read("Configuration/App-Info.plist")
         self.assertIn("NSCameraUsageDescription", info)
+        # 120Hz ProMotion: without this key iOS caps app animations at 60Hz.
+        self.assertIn("CADisableMinimumFrameDurationOnPhone", info)
         self.assertIn("扫描节点及订阅二维码", info)
 
     def test_subscription_url_always_imports_as_remote(self):
