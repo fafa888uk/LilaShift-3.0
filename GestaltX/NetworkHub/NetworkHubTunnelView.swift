@@ -312,8 +312,12 @@ final class NetworkHubTunnelController {
             // the VPN silently disconnected. Manual disconnect turns
             // on-demand back off first (see stop()).
             SharedTunnelConfiguration.save(configuration)
-            manager.onDemandRules = [NEOnDemandRuleConnect()]
-            manager.isOnDemandEnabled = true
+            // On-demand is enabled only after the tunnel reports
+            // connected (see waitForOutcome): enabling it here makes
+            // iOS start the tunnel itself on save, racing the manual
+            // start below; the second start fails and iOS tears the
+            // connection down while it still shows connecting.
+            manager.isOnDemandEnabled = false
             try await manager.saveToPreferences()
             try await manager.loadFromPreferences()
             guard gate.isCurrent(token) else { updateStatus(); return }
@@ -348,6 +352,11 @@ final class NetworkHubTunnelController {
             let current = manager?.connection.status ?? .invalid
             if current == .connecting || current == .reasserting { sawConnecting = true }
             if current == .connected {
+                if let manager, !manager.isOnDemandEnabled {
+                    manager.onDemandRules = [NEOnDemandRuleConnect()]
+                    manager.isOnDemandEnabled = true
+                    try? await manager.saveToPreferences()
+                }
                 updateStatus()
                 return
             }

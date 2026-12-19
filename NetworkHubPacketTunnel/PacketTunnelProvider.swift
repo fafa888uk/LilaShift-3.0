@@ -22,7 +22,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         lifecycle.async {
             guard self.session == nil, self.startID == nil else {
-                completionHandler(TunnelError.busy)
+                // Duplicate start (on-demand revive racing a manual
+                // start): the tunnel is already up, report success
+                // instead of an error that disconnects it.
+                completionHandler(nil)
                 return
             }
             let id = UUID()

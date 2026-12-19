@@ -42,7 +42,7 @@ func init() { applyMemoryBudget() }
 // limit and collects more eagerly; sing-box + gVisor otherwise grow
 // until iOS terminates the extension in the background.
 func applyMemoryBudget() {
-	debug.SetMemoryLimit(30 << 20)
+	debug.SetMemoryLimit(42 << 20)
 	debug.SetGCPercent(50)
 }
 
