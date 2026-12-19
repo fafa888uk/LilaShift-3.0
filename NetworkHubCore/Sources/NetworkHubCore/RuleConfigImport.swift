@@ -22,8 +22,8 @@ public struct HubRuleConfigImportResult: Equatable, Sendable {
     }
 
     /// Rule text that can be stored as the custom rules verbatim. It
-    /// always satisfies the engine limits (at most 256 lines, at most
-    /// 64 KB, FINAL last when present).
+    /// always satisfies the engine limits (at most 20,000 lines, at most
+    /// 4 MB, FINAL last when present).
     public let rulesText: String
     public let sourceFormat: SourceFormat
     /// Number of rules in `rulesText`, including FINAL when present.
@@ -43,7 +43,7 @@ public struct HubRuleConfigImportResult: Equatable, Sendable {
     public let invalidCount: Int
     /// Exact duplicates of an already imported rule.
     public let duplicateCount: Int
-    /// Rules dropped because the 256-line / 64 KB engine limit was
+    /// Rules dropped because the 20,000-line / 4 MB engine limit was
     /// reached, or because they appeared after FINAL/MATCH and could
     /// never match.
     public let truncatedCount: Int
@@ -68,8 +68,8 @@ public struct HubRuleConfigImportResult: Equatable, Sendable {
 /// output never fails `HubTunnelCustomRule.parse`.
 public enum HubRuleConfigImporter {
     /// Engine limits mirrored from `HubTunnelCustomRule.parse`.
-    static let lineLimit = 256
-    static let byteLimit = 64 * 1024
+    static let lineLimit = 20_000
+    static let byteLimit = 4 * 1024 * 1024
 
     public static func parse(_ text: String) -> HubRuleConfigImportResult {
         let (format, candidates) = extractCandidates(from: text)

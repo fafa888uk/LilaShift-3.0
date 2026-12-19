@@ -102,7 +102,20 @@ public enum HubTunnelConfiguration {
                 }
             }
             inlineRules = ruleFeeds.map(\.coreConfiguration)
-            rules += custom.filter { !$0.isFinal }.map(\.route)
+            var grouped: [[String: Any]] = []
+            for rule in custom where !rule.isFinal {
+                if var last = grouped.last,
+                   last["outbound"] as? String == (rule.policy == "reject" ? nil : rule.policy),
+                   last["action"] as? String == (rule.policy == "reject" ? "reject" : nil),
+                   var values = last[rule.kind] as? [String] {
+                    values.append(rule.value)
+                    last[rule.kind] = values
+                    grouped[grouped.count - 1] = last
+                } else {
+                    grouped.append(rule.route)
+                }
+            }
+            rules += grouped
             rules += [
                 ["ip_is_private": true, "outbound": "direct"],
                 [

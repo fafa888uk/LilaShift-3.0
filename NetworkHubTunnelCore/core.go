@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	maxConfigBytes = 256 * 1024
+	maxConfigBytes = 4 * 1024 * 1024
 	// 1280 is the IPv6 minimum MTU: smaller packets and queues keep the
 	// packet-tunnel extension (jetsam limit ~50 MB) from being killed
 	// under burst traffic from other apps, which users saw as the VPN

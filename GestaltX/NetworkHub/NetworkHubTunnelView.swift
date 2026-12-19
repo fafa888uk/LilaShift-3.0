@@ -810,7 +810,7 @@ struct NetworkHubTunnelView: View {
         }
         if result.truncatedCount > 0 {
             chinese += "；其中 \(result.truncatedCount) 条因 256 条上限或位于 FINAL 之后被截断"
-            english += "; \(result.truncatedCount) of the skipped rules were truncated by the 256-rule limit or appeared after FINAL"
+            english += "; \(result.truncatedCount) of the skipped rules were truncated by the 20,000-rule limit or appeared after FINAL"
         }
         if result.referenceCount > 0 {
             chinese += "；\(result.referenceCount) 条 GEOIP/GEOSITE/RULE-SET 规则需要在下方配置同名规则集来源，否则连接会失败"
@@ -840,8 +840,8 @@ struct NetworkHubTunnelView: View {
                 if let ruleImportMessage {
                     Text(ruleImportMessage).font(.footnote).foregroundStyle(.secondary).privacySensitive()
                 }
-                Text(hubText("支持 Shadowrocket/Surge 配置的 [Rule] 段、Clash YAML 的 rules 列表和纯规则文本；导入会替换上方规则，最多保留 256 条，节点组等策略映射为 PROXY，REJECT 类映射为 REJECT。",
-                             "Supports Shadowrocket/Surge [Rule] sections, Clash YAML rules lists, and plain rule text. Importing replaces the rules above and keeps at most 256; group policies map to PROXY and REJECT variants to REJECT."))
+                Text(hubText("支持 Shadowrocket/Surge 配置的 [Rule] 段、Clash YAML 的 rules 列表和纯规则文本；导入会替换上方规则，最多保留 20000 条，节点组等策略映射为 PROXY，REJECT 类映射为 REJECT。",
+                             "Supports Shadowrocket/Surge [Rule] sections, Clash YAML rules lists, and plain rule text. Importing replaces the rules above and keeps at most 20,000; group policies map to PROXY and REJECT variants to REJECT."))
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("DOMAIN-SUFFIX, example.net, DIRECT\nIP-CIDR6, fd00::/8, DIRECT")
                     .font(.caption).foregroundStyle(.secondary)

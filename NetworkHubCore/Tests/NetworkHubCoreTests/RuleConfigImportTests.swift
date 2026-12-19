@@ -169,15 +169,15 @@ final class RuleConfigImportTests: XCTestCase {
     }
 
     func testLineLimitTruncatesAndReservesFinal() throws {
-        let many = (0..<300).map { "DOMAIN-SUFFIX,host\($0).example,PROXY" }.joined(separator: "\n")
+        let many = (0..<20_100).map { "DOMAIN-SUFFIX,host\($0).example,PROXY" }.joined(separator: "\n")
         let capped = HubRuleConfigImporter.parse(many)
-        XCTAssertEqual(capped.importedCount, 256)
-        XCTAssertEqual(capped.truncatedCount, 44)
+        XCTAssertEqual(capped.importedCount, 20_000)
+        XCTAssertEqual(capped.truncatedCount, 100)
         try assertEngineAccepts(capped)
 
         let withFinal = HubRuleConfigImporter.parse(many + "\nFINAL,DIRECT")
-        XCTAssertEqual(withFinal.importedCount, 256)
-        XCTAssertEqual(withFinal.truncatedCount, 45)
+        XCTAssertEqual(withFinal.importedCount, 20_000)
+        XCTAssertEqual(withFinal.truncatedCount, 101)
         XCTAssertTrue(withFinal.rulesText.hasSuffix("FINAL, DIRECT"))
         try assertEngineAccepts(withFinal)
     }
