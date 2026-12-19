@@ -63,6 +63,9 @@ enum AuroraOfficialPage: String, Equatable {
     case funDuplicates
     case funWiFiShare
     case funCallTone
+    case funSpringBoard
+    case funHomeLayout
+    case funFontInstaller
     case siriLLM
 }
 

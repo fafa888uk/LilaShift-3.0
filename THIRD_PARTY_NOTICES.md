@@ -620,3 +620,12 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   from them is used. WeChat, QQ and the other named apps are
   trademarks of their owners; LilaShift is not affiliated with them
   and does not inject into or re-sign their apps.
+- **Drift / Pocket Poster** (research reference for video wallpaper
+  generation, checked 2026-12-20) — Drift by soci-art (AGPL-3.0,
+  https://github.com/soci-art/Drift) and Pocket Poster by
+  leminlimez (GPL-3.0, https://github.com/leminlimez/Pocket-Poster).
+  Only interoperability format facts were cross-checked: the
+  CollectionsPoster descriptor layout, CAML keyframe loop structure
+  and Wallpaper.plist/userInfo field names. No code and no template
+  bytes are copied; GestaltX/CamloVideoWallpaper.swift generates
+  every file with its own Swift code.

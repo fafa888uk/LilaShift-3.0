@@ -353,6 +353,151 @@ final class CamloStudioTests: XCTestCase {
         XCTAssertEqual(FeatureCatalog.allItems.count, 108)
     }
 
+    // MARK: - Video wallpaper generation
+
+    func testVideoWallpaperScreenClassFormat() {
+        XCTAssertEqual(
+            CamloVideoWallpaperScreen.screenClass(
+                logicalSize: CGSize(width: 390, height: 844), scale: 3, isPad: false),
+            "390w-844h@3x~iphone")
+        // Landscape bounds normalise to portrait.
+        XCTAssertEqual(
+            CamloVideoWallpaperScreen(
+                logicalSize: CGSize(width: 844, height: 390), scale: 3, isPad: false).screenClass,
+            "390w-844h@3x~iphone")
+        XCTAssertEqual(
+            CamloVideoWallpaperScreen.screenClass(
+                logicalSize: CGSize(width: 820, height: 1180), scale: 2, isPad: true),
+            "820w-1180h@2x~ipad")
+    }
+
+    func testVideoWallpaperFrameTimesHonourBudgetAndRefuseOverBudget() throws {
+        let times = try CamloVideoWallpaper.frameTimes(durationSeconds: 3, framesPerSecond: 18)
+        XCTAssertEqual(times.count, 54)
+        XCTAssertEqual(times.first, 0)
+        XCTAssertLessThan(times.last ?? 3, 3)
+        XCTAssertThrowsError(
+            try CamloVideoWallpaper.frameTimes(durationSeconds: 10, framesPerSecond: 24)
+        ) { error in
+            XCTAssertEqual(
+                error as? CamloVideoWallpaperFailure,
+                .overBudget(frames: 240, maximum: 150, framesPerSecond: 24, durationSeconds: 10))
+        }
+        XCTAssertThrowsError(
+            try CamloVideoWallpaper.frameTimes(durationSeconds: 3, framesPerSecond: 30)
+        ) { error in
+            XCTAssertEqual(error as? CamloVideoWallpaperFailure, .unsupportedFrameRate(30))
+        }
+    }
+
+    func testVideoWallpaperEntriesLayoutAndClassification() throws {
+        let screen = CamloVideoWallpaperScreen(
+            logicalSize: CGSize(width: 390, height: 844), scale: 3, isPad: false)
+        let uuid = UUID()
+        let frames = [Data([0xFF, 0xD8, 0xFF, 1]), Data([0xFF, 0xD8, 0xFF, 2]),
+                      Data([0xFF, 0xD8, 0xFF, 3])]
+        let entries = try CamloVideoWallpaper.buildEntries(
+            framesJPEG: frames, framesPerSecond: 12, loop: .pingPong,
+            screen: screen, descriptorID: 424242, descriptorUUID: uuid,
+            name: "LilaShift Video", date: Date(timeIntervalSince1970: 1_700_000_000))
+        let byPath = Dictionary(uniqueKeysWithValues: entries.map { ($0.path, $0.data) })
+        let descriptor = "descriptors/\(uuid.uuidString)"
+        let bundle = "\(descriptor)/versions/1/contents/424242.Custom-390w-844h@3x~iphone.wallpaper"
+
+        XCTAssertEqual(
+            String(decoding: try XCTUnwrap(
+                byPath["\(descriptor)/com.apple.posterkit.provider.descriptor.identifier"]),
+                as: UTF8.self),
+            "424242")
+        XCTAssertEqual(
+            String(decoding: try XCTUnwrap(
+                byPath["\(descriptor)/com.apple.posterkit.role.identifier"]), as: UTF8.self),
+            "PRPosterRoleLockScreen")
+
+        let providerInfo = try XCTUnwrap(NSKeyedUnarchiver.unarchivedObject(
+            ofClasses: [NSMutableDictionary.self, NSString.self, NSDate.self],
+            from: try XCTUnwrap(byPath["\(descriptor)/providerInfo.plist"]))) as? NSDictionary
+        XCTAssertTrue(providerInfo?["kConfigurationLastUseDateKey"] is NSDate)
+
+        let userInfo = try XCTUnwrap(PropertyListSerialization.propertyList(
+            from: try XCTUnwrap(
+                byPath["\(descriptor)/versions/1/contents/com.apple.posterkit.provider.contents.userInfo"]),
+            format: nil) as? [String: Any])
+        XCTAssertEqual(userInfo["posterEnvironmentOverrides"] as? Data, Data("{}".utf8))
+        XCTAssertEqual(
+            userInfo["wallpaperRepresentingFileName"] as? String,
+            "424242.Custom-390w-844h@3x~iphone.wallpaper")
+        XCTAssertEqual(userInfo["wallpaperRepresentingIdentifier"] as? String, "424242")
+
+        let wallpaper = try XCTUnwrap(PropertyListSerialization.propertyList(
+            from: try XCTUnwrap(byPath["\(bundle)/Wallpaper.plist"]),
+            format: nil) as? [String: Any])
+        XCTAssertEqual(wallpaper["appearanceAware"] as? Bool, false)
+        XCTAssertEqual(wallpaper["family"] as? String, "Custom")
+        XCTAssertEqual(wallpaper["identifier"] as? Int, 424242)
+        XCTAssertEqual(wallpaper["logicalScreenClass"] as? String, "390w-844h@3x~iphone")
+        XCTAssertEqual(wallpaper["version"] as? Int, 1)
+        let asset = try XCTUnwrap(
+            ((wallpaper["assets"] as? [String: Any])?["lockAndHome"] as? [String: Any])?["default"]
+                as? [String: Any])
+        XCTAssertEqual(asset["type"] as? String, "LayeredAnimation")
+        XCTAssertEqual(asset["backgroundAnimationFileName"] as? String, "Background.ca")
+        XCTAssertEqual(asset["floatingAnimationFileName"] as? String, "Floating.ca")
+
+        let caml = String(decoding: try XCTUnwrap(
+            byPath["\(bundle)/Background.ca/main.caml"]), as: UTF8.self)
+        for needle in ["id=\"Root\"", "id=\"_FLOATING\"", "id=\"Chip\"",
+                       "CAKeyframeAnimation", "keyPath=\"contents\"",
+                       "calculationMode=\"linear\"", "repeatCount=\"inf\"",
+                       "autoreverses=\"1\"", "assets/0.jpg", "assets/2.jpg",
+                       "LKState name=\"Locked\"", "LKState name=\"Unlock\"",
+                       "LKState name=\"Sleep\"", "LKStateTransition",
+                       "bounds=\"0 0 390 844\""] {
+            XCTAssertTrue(caml.contains(needle), "main.caml must contain \(needle)")
+        }
+        let index = try XCTUnwrap(PropertyListSerialization.propertyList(
+            from: try XCTUnwrap(byPath["\(bundle)/Background.ca/index.xml"]),
+            format: nil) as? [String: Any])
+        XCTAssertEqual(index["rootDocument"] as? String, "main.caml")
+        XCTAssertEqual(index["assetManifest"] as? String, "assetManifest.caml")
+        XCTAssertEqual((index["documentWidth"] as? NSNumber)?.doubleValue, 390)
+        XCTAssertEqual((index["documentHeight"] as? NSNumber)?.doubleValue, 844)
+        XCTAssertNotNil(byPath["\(bundle)/Background.ca/assetManifest.caml"])
+        XCTAssertEqual(byPath["\(bundle)/Background.ca/assets/1.jpg"], frames[1])
+        XCTAssertNotNil(byPath["\(bundle)/Floating.ca/main.caml"])
+        XCTAssertNotNil(byPath["\(bundle)/Floating.ca/index.xml"])
+
+        // The import chain must classify the package as exactly
+        // one CollectionsPoster descriptor.
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CamloVideoWallpaperTests-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let tendies = directory.appendingPathComponent("test.tendies")
+        try CamloVideoWallpaper.writeTendies(entries: entries, to: tendies)
+        let extracted = directory.appendingPathComponent("extracted", isDirectory: true)
+        try CustomizationArchive.extract(tendies, into: extracted)
+        let descriptors = try WallpaperPackages.descriptors(in: extracted)
+        XCTAssertEqual(descriptors.count, 1)
+        XCTAssertEqual(descriptors.first?.1, .collections)
+    }
+
+    func testVideoWallpaperCoverRenderCapsAtScreenPixels() throws {
+        let screen = CamloVideoWallpaperScreen(
+            logicalSize: CGSize(width: 100, height: 200), scale: 3, isPad: false)
+        let big = try solidImage(red: 1, green: 0, blue: 0, size: 900)
+        let rendered = try XCTUnwrap(CamloVideoWallpaper.coverRender(big, screen: screen))
+        XCTAssertEqual(rendered.width, 300)
+        XCTAssertEqual(rendered.height, 600)
+        // A smaller source is cover-cropped, never upscaled.
+        let small = try solidImage(red: 0, green: 1, blue: 0, size: 100)
+        let smallRendered = try XCTUnwrap(CamloVideoWallpaper.coverRender(small, screen: screen))
+        XCTAssertEqual(smallRendered.width, 50)
+        XCTAssertEqual(smallRendered.height, 100)
+        let jpeg = try XCTUnwrap(CamloVideoWallpaper.jpegData(rendered))
+        XCTAssertEqual(Array(jpeg.prefix(3)), [0xFF, 0xD8, 0xFF])
+    }
+
     // MARK: - Stored-ZIP fixture (mirrors `IPAAuditTests`)
 
     private func u16le(_ value: UInt16) -> Data {

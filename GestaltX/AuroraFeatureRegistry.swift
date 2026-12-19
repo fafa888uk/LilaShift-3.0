@@ -217,6 +217,9 @@ enum LilaFeatureRegistry {
         case "page.funDuplicates": return ["重复文件", "去重", "duplicate"]
         case "page.funWiFiShare": return ["Wi-Fi分享", "文件分享", "局域网", "wifi"]
         case "page.funCallTone": return ["通话录音", "录音提示音", "提示音静音", "call tone", "lyts"]
+        case "page.funSpringBoard": return ["SpringBoard", "主屏幕调整", "系统开关", "springboard", "zpm"]
+        case "page.funHomeLayout": return ["桌面布局", "布局备份", "图标布局", "layout backup", "zmbj"]
+        case "page.funFontInstaller": return ["字体", "字体安装", "font", "zt"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
         case "page.personalization":
@@ -305,7 +308,8 @@ enum LilaFeatureRegistry {
              "page.facetWalletCard", "page.facetRespring", "page.appGlass",
              "page.funRingtone", "page.funContainers", "page.funCacheClean",
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
-             "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone":
+             "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
+             "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.

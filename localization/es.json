@@ -2736,5 +2736,11 @@
   "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": "Aún no hay interruptor verificado para Douyin (el proyecto original cubre TikTok, no Douyin). Ejecuta primero el sondeo de solo lectura; no se escribe nada.",
   "Probe Douyin (read-only)": "Sondear Douyin (solo lectura)",
   "Call Recording Tone": "Tono de grabación de llamadas",
-  "Silence Call Recording Tones": "Silenciar tonos de grabación"
+  "Silence Call Recording Tones": "Silenciar tonos de grabación",
+  "SpringBoard Tweaks": "Ajustes de SpringBoard",
+  "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": "Interruptores de SpringBoard y del sistema con copia del valor original y restauración. Necesita el canal hotd0g; reinicia para aplicar.",
+  "Home Screen Layout Backup": "Copia del diseño de inicio",
+  "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "Copia y restaura diseños de iconos en ranuras con nombre, con exportación e importación. Necesita el canal hotd0g.",
+  "Font Installer": "Instalador de fuentes",
+  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Importa y previsualiza fuentes e intenta la instalación de fuentes de documento del sistema. No cambia la fuente de la interfaz."
 }

@@ -2736,5 +2736,11 @@
   "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": "هنوز کلید تأییدشده‌ای برای دویین نیست (پروژه اصلی تیک‌تاک را پوشش می‌دهد، نه دویین). ابتدا بررسی فقط‌خواندنی را اجرا کنید؛ چیزی نوشته نمی‌شود.",
   "Probe Douyin (read-only)": "بررسی دویین (فقط خواندنی)",
   "Call Recording Tone": "صدای ضبط تماس",
-  "Silence Call Recording Tones": "بی‌صدا کردن صدای ضبط تماس"
+  "Silence Call Recording Tones": "بی‌صدا کردن صدای ضبط تماس",
+  "SpringBoard Tweaks": "تنظیمات SpringBoard",
+  "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": "کلیدهای SpringBoard و سیستم با پشتیبان مقدار اصلی و بازیابی. به کانال hotd0g نیاز دارد؛ برای اعمال راه‌اندازی مجدد کنید.",
+  "Home Screen Layout Backup": "پشتیبان چیدمان صفحه اصلی",
+  "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "پشتیبان و بازیابی چیدمان نمادها در جایگاه‌های نام‌دار، با خروجی و ورودی. به کانال hotd0g نیاز دارد.",
+  "Font Installer": "نصب‌کننده فونت",
+  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "فونت‌ها را وارد و پیش‌نمایش کنید و نصب فونت سند سیستمی را امتحان کنید. فونت رابط سیستم را تغییر نمی‌دهد."
 }

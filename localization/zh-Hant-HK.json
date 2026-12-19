@@ -2736,5 +2736,11 @@
   "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": "抖音開關尚未核實（上游只有 TikTok 版）。先跑只讀探查，不寫任何檔案。",
   "Probe Douyin (read-only)": "探查抖音（只讀）",
   "Call Recording Tone": "通話錄音提示音",
-  "Silence Call Recording Tones": "靜音通話錄音提示音"
+  "Silence Call Recording Tones": "靜音通話錄音提示音",
+  "SpringBoard Tweaks": "SpringBoard 調整",
+  "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": "SpringBoard 與系統偏好開關，寫前備份原值可還原。需要 hotd0g 通道；重新啟動生效。",
+  "Home Screen Layout Backup": "桌面佈局備份",
+  "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "多槽位備份與恢復桌面圖示佈局，可匯出匯入。需要 hotd0g 通道。",
+  "Font Installer": "字體安裝",
+  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "匯入預覽字體，嘗試系統級文件字體安裝。不改變系統介面字體。"
 }

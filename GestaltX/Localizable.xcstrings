@@ -17153,6 +17153,70 @@
         }
       }
     },
+    "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多槽位备份与恢复桌面图标布局，可导出导入。需要 hotd0g 通道。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia y restaura diseños de iconos en ranuras con nombre, con exportación e importación. Necesita el canal hotd0g."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان و بازیابی چیدمان نمادها در جایگاه‌های نام‌دار، با خروجی و ورودی. به کانال hotd0g نیاز دارد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前付きスロットでアイコンレイアウトをバックアップ・復元、書き出しと読み込み対応。hotd0g チャネルが必要。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름 있는 슬롯에 아이콘 레이아웃을 백업하고 복원하며 내보내기/가져오기 지원. hotd0g 채널 필요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Резервное копирование и восстановление макетов значков в именованных слотах, с экспортом и импортом. Нужен канал hotd0g."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao lưu và khôi phục bố cục biểu tượng theo ô có tên, có xuất và nhập. Cần kênh hotd0g."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多槽位備份與恢復桌面圖示佈局，可匯出匯入。需要 hotd0g 通道。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多槽位備份與恢復桌面圖示佈局，可匯出匯入。需要 hotd0g 通道。"
+          }
+        }
+      }
+    },
     "Back up first": {
       "localizations": {
         "en": {
@@ -23037,6 +23101,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "快取 %@（%d 個檔案）· 暫存 %@（%d 個檔案）。"
+          }
+        }
+      }
+    },
+    "Call Recording Tone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call Recording Tone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通话录音提示音"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tono de grabación de llamadas"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صدای ضبط تماس"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話録音トーン"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통화 녹음 톤"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тон записи звонка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Âm báo ghi âm cuộc gọi"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話錄音提示音"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話錄音提示音"
           }
         }
       }
@@ -45121,6 +45249,70 @@
         }
       }
     },
+    "Douyin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抖音"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دویین"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도우인"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抖音"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抖音"
+          }
+        }
+      }
+    },
     "Draft loaded.": {
       "localizations": {
         "en": {
@@ -54593,6 +54785,70 @@
         }
       }
     },
+    "Font Installer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Font Installer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字体安装"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalador de fuentes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نصب‌کننده فونت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォントインストーラー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글꼴 설치 프로그램"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Установка шрифтов"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt phông chữ"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字體安裝"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字體安裝"
+          }
+        }
+      }
+    },
     "Force the Metal performance overlay on Metal apps. Backs up first; reboot to apply.": {
       "localizations": {
         "en": {
@@ -58305,6 +58561,70 @@
         }
       }
     },
+    "Home Screen Layout Backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Screen Layout Backup"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "桌面布局备份"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia del diseño de inicio"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پشتیبان چیدمان صفحه اصلی"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム画面レイアウトのバックアップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "홈 화면 레이아웃 백업"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Резервная копия макета экрана"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao lưu bố cục màn hình chính"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "桌面佈局備份"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "桌面佈局備份"
+          }
+        }
+      }
+    },
     "Home Screen icons and layout": {
       "localizations": {
         "en": {
@@ -60925,6 +61245,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "輸入並套用背景圖片套件。"
+          }
+        }
+      }
+    },
+    "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import and preview fonts and try system-level document font installation. Does not change the system interface font."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入预览字体，尝试系统级文档字体安装。不改变系统界面字体。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa y previsualiza fuentes e intenta la instalación de fuentes de documento del sistema. No cambia la fuente de la interfaz."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فونت‌ها را وارد و پیش‌نمایش کنید و نصب فونت سند سیستمی را امتحان کنید. فونت رابط سیستم را تغییر نمی‌دهد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォントを読み込んでプレビューし、システムレベルのドキュメントフォント導入を試行。システム UI フォントは変わりません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "글꼴을 가져와 미리 보고 시스템 수준 문서 글꼴 설치를 시도합니다. 시스템 인터페이스 글꼴은 바뀌지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт и предпросмотр шрифтов и попытка системной установки документных шрифтов. Шрифт интерфейса системы не меняется."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập và xem trước phông chữ, thử cài phông tài liệu cấp hệ thống. Không đổi phông giao diện hệ thống."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入預覽字體，嘗試系統級文件字體安裝。不改變系統介面字體。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入預覽字體，嘗試系統級文件字體安裝。不改變系統介面字體。"
           }
         }
       }
@@ -68861,6 +69245,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "鎖定畫面底部文字"
+          }
+        }
+      }
+    },
+    "Lock cache after enabling (not recommended)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock cache after enabling (not recommended)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启用后锁定缓存（不推荐）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquear caché al activar (no recomendado)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل حافظه پس از فعال‌سازی (توصیه نمی‌شود)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効化後にキャッシュをロック（非推奨）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "활성화 후 캐시 잠금(권장 안 함)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Блокировать кэш после включения (не рекомендуется)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khóa bộ nhớ đệm sau khi bật (không khuyến nghị)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用後鎖定快取（不推薦）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟用後鎖定快取（不推薦）"
           }
         }
       }
@@ -82753,6 +83201,70 @@
         }
       }
     },
+    "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抖音开关尚未核实（上游只有 TikTok 版）。先跑只读探查，不写任何文件。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay interruptor verificado para Douyin (el proyecto original cubre TikTok, no Douyin). Ejecuta primero el sondeo de solo lectura; no se escribe nada."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز کلید تأییدشده‌ای برای دویین نیست (پروژه اصلی تیک‌تاک را پوشش می‌دهد، نه دویین). ابتدا بررسی فقط‌خواندنی را اجرا کنید؛ چیزی نوشته نمی‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin の確認済みスイッチはまだありません（上流は TikTok 対応で Douyin ではありません）。まず読み取り専用確認を実行してください。書き込みは行いません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도우인용으로 검증된 스위치는 아직 없습니다(상위 프로젝트는 TikTok용). 먼저 읽기 전용 확인을 실행하세요. 아무것도 쓰지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверенного переключателя для Douyin пока нет (исходный проект поддерживает TikTok, а не Douyin). Сначала запустите проверку только для чтения; ничего не записывается."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có công tắc Douyin đã xác minh (dự án gốc hỗ trợ TikTok, không phải Douyin). Hãy chạy kiểm tra chỉ đọc trước; không ghi gì cả."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抖音開關尚未核實（上游只有 TikTok 版）。先跑只讀探查，不寫任何檔案。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抖音開關尚未核實（上游只有 TikTok 版）。先跑唯讀探查，不寫任何檔案。"
+          }
+        }
+      }
+    },
     "No verified OS-build compatibility table exists for this model, so OS-build compatibility is unknown.": {
       "localizations": {
         "en": {
@@ -85757,6 +86269,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "關"
+          }
+        }
+      }
+    },
+    "Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认关：锁定缓存可能让微信忽略开关。启用后杀掉微信后台再重新打开。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado por defecto: una caché bloqueada puede hacer que WeChat ignore el interruptor. Actívalo, cierra WeChat por completo y vuelve a abrirlo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌طور پیش‌فرض خاموش است: حافظه قفل‌شده ممکن است باعث شود وی‌چت کلید را نادیده بگیرد. فعال کنید، وی‌چت را کامل ببندید و دوباره باز کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルトはオフ：キャッシュをロックすると WeChat がスイッチを無視する場合があります。有効化後、WeChat を完全終了して再起動してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기본 꺼짐: 캐시가 잠기면 WeChat이 스위치를 무시할 수 있습니다. 활성화 후 WeChat을 완전히 종료하고 다시 여세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По умолчанию выключено: заблокированный кэш может заставить WeChat игнорировать переключатель. Включите, полностью закройте WeChat и откройте снова."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mặc định tắt: bộ nhớ đệm bị khóa có thể khiến WeChat bỏ qua công tắc. Bật, thoát hẳn WeChat rồi mở lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設關：鎖定快取可能令微信忽略開關。啟用後殺掉微信後台再重新打開。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設關：鎖定快取可能讓微信忽略開關。啟用後滑掉微信後台再重新打開。"
           }
         }
       }
@@ -96509,6 +97085,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "再次探測"
+          }
+        }
+      }
+    },
+    "Probe Douyin (read-only)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probe Douyin (read-only)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探查抖音（只读）"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sondear Douyin (solo lectura)"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی دویین (فقط خواندنی)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Douyin を確認（読み取り専用）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도우인 확인(읽기 전용)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить Douyin (только чтение)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra Douyin (chỉ đọc)"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探查抖音（只讀）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "探查抖音（唯讀）"
           }
         }
       }
@@ -117249,6 +117889,70 @@
         }
       }
     },
+    "Silence Call Recording Tones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silence Call Recording Tones"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静音通话录音提示音"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar tonos de grabación"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بی‌صدا کردن صدای ضبط تماس"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通話録音トーンを消音"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "통화 녹음 톤 끄기"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить тон записи звонка"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt âm báo ghi âm"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "靜音通話錄音提示音"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "靜音通話錄音提示音"
+          }
+        }
+      }
+    },
     "Simulation": {
       "localizations": {
         "en": {
@@ -119997,6 +120701,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "彈簧張力"
+          }
+        }
+      }
+    },
+    "SpringBoard Tweaks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard Tweaks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 调整"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes de SpringBoard"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیمات SpringBoard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 調整"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 조정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки SpringBoard"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều chỉnh SpringBoard"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 調整"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 調整"
+          }
+        }
+      }
+    },
+    "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 与系统偏好开关，写前备份原值可还原。需要 hotd0g 通道；重启生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interruptores de SpringBoard y del sistema con copia del valor original y restauración. Necesita el canal hotd0g; reinicia para aplicar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلیدهای SpringBoard و سیستم با پشتیبان مقدار اصلی و بازیابی. به کانال hotd0g نیاز دارد؛ برای اعمال راه‌اندازی مجدد کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の値のバックアップと復元付き SpringBoard／システム設定スイッチ。hotd0g チャネルが必要。再起動で適用。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원래 값 백업과 복원이 있는 SpringBoard 및 시스템 환경설정 스위치. hotd0g 채널 필요; 재시작 후 적용."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переключатели SpringBoard и системы с резервной копией исходного значения и восстановлением. Нужен канал hotd0g; перезагрузка для применения."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công tắc SpringBoard và hệ thống với sao lưu giá trị gốc và khôi phục. Cần kênh hotd0g; khởi động lại để áp dụng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 與系統偏好開關，寫前備份原值可還原。需要 hotd0g 通道；重新啟動生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SpringBoard 與系統偏好開關，寫前備份原值可還原。需要 hotd0g 通道；重新啟動生效。"
           }
         }
       }
@@ -174781,454 +175613,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。"
-          }
-        }
-      }
-    },
-    "Douyin": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Douyin"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "抖音"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Douyin"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "دویین"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Douyin"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "도우인"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Douyin"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Douyin"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "抖音"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "抖音"
-          }
-        }
-      }
-    },
-    "Lock cache after enabling (not recommended)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lock cache after enabling (not recommended)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "启用后锁定缓存（不推荐）"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bloquear caché al activar (no recomendado)"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "قفل حافظه پس از فعال‌سازی (توصیه نمی‌شود)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有効化後にキャッシュをロック（非推奨）"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "활성화 후 캐시 잠금(권장 안 함)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Блокировать кэш после включения (не рекомендуется)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Khóa bộ nhớ đệm sau khi bật (không khuyến nghị)"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "啟用後鎖定快取（不推薦）"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "啟用後鎖定快取（不推薦）"
-          }
-        }
-      }
-    },
-    "Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "默认关：锁定缓存可能让微信忽略开关。启用后杀掉微信后台再重新打开。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desactivado por defecto: una caché bloqueada puede hacer que WeChat ignore el interruptor. Actívalo, cierra WeChat por completo y vuelve a abrirlo."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "به‌طور پیش‌فرض خاموش است: حافظه قفل‌شده ممکن است باعث شود وی‌چت کلید را نادیده بگیرد. فعال کنید، وی‌چت را کامل ببندید و دوباره باز کنید."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "デフォルトはオフ：キャッシュをロックすると WeChat がスイッチを無視する場合があります。有効化後、WeChat を完全終了して再起動してください。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "기본 꺼짐: 캐시가 잠기면 WeChat이 스위치를 무시할 수 있습니다. 활성화 후 WeChat을 완전히 종료하고 다시 여세요."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "По умолчанию выключено: заблокированный кэш может заставить WeChat игнорировать переключатель. Включите, полностью закройте WeChat и откройте снова."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mặc định tắt: bộ nhớ đệm bị khóa có thể khiến WeChat bỏ qua công tắc. Bật, thoát hẳn WeChat rồi mở lại."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "預設關：鎖定快取可能令微信忽略開關。啟用後殺掉微信後台再重新打開。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "預設關：鎖定快取可能讓微信忽略開關。啟用後滑掉微信後台再重新打開。"
-          }
-        }
-      }
-    },
-    "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "抖音开关尚未核实（上游只有 TikTok 版）。先跑只读探查，不写任何文件。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay interruptor verificado para Douyin (el proyecto original cubre TikTok, no Douyin). Ejecuta primero el sondeo de solo lectura; no se escribe nada."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "هنوز کلید تأییدشده‌ای برای دویین نیست (پروژه اصلی تیک‌تاک را پوشش می‌دهد، نه دویین). ابتدا بررسی فقط‌خواندنی را اجرا کنید؛ چیزی نوشته نمی‌شود."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Douyin の確認済みスイッチはまだありません（上流は TikTok 対応で Douyin ではありません）。まず読み取り専用確認を実行してください。書き込みは行いません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "도우인용으로 검증된 스위치는 아직 없습니다(상위 프로젝트는 TikTok용). 먼저 읽기 전용 확인을 실행하세요. 아무것도 쓰지 않습니다."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверенного переключателя для Douyin пока нет (исходный проект поддерживает TikTok, а не Douyin). Сначала запустите проверку только для чтения; ничего не записывается."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa có công tắc Douyin đã xác minh (dự án gốc hỗ trợ TikTok, không phải Douyin). Hãy chạy kiểm tra chỉ đọc trước; không ghi gì cả."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "抖音開關尚未核實（上游只有 TikTok 版）。先跑只讀探查，不寫任何檔案。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "抖音開關尚未核實（上游只有 TikTok 版）。先跑唯讀探查，不寫任何檔案。"
-          }
-        }
-      }
-    },
-    "Probe Douyin (read-only)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Probe Douyin (read-only)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "探查抖音（只读）"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sondear Douyin (solo lectura)"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بررسی دویین (فقط خواندنی)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Douyin を確認（読み取り専用）"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "도우인 확인(읽기 전용)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверить Douyin (только чтение)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kiểm tra Douyin (chỉ đọc)"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "探查抖音（只讀）"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "探查抖音（唯讀）"
-          }
-        }
-      }
-    },
-    "Call Recording Tone": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Call Recording Tone"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通话录音提示音"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tono de grabación de llamadas"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "صدای ضبط تماس"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通話録音トーン"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "통화 녹음 톤"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Тон записи звонка"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Âm báo ghi âm cuộc gọi"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通話錄音提示音"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通話錄音提示音"
-          }
-        }
-      }
-    },
-    "Silence Call Recording Tones": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silence Call Recording Tones"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "静音通话录音提示音"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silenciar tonos de grabación"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بی‌صدا کردن صدای ضبط تماس"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通話録音トーンを消音"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "통화 녹음 톤 끄기"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отключить тон записи звонка"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tắt âm báo ghi âm"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "靜音通話錄音提示音"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "靜音通話錄音提示音"
           }
         }
       }

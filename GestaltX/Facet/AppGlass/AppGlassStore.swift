@@ -22,6 +22,7 @@
 //
 
 import Foundation
+import SQLite3
 
 enum AppGlassError: LocalizedError {
     case containerNotFound(String)
@@ -507,35 +508,473 @@ enum AppGlassStore {
 
     // MARK: - Douyin probe (read-only)
 
+    /// Key-name fragments the Douyin probe searches for, in
+    /// storage keys and preference keys alike. `ttk_` / `tab_bar`
+    /// keep their literal underscore (escaped in SQL LIKE).
+    static let douyinProbePatterns = [
+        "glass", "liquid", "tabbar", "tab_bar", "ios26",
+        "redesign", "solarium", "ttk_", "tux", "capsule", "floating",
+    ]
+
+    static func douyinKeyMatchesProbe(_ key: String) -> Bool {
+        let lower = key.lowercased()
+        return douyinProbePatterns.contains { lower.contains($0) }
+    }
+
     /// Read-only probe for Douyin Liquid Glass. Upstream writers
     /// cover TikTok (com.zhiliaoapp.musically), not Douyin, so no
     /// key is written until this probe confirms the storage and
-    /// key names on a real device. Reports what exists and which
-    /// glass-related strings are present; never writes.
+    /// key names on a real device.
+    ///
+    /// Everything here only reads: container files come through
+    /// `Hotd0g.readOptional` / `listDirectory`, the SQLite copy
+    /// is opened `SQLITE_OPEN_READONLY` from this app's own
+    /// temporary directory, and nothing is written back to the
+    /// Douyin container. Values are reported as type / length /
+    /// hash prefix only; JSON/plist dictionaries additionally
+    /// list subkey names and boolean/numeric subvalues. Long
+    /// strings are never printed.
     static func probeDouyin() throws -> String {
         let containers = try containers(for: AppGlassCatalog.douyin.bundleID)
         guard !containers.isEmpty else {
             throw AppGlassError.containerNotFound(L("Douyin"))
         }
         var lines: [String] = []
+        lines.append("Douyin read-only probe (nothing was written)")
+        lines.append("iOS: \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        lines.append("bundle: \(AppGlassCatalog.douyin.bundleID)")
+        lines.append("patterns: " + douyinProbePatterns.joined(separator: " "))
+        var totalHits = 0
         for container in containers {
-            let storage = container + "/Library/AWEStorage"
-            lines.append("container: " + (container.split(separator: "/").last.map(String.init) ?? container))
-            let names = Hotd0g.listDirectory(storage)
-            lines.append(names.isEmpty
-                ? "Library/AWEStorage: not readable / empty"
-                : "Library/AWEStorage: " + names.prefix(20).joined(separator: ", "))
-            let dbPath = storage + "/UnifyStorage.sqlite"
-            if let data = try Hotd0g.readOptional(dbPath) {
-                lines.append("UnifyStorage.sqlite: \(data.count) bytes")
-                let text = String(decoding: data, as: UTF8.self).lowercased()
-                for needle in ["liquid_glass", "liquidglass", "glass_tab", "ios26", "redesign"] {
-                    lines.append("\(needle): " + (text.contains(needle) ? "found" : "absent"))
-                }
+            lines.append("")
+            lines.append("container tag: \(tag(for: container))")
+            totalHits += probeDouyinStorage(container: container, lines: &lines)
+            totalHits += probeDouyinPreferences(container: container, lines: &lines)
+        }
+        lines.append("")
+        lines.append(totalHits == 0
+            ? "result: no exact glass-related key rows found; no key was written."
+            : "result: \(totalHits) candidate key row(s) above; no key was written.")
+        return lines.joined(separator: "\n")
+    }
+
+    /// AWEStorage listing (every file with its size) plus the
+    /// UnifyStorage.sqlite schema and key search. Returns the
+    /// number of candidate key rows found.
+    private static func probeDouyinStorage(container: String, lines: inout [String]) -> Int {
+        let storage = container + "/Library/AWEStorage"
+        lines.append("[Library/AWEStorage]")
+        var entries: [(relative: String, size: Int?)] = []
+        collectProbeEntries(root: storage, relative: "", depth: 0, into: &entries)
+        if entries.isEmpty {
+            lines.append("  not readable / empty")
+        }
+        for entry in entries {
+            if let size = entry.size {
+                lines.append("  \(entry.relative) (\(size) bytes)")
             } else {
-                lines.append("UnifyStorage.sqlite: not found")
+                lines.append("  \(entry.relative) (size unreadable)")
             }
         }
-        return lines.joined(separator: "\n")
+        if entries.count >= probeEntryCap {
+            lines.append("  … listing truncated at \(probeEntryCap) entries")
+        }
+        let wal = entries.first { $0.relative == "UnifyStorage.sqlite-wal" }
+        let shm = entries.first { $0.relative == "UnifyStorage.sqlite-shm" }
+        lines.append("  UnifyStorage.sqlite-wal: "
+            + (wal.map { "present, \($0.size.map(String.init) ?? "?") bytes" } ?? "absent"))
+        lines.append("  UnifyStorage.sqlite-shm: "
+            + (shm.map { "present, \($0.size.map(String.init) ?? "?") bytes" } ?? "absent"))
+        if wal != nil {
+            lines.append("  WARNING: -wal is present and was NOT merged into the copy "
+                + "below; rows still only in the WAL may be missed.")
+        }
+
+        let dbPath = storage + "/UnifyStorage.sqlite"
+        let dbData: Data?
+        do {
+            dbData = try Hotd0g.readOptional(dbPath)
+        } catch {
+            lines.append("[UnifyStorage.sqlite] read failed: \(error.localizedDescription)")
+            return 0
+        }
+        guard let dbData else {
+            lines.append("[UnifyStorage.sqlite] not found")
+            return 0
+        }
+        lines.append("[UnifyStorage.sqlite] \(dbData.count) bytes, opened read-only from a temp copy")
+        return probeDouyinDatabase(data: dbData, lines: &lines)
+    }
+
+    private static let probeEntryCap = 500
+    private static let probeHitCap = 200
+
+    /// Recursive AWEStorage listing. Sizes come from reading
+    /// each file through hotd0g (there is no stat-size API on
+    /// that channel); unreadable files report an unknown size
+    /// instead of failing the probe.
+    private static func collectProbeEntries(
+        root: String, relative: String, depth: Int,
+        into entries: inout [(relative: String, size: Int?)]
+    ) {
+        guard depth <= 3, entries.count < probeEntryCap else { return }
+        let directory = relative.isEmpty ? root : root + "/" + relative
+        for name in Hotd0g.listDirectory(directory) {
+            guard entries.count < probeEntryCap else { return }
+            let childRelative = relative.isEmpty ? name : relative + "/" + name
+            let childPath = root + "/" + childRelative
+            let children = depth < 3 ? Hotd0g.listDirectory(childPath) : []
+            if !children.isEmpty {
+                entries.append((childRelative + "/", nil))
+                collectProbeEntries(
+                    root: root, relative: childRelative, depth: depth + 1, into: &entries)
+            } else {
+                let size = ((try? Hotd0g.readOptional(childPath)) ?? nil)?.count
+                entries.append((childRelative, size))
+            }
+        }
+    }
+
+    /// Schema dump + key search over a read-only temp copy of
+    /// UnifyStorage.sqlite.
+    private static func probeDouyinDatabase(data: Data, lines: inout [String]) -> Int {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("GX-DouyinProbe-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let copy = directory.appendingPathComponent("UnifyStorage.sqlite")
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try data.write(to: copy, options: .atomic)
+        } catch {
+            lines.append("  temp copy failed: \(error.localizedDescription)")
+            return 0
+        }
+        var handle: OpaquePointer?
+        let rc = sqlite3_open_v2(copy.path, &handle, SQLITE_OPEN_READONLY, nil)
+        guard rc == SQLITE_OK, let db = handle else {
+            let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "rc=\(rc)"
+            if let handle { sqlite3_close(handle) }
+            lines.append("  sqlite open (read-only) failed: \(message)")
+            return 0
+        }
+        defer { sqlite3_close(db) }
+        sqlite3_busy_timeout(db, 3000)
+        // Belt and braces on top of the read-only open flag.
+        sqlite3_exec(db, "PRAGMA query_only=ON;", nil, nil, nil)
+
+        let objects = probeQuery(
+            db, "SELECT type, name FROM sqlite_master "
+                + "WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name")
+        var tables: [(type: String, name: String, columns: [String])] = []
+        for row in objects {
+            guard row.count >= 2, let type = row[0].text, let name = row[1].text else { continue }
+            let columnRows = probeQuery(
+                db, "PRAGMA table_info(\(probeQuotedIdentifier(name)))")
+            let columnNames = columnRows.compactMap { row -> String? in
+                row.count >= 2 ? row[1].text : nil
+            }
+            let columnPairs = columnRows.compactMap { row -> String? in
+                guard row.count >= 3, let column = row[1].text else { return nil }
+                let declared = row[2].text ?? ""
+                return declared.isEmpty ? column : "\(column):\(declared)"
+            }
+            let countRows = probeQuery(
+                db, "SELECT COUNT(*) FROM \(probeQuotedIdentifier(name))")
+            let rowCount = countRows.first?.first?.integer.map(String.init) ?? "?"
+            lines.append("  \(type) \(name) rows=\(rowCount) columns=[\(columnPairs.joined(separator: ", "))]")
+            tables.append((type: type, name: name, columns: columnNames))
+        }
+        if tables.isEmpty {
+            lines.append("  no tables/views in sqlite_master")
+            return 0
+        }
+
+        var hits = 0
+        var seen = Set<String>()
+        for table in tables where table.type == "table" || table.type == "view" {
+            let keyColumns = table.columns.filter { column in
+                let lower = column.lowercased()
+                return lower.contains("key") || lower == "name" || lower.hasSuffix("_name")
+                    || lower == "id" || lower.hasSuffix("_id") || lower.contains("identifier")
+            }
+            let valueColumns = table.columns.filter { column in
+                let lower = column.lowercased()
+                return lower.contains("value") || lower.contains("data")
+                    || lower.contains("config") || lower.contains("experiment")
+            }
+            guard !keyColumns.isEmpty, !valueColumns.isEmpty else { continue }
+            for keyColumn in keyColumns {
+                for valueColumn in valueColumns where valueColumn != keyColumn {
+                    let patterns = douyinProbePatterns.map {
+                        "%" + $0.replacingOccurrences(of: "_", with: "\\_") + "%"
+                    }
+                    let clauses = patterns.map { _ in
+                        "lower(CAST(\(probeQuotedIdentifier(keyColumn)) AS TEXT)) LIKE ? ESCAPE '\\'"
+                    }.joined(separator: " OR ")
+                    let sql = "SELECT \(probeQuotedIdentifier(keyColumn)), "
+                        + "\(probeQuotedIdentifier(valueColumn)) "
+                        + "FROM \(probeQuotedIdentifier(table.name)) "
+                        + "WHERE \(clauses) LIMIT \(probeHitCap + 1)"
+                    let rows = probeQuery(db, sql, bindings: patterns)
+                    if rows.count > probeHitCap {
+                        lines.append("  … \(table.name).\(keyColumn) hits truncated at \(probeHitCap)")
+                    }
+                    for row in rows.prefix(probeHitCap) {
+                        guard row.count >= 2, let key = row[0].text,
+                              douyinKeyMatchesProbe(key) else { continue }
+                        let identity = "\(table.name)|\(keyColumn)|\(key)|\(valueColumn)"
+                        guard seen.insert(identity).inserted else { continue }
+                        hits += 1
+                        lines.append("  HIT table=\(table.name) keyColumn=\(keyColumn) "
+                            + "key=\(key) valueColumn=\(valueColumn) "
+                            + "value=\(probeValueSummary(row[1]))")
+                    }
+                }
+            }
+        }
+        if hits == 0 {
+            lines.append("  no candidate key rows in UnifyStorage.sqlite")
+        }
+        return hits
+    }
+
+    /// Library/Preferences plist key scan with the same
+    /// patterns. Returns the number of matching keys.
+    private static func probeDouyinPreferences(container: String, lines: inout [String]) -> Int {
+        let directory = container + "/Library/Preferences"
+        lines.append("[Library/Preferences]")
+        let names = Hotd0g.listDirectory(directory)
+            .filter { $0.lowercased().hasSuffix(".plist") }
+            .sorted()
+        if names.isEmpty {
+            lines.append("  no readable .plist files")
+            return 0
+        }
+        var hits = 0
+        for name in names {
+            let path = directory + "/" + name
+            let data = ((try? Hotd0g.readOptional(path)) ?? nil)
+            guard let data else {
+                lines.append("  \(name) (unreadable)")
+                continue
+            }
+            guard let plist = try? PropertyListSerialization.propertyList(
+                    from: data, options: [], format: nil),
+                  let dict = plist as? [String: Any] else {
+                lines.append("  \(name) (\(data.count) bytes, not a dictionary plist)")
+                continue
+            }
+            lines.append("  \(name) (\(data.count) bytes, \(dict.count) top-level keys)")
+            var found: [String] = []
+            collectProbePlistHits(dict, prefix: "", depth: 0, into: &found)
+            for line in found.prefix(probeHitCap) {
+                lines.append("  HIT plist=\(name) \(line)")
+                hits += 1
+            }
+            if found.count > probeHitCap {
+                lines.append("  … \(name) hits truncated at \(probeHitCap)")
+            }
+        }
+        return hits
+    }
+
+    private static func collectProbePlistHits(
+        _ dict: [String: Any], prefix: String, depth: Int, into found: inout [String]
+    ) {
+        guard depth <= 4 else { return }
+        for key in dict.keys.sorted() {
+            let path = prefix.isEmpty ? key : prefix + "." + key
+            let value = dict[key] as Any
+            if douyinKeyMatchesProbe(key) {
+                found.append("key=\(path) value=\(probeValueSummary(foundationValue: value))")
+            }
+            if let nested = value as? [String: Any] {
+                collectProbePlistHits(nested, prefix: path, depth: depth + 1, into: &found)
+            }
+        }
+    }
+
+    // MARK: - Probe value summaries (desensitised)
+
+    /// One SQLite cell, kept as raw bytes plus its storage
+    /// class so summaries never need the decoded string.
+    struct DouyinProbeCell {
+        var typeName: String
+        var text: String?
+        var integer: Int64?
+        var data: Data
+    }
+
+    static func probeValueSummary(_ cell: DouyinProbeCell) -> String {
+        var summary = "\(cell.typeName) len=\(cell.data.count) "
+            + "sha256=\(String(BackupEngine.sha256Hex(of: cell.data).prefix(8)))"
+        if let structured = probeStructuredSummary(data: cell.data) {
+            summary += " " + structured
+        }
+        return summary
+    }
+
+    static func probeValueSummary(foundationValue value: Any) -> String {
+        if let dict = value as? [String: Any] {
+            return "dict \(probeDictionarySummary(dict))"
+        }
+        if let array = value as? [Any] {
+            return "array count=\(array.count)"
+        }
+        if let data = value as? Data {
+            var summary = "data len=\(data.count) "
+                + "sha256=\(String(BackupEngine.sha256Hex(of: data).prefix(8)))"
+            if let structured = probeStructuredSummary(data: data) {
+                summary += " " + structured
+            }
+            return summary
+        }
+        if let number = value as? NSNumber {
+            return probeIsBoolean(number)
+                ? "bool=\(number.boolValue)" : "number=\(number.stringValue)"
+        }
+        if let string = value as? String {
+            let data = Data(string.utf8)
+            var summary = "text len=\(data.count) "
+                + "sha256=\(String(BackupEngine.sha256Hex(of: data).prefix(8)))"
+            if let structured = probeStructuredSummary(data: data) {
+                summary += " " + structured
+            }
+            return summary
+        }
+        return "other type=\(type(of: value))"
+    }
+
+    /// If the bytes parse as a JSON/plist dictionary, list its
+    /// subkey names with boolean/numeric subvalues (string
+    /// subvalues stay desensitised). Arrays report count and
+    /// element kinds only.
+    private static func probeStructuredSummary(data: Data) -> String? {
+        let trimmed = data.drop(while: { $0 == 0x20 || $0 == 0x0A || $0 == 0x0D || $0 == 0x09 })
+        if trimmed.first == UInt8(ascii: "{") || trimmed.first == UInt8(ascii: "[") {
+            guard let object = try? JSONSerialization.jsonObject(with: data) else { return nil }
+            if let dict = object as? [String: Any] {
+                return "json \(probeDictionarySummary(dict))"
+            }
+            if let array = object as? [Any] {
+                return "json array count=\(array.count)"
+            }
+            return nil
+        }
+        if data.starts(with: Data("bplist".utf8)) || trimmed.first == UInt8(ascii: "<") {
+            guard let object = try? PropertyListSerialization.propertyList(
+                    from: data, options: [], format: nil) else { return nil }
+            if let dict = object as? [String: Any] {
+                return "plist \(probeDictionarySummary(dict))"
+            }
+            if let array = object as? [Any] {
+                return "plist array count=\(array.count)"
+            }
+        }
+        return nil
+    }
+
+    private static func probeDictionarySummary(_ dict: [String: Any]) -> String {
+        let parts = dict.keys.sorted().prefix(50).map { key -> String in
+            let value = dict[key] as Any
+            if let number = value as? NSNumber {
+                return probeIsBoolean(number)
+                    ? "\(key)=bool:\(number.boolValue)"
+                    : "\(key)=number:\(number.stringValue)"
+            }
+            if let nested = value as? [String: Any] {
+                return "\(key)=dict[\(nested.keys.sorted().prefix(20).joined(separator: ","))]"
+            }
+            if let array = value as? [Any] {
+                return "\(key)=array[\(array.count)]"
+            }
+            if let string = value as? String {
+                let data = Data(string.utf8)
+                return "\(key)=text(len=\(data.count),"
+                    + "sha256=\(String(BackupEngine.sha256Hex(of: data).prefix(8))))"
+            }
+            if let data = value as? Data {
+                return "\(key)=data(len=\(data.count),"
+                    + "sha256=\(String(BackupEngine.sha256Hex(of: data).prefix(8))))"
+            }
+            return "\(key)=\(type(of: value))"
+        }
+        let suffix = dict.count > 50 ? ", …(\(dict.count) subkeys)" : ""
+        return "{\(parts.joined(separator: ", "))\(suffix)}"
+    }
+
+    private static func probeIsBoolean(_ number: NSNumber) -> Bool {
+        CFGetTypeID(number) == CFBooleanGetTypeID()
+    }
+
+    /// Double-quoted SQLite identifier with embedded quotes
+    /// escaped, for table/column names read from sqlite_master.
+    static func probeQuotedIdentifier(_ name: String) -> String {
+        "\"" + name.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
+    private static let probeSQLiteTransient =
+        unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+
+    /// Runs one read-only query and returns raw cells. A failed
+    /// prepare/step returns no rows; the schema dump above
+    /// still shows what exists.
+    private static func probeQuery(
+        _ db: OpaquePointer, _ sql: String, bindings: [String] = []
+    ) -> [[DouyinProbeCell]] {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK,
+              let stmt = statement else {
+            if let statement { sqlite3_finalize(statement) }
+            return []
+        }
+        defer { sqlite3_finalize(stmt) }
+        for (index, binding) in bindings.enumerated() {
+            sqlite3_bind_text(stmt, Int32(index + 1), binding, -1, probeSQLiteTransient)
+        }
+        var rows: [[DouyinProbeCell]] = []
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            var row: [DouyinProbeCell] = []
+            for column in 0..<sqlite3_column_count(stmt) {
+                row.append(probeCell(stmt, column))
+            }
+            rows.append(row)
+            if rows.count > 10_000 { break }
+        }
+        return rows
+    }
+
+    private static func probeCell(_ stmt: OpaquePointer, _ column: Int32) -> DouyinProbeCell {
+        switch sqlite3_column_type(stmt, column) {
+        case SQLITE_INTEGER:
+            let value = sqlite3_column_int64(stmt, column)
+            return DouyinProbeCell(
+                typeName: "integer", text: String(value), integer: value,
+                data: Data(String(value).utf8))
+        case SQLITE_FLOAT:
+            let value = sqlite3_column_double(stmt, column)
+            return DouyinProbeCell(
+                typeName: "real", text: String(value), integer: nil,
+                data: Data(String(value).utf8))
+        case SQLITE_TEXT:
+            guard let pointer = sqlite3_column_text(stmt, column) else {
+                return DouyinProbeCell(typeName: "text", text: "", integer: nil, data: Data())
+            }
+            let count = Int(sqlite3_column_bytes(stmt, column))
+            let data = Data(bytes: pointer, count: max(0, count))
+            return DouyinProbeCell(
+                typeName: "text", text: String(decoding: data, as: UTF8.self),
+                integer: nil, data: data)
+        case SQLITE_BLOB:
+            guard let pointer = sqlite3_column_blob(stmt, column) else {
+                return DouyinProbeCell(typeName: "blob", text: nil, integer: nil, data: Data())
+            }
+            let count = Int(sqlite3_column_bytes(stmt, column))
+            return DouyinProbeCell(
+                typeName: "blob", text: nil, integer: nil,
+                data: Data(bytes: pointer, count: max(0, count)))
+        default:
+            return DouyinProbeCell(typeName: "null", text: nil, integer: nil, data: Data())
+        }
     }
 }

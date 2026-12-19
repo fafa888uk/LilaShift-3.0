@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Camlo creation views, part 2 (LilaShift 5.0.0 Wave 2, W9 Camlo):
-// AI subject cutout, particle light, video / Live Photo budget,
+// AI subject cutout, particle light, video wallpaper generation,
 // day & night pair, and the 120Hz try-on preview.
 //
 // The try-on preview is a preview only: it scrubs stills the
@@ -8,6 +8,7 @@
 // none; the footer says so in every locale.
 import CoreGraphics
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 // MARK: - AI subject cutout
@@ -293,28 +294,71 @@ private struct CamloParticleKey: Equatable {
     let seed: Int
 }
 
-// MARK: - Video / Live Photo budget
+// MARK: - Video wallpaper
+
+/// A `.tendies` wallpaper package export.
+struct CamloTendiesDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [contentType] }
+    static let contentType = UTType(filenameExtension: "tendies") ?? .zip
+    let bytes: Data
+
+    init(_ bytes: Data) { self.bytes = bytes }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let bytes = configuration.file.regularFileContents else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        self.bytes = bytes
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: bytes)
+    }
+}
 
 @MainActor
 struct CamloVideoView: View {
     @State private var isChoosing = false
     @State private var request: CamloFileRequest?
     @State private var videoURL: URL?
-    @State private var duration = 3.0
+    @State private var info: CamloVideoInfo?
     @State private var framesPerSecond = 18
     @State private var loop = CamloVideoBudget.LoopMode.pingPong
     @State private var poster: CGImage?
     @State private var isWorking = false
     @State private var document: CamloPNGDocument?
     @State private var isExporting = false
+    @State private var tendiesDocument: CamloTendiesDocument?
+    @State private var isExportingTendies = false
     @State private var status: String?
+
+    private var duration: Double { info?.durationSeconds ?? 0 }
 
     private var frameCount: Int {
         CamloVideoBudget.frameCount(durationSeconds: duration, framesPerSecond: framesPerSecond)
     }
 
+    /// Frames the clip really needs before the cap, so an
+    /// over-budget refusal can show the true number.
+    private var neededFrames: Int {
+        duration > 0 ? Int(ceil(duration * Double(framesPerSecond))) : 0
+    }
+
     private var withinBudget: Bool {
-        CamloVideoBudget.isWithinBudget(durationSeconds: duration, framesPerSecond: framesPerSecond)
+        info != nil && CamloVideoBudget.isWithinBudget(
+            durationSeconds: duration, framesPerSecond: framesPerSecond)
+    }
+
+    private var screen: CamloVideoWallpaperScreen {
+        let scene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
+            ?? UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }.first
+        let display = scene?.screen ?? UIScreen.main
+        return CamloVideoWallpaperScreen(
+            logicalSize: display.bounds.size, scale: display.scale,
+            isPad: UIDevice.current.userInterfaceIdiom == .pad)
     }
 
     var body: some View {
@@ -323,17 +367,27 @@ struct CamloVideoView: View {
                 Button { isChoosing = true } label: {
                     Label(L("Choose Video"), systemImage: "film")
                 }
+                if let info {
+                    LabeledContent(
+                        LilaCopy.localized("真实时长", "Real Duration")) {
+                        Text(String(format: "%.2f s", info.durationSeconds))
+                    }
+                    LabeledContent(
+                        LilaCopy.localized("画面尺寸", "Display Size")) {
+                        Text(String(
+                            format: "%d × %d",
+                            Int(info.displaySize.width.rounded()),
+                            Int(info.displaySize.height.rounded())))
+                    }
+                }
             } footer: {
-                Text(L("This plans the frame budget and exports one poster frame. It does not build a live video Lock Screen."))
+                Text(LilaCopy.localized(
+                    "按真实时长抽帧生成视频壁纸包（12 / 18 / 24 FPS，最多 150 帧，超预算会明确拒绝、不会截断）。生成后导入并加入壁纸画廊，再到系统「设置 > 墙纸」里选择它；紫序不会直接把它设为锁屏。iPad 屏幕规格未真机验证。",
+                    "Frames are extracted by the real duration (12 / 18 / 24 FPS, at most 150 frames; over-budget clips are refused, never truncated). The package is imported into the wallpaper gallery, then you pick it in Settings > Wallpaper; LilaShift does not set it as your Lock Screen directly. The iPad screen class is unverified on a real iPad."))
             }
             .disabled(isWorking || request != nil)
 
             Section {
-                Slider(value: $duration, in: 0.5...12, step: 0.5) {
-                    Text(L("Video Length"))
-                }
-                Text(String(format: "%.1f s", duration))
-                    .foregroundStyle(.secondary)
                 Picker(L("Frame Rate"), selection: $framesPerSecond) {
                     ForEach(CamloVideoBudget.frameRates, id: \.self) { rate in
                         Text(String(format: "%d FPS", rate)).tag(rate)
@@ -346,16 +400,22 @@ struct CamloVideoView: View {
                     }
                 }
                 LabeledContent(L("Frame Budget")) {
-                    Text(String(format: "%d / %d", frameCount, CamloVideoBudget.maximumFrames))
+                    Text(String(format: "%d / %d", neededFrames, CamloVideoBudget.maximumFrames))
                 }
                 LabeledContent(L("Loop Frames")) {
                     Text(String(format: "%d", CamloVideoBudget.playbackFrameCount(sourceFrames: frameCount, loop: loop)))
                 }
-                if !withinBudget {
-                    Text(L("Over budget: shorten the clip or lower the frame rate."))
+                LabeledContent(LilaCopy.localized("本机屏幕规格", "Screen Class")) {
+                    Text(screen.screenClass)
+                }
+                if info != nil && !withinBudget {
+                    Text(LilaCopy.localized(
+                        "超出帧预算：需要 \(neededFrames) 帧，上限 \(CamloVideoBudget.maximumFrames) 帧。请降低帧率或缩短视频，未生成。",
+                        "Over the frame budget: \(neededFrames) frames needed, cap is \(CamloVideoBudget.maximumFrames). Lower the frame rate or shorten the clip; nothing was generated."))
                         .foregroundStyle(.red)
                 }
             }
+            .disabled(isWorking || request != nil)
 
             if let poster {
                 Section {
@@ -372,6 +432,18 @@ struct CamloVideoView: View {
 
             Section {
                 if request != nil || isWorking { ProgressView() }
+                Button { generateAndImport() } label: {
+                    Label(
+                        LilaCopy.localized("生成视频壁纸并导入", "Generate Video Wallpaper & Import"),
+                        systemImage: "wand.and.stars")
+                }
+                .disabled(videoURL == nil || !withinBudget || isWorking || request != nil)
+                Button { exportTendies() } label: {
+                    Label(
+                        LilaCopy.localized("导出 .tendies", "Export .tendies"),
+                        systemImage: "square.and.arrow.up")
+                }
+                .disabled(videoURL == nil || !withinBudget || isWorking || request != nil)
                 Button { takePosterFrame() } label: {
                     Label(L("Poster Frame"), systemImage: "photo")
                 }
@@ -383,7 +455,7 @@ struct CamloVideoView: View {
                 if let status { Text(status).foregroundStyle(.secondary) }
             }
         }
-        .navigationTitle(L("视频海报帧导出"))
+        .navigationTitle(LilaCopy.localized("视频壁纸生成", "Video Wallpaper"))
         .fileImporter(
             isPresented: $isChoosing,
             allowedContentTypes: [.movie]
@@ -392,6 +464,7 @@ struct CamloVideoView: View {
             case .success(let url):
                 request = .init(url: url, slot: "video")
                 poster = nil
+                info = nil
                 status = nil
             case .failure:
                 status = L("This video could not be used. Choose another video.")
@@ -399,10 +472,14 @@ struct CamloVideoView: View {
         }
         .task(id: request?.id) {
             guard let selected = request else { return }
-            // The picker already validated the type; keep the URL
-            // so the poster frame can be read from it.
             videoURL = selected.url
-            request = nil
+            do {
+                info = try await CamloVideoWallpaper.inspect(url: selected.url)
+            } catch {
+                info = nil
+                status = error.localizedDescription
+            }
+            if request?.id == selected.id { request = nil }
         }
         .fileExporter(
             isPresented: $isExporting, document: document, contentType: .png,
@@ -413,6 +490,105 @@ struct CamloVideoView: View {
             case .success: status = L("PNG saved.")
             case .failure: status = L("Could not save PNG.")
             }
+        }
+        .fileExporter(
+            isPresented: $isExportingTendies, document: tendiesDocument,
+            contentType: CamloTendiesDocument.contentType,
+            defaultFilename: "LilaShift-VideoWallpaper"
+        ) { result in
+            tendiesDocument = nil
+            switch result {
+            case .success:
+                status = LilaCopy.localized(
+                    ".tendies 已导出。可在紫序壁纸库导入，或分享给其他支持 .tendies 的工具；导出本身没有设置锁屏。",
+                    ".tendies exported. Import it in the LilaShift wallpaper library or share it to another .tendies tool; exporting did not set your Lock Screen.")
+            case .failure:
+                status = LilaCopy.localized(
+                    ".tendies 导出失败，未保存文件。",
+                    "Exporting the .tendies failed; no file was saved.")
+            }
+        }
+    }
+
+    /// Generates the package, then runs the existing import
+    /// chain: `CustomizationStore.importWallpaper` into the
+    /// library, then `applyWallpaper` into the system gallery.
+    /// The final pick in Settings > Wallpaper stays the user's.
+    private func generateAndImport() {
+        guard let videoURL else { return }
+        let rate = framesPerSecond
+        let loop = loop
+        let screen = screen
+        isWorking = true
+        status = LilaCopy.localized(
+            "正在抽帧生成视频壁纸包…", "Extracting frames and building the wallpaper package…")
+        Task {
+            do {
+                let package = try await Task.detached(priority: .userInitiated) {
+                    try await CamloVideoWallpaper.generate(
+                        videoURL: videoURL, framesPerSecond: rate,
+                        loop: loop, screen: screen)
+                }.value
+                defer {
+                    try? FileManager.default.removeItem(
+                        at: package.fileURL.deletingLastPathComponent())
+                }
+                let store = CustomizationStore(
+                    storage: AppDirectories.customizationStorage,
+                    device: UIDevice.current.identifierForVendor?.uuidString ?? "local")
+                let packID = UUID()
+                _ = try await store.importWallpaper(package.fileURL, id: packID)
+                do {
+                    let packs = try await store.applyWallpaper(packID)
+                    let state = packs.first { $0.id == packID }?.installState
+                    if state == .applied {
+                        status = LilaCopy.localized(
+                            "已生成 \(package.frameCount) 帧视频壁纸并加入壁纸画廊。请到系统「设置 > 墙纸」里选择它；紫序没有直接把它设为锁屏。若画廊里没出现，重启设备后再看。",
+                            "Generated a \(package.frameCount)-frame video wallpaper and added it to the wallpaper gallery. Pick it in Settings > Wallpaper; LilaShift did not set it as your Lock Screen. If it does not appear, restart the device.")
+                    } else {
+                        status = LilaCopy.localized(
+                            "已生成并导入紫序壁纸库，但加入画廊未完成（状态未确认）。可在壁纸库里继续完成或核验；尚未设为锁屏。",
+                            "Generated and imported into the LilaShift library, but adding it to the gallery did not finish (state unconfirmed). Continue or verify it in the wallpaper library; it is not set as your Lock Screen.")
+                    }
+                } catch {
+                    status = LilaCopy.localized(
+                        "已生成并导入紫序壁纸库，但加入画廊失败：\(error.localizedDescription) 可在壁纸库里重试应用；尚未设为锁屏。",
+                        "Generated and imported into the LilaShift library, but adding it to the gallery failed: \(error.localizedDescription) Retry applying it in the wallpaper library; it is not set as your Lock Screen.")
+                }
+            } catch {
+                status = error.localizedDescription
+            }
+            isWorking = false
+        }
+    }
+
+    private func exportTendies() {
+        guard let videoURL else { return }
+        let rate = framesPerSecond
+        let loop = loop
+        let screen = screen
+        isWorking = true
+        status = LilaCopy.localized(
+            "正在抽帧生成视频壁纸包…", "Extracting frames and building the wallpaper package…")
+        Task {
+            do {
+                let data = try await Task.detached(priority: .userInitiated) { () throws -> Data in
+                    let package = try await CamloVideoWallpaper.generate(
+                        videoURL: videoURL, framesPerSecond: rate,
+                        loop: loop, screen: screen)
+                    defer {
+                        try? FileManager.default.removeItem(
+                            at: package.fileURL.deletingLastPathComponent())
+                    }
+                    return try Data(contentsOf: package.fileURL)
+                }.value
+                tendiesDocument = CamloTendiesDocument(data)
+                isExportingTendies = true
+                status = nil
+            } catch {
+                status = error.localizedDescription
+            }
+            isWorking = false
         }
     }
 

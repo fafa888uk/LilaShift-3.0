@@ -2736,5 +2736,11 @@
   "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": "Douyin の確認済みスイッチはまだありません（上流は TikTok 対応で Douyin ではありません）。まず読み取り専用確認を実行してください。書き込みは行いません。",
   "Probe Douyin (read-only)": "Douyin を確認（読み取り専用）",
   "Call Recording Tone": "通話録音トーン",
-  "Silence Call Recording Tones": "通話録音トーンを消音"
+  "Silence Call Recording Tones": "通話録音トーンを消音",
+  "SpringBoard Tweaks": "SpringBoard 調整",
+  "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": "元の値のバックアップと復元付き SpringBoard／システム設定スイッチ。hotd0g チャネルが必要。再起動で適用。",
+  "Home Screen Layout Backup": "ホーム画面レイアウトのバックアップ",
+  "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "名前付きスロットでアイコンレイアウトをバックアップ・復元、書き出しと読み込み対応。hotd0g チャネルが必要。",
+  "Font Installer": "フォントインストーラー",
+  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "フォントを読み込んでプレビューし、システムレベルのドキュメントフォント導入を試行。システム UI フォントは変わりません。"
 }

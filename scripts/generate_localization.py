@@ -2,6 +2,12 @@ from pathlib import Path
 import json
 ROOT = Path(__file__).resolve().parents[1]
 TRANSLATIONS = '''
+SpringBoard Tweaks	SpringBoard 调整
+SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.	SpringBoard 与系统偏好开关，写前备份原值可还原。需要 hotd0g 通道；重启生效。
+Home Screen Layout Backup	桌面布局备份
+Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.	多槽位备份与恢复桌面图标布局，可导出导入。需要 hotd0g 通道。
+Font Installer	字体安装
+Import and preview fonts and try system-level document font installation. Does not change the system interface font.	导入预览字体，尝试系统级文档字体安装。不改变系统界面字体。
 Douyin	抖音
 Lock cache after enabling (not recommended)	启用后锁定缓存（不推荐）
 Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it.	默认关：锁定缓存可能让微信忽略开关。启用后杀掉微信后台再重新打开。

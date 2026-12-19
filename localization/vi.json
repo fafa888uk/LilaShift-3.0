@@ -2736,5 +2736,11 @@
   "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": "Chưa có công tắc Douyin đã xác minh (dự án gốc hỗ trợ TikTok, không phải Douyin). Hãy chạy kiểm tra chỉ đọc trước; không ghi gì cả.",
   "Probe Douyin (read-only)": "Kiểm tra Douyin (chỉ đọc)",
   "Call Recording Tone": "Âm báo ghi âm cuộc gọi",
-  "Silence Call Recording Tones": "Tắt âm báo ghi âm"
+  "Silence Call Recording Tones": "Tắt âm báo ghi âm",
+  "SpringBoard Tweaks": "Điều chỉnh SpringBoard",
+  "SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.": "Công tắc SpringBoard và hệ thống với sao lưu giá trị gốc và khôi phục. Cần kênh hotd0g; khởi động lại để áp dụng.",
+  "Home Screen Layout Backup": "Sao lưu bố cục màn hình chính",
+  "Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.": "Sao lưu và khôi phục bố cục biểu tượng theo ô có tên, có xuất và nhập. Cần kênh hotd0g.",
+  "Font Installer": "Cài đặt phông chữ",
+  "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Nhập và xem trước phông chữ, thử cài phông tài liệu cấp hệ thống. Không đổi phông giao diện hệ thống."
 }

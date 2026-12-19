@@ -156,6 +156,9 @@ struct AuroraFeatureRouteView: View {
         case .funDuplicates: FunDuplicatesView()
         case .funWiFiShare: FunWiFiShareView()
         case .funCallTone: FacetToolHost(title: L("Call Recording Tone")) { FunCallToneView() }
+        case .funSpringBoard: FacetToolHost(title: L("SpringBoard Tweaks")) { FunSpringBoardView() }
+        case .funHomeLayout: FacetToolHost(title: L("Home Screen Layout Backup")) { FunHomeLayoutView() }
+        case .funFontInstaller: FunFontInstallerView()
         case .siriLLM: SiriLLMView()
         }
     }

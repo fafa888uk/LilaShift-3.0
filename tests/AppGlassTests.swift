@@ -119,4 +119,48 @@ final class AppGlassTests: XCTestCase {
         XCTAssertTrue(LilaFeatureRegistry.search("微信液态玻璃")
             .contains { $0.id == "page.appGlass" })
     }
+    // MARK: - Douyin probe helpers (read-only)
+
+    func testDouyinProbePatternMatching() {
+        for key in ["ttk_liquid_glass_enabled", "ios26_tab_bar_redesign",
+                    "solarium_capsule", "floatingTabbar", "TUX_glass"] {
+            XCTAssertTrue(AppGlassStore.douyinKeyMatchesProbe(key), key)
+        }
+        for key in ["user_id", "experiment_bucket", "theme_name"] {
+            XCTAssertFalse(AppGlassStore.douyinKeyMatchesProbe(key), key)
+        }
+        XCTAssertEqual(AppGlassStore.probeQuotedIdentifier("a\"b"), "\"a\"\"b\"")
+    }
+
+    func testDouyinProbeValueSummaryDesensitisesStrings() {
+        let secret = "a-very-long-secret-token-value-that-must-not-print"
+        let summary = AppGlassStore.probeValueSummary(foundationValue: secret)
+        XCTAssertFalse(summary.contains(secret))
+        XCTAssertTrue(summary.contains("text len=\(secret.utf8.count)"))
+        XCTAssertTrue(summary.contains("sha256="))
+    }
+
+    func testDouyinProbeJSONSummaryListsSubkeysAndScalarValues() {
+        let json = "{\"glass_enabled\":true,\"tabbar_style\":2,"
+            + "\"note\":\"another-long-string-that-must-not-print\"}"
+        let cell = AppGlassStore.DouyinProbeCell(
+            typeName: "text", text: json, integer: nil, data: Data(json.utf8))
+        let summary = AppGlassStore.probeValueSummary(cell)
+        XCTAssertTrue(summary.contains("glass_enabled=bool:true"), summary)
+        XCTAssertTrue(summary.contains("tabbar_style=number:2"), summary)
+        XCTAssertTrue(summary.contains("note=text(len="), summary)
+        XCTAssertFalse(summary.contains("another-long-string"), summary)
+    }
+
+    func testDouyinProbePlistSummaryListsSubkeys() throws {
+        let data = try PropertyListSerialization.data(
+            fromPropertyList: ["liquid_glass": true, "capsule_count": 3],
+            format: .binary, options: 0)
+        let cell = AppGlassStore.DouyinProbeCell(
+            typeName: "blob", text: nil, integer: nil, data: data)
+        let summary = AppGlassStore.probeValueSummary(cell)
+        XCTAssertTrue(summary.contains("blob len=\(data.count)"), summary)
+        XCTAssertTrue(summary.contains("liquid_glass=bool:true"), summary)
+        XCTAssertTrue(summary.contains("capsule_count=number:3"), summary)
+    }
 }
