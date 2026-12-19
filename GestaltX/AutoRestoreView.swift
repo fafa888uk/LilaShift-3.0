@@ -279,7 +279,7 @@ struct AutoRestoreView: View {
                     Button(engine.running
                            ? LilaCopy.localized("停止", "Stop")
                            : LilaCopy.localized("立即执行", "Run Now")) {
-                        engine.running ? engine.stop() : _ = engine.start()
+                        if engine.running { engine.stop() } else { engine.start() }
                     }
                     Spacer()
                     Button(LilaCopy.localized("检测 VPN 状态", "Check VPN")) {
