@@ -14,7 +14,7 @@ final class FeatureCategoryGroupTests: XCTestCase {
 
     func testGroupsPartitionEveryCatalogItemExactlyOnce() {
         let all = FeatureCatalog.allItems
-        XCTAssertEqual(all.count, 108)
+        XCTAssertEqual(all.count, 117)
         var seen: [String: FeatureCategoryGroup] = [:]
         for item in all {
             let group = FeatureCategoryGroup.group(for: item)
@@ -31,10 +31,10 @@ final class FeatureCategoryGroupTests: XCTestCase {
     func testGroupCountsMatchTaskBook() {
         XCTAssertEqual(FeatureCategoryGroup.smartEnhancement.items().count, 14)
         XCTAssertEqual(FeatureCategoryGroup.locationDevice.items().count, 3)
-        XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 27)
-        XCTAssertEqual(FeatureCategoryGroup.personalization.items().count, 36)
+        XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 31)
+        XCTAssertEqual(FeatureCategoryGroup.personalization.items().count, 40)
         XCTAssertEqual(FeatureCategoryGroup.diagnosticsMonitoring.items().count, 20)
-        XCTAssertEqual(FeatureCategoryGroup.dataSecurity.items().count, 8)
+        XCTAssertEqual(FeatureCategoryGroup.dataSecurity.items().count, 9)
         XCTAssertEqual(FeatureCategoryGroup.aboutHelp.items().count, 0)
     }
 

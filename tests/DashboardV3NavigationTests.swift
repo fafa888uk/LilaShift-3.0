@@ -203,7 +203,7 @@ final class DashboardV3NavigationTests: XCTestCase {
     }
 
     func testEveryCatalogItemIsReachable() {
-        XCTAssertEqual(FeatureCatalog.allItems.count, 108)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 117)
         for item in FeatureCatalog.allItems {
             XCTAssertFalse(item.id.isEmpty, "Catalog item has an empty id")
             XCTAssertFalse(item.chineseName.isEmpty, "Missing name for \(item.id)")

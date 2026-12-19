@@ -349,8 +349,8 @@ final class CamloStudioTests: XCTestCase {
             XCTAssertFalse(page.chineseDescription.isEmpty, "\(item.id) must have a subtitle")
             XCTAssertNil(page.riskLevel, "\(item.id) must not carry a risk level")
         }
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 62)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 108)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 71)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 117)
     }
 
     // MARK: - Video wallpaper generation

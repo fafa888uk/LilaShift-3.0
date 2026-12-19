@@ -76,8 +76,8 @@ final class FeatureCatalogTests: XCTestCase {
     func testCatalogCounts() {
         XCTAssertEqual(PresetCatalog.all.count, 46)
         XCTAssertEqual(FeatureCatalog.presetItems.count, 46)
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 62)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 108)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 71)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 117)
     }
 
     func testCatalogHasNoDuplicateIDsAndCoversEveryPreset() {
@@ -95,12 +95,12 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(counts[.esimRegion], 4)
         XCTAssertEqual(counts[.screenLock], 15)
         XCTAssertEqual(counts[.systemSettings], 14)
-        XCTAssertEqual(counts[.personalization], 7)
+        XCTAssertEqual(counts[.personalization], 15)
         XCTAssertEqual(counts[.launchArtwork], 11)
-        XCTAssertEqual(counts[.deviceDiagnostics], 21)
+        XCTAssertEqual(counts[.deviceDiagnostics], 22)
         XCTAssertEqual(counts[.modifiedRecords], 1)
-        XCTAssertEqual(counts[.backupRestore], 3)
-        XCTAssertEqual(counts[.advancedTools], 10)
+        XCTAssertEqual(counts[.backupRestore], 5)
+        XCTAssertEqual(counts[.advancedTools], 19)
         XCTAssertEqual(FeatureCatalogCategory.allCases.count, 11)
     }
 
@@ -159,7 +159,7 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(
             FeatureCatalog.filtered(FeatureCatalog.allItems, category: .screenLock).count, 15)
         XCTAssertEqual(
-            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 21)
+            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 22)
         // A risk filter excludes page items: they carry no risk.
         let high = FeatureCatalog.filtered(FeatureCatalog.allItems, riskLevel: .high)
         XCTAssertFalse(high.isEmpty)

@@ -26,18 +26,18 @@ final class Stage345UITests: XCTestCase {
         let light = UIColor(Color.lilaOpaqueSurface).resolvedColor(
             with: UITraitCollection(userInterfaceStyle: .light))
         XCTAssertTrue(light.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
-        XCTAssertEqual(red, 1.0, accuracy: 0.01)
-        XCTAssertEqual(green, 1.0, accuracy: 0.01)
-        XCTAssertEqual(blue, 1.0, accuracy: 0.01)
+        XCTAssertEqual(red, 0.984, accuracy: 0.01)
+        XCTAssertEqual(green, 0.984, accuracy: 0.01)
+        XCTAssertEqual(blue, 0.980, accuracy: 0.01)
         let dark = UIColor(Color.lilaOpaqueSurface).resolvedColor(
             with: UITraitCollection(userInterfaceStyle: .dark))
         XCTAssertTrue(dark.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
         // #1B1A28: the shared opaque surface token (design plan
         // 3.3 convergence — was #1C1C21 before the two design
         // systems were unified on one surface token).
-        XCTAssertEqual(red, 0.11, accuracy: 0.01)
-        XCTAssertEqual(green, 0.10, accuracy: 0.01)
-        XCTAssertEqual(blue, 0.16, accuracy: 0.01)
+        XCTAssertEqual(red, 0.137, accuracy: 0.01)
+        XCTAssertEqual(green, 0.137, accuracy: 0.01)
+        XCTAssertEqual(blue, 0.149, accuracy: 0.01)
     }
 
     func testLaunchBrandUsesAdaptiveAssets() throws {

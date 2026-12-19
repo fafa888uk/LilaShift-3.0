@@ -52,7 +52,7 @@ func signingStageDescription(_ token: String) -> String {
     case "Apple ID":
         return signCopy("正在用 Apple ID 申请描述文件…", "Requesting profiles with your Apple ID…")
     case "Apple Developer":
-        return signCopy("正在向 Apple 开发者服务申请描述文件…", "Requesting profiles from the Apple Developer service…")
+        return signCopy("正在向开发者服务申请描述文件…", "Requesting profiles from the developer service…")
     case "ZSign":
         return signCopy("正在签名…", "Signing…")
     case "LocalDevVPN":

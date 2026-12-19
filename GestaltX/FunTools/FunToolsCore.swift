@@ -681,11 +681,9 @@ enum FunDuplicates {
     static func sha256(ofFileAt path: String) throws -> String {
         let handle = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
         defer { try? handle.close() }
-        var hasher = SHA256()
-        while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {
-            hasher.update(data: chunk)
+        return try BackupEngine.sha256Hex {
+            try handle.read(upToCount: 1 << 20) ?? Data()
         }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     /// Deletes the chosen extras. Refuses to delete every copy

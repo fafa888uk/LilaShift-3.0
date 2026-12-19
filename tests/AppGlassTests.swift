@@ -29,8 +29,10 @@ final class AppGlassTests: XCTestCase {
         XCTAssertEqual(AppGlassCatalog.wechat.bundleID, "com.tencent.xin")
         XCTAssertEqual(AppGlassCatalog.wechat.support, .writable)
         XCTAssertEqual(AppGlassCatalog.qq.support, .writable)
-        XCTAssertTrue(AppGlassCatalog.all.dropFirst(3)
-            .allSatisfy { $0.support == .catalogOnly })
+        XCTAssertEqual(
+            AppGlassCatalog.all.filter { $0.support == .writable }.map(\.id),
+            ["wechat", "qq", "taobao", "xhs", "bilibili",
+             "weibo", "x", "wecom"])
         XCTAssertEqual(Set(AppGlassCatalog.all.map(\.id)).count,
                        AppGlassCatalog.all.count)
     }

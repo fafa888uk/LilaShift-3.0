@@ -45,7 +45,7 @@ final class FeatureCardDetailTests: XCTestCase {
     // MARK: - Completeness for all 96 items
 
     func testEveryItemHasACompleteDetail() {
-        XCTAssertEqual(FeatureCatalog.allItems.count, 108)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 117)
         for item in FeatureCatalog.allItems {
             let detail = unreadDetail(for: item)
             XCTAssertEqual(detail.itemID, item.id)
@@ -126,7 +126,8 @@ final class FeatureCardDetailTests: XCTestCase {
             FeatureCardDetailBuilder.systemWritingPageIDs,
             ["page.brightnessWrite", "page.dvtLocation",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
-             "page.facetWalletCard", "page.facetRespring", "page.facetBackups"])
+             "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
+             "page.appGlass", "page.duoAdaptation"])
         for id in FeatureCardDetailBuilder.systemWritingPageIDs {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
                 XCTFail("System-writing page \(id) is not in the catalog")
@@ -142,6 +143,10 @@ final class FeatureCardDetailTests: XCTestCase {
             case "page.facetStatusBar", "page.facetIconTheme",
                  "page.facetBadges", "page.facetWalletCard":
                 expectedRecovery = L("Restore from Personalization Backups, or the restore button on the tool page.")
+            case "page.appGlass":
+                expectedRecovery = L("Use Restore on the tool page to put the original switch state back.")
+            case "page.duoAdaptation":
+                expectedRecovery = LilaCopy.localized("在工具页关掉开关并应用，恢复应用原来的 SDK 标记。", "Switch the app off on the tool page and apply to restore its original SDK tag.")
             case "page.facetRespring":
                 expectedRecovery = L("No recovery needed")
             default:
