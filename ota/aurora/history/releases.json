@@ -2,6 +2,50 @@
   "releases": [
     {
       "version": "5.7.0",
+      "buildNumber": 57000016,
+      "channel": "stable",
+      "variant": "free",
+      "releaseDate": "2026-12-19T15:32:23Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.7.0/LilaShift_Free_5.7.0_57000016_unsigned.ipa",
+      "fileSize": 21108341,
+      "sha256": "eee7932e804a7ad2692f73a99ea03a5cb86c9de56d4004b102020ba6af8d6638",
+      "changelog": {
+        "zh": [
+          "5.7.0 正式版（Build 57000016）：真机验收通过",
+          "简体中文锁定、hotd0g 令牌导入诊断、微信液态玻璃修复",
+          "VPN 保活与连接竞态修复，节点连接稳定"
+        ],
+        "en": [
+          "5.7.0 stable (Build 57000016): real-device verified",
+          "Simplified Chinese lock, hotd0g token diagnostics, WeChat liquid glass fix",
+          "VPN keepalive and connect race fixes"
+        ]
+      }
+    },
+    {
+      "version": "5.7.0",
+      "buildNumber": 57000016,
+      "channel": "stable",
+      "variant": "full",
+      "releaseDate": "2026-12-19T15:32:23Z",
+      "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.7.0/LilaShift_Full_5.7.0_57000016_unsigned.ipa",
+      "fileSize": 30147372,
+      "sha256": "b7b1b7ec399dffed42b8d6bcda13d143e7f42d24c5a8d105a89c93359eed60c3",
+      "changelog": {
+        "zh": [
+          "5.7.0 正式版（Build 57000016）：真机验收通过",
+          "简体中文锁定、hotd0g 令牌导入诊断、微信液态玻璃修复",
+          "VPN 保活与连接竞态修复，节点连接稳定"
+        ],
+        "en": [
+          "5.7.0 stable (Build 57000016): real-device verified",
+          "Simplified Chinese lock, hotd0g token diagnostics, WeChat liquid glass fix",
+          "VPN keepalive and connect race fixes"
+        ]
+      }
+    },
+    {
+      "version": "5.7.0",
       "buildNumber": 57000012,
       "channel": "stable",
       "variant": "free",

@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
   "version": "5.7.0",
-  "buildNumber": 57000012,
+  "buildNumber": 57000016,
   "channel": "stable",
-  "releaseDate": "2026-12-19T10:57:38Z",
+  "releaseDate": "2026-12-19T15:32:23Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "5MO/u9g4pBPcY6/QwUKaNi8zF0G7i1+g50+G+tpvoiGNTL/GLZnCYaQyP4ZnmXDOK1yJ1wD0yG0COLUXfn2+Bg==",
+  "signature": "rRNo+6cWcJfoamUM1o2cf82sOlLXLxtld/iTkjwfxdIp8ds2tCAslsrJw4O1ax0oDXRr6p+j2KT8mKMqRcoEDg==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.7.0 正式版：Native 界面、主页新功能重排",
-      "Apple ID 签名、证书导入、内置 VPN、Facet",
-      "微信液态玻璃、Siri 大模型与九项新工具"
+      "5.7.0 正式版（Build 57000016）：真机验收通过",
+      "简体中文锁定、hotd0g 令牌导入诊断、微信液态玻璃修复",
+      "VPN 保活与连接竞态修复，节点连接稳定"
     ],
     "en": [
-      "5.7.0 stable: Native UI and reorganized home features",
-      "Apple ID signing, certificate import, built-in VPN and Facet",
-      "WeChat liquid glass, Siri model setup and nine new tools"
+      "5.7.0 stable (Build 57000016): real-device verified",
+      "Simplified Chinese lock, hotd0g token diagnostics, WeChat liquid glass fix",
+      "VPN keepalive and connect race fixes"
     ]
   },
   "rolloutPercentage": 100,
@@ -25,9 +25,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 5,
+  "sequence": 6,
   "variant": "full",
-  "fileSize": 30139978,
-  "sha256": "edeeb2a2d30a3e88b7043b43c5ec27224a4ff28f79fdcd682181ac43078a15d0",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.7.0/LilaShift_Full_5.7.0_57000012_unsigned.ipa"
+  "fileSize": 30147372,
+  "sha256": "b7b1b7ec399dffed42b8d6bcda13d143e7f42d24c5a8d105a89c93359eed60c3",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.7.0/LilaShift_Full_5.7.0_57000016_unsigned.ipa"
 }
