@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
-  "version": "5.7.0",
-  "buildNumber": 57000016,
+  "version": "5.8.0",
+  "buildNumber": 58000005,
   "channel": "stable",
-  "releaseDate": "2026-12-19T15:32:23Z",
+  "releaseDate": "2026-12-19T18:39:01Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "GZwcMviBAm0XA1GV0K9RqBSiAI7+/pX1WkAc/tGiQi9QV/Xwvap+5hA8/kZ2KctqymOKAPOzI3G1MvdqppzyDA==",
+  "signature": "vqOkrLvXL4jIHFMwhotH3rdpVpzQnPpon0vkE+HImxFcP8CEdgvLxdS/zhsXqg7+805G4mmORvZ7KXsVPivCBg==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.7.0 正式版（Build 57000016）",
-      "简体中文锁定、hotd0g 令牌导入诊断、微信液态玻璃修复",
-      "VPN 保活与连接竞态修复，节点连接稳定"
+      "5.8.0 正式版（Build 58000005）",
+      "极致美化与 120Hz 流畅优化，微信/QQ 液态玻璃修复",
+      "通话提示音、视频壁纸、布局备份、VPN 规则导入"
     ],
     "en": [
-      "5.7.0 stable (Build 57000016): real-device verified",
-      "Simplified Chinese lock, hotd0g token diagnostics, WeChat liquid glass fix",
-      "VPN keepalive and connect race fixes"
+      "5.8.0 stable (Build 58000005)",
+      "Polish retained with 120Hz rendering optimization, WeChat/QQ liquid glass fixes",
+      "Call tone, video wallpaper, layout backup, VPN rule import"
     ]
   },
   "rolloutPercentage": 100,
@@ -25,9 +25,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 2,
+  "sequence": 3,
   "variant": "free",
-  "fileSize": 21108341,
-  "sha256": "eee7932e804a7ad2692f73a99ea03a5cb86c9de56d4004b102020ba6af8d6638",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.7.0/LilaShift_Free_5.7.0_57000016_unsigned.ipa"
+  "fileSize": 21491765,
+  "sha256": "4a0ebe54a9ba77d689e6681f4b86d3231be3a97cab87f6062e85006f0a5a7c0e",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Free_5.8.0_58000005_unsigned.ipa"
 }
