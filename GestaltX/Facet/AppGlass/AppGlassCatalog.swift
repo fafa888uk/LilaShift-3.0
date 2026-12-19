@@ -58,32 +58,38 @@ enum AppGlassCatalog {
         keySummary: "liquid_glass (unverified for Douyin; TikTok keys do not apply)",
         pathSummary: "Library/AWEStorage/UnifyStorage.sqlite (probe only)")
 
+    static let taobao = AppGlassTarget(
+        id: "taobao", name: "Taobao", bundleID: "com.taobao.taobao4iphone",
+        symbol: "bag.fill", support: .writable,
+        keySummary: "DeprecatedSystemTabV2 / enableLiquidGlassOverlayTouchPriority",
+        pathSummary: "Documents/orange_storage/orange_config_*_TBUIKitConfig.json")
+
+    static let xhs = AppGlassTarget(
+        id: "xhs", name: "Xiaohongshu", bundleID: "com.xingin.discover",
+        symbol: "book.fill", support: .writable,
+        keySummary: "ios_liquid_glass_enable / ios_device_foldable_arr",
+        pathSummary: "Documents/XYStorageCoreRoot/Infra/storage.infra.configCenter (JSON + MMKV v3)")
+
+    static let bilibili = AppGlassTarget(
+        id: "bilibili", name: "Bilibili", bundleID: "tv.danmaku.bilianime",
+        symbol: "play.tv.fill", support: .writable,
+        keySummary: "dd.adaptive_layout.enabled / adaptive_layout.ios_models",
+        pathSummary: "Library/Preferences/dd_core_data.plist")
+
     /// Writable first (WeChat is the headline entry), then the
     /// catalog-only apps in the order their writers are planned.
     static let all: [AppGlassTarget] = [
         wechat,
         qq,
+        taobao,
+        xhs,
+        bilibili,
         douyin,
         AppGlassTarget(
             id: "weibo", name: "Weibo", bundleID: "com.sina.weibo",
             symbol: "text.bubble.fill", support: .catalogOnly,
             keySummary: "p_current_liquidGlass_tab_enable / feature_use_liquidGlass_tab_disable",
             pathSummary: "Library/Preferences/<uid>_WBAB2Configuration.plist"),
-        AppGlassTarget(
-            id: "taobao", name: "Taobao", bundleID: "com.taobao.taobao4iphone",
-            symbol: "bag.fill", support: .catalogOnly,
-            keySummary: "DeprecatedSystemTabV2 / enableLiquidGlassOverlayTouchPriority",
-            pathSummary: "Documents/orange_storage/orange_config_*_TBUIKitConfig.json"),
-        AppGlassTarget(
-            id: "xhs", name: "Xiaohongshu", bundleID: "com.xingin.discover",
-            symbol: "book.fill", support: .catalogOnly,
-            keySummary: "ios_liquid_glass_enable / ios_device_foldable_arr",
-            pathSummary: "Documents/XYStorageCoreRoot/Infra/storage.infra.configCenter (JSON + MMKV v3)"),
-        AppGlassTarget(
-            id: "bilibili", name: "Bilibili", bundleID: "tv.danmaku.bilianime",
-            symbol: "play.tv.fill", support: .catalogOnly,
-            keySummary: "dd.adaptive_layout.enabled / adaptive_layout.ios_models",
-            pathSummary: "Library/Preferences/dd_core_data.plist"),
         AppGlassTarget(
             id: "x", name: "X", bundleID: "com.atebits.Tweetie2",
             symbol: "xmark", support: .catalogOnly,

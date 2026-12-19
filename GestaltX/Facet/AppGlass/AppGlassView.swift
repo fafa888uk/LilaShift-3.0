@@ -29,6 +29,9 @@ final class AppGlassModel: ObservableObject {
             switch target.id {
             case AppGlassCatalog.wechat.id: return try AppGlassStore.weChatStatus()
             case AppGlassCatalog.qq.id: return try AppGlassStore.qqStatus()
+            case AppGlassCatalog.taobao.id: return try AppGlassStore.taobaoStatus()
+            case AppGlassCatalog.xhs.id: return try AppGlassStore.xhsStatus()
+            case AppGlassCatalog.bilibili.id: return try AppGlassStore.bilibiliStatus()
             default: return AppGlassStatus(accounts: [])
             }
         }
@@ -43,6 +46,12 @@ final class AppGlassModel: ObservableObject {
                 status = try AppGlassStore.setWeChatEnabled(enabled, lockAfterEnable: lock)
             case AppGlassCatalog.qq.id:
                 status = try AppGlassStore.setQQEnabled(enabled)
+            case AppGlassCatalog.taobao.id:
+                status = try AppGlassStore.setTaobaoEnabled(enabled)
+            case AppGlassCatalog.xhs.id:
+                status = try AppGlassStore.setXHSEnabled(enabled)
+            case AppGlassCatalog.bilibili.id:
+                status = try AppGlassStore.setBilibiliEnabled(enabled)
             default:
                 status = AppGlassStatus(accounts: [])
             }
@@ -77,6 +86,9 @@ final class AppGlassModel: ObservableObject {
             switch target.id {
             case AppGlassCatalog.wechat.id: return try AppGlassStore.restoreWeChat()
             case AppGlassCatalog.qq.id: return try AppGlassStore.restoreQQ()
+            case AppGlassCatalog.taobao.id: return try AppGlassStore.restoreTaobao()
+            case AppGlassCatalog.xhs.id: return try AppGlassStore.restoreXHS()
+            case AppGlassCatalog.bilibili.id: return try AppGlassStore.restoreBilibili()
             default: return AppGlassStatus(accounts: [])
             }
         } onSuccess: { [weak self] _ in

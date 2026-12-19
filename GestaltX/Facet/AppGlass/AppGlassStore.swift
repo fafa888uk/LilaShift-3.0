@@ -98,6 +98,12 @@ enum AppGlassStore {
                 // preference plist name is unique to QQ, and readQQ
                 // re-verifies it parses before any write.
                 found.append(container)
+            } else if metadataIdentifier(of: container) == nil,
+                      isMarkerContainer(container, bundleID: bundleID) {
+                // Unreadable-metadata fallback for the other
+                // writable apps: each marker pair is unique to
+                // its app and re-verified before any write.
+                found.append(container)
             } else if bundleID == AppGlassCatalog.wechat.bundleID,
                       metadataIdentifier(of: container) == nil,
                       isWeChatMarkerContainer(container) {
@@ -130,6 +136,27 @@ enum AppGlassStore {
         Hotd0g.fileExists(container + "/Library/Preferences/com.tencent.mqq.plist")
     }
 
+    private static func isMarkerContainer(_ container: String, bundleID: String) -> Bool {
+        switch bundleID {
+        case AppGlassCatalog.taobao.bundleID:
+            return Hotd0g.fileExists(
+                container + "/Library/Preferences/com.taobao.taobao4iphone.plist")
+                && Hotd0g.fileExists(container + "/Documents/orange_storage")
+        case AppGlassCatalog.xhs.bundleID:
+            return Hotd0g.fileExists(
+                container + "/Library/Preferences/com.xingin.discover.plist")
+                && Hotd0g.fileExists(container
+                    + "/Documents/XYStorageCoreRoot/Infra/storage.infra.configCenter")
+        case AppGlassCatalog.bilibili.bundleID:
+            return Hotd0g.fileExists(
+                container + "/Library/Preferences/dd_core_data.plist")
+                && Hotd0g.fileExists(
+                    container + "/Library/Preferences/tv.danmaku.bilianime.plist")
+        default:
+            return false
+        }
+    }
+
     private static func isWeChatMarkerContainer(_ container: String) -> Bool {
         Hotd0g.fileExists(container + "/Library/WechatPrivate")
             || Hotd0g.fileExists(container + "/Documents/mmdatastorage")
@@ -137,7 +164,7 @@ enum AppGlassStore {
 
     // MARK: - Backup location (this app's Documents)
 
-    private static func backupDirectory(appID: String, tag: String) -> URL {
+    static func backupDirectory(appID: String, tag: String) -> URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("AppGlassBackups")
             .appendingPathComponent(appID)
@@ -407,6 +434,34 @@ enum AppGlassStore {
         var accountKeys: [String] {
             dict.keys.filter { $0.hasPrefix(qqKeyPrefix) }.sorted()
         }
+
+        /// UINs we can write the switch for: existing switch
+        /// keys, the signed-in account recorded in prefs, and
+        /// per-account Documents folders that carry the
+        /// UnitedConfig MMKV. The switch key often does not
+        /// exist until first written — that was the "switch not
+        /// found" failure: only existing keys were considered.
+        var uins: [String] {
+            var found: [String] = []
+            func add(_ uin: String?) {
+                guard let uin, uin.count >= 4, uin.count <= 16,
+                      uin.allSatisfy({ $0.isNumber }),
+                      !found.contains(uin) else { return }
+                found.append(uin)
+            }
+            for key in accountKeys { add(String(key.dropFirst(qqKeyPrefix.count))) }
+            for key in ["msgListSnapshotUin", "GuildPostLaunchLastLoginUinKey"] {
+                if let value = dict[key] as? String { add(value) }
+                if let value = dict[key] as? NSNumber { add(value.stringValue) }
+            }
+            for name in Hotd0g.listDirectory(container + "/Documents") {
+                if Hotd0g.fileExists(container
+                    + "/Documents/mmkv/\(name)_mmkv.UnitedConfig.storage") {
+                    add(name)
+                }
+            }
+            return found
+        }
     }
 
     private static func readQQ() throws -> [QQPlist] {
@@ -436,12 +491,13 @@ enum AppGlassStore {
             let backup = backupDirectory(appID: "qq", tag: tag(for: plist.container))
                 .appendingPathComponent("state.plist")
             let hasBackup = FileManager.default.fileExists(atPath: backup.path)
-            if plist.accountKeys.isEmpty {
+            if plist.uins.isEmpty {
                 accounts.append(AppGlassAccountStatus(
                     id: tag(for: plist.container), isOn: false, value: nil,
                     locked: false, hasBackup: hasBackup))
             }
-            for key in plist.accountKeys {
+            for uin in plist.uins {
+                let key = qqKeyPrefix + uin
                 let on = (plist.dict[key] as? NSNumber)?.boolValue ?? false
                 accounts.append(AppGlassAccountStatus(
                     id: tag(for: plist.container + key), isOn: on,
@@ -454,13 +510,16 @@ enum AppGlassStore {
     static func setQQEnabled(_ enabled: Bool) throws -> AppGlassStatus {
         var changed = 0
         for var plist in try readQQ() {
-            guard !plist.accountKeys.isEmpty else { continue }
-            // Snapshot original values once, before the first write.
+            guard !plist.uins.isEmpty else { continue }
+            // Snapshot original values once, before the first
+            // write; absent keys record NSNull so restore
+            // removes keys we created.
             let folder = backupDirectory(appID: "qq", tag: tag(for: plist.container))
             let stateURL = folder.appendingPathComponent("state.plist")
             if !FileManager.default.fileExists(atPath: stateURL.path) {
                 var record: [String: Any] = [:]
-                for key in plist.accountKeys {
+                for uin in plist.uins {
+                    let key = qqKeyPrefix + uin
                     record[key] = plist.dict[key] ?? NSNull()
                 }
                 try FileManager.default.createDirectory(
@@ -469,14 +528,35 @@ enum AppGlassStore {
                     fromPropertyList: record, format: .binary, options: 0)
                 try data.write(to: stateURL, options: .atomic)
             }
-            for key in plist.accountKeys {
-                plist.dict[key] = NSNumber(value: enabled)
+            for uin in plist.uins {
+                plist.dict[qqKeyPrefix + uin] = NSNumber(value: enabled)
             }
             try writeQQ(plist)
+            // Gray switch in each account's UnitedConfig MMKV;
+            // QQ reads pref AND gray, so both must agree.
+            for uin in plist.uins {
+                try setQQGray(container: plist.container, uin: uin, enabled: enabled)
+            }
             changed += 1
         }
         guard changed > 0 else { throw AppGlassError.noAccountKey("QQ") }
         return try qqStatus()
+    }
+
+    /// qq_liquid_glass_enabled_key_switch inside
+    /// Documents/mmkv/<uin>_mmkv.UnitedConfig.storage (+ .crc).
+    /// Missing storage is not fatal: the pref key still landed.
+    private static func setQQGray(container: String, uin: String, enabled: Bool) throws {
+        let storage = container
+            + "/Documents/mmkv/\(uin)_mmkv.UnitedConfig.storage"
+        guard let data = try Hotd0g.readOptional(storage),
+              let crc = try Hotd0g.readOptional(storage + ".crc") else { return }
+        var map = try AppGlassMMKV.decode(data: data, crc: crc)
+        map["qq_liquid_glass_enabled_key_switch"] = Data([enabled ? 1 : 0])
+        let (out, outCRC) = try AppGlassMMKV.encode(
+            values: map, oldData: data, oldCRC: crc)
+        try writeVerified([(storage, out), (storage + ".crc", outCRC)],
+                          originals: [(storage, data), (storage + ".crc", crc)])
     }
 
     static func restoreQQ() throws -> AppGlassStatus {

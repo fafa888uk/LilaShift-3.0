@@ -65,6 +65,24 @@ class AppGlassWiringTests(unittest.TestCase):
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
         self.assertIn("Hotd0g.grant(containersRoot)", store)
 
+    def test_extra_writers_wired(self):
+        writers = (APPGLASS / "AppGlassWriters.swift").read_text(encoding="utf-8")
+        for needle in ("DeprecatedSystemTabV2", "TBUIKitConfig",
+                       "dd.adaptive_layout.enabled", "dd_core_data.plist",
+                       "ios_liquid_glass_enable", "ios_device_foldable_arr",
+                       "AppGlassMMKV"):
+            self.assertIn(needle, writers)
+        catalog = (APPGLASS / "AppGlassCatalog.swift").read_text(encoding="utf-8")
+        self.assertEqual(catalog.count("support: .writable"), 5)
+        store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
+        # QQ switch key is created for discovered UINs, not only
+        # flipped when it already exists.
+        self.assertIn("msgListSnapshotUin", store)
+        self.assertIn("qq_liquid_glass_enabled_key_switch", store)
+        view = (APPGLASS / "AppGlassView.swift").read_text(encoding="utf-8")
+        for needle in ("setTaobaoEnabled", "setXHSEnabled", "setBilibiliEnabled"):
+            self.assertIn(needle, view)
+
     def test_localization_covers_new_strings(self):
         strings = json.loads(read("GestaltX/Localizable.xcstrings"))["strings"]
         keys = set()
