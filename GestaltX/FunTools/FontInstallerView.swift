@@ -13,6 +13,7 @@
 // Library/Fonts/Managed and never touches AddedFontCache.
 import Combine
 import CoreText
+import Dispatch
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
@@ -125,22 +126,47 @@ enum FontInstaller {
 
     /// iOS registration handler form: errors arrive through the
     /// handler, not an out-parameter. Returns (ok, error detail).
+    /// The iOS form returns Void; the outcome arrives through the
+    /// handler (asynchronously for persistent scope, where the
+    /// system may ask the user). Wait for it off the main thread;
+    /// on the main thread (process-scope preview) the handler is
+    /// delivered synchronously.
     private static func register(_ url: URL, scope: CTFontManagerScope) -> (Bool, String) {
-        var detail = ""
-        let ok = CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, scope, true) { errors, _ in
-            detail = describeErrors(errors as? [NSError] ?? [])
+        var detail: String?
+        let semaphore = DispatchSemaphore(value: 0)
+        CTFontManagerRegisterFontURLs([url as CFURL] as CFArray, scope, true) { errors, done in
+            if done {
+                detail = describeErrors(errors as? [NSError] ?? [])
+                semaphore.signal()
+            }
             return true
         }
-        return (ok, detail)
+        if detail == nil, !Thread.isMainThread {
+            _ = semaphore.wait(timeout: .now() + 120)
+        }
+        guard let detail else {
+            return (false, fontText("注册结果未在时限内返回。", "Registration did not report back in time."))
+        }
+        return (detail.isEmpty, detail)
     }
 
     private static func unregister(_ url: URL, scope: CTFontManagerScope) -> (Bool, String) {
-        var detail = ""
-        let ok = CTFontManagerUnregisterFontURLs([url as CFURL] as CFArray, scope) { errors, _ in
-            detail = describeErrors(errors as? [NSError] ?? [])
+        var detail: String?
+        let semaphore = DispatchSemaphore(value: 0)
+        CTFontManagerUnregisterFontURLs([url as CFURL] as CFArray, scope) { errors, done in
+            if done {
+                detail = describeErrors(errors as? [NSError] ?? [])
+                semaphore.signal()
+            }
             return true
         }
-        return (ok, detail)
+        if detail == nil, !Thread.isMainThread {
+            _ = semaphore.wait(timeout: .now() + 120)
+        }
+        guard let detail else {
+            return (false, fontText("注销结果未在时限内返回。", "Unregistration did not report back in time."))
+        }
+        return (detail.isEmpty, detail)
     }
 
     /// Process-scope registration for in-app preview only.
