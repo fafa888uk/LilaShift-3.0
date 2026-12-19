@@ -90,13 +90,14 @@ final class FacetModuleModel: ObservableObject {
     /// consumes them regardless of its own signing identity. Returns
     /// how many tokens were accepted; re-probes on success.
     @discardableResult
-    func importSandboxTokens(_ raw: String) -> Int {
+    func importSandboxTokens(_ raw: String)
+        -> (consumed: Int, candidates: Int, lastErrno: Int32) {
         let result = Hotd0g.importTokens(raw)
-        FacetLog.shared.append("[facet] sandbox token import: \(result.consumed) accepted, paths \(result.paths.joined(separator: ", "))")
+        FacetLog.shared.append("[facet] sandbox token import: \(result.consumed) accepted of \(result.candidates) candidate(s), errno \(result.lastErrno), paths \(result.paths.joined(separator: ", "))")
         if result.consumed > 0 {
             probeIfNeeded(force: true)
         }
-        return result.consumed
+        return (result.consumed, result.candidates, result.lastErrno)
     }
 
     func clearSandboxTokens() {
@@ -347,16 +348,32 @@ struct FacetTokenImportView: View {
             }
             .navigationTitle(L("Sandbox Token"))
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                // Auto-read: a token copied in the helper is
+                // already on the clipboard when this sheet opens.
+                if tokenText.isEmpty, let pasted = UIPasteboard.general.string,
+                   pasted.contains("com.apple.app-sandbox") {
+                    tokenText = pasted
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L("Cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Import Tokens")) {
-                        let accepted = module.importSandboxTokens(tokenText)
-                        if accepted > 0 {
-                            resultText = String(format: L("Imported %d token(s). Checking access again…"), accepted)
+                        let outcome = module.importSandboxTokens(tokenText)
+                        if outcome.consumed > 0 {
+                            resultText = String(format: L("Imported %d token(s). Checking access again…"), outcome.consumed)
                             dismiss()
+                        } else if outcome.candidates > 0 {
+                            // Well-formed but kernel-rejected: the
+                            // helper still shows a token minted
+                            // before the last reboot under "Ready
+                            // to Active"; it must be regenerated.
+                            resultText = LilaCopy.localized(
+                                "令牌格式正确，但已被系统拒绝（错误 \(outcome.lastErrno)）：这是旧令牌，重启后已失效。回 hotd0g 助手先点 Active 重新生成，再复制新令牌导入，不要直接复制旧令牌。",
+                                "The token is well-formed but the system rejected it (error \(outcome.lastErrno)): it is a stale token from before the last reboot. In the hotd0g helper tap Active to mint a fresh token first, then copy and import the new one.")
                         } else {
                             resultText = L("No valid token found. Copy the full token text from blobswap and try again.")
                         }

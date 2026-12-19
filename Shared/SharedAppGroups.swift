@@ -162,6 +162,17 @@ enum SharedLocalization {
     /// a Traditional choice made afterwards in the picker (which
     /// writes after this key exists) is respected.
     static let traditionalLockResetV2Key = "LilaShift.language.traditionalLockReset.v2"
+    /// 57000014 third reset, root cause found on device: the
+    /// phone's own system language list resolves Traditional
+    /// (other apps render Traditional too), so Follow System
+    /// faithfully rendered Traditional and every reset-to-system
+    /// changed nothing. LilaShift's primary audience reads
+    /// Simplified, so once, when the effective language would
+    /// be Traditional without a deliberate picker choice made
+    /// after this key exists, pin Simplified explicitly. The
+    /// picker can still choose Traditional or Follow System
+    /// afterwards and that choice is respected.
+    static let traditionalLockResetV3Key = "LilaShift.language.traditionalLockReset.v3"
 
     /// Canonical form of a stored selection, or nil when the value
     /// carries no usable choice. Regional/script variants written
@@ -208,7 +219,7 @@ enum SharedLocalization {
             defaults.set(true, forKey: traditionalLockResetKey)
             if normalizedSelection(stored[storageKey] as? String) == "zh-Hant",
                systemCode == "zh-Hans" {
-                defaults.set("system", forKey: storageKey)
+                defaults.set("zh-Hans", forKey: storageKey)
                 if stored["AppleLanguages"] != nil {
                     defaults.removeObject(forKey: "AppleLanguages")
                 }
@@ -219,7 +230,19 @@ enum SharedLocalization {
         if stored[traditionalLockResetV2Key] == nil {
             defaults.set(true, forKey: traditionalLockResetV2Key)
             if normalizedSelection(stored[storageKey] as? String) == "zh-Hant" {
-                defaults.set("system", forKey: storageKey)
+                defaults.set("zh-Hans", forKey: storageKey)
+                if stored["AppleLanguages"] != nil {
+                    defaults.removeObject(forKey: "AppleLanguages")
+                }
+                return nil
+            }
+        }
+        if stored[traditionalLockResetV3Key] == nil {
+            defaults.set(true, forKey: traditionalLockResetV3Key)
+            let choice = normalizedSelection(stored[storageKey] as? String)
+            if choice == "zh-Hant" || ((choice == nil || choice == "system")
+                                        && systemCode == "zh-Hant") {
+                defaults.set("zh-Hans", forKey: storageKey)
                 if stored["AppleLanguages"] != nil {
                     defaults.removeObject(forKey: "AppleLanguages")
                 }

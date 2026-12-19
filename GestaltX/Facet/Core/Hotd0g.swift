@@ -194,9 +194,17 @@ enum Hotd0g {
 
     /// Parses one or more newline-separated sandbox-extension tokens (e.g. copied
     /// from YangJiiii/blobswap), consumes them immediately, and persists valid ones.
+    /// `candidates` counts well-formed tokens found in the text: a
+    /// well-formed token the kernel still rejects is almost always
+    /// a stale token minted before the last reboot (the helper
+    /// keeps showing the old token under "Ready to Active"), not a
+    /// copy error, and the UI must say so instead of blaming the
+    /// paste. `lastErrno` carries the kernel's reason.
     @discardableResult
-    static func importTokens(_ raw: String) -> (consumed: Int, paths: [String]) {
+    static func importTokens(_ raw: String)
+        -> (consumed: Int, paths: [String], candidates: Int, lastErrno: Int32) {
         let candidates = extractTokens(from: raw)
+        var lastErrno: Int32 = 0
 
         var validTokens = savedTokenStrings
         var consumedCount = 0
@@ -215,12 +223,14 @@ enum Hotd0g {
                 if !validTokens.contains(tok) {
                     validTokens.append(tok)
                 }
+            } else {
+                lastErrno = errno
             }
         }
         if consumedCount > 0 {
             UserDefaults.standard.set(validTokens, forKey: tokenDefaultsKey)
         }
-        return (consumedCount, addedPaths)
+        return (consumedCount, addedPaths, candidates.count, lastErrno)
     }
 
     static func clearImportedTokens() {
