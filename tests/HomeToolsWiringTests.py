@@ -26,23 +26,33 @@ class HomeToolsWiringTests(unittest.TestCase):
         home = read("GestaltX/AuroraHomeView.swift")
         sections = home.split("static var sections", 1)[1].split(
             "static var orderedIDs", 1)[0]
-        # 核心解锁 / 签名与网络 / 定位与个性化, in this order.
-        for title in ("核心解锁", "签名与网络", "定位与个性化"):
-            self.assertIn(title, sections)
-        self.assertLess(sections.index("核心解锁"), sections.index("签名与网络"))
-        self.assertLess(sections.index("签名与网络"), sections.index("定位与个性化"))
-        self.assertIn('"dash.aiOnly", "dash.esimRegion"', sections)
-        self.assertIn('[signingID, "extra.networkHub", "page.networkProbe", "page.siriLLM"]', sections)
-        facet_order = [
-            "page.dvtLocation", "page.facetStatusBar", "page.facetIconTheme",
-            "page.facetBadges", "page.facetWalletCard", "page.facetRespring",
-            "page.launchArtwork",
-        ]
-        positions = [sections.index(entry) for entry in facet_order]
+        # 常用 / 网络与代理 / 美化与系统 / 文件与清理 / 实用工具 /
+        # 实验功能, practical first, experimental last and labelled.
+        titles = ("常用", "网络与代理", "美化与系统", "文件与清理",
+                  "实用工具", "实验功能")
+        positions = [sections.index(title) for title in titles]
         self.assertEqual(positions, sorted(positions))
-        # 系统个性化 no longer sits on Home; 更多工具 is the trailing row.
+        self.assertIn("实验性功能，效果因机型与系统版本而异", sections)
+        # Common section leads with the high-frequency entries.
+        common = ['"dash.aiOnly"', '"dash.esimRegion"', "signingID",
+                  '"extra.networkHub"', '"page.appGlass"', '"page.duoAdaptation"']
+        positions = [sections.index(entry) for entry in common]
+        self.assertEqual(positions, sorted(positions))
+        # Practical features all on Home; no flat 新功能 bucket.
+        for entry in ("page.networkProbe", "page.siriLLM", "page.wallpaperStudio",
+                      "page.funCacheClean", "page.funContainers", "page.fileBrowser",
+                      "page.backups", "page.dvtLocation", "page.funCallTone",
+                      "page.funHomeLayout", "page.funFontInstaller",
+                      "page.funSpringBoard", "page.ipaAudit"):
+            self.assertIn(f'"{entry}"', sections, entry)
+        self.assertNotIn('id: "newFeatures"', sections)
         self.assertNotIn("page.personalization", sections)
         self.assertIn("sections.flatMap { $0.entryIDs } + [moreToolsID]", home)
+        # Direct home names + lazy rendering (no eager full list).
+        for text in ("液态玻璃", "网络环境检测", "壁纸与视频壁纸",
+                     "LazyVStack(alignment: .leading, spacing: 0)",
+                     "!AuroraHomeCore.featureIDs.contains($0.id)"):
+            self.assertIn(text, home, text)
 
     def test_home_entries_not_duplicated_and_sorting_renamed(self):
         registry = read("GestaltX/AuroraFeatureRegistry.swift")

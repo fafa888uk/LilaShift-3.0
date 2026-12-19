@@ -30,6 +30,9 @@ enum AppGlassError: LocalizedError {
     case noAccountKey(String)
     case noBackup(String)
     case verificationFailed(String)
+    case unknownFormat(String)
+    case notWritable(String)
+    case tokenInvalid
     case underlying(String)
 
     var errorDescription: String? {
@@ -47,6 +50,18 @@ enum AppGlassError: LocalizedError {
             return L("No original-state backup exists for") + " " + app + "."
         case .verificationFailed(let detail):
             return L("Read-back verification failed; the original files were restored.") + " " + detail
+        case .unknownFormat(let app):
+            return LilaCopy.localized(
+                "\(app) 配置格式未知，已停止写入以免破坏数据。请更新紫序或目标应用后重试。",
+                "\(app) config format is unknown; nothing was written. Update LilaShift or the target app and try again.")
+        case .notWritable(let app):
+            return LilaCopy.localized(
+                "无法写入 \(app) 的数据容器。请先彻底退出 \(app)，确认访问令牌有效后重试。",
+                "Could not write to the \(app) data container. Fully quit \(app), check the access token, then try again.")
+        case .tokenInvalid:
+            return LilaCopy.localized(
+                "访问令牌失效或不覆盖目标应用。请重新粘贴 blobswap 沙盒令牌后重试。",
+                "The access token is invalid or does not cover the target app. Paste a fresh blobswap sandbox token and try again.")
         case .underlying(let detail):
             return detail
         }
@@ -61,6 +76,9 @@ struct AppGlassAccountStatus: Identifiable, Equatable, Sendable {
     let value: String?
     let locked: Bool
     let hasBackup: Bool
+    /// Masked display label (never the raw account identifier
+    /// or the opaque hash tag).
+    var label: String? = nil
 }
 
 struct AppGlassStatus: Equatable, Sendable {
@@ -152,6 +170,15 @@ enum AppGlassStore {
                 container + "/Library/Preferences/dd_core_data.plist")
                 && Hotd0g.fileExists(
                     container + "/Library/Preferences/tv.danmaku.bilianime.plist")
+        case AppGlassCatalog.weibo.bundleID:
+            return Hotd0g.fileExists(
+                container + "/Library/Preferences/com.sina.weibo.plist")
+        case AppGlassCatalog.x.bundleID:
+            return Hotd0g.fileExists(
+                container + "/Documents/com.twitter.TFSFeatureSwitches.config")
+        case AppGlassCatalog.wecom.bundleID:
+            return Hotd0g.fileExists(
+                container + "/Documents/MMappedKV/mmkv.default")
         default:
             return false
         }
@@ -435,32 +462,35 @@ enum AppGlassStore {
             dict.keys.filter { $0.hasPrefix(qqKeyPrefix) }.sorted()
         }
 
-        /// UINs we can write the switch for: existing switch
-        /// keys, the signed-in account recorded in prefs, and
-        /// per-account Documents folders that carry the
-        /// UnitedConfig MMKV. The switch key often does not
-        /// exist until first written — that was the "switch not
-        /// found" failure: only existing keys were considered.
+        /// Trusted UINs only (cross-checked 2026-12-20 against
+        /// GlassForSlabs ZBQQStore / LiquidGlassHelper QQGlass):
+        /// existing switch keys in prefs, UnitedConfig storage
+        /// file names under Documents/mmkv, and the signed-in
+        /// account from prefs when its storage file exists.
+        /// Directory names and hashes are never treated as UINs.
         var uins: [String] {
             var found: [String] = []
             func add(_ uin: String?) {
-                guard let uin, uin.count >= 4, uin.count <= 16,
-                      uin.allSatisfy({ $0.isNumber }),
+                guard let uin, (5...15).contains(uin.count),
+                      uin.allSatisfy({ $0.isNumber && $0.isASCII }),
                       !found.contains(uin) else { return }
                 found.append(uin)
             }
             for key in accountKeys { add(String(key.dropFirst(qqKeyPrefix.count))) }
-            for key in ["msgListSnapshotUin", "GuildPostLaunchLastLoginUinKey"] {
-                if let value = dict[key] as? String { add(value) }
-                if let value = dict[key] as? NSNumber { add(value.stringValue) }
+            let mmkvDir = container + "/Documents/mmkv"
+            for name in Hotd0g.listDirectory(mmkvDir)
+            where name.hasSuffix("_mmkv.UnitedConfig.storage") {
+                add(String(name.dropLast("_mmkv.UnitedConfig.storage".count)))
             }
-            for name in Hotd0g.listDirectory(container + "/Documents") {
-                if Hotd0g.fileExists(container
-                    + "/Documents/mmkv/\(name)_mmkv.UnitedConfig.storage") {
-                    add(name)
+            for key in ["msgListSnapshotUin", "GuildPostLaunchLastLoginUinKey"] {
+                let value = (dict[key] as? String)
+                    ?? (dict[key] as? NSNumber)?.stringValue
+                if let value,
+                   Hotd0g.fileExists(mmkvDir + "/\(value)_mmkv.UnitedConfig.storage") {
+                    add(value)
                 }
             }
-            return found
+            return found.sorted()
         }
     }
 
@@ -501,7 +531,9 @@ enum AppGlassStore {
                 let on = (plist.dict[key] as? NSNumber)?.boolValue ?? false
                 accounts.append(AppGlassAccountStatus(
                     id: tag(for: plist.container + key), isOn: on,
-                    value: on ? "1" : "0", locked: false, hasBackup: hasBackup))
+                    value: on ? "1" : "0", locked: false, hasBackup: hasBackup,
+                    label: LilaCopy.localized("账号 ····\(uin.suffix(4))",
+                                              "Account ····\(uin.suffix(4))")))
             }
         }
         return AppGlassStatus(accounts: accounts)
@@ -522,20 +554,35 @@ enum AppGlassStore {
                     let key = qqKeyPrefix + uin
                     record[key] = plist.dict[key] ?? NSNull()
                 }
-                try FileManager.default.createDirectory(
-                    at: folder, withIntermediateDirectories: true)
-                let data = try PropertyListSerialization.data(
-                    fromPropertyList: record, format: .binary, options: 0)
-                try data.write(to: stateURL, options: .atomic)
+                do {
+                    try FileManager.default.createDirectory(
+                        at: folder, withIntermediateDirectories: true)
+                    let data = try PropertyListSerialization.data(
+                        fromPropertyList: record, format: .binary, options: 0)
+                    // Direct write, not .atomic: the atomic temp
+                    // file + rename can fail with a destination
+                    // error the user cannot act on.
+                    guard FileManager.default.createFile(
+                        atPath: stateURL.path, contents: data) else {
+                        throw AppGlassError.notWritable("QQ")
+                    }
+                } catch let error as AppGlassError {
+                    throw error
+                } catch {
+                    throw AppGlassError.notWritable("QQ")
+                }
             }
             for uin in plist.uins {
                 plist.dict[qqKeyPrefix + uin] = NSNumber(value: enabled)
             }
             try writeQQ(plist)
-            // Gray switch in each account's UnitedConfig MMKV;
-            // QQ reads pref AND gray, so both must agree.
+            // Legacy gray switch in each account's UnitedConfig
+            // MMKV: best-effort only (the pref key is the main
+            // switch on current QQ). A gray failure must not
+            // report the whole write as failed after the pref
+            // already landed.
             for uin in plist.uins {
-                try setQQGray(container: plist.container, uin: uin, enabled: enabled)
+                try? setQQGray(container: plist.container, uin: uin, enabled: enabled)
             }
             changed += 1
         }
@@ -545,18 +592,108 @@ enum AppGlassStore {
 
     /// qq_liquid_glass_enabled_key_switch inside
     /// Documents/mmkv/<uin>_mmkv.UnitedConfig.storage (+ .crc).
-    /// Missing storage is not fatal: the pref key still landed.
+    /// QQ's UnitedConfig is MMKV v4-v7 (not the v3 layout the
+    /// Xiaohongshu codec handles): append the entry at the end of
+    /// the effective payload and update data[0] / meta CRC+size.
+    /// Only updated when the key already exists as one byte;
+    /// missing or unknown formats are skipped, never guessed.
     private static func setQQGray(container: String, uin: String, enabled: Bool) throws {
         let storage = container
             + "/Documents/mmkv/\(uin)_mmkv.UnitedConfig.storage"
         guard let data = try Hotd0g.readOptional(storage),
-              let crc = try Hotd0g.readOptional(storage + ".crc") else { return }
-        var map = try AppGlassMMKV.decode(data: data, crc: crc)
-        map["qq_liquid_glass_enabled_key_switch"] = Data([enabled ? 1 : 0])
-        let (out, outCRC) = try AppGlassMMKV.encode(
-            values: map, oldData: data, oldCRC: crc)
-        try writeVerified([(storage, out), (storage + ".crc", outCRC)],
-                          originals: [(storage, data), (storage + ".crc", crc)])
+              let meta = try Hotd0g.readOptional(storage + ".crc") else { return }
+        func u32(_ bytes: Data, _ at: Int) -> UInt32 {
+            bytes.withUnsafeBytes {
+                UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: at, as: UInt32.self))
+            }
+        }
+        guard data.count >= 8, data.count <= 64 * 1024 * 1024,
+              meta.count >= 0x70, meta.count <= 0x10000 else {
+            throw AppGlassError.unknownFormat("QQ")
+        }
+        let version = u32(meta, 4)
+        let effective = Int(u32(meta, 0x1C))
+        guard (4...7).contains(version), effective > 0,
+              effective <= data.count - 4,
+              u32(data, 0) == UInt32(effective),
+              AppGlassMMKV.crc32(data.subdata(in: 4..<(4 + effective))) == u32(meta, 0),
+              !(version >= 5 && meta.count > 0x68 && meta[0x68] & 1 != 0),
+              meta[0x0C..<0x1C].allSatisfy({ $0 == 0 }) else {
+            throw AppGlassError.unknownFormat("QQ")
+        }
+        // Parse entries; find the existing gray value.
+        let bytes = [UInt8](data)
+        var pos = 4
+        let end = 4 + effective
+        func varint() -> UInt64? {
+            var result: UInt64 = 0
+            var shift = 0
+            while pos < end, shift <= 63 {
+                let byte = bytes[pos]
+                pos += 1
+                if shift < 64 { result |= UInt64(byte & 0x7F) << shift }
+                if byte & 0x80 == 0 { return result }
+                shift += 7
+            }
+            return nil
+        }
+        guard varint() != nil else { throw AppGlassError.unknownFormat("QQ") }
+        var existing: Data?
+        var count = 0
+        while pos < end {
+            count += 1
+            guard count <= 200_000, let keySize = varint(),
+                  keySize > 0, keySize <= 4096, Int(keySize) <= end - pos,
+                  let key = String(bytes: bytes[pos..<(pos + Int(keySize))],
+                                   encoding: .utf8) else {
+                throw AppGlassError.unknownFormat("QQ")
+            }
+            pos += Int(keySize)
+            guard let valueSize = varint(), valueSize <= 0xFF_FFFF,
+                  Int(valueSize) <= end - pos else {
+                throw AppGlassError.unknownFormat("QQ")
+            }
+            if key == "qq_liquid_glass_enabled_key_switch" {
+                existing = valueSize > 0
+                    ? Data(bytes[pos..<(pos + Int(valueSize))]) : nil
+            }
+            pos += Int(valueSize)
+        }
+        guard pos == end else { throw AppGlassError.unknownFormat("QQ") }
+        guard let existing, existing.count == 1 else { return }
+        let target = Data([enabled ? 1 : 0])
+        if existing == target { return }
+        var entry = Data()
+        func appendVarint(_ value: UInt64) {
+            var v = value
+            repeat {
+                var byte = UInt8(v & 0x7F)
+                v >>= 7
+                if v != 0 { byte |= 0x80 }
+                entry.append(byte)
+            } while v != 0
+        }
+        let keyData = Data("qq_liquid_glass_enabled_key_switch".utf8)
+        appendVarint(UInt64(keyData.count))
+        entry.append(keyData)
+        appendVarint(1)
+        entry.append(target)
+        let newEffective = effective + entry.count
+        var newData = data
+        if newData.count < newEffective + 4 {
+            let grown = (newEffective + 4 + 0x4003) & ~0x3FFF
+            newData.count = grown
+        }
+        newData.replaceSubrange((4 + effective)..<(4 + newEffective), with: entry)
+        var sizeLE = UInt32(newEffective).littleEndian
+        withUnsafeBytes(of: &sizeLE) { newData.replaceSubrange(0..<4, with: $0) }
+        var newMeta = meta
+        var digestLE = AppGlassMMKV.crc32(
+            newData.subdata(in: 4..<(4 + newEffective))).littleEndian
+        withUnsafeBytes(of: &digestLE) { newMeta.replaceSubrange(0..<4, with: $0) }
+        withUnsafeBytes(of: &sizeLE) { newMeta.replaceSubrange(0x1C..<0x20, with: $0) }
+        try writeVerified([(storage, newData), (storage + ".crc", newMeta)],
+                          originals: [(storage, data), (storage + ".crc", meta)])
     }
 
     static func restoreQQ() throws -> AppGlassStatus {
@@ -584,16 +721,34 @@ enum AppGlassStore {
     }
 
     private static func writeQQ(_ plist: QQPlist) throws {
-        let data = try PropertyListSerialization.data(
-            fromPropertyList: plist.dict, format: .binary, options: 0)
+        let data: Data
         do {
+            data = try PropertyListSerialization.data(
+                fromPropertyList: plist.dict, format: .binary, options: 0)
+        } catch {
+            throw AppGlassError.unknownFormat("QQ")
+        }
+        do {
+            // In-place write through the verified cross-container
+            // channel (open O_WRONLY|O_TRUNC in the shim); never
+            // Foundation atomic temp-file writes into QQ's container.
             try Hotd0g.write(plist.path, data)
             guard try Hotd0g.readOptional(plist.path) == data else {
                 throw AppGlassError.verificationFailed("com.tencent.mqq.plist")
             }
-        } catch {
+        } catch let error as AppGlassError {
             try? Hotd0g.write(plist.path, plist.data)
             throw error
+        } catch {
+            try? Hotd0g.write(plist.path, plist.data)
+            // Own simplified-Chinese copy; never pass through the
+            // system error (which follows the phone's language).
+            let text = error.localizedDescription
+            if text.contains("EPERM") || text.contains("EACCES")
+                || text.contains("Permission") || text.contains("access") {
+                throw AppGlassError.tokenInvalid
+            }
+            throw AppGlassError.notWritable("QQ")
         }
     }
 

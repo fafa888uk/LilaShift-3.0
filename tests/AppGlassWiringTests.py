@@ -73,15 +73,50 @@ class AppGlassWiringTests(unittest.TestCase):
                        "AppGlassMMKV"):
             self.assertIn(needle, writers)
         catalog = (APPGLASS / "AppGlassCatalog.swift").read_text(encoding="utf-8")
-        self.assertEqual(catalog.count("support: .writable"), 5)
+        self.assertEqual(catalog.count("support: .writable"), 8)
         store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
         # QQ switch key is created for discovered UINs, not only
         # flipped when it already exists.
         self.assertIn("msgListSnapshotUin", store)
         self.assertIn("qq_liquid_glass_enabled_key_switch", store)
         view = (APPGLASS / "AppGlassView.swift").read_text(encoding="utf-8")
-        for needle in ("setTaobaoEnabled", "setXHSEnabled", "setBilibiliEnabled"):
+        for needle in ("setTaobaoEnabled", "setXHSEnabled", "setBilibiliEnabled",
+                       "setWeiboEnabled", "setXEnabled", "setWeComEnabled",
+                       "应用液态玻璃"):
             self.assertIn(needle, view)
+        for needle in ("p_current_liquidGlass_tab_enable",
+                       "WBAB2ServerValidVersionConfiguration",
+                       "WWKLegacyUIKitAppearanceForceEnabled",
+                       "GXAppGlassXPatchArchive"):
+            self.assertIn(needle, writers)
+        # Douyin stays probe-only; no TikTok key is written.
+        self.assertIn("support: .catalogOnly", catalog)
+        self.assertEqual(catalog.count("support: .catalogOnly"), 1)
+
+    def test_qq_accounts_and_write_path_regression(self):
+        store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
+        qq = store.split("// MARK: - QQ", 1)[1].split("// MARK: - Douyin", 1)[0]
+        # Trusted UIN sources only; hashes/directory names are not UINs.
+        self.assertIn("(5...15).contains(uin.count)", qq)
+        self.assertIn('"_mmkv.UnitedConfig.storage"', qq)
+        self.assertIn("msgListSnapshotUin", qq)
+        self.assertNotIn('container + "/Documents")', qq)
+        # Masked label, never the hash tag, in the account rows.
+        self.assertIn("账号 ····", qq)
+        view = (APPGLASS / "AppGlassView.swift").read_text(encoding="utf-8")
+        self.assertNotIn("Text(account.id)", view)
+        # In-place cross-container write; no atomic temp-file write
+        # into QQ's container, gray MMKV best-effort after pref.
+        self.assertIn("Hotd0g.write(plist.path, data)", qq)
+        self.assertNotIn("options: .atomic", qq)
+        self.assertIn("try? setQQGray", qq)
+        # QQ gray MMKV is v4-v7 append format, existing key only.
+        self.assertIn("(4...7).contains(version)", qq)
+        self.assertIn("existing.count == 1", qq)
+        # Own simplified-Chinese errors, no system-error passthrough.
+        self.assertIn("AppGlassError.notWritable", qq)
+        self.assertIn("AppGlassError.tokenInvalid", qq)
+        self.assertIn("无法写入", store)
 
     def test_localization_covers_new_strings(self):
         strings = json.loads(read("GestaltX/Localizable.xcstrings"))["strings"]

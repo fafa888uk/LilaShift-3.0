@@ -36,7 +36,7 @@ class FunToolsWiringTests(unittest.TestCase):
         for view in VIEWS:
             self.assertIn(view + "()", host, view)
         self.assertIn('"page.appGlass"', home)
-        self.assertIn('id: "newFeatures"', home)
+        self.assertIn('id: "experimental"', home)
 
     def test_safety_invariants_present(self):
         core = read("GestaltX/FunTools/FunToolsCore.swift")

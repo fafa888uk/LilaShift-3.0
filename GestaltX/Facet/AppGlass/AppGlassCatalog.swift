@@ -76,30 +76,28 @@ enum AppGlassCatalog {
         keySummary: "dd.adaptive_layout.enabled / adaptive_layout.ios_models",
         pathSummary: "Library/Preferences/dd_core_data.plist")
 
-    /// Writable first (WeChat is the headline entry), then the
-    /// catalog-only apps in the order their writers are planned.
+    static let weibo = AppGlassTarget(
+        id: "weibo", name: "Weibo", bundleID: "com.sina.weibo",
+        symbol: "text.bubble.fill", support: .writable,
+        keySummary: "p_current_liquidGlass_tab_enable / feature_use_liquidGlass_tab_disable",
+        pathSummary: "Library/Preferences/<uid>_WBAB2Configuration.plist")
+
+    static let x = AppGlassTarget(
+        id: "x", name: "X", bundleID: "com.atebits.Tweetie2",
+        symbol: "xmark", support: .writable,
+        keySummary: "ios_liquid_glass_redesign_enabled (overrideConfig)",
+        pathSummary: "Documents/com.twitter.TFSFeatureSwitches.config/app.featureswitches.4.<account>")
+
+    static let wecom = AppGlassTarget(
+        id: "wecom", name: "WeCom", bundleID: "com.tencent.ww",
+        symbol: "briefcase.fill", support: .writable,
+        keySummary: "WWKLegacyUIKitAppearanceForceEnabled",
+        pathSummary: "Documents/MMappedKV/mmkv.default")
+
+    /// Writable apps first (WeChat is the headline entry);
+    /// Douyin stays last as read-only probe only.
     static let all: [AppGlassTarget] = [
-        wechat,
-        qq,
-        taobao,
-        xhs,
-        bilibili,
-        douyin,
-        AppGlassTarget(
-            id: "weibo", name: "Weibo", bundleID: "com.sina.weibo",
-            symbol: "text.bubble.fill", support: .catalogOnly,
-            keySummary: "p_current_liquidGlass_tab_enable / feature_use_liquidGlass_tab_disable",
-            pathSummary: "Library/Preferences/<uid>_WBAB2Configuration.plist"),
-        AppGlassTarget(
-            id: "x", name: "X", bundleID: "com.atebits.Tweetie2",
-            symbol: "xmark", support: .catalogOnly,
-            keySummary: "ios_liquid_glass_redesign_enabled (overrideConfig)",
-            pathSummary: "Documents/com.twitter.TFSFeatureSwitches.config"),
-        AppGlassTarget(
-            id: "wecom", name: "WeCom", bundleID: "com.tencent.ww",
-            symbol: "briefcase.fill", support: .catalogOnly,
-            keySummary: "WWKLegacyUIKitAppearanceForceEnabled",
-            pathSummary: "Documents/MMappedKV/mmkv.default"),
+        wechat, qq, taobao, xhs, bilibili, weibo, x, wecom, douyin,
     ]
 
     static func target(id: String) -> AppGlassTarget? {

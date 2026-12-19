@@ -192,10 +192,10 @@ enum LilaFeatureRegistry {
         case "page.appearance": return ["设置", "偏好", "外观", "应用外观", "排序", "快捷", "settings", "shortcuts", "preferences"]
         case "page.backups": return ["备份", "还原", "恢复", "backup", "restore"]
         case "page.deviceDiagnostics": return ["本机", "设备", "设备诊断", "机型", "存储", "屏幕", "CPU", "storage", "model"]
-        case "page.wallpaperStudio": return ["创作", "壁纸", "壁纸工坊", "素材", "wallpaper"]
+        case "page.wallpaperStudio": return ["创作", "壁纸", "壁纸工坊", "视频壁纸", "动态壁纸", "素材", "wallpaper", "spbz"]
         case "page.structuredLog": return ["结构化日志"]
         case "page.ipaAudit": return ["IPA 安全审计"]
-        case "page.networkProbe": return ["网络探针", "Ping"]
+        case "page.networkProbe": return ["网络探针", "Ping", "网络环境检测", "环境检测", "风控值", "纯净度", "泄露检测", "DNS泄露", "WebRTC", "ping0", "hj"]
         case "page.reportLens": return ["透明报告解码"]
         case "page.faultTranslator": return ["故障翻译器", "诊断摘要"]
         case "page.egressProbe": return ["出口与 QUIC / TLS 探针", "QUIC", "TLS"]
@@ -206,7 +206,7 @@ enum LilaFeatureRegistry {
         case "page.networkCheck": return ["网络出口检查", "公网 IP"]
         case "page.devicePairingGuide": return ["设备配对指引"]
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
-        case "page.appGlass": return ["微信", "微信液态玻璃", "液态玻璃", "QQ", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
+        case "page.appGlass": return ["微信", "微信液态玻璃", "液态玻璃", "QQ", "QQ液态玻璃", "淘宝", "小红书", "哔哩哔哩", "B站", "微博", "企业微信", "X液态玻璃", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
         case "page.funRingtone": return ["铃声", "系统铃声", "ringtone", "ls"]
         case "page.funContainers": return ["容器", "应用容器", "container", "yrq"]
         case "page.funCacheClean": return ["缓存", "清缓存", "真清缓存", "cache", "qhc"]
@@ -261,11 +261,10 @@ enum LilaFeatureRegistry {
     /// entry, then 定位与个性化）. Every id must resolve in the
     /// registry (a unit test pins this).
     static let defaultQuickActionIDs: [String] = [
-        "dash.aiOnly", "dash.esimRegion",
-        "extra.networkHub", "page.networkProbe", "page.siriLLM",
-        "page.dvtLocation", "page.facetStatusBar", "page.facetIconTheme",
-        "page.facetBadges", "page.facetWalletCard", "page.facetRespring",
-        "page.launchArtwork",
+        "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
+        "page.appGlass", "page.duoAdaptation", "page.networkProbe",
+        "page.funCacheClean", "page.dvtLocation", "page.facetStatusBar",
+        "page.wallpaperStudio", "page.funCallTone", "page.siriLLM",
     ]
 
     // MARK: Catalog-generated features
@@ -479,7 +478,7 @@ enum LilaUsageStore {
     /// Default home shortcuts. The categorized core entries are
     /// always on Home, so the defaults point at the
     /// next most useful pages instead of duplicating them.
-    static let recommended = "dash.unlock,page.backups,extra.otaUpdateCenter,page.deviceDiagnostics"
+    static let recommended = "dash.unlock,extra.otaUpdateCenter,page.deviceDiagnostics,page.modifiedValues"
 
     static func setFirstRunLayout(in defaults: UserDefaults) {
         if defaults.object(forKey: gridKey) == nil { defaults.set(defaultGridEnabled, forKey: gridKey) }

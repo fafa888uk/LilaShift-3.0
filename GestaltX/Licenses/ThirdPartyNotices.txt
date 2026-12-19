@@ -610,10 +610,16 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   Source: https://github.com/VincentGan260/GlassForSlabs (checked at
   ce11e14ee4f40572efba494d5b8e4ecf70330bdb, 2026-12-19).
   License: GNU GPL v3 (full text as above). The multi-app catalog
-  facts (Weibo, Taobao, Xiaohongshu, Bilibili, X, WeCom switch keys
-  and container paths) and the WeChat snapshot/lock/restore workflow
-  were cross-checked against it. No code is copied; catalog-only
-  entries ship no writer.
+  facts (Weibo WBAB2 dictionaries and version invalidation,
+  Taobao, Xiaohongshu, Bilibili, X TFSFeatureSwitches
+  overrideConfig, WeCom MemoryMappedKV append format, QQ
+  preference/gray keys and trusted account sources) and the
+  WeChat snapshot/lock/restore workflow were cross-checked
+  against it (re-checked 2026-12-20 for the Weibo/X/WeCom/QQ
+  writers). No code is copied; the writers in
+  GestaltX/Facet/AppGlass/ and GXAppGlassArchivePatch.{h,m} are
+  independent implementations. Douyin remains read-only probe
+  only; no TikTok key is applied to it.
   Per-file check (2026-12-19): the three repositories' LICENSE files
   are GPL v3, their source headers are GPL-3.0-only or unmarked
   under the repository license, and no AGPL or unlicensed material

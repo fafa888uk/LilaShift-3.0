@@ -32,6 +32,9 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.taobao.id: return try AppGlassStore.taobaoStatus()
             case AppGlassCatalog.xhs.id: return try AppGlassStore.xhsStatus()
             case AppGlassCatalog.bilibili.id: return try AppGlassStore.bilibiliStatus()
+            case AppGlassCatalog.weibo.id: return try AppGlassStore.weiboStatus()
+            case AppGlassCatalog.x.id: return try AppGlassStore.xStatus()
+            case AppGlassCatalog.wecom.id: return try AppGlassStore.weComStatus()
             default: return AppGlassStatus(accounts: [])
             }
         }
@@ -52,6 +55,12 @@ final class AppGlassModel: ObservableObject {
                 status = try AppGlassStore.setXHSEnabled(enabled)
             case AppGlassCatalog.bilibili.id:
                 status = try AppGlassStore.setBilibiliEnabled(enabled)
+            case AppGlassCatalog.weibo.id:
+                status = try AppGlassStore.setWeiboEnabled(enabled)
+            case AppGlassCatalog.x.id:
+                status = try AppGlassStore.setXEnabled(enabled)
+            case AppGlassCatalog.wecom.id:
+                status = try AppGlassStore.setWeComEnabled(enabled)
             default:
                 status = AppGlassStatus(accounts: [])
             }
@@ -76,7 +85,7 @@ final class AppGlassModel: ObservableObject {
             switch result {
             case .success(let report): probeReport = report
             case .failure(let error):
-                alertMessage = L("Failed:") + " " + error.localizedDescription
+                alertMessage = LilaCopy.localized("操作失败：", "Failed: ") + error.localizedDescription
             }
         }
     }
@@ -89,6 +98,9 @@ final class AppGlassModel: ObservableObject {
             case AppGlassCatalog.taobao.id: return try AppGlassStore.restoreTaobao()
             case AppGlassCatalog.xhs.id: return try AppGlassStore.restoreXHS()
             case AppGlassCatalog.bilibili.id: return try AppGlassStore.restoreBilibili()
+            case AppGlassCatalog.weibo.id: return try AppGlassStore.restoreWeibo()
+            case AppGlassCatalog.x.id: return try AppGlassStore.restoreX()
+            case AppGlassCatalog.wecom.id: return try AppGlassStore.restoreWeCom()
             default: return AppGlassStatus(accounts: [])
             }
         } onSuccess: { [weak self] _ in
@@ -149,7 +161,7 @@ struct AppGlassView: View {
             .lilaContentWidth()
         }
         .background(LilaAuroraBackground())
-        .navigationTitle(L("WeChat Liquid Glass"))
+        .navigationTitle(LilaCopy.localized("应用液态玻璃", "App Liquid Glass"))
         .navigationBarTitleDisplayMode(.inline)
         .task { model.check(AppGlassCatalog.wechat) }
         .alert(L("LilaShift"), isPresented: Binding(
@@ -296,9 +308,11 @@ struct AppGlassView: View {
                             .foregroundStyle(LilaColors.warning)
                     }
                     Spacer()
-                    Text(account.id)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(LilaColors.muted)
+                    if let label = account.label {
+                        Text(label)
+                            .font(.caption)
+                            .foregroundStyle(LilaColors.muted)
+                    }
                 }
             }
         }

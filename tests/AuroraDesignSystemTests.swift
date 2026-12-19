@@ -116,7 +116,7 @@ final class AuroraDesignSystemTests: XCTestCase {
         let cards = LilaUsageStore.shortcuts(LilaUsageStore.recommended)
         // Defaults avoid the categorized core entries on Home.
         XCTAssertEqual(cards.map(\.id),
-                       ["dash.unlock", "page.backups", "extra.otaUpdateCenter", "page.deviceDiagnostics"])
+                       ["dash.unlock", "extra.otaUpdateCenter", "page.deviceDiagnostics", "page.modifiedValues"])
         XCTAssertTrue(Set(cards.map(\.id)).isDisjoint(with: AuroraHomeCore.featureIDs))
         XCTAssertTrue(LilaUsageStore.shortcuts("").isEmpty)
         XCTAssertEqual(LilaUsageStore.shortcuts("unknown,classic.backups,page.backups,dash.aiOnly").map(\.id),
@@ -126,11 +126,10 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     func testDefaultQuickActionsResolve() {
         XCTAssertEqual(LilaFeatureRegistry.defaultQuickActionIDs, [
-            "dash.aiOnly", "dash.esimRegion",
-            "extra.networkHub", "page.networkProbe", "page.siriLLM",
-            "page.dvtLocation", "page.facetStatusBar", "page.facetIconTheme",
-            "page.facetBadges", "page.facetWalletCard", "page.facetRespring",
-            "page.launchArtwork",
+            "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
+            "page.appGlass", "page.duoAdaptation", "page.networkProbe",
+            "page.funCacheClean", "page.dvtLocation", "page.facetStatusBar",
+            "page.wallpaperStudio", "page.funCallTone", "page.siriLLM",
         ])
         for id in LilaFeatureRegistry.defaultQuickActionIDs {
             XCTAssertNotNil(LilaFeatureRegistry.feature(id: id),
@@ -140,21 +139,23 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     func testHomeCoreCategoriesKeepFixedOrderAndResolve() {
         XCTAssertEqual(AuroraHomeCore.sections.map(\.id),
-                       ["coreUnlock", "signingNetwork", "locationPersonalization", "newFeatures"])
+                       ["common", "network", "beauty", "files", "tools", "experimental"])
         XCTAssertEqual(AuroraHomeCore.sections.map(\.entryIDs), [
-            ["dash.aiOnly", "dash.esimRegion"],
-            [AuroraHomeCore.signingID, "extra.networkHub", "page.networkProbe", "page.siriLLM"],
-            ["page.dvtLocation", "page.facetStatusBar", "page.facetIconTheme",
-             "page.facetBadges", "page.facetWalletCard", "page.facetRespring",
-             "page.launchArtwork"],
-            ["page.appGlass", "page.funRingtone", "page.funContainers",
-             "page.funCacheClean", "page.funCameraPro", "page.funMetalHUD",
-             "page.funClockFreeze", "page.funDataMigration",
-             "page.funDuplicates", "page.funWiFiShare"],
+            ["dash.aiOnly", "dash.esimRegion", AuroraHomeCore.signingID,
+             "extra.networkHub", "page.appGlass", "page.duoAdaptation"],
+            ["page.networkProbe", "page.siriLLM", "page.funWiFiShare"],
+            ["page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
+             "page.facetWalletCard", "page.wallpaperStudio", "page.launchArtwork",
+             "page.funHomeLayout", "page.funFontInstaller", "page.funSpringBoard",
+             "page.facetRespring"],
+            ["page.funCacheClean", "page.funContainers", "page.fileBrowser",
+             "page.funDuplicates", "page.funDataMigration", "page.backups"],
+            ["page.dvtLocation", "page.funCallTone", "page.funRingtone", "page.ipaAudit"],
+            ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
-        // 23 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 24)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 24)
+        // 32 categorized entries plus the 更多工具 trailing row.
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 33)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 33)
         XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)
@@ -179,15 +180,20 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     func testHomeEntriesAreNotDuplicatedOnToolsOrCreate() {
         let homeIDs = AuroraHomeCore.featureIDs
-        // Tools directory and Create tab list no home entry again;
-        // VPN 连接 is the Network tab root itself, so it keeps the
-        // network category and is absent from both lists as well.
-        XCTAssertTrue(LilaToolDirectory.defaults.allSatisfy { !homeIDs.contains($0.id) })
+        // Home-owned entries are not repeated on Tools/Create.
+        // Intentional cross-tab practical entries keep their tab
+        // homes too (same canonical page): VPN 连接 (Network tab
+        // root), 壁纸与视频壁纸 (Create), 文件浏览 / IPA 检查
+        // (Tools), 配置备份 (Profile/Tools).
+        let crossTab: Set<String> = ["extra.networkHub", "page.wallpaperStudio",
+                                     "page.fileBrowser", "page.ipaAudit", "page.backups"]
+        let homeOnly = homeIDs.subtracting(crossTab)
+        XCTAssertTrue(LilaToolDirectory.defaults.allSatisfy { !homeOnly.contains($0.id) })
         XCTAssertTrue(LilaFeatureRegistry.features(in: .studio)
-            .allSatisfy { !homeIDs.contains($0.id) })
+            .allSatisfy { !homeOnly.contains($0.id) })
         XCTAssertTrue(LilaToolDirectory.networkTools("")
-            .allSatisfy { !homeIDs.contains($0.id) })
-        for id in homeIDs where id != "extra.networkHub" {
+            .allSatisfy { !homeOnly.contains($0.id) })
+        for id in homeOnly {
             XCTAssertEqual(LilaFeatureRegistry.feature(id: id)?.category, .home, id)
         }
         // Still findable: global search resolves every home entry.

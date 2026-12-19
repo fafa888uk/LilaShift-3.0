@@ -736,3 +736,445 @@ extension AppGlassStore {
         return try setXHSEnabled(false)
     }
 }
+
+// MARK: - Weibo (WBAB2 experiment plists)
+
+extension AppGlassStore {
+    private static let weiboCoreKeys = [
+        "p_current_liquidGlass_tab_enable",
+        "feature_use_liquidGlass_tab_disable",
+    ]
+    private static let weiboLegacyKeys = [
+        "p_feed_detail_dyna_bottom_bar_glass_search_enable",
+        "p_enable_feed_detail_glass_height",
+    ]
+    private static let weiboDictKeys = [
+        "WBAB2ServerABDictionaryConfiguration",
+        "WBAB2PushPlistFileName",
+        "1612010_WBAB2DataRescue",
+        "1612010_WBAB2DataManual",
+    ]
+
+    private struct WeiboContext {
+        var container: String
+        var prefs: String
+        var files: [(path: String, name: String, data: Data, root: NSMutableDictionary)]
+        var activeName: String
+        var mainPath: String
+        var mainData: Data?
+    }
+
+    private static func weiboBool(_ value: Any?) -> Bool {
+        if let string = value as? String { return !string.isEmpty && (string as NSString).boolValue }
+        if let number = value as? NSNumber { return number.boolValue }
+        return false
+    }
+
+    private static func weiboContext() throws -> WeiboContext {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.weibo.bundleID, appName: L("Weibo"))
+        let prefs = container + "/Library/Preferences"
+        let mainPath = prefs + "/com.sina.weibo.plist"
+        let mainData = try Hotd0g.readOptional(mainPath)
+        var uid: String?
+        if let mainData,
+           let main = try? PropertyListSerialization.propertyList(
+               from: mainData, options: [], format: nil) as? [String: Any] {
+            if let string = main["WBLatestAccountUserID"] as? String, !string.isEmpty {
+                uid = string
+            } else if let number = main["WBLatestAccountUserID"] as? NSNumber {
+                uid = number.stringValue
+            }
+        }
+        let activeName = uid.map { "\($0)_WBAB2Configuration.plist" }
+            ?? "WBAB2GlobalConfiguration.plist"
+        var names = ["WBAB2GlobalConfiguration.plist"]
+        for name in Hotd0g.listDirectory(prefs).sorted()
+        where name.hasSuffix("_WBAB2Configuration.plist") && !names.contains(name) {
+            names.append(name)
+        }
+        var files: [(String, String, Data, NSMutableDictionary)] = []
+        for name in names {
+            let path = prefs + "/" + name
+            guard let data = try Hotd0g.readOptional(path) else { continue }
+            guard let root = try? PropertyListSerialization.propertyList(
+                from: data, options: [.mutableContainersAndLeaves], format: nil)
+                as? NSMutableDictionary else {
+                throw AppGlassError.unknownFormat(L("Weibo"))
+            }
+            for dictKey in weiboDictKeys + ["WBAB2ServerValidVersionConfiguration"] {
+                if let value = root[dictKey], !(value is NSDictionary) {
+                    throw AppGlassError.unknownFormat(L("Weibo"))
+                }
+            }
+            files.append((path, name, data, root))
+        }
+        guard files.contains(where: { $0.1 == activeName }) else {
+            throw AppGlassError.cacheNotFound(L("Weibo"))
+        }
+        return WeiboContext(container: container, prefs: prefs, files: files,
+                            activeName: activeName, mainPath: mainPath, mainData: mainData)
+    }
+
+    private static func weiboEffective(_ context: WeiboContext, key: String) -> Bool {
+        guard let file = context.files.first(where: { $0.name == context.activeName })
+        else { return false }
+        if let valid = file.root["WBAB2ServerValidVersionConfiguration"] as? NSDictionary,
+           let version = valid[key] as? String, !version.isEmpty,
+           "GC1".compare(version) == .orderedAscending {
+            return false
+        }
+        var merged: [String: Any] = [:]
+        for dictKey in weiboDictKeys {
+            if let dict = file.root[dictKey] as? NSDictionary {
+                for (k, v) in dict { if let k = k as? String { merged[k] = v } }
+            }
+        }
+        return weiboBool(merged[key])
+    }
+
+    static func weiboStatus() throws -> AppGlassStatus {
+        let context = try weiboContext()
+        let on = weiboEffective(context, key: weiboCoreKeys[0])
+            && !weiboEffective(context, key: weiboCoreKeys[1])
+        let activePath = context.prefs + "/" + context.activeName
+        return AppGlassStatus(accounts: [AppGlassAccountStatus(
+            id: tag(for: context.container), isOn: on, value: on ? "1" : "0",
+            locked: Hotd0g.isLocked(activePath) ?? false,
+            hasBackup: hasSnapshot(appID: "weibo", container: context.container))])
+    }
+
+    static func setWeiboEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+        let context = try weiboContext()
+        var originals: [(String, Data)] = context.files.map { ($0.path, $0.data) }
+        if let mainData = context.mainData { originals.append((context.mainPath, mainData)) }
+        if enabled {
+            try snapshotFiles(appID: "weibo", container: context.container, files: originals)
+        }
+        // Unlock before writing; re-lock after a successful enable
+        // so Weibo does not overwrite the experiment cache on launch.
+        for file in context.files { try? Hotd0g.setLocked(file.path, false) }
+        var outputs: [(String, Data)] = []
+        for file in context.files {
+            let root = file.root
+            func subDict(_ dictKey: String) -> NSMutableDictionary {
+                if let dict = root[dictKey] as? NSMutableDictionary { return dict }
+                let dict = NSMutableDictionary()
+                root[dictKey] = dict
+                return dict
+            }
+            let server = subDict(weiboDictKeys[0])
+            let manual = subDict(weiboDictKeys[3])
+            let present = weiboDictKeys.contains { dictKey in
+                (root[dictKey] as? NSDictionary)?[weiboLegacyKeys[0]] != nil
+                    || (root[dictKey] as? NSDictionary)?[weiboLegacyKeys[1]] != nil
+            }
+            for key in weiboCoreKeys {
+                let value = (key == weiboCoreKeys[1]) ? (enabled ? "false" : "true")
+                    : (enabled ? "true" : "false")
+                server[key] = value
+                manual[key] = value
+            }
+            if present {
+                for key in weiboLegacyKeys {
+                    server[key] = enabled ? "true" : "false"
+                    manual[key] = enabled ? "true" : "false"
+                }
+            }
+            if let valid = root["WBAB2ServerValidVersionConfiguration"]
+                as? NSMutableDictionary {
+                for key in weiboCoreKeys { valid.removeObject(forKey: key) }
+            }
+            outputs.append((file.path, try PropertyListSerialization.data(
+                fromPropertyList: root, format: .binary, options: 0)))
+        }
+        // Legacy Alchemy entries in the main prefs: update only
+        // entries that already exist, preserving their value type.
+        if let mainData = context.mainData,
+           let main = try? PropertyListSerialization.propertyList(
+               from: mainData, options: [.mutableContainersAndLeaves], format: nil)
+               as? NSMutableDictionary {
+            var touched = false
+            for key in main.allKeys.compactMap({ $0 as? String })
+            where key.hasPrefix("com.mobileconfig.alchemy.session-user-") {
+                guard let session = main[key] as? NSMutableDictionary,
+                      let datas = session["datas"] as? NSMutableArray else { continue }
+                for item in datas {
+                    guard let entry = item as? NSMutableDictionary,
+                          let name = entry["name"] as? String,
+                          weiboCoreKeys.contains(name) else { continue }
+                    let on = name == weiboCoreKeys[1] ? !enabled : enabled
+                    if entry["values"] is String {
+                        entry["values"] = on ? "true" : "false"
+                    } else {
+                        entry["values"] = NSNumber(value: on)
+                    }
+                    touched = true
+                }
+            }
+            if touched {
+                outputs.append((context.mainPath, try PropertyListSerialization.data(
+                    fromPropertyList: main, format: .binary, options: 0)))
+            }
+        }
+        try writeVerified(outputs, originals: originals)
+        let status = try weiboStatus()
+        guard status.anyOn == enabled else {
+            for (path, bytes) in originals { try? Hotd0g.write(path, bytes) }
+            throw AppGlassError.verificationFailed("WBAB2Configuration")
+        }
+        if enabled {
+            for file in context.files { try? Hotd0g.setLocked(file.path, true) }
+        }
+        return try weiboStatus()
+    }
+
+    static func restoreWeibo() throws -> AppGlassStatus {
+        let context = try weiboContext()
+        for file in context.files { try? Hotd0g.setLocked(file.path, false) }
+        if try restoreSnapshot(appID: "weibo", container: context.container) {
+            return try weiboStatus()
+        }
+        return try setWeiboEnabled(false)
+    }
+}
+
+// MARK: - X (TFSFeatureSwitches archive overrideConfig)
+
+extension AppGlassStore {
+    private static func xContext() throws
+        -> (container: String, files: [(path: String, data: Data)],
+            gatePath: String, gateData: Data?) {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.x.bundleID, appName: "X")
+        let dir = container + "/Documents/com.twitter.TFSFeatureSwitches.config"
+        var files: [(String, Data)] = []
+        for name in Hotd0g.listDirectory(dir).sorted()
+        where name.hasPrefix("app.featureswitches.4.") {
+            let path = dir + "/" + name
+            if let data = try Hotd0g.readOptional(path) { files.append((path, data)) }
+        }
+        guard !files.isEmpty else { throw AppGlassError.cacheNotFound("X") }
+        let gatePath = container + "/Library/Preferences/com.atebits.Tweetie2.plist"
+        return (container, files, gatePath, try Hotd0g.readOptional(gatePath))
+    }
+
+    static func xStatus() throws -> AppGlassStatus {
+        let context = try xContext()
+        var accounts: [AppGlassAccountStatus] = []
+        for file in context.files {
+            var main = false
+            var companion = false
+            guard GXAppGlassXArchiveState(file.data, &main, &companion) else {
+                throw AppGlassError.unknownFormat("X")
+            }
+            let on = main && companion
+            accounts.append(AppGlassAccountStatus(
+                id: tag(for: file.path), isOn: on, value: on ? "1" : "0",
+                locked: false,
+                hasBackup: hasSnapshot(appID: "x", container: context.container),
+                label: LilaCopy.localized("账号", "Account")))
+        }
+        return AppGlassStatus(accounts: accounts)
+    }
+
+    static func setXEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+        let context = try xContext()
+        var originals: [(String, Data)] = context.files
+        if let gateData = context.gateData { originals.append((context.gatePath, gateData)) }
+        var outputs: [(String, Data)] = []
+        for file in context.files {
+            guard let patched = GXAppGlassXPatchArchive(file.data, enabled) else {
+                throw AppGlassError.unknownFormat("X")
+            }
+            outputs.append((file.path, patched))
+        }
+        // Legacy preference gate (X 12.51 and earlier); only when
+        // the prefs file already exists and parses as a dictionary.
+        if let gateData = context.gateData,
+           let gate = try? PropertyListSerialization.propertyList(
+               from: gateData, options: [.mutableContainersAndLeaves], format: nil)
+               as? NSMutableDictionary {
+            gate["T1LiquidGlassRedesignPersistedGate"] = NSNumber(value: enabled)
+            outputs.append((context.gatePath, try PropertyListSerialization.data(
+                fromPropertyList: gate, format: .binary, options: 0)))
+        }
+        if enabled {
+            try snapshotFiles(appID: "x", container: context.container, files: originals)
+        }
+        try writeVerified(outputs, originals: originals)
+        let status = try xStatus()
+        guard status.accounts.allSatisfy({ $0.isOn == enabled }) else {
+            for (path, bytes) in originals { try? Hotd0g.write(path, bytes) }
+            throw AppGlassError.verificationFailed("TFSFeatureSwitches")
+        }
+        return status
+    }
+
+    static func restoreX() throws -> AppGlassStatus {
+        let context = try xContext()
+        if try restoreSnapshot(appID: "x", container: context.container) {
+            return try xStatus()
+        }
+        return try setXEnabled(false)
+    }
+}
+
+// MARK: - WeCom (MemoryMappedKV append-only int32)
+
+extension AppGlassStore {
+    private struct WeComKV {
+        var container: String
+        var dataPath: String
+        var metaPath: String
+        var data: Data
+        var meta: Data
+        var actualSize: Int
+        var forceValue: Int32?
+    }
+
+    private static func weComLoad() throws -> WeComKV {
+        let container = try firstContainer(
+            bundleID: AppGlassCatalog.wecom.bundleID, appName: L("WeCom"))
+        let dataPath = container + "/Documents/MMappedKV/mmkv.default"
+        let metaPath = dataPath + ".crc"
+        guard let data = try Hotd0g.readOptional(dataPath),
+              let meta = try Hotd0g.readOptional(metaPath) else {
+            throw AppGlassError.cacheNotFound(L("WeCom"))
+        }
+        func fail() -> AppGlassError { .unknownFormat(L("WeCom")) }
+        guard data.count >= 8, data.count <= 64 * 1024 * 1024, meta.count >= 128 else {
+            throw fail()
+        }
+        func u32(_ bytes: Data, _ at: Int) -> UInt32 {
+            bytes.withUnsafeBytes {
+                UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: at, as: UInt32.self))
+            }
+        }
+        func u64(_ bytes: Data, _ at: Int) -> UInt64 {
+            bytes.withUnsafeBytes {
+                UInt64(littleEndian: $0.loadUnaligned(fromByteOffset: at, as: UInt64.self))
+            }
+        }
+        guard u32(data, 4) == 0x07FF_FFFF else { throw fail() }
+        let actual = u64(meta, 0x20)
+        guard actual >= 4, actual <= UInt64(data.count - 4) else { throw fail() }
+        let blob = data.subdata(in: 4..<(4 + Int(actual)))
+        guard AppGlassMMKV.crc32(blob) == u32(meta, 0) else { throw fail() }
+        // Entries from offset 8: [varint key][key][varint value][value],
+        // later entries win (append-only log).
+        let bytes = [UInt8](data)
+        let end = 4 + Int(actual)
+        var pos = 8
+        var force: Int32?
+        func varint() -> UInt64? {
+            var result: UInt64 = 0
+            var shift = 0
+            while pos < end, shift < 70 {
+                let byte = bytes[pos]
+                pos += 1
+                if shift < 64 { result |= UInt64(byte & 0x7F) << shift }
+                if byte & 0x80 == 0 { return result }
+                shift += 7
+            }
+            return nil
+        }
+        var count = 0
+        while pos < end {
+            count += 1
+            guard count <= 200_000, let keySize = varint(),
+                  keySize > 0, keySize <= 8192, Int(keySize) <= end - pos,
+                  let key = String(bytes: bytes[pos..<(pos + Int(keySize))],
+                                   encoding: .utf8) else { throw fail() }
+            pos += Int(keySize)
+            guard let valueSize = varint(), valueSize <= 1_048_576,
+                  Int(valueSize) <= end - pos else { throw fail() }
+            if key == "WWKLegacyUIKitAppearanceForceEnabled", valueSize > 0,
+               valueSize <= 10 {
+                var value: UInt64 = 0
+                var shift = 0
+                var ok = true
+                for index in pos..<(pos + Int(valueSize)) {
+                    let byte = bytes[index]
+                    if shift < 64 { value |= UInt64(byte & 0x7F) << shift }
+                    shift += 7
+                    if byte & 0x80 == 0, index != pos + Int(valueSize) - 1 { ok = false }
+                }
+                if ok { force = Int32(bitPattern: UInt32(truncatingIfNeeded: value)) }
+            }
+            pos += Int(valueSize)
+        }
+        guard pos == end else { throw fail() }
+        return WeComKV(container: container, dataPath: dataPath, metaPath: metaPath,
+                       data: data, meta: meta, actualSize: Int(actual), forceValue: force)
+    }
+
+    static func weComStatus() throws -> AppGlassStatus {
+        let kv = try weComLoad()
+        return singleStatus(container: kv.container, isOn: kv.forceValue == -1,
+                            appID: "wecom")
+    }
+
+    /// Append-only: enabling appends ForceEnabled=-1 (legacy
+    /// appearance fallback off), disabling/restoring appends 1.
+    /// Later entries WeCom itself appended are never overwritten.
+    static func setWeComEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+        let kv = try weComLoad()
+        if enabled, kv.forceValue == -1 { return try weComStatus() }
+        if !enabled, kv.forceValue == 1 { return try weComStatus() }
+        try snapshotFiles(appID: "wecom", container: kv.container,
+                          files: [(kv.dataPath, kv.data), (kv.metaPath, kv.meta)])
+        var entry = Data()
+        func appendVarint(_ value: UInt32) {
+            var v = value
+            repeat {
+                var byte = UInt8(v & 0x7F)
+                v >>= 7
+                if v != 0 { byte |= 0x80 }
+                entry.append(byte)
+            } while v != 0
+        }
+        let key = Data("WWKLegacyUIKitAppearanceForceEnabled".utf8)
+        var value = Data()
+        var raw: UInt32 = enabled ? 0xFFFF_FFFF : 1
+        repeat {
+            var byte = UInt8(raw & 0x7F)
+            raw >>= 7
+            if raw != 0 { byte |= 0x80 }
+            value.append(byte)
+        } while raw != 0
+        appendVarint(UInt32(key.count))
+        entry.append(key)
+        appendVarint(UInt32(value.count))
+        entry.append(value)
+        let newActual = kv.actualSize + entry.count
+        guard 4 + newActual <= kv.data.count else {
+            throw AppGlassError.underlying(LilaCopy.localized(
+                "企业微信配置空间不足，本次未写入",
+                "WeCom config has no room for the switch; nothing was written"))
+        }
+        var newData = kv.data
+        newData.replaceSubrange((4 + kv.actualSize)..<(4 + newActual), with: entry)
+        var newMeta = kv.meta
+        let digest = AppGlassMMKV.crc32(newData.subdata(in: 4..<(4 + newActual)))
+        var digestLE = digest.littleEndian
+        withUnsafeBytes(of: &digestLE) { newMeta.replaceSubrange(0..<4, with: $0) }
+        var actualLE = UInt64(newActual).littleEndian
+        withUnsafeBytes(of: &actualLE) { newMeta.replaceSubrange(0x20..<0x28, with: $0) }
+        try writeVerified([(kv.dataPath, newData), (kv.metaPath, newMeta)],
+                          originals: [(kv.dataPath, kv.data), (kv.metaPath, kv.meta)])
+        let status = try weComStatus()
+        guard status.anyOn == enabled else {
+            try? Hotd0g.write(kv.dataPath, kv.data)
+            try? Hotd0g.write(kv.metaPath, kv.meta)
+            throw AppGlassError.verificationFailed("mmkv.default")
+        }
+        return status
+    }
+
+    static func restoreWeCom() throws -> AppGlassStatus {
+        // Append-only restore: write the off value, preserving any
+        // entries WeCom appended after our snapshot.
+        return try setWeComEnabled(false)
+    }
+}

@@ -25,3 +25,6 @@
 
 // Duo full-screen adaptation: CoreServicesStore validation.
 #import "GXDuoStoreChecksum.h"
+
+// App Liquid Glass: X feature-switch archive patch.
+#import "GXAppGlassArchivePatch.h"
