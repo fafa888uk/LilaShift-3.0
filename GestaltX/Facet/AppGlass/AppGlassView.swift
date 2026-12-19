@@ -17,6 +17,8 @@ final class AppGlassModel: ObservableObject {
     @Published private(set) var statuses: [String: AppGlassStatus] = [:]
     @Published private(set) var busyID: String?
     @Published var alertMessage: String?
+    @Published var lockWeChatCache = false
+    @Published var probeReport: String?
 
     func status(for target: AppGlassTarget) -> AppGlassStatus? {
         statuses[target.id]
@@ -33,11 +35,12 @@ final class AppGlassModel: ObservableObject {
     }
 
     func setEnabled(_ target: AppGlassTarget, _ enabled: Bool) {
+        let lock = lockWeChatCache
         run(target) {
             let status: AppGlassStatus
             switch target.id {
             case AppGlassCatalog.wechat.id:
-                status = try AppGlassStore.setWeChatEnabled(enabled)
+                status = try AppGlassStore.setWeChatEnabled(enabled, lockAfterEnable: lock)
             case AppGlassCatalog.qq.id:
                 status = try AppGlassStore.setQQEnabled(enabled)
             default:
@@ -48,6 +51,24 @@ final class AppGlassModel: ObservableObject {
             self?.alertMessage = enabled
                 ? L("Written. Fully quit the app, then reopen it to see Liquid Glass.")
                 : L("Turned off. Fully quit the app, then reopen it.")
+        }
+    }
+
+    func probeDouyin() {
+        guard busyID == nil else { return }
+        busyID = AppGlassCatalog.douyin.id
+        Task {
+            let result: Result<String, Error> =
+                await Task.detached(priority: .userInitiated) {
+                    do { return .success(try AppGlassStore.probeDouyin()) }
+                    catch { return .failure(error) }
+                }.value
+            busyID = nil
+            switch result {
+            case .success(let report): probeReport = report
+            case .failure(let error):
+                alertMessage = L("Failed:") + " " + error.localizedDescription
+            }
         }
     }
 
@@ -194,7 +215,28 @@ struct AppGlassView: View {
 
                 if target.support == .writable {
                     accountRows(for: target)
+                    if target.id == AppGlassCatalog.wechat.id {
+                        Toggle(L("Lock cache after enabling (not recommended)"),
+                               isOn: $model.lockWeChatCache)
+                            .font(.subheadline)
+                        Text(L("Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it."))
+                            .font(.footnote)
+                            .foregroundStyle(LilaColors.muted)
+                    }
                     actionRow(for: target)
+                } else if target.id == AppGlassCatalog.douyin.id {
+                    Text(L("No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written."))
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                    Button(L("Probe Douyin (read-only)")) { model.probeDouyin() }
+                        .buttonStyle(.bordered)
+                        .disabled(model.busyID != nil)
+                    if let report = model.probeReport {
+                        Text(report)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(LilaColors.muted)
+                            .textSelection(.enabled)
+                    }
                 } else {
                     Text(L("Catalogued with its verified switch; the writer for this app is not in LilaShift yet, so there is no toggle here."))
                         .font(.footnote)

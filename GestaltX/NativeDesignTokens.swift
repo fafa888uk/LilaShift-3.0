@@ -127,9 +127,11 @@ private struct NativeGlassPanel: ViewModifier {
                 LinearGradient(colors: [NativeDesign.rim, NativeDesign.rim.opacity(0.35)],
                                startPoint: .top, endPoint: .bottom),
                 lineWidth: 0.5).allowsHitTesting(false))
+            // Small radius: a 30pt shadow on every card caused
+            // scroll frame drops on device (5.7.0 feedback).
             .shadow(color: Color(red: 0x11 / 255, green: 0x11 / 255, blue: 0x13 / 255)
                         .opacity(opaque ? 0 : 0.07),
-                    radius: 30, y: 10)
+                    radius: 12, y: 5)
     }
 }
 

@@ -2729,5 +2729,12 @@
   "Duplicate File Finder": "Tìm tệp trùng lặp",
   "Find identical files by size and SHA-256 in a folder you pick, then delete extras with confirmation.": "Tìm tệp giống hệt theo kích thước và SHA-256 trong thư mục bạn chọn, xóa bản thừa sau xác nhận.",
   "Wi-Fi File Sharing": "Chia sẻ tệp qua Wi-Fi",
-  "Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.": "Chia sẻ và nhận tệp qua Wi-Fi cục bộ bằng PIN dùng một lần. Dừng khi rời trang."
+  "Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.": "Chia sẻ và nhận tệp qua Wi-Fi cục bộ bằng PIN dùng một lần. Dừng khi rời trang.",
+  "Douyin": "Douyin",
+  "Lock cache after enabling (not recommended)": "Khóa bộ nhớ đệm sau khi bật (không khuyến nghị)",
+  "Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it.": "Mặc định tắt: bộ nhớ đệm bị khóa có thể khiến WeChat bỏ qua công tắc. Bật, thoát hẳn WeChat rồi mở lại.",
+  "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": "Chưa có công tắc Douyin đã xác minh (dự án gốc hỗ trợ TikTok, không phải Douyin). Hãy chạy kiểm tra chỉ đọc trước; không ghi gì cả.",
+  "Probe Douyin (read-only)": "Kiểm tra Douyin (chỉ đọc)",
+  "Call Recording Tone": "Âm báo ghi âm cuộc gọi",
+  "Silence Call Recording Tones": "Tắt âm báo ghi âm"
 }

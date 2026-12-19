@@ -52,11 +52,18 @@ enum AppGlassCatalog {
         keySummary: "qq_liquid_glass_enabled_<uin>",
         pathSummary: "Library/Preferences/com.tencent.mqq.plist")
 
+    static let douyin = AppGlassTarget(
+        id: "douyin", name: "Douyin", bundleID: "com.ss.iphone.ugc.Aweme",
+        symbol: "music.note", support: .catalogOnly,
+        keySummary: "liquid_glass (unverified for Douyin; TikTok keys do not apply)",
+        pathSummary: "Library/AWEStorage/UnifyStorage.sqlite (probe only)")
+
     /// Writable first (WeChat is the headline entry), then the
     /// catalog-only apps in the order their writers are planned.
     static let all: [AppGlassTarget] = [
         wechat,
         qq,
+        douyin,
         AppGlassTarget(
             id: "weibo", name: "Weibo", bundleID: "com.sina.weibo",
             symbol: "text.bubble.fill", support: .catalogOnly,

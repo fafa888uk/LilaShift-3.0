@@ -29,13 +29,13 @@ final class AppGlassTests: XCTestCase {
         XCTAssertEqual(AppGlassCatalog.wechat.bundleID, "com.tencent.xin")
         XCTAssertEqual(AppGlassCatalog.wechat.support, .writable)
         XCTAssertEqual(AppGlassCatalog.qq.support, .writable)
-        XCTAssertTrue(AppGlassCatalog.all.dropFirst(2)
+        XCTAssertTrue(AppGlassCatalog.all.dropFirst(3)
             .allSatisfy { $0.support == .catalogOnly })
         XCTAssertEqual(Set(AppGlassCatalog.all.map(\.id)).count,
                        AppGlassCatalog.all.count)
     }
 
-    func testEnableMissingKeyReusesDonorAndKeepsSibling() throws {
+    func testEnableMissingKeyCreatesDedicatedItemAndKeepsSibling() throws {
         let cache = fixtureCache()
         let outcome = try WeChatExptEngine.write(
             key: key, value: "1", keyData: cache.keyData, itemData: cache.itemData)
@@ -43,7 +43,9 @@ final class AppGlassTests: XCTestCase {
             key: key, keyData: outcome.keyData, itemData: outcome.itemData)
         XCTAssertTrue(state.exists)
         XCTAssertTrue(state.isOn)
-        XCTAssertEqual(state.exptId, "12345")
+        XCTAssertNotEqual(state.exptId, "12345")
+        XCTAssertGreaterThanOrEqual(UInt32(state.exptId ?? "0") ?? 0,
+                                    WeChatExptEngine.syntheticExptIdBase)
         let sibling = try WeChatExptEngine.state(
             key: "clicfg_sibling", keyData: outcome.keyData, itemData: outcome.itemData)
         XCTAssertEqual(sibling.value, "keep")

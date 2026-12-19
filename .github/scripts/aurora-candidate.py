@@ -11,10 +11,10 @@ def read_candidate(root):
     cfg = json.loads((root / "Configuration/AuroraCandidate.json").read_text(encoding="utf-8"))
     version, build = cfg["version"], cfg["build"]
     if (cfg["channel"] != "development"
-            or not isinstance(version, str) or not re.fullmatch(r"5\.7\.[0-9]+", version)
-            or not isinstance(build, str) or not re.fullmatch(r"570[0-9]{5}", build)
-            or int(build) <= 57000000):
-        raise ValueError("Expected a 5.7 development candidate")
+            or not isinstance(version, str) or not re.fullmatch(r"5\.8\.[0-9]+", version)
+            or not isinstance(build, str) or not re.fullmatch(r"580[0-9]{5}", build)
+            or int(build) <= 58000000):
+        raise ValueError("Expected a 5.8 development candidate")
 
     project = (root / "GestaltX.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
     for setting, value in (("MARKETING_VERSION", version), ("CURRENT_PROJECT_VERSION", build)):

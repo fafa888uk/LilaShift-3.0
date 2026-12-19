@@ -216,6 +216,7 @@ enum LilaFeatureRegistry {
         case "page.funDataMigration": return ["迁移", "数据迁移", "备份迁移", "migration"]
         case "page.funDuplicates": return ["重复文件", "去重", "duplicate"]
         case "page.funWiFiShare": return ["Wi-Fi分享", "文件分享", "局域网", "wifi"]
+        case "page.funCallTone": return ["通话录音", "录音提示音", "提示音静音", "call tone", "lyts"]
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
         case "page.personalization":
@@ -304,7 +305,7 @@ enum LilaFeatureRegistry {
              "page.facetWalletCard", "page.facetRespring", "page.appGlass",
              "page.funRingtone", "page.funContainers", "page.funCacheClean",
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
-             "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare":
+             "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.

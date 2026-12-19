@@ -2729,5 +2729,12 @@
   "Duplicate File Finder": "یابنده فایل‌های تکراری",
   "Find identical files by size and SHA-256 in a folder you pick, then delete extras with confirmation.": "فایل‌های یکسان را بر اساس اندازه و SHA-256 در پوشه انتخابی بیابید و اضافی‌ها را با تأیید حذف کنید.",
   "Wi-Fi File Sharing": "اشتراک فایل Wi-Fi",
-  "Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.": "با PIN یک‌بارمصرف در Wi-Fi محلی فایل به اشتراک بگذارید و دریافت کنید. با خروج متوقف می‌شود."
+  "Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.": "با PIN یک‌بارمصرف در Wi-Fi محلی فایل به اشتراک بگذارید و دریافت کنید. با خروج متوقف می‌شود.",
+  "Douyin": "دویین",
+  "Lock cache after enabling (not recommended)": "قفل حافظه پس از فعال‌سازی (توصیه نمی‌شود)",
+  "Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it.": "به‌طور پیش‌فرض خاموش است: حافظه قفل‌شده ممکن است باعث شود وی‌چت کلید را نادیده بگیرد. فعال کنید، وی‌چت را کامل ببندید و دوباره باز کنید.",
+  "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": "هنوز کلید تأییدشده‌ای برای دویین نیست (پروژه اصلی تیک‌تاک را پوشش می‌دهد، نه دویین). ابتدا بررسی فقط‌خواندنی را اجرا کنید؛ چیزی نوشته نمی‌شود.",
+  "Probe Douyin (read-only)": "بررسی دویین (فقط خواندنی)",
+  "Call Recording Tone": "صدای ضبط تماس",
+  "Silence Call Recording Tones": "بی‌صدا کردن صدای ضبط تماس"
 }

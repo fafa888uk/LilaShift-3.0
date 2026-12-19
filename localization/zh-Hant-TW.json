@@ -2729,5 +2729,12 @@
   "Duplicate File Finder": "重複檔案查找",
   "Find identical files by size and SHA-256 in a folder you pick, then delete extras with confirmation.": "在所選資料夾按大小與 SHA-256 找完全相同的檔案，確認後刪除多餘副本。",
   "Wi-Fi File Sharing": "Wi-Fi 檔案分享",
-  "Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.": "用一次性 PIN 在區域網路分享與接收檔案，離開頁面自動停止。"
+  "Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.": "用一次性 PIN 在區域網路分享與接收檔案，離開頁面自動停止。",
+  "Douyin": "抖音",
+  "Lock cache after enabling (not recommended)": "啟用後鎖定快取（不推薦）",
+  "Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it.": "預設關：鎖定快取可能讓微信忽略開關。啟用後滑掉微信後台再重新打開。",
+  "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": "抖音開關尚未核實（上游只有 TikTok 版）。先跑唯讀探查，不寫任何檔案。",
+  "Probe Douyin (read-only)": "探查抖音（唯讀）",
+  "Call Recording Tone": "通話錄音提示音",
+  "Silence Call Recording Tones": "靜音通話錄音提示音"
 }

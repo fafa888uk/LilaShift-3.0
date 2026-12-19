@@ -133,7 +133,7 @@ enum AuroraHomeCore {
                                "page.funContainers", "page.funCacheClean",
                                "page.funCameraPro", "page.funMetalHUD",
                                "page.funClockFreeze", "page.funDataMigration",
-                               "page.funDuplicates", "page.funWiFiShare"]),
+                               "page.funDuplicates", "page.funWiFiShare", "page.funCallTone"]),
         ]
     }
 

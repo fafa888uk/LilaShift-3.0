@@ -16,9 +16,9 @@
 //    back (never a whole-file overwrite of a live config that may
 //    have changed since, except the QQ preference keys we own);
 //  - writes are verified by read-back; a mismatch rolls back;
-//  - WeChat's cache files are locked (UF_IMMUTABLE) after enabling
-//    so WeChat cannot overwrite the switch on next sync, and
-//    unlocked on disable/restore. A failed write never locks.
+//  - WeChat's cache lock (UF_IMMUTABLE) is opt-in, default off:
+//    locking can make WeChat fail to open the cache and ignore
+//    the switch. Disable/restore always unlock.
 //
 
 import Foundation
@@ -275,7 +275,7 @@ enum AppGlassStore {
         }
     }
 
-    static func setWeChatEnabled(_ enabled: Bool) throws -> AppGlassStatus {
+    static func setWeChatEnabled(_ enabled: Bool, lockAfterEnable: Bool = false) throws -> AppGlassStatus {
         var failures: [String] = []
         for dir in try weChatExptDirectories() {
             do {
@@ -287,9 +287,12 @@ enum AppGlassStore {
                         key: WeChatExptEngine.liquidGlassKey, value: "1",
                         keyData: cache.keyData, itemData: cache.itemData)
                     try writeWeChatCache(dir: dir, cache: cache, outcome: outcome)
-                    // Lock only after a verified write, so WeChat
-                    // cannot sync the old experiment table back.
-                    setWeChatLocked(dir: dir, locked: true)
+                    // Locking is opt-in (default off): an immutable
+                    // cache can make WeChat fail to open it and
+                    // ignore the switch. Only lock when asked.
+                    if lockAfterEnable {
+                        setWeChatLocked(dir: dir, locked: true)
+                    }
                 } else {
                     try restoreWeChat(dir: dir, cache: cache, removeSnapshot: true)
                 }
@@ -500,5 +503,39 @@ enum AppGlassStore {
             try? Hotd0g.write(plist.path, plist.data)
             throw error
         }
+    }
+
+    // MARK: - Douyin probe (read-only)
+
+    /// Read-only probe for Douyin Liquid Glass. Upstream writers
+    /// cover TikTok (com.zhiliaoapp.musically), not Douyin, so no
+    /// key is written until this probe confirms the storage and
+    /// key names on a real device. Reports what exists and which
+    /// glass-related strings are present; never writes.
+    static func probeDouyin() throws -> String {
+        let containers = try containers(for: AppGlassCatalog.douyin.bundleID)
+        guard !containers.isEmpty else {
+            throw AppGlassError.containerNotFound(L("Douyin"))
+        }
+        var lines: [String] = []
+        for container in containers {
+            let storage = container + "/Library/AWEStorage"
+            lines.append("container: " + (container.split(separator: "/").last.map(String.init) ?? container))
+            let names = Hotd0g.listDirectory(storage)
+            lines.append(names.isEmpty
+                ? "Library/AWEStorage: not readable / empty"
+                : "Library/AWEStorage: " + names.prefix(20).joined(separator: ", "))
+            let dbPath = storage + "/UnifyStorage.sqlite"
+            if let data = try Hotd0g.readOptional(dbPath) {
+                lines.append("UnifyStorage.sqlite: \(data.count) bytes")
+                let text = String(decoding: data, as: UTF8.self).lowercased()
+                for needle in ["liquid_glass", "liquidglass", "glass_tab", "ios26", "redesign"] {
+                    lines.append("\(needle): " + (text.contains(needle) ? "found" : "absent"))
+                }
+            } else {
+                lines.append("UnifyStorage.sqlite: not found")
+            }
+        }
+        return lines.joined(separator: "\n")
     }
 }

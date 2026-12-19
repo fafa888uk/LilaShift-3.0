@@ -2729,5 +2729,12 @@
   "Duplicate File Finder": "중복 파일 찾기",
   "Find identical files by size and SHA-256 in a folder you pick, then delete extras with confirmation.": "선택한 폴더에서 크기와 SHA-256으로 동일한 파일을 찾고 확인 후 여분을 삭제합니다.",
   "Wi-Fi File Sharing": "Wi-Fi 파일 공유",
-  "Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.": "일회용 PIN으로 로컬 Wi-Fi에서 파일을 공유·수신합니다. 페이지를 떠나면 중지됩니다."
+  "Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.": "일회용 PIN으로 로컬 Wi-Fi에서 파일을 공유·수신합니다. 페이지를 떠나면 중지됩니다.",
+  "Douyin": "도우인",
+  "Lock cache after enabling (not recommended)": "활성화 후 캐시 잠금(권장 안 함)",
+  "Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it.": "기본 꺼짐: 캐시가 잠기면 WeChat이 스위치를 무시할 수 있습니다. 활성화 후 WeChat을 완전히 종료하고 다시 여세요.",
+  "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": "도우인용으로 검증된 스위치는 아직 없습니다(상위 프로젝트는 TikTok용). 먼저 읽기 전용 확인을 실행하세요. 아무것도 쓰지 않습니다.",
+  "Probe Douyin (read-only)": "도우인 확인(읽기 전용)",
+  "Call Recording Tone": "통화 녹음 톤",
+  "Silence Call Recording Tones": "통화 녹음 톤 끄기"
 }

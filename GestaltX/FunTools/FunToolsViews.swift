@@ -214,6 +214,7 @@ private struct FunContainerDetailView: View {
     @State private var topLevel: [String] = []
     @State private var cache: FunCacheReport?
     @State private var confirmsClean = false
+    @State private var largest: [FunFileEntry] = []
 
     var body: some View {
         FunPage(title: container.bundleID,
@@ -251,6 +252,19 @@ private struct FunContainerDetailView: View {
                 }
                 if runner.busy { ProgressView() }
             }
+            Section(ft("最大文件（下钻）", "Largest files")) {
+                Button { loadLargest() } label: {
+                    Label(ft("扫描容器文件", "Scan container files"), systemImage: "doc.text.magnifyingglass")
+                }
+                .disabled(runner.busy)
+                ForEach(largest.prefix(50)) { entry in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.relativePath).font(.caption).lineLimit(2)
+                        Text(FunToolsPaths.bytes(entry.size))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
             FunStatusText(text: runner.status)
         }
         .task {
@@ -277,6 +291,13 @@ private struct FunContainerDetailView: View {
 
     private func measure() {
         runner.run({ FunCacheCleaner.measure(container) }) { cache = $0 }
+    }
+    private func loadLargest() {
+        runner.run({ FunContainers.files(in: container, relative: "").entries }) {
+            largest = $0
+            runner.status = ft("扫描到 \($0.count) 个文件，按大小排序。",
+                               "Scanned \($0.count) files, sorted by size.")
+        }
     }
 }
 
@@ -313,7 +334,11 @@ struct FunCacheCleanView: View {
                     Label(ft("扫描应用容器", "Scan app containers"), systemImage: "shippingbox")
                 }
                 .disabled(runner.busy)
-                ForEach(containers) { container in
+                Button { measureAll() } label: {
+                    Label(ft("测量全部并按占用排行", "Measure all, rank by size"), systemImage: "chart.bar")
+                }
+                .disabled(runner.busy || containers.isEmpty)
+                ForEach(rankedContainers) { container in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(container.bundleID).lineLimit(1)
                         if let report = measured[container.id] {
@@ -376,6 +401,26 @@ struct FunCacheCleanView: View {
     }
     private func measure(_ container: FunContainer) {
         runner.run({ FunCacheCleaner.measure(container) }) { measured[container.id] = $0 }
+    }
+    private var rankedContainers: [FunContainer] {
+        containers.sorted {
+            (measured[$0.id]?.deletableBytes ?? -1) > (measured[$1.id]?.deletableBytes ?? -1)
+        }
+    }
+    private func measureAll() {
+        let list = containers
+        runner.run({
+            var result: [String: FunCacheReport] = [:]
+            for container in list {
+                result[container.id] = FunCacheCleaner.measure(container)
+            }
+            return result
+        }) { result in
+            measured = result
+            let total = result.values.reduce(Int64(0)) { $0 + $1.deletableBytes }
+            runner.status = ft("已测量 \(result.count) 个应用，可清理合计 \(FunToolsPaths.bytes(total))，已按占用排行。微信/QQ 大头在 Documents，不在清理范围。",
+                               "Measured \(result.count) apps, \(FunToolsPaths.bytes(total)) cleanable, ranked by size. WeChat/QQ bulk lives in Documents and is out of scope.")
+        }
     }
 }
 
@@ -763,5 +808,75 @@ struct FunWiFiShareView: View {
             }
             Button(ft("取消", "Cancel"), role: .cancel) { pendingDelete = nil }
         }
+    }
+}
+
+// MARK: - Call recording tone silence (5.8.0)
+
+struct FunCallToneView: View {
+    @StateObject private var runner = FunRunner()
+    @State private var status: CallToneStatus?
+    @State private var lockAfter = false
+    @State private var confirmsRestore = false
+
+    var body: some View {
+        FunPage(title: ft("通话录音提示音", "Call Recording Tone"),
+                note: ft("把通话录音开始/结束提示音替换为等长静音，原始文件先备份、可一键还原。需要 hotd0g 通道。锁定默认关；卸载紫序前请先还原并解锁。关闭提示音后对方可能不知道正在录音，请遵守当地法律并取得同意。",
+                         "Replaces the call-recording start/stop tones with same-duration silence. Originals are backed up first and restorable. Needs hotd0g. Lock is off by default; restore and unlock before uninstalling. The other party may not know recording started — follow local law and get consent.")) {
+            Section(ft("状态", "Status")) {
+                if let status {
+                    LabeledContent(ft("提示音文件", "Tone files"),
+                                   value: status.present.isEmpty ? ft("未找到", "Not found")
+                                       : status.present.joined(separator: ", "))
+                    LabeledContent(ft("当前", "Current"),
+                                   value: status.silenced ? ft("已静音", "Silenced")
+                                       : ft("原始提示音", "Original tones"))
+                    if status.locked {
+                        Text(ft("文件已锁定，还原时会自动解锁。", "Files are locked; restore unlocks them."))
+                            .font(.caption).foregroundStyle(.orange)
+                    }
+                }
+                Button { refresh() } label: {
+                    Label(ft("检查状态", "Check status"), systemImage: "arrow.clockwise")
+                }
+                .disabled(runner.busy)
+                if runner.busy { ProgressView() }
+            }
+            Section {
+                Toggle(ft("静音后锁定文件（不推荐）", "Lock files after silencing (not recommended)"),
+                       isOn: $lockAfter)
+                Button {
+                    let lock = lockAfter
+                    runner.run({ try CallToneStore.setSilenced(true, lockAfter: lock) }) { value in
+                        status = value
+                        runner.status = ft("已静音并回读校验。打一通电话录音测试。",
+                                           "Silenced and verified. Test with a recorded call.")
+                    }
+                } label: {
+                    Label(ft("静音录音提示音", "Silence recording tones"), systemImage: "speaker.slash")
+                }
+                .disabled(runner.busy || (status?.silenced ?? false))
+                Button { confirmsRestore = true } label: {
+                    Label(ft("还原原始提示音", "Restore original tones"), systemImage: "arrow.uturn.backward")
+                }
+                .disabled(runner.busy || !(status?.hasBackup ?? false))
+            }
+            FunStatusText(text: runner.status)
+        }
+        .task { refresh() }
+        .confirmationDialog(ft("还原原始提示音？", "Restore original tones?"),
+                            isPresented: $confirmsRestore, titleVisibility: .visible) {
+            Button(ft("确认还原", "Restore"), role: .destructive) {
+                runner.run({ try CallToneStore.restore() }) { value in
+                    status = value
+                    runner.status = ft("已还原原始提示音。", "Original tones restored.")
+                }
+            }
+            Button(ft("取消", "Cancel"), role: .cancel) {}
+        }
+    }
+
+    private func refresh() {
+        runner.run({ try CallToneStore.status() }) { status = $0 }
     }
 }

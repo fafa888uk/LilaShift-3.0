@@ -2,6 +2,13 @@ from pathlib import Path
 import json
 ROOT = Path(__file__).resolve().parents[1]
 TRANSLATIONS = '''
+Douyin	抖音
+Lock cache after enabling (not recommended)	启用后锁定缓存（不推荐）
+Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it.	默认关：锁定缓存可能让微信忽略开关。启用后杀掉微信后台再重新打开。
+No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.	抖音开关尚未核实（上游只有 TikTok 版）。先跑只读探查，不写任何文件。
+Probe Douyin (read-only)	探查抖音（只读）
+Call Recording Tone	通话录音提示音
+Silence Call Recording Tones	静音通话录音提示音
 Save Current Launch Image	保存当前启动图
 Allow LilaShift to add photos in Settings, then try again.	请在“设置”中允许紫序添加照片，然后重试。
 The launch image was saved to Photos.	启动图已保存到相册。

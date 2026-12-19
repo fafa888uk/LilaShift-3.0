@@ -62,6 +62,7 @@ enum AuroraOfficialPage: String, Equatable {
     case funDataMigration
     case funDuplicates
     case funWiFiShare
+    case funCallTone
     case siriLLM
 }
 

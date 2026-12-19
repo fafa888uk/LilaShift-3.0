@@ -341,11 +341,10 @@ enum WeChatExptEngine {
         return WeChatExptState(exists: true, exptId: exptId, value: value, itemBytes: item)
     }
 
-    /// Idempotent write of `key=value`:
-    /// - existing key: patch its item in place (siblings preserved);
-    /// - missing key: attach to a still-valid existing item when one
-    ///   parses (WeChat may drop unknown synthetic experiments), else
-    ///   allocate a synthetic exptId and append a fresh item.
+    /// Idempotent write of `key=value` into a dedicated synthetic
+    /// entry (never a borrowed donor item: WeChat skipped the key
+    /// there on device). An existing borrowed/server entry is
+    /// migrated; the donor keeps its sibling keys.
     static func write(key: String, value: String,
                       keyData: Data, itemData: Data,
                       now: Date = Date()) throws -> WeChatExptWriteOutcome {
@@ -355,7 +354,10 @@ enum WeChatExptEngine {
 
         if let keyIndex = keys.pairs.firstIndex(where: { $0.0 == keyBytes }) {
             let exptIdBytes = keys.pairs[keyIndex].1
-            if let itemIndex = items.pairs.firstIndex(where: { $0.0 == exptIdBytes }) {
+            let numericId = UInt32(String(data: exptIdBytes, encoding: .utf8) ?? "") ?? 0
+            if numericId >= syntheticExptIdBase,
+               let itemIndex = items.pairs.firstIndex(where: { $0.0 == exptIdBytes }) {
+                // Already our dedicated entry: patch in place.
                 guard let patched = patchItem(items.pairs[itemIndex].1, key: key,
                                               value: value, resetTimes: true) else {
                     throw WeChatExptError.malformedItem(
@@ -364,38 +366,31 @@ enum WeChatExptEngine {
                 items.pairs[itemIndex].1 = patched.item
                 return WeChatExptWriteOutcome(
                     keyData: encodeContainer(keys), itemData: encodeContainer(items),
-                    strategy: "patched existing item")
+                    strategy: "patched dedicated item")
             }
-            // Mapping exists but the item is gone: recreate the item
-            // under the same exptId (or a synthetic one if unusable).
-            var exptId = UInt32(String(data: exptIdBytes, encoding: .utf8) ?? "") ?? 0
-            var resolvedIdBytes = exptIdBytes
-            if exptId == 0 {
-                exptId = nextSyntheticId(items: items)
-                resolvedIdBytes = Data(String(exptId).utf8)
-                keys.pairs[keyIndex].1 = resolvedIdBytes
+            // Key sits in a server/borrowed item (older builds
+            // attached it to a donor): migrate to a dedicated
+            // synthetic entry and remove the key from the donor so
+            // sibling experiment fields cannot mask the switch.
+            if let itemIndex = items.pairs.firstIndex(where: { $0.0 == exptIdBytes }),
+               let patched = patchItem(items.pairs[itemIndex].1, key: key,
+                                       value: nil, resetTimes: false),
+               !patched.argsEmpty {
+                items.pairs[itemIndex].1 = patched.item
             }
+            let exptId = nextSyntheticId(items: items)
+            let resolvedIdBytes = Data(String(exptId).utf8)
+            keys.pairs[keyIndex].1 = resolvedIdBytes
             items.pairs.append((resolvedIdBytes,
                                 encodeItem(exptId: exptId, key: key, value: value)))
             return WeChatExptWriteOutcome(
                 keyData: encodeContainer(keys), itemData: encodeContainer(items),
-                strategy: "recreated missing item")
+                strategy: "migrated to dedicated item")
         }
 
-        // Missing key: prefer a donor item WeChat already accepts.
-        let nowSeconds = UInt64(max(0, now.timeIntervalSince1970))
-        for index in items.pairs.indices {
-            guard let info = itemInfo(items.pairs[index].1), info.exptId != 0,
-                  info.endTime == 0 || info.endTime >= nowSeconds,
-                  let patched = patchItem(items.pairs[index].1, key: key,
-                                          value: value, resetTimes: false) else { continue }
-            items.pairs[index].1 = patched.item
-            keys.pairs.append((keyBytes, items.pairs[index].0))
-            return WeChatExptWriteOutcome(
-                keyData: encodeContainer(keys), itemData: encodeContainer(items),
-                strategy: "reused existing item")
-        }
-
+        // Missing key: always create a dedicated synthetic entry.
+        // Borrowing a donor item let WeChat skip the key (written
+        // and read back, but no Liquid Glass on device).
         let exptId = nextSyntheticId(items: items)
         let exptIdBytes = Data(String(exptId).utf8)
         keys.pairs.append((keyBytes, exptIdBytes))
@@ -403,7 +398,7 @@ enum WeChatExptEngine {
                             encodeItem(exptId: exptId, key: key, value: value)))
         return WeChatExptWriteOutcome(
             keyData: encodeContainer(keys), itemData: encodeContainer(items),
-            strategy: "created synthetic item")
+            strategy: "created dedicated item")
     }
 
     private static func nextSyntheticId(items: Container) -> UInt32 {

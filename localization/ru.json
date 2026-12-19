@@ -2729,5 +2729,12 @@
   "Duplicate File Finder": "Поиск дубликатов файлов",
   "Find identical files by size and SHA-256 in a folder you pick, then delete extras with confirmation.": "Поиск идентичных файлов по размеру и SHA-256 в выбранной папке, удаление лишних с подтверждением.",
   "Wi-Fi File Sharing": "Обмен файлами по Wi-Fi",
-  "Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.": "Обмен файлами по локальному Wi-Fi с одноразовым PIN. Останавливается при уходе со страницы."
+  "Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.": "Обмен файлами по локальному Wi-Fi с одноразовым PIN. Останавливается при уходе со страницы.",
+  "Douyin": "Douyin",
+  "Lock cache after enabling (not recommended)": "Блокировать кэш после включения (не рекомендуется)",
+  "Off by default: a locked cache can make WeChat ignore the switch. Enable, fully quit WeChat, then reopen it.": "По умолчанию выключено: заблокированный кэш может заставить WeChat игнорировать переключатель. Включите, полностью закройте WeChat и откройте снова.",
+  "No verified Douyin switch yet (upstream covers TikTok, not Douyin). Run the read-only probe first; nothing is written.": "Проверенного переключателя для Douyin пока нет (исходный проект поддерживает TikTok, а не Douyin). Сначала запустите проверку только для чтения; ничего не записывается.",
+  "Probe Douyin (read-only)": "Проверить Douyin (только чтение)",
+  "Call Recording Tone": "Тон записи звонка",
+  "Silence Call Recording Tones": "Отключить тон записи звонка"
 }
