@@ -250,7 +250,10 @@ struct AuroraHomeView: View {
                 }
             }
             .padding(.horizontal, NativeDesign.pageMarginHero)
-            .padding(.vertical, NativeDesign.panelGap)
+            .padding(.top, NativeDesign.panelGap)
+            // Clear the floating tab bar so the last rows are
+            // never hidden underneath it.
+            .padding(.bottom, NativeDesign.bottomContentPadding + 24)
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
