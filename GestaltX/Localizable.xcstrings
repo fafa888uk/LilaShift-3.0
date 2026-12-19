@@ -5761,6 +5761,70 @@
         }
       }
     },
+    "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "极小透明画中画，让被限制约 80Hz 的场景恢复屏幕自适应最高刷新率，最高 120Hz。不保证固定 120 帧，锁 60 帧应用无效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un PiP transparente diminuto que permite que escenas limitadas a unos 80 Hz vuelvan al máximo adaptativo, hasta 120 Hz. No fija 120 fps ni ayuda a apps bloqueadas a 60 fps."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصویر در تصویر شفاف و بسیار کوچک که صحنه‌های محدود به حدود ۸۰ هرتز را به حداکثر تطبیقی نمایشگر تا ۱۲۰ هرتز برمی‌گرداند. ۱۲۰ فریم ثابت تضمین نمی‌شود و برای برنامه‌های قفل‌شده روی ۶۰ فریم بی‌اثر است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "極小の透明ピクチャ・イン・ピクチャで、約80Hzに制限されたシーンを画面の適応最大（最大120Hz）に戻します。120fps固定ではなく、60fps固定アプリには効きません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아주 작은 투명 PiP로 약 80Hz로 제한된 장면을 패널 적응 최대값(최대 120Hz)으로 되돌립니다. 120fps 고정이 아니며 60fps 고정 앱에는 효과가 없습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Крошечный прозрачный PiP, возвращающий сценам, ограниченным примерно 80 Гц, адаптивный максимум панели до 120 Гц. Не фиксирует 120 fps и не помогает приложениям с лимитом 60 fps."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PiP trong suốt rất nhỏ giúp các cảnh bị giới hạn khoảng 80 Hz trở lại mức tối đa thích ứng của màn hình, tối đa 120 Hz. Không khóa 120 fps và không giúp ứng dụng khóa 60 fps."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "極小透明畫中畫，讓被限制約 80Hz 的場景恢復螢幕自適應最高刷新率，最高 120Hz。不保證固定 120 幀，鎖 60 幀應用無效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "極小透明畫中畫，讓被限制約 80Hz 的場景恢復螢幕自適應最高刷新率，最高 120Hz。不保證固定 120 幀，鎖 60 幀應用無效。"
+          }
+        }
+      }
+    },
     "A trusted backup exists for restore.": {
       "localizations": {
         "en": {
@@ -27585,6 +27649,70 @@
         }
       }
     },
+    "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查签名身份与 Bundle ID 是否一致、是否通配、Siri 与容器权限是否齐全，并给出直白失败原因。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba si la identidad de firma coincide con el Bundle ID, si el certificado es comodín y si están los permisos Siri y de contenedor, con motivos claros."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی می‌کند هویت امضا با Bundle ID یکی است یا نه، گواهی wildcard است یا نه و مجوزهای Siri و کانتینر وجود دارند یا نه، با دلیل روشن."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名IDとBundle IDの一致、ワイルドカード証明書か、Siriとコンテナ権限の有無を分かりやすい理由付きで確認します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명 신원과 Bundle ID 일치 여부, 와일드카드 인증서 여부, Siri 및 컨테이너 권한 유무를 쉬운 사유와 함께 확인합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяет совпадение подписи с Bundle ID, wildcard-сертификат и наличие прав Siri и контейнера, с понятными причинами."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra danh tính ký có khớp Bundle ID không, chứng chỉ có wildcard không, quyền Siri và container có đủ không, kèm lý do rõ ràng."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查簽名身份與 Bundle ID 是否一致、是否通配、Siri 與容器權限是否齊全，並給出直白失敗原因。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查簽名身份與 Bundle ID 是否一致、是否通配、Siri 與容器權限是否齊全，並給出直白失敗原因。"
+          }
+        }
+      }
+    },
     "Check whether this model is in the supported list, and re-read the device.": {
       "localizations": {
         "en": {
@@ -45633,6 +45761,70 @@
         }
       }
     },
+    "Duo Full-Screen Adaptation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duo Full-Screen Adaptation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duo 全屏适配"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adaptación de pantalla completa Duo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سازگاری تمام‌صفحه Duo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duo フルスクリーン適応"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duo 전체 화면 적응"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полноэкранная адаптация Duo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thích ứng toàn màn hình Duo"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duo 全屏適配"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duo 全螢幕適配"
+          }
+        }
+      }
+    },
     "Duplicate": {
       "localizations": {
         "en": {
@@ -54785,70 +54977,6 @@
         }
       }
     },
-    "Duo Full-Screen Adaptation": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duo Full-Screen Adaptation"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duo 全屏适配"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Adaptación de pantalla completa Duo"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سازگاری تمام‌صفحه Duo"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duo フルスクリーン適応"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duo 전체 화면 적응"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Полноэкранная адаптация Duo"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thích ứng toàn màn hình Duo"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duo 全屏適配"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Duo 全螢幕適配"
-          }
-        }
-      }
-    },
     "Font Installer": {
       "localizations": {
         "en": {
@@ -56445,6 +56573,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "請為桌布設定一個 1–64 個字元的名稱。"
+          }
+        }
+      }
+    },
+    "Global High Refresh": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global High Refresh"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局高刷"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alta frecuencia global"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نرخ تازه‌سازی بالای سراسری"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グローバル高リフレッシュ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전역 고주사율"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глобальная высокая частота"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tần số quét cao toàn cục"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全域高刷新率"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全域高刷新率"
           }
         }
       }
@@ -58237,6 +58429,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "高風險"
+          }
+        }
+      }
+    },
+    "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高风险：移除温控（文件属 root，本机可能写不进；重启生效）与禁止系统升级（tvOS 种子通道）。原键已备份、可还原。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riesgo alto: desactivar la limitación térmica (archivo de root, puede no ser escribible; reiniciar) y bloquear actualizaciones con el canal semilla tvOS. Claves originales respaldadas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پرخطر: غیرفعال‌کردن محدودیت حرارتی (فایل متعلق به root، شاید در دستگاه قابل نوشتن نباشد؛ راه‌اندازی مجدد) و مسدودکردن به‌روزرسانی با کانال tvOS. کلیدهای اصلی پشتیبان‌گیری می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高リスク：熱スロットリング無効化（root所有ファイルで端末から書けない場合あり、再起動で有効）とtvOSシードによるアップデート遮断。元のキーはバックアップされ復元可能。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고위험: 발열 스로틀링 해제(root 소유 파일이라 기기에서 쓰지 못할 수 있음, 재시동 필요) 및 tvOS 시드 채널로 업데이트 차단. 원래 키는 백업·복원 가능."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высокий риск: отключение термоконтроля (файл root, может не записываться на устройстве; перезагрузка) и блокировка обновлений через канал tvOS. Исходные ключи сохраняются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rủi ro cao: tắt giới hạn nhiệt (tệp thuộc root, có thể không ghi được trên máy; khởi động lại) và chặn cập nhật qua kênh tvOS. Khóa gốc được sao lưu, khôi phục được."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高風險：移除溫控（檔案屬 root，本機可能寫不進；重啟生效）與禁止系統升級（tvOS 種子通道）。原鍵已備份、可還原。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高風險：移除溫控（檔案屬 root，本機可能寫不進；重啟生效）與禁止系統升級（tvOS 種子通道）。原鍵已備份、可還原。"
           }
         }
       }
@@ -117889,6 +118145,70 @@
         }
       }
     },
+    "Signing Health Check": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing Health Check"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名体检"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobación de firma"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی سلامت امضا"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名ヘルスチェック"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "서명 상태 점검"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка подписи"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra chữ ký"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名體檢"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽名體檢"
+          }
+        }
+      }
+    },
     "Signing state could not be read.": {
       "localizations": {
         "en": {
@@ -140285,6 +140605,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已自訂圖示"
+          }
+        }
+      }
+    },
+    "Thermal & Updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermal & Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温控与升级"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Térmica y actualizaciones"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حرارت و به‌روزرسانی‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "熱制御とアップデート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "발열 및 업데이트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Термоконтроль и обновления"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhiệt độ & cập nhật"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫控與升級"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫控與升級"
           }
         }
       }
@@ -175677,396 +176061,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "陀螺儀視差，立體深度 25%–100% 可調；匯出靜態 PNG。"
-          }
-        }
-      }
-    },
-    "Global High Refresh": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Global High Refresh"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全局高刷"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全域高刷新率"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全域高刷新率"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alta frecuencia global"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نرخ تازه‌سازی بالای سراسری"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "グローバル高リフレッシュ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "전역 고주사율"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Глобальная высокая частота"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tần số quét cao toàn cục"
-          }
-        }
-      }
-    },
-    "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "极小透明画中画，让被限制约 80Hz 的场景恢复屏幕自适应最高刷新率，最高 120Hz。不保证固定 120 帧，锁 60 帧应用无效。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "極小透明畫中畫，讓被限制約 80Hz 的場景恢復螢幕自適應最高刷新率，最高 120Hz。不保證固定 120 幀，鎖 60 幀應用無效。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "極小透明畫中畫，讓被限制約 80Hz 的場景恢復螢幕自適應最高刷新率，最高 120Hz。不保證固定 120 幀，鎖 60 幀應用無效。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un PiP transparente diminuto que permite que escenas limitadas a unos 80 Hz vuelvan al máximo adaptativo, hasta 120 Hz. No fija 120 fps ni ayuda a apps bloqueadas a 60 fps."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تصویر در تصویر شفاف و بسیار کوچک که صحنه‌های محدود به حدود ۸۰ هرتز را به حداکثر تطبیقی نمایشگر تا ۱۲۰ هرتز برمی‌گرداند. ۱۲۰ فریم ثابت تضمین نمی‌شود و برای برنامه‌های قفل‌شده روی ۶۰ فریم بی‌اثر است."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "極小の透明ピクチャ・イン・ピクチャで、約80Hzに制限されたシーンを画面の適応最大（最大120Hz）に戻します。120fps固定ではなく、60fps固定アプリには効きません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "아주 작은 투명 PiP로 약 80Hz로 제한된 장면을 패널 적응 최대값(최대 120Hz)으로 되돌립니다. 120fps 고정이 아니며 60fps 고정 앱에는 효과가 없습니다."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Крошечный прозрачный PiP, возвращающий сценам, ограниченным примерно 80 Гц, адаптивный максимум панели до 120 Гц. Не фиксирует 120 fps и не помогает приложениям с лимитом 60 fps."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PiP trong suốt rất nhỏ giúp các cảnh bị giới hạn khoảng 80 Hz trở lại mức tối đa thích ứng của màn hình, tối đa 120 Hz. Không khóa 120 fps và không giúp ứng dụng khóa 60 fps."
-          }
-        }
-      }
-    },
-    "Thermal & Updates": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thermal & Updates"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "温控与升级"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "溫控與升級"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "溫控與升級"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Térmica y actualizaciones"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "حرارت و به‌روزرسانی‌ها"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "熱制御とアップデート"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "발열 및 업데이트"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Термоконтроль и обновления"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhiệt độ & cập nhật"
-          }
-        }
-      }
-    },
-    "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "高风险：移除温控（文件属 root，本机可能写不进；重启生效）与禁止系统升级（tvOS 种子通道）。原键已备份、可还原。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "高風險：移除溫控（檔案屬 root，本機可能寫不進；重啟生效）與禁止系統升級（tvOS 種子通道）。原鍵已備份、可還原。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "高風險：移除溫控（檔案屬 root，本機可能寫不進；重啟生效）與禁止系統升級（tvOS 種子通道）。原鍵已備份、可還原。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Riesgo alto: desactivar la limitación térmica (archivo de root, puede no ser escribible; reiniciar) y bloquear actualizaciones con el canal semilla tvOS. Claves originales respaldadas."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "پرخطر: غیرفعال‌کردن محدودیت حرارتی (فایل متعلق به root، شاید در دستگاه قابل نوشتن نباشد؛ راه‌اندازی مجدد) و مسدودکردن به‌روزرسانی با کانال tvOS. کلیدهای اصلی پشتیبان‌گیری می‌شوند."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "高リスク：熱スロットリング無効化（root所有ファイルで端末から書けない場合あり、再起動で有効）とtvOSシードによるアップデート遮断。元のキーはバックアップされ復元可能。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "고위험: 발열 스로틀링 해제(root 소유 파일이라 기기에서 쓰지 못할 수 있음, 재시동 필요) 및 tvOS 시드 채널로 업데이트 차단. 원래 키는 백업·복원 가능."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Высокий риск: отключение термоконтроля (файл root, может не записываться на устройстве; перезагрузка) и блокировка обновлений через канал tvOS. Исходные ключи сохраняются."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rủi ro cao: tắt giới hạn nhiệt (tệp thuộc root, có thể không ghi được trên máy; khởi động lại) và chặn cập nhật qua kênh tvOS. Khóa gốc được sao lưu, khôi phục được."
-          }
-        }
-      }
-    },
-    "Signing Health Check": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signing Health Check"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名体检"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名體檢"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽名體檢"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comprobación de firma"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بررسی سلامت امضا"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名ヘルスチェック"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명 상태 점검"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверка подписи"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kiểm tra chữ ký"
-          }
-        }
-      }
-    },
-    "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "检查签名身份与 Bundle ID 是否一致、是否通配、Siri 与容器权限是否齐全，并给出直白失败原因。"
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "檢查簽名身份與 Bundle ID 是否一致、是否通配、Siri 與容器權限是否齊全，並給出直白失敗原因。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "檢查簽名身份與 Bundle ID 是否一致、是否通配、Siri 與容器權限是否齊全，並給出直白失敗原因。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comprueba si la identidad de firma coincide con el Bundle ID, si el certificado es comodín y si están los permisos Siri y de contenedor, con motivos claros."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بررسی می‌کند هویت امضا با Bundle ID یکی است یا نه، گواهی wildcard است یا نه و مجوزهای Siri و کانتینر وجود دارند یا نه، با دلیل روشن."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "署名IDとBundle IDの一致、ワイルドカード証明書か、Siriとコンテナ権限の有無を分かりやすい理由付きで確認します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "서명 신원과 Bundle ID 일치 여부, 와일드카드 인증서 여부, Siri 및 컨테이너 권한 유무를 쉬운 사유와 함께 확인합니다."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверяет совпадение подписи с Bundle ID, wildcard-сертификат и наличие прав Siri и контейнера, с понятными причинами."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kiểm tra danh tính ký có khớp Bundle ID không, chứng chỉ có wildcard không, quyền Siri và container có đủ không, kèm lý do rõ ràng."
           }
         }
       }
