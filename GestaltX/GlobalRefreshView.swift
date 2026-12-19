@@ -140,28 +140,38 @@ final class GlobalRefreshController: NSObject, ObservableObject,
 
     // MARK: Playback delegate
 
-    func pictureInPictureControllerTimeRangeForPlayback(
+    nonisolated func pictureInPictureControllerTimeRangeForPlayback(
         _ controller: AVPictureInPictureController) -> CMTimeRange {
         CMTimeRange(start: .negativeInfinity, duration: .positiveInfinity)
     }
 
-    func pictureInPictureControllerIsPlaybackPaused(
+    nonisolated func pictureInPictureControllerIsPlaybackPaused(
         _ controller: AVPictureInPictureController) -> Bool { false }
 
-    func pictureInPictureController(
+    nonisolated func pictureInPictureController(
         _ controller: AVPictureInPictureController, didTransitionToRenderSize newRenderSize: CMVideoDimensions) {}
 
-    func pictureInPictureController(
+    nonisolated func pictureInPictureController(
         _ controller: AVPictureInPictureController, setPlaying playing: Bool) {}
+
+    nonisolated func pictureInPictureController(
+        _ controller: AVPictureInPictureController,
+        skipByInterval skipInterval: CMTime,
+        completion completionHandler: @escaping () -> Void) {
+        completionHandler()
+    }
+
+    nonisolated func pictureInPictureControllerShouldProhibitBackgroundAudioPlayback(
+        _ controller: AVPictureInPictureController) -> Bool { true }
 
     // MARK: Controller delegate
 
-    func pictureInPictureControllerDidStartPictureInPicture(
+    nonisolated func pictureInPictureControllerDidStartPictureInPicture(
         _ controller: AVPictureInPictureController) {
         Task { @MainActor in self.isRunning = true }
     }
 
-    func pictureInPictureController(
+    nonisolated func pictureInPictureController(
         _ controller: AVPictureInPictureController,
         failedToStartPictureInPictureWithError error: Error) {
         Task { @MainActor in
@@ -172,7 +182,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         }
     }
 
-    func pictureInPictureControllerDidStopPictureInPicture(
+    nonisolated func pictureInPictureControllerDidStopPictureInPicture(
         _ controller: AVPictureInPictureController) {
         Task { @MainActor in self.teardown() }
     }

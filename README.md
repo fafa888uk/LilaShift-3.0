@@ -6,7 +6,7 @@
 
 **LilaShift is an open-source, all-in-one toolkit for iPhone and iPad, bringing together device capability exploration, system personalization, developer tools, network diagnostics, IPA security auditing, creative wallpapers, and configuration backup & restore. Free and open source, with a modern Liquid Glass interface and local, privacy-first diagnostics.**
 
-Development source 5.8.0 (58000018). Device acceptance pending. [Latest public release · 5.6.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.6.0).
+Development source 5.8.0 (58000019). Device acceptance pending. [Latest public release · 5.6.0](https://github.com/fafa888uk/LilaShift-3.0/releases/tag/v5.6.0).
 
 | Channel | Version | Download |
 | --- | --- | --- |

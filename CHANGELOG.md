@@ -2,7 +2,7 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [5.8.0] - Build 58000018 · Development candidate
+## [5.8.0] - Build 58000019 · Development candidate
 
 - Home reorder by task with status card, favorites and recent; App Liquid Glass writers for Weibo/X/WeCom plus QQ/Bilibili container fixes; global high refresh; thermal/OTA tweaks and signing health check. Device acceptance pending.
 
