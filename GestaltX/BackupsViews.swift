@@ -366,7 +366,7 @@ struct BackupsView: View {
             }
         }
         .refreshable { await model.reloadBackups() }
-        .fileImporter(isPresented: $choosesBackupExport, allowedContentTypes: [.propertyList]) { result in
+        .fileImporter(isPresented: $choosesBackupExport, allowedContentTypes: [.item]) { result in
             sandboxPreviewTask?.cancel()
             sandboxReview = nil
             if case .success(let url) = result {

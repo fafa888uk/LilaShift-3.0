@@ -171,7 +171,7 @@ struct MGCompareView: View {
         .disabled(busy)
         .lilaPageBackground()
         .navigationTitle(LilaCopy.localized("MG 对照检查器", "MG comparison"))
-        .fileImporter(isPresented: $picking, allowedContentTypes: [.propertyList]) { result in
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
             guard case .success(let url) = result else { return }
             output = nil
             issue = ""

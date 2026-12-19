@@ -399,7 +399,7 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
                 .background(.regularMaterial)
             }
         }
-        .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.propertyList, .data]) { result in
+        .fileImporter(isPresented: $showsFileImporter, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result {
                 Task {
                     if let offer = await model.prepareFileImport(url) { fileImportOffer = offer }

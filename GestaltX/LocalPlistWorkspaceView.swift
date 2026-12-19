@@ -101,7 +101,7 @@ struct LocalPlistWorkspaceView: View {
         .navigationTitle(L("本地plist工作区"))
         .onChange(of: draft) { _, _ in proposal = nil }
         .task { refresh() }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.propertyList]) { result in
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.item]) { result in
             guard case .success(let url) = result else { return }
             Task { await importFile(url) }
         }
