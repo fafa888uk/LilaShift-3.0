@@ -2745,5 +2745,7 @@
   "Font Installer": "Установка шрифтов",
   "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Импорт и предпросмотр шрифтов и попытка системной установки документных шрифтов. Шрифт интерфейса системы не меняется.",
   "Global High Refresh": "Глобальная высокая частота",
-  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "Крошечный прозрачный PiP, возвращающий сценам, ограниченным примерно 80 Гц, адаптивный максимум панели до 120 Гц. Не фиксирует 120 fps и не помогает приложениям с лимитом 60 fps."
+  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "Крошечный прозрачный PiP, возвращающий сценам, ограниченным примерно 80 Гц, адаптивный максимум панели до 120 Гц. Не фиксирует 120 fps и не помогает приложениям с лимитом 60 fps.",
+  "Thermal & Updates": "Термоконтроль и обновления",
+  "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "Высокий риск: отключение термоконтроля (файл root, может не записываться на устройстве; перезагрузка) и блокировка обновлений через канал tvOS. Исходные ключи сохраняются."
 }

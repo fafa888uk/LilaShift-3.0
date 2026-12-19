@@ -2745,5 +2745,7 @@
   "Font Installer": "Cài đặt phông chữ",
   "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "Nhập và xem trước phông chữ, thử cài phông tài liệu cấp hệ thống. Không đổi phông giao diện hệ thống.",
   "Global High Refresh": "Tần số quét cao toàn cục",
-  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "PiP trong suốt rất nhỏ giúp các cảnh bị giới hạn khoảng 80 Hz trở lại mức tối đa thích ứng của màn hình, tối đa 120 Hz. Không khóa 120 fps và không giúp ứng dụng khóa 60 fps."
+  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "PiP trong suốt rất nhỏ giúp các cảnh bị giới hạn khoảng 80 Hz trở lại mức tối đa thích ứng của màn hình, tối đa 120 Hz. Không khóa 120 fps và không giúp ứng dụng khóa 60 fps.",
+  "Thermal & Updates": "Nhiệt độ & cập nhật",
+  "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "Rủi ro cao: tắt giới hạn nhiệt (tệp thuộc root, có thể không ghi được trên máy; khởi động lại) và chặn cập nhật qua kênh tvOS. Khóa gốc được sao lưu, khôi phục được."
 }

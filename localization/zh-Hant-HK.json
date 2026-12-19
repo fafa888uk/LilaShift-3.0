@@ -2745,5 +2745,7 @@
   "Font Installer": "字體安裝",
   "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "匯入預覽字體，嘗試系統級文件字體安裝。不改變系統介面字體。",
   "Global High Refresh": "全域高刷新率",
-  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "極小透明畫中畫，讓被限制約 80Hz 的場景恢復螢幕自適應最高刷新率，最高 120Hz。不保證固定 120 幀，鎖 60 幀應用無效。"
+  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "極小透明畫中畫，讓被限制約 80Hz 的場景恢復螢幕自適應最高刷新率，最高 120Hz。不保證固定 120 幀，鎖 60 幀應用無效。",
+  "Thermal & Updates": "溫控與升級",
+  "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "高風險：移除溫控（檔案屬 root，本機可能寫不進；重啟生效）與禁止系統升級（tvOS 種子通道）。原鍵已備份、可還原。"
 }

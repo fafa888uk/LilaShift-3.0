@@ -136,7 +136,7 @@ enum AuroraHomeCore {
             Section(id: "unlock",
                     title: LilaCopy.localized("解锁与适配", "Unlock & Adaptation"),
                     entryIDs: ["dash.aiOnly", "dash.esimRegion",
-                               "page.globalRefresh"]),
+                               "page.globalRefresh", "page.systemTweaks"]),
             Section(id: "enhance",
                     title: LilaCopy.localized("应用增强", "App Enhancements"),
                     entryIDs: ["page.funCallTone", "page.funRingtone"]),

@@ -118,6 +118,25 @@ class AppGlassWiringTests(unittest.TestCase):
         self.assertIn("AppGlassError.tokenInvalid", qq)
         self.assertIn("无法写入", store)
 
+    def test_unified_container_resolution(self):
+        store = (APPGLASS / "AppGlassStore.swift").read_text(encoding="utf-8")
+        # One channel: per-container grant, metadata, marker score,
+        # unique winner, cached result shared by check and enable.
+        for needle in ("try? Hotd0g.grant(container)", "markerScore",
+                       "best.count == 1", "containerCache",
+                       "installedBundleIDs", "DuoAdaptationEngine.loadApps",
+                       "notInstalled", "containerNotGenerated",
+                       "prod_data"):
+            self.assertIn(needle, store, needle)
+        # Bilibili no longer requires both files (AND rule removed).
+        self.assertNotIn("isMarkerContainer", store)
+        tweaks = (ROOT / "GestaltX/SystemTweaksView.swift").read_text(encoding="utf-8")
+        for needle in ("com.apple.thermalmonitord", "disabled.plist",
+                       "MobileAssetAssetAudience", "tvOS18DeveloperSeed",
+                       "MobileAssetSUAllowOSVersionChange"):
+            self.assertIn(needle, tweaks, needle)
+        self.assertEqual(tweaks.count("MobileAssetServerURL-"), 4)
+
     def test_localization_covers_new_strings(self):
         strings = json.loads(read("GestaltX/Localizable.xcstrings"))["strings"]
         keys = set()

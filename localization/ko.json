@@ -2745,5 +2745,7 @@
   "Font Installer": "글꼴 설치 프로그램",
   "Import and preview fonts and try system-level document font installation. Does not change the system interface font.": "글꼴을 가져와 미리 보고 시스템 수준 문서 글꼴 설치를 시도합니다. 시스템 인터페이스 글꼴은 바뀌지 않습니다.",
   "Global High Refresh": "전역 고주사율",
-  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "아주 작은 투명 PiP로 약 80Hz로 제한된 장면을 패널 적응 최대값(최대 120Hz)으로 되돌립니다. 120fps 고정이 아니며 60fps 고정 앱에는 효과가 없습니다."
+  "A tiny transparent Picture in Picture that lets scenes capped near 80 Hz return to the panel adaptive maximum, up to 120 Hz. Does not lock 120 fps and cannot help 60 fps-locked apps.": "아주 작은 투명 PiP로 약 80Hz로 제한된 장면을 패널 적응 최대값(최대 120Hz)으로 되돌립니다. 120fps 고정이 아니며 60fps 고정 앱에는 효과가 없습니다.",
+  "Thermal & Updates": "발열 및 업데이트",
+  "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "고위험: 발열 스로틀링 해제(root 소유 파일이라 기기에서 쓰지 못할 수 있음, 재시동 필요) 및 tvOS 시드 채널로 업데이트 차단. 원래 키는 백업·복원 가능."
 }

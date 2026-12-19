@@ -33,6 +33,8 @@ enum AppGlassError: LocalizedError {
     case unknownFormat(String)
     case notWritable(String)
     case tokenInvalid
+    case notInstalled(String)
+    case containerNotGenerated(String)
     case underlying(String)
 
     var errorDescription: String? {
@@ -62,6 +64,14 @@ enum AppGlassError: LocalizedError {
             return LilaCopy.localized(
                 "访问令牌失效或不覆盖目标应用。请重新粘贴 blobswap 沙盒令牌后重试。",
                 "The access token is invalid or does not cover the target app. Paste a fresh blobswap sandbox token and try again.")
+        case .notInstalled(let app):
+            return LilaCopy.localized(
+                "未检测到 \(app) 已安装。请先安装并打开登录一次，再回来开启。",
+                "\(app) does not appear to be installed. Install it, open and sign in once, then try again.")
+        case .containerNotGenerated(let app):
+            return LilaCopy.localized(
+                "\(app) 已安装，但数据容器尚未生成或不可读。请打开 \(app) 登录一次、彻底退出后重试；仍失败请确认访问令牌有效。",
+                "\(app) is installed but its data container is missing or unreadable. Open it, sign in, fully quit, then retry; if it persists, check the access token.")
         case .underlying(let detail):
             return detail
         }
@@ -91,50 +101,89 @@ enum AppGlassStore {
 
     // MARK: - Container discovery
 
-    /// All data containers whose metadata identifies them as
-    /// `bundleID`. Grants the Containers root through hotd0g first;
-    /// a blobswap token covering that path satisfies the grant.
+    /// Unified container resolution for every App Liquid Glass
+    /// target (2026-12-20; Bilibili reported container-not-found
+    /// on device while installed): one channel, same result for
+    /// status check and enable, cached briefly so both agree.
+    /// 1. Grant the Containers root, list candidates, grant each
+    ///    candidate container itself (a root grant does not
+    ///    cascade into metadata/marker reads on device).
+    /// 2. Metadata MCMMetadataIdentifier match wins.
+    /// 3. Otherwise per-app marker files score candidates; only
+    ///    a unique top score at/above threshold is accepted —
+    ///    ties or weak matches are refused, never guessed.
+    /// 4. Empty result is classified with the LaunchServices
+    ///    inventory: not installed vs container not generated /
+    ///    channel or token failure, in simplified Chinese.
+    private static var containerCache: [String: (at: Date, paths: [String])] = [:]
+    private static var installedCache: (at: Date, ids: Set<String>)?
+
     static func containers(for bundleID: String) throws -> [String] {
+        if let hit = containerCache[bundleID],
+           Date().timeIntervalSince(hit.at) < 60, !hit.paths.isEmpty {
+            return hit.paths
+        }
         Hotd0g.consumeSavedTokens()
         do {
             try Hotd0g.grant(containersRoot)
         } catch {
-            // Token coverage / unsandboxed builds may still list.
             if !Hotd0g.hasTokenCoverage(for: containersRoot) && !Hotd0g.isUnsandboxed {
-                throw AppGlassError.underlying(error.localizedDescription)
+                throw AppGlassError.tokenInvalid
             }
         }
-        var found: [String] = []
-        for entry in Hotd0g.listDirectory(containersRoot) {
+        let entries = Hotd0g.listDirectory(containersRoot)
+        var metadataMatches: [String] = []
+        var scored: [(path: String, score: Int)] = []
+        for entry in entries {
             let container = containersRoot + "/" + entry
-            if metadataIdentifier(of: container) == bundleID {
-                found.append(container)
-            } else if bundleID == AppGlassCatalog.qq.bundleID,
-                      metadataIdentifier(of: container) == nil,
-                      isQQMarkerContainer(container) {
-                // Same unreadable-metadata fallback as WeChat: QQ's
-                // preference plist name is unique to QQ, and readQQ
-                // re-verifies it parses before any write.
-                found.append(container)
-            } else if metadataIdentifier(of: container) == nil,
-                      isMarkerContainer(container, bundleID: bundleID) {
-                // Unreadable-metadata fallback for the other
-                // writable apps: each marker pair is unique to
-                // its app and re-verified before any write.
-                found.append(container)
-            } else if bundleID == AppGlassCatalog.wechat.bundleID,
-                      metadataIdentifier(of: container) == nil,
-                      isWeChatMarkerContainer(container) {
-                // Metadata of other apps' containers is sometimes
-                // unreadable even when listing works; WeChat's own
-                // marker directories identify it (same fallback the
-                // upstream tools use). Only WeChat gets this path,
-                // and the mmexpt structure is re-verified before
-                // any write.
-                found.append(container)
+            try? Hotd0g.grant(container)
+            if let id = metadataIdentifier(of: container) {
+                if id == bundleID { metadataMatches.append(container) }
+                continue
             }
+            let score = markerScore(container, bundleID: bundleID)
+            if score >= 2 { scored.append((container, score)) }
         }
-        return found.sorted()
+        var found = metadataMatches
+        if found.isEmpty, let top = scored.map(\.score).max() {
+            let best = scored.filter { $0.score == top }.map(\.path)
+            // Unique winner only; a tie means ambiguous identity.
+            if best.count == 1 { found = best }
+        }
+        found.sort()
+        if found.isEmpty {
+            throw emptyContainerError(bundleID: bundleID, listed: !entries.isEmpty)
+        }
+        containerCache[bundleID] = (Date(), found)
+        return found
+    }
+
+    private static func emptyContainerError(bundleID: String, listed: Bool) -> AppGlassError {
+        let name = AppGlassCatalog.all.first { $0.bundleID == bundleID }
+            .map { L($0.name) } ?? bundleID
+        if !listed && !Hotd0g.isUnsandboxed
+            && !Hotd0g.hasTokenCoverage(for: containersRoot) {
+            return .tokenInvalid
+        }
+        if let installed = installedBundleIDs() {
+            return installed.contains(bundleID)
+                ? .containerNotGenerated(name) : .notInstalled(name)
+        }
+        return .containerNotFound(name)
+    }
+
+    /// Installed bundle IDs from the verified LaunchServices
+    /// store (same channel as Duo adaptation); nil when the
+    /// store cannot be read, so classification stays honest.
+    private static func installedBundleIDs() -> Set<String>? {
+        if let hit = installedCache, Date().timeIntervalSince(hit.at) < 300 {
+            return hit.ids
+        }
+        guard let apps = try? DuoAdaptationEngine.loadApps(), !apps.isEmpty
+        else { return nil }
+        let ids = Set(apps.map(\.bundleID))
+        installedCache = (Date(), ids)
+        return ids
     }
 
     private static func metadataIdentifier(of container: String) -> String? {
@@ -150,43 +199,53 @@ enum AppGlassStore {
         return nil
     }
 
-    private static func isQQMarkerContainer(_ container: String) -> Bool {
-        Hotd0g.fileExists(container + "/Library/Preferences/com.tencent.mqq.plist")
-    }
-
-    private static func isMarkerContainer(_ container: String, bundleID: String) -> Bool {
-        switch bundleID {
-        case AppGlassCatalog.taobao.bundleID:
-            return Hotd0g.fileExists(
-                container + "/Library/Preferences/com.taobao.taobao4iphone.plist")
-                && Hotd0g.fileExists(container + "/Documents/orange_storage")
-        case AppGlassCatalog.xhs.bundleID:
-            return Hotd0g.fileExists(
-                container + "/Library/Preferences/com.xingin.discover.plist")
-                && Hotd0g.fileExists(container
-                    + "/Documents/XYStorageCoreRoot/Infra/storage.infra.configCenter")
-        case AppGlassCatalog.bilibili.bundleID:
-            return Hotd0g.fileExists(
-                container + "/Library/Preferences/dd_core_data.plist")
-                && Hotd0g.fileExists(
-                    container + "/Library/Preferences/tv.danmaku.bilianime.plist")
-        case AppGlassCatalog.weibo.bundleID:
-            return Hotd0g.fileExists(
-                container + "/Library/Preferences/com.sina.weibo.plist")
-        case AppGlassCatalog.x.bundleID:
-            return Hotd0g.fileExists(
-                container + "/Documents/com.twitter.TFSFeatureSwitches.config")
-        case AppGlassCatalog.wecom.bundleID:
-            return Hotd0g.fileExists(
-                container + "/Documents/MMappedKV/mmkv.default")
-        default:
-            return false
+    /// Marker weights: 2 = unique to the app, 1 = corroborating.
+    /// Threshold is 2 with a unique top score (see containers()).
+    private static func markerScore(_ container: String, bundleID: String) -> Int {
+        func has(_ relative: String) -> Bool {
+            Hotd0g.fileExists(container + "/" + relative)
         }
-    }
-
-    private static func isWeChatMarkerContainer(_ container: String) -> Bool {
-        Hotd0g.fileExists(container + "/Library/WechatPrivate")
-            || Hotd0g.fileExists(container + "/Documents/mmdatastorage")
+        switch bundleID {
+        case AppGlassCatalog.wechat.bundleID:
+            return (has("Library/WechatPrivate") ? 2 : 0)
+                + (has("Documents/mmdatastorage") ? 1 : 0)
+                + (has("Library/Preferences/com.tencent.xin.plist") ? 1 : 0)
+        case AppGlassCatalog.qq.bundleID:
+            return (has("Library/Preferences/com.tencent.mqq.plist") ? 2 : 0)
+                + (has("Documents/mmkv") ? 1 : 0)
+        case AppGlassCatalog.taobao.bundleID:
+            return (has("Library/Preferences/com.taobao.taobao4iphone.plist") ? 2 : 0)
+                + (has("Documents/orange_storage") ? 1 : 0)
+        case AppGlassCatalog.xhs.bundleID:
+            return (has("Library/Preferences/com.xingin.discover.plist") ? 2 : 0)
+                + (has("Documents/XYStorageCoreRoot/Infra/storage.infra.configCenter") ? 1 : 0)
+        case AppGlassCatalog.bilibili.bundleID:
+            // dd_core_data.plist alone is not unique enough; it
+            // counts when it parses with prod_data, or alongside
+            // Bilibili's own preference plist (the old AND rule
+            // missed containers where only one file exists yet).
+            var score = has("Library/Preferences/tv.danmaku.bilianime.plist") ? 2 : 0
+            if let data = (try? Hotd0g.readOptional(
+                    container + "/Library/Preferences/dd_core_data.plist")) ?? nil,
+               let plist = try? PropertyListSerialization.propertyList(
+                    from: data, options: [], format: nil) as? [String: Any],
+               plist["prod_data"] != nil {
+                score += 2
+            }
+            return score
+        case AppGlassCatalog.weibo.bundleID:
+            return (has("Library/Preferences/com.sina.weibo.plist") ? 2 : 0)
+        case AppGlassCatalog.x.bundleID:
+            return (has("Documents/com.twitter.TFSFeatureSwitches.config") ? 2 : 0)
+                + (has("Library/Preferences/com.atebits.Tweetie2.plist") ? 1 : 0)
+        case AppGlassCatalog.wecom.bundleID:
+            return (has("Library/Preferences/com.tencent.ww.plist") ? 2 : 0)
+                + (has("Documents/MMappedKV/mmkv.default") ? 1 : 0)
+        case AppGlassCatalog.douyin.bundleID:
+            return (has("Library/Preferences/com.ss.iphone.ugc.Aweme.plist") ? 2 : 0)
+        default:
+            return 0
+        }
     }
 
     // MARK: - Backup location (this app's Documents)

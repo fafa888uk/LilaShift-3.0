@@ -145,7 +145,7 @@ final class AuroraDesignSystemTests: XCTestCase {
             ["page.appGlass", "page.duoAdaptation", "page.networkProbe",
              "extra.networkHub", AuroraHomeCore.signingID, "page.funCacheClean",
              "page.dvtLocation", "page.facetStatusBar"],
-            ["dash.aiOnly", "dash.esimRegion", "page.globalRefresh"],
+            ["dash.aiOnly", "dash.esimRegion", "page.globalRefresh", "page.systemTweaks"],
             ["page.funCallTone", "page.funRingtone"],
             ["page.ipaAudit", "page.backups"],
             ["page.siriLLM", "page.funWiFiShare"],
@@ -157,8 +157,8 @@ final class AuroraDesignSystemTests: XCTestCase {
             ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
         // 33 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 34)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 34)
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 35)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 35)
         XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)

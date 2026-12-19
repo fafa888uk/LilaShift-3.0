@@ -175810,6 +175810,136 @@
           }
         }
       }
+    },
+    "Thermal & Updates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermal & Updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温控与升级"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫控與升級"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "溫控與升級"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Térmica y actualizaciones"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حرارت و به‌روزرسانی‌ها"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "熱制御とアップデート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "발열 및 업데이트"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Термоконтроль и обновления"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhiệt độ & cập nhật"
+          }
+        }
+      }
+    },
+    "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高风险：移除温控（文件属 root，本机可能写不进；重启生效）与禁止系统升级（tvOS 种子通道）。原键已备份、可还原。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高風險：移除溫控（檔案屬 root，本機可能寫不進；重啟生效）與禁止系統升級（tvOS 種子通道）。原鍵已備份、可還原。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高風險：移除溫控（檔案屬 root，本機可能寫不進；重啟生效）與禁止系統升級（tvOS 種子通道）。原鍵已備份、可還原。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riesgo alto: desactivar la limitación térmica (archivo de root, puede no ser escribible; reiniciar) y bloquear actualizaciones con el canal semilla tvOS. Claves originales respaldadas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پرخطر: غیرفعال‌کردن محدودیت حرارتی (فایل متعلق به root، شاید در دستگاه قابل نوشتن نباشد؛ راه‌اندازی مجدد) و مسدودکردن به‌روزرسانی با کانال tvOS. کلیدهای اصلی پشتیبان‌گیری می‌شوند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高リスク：熱スロットリング無効化（root所有ファイルで端末から書けない場合あり、再起動で有効）とtvOSシードによるアップデート遮断。元のキーはバックアップされ復元可能。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고위험: 발열 스로틀링 해제(root 소유 파일이라 기기에서 쓰지 못할 수 있음, 재시동 필요) 및 tvOS 시드 채널로 업데이트 차단. 원래 키는 백업·복원 가능."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высокий риск: отключение термоконтроля (файл root, может не записываться на устройстве; перезагрузка) и блокировка обновлений через канал tvOS. Исходные ключи сохраняются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rủi ro cao: tắt giới hạn nhiệt (tệp thuộc root, có thể không ghi được trên máy; khởi động lại) và chặn cập nhật qua kênh tvOS. Khóa gốc được sao lưu, khôi phục được."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

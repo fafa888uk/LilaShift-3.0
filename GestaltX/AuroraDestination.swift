@@ -69,6 +69,7 @@ enum AuroraOfficialPage: String, Equatable {
     // Duo full-screen adaptation (hotd0g): per-app SDK tag.
     case duoAdaptation
     case globalRefresh
+    case systemTweaks
     case siriLLM
 }
 
