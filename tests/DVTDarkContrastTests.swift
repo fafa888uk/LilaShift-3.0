@@ -47,7 +47,10 @@ final class DVTDarkContrastTests: XCTestCase {
 
     private func pageBackground(style: UIUserInterfaceStyle) -> (red: CGFloat, green: CGFloat, blue: CGFloat) {
         // Native canvas: light #F6F6F4, dark #0B0B0D.
-        style == .dark ? (11.0/255, 11.0/255, 13.0/255) : (246.0/255, 246.0/255, 244.0/255)
+        let red: CGFloat = style == .dark ? 11.0 / 255.0 : 246.0 / 255.0
+        let green: CGFloat = style == .dark ? 11.0 / 255.0 : 246.0 / 255.0
+        let blue: CGFloat = style == .dark ? 13.0 / 255.0 : 244.0 / 255.0
+        return (red: red, green: green, blue: blue)
     }
 
     private func cardBackground(style: UIUserInterfaceStyle) -> (red: CGFloat, green: CGFloat, blue: CGFloat) {
