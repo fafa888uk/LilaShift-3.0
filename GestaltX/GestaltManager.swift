@@ -2550,7 +2550,7 @@ final class GestaltManager: ObservableObject {
                 data = try await files.backupExportData(record, sealingWith: { try DeviceBoundPlist.seal($0) })
                 sealed = record.source == .device && record.deviceID == installationID
             }
-            guard exportReimports(data, sealed: sealed) else {
+            if !exportReimports(data, sealed: sealed) {
                 if sealed {
                     message = LilaCopy.localized("导出自检失败：导出文件无法在本机重新导入验证，未导出。请重新打开备份后再试。", "Export self-check failed: the file would not re-import. Not exported.")
                     return nil
