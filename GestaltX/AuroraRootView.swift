@@ -64,7 +64,14 @@ struct AuroraRootView: View {
             await SideloadCenter.shared.refreshIfDue()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            // Any tab returning to the foreground continues
+            // an unfinished auto-restore session; the engine
+            // coalesces duplicate triggers.
+            AutoRestoreEngine.shared.appBecameActive()
             Task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            AutoRestoreEngine.shared.scenePhaseChanged(active: false)
         }
         .environmentObject(document)
         .environment(\.appDocumentSession, session)

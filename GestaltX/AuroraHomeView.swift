@@ -287,6 +287,7 @@ struct AuroraHomeView: View {
         }
         .task(id: scenePhase) {
             guard snapshotInputs == nil, scenePhase == .active else { return }
+            AutoRestoreEngine.shared.appBecameActive()
             refreshBattery()
             await refreshStorageIfNeeded()
             guard !Task.isCancelled else { return }
@@ -530,7 +531,7 @@ struct AuroraHomeView: View {
                       alignment: .leading, spacing: LilaSpacing.medium) {
                 statusItem(LilaCopy.localized("版本", "Version"), "app.badge",
                            "\(LilaResources.marketingVersion ?? "—") (\(LilaResources.buildNumber ?? "—"))")
-                statusItem(LilaCopy.localized("证书到期", "Certificate expiry"), "signature",
+                statusItem(LilaCopy.localized("当前紫序剩余", "LilaShift signing left"), "signature",
                            certExpiryText ?? LilaCopy.localized("读取中", "Loading"))
                 statusItem(LilaCopy.localized("VPN 状态", "VPN"), "lock.shield",
                            vpnStatusText ?? LilaCopy.localized("读取中", "Loading"))
@@ -562,25 +563,25 @@ struct AuroraHomeView: View {
             vpnStatusText = AL("Not Checked")
             return
         }
-        // Certificate expiry comes from the imported signing
-        // material first: an externally signed install (e.g.
-        // 全能签） has no in-bundle receipt, so installed?.expiry
-        // alone read as 未读取到 even with a saved profile.
-        if let overview = try? await SigningWorker().overview() {
-            if let expiry = overview.certificateExpiry
-                ?? overview.earliestProfileExpiry
-                ?? overview.installed?.expiry {
-                certExpiryText = expiry.formatted(date: .abbreviated, time: .omitted)
-            } else if overview.profileCount > 0 {
-                certExpiryText = LilaCopy.localized(
-                    "已导入，解析失败 · 见签名页",
-                    "Imported, parse failed · see Signing")
+        // The home card shows the current package's own
+        // remaining signing time first and only. The
+        // imported certificate and saved profiles have
+        // their own expiries on the Signing page; neither
+        // stands in for this package when its receipt
+        // cannot be read (for example an externally signed
+        // install), and that is said as-is.
+        do {
+            let overview = try await SigningWorker().overview()
+            if let installed = overview.installed {
+                certExpiryText = signingRemainingText(expiry: installed.expiry)
+                    + LilaCopy.localized(" · 至 ", " · through ")
+                    + installed.expiry.formatted(date: .abbreviated, time: .omitted)
             } else {
                 certExpiryText = LilaCopy.localized(
-                    "未导入 · 点签名导入",
-                    "Not imported · open Signing")
+                    "当前包到期未读取到 · 见签名页",
+                    "Package expiry unread · see Signing")
             }
-        } else {
+        } catch {
             certExpiryText = LilaCopy.localized(
                 "读取失败 · 见签名页", "Read failed · see Signing")
         }
