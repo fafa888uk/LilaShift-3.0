@@ -43,9 +43,33 @@ struct LocalPlistWorkspace {
     }
 
     static func readSelectedFile(_ url: URL) throws -> Data {
+        try readSelectedFile(url, limit: maxBytes)
+    }
+
+    /// One bounded read of a picked file. The size is checked on
+    /// the opened descriptor before the bytes are loaded, so an
+    /// oversized pick is rejected without reading it whole, and
+    /// callers route on these exact bytes instead of re-reading.
+    static func readSelectedFile(_ url: URL, limit: Int) throws -> Data {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        return try readRegularFile(url, limit: maxBytes)
+        return try readRegularFile(url, limit: limit)
+    }
+
+    /// Size of a picked file without reading it, for the
+    /// per-type pre-checks. Nil when it cannot be determined.
+    static func selectedFileSize(_ url: URL) -> Int? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return (attributes?[.size] as? NSNumber)?.intValue
+    }
+
+    static func selectedFileDate(_ url: URL) -> Date? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return attributes?[.creationDate] as? Date ?? attributes?[.modificationDate] as? Date
     }
 
     static func readSelectedBackupExport(_ url: URL) throws -> Data {
@@ -92,15 +116,35 @@ struct LocalPlistWorkspace {
         return try persistAndReadBack(created)
     }
 
+    /// What a re-import of `data` would meet in this workspace.
+    func duplicateState(id: UUID, data: Data) -> RestoreEngine.DuplicateState {
+        guard FileManager.default.fileExists(atPath: path(id).path),
+              let current = try? read(id).value, current.original == data else { return .none }
+        return current.working == data ? .identical : .editedCopy
+    }
+
     /// A backup UUID owns one sandbox copy. Imported data never names
     /// a filesystem target and cannot replace a different copy with the same UUID.
-    func restoreBackupCopy(id: UUID, name: String, data: Data) throws -> (record: Record, changed: Bool) {
+    /// Re-importing over a locally edited copy follows the user's
+    /// explicit policy: keep the edits, save a separate copy, or
+    /// restore the original (the edited bytes stay as `previous`,
+    /// so the overwrite keeps a rollback).
+    func restoreBackupCopy(id: UUID, name: String, data: Data,
+                           policy: RestoreEngine.DuplicatePolicy = .restoreOriginal)
+        throws -> (record: Record, changed: Bool) {
         _ = try Self.dictionary(data)
         if FileManager.default.fileExists(atPath: path(id).path) {
             let current = try read(id).value
             guard current.original == data else { throw Failure.backupIdentityConflict }
             guard current.working != data else { return (current, false) }
-            return (try restoreOriginal(id: id, expectedSHA: current.workingSHA), true)
+            switch policy {
+            case .keepEdited:
+                return (current, false)
+            case .saveAsNew:
+                return (try importCopy(data, name: name), true)
+            case .restoreOriginal:
+                return (try restoreOriginal(id: id, expectedSHA: current.workingSHA), true)
+            }
         }
         let digest = Self.sha(data)
         let copy = Record(id: id, name: String(name.prefix(100)), original: data, originalSHA: digest,

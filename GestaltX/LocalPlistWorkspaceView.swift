@@ -16,6 +16,8 @@ struct LocalPlistWorkspaceView: View {
     @State private var restoreLast = false
     @State private var exporting = false
     @State private var document: CopyDocument?
+    @State private var pendingDuplicate: (data: Data, name: String, existing: LocalPlistWorkspace.Record)?
+    @State private var importGeneration = 0
 
     private struct CopyDocument: FileDocument {
         static var readableContentTypes: [UTType] { [.propertyList] }
@@ -111,6 +113,34 @@ struct LocalPlistWorkspaceView: View {
             else { notice = LilaCopy.localized("导出未完成。", "Export did not complete.") }
             document = nil
         }
+        .confirmationDialog(LilaCopy.localized("本地已有已编辑的相同副本", "An edited copy already exists"),
+                            isPresented: Binding(get: { pendingDuplicate != nil },
+                                                 set: { if !$0 { pendingDuplicate = nil } }),
+                            titleVisibility: .visible) {
+            Button(LilaCopy.localized("保留已编辑副本（不覆盖）", "Keep Edited Copy")) {
+                if let pending = pendingDuplicate { select(pending.existing) }
+                pendingDuplicate = nil
+                notice = LilaCopy.localized("已保留已编辑副本，未覆盖。", "Kept the edited copy; nothing was overwritten.")
+            }
+            Button(LilaCopy.localized("另存为新副本", "Save as New Copy")) {
+                if let pending = pendingDuplicate { finishImport(pending.data, name: pending.name, asNew: true) }
+                pendingDuplicate = nil
+            }
+            Button(LilaCopy.localized("恢复原始副本覆盖（保留回退）", "Restore Original Over Edits"), role: .destructive) {
+                if let pending = pendingDuplicate {
+                    do {
+                        select(try store.restoreOriginal(id: pending.existing.id,
+                                                         expectedSHA: pending.existing.workingSHA))
+                        refresh()
+                        notice = LilaCopy.localized("已恢复原始副本，编辑内容保留为回退。", "Original restored; edits kept as rollback.")
+                    } catch { notice = transactionNotice(error) }
+                }
+                pendingDuplicate = nil
+            }
+            Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) { pendingDuplicate = nil }
+        } message: {
+            Text(LilaCopy.localized("导入的文件与本地副本原始内容相同，但副本已被编辑。覆盖前请选择处理方式；恢复原始副本会把编辑内容保留为回退。", "This file matches a local copy that was edited. Choose how to handle it."))
+        }
         .confirmationDialog(LilaCopy.localized("用核对过的备份恢复当前副本？", "Restore the current copy from the verified backup?"), isPresented: $restoring, titleVisibility: .visible) {
             // W11: the standard destructive + cancel buttons. The
             // dialog used to rely on the system-provided Cancel;
@@ -134,17 +164,84 @@ struct LocalPlistWorkspaceView: View {
     }
 
     private func importFile(_ url: URL) async {
+        importGeneration += 1
+        let generation = importGeneration
+        notice = nil
+        if url.lastPathComponent.lowercased().hasSuffix(".lilanetbackup") {
+            notice = GestaltManager.BackupImportFormat.networkBackup.guidance
+            return
+        }
+        if let size = LocalPlistWorkspace.selectedFileSize(url),
+           size > SharedPlistInbox.maximumByteCount {
+            notice = GestaltManager.sizeMessage(actual: size, limit: SharedPlistInbox.maximumByteCount,
+                                                kind: LilaCopy.localized("文件", "File"))
+            return
+        }
         do {
-            let data = try await Task.detached { try LocalPlistWorkspace.readSelectedFile(url) }.value
+            let data = try await Task.detached {
+                try LocalPlistWorkspace.readSelectedFile(url, limit: SharedPlistInbox.maximumByteCount)
+            }.value
+            guard generation == importGeneration, !Task.isCancelled else { return }
+            switch GestaltManager.BackupImportFormat.sniff(data, filename: url.lastPathComponent) {
+            case .plistBackup:
+                break
+            case .preferenceBackup:
+                notice = LilaCopy.localized("这是偏好备份，请到备份管理页导入恢复；本地工作区只编辑配置 plist 副本。", "This is a preference backup. Import it from Backup Management.")
+                return
+            case let format:
+                notice = format.guidance
+                return
+            }
+            if let outer = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil)
+                as? [String: Any], RestoreEngine.proofIssue(in: outer) != nil {
+                notice = LilaCopy.localized("这是带设备凭证的密封备份，请到备份管理页导入并验证；本地工作区只编辑未密封的配置副本。", "This is a sealed backup. Import it from Backup Management.")
+                return
+            }
+            guard data.count <= LocalPlistWorkspace.maxBytes else {
+                notice = GestaltManager.sizeMessage(actual: data.count, limit: LocalPlistWorkspace.maxBytes,
+                                                    kind: LilaCopy.localized("plist 副本", "Plist copy"))
+                return
+            }
             _ = try LocalPlistWorkspace.editableXML(data)
-            let imported = try store.importCopy(data, name: url.lastPathComponent)
+            // Duplicate of an edited copy: ask before overwriting.
+            if let existing = records.first(where: { $0.original == data }) {
+                if existing.working == data {
+                    select(existing)
+                    notice = importSummary(data, name: url.lastPathComponent, changed: false)
+                    return
+                }
+                pendingDuplicate = (data, url.lastPathComponent, existing)
+                return
+            }
+            finishImport(data, name: url.lastPathComponent, asNew: false)
+        } catch LocalPlistWorkspace.Failure.tooLarge {
+            notice = GestaltManager.sizeMessage(actual: LocalPlistWorkspace.selectedFileSize(url) ?? 0,
+                                                limit: SharedPlistInbox.maximumByteCount,
+                                                kind: LilaCopy.localized("文件", "File"))
+        } catch {
+            operationLog.record(.plist, .error, LilaCopy.localized("导入副本未完成", "Copy import did not complete"))
+            notice = LilaCopy.localized("导入未完成。需要有效的字典 plist，且不能是链接。", "Import did not complete. A valid dictionary plist is required, and it must not be a link.")
+        }
+    }
+
+    private func importSummary(_ data: Data, name: String, changed: Bool) -> String {
+        let fields = (try? GestaltDocument(data: data))?.extra.count ?? 0
+        let size = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
+        return LilaCopy.localized(
+            "\(name) · MobileGestalt 配置 plist · \(size) · \(fields) 个字段。校验：结构有效，来源未验证。保存位置：本地工作区副本。\(changed ? "已写入并读回核对。" : "与现有副本一致，未重复写入。")恢复到设备请到备份管理页的备份卡片操作。",
+            "\(name) · \(size) · \(fields) fields. Saved to the local workspace.")
+    }
+
+    private func finishImport(_ data: Data, name: String, asNew: Bool) {
+        do {
+            let imported = try store.importCopy(data, name: name)
             select(imported)
             refresh()
-            notice = LilaCopy.localized("副本与原始备份已写入并读回校验。", "The copy and original backup were written and verified by read-back.")
+            notice = importSummary(data, name: name, changed: true)
             operationLog.record(.plist, .info, LilaCopy.localized("导入副本，已校验原始备份", "Imported a copy; original backup verified"))
         } catch {
             operationLog.record(.plist, .error, LilaCopy.localized("导入副本未完成", "Copy import did not complete"))
-            notice = LilaCopy.localized("导入未完成。需要不超过 1 MiB 的有效字典 plist，且不能是链接。", "Import did not complete. A valid dictionary plist up to 1 MiB is required, and it must not be a link.")
+            notice = transactionNotice(error)
         }
     }
 
@@ -203,6 +300,11 @@ struct LocalPlistWorkspaceView: View {
     }
 
     private func export(_ bytes: Data) {
+        // Export self-check: the exported plist must re-import.
+        guard (try? RestoreEngine.prepareExternalSandboxCopy(bytes, filename: "export.plist")) != nil else {
+            notice = LilaCopy.localized("导出自检失败：此副本无法重新导入，未导出。", "Export self-check failed. Not exported.")
+            return
+        }
         document = .init(bytes: bytes)
         exporting = true
     }

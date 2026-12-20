@@ -385,6 +385,27 @@ struct LilaPreferencesBackupView: View {
                     picking = true
                     return
                 case .open(let url):
+                    // Wrong-entry guidance before the 128 KiB
+                    // preference limit mislabels other backups.
+                    let pickedName = url.lastPathComponent.lowercased()
+                    if pickedName.hasSuffix(".lilanetbackup") {
+                        notice = GestaltManager.BackupImportFormat.networkBackup.guidance
+                        return
+                    }
+                    if pickedName.hasSuffix(".zip") {
+                        notice = GestaltManager.BackupImportFormat.zipArchive.guidance
+                        return
+                    }
+                    if pickedName.hasSuffix(".plist") {
+                        notice = LilaCopy.localized("这是配置 plist 备份，请到备份管理页导入；这里只恢复偏好备份（JSON，128 KiB 以内）。", "This is a plist backup. Import it from Backup Management.")
+                        return
+                    }
+                    if let size = LocalPlistWorkspace.selectedFileSize(url),
+                       size > LilaPreferenceBackup.maxBytes {
+                        notice = GestaltManager.sizeMessage(actual: size, limit: LilaPreferenceBackup.maxBytes,
+                                                            kind: LilaCopy.localized("偏好备份", "Preference backup"))
+                        return
+                    }
                     let bytes = try await store.files.importedData(url)
                     let plan = try await store.preview(bytes)
                     try Task.checkCancellation()

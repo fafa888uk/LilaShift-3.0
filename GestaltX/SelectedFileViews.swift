@@ -93,6 +93,14 @@ struct SelectedFileEditor: View {
     }
 
     private func show(_ selected: SelectedFileVault.Document) {
+        // Wrong-entry guidance: backups belong to their own
+        // pages, not the raw original-file editor.
+        switch GestaltManager.BackupImportFormat.sniff(selected.bytes, filename: selected.name) {
+        case .networkBackup, .migrationArchive, .layoutBackup, .zipArchive, .preferenceBackup:
+            status = GestaltManager.BackupImportFormat.sniff(selected.bytes, filename: selected.name).guidance ?? status
+        case .plistBackup, .jsonUnknown, .unknown:
+            break
+        }
         document = selected
         let text = try? selected.editable()
         editable = text != nil
@@ -181,6 +189,11 @@ struct MGCompareView: View {
                 defer { busy = false }
                 do {
                     let document = try await Task.detached { try SelectedFileVault.shared.open(url) }.value
+                    if case .plistBackup = GestaltManager.BackupImportFormat.sniff(document.bytes, filename: document.name) {
+                    } else if let guidance = GestaltManager.BackupImportFormat.sniff(document.bytes, filename: document.name).guidance {
+                        issue = guidance
+                        return
+                    }
                     if first { source = document } else { target = document }
                     if let source, let target {
                         output = try await Task.detached { try MGFileComparison.differences(source.bytes, target.bytes) }.value

@@ -363,3 +363,132 @@ extension LocalPlistWorkspaceTests {
         XCTAssertEqual(changes.map(\.change), [.type, .removed, .value, .added])
     }
 }
+
+extension LocalPlistWorkspaceTests {
+    // 58000038: proof failures are classified, never downgraded.
+    func testExternalProofFailureKindsAreDistinct() throws {
+        let payload = try plist(["CacheExtra": ["field": "synthetic"]], .binary)
+        let key = Data(repeating: 0x28, count: 32)
+        let otherKey = Data(repeating: 0x2a, count: 32)
+        let exported = try DeviceBoundPlist.seal(payload, key: key)
+
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") {
+            try DeviceBoundPlist.verify($0, key: otherKey)
+        }) { XCTAssertEqual($0 as? RestoreEngine.SandboxFailure,
+                             .invalidExternalProof(.checksumFailed)) }
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") { _ in nil }) {
+            XCTAssertEqual($0 as? RestoreEngine.SandboxFailure,
+                           .invalidExternalProof(.cannotVerify))
+        }
+        var altered = try XCTUnwrap(PropertyListSerialization.propertyList(from: exported, format: nil) as? [String: Any])
+        var future = try XCTUnwrap(altered[DeviceBoundPlist.proofKey] as? [String: Any])
+        future["version"] = 99
+        altered[DeviceBoundPlist.proofKey] = future
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(
+            try plist(altered, .binary), filename: "old.plist") {
+            try DeviceBoundPlist.verify($0, key: key)
+        }) { XCTAssertEqual($0 as? RestoreEngine.SandboxFailure,
+                             .invalidExternalProof(.unsupportedVersion(99))) }
+        altered[DeviceBoundPlist.proofKey] = "damaged"
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(
+            try plist(altered, .binary), filename: "old.plist") {
+            try DeviceBoundPlist.verify($0, key: key)
+        }) { XCTAssertEqual($0 as? RestoreEngine.SandboxFailure,
+                             .invalidExternalProof(.corrupted)) }
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(
+            Data("not a plist".utf8), filename: "old.plist")) {
+            XCTAssertEqual($0 as? RestoreEngine.SandboxFailure,
+                           .invalidExternalProof(.corrupted))
+        }
+        let oversized = Data(repeating: 0x20, count: LocalPlistWorkspace.maxExternalBackupBytes + 1)
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(oversized, filename: "big.plist")) {
+            XCTAssertEqual($0 as? RestoreEngine.SandboxFailure,
+                           .invalidExternalProof(.tooLarge(actual: oversized.count,
+                                                            limit: LocalPlistWorkspace.maxExternalBackupBytes)))
+        }
+    }
+
+    func testDuplicateImportPoliciesKeepSaveAsNewAndRestoreWithRollback() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let workspace = LocalPlistWorkspace(root: root)
+        let original = try plist(["CacheExtra": ["field": "original"]], .binary)
+        let review = try RestoreEngine.prepareExternalSandboxCopy(original, filename: "dup.plist") { _ in
+            throw CocoaError(.fileReadUnknown)
+        }
+        let first = try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: true)
+        XCTAssertEqual(workspace.duplicateState(id: review.copyID, data: original), .identical)
+        // Edit the copy, then re-import the same backup.
+        let edited = try plist(["CacheExtra": ["field": "edited"]], .xml)
+        let applied = try workspace.apply(workspace.stage(
+            xml: String(decoding: edited, as: UTF8.self), for: first.copy))
+        XCTAssertEqual(workspace.duplicateState(id: review.copyID, data: original), .editedCopy)
+
+        let kept = try RestoreEngine.restoreSandboxCopy(
+            review, in: workspace, acceptLegacy: true, duplicatePolicy: .keepEdited)
+        XCTAssertFalse(kept.changed)
+        XCTAssertEqual(kept.copy.working, edited)
+
+        let separate = try RestoreEngine.restoreSandboxCopy(
+            review, in: workspace, acceptLegacy: true, duplicatePolicy: .saveAsNew)
+        XCTAssertTrue(separate.changed)
+        XCTAssertNotEqual(separate.copy.id, applied.id)
+        XCTAssertEqual(try workspace.records().count, 2)
+
+        let restored = try RestoreEngine.restoreSandboxCopy(
+            review, in: workspace, acceptLegacy: true, duplicatePolicy: .restoreOriginal)
+        XCTAssertTrue(restored.changed)
+        XCTAssertEqual(restored.copy.working, original)
+        // The edited bytes survive as the rollback.
+        XCTAssertEqual(restored.copy.previous, edited)
+    }
+
+    func testImportedBackupRegistersLibraryCardOnceAndUpgradesProof() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let bytes = try plist(["CacheExtra": ["field": "card"]], .binary)
+        let card = try GestaltManager.registerImportedCard(
+            directory: root, deviceID: "fixture-installation", bytes: bytes,
+            name: "my-backup.plist", verified: false)
+        XCTAssertTrue(card.isImportedCard)
+        XCTAssertFalse(card.isVerifiedImport)
+        XCTAssertEqual(card.source, .local)
+        XCTAssertEqual(card.provenance, .importedHistory)
+        XCTAssertEqual(card.importedDisplayName, "my-backup.plist")
+        XCTAssertEqual(card.sha256, BackupEngine.sha256Hex(of: bytes))
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent(card.filename)), bytes)
+
+        let again = try GestaltManager.registerImportedCard(
+            directory: root, deviceID: "fixture-installation", bytes: bytes,
+            name: "my-backup.plist", verified: false)
+        XCTAssertEqual(again.id, card.id)
+
+        let upgraded = try GestaltManager.registerImportedCard(
+            directory: root, deviceID: "fixture-installation", bytes: bytes,
+            name: "my-backup.plist", verified: true)
+        XCTAssertEqual(upgraded.id, card.id)
+        XCTAssertTrue(upgraded.isVerifiedImport)
+        let stored = try JSONDecoder().decode(
+            BackupRecord.self,
+            from: Data(contentsOf: root.appendingPathComponent(card.id.uuidString + ".json")))
+        XCTAssertEqual(stored, upgraded)
+    }
+
+    func testImportFormatRoutingDistinguishesEntries() throws {
+        typealias Format = GestaltManager.BackupImportFormat
+        XCTAssertEqual(Format.sniff(Data([0x50, 0x4b, 0x03, 0x04, 0]), filename: "a.zip"), .zipArchive)
+        XCTAssertEqual(Format.sniff(Data([0x50, 0x4b, 0x03, 0x04, 0]), filename: "migration.zip"), .migrationArchive)
+        XCTAssertEqual(Format.sniff(Data("x".utf8), filename: "net.lilanetbackup"), .networkBackup)
+        let layout = try plist(["iconLists": []], .binary)
+        XCTAssertEqual(Format.sniff(layout, filename: "IconState.plist"), .layoutBackup)
+        let preference = try JSONSerialization.data(withJSONObject: [
+            "payload": ["format": "LilaShift.Preferences"], "sha256": "x"])
+        XCTAssertEqual(Format.sniff(preference, filename: "prefs.json"), .preferenceBackup)
+        XCTAssertEqual(Format.sniff(Data("{}".utf8), filename: "other.json"), .jsonUnknown)
+        let backup = try plist(["CacheExtra": ["a": 1]], .binary)
+        XCTAssertEqual(Format.sniff(backup, filename: "backup.plist"), .plistBackup)
+        XCTAssertNotNil(Format.zipArchive.guidance)
+        XCTAssertNotNil(Format.networkBackup.guidance)
+        XCTAssertNil(Format.plistBackup.guidance)
+    }
+}
