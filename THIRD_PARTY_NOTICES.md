@@ -660,6 +660,9 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   only the transparent-PiP high-refresh idea was cross-checked;
   no code copied. GestaltX/GlobalRefreshView.swift is an
   independent clean-room implementation on public AVKit API.
+  The 58000048 three-mode switch (video-call transparent /
+  playback / minimal low-frame) uses this project's own
+  parameters; no parameter table was taken from that project.
 
 - Nugget (leminlimez, GPL-3.0): thermalmonitord disabled.plist
   key and MobileAsset tvOS-seed OTA-block keys cross-checked

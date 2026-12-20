@@ -83,6 +83,92 @@ enum GlobalRefreshPiPLayout {
     static let alpha: CGFloat = 0.01
 }
 
+/// The three switchable high-refresh PiP modes (58000048). All
+/// parameters are this project's own clean-room choices; the
+/// playback mode only borrows the *idea* that a playback-type PiP
+/// behaves differently from a video-call-type PiP (see
+/// THIRD_PARTY_NOTICES re Yoroin/GlobalRefresh-PiP, which carries
+/// no licence — no code or parameter table is copied).
+/// - A `videoCall`: the shipping scheme. Tiny transparent
+///   video-call PiP, 30 fps frame enqueue.
+/// - B `playback`: playback-type sample-buffer PiP at a real
+///   video size, opaque, 60 fps enqueue. The system minimum size
+///   is large and the window is visible — that trade-off is stated
+///   in the UI, never hidden.
+/// - C `minimal`: smallest video-call PiP (1x1) with a 5 fps
+///   enqueue, for the least power/heat.
+enum GlobalRefreshMode: String, CaseIterable, Identifiable, Sendable {
+    case videoCall
+    case playback
+    case minimal
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .videoCall:
+            return LilaCopy.localized("A 视频通话型透明小窗", "A Video-Call Transparent")
+        case .playback:
+            return LilaCopy.localized("B 播放型小窗", "B Playback")
+        case .minimal:
+            return LilaCopy.localized("C 极小低帧", "C Minimal Low-Frame")
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .videoCall:
+            return LilaCopy.localized(
+                "2×2 近透明小窗，30 帧/秒入队。当前默认方案，几乎不可见。",
+                "2x2 near-transparent window, 30 fps enqueue. The default; nearly invisible.")
+        case .playback:
+            return LilaCopy.localized(
+                "播放型画中画，320×180 不透明，60 帧/秒入队。系统最小尺寸较大，小窗可见，可能显示为黑块。",
+                "Playback PiP, 320x180 opaque, 60 fps enqueue. The window is visible and may show as a black block.")
+        case .minimal:
+            return LilaCopy.localized(
+                "1×1 近透明小窗，5 帧/秒入队。最省电发热，效果可能弱于 A。",
+                "1x1 near-transparent window, 5 fps enqueue. Least power and heat; may be weaker than A.")
+        }
+    }
+
+    var contentSize: CGSize {
+        switch self {
+        case .videoCall: return GlobalRefreshPiPLayout.contentSize
+        case .playback: return CGSize(width: 320, height: 180)
+        case .minimal: return CGSize(width: 1, height: 1)
+        }
+    }
+
+    var alpha: CGFloat {
+        switch self {
+        case .videoCall, .minimal: return GlobalRefreshPiPLayout.alpha
+        case .playback: return 1
+        }
+    }
+
+    /// Frames enqueued into the sample-buffer layer per second.
+    var frameRate: Int32 {
+        switch self {
+        case .videoCall: return 30
+        case .playback: return 60
+        case .minimal: return 5
+        }
+    }
+
+    var pixelBufferSize: (width: Int, height: Int) {
+        switch self {
+        case .videoCall: return (16, 16)
+        case .playback: return (160, 90)
+        case .minimal: return (8, 8)
+        }
+    }
+
+    /// Video-call PiP hosts a view hierarchy (tiny + transparent);
+    /// playback PiP renders the sample-buffer layer directly.
+    var usesVideoCallContent: Bool { self != .playback }
+}
+
 /// Created for exactly one controller. Duplicate and late delegate deliveries
 /// retain neither an old controller nor the next attempt's operation ID.
 fileprivate final class GlobalRefreshDelegate: NSObject, AVPictureInPictureControllerDelegate {
@@ -126,6 +212,15 @@ final class GlobalRefreshController: NSObject, ObservableObject,
     static let shared = GlobalRefreshController()
 
     @Published private(set) var lifecycle = GlobalRefreshLifecycle()
+    /// The mode of the current (or most recent) start attempt.
+    @Published private(set) var mode: GlobalRefreshMode = .videoCall
+    /// Display-link frames per second measured in this app while
+    /// PiP runs — a reference reading, not proof another app's
+    /// refresh rate changed. `nil` until a full second is counted.
+    @Published private(set) var measuredFPS: Int?
+    private var fpsLink: CADisplayLink?
+    private var fpsFrameCount = 0
+    private var fpsWindowStart: CFTimeInterval = 0
     private var pip: AVPictureInPictureController?
     private var delegate: GlobalRefreshDelegate?
     private var startup: Task<Void, Never>?
@@ -141,8 +236,10 @@ final class GlobalRefreshController: NSObject, ObservableObject,
     var isStarting: Bool { lifecycle.isStarting }
     var isSupported: Bool { AVPictureInPictureController.isPictureInPictureSupported() }
 
-    func start(in window: UIWindow?) {
+    func start(in window: UIWindow?, mode: GlobalRefreshMode = .videoCall) {
         guard let id = lifecycle.begin() else { return }
+        self.mode = mode
+        measuredFPS = nil
         guard isSupported else { fail(.unsupported, id: id); return }
         guard let window, let scene = window.windowScene, scene.activationState == .foregroundActive else {
             fail(.foreground, id: id)
@@ -157,42 +254,55 @@ final class GlobalRefreshController: NSObject, ObservableObject,
             fail(.audio, id: id)
             return
         }
-        let size = GlobalRefreshPiPLayout.contentSize
+        let size = mode.contentSize
         let displayLayer = AVSampleBufferDisplayLayer()
         displayLayer.frame = CGRect(origin: .zero, size: size)
-        displayLayer.backgroundColor = UIColor.clear.cgColor
-        displayLayer.opacity = Float(GlobalRefreshPiPLayout.alpha)
+        displayLayer.backgroundColor = mode.usesVideoCallContent
+            ? UIColor.clear.cgColor : UIColor.black.cgColor
+        displayLayer.opacity = Float(mode.alpha)
         displayLayer.videoGravity = .resizeAspectFill
 
         // Tiny clear source view anchors the PiP animation in-window.
         let host = UIView(frame: CGRect(origin: .zero, size: size))
-        host.backgroundColor = .clear
-        host.alpha = GlobalRefreshPiPLayout.alpha
+        host.backgroundColor = mode.usesVideoCallContent ? .clear : .black
+        host.alpha = mode.alpha
         host.isUserInteractionEnabled = false
         window.addSubview(host)
 
-        // Video-call PiP hosts this clear hierarchy at the preferred
-        // 2x2 size instead of playback PiP's large opaque minimum.
-        let content = UIView(frame: CGRect(origin: .zero, size: size))
-        content.backgroundColor = .clear
-        content.alpha = GlobalRefreshPiPLayout.alpha
-        content.isUserInteractionEnabled = false
-        content.layer.addSublayer(displayLayer)
-        let callViewController = AVPictureInPictureVideoCallViewController()
-        callViewController.preferredContentSize = size
-        callViewController.view.backgroundColor = .clear
-        callViewController.view.alpha = GlobalRefreshPiPLayout.alpha
-        content.translatesAutoresizingMaskIntoConstraints = false
-        callViewController.view.addSubview(content)
-        NSLayoutConstraint.activate([
-            content.leadingAnchor.constraint(equalTo: callViewController.view.leadingAnchor),
-            content.trailingAnchor.constraint(equalTo: callViewController.view.trailingAnchor),
-            content.topAnchor.constraint(equalTo: callViewController.view.topAnchor),
-            content.bottomAnchor.constraint(equalTo: callViewController.view.bottomAnchor),
-        ])
-
-        let source = AVPictureInPictureController.ContentSource(
-            activeVideoCallSourceView: host, contentViewController: callViewController)
+        let source: AVPictureInPictureController.ContentSource
+        if mode.usesVideoCallContent {
+            // Video-call PiP hosts this clear hierarchy at the
+            // preferred tiny size instead of playback PiP's large
+            // opaque minimum.
+            let content = UIView(frame: CGRect(origin: .zero, size: size))
+            content.backgroundColor = .clear
+            content.alpha = mode.alpha
+            content.isUserInteractionEnabled = false
+            content.layer.addSublayer(displayLayer)
+            let callViewController = AVPictureInPictureVideoCallViewController()
+            callViewController.preferredContentSize = size
+            callViewController.view.backgroundColor = .clear
+            callViewController.view.alpha = mode.alpha
+            content.translatesAutoresizingMaskIntoConstraints = false
+            callViewController.view.addSubview(content)
+            NSLayoutConstraint.activate([
+                content.leadingAnchor.constraint(equalTo: callViewController.view.leadingAnchor),
+                content.trailingAnchor.constraint(equalTo: callViewController.view.trailingAnchor),
+                content.topAnchor.constraint(equalTo: callViewController.view.topAnchor),
+                content.bottomAnchor.constraint(equalTo: callViewController.view.bottomAnchor),
+            ])
+            self.callViewController = callViewController
+            source = AVPictureInPictureController.ContentSource(
+                activeVideoCallSourceView: host, contentViewController: callViewController)
+        } else {
+            // Playback PiP renders the sample-buffer layer itself
+            // at a real video size; the host view carries the layer
+            // in-window so the PiP animation has an anchor.
+            host.layer.addSublayer(displayLayer)
+            self.callViewController = nil
+            source = AVPictureInPictureController.ContentSource(
+                sampleBufferDisplayLayer: displayLayer, playbackDelegate: self)
+        }
         let controller = AVPictureInPictureController(contentSource: source)
         let callbacks = GlobalRefreshDelegate(id, owner: self)
         delegate = callbacks
@@ -200,7 +310,6 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         controller.canStartPictureInPictureAutomaticallyFromInline = true
         layer = displayLayer
         hostView = host
-        self.callViewController = callViewController
         pip = controller
 
         // Keep 58000044's timebase and queued frames; never reuse the previous PTS.
@@ -217,7 +326,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         frameIndex = 0
         for _ in 0..<5 { enqueueFrame() }
         let identity = ObjectIdentifier(controller)
-        let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 1.0 / Double(mode.frameRate), repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.matches(identity, id: id) else { return }
                 self.enqueueFrame()
@@ -285,6 +394,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
             guard lifecycle.transition(.running, id: id) else { return }
             startup?.cancel()
             startup = nil
+            startFPSMeter()
         case .denied:
             fail(.denied, id: id)
         case .stopped:
@@ -303,9 +413,41 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         lifecycle.transition(.stopped, id: id)
     }
 
+    /// Counts this app's display-link callbacks while PiP runs so
+    /// the diagnostics card can show a measured frame rate. The
+    /// link asks for the panel maximum; the count is what the
+    /// system actually delivered to this app.
+    private func startFPSMeter() {
+        stopFPSMeter()
+        fpsFrameCount = 0
+        fpsWindowStart = 0
+        let link = CADisplayLink(target: self, selector: #selector(fpsTick(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(
+            minimum: 80, maximum: 120, preferred: 120)
+        link.add(to: .main, forMode: .common)
+        fpsLink = link
+    }
+
+    private func stopFPSMeter() {
+        fpsLink?.invalidate()
+        fpsLink = nil
+    }
+
+    @objc private func fpsTick(_ link: CADisplayLink) {
+        if fpsWindowStart == 0 { fpsWindowStart = link.timestamp }
+        fpsFrameCount += 1
+        let elapsed = link.timestamp - fpsWindowStart
+        if elapsed >= 1 {
+            measuredFPS = Int((Double(fpsFrameCount) / elapsed).rounded())
+            fpsFrameCount = 0
+            fpsWindowStart = link.timestamp
+        }
+    }
+
     private func teardown() {
         startup?.cancel()
         startup = nil
+        stopFPSMeter()
         observers.removeAll()
         timer?.invalidate()
         timer = nil
@@ -333,7 +475,8 @@ final class GlobalRefreshController: NSObject, ObservableObject,
             kCVPixelBufferCGImageCompatibilityKey as String: true,
             kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
         ]
-        guard CVPixelBufferCreate(kCFAllocatorDefault, 16, 16,
+        guard CVPixelBufferCreate(kCFAllocatorDefault,
+                                  mode.pixelBufferSize.width, mode.pixelBufferSize.height,
                                   kCVPixelFormatType_32BGRA,
                                   attrs as CFDictionary, &pixelBuffer) == kCVReturnSuccess,
               let pixelBuffer else { return }
@@ -348,8 +491,8 @@ final class GlobalRefreshController: NSObject, ObservableObject,
             formatDescriptionOut: &format) == noErr, let format else { return }
         frameIndex += 1
         var timing = CMSampleTimingInfo(
-            duration: CMTime(value: 1, timescale: 30),
-            presentationTimeStamp: CMTime(value: frameIndex, timescale: 30),
+            duration: CMTime(value: 1, timescale: mode.frameRate),
+            presentationTimeStamp: CMTime(value: frameIndex, timescale: mode.frameRate),
             decodeTimeStamp: .invalid)
         var sample: CMSampleBuffer?
         guard CMSampleBufferCreateReadyWithImageBuffer(
@@ -428,6 +571,12 @@ private struct RefreshWindowReader: UIViewRepresentable {
 struct GlobalRefreshView: View {
     @ObservedObject private var controller = GlobalRefreshController.shared
     @State private var anchor = RefreshWindowReader.Anchor()
+    @AppStorage("LilaShift.globalRefresh.mode.v1")
+    private var storedMode = GlobalRefreshMode.videoCall.rawValue
+
+    private var selectedMode: GlobalRefreshMode {
+        GlobalRefreshMode(rawValue: storedMode) ?? .videoCall
+    }
 
     private var status: String {
         switch controller.lifecycle.phase {
@@ -467,19 +616,35 @@ struct GlobalRefreshView: View {
                             LilaDiagnosticCard(message: reason.explanation,
                                 details: "PiP · \(reason.rawValue)\n\(reason.explanation)")
                         }
+                        Picker(LilaCopy.localized("小窗模式", "PiP Mode"),
+                               selection: Binding(
+                                   get: { selectedMode },
+                                   set: { switchMode(to: $0) })) {
+                            ForEach(GlobalRefreshMode.allCases) { mode in
+                                Text(mode.title).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("global-refresh-mode")
+                        Text(selectedMode.summary)
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                         Button {
                             if controller.isRunning || controller.isStarting {
                                 controller.stop()
                             } else {
-                                controller.start(in: anchor.view?.window)
+                                controller.start(in: anchor.view?.window, mode: selectedMode)
                             }
                         } label: {
                             Text(buttonTitle).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(LilaAuroraPrimaryButtonStyle())
                         .disabled(controller.lifecycle.phase == .stopping)
+                        .accessibilityIdentifier("global-refresh-toggle")
                     }
                 }
+                diagnosticsCard
                 LilaGlassCard {
                     VStack(alignment: .leading, spacing: LilaSpacing.small) {
                         Text(LilaCopy.localized("使用前须知", "Before you start"))
@@ -499,6 +664,62 @@ struct GlobalRefreshView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(LilaCopy.localized("全局高刷", "Global High Refresh"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Switching mode while PiP runs restarts it in the new mode;
+    /// a failed restart reports its real reason above, never a
+    /// silent success.
+    private func switchMode(to mode: GlobalRefreshMode) {
+        storedMode = mode.rawValue
+        guard controller.isRunning || controller.isStarting else { return }
+        controller.stop()
+        controller.start(in: anchor.view?.window, mode: mode)
+    }
+
+    /// Live diagnostics: mode, window size, alpha, enqueue rate,
+    /// measured display-link frame rate and the PiP state. The
+    /// measured rate is this app's own display link — labelled as
+    /// a reference, not proof about other apps.
+    private var diagnosticsCard: some View {
+        let mode = controller.isRunning || controller.isStarting
+            ? controller.mode : selectedMode
+        return LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                Text(LilaCopy.localized("实时诊断", "Live Diagnostics"))
+                    .font(LilaTypography.body.bold())
+                diagnosticRow(LilaCopy.localized("模式状态", "Mode"),
+                              "\(mode.title) · \(status)")
+                diagnosticRow(LilaCopy.localized("小窗尺寸", "Window Size"),
+                              "\(Int(mode.contentSize.width))×\(Int(mode.contentSize.height)) pt")
+                diagnosticRow(LilaCopy.localized("透明度", "Alpha"),
+                              String(format: "%.2f", Double(mode.alpha)))
+                diagnosticRow(LilaCopy.localized("入队帧率", "Enqueue Rate"),
+                              "\(mode.frameRate) fps")
+                diagnosticRow(LilaCopy.localized("实测帧率（本机显示链接）", "Measured FPS (this app)"),
+                              controller.measuredFPS.map { "\($0) fps" }
+                                  ?? LilaCopy.localized("未测量（启动后约 1 秒显示）",
+                                                        "Not measured yet"))
+                if case .failed(let reason) = controller.lifecycle.phase {
+                    diagnosticRow(LilaCopy.localized("失败原因", "Failure"),
+                                  reason.explanation)
+                }
+            }
+        }
+        .accessibilityIdentifier("global-refresh-diagnostics")
+    }
+
+    private func diagnosticRow(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .top, spacing: LilaSpacing.medium) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.muted)
+                .frame(width: 150, alignment: .leading)
+            Text(value)
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
     }
 
     private var notes: [String] {
