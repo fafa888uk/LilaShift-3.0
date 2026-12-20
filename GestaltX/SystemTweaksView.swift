@@ -15,6 +15,8 @@ import UniformTypeIdentifiers
 /// and roll back on mismatch. Removing the keys restores stock.
 enum SystemTweaksStore {
     static let thermalPath = "/private/var/db/com.apple.xpc.launchd/disabled.plist"
+    static let thermalPaths = [thermalPath,
+                               "/var/db/com.apple.xpc.launchd/disabled.plist"]
     static let thermalKey = "com.apple.thermalmonitord"
     /// Two candidate domains: Vellum writes the mobile
     /// preferences path, Nugget the managed-preferences path.
@@ -65,8 +67,14 @@ enum SystemTweaksStore {
     private static func readPlistResult(_ path: String) -> PlistRead {
         Hotd0g.consumeSavedTokens()
         _ = Hotd0g.connect()
-        try? Hotd0g.grant((path as NSString).deletingLastPathComponent)
-        try? Hotd0g.grant(path)
+        // Grant the file, its folder and ancestors: the launchd
+        // folder is root-owned and a grant for the file alone
+        // does not always cover traversal.
+        var ancestor = path
+        for _ in 0..<4 {
+            try? Hotd0g.grant(ancestor)
+            ancestor = (ancestor as NSString).deletingLastPathComponent
+        }
         do {
             guard let data = try Hotd0g.readOptional(path) else {
                 return .missing
@@ -161,13 +169,21 @@ enum SystemTweaksStore {
     /// why; missing stock file reads as not-disabled with a note
     /// and creating it from scratch is refused (stock keys must
     /// be preserved, never write a one-key replacement).
+    private static func thermalRead() -> (path: String, result: PlistRead) {
+        for path in thermalPaths {
+            let result = readPlistResult(path)
+            if case .loaded = result { return (path, result) }
+        }
+        return (thermalPath, readPlistResult(thermalPath))
+    }
+
     static var thermalState: (Bool?, String?) {
-        switch readPlistResult(thermalPath) {
+        switch thermalRead().result {
         case .loaded(let plist):
             return ((plist[thermalKey] as? Bool) == true, nil)
         case .missing:
             return (false, LilaCopy.localized(
-                "未找到 disabled.plist（可能通道未授权或系统路径不同），开启时会先复查，找不到原厂文件不会盲写。",
+                "未找到 disabled.plist：多半是访问通道未授权（令牌失效或签名包名不一致），不是文件不存在。请先在签名体检确认容器权限、重新导入令牌，或连接 LocalDevVPN 后再试；找不到原厂文件不会盲写。",
                 "disabled.plist not found; enabling re-checks first and never blind-writes."))
         case .unreadable(let reason):
             return (nil, LilaCopy.localized(
@@ -177,13 +193,14 @@ enum SystemTweaksStore {
     }
 
     static func setThermalDisabled(_ disabled: Bool) throws {
-        if case .missing = readPlistResult(thermalPath) {
+        let (path, result) = thermalRead()
+        if case .missing = result {
             throw TweakError.zh(
-                "未找到原厂 disabled.plist，已停止：不能只写一个键的新文件覆盖系统配置。请确认访问令牌有效后重试。",
-                "Stock disabled.plist not found; refusing to create a one-key replacement.")
+                "未找到原厂 disabled.plist，已停止：不能只写一个键的新文件覆盖系统配置。多半是访问通道未授权，请确认签名包名与证书一致、重新导入令牌，或连接 LocalDevVPN 后重试。",
+                "Stock disabled.plist not found; refusing to create a one-key replacement. Check token/signing or connect LocalDevVPN.")
         }
         try apply(
-            path: thermalPath, backupName: "thermal.plist",
+            path: path, backupName: "thermal.plist",
             changes: [thermalKey: disabled ? true : nil],
             unwritableHint: "disabled.plist 属于 root，本机 App 可能写不进。温控未被修改，不要相信任何“已成功”提示；可改用电脑端 Nugget 写入。")
     }

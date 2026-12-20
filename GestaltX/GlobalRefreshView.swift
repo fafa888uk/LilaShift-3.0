@@ -99,26 +99,35 @@ final class GlobalRefreshController: NSObject, ObservableObject,
             allocator: kCFAllocatorDefault,
             sourceClock: CMClockGetHostTimeClock(),
             timebaseOut: &timebase) == noErr, let timebase {
+            CMTimebaseSetTime(timebase, time: .zero)
             CMTimebaseSetRate(timebase, rate: 1.0)
             displayLayer.controlTimebase = timebase
         }
         for _ in 0..<5 { enqueueFrame() }
-        guard controller.isPictureInPicturePossible else {
-            failure = LilaCopy.localized(
-                "开启失败：系统当前不允许画中画（可能已有其他画中画、正在通话，或画中画被系统设置关闭）。请关闭其他画中画，并在设置中确认画中画已开启后重试。",
-                "Could not start: Picture in Picture is not currently possible (another PiP, a call, or PiP disabled in Settings).")
-            teardown()
-            return
-        }
         isStarting = true
-        controller.startPictureInPicture()
+        // isPictureInPicturePossible often flips true a beat after
+        // the first frames land; wait for it instead of failing
+        // immediately, then start. The 6s watchdog below reports
+        // if the system never allows it.
+        Task { @MainActor [weak self] in
+            for _ in 0..<50 {
+                guard let self, self.isStarting, !self.isRunning,
+                      let controller = self.pip else { return }
+                if controller.isPictureInPicturePossible {
+                    controller.startPictureInPicture()
+                    return
+                }
+                self.enqueueFrame()
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
         // Never stay silent: if neither didStart nor failure
         // arrives shortly, report and clean up.
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(6))
             guard let self, self.isStarting, !self.isRunning else { return }
             self.failure = LilaCopy.localized(
-                "开启失败：系统未响应画中画请求。请关闭其他画中画、回到紫序前台后重试。",
+                "开启失败：系统未响应画中画请求。请关闭其他画中画、在设置中确认画中画已开启，回到紫序前台后重试。",
                 "Could not start: the system did not respond to the PiP request.")
             self.teardown()
         }
