@@ -119,7 +119,7 @@ enum RestoreEngine {
         let payload: Data
         let proof: SandboxProof
         if outer[DeviceBoundPlist.proofKey] != nil {
-            if let result = try? verifyProof(exported), let verified = result {
+            if let verified = (try? verifyProof(exported)) ?? nil {
                 payload = verified
                 proof = .verifiedExport
             } else if let unverified = DeviceBoundPlist.unverifiedPayload(exported) {

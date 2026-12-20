@@ -1591,7 +1591,7 @@ final class GestaltManager: ObservableObject {
     /// ownership-gated operations stay locked for it (see
     /// `acceptImport` and `canRestoreImportedPlist`).
     private func verifyImport(_ bytes: Data) async throws -> (Data, DevicePlistIdentity?, PlistVerification) {
-        if let verified = try? DeviceBoundPlist.verifiedPayload(bytes), let payload = verified {
+        if let payload = (try? DeviceBoundPlist.verifiedPayload(bytes)) ?? nil {
             return (payload, nil, .deviceBound)
         }
         if let payload = DeviceBoundPlist.unverifiedPayload(bytes) {
