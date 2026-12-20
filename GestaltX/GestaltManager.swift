@@ -35,7 +35,7 @@ struct PlistImportOffer: Identifiable {
         case .identityMatched:
             return L("This plist has been verified for this device. Import it?")
         case .unverifiedPreview:
-            return L("This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can still import and restore it; double-check it came from this device first. Import?")
+            return LilaCopy.localized("无法在本机验证此 plist 的设备凭证（可能来自重装前的紫序备份）。仍可导入并恢复，请先确认它来自本机。导入？", "This plist could not be verified on this installation. You can still import and restore it; double-check it came from this device first. Import?")
         }
     }
 }
@@ -1591,7 +1591,7 @@ final class GestaltManager: ObservableObject {
     /// ownership-gated operations stay locked for it (see
     /// `acceptImport` and `canRestoreImportedPlist`).
     private func verifyImport(_ bytes: Data) async throws -> (Data, DevicePlistIdentity?, PlistVerification) {
-        if let payload = try? DeviceBoundPlist.verifiedPayload(bytes), let payload {
+        if let verified = try? DeviceBoundPlist.verifiedPayload(bytes), let payload = verified {
             return (payload, nil, .deviceBound)
         }
         if let payload = DeviceBoundPlist.unverifiedPayload(bytes) {
