@@ -101,9 +101,10 @@ struct LocalPlistWorkspaceView: View {
         .navigationTitle(L("本地plist工作区"))
         .onChange(of: draft) { _, _ in proposal = nil }
         .task { refresh() }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.item]) { result in
-            guard case .success(let url) = result else { return }
-            Task { await importFile(url) }
+        .sheet(isPresented: $importing) {
+            CopyDocumentPicker { url in
+                Task { await importFile(url) }
+            }
         }
         .fileExporter(isPresented: $exporting, document: document, contentType: .propertyList, defaultFilename: "LilaShift-Local.plist") {
             if case .success = $0 { notice = LilaCopy.localized("文件已导出。", "File exported.") }

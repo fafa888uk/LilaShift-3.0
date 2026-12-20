@@ -366,10 +366,10 @@ struct BackupsView: View {
             }
         }
         .refreshable { await model.reloadBackups() }
-        .fileImporter(isPresented: $choosesBackupExport, allowedContentTypes: [.item]) { result in
-            sandboxPreviewTask?.cancel()
-            sandboxReview = nil
-            if case .success(let url) = result {
+        .sheet(isPresented: $choosesBackupExport) {
+            CopyDocumentPicker { url in
+                sandboxPreviewTask?.cancel()
+                sandboxReview = nil
                 sandboxPreviewTask = Task {
                     let prepared = await model.prepareSandboxBackupExport(url)
                     guard !Task.isCancelled else { return }

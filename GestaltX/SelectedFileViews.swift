@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 struct SelectedFileEditor: View {
     private enum Action: Identifiable, Sendable {
@@ -171,8 +172,8 @@ struct MGCompareView: View {
         .disabled(busy)
         .lilaPageBackground()
         .navigationTitle(LilaCopy.localized("MG 对照检查器", "MG comparison"))
-        .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
-            guard case .success(let url) = result else { return }
+        .sheet(isPresented: $picking) {
+            CopyDocumentPicker { url in
             output = nil
             issue = ""
             busy = true
@@ -186,6 +187,7 @@ struct MGCompareView: View {
                     }
                 } catch { issue = error.localizedDescription }
             }
+            }
         }
     }
 
@@ -195,6 +197,40 @@ struct MGCompareView: View {
         case .removed: return LilaCopy.localized("删除", "Removed")
         case .type: return LilaCopy.localized("类型改变", "Type changed")
         case .value: return LilaCopy.localized("值改变", "Value changed")
+        }
+    }
+}
+
+/// Copy-mode document picker (public.item): SwiftUI's
+/// fileImporter greys out backup plists whose UTI is not
+/// com.apple.property-list and hands back a security-scoped
+/// URL that can fail silently. UIDocumentPicker with
+/// asCopy gives a readable copy of any file.
+struct CopyDocumentPicker: UIViewControllerRepresentable {
+    @Environment(\.dismiss) private var dismiss
+    let complete: (URL) -> Void
+    func makeCoordinator() -> Coordinator {
+        Coordinator(complete: complete, cancel: { dismiss() })
+    }
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [.item], asCopy: true)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let complete: (URL) -> Void
+        let cancel: () -> Void
+        init(complete: @escaping (URL) -> Void, cancel: @escaping () -> Void) {
+            self.complete = complete
+            self.cancel = cancel
+        }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { cancel() }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            if let url = urls.first { complete(url) }
+            cancel()
         }
     }
 }
