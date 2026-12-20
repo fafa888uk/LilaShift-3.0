@@ -214,7 +214,7 @@ enum LilaFeatureRegistry {
         case "page.globalRefresh": return ["全局高刷", "高刷", "120帧", "120Hz", "刷新率", "高刷新率", "ProMotion", "gq"]
         case "page.appGlass": return ["玻璃", "微信", "微信液态玻璃", "液态玻璃", "QQ", "QQ液态玻璃", "淘宝", "小红书", "哔哩哔哩", "B站", "微博", "企业微信", "X液态玻璃", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
         case "page.wechatLab": return ["微信实验室", "微信实验", "灰度", "实验开关", "双击未读", "半屏相册", "图片堆叠", "朋友圈改版", "WCLab", "wechat lab", "wxsy"]
-        case "page.batteryPower": return ["电池功率", "充电功率", "功率诊断", "PD", "USB-PD", "充电器", "瓦", "MiniWatts", "battery power", "dcgl"]
+        case "page.batteryPower": return ["充电速率", "电池功率", "充电功率", "真瓦数", "ChargeSpeed", "功率诊断", "PD", "USB-PD", "充电器", "瓦", "MiniWatts", "battery power", "dcgl"]
         case "page.wallpaperCatalog": return ["壁纸目录", "已装壁纸", "动态壁纸目录", "tendies", "Placard", "wallpaper catalog", "bzml"]
         case "page.funRingtone": return ["铃声", "系统铃声", "ringtone", "ls"]
         case "page.funContainers": return ["容器", "应用容器", "container", "yrq"]

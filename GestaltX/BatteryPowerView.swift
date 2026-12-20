@@ -35,7 +35,7 @@ final class BatteryPowerModel: ObservableObject {
         task = Task { [weak self] in
             while !Task.isCancelled {
                 self?.refresh()
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
         }
     }
@@ -51,6 +51,7 @@ struct BatteryPowerView: View {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
                 header
                 if let reading = model.reading {
+                    heroCard(reading)
                     stateCard(reading)
                     adapterCard(reading)
                     cellCard(reading)
@@ -63,9 +64,9 @@ struct BatteryPowerView: View {
             .lilaContentWidth()
         }
         .background(LilaAuroraBackground())
-        .navigationTitle(LilaCopy.localized("电池功率诊断", "Battery Power"))
+        .navigationTitle(LilaCopy.localized("充电速率", "Charging Rate"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { model.refresh() }
+        .task { model.setSampling(true) }
         .onDisappear { model.setSampling(false) }
     }
 
@@ -84,7 +85,7 @@ struct BatteryPowerView: View {
                           systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(.bordered)
-                Toggle(LilaCopy.localized("每 5 秒采样", "Sample every 5s"),
+                Toggle(LilaCopy.localized("每秒刷新", "Refresh every second"),
                        isOn: Binding(get: { model.sampling },
                                      set: { model.setSampling($0) }))
                     .font(.subheadline)
@@ -99,6 +100,38 @@ struct BatteryPowerView: View {
             Text(value ?? LilaCopy.localized("未获取", "Unavailable"))
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(value == nil ? LilaColors.muted : LilaColors.ink)
+        }
+    }
+
+
+    private func heroCard(_ reading: BatteryPowerReading) -> some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                Text(LilaCopy.localized("当前充电速率", "Current Charging Rate"))
+                    .font(.headline).foregroundStyle(LilaColors.ink)
+                switch ChargingRate.source(reading: reading, history: model.history) {
+                case .realWatts(let watts):
+                    Text(String(format: "%.2f W", watts))
+                        .font(.largeTitle.bold().monospacedDigit())
+                        .foregroundStyle(LilaColors.ink)
+                    Text(LilaCopy.localized("真瓦数：来自电芯传感器/powerlog 实测，每秒刷新。",
+                                            "Real watts from the cell sensor/powerlog, refreshed every second."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                case .estimatePercentPerHour(let rate):
+                    Text(String(format: "%+.1f%%/h", rate))
+                        .font(.largeTitle.bold().monospacedDigit())
+                        .foregroundStyle(LilaColors.ink)
+                    Text(LilaCopy.localized("估算值：未读到传感器真瓦数，按电量变化估算每小时百分比，不是实测瓦数。",
+                                            "Estimate: no sensor watts read; percent-per-hour from level change, not measured watts."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                case .unavailable:
+                    Text(LilaCopy.localized("真瓦数未获取", "Real watts unavailable"))
+                        .font(.title2.bold()).foregroundStyle(LilaColors.ink)
+                    Text(LilaCopy.localized("未读到传感器数据，且采样时间不足以估算；保持本页打开采样后会显示估算速率。适配器协商上限见下方，不是实时功率。",
+                                            "No sensor data and not enough sampling to estimate yet; keep this page open. The adapter ceiling below is not live power."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                }
+            }
         }
     }
 

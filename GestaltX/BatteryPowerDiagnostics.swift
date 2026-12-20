@@ -207,3 +207,42 @@ struct BatteryPowerHistory: Equatable, Sendable {
         return wattSeconds / 3600
     }
 }
+
+/// Charging-rate presentation model (ChargeSpeed/MiniWatts
+/// method): real cell watts when the sensor/powerlog provides
+/// them; otherwise an explicitly-labelled estimate from the
+/// observed percent change — never presented as real watts.
+/// ChargeSpeed (gregsramblings/ios-charging-monitor, MIT) is
+/// credited for the PMU-sensor approach; no code is copied.
+enum ChargingRateSource: Equatable, Sendable {
+    case realWatts(Double)
+    case estimatePercentPerHour(Double)
+    case unavailable
+}
+
+enum ChargingRate {
+    static func source(reading: BatteryPowerReading,
+                       history: BatteryPowerHistory) -> ChargingRateSource {
+        if let watts = reading.cellPowerWatts,
+           BatteryPowerHistory.plausibleWatts.contains(watts) {
+            return .realWatts(watts)
+        }
+        if let rate = percentPerHour(history: history) {
+            return .estimatePercentPerHour(rate)
+        }
+        return .unavailable
+    }
+
+    /// Observed charge-level slope; needs a real percent change
+    /// over at least 60 seconds, otherwise nil (no guessing).
+    static func percentPerHour(history: BatteryPowerHistory) -> Double? {
+        let points = history.samples.compactMap { sample in
+            sample.percent.map { (at: sample.at, percent: $0) }
+        }
+        guard let first = points.first, let last = points.last else { return nil }
+        let seconds = last.at.timeIntervalSince(first.at)
+        let delta = Double(last.percent - first.percent)
+        guard seconds >= 60, delta != 0 else { return nil }
+        return delta / seconds * 3600
+    }
+}

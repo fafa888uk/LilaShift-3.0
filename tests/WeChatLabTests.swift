@@ -222,3 +222,28 @@ final class WallpaperCatalogTests: XCTestCase {
         XCTAssertNotNil(AuroraDestination.resolve("page.wallpaperCatalog"))
     }
 }
+
+final class ChargingRateTests: XCTestCase {
+    func testRealWattsPreferred() {
+        var reading = BatteryPowerReading()
+        reading.cellPowerWatts = 18.5
+        XCTAssertEqual(ChargingRate.source(reading: reading, history: BatteryPowerHistory()),
+                       .realWatts(18.5))
+    }
+    func testEstimateLabelledWhenNoSensor() {
+        var history = BatteryPowerHistory()
+        var a = BatteryPowerReading(); a.cellPowerWatts = 1; a.percent = 50
+        var b = BatteryPowerReading(); b.cellPowerWatts = 1; b.percent = 52
+        let start = Date()
+        history.append(a, at: start)
+        history.append(b, at: start.addingTimeInterval(600))
+        var reading = BatteryPowerReading(); reading.percent = 52
+        XCTAssertEqual(ChargingRate.source(reading: reading, history: history),
+                       .estimatePercentPerHour(12))
+    }
+    func testUnavailableWithoutSensorOrSamples() {
+        XCTAssertEqual(ChargingRate.source(reading: BatteryPowerReading(),
+                                           history: BatteryPowerHistory()),
+                       .unavailable)
+    }
+}
