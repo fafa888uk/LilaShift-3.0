@@ -386,6 +386,21 @@ struct BackupsView: View {
 
     private var restoreDialogs: some View {
         backupList
+        .alert(LilaCopy.localized("恢复偏好备份？", "Restore preference backup?"),
+               isPresented: Binding(
+                get: { model.pendingPreferencePreview != nil },
+                set: { if !$0 { model.pendingPreferencePreview = nil } })) {
+            Button(L("Cancel"), role: .cancel) { model.pendingPreferencePreview = nil }
+            Button(LilaCopy.localized("恢复", "Restore")) {
+                Task { await model.confirmPreferenceRestore() }
+            }
+        } message: {
+            if let preview = model.pendingPreferencePreview {
+                Text(LilaCopy.localized("已识别为紫序偏好备份。将恢复以下设置，当前设置会被覆盖：\n", "Recognized as a LilaShift preference backup. These settings will be overwritten:\n")
+                    + preview.changes.map { "· " + GestaltManager.preferenceFieldName($0) }
+                        .joined(separator: "\n"))
+            }
+        }
         .alert(AL("Restore a workspace copy"), isPresented: Binding(
             get: { sandboxReview != nil },
             set: { if !$0 { sandboxReview = nil } }

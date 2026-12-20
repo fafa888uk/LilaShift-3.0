@@ -192,6 +192,9 @@ final class GestaltManager: ObservableObject {
     /// never a thrown error.
     @Published private(set) var lastRestoreReport: RestoreEngine.Report?
     @Published private(set) var lastSandboxRestore: RestoreEngine.SandboxReceipt?
+    /// Preference backup awaiting explicit user confirmation;
+    /// never restored silently on file selection.
+    @Published var pendingPreferencePreview: LilaPreferencePreview?
     @Published private(set) var logs: [String] = []
     /// Structured operation events recorded this session (reads and
     /// backups only — see `OperationEventRecorder`). Observation
@@ -1862,12 +1865,13 @@ final class GestaltManager: ObservableObject {
             case .preferenceBackup:
                 do {
                     let preview = try await LilaPreferenceStore.shared.preview(raw)
-                    let changed = try await LilaPreferenceStore.shared.restore(preview)
-                    message = changed
-                        ? LilaCopy.localized("已识别为偏好备份并恢复完成。", "Recognized as a preference backup and restored.")
-                        : LilaCopy.localized("已识别为偏好备份，当前设置与备份一致，无需恢复。", "Preference backup already matches current settings.")
+                    if preview.changes.isEmpty {
+                        message = LilaCopy.localized("已识别为偏好备份，当前设置与备份一致，无需恢复。", "Preference backup already matches current settings.")
+                    } else {
+                        pendingPreferencePreview = preview
+                    }
                 } catch {
-                    message = LilaCopy.localized("已识别为偏好备份，但恢复失败：", "Preference backup restore failed: ")
+                    message = LilaCopy.localized("已识别为偏好备份，但读取失败：", "Preference backup could not be read: ")
                         + error.localizedDescription
                 }
                 return nil
@@ -1906,6 +1910,35 @@ final class GestaltManager: ObservableObject {
         } catch {
             message = AL("This backup cannot be opened as a configuration copy.")
             return nil
+        }
+    }
+
+    func confirmPreferenceRestore() async {
+        guard let preview = pendingPreferencePreview else { return }
+        pendingPreferencePreview = nil
+        do {
+            let changed = try await LilaPreferenceStore.shared.restore(preview)
+            message = changed
+                ? LilaCopy.localized("偏好备份已恢复。", "Preference backup restored.")
+                : LilaCopy.localized("当前设置与备份一致，无需恢复。", "Settings already match the backup.")
+        } catch {
+            message = LilaCopy.localized("偏好备份恢复失败：", "Preference backup restore failed: ")
+                + error.localizedDescription
+        }
+    }
+
+    static func preferenceFieldName(_ field: LilaPreferenceField) -> String {
+        switch field {
+        case .favorites: return LilaCopy.localized("收藏", "Favorites")
+        case .recent: return LilaCopy.localized("最近使用", "Recent")
+        case .shortcuts: return LilaCopy.localized("首页快捷入口", "Home shortcuts")
+        case .grid: return LilaCopy.localized("网格布局", "Grid layout")
+        case .professional: return LilaCopy.localized("专业模式", "Professional mode")
+        case .toolOrder: return LilaCopy.localized("工具排序", "Tool order")
+        case .hiddenTools: return LilaCopy.localized("隐藏工具", "Hidden tools")
+        case .quotaReminders: return LilaCopy.localized("流量提醒", "Quota reminders")
+        case .automaticUpdates: return LilaCopy.localized("自动检查更新", "Automatic update checks")
+        case .wifiOnly: return LilaCopy.localized("仅 Wi-Fi 下载更新", "Wi-Fi only update downloads")
         }
     }
 
