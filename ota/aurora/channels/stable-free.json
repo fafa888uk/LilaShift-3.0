@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
   "version": "5.8.0",
-  "buildNumber": 58000005,
+  "buildNumber": 58000046,
   "channel": "stable",
-  "releaseDate": "2026-12-19T18:39:01Z",
+  "releaseDate": "2026-12-20T05:10:31Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "vqOkrLvXL4jIHFMwhotH3rdpVpzQnPpon0vkE+HImxFcP8CEdgvLxdS/zhsXqg7+805G4mmORvZ7KXsVPivCBg==",
+  "signature": "iuF64XNckIlbmhCarGJARX8hH35i/0h4BcHwkDOJGMxl4dgXmvaI3cjBlQrcSRiyIMtqkoEE3oAwoOtN9MNnAA==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.8.0 正式版（Build 58000005）",
-      "极致美化与 120Hz 流畅优化，微信/QQ 液态玻璃修复",
-      "通话提示音、视频壁纸、布局备份、VPN 规则导入"
+      "5.8.0 正式版（Build 58000046）",
+      "备份导入恢复修复、全局高刷透明小窗、温控状态区分",
+      "Duo 全屏适配、首页重排、网络环境检测、规则上限 20000 条"
     ],
     "en": [
-      "5.8.0 stable (Build 58000005)",
-      "Polish retained with 120Hz rendering optimization, WeChat/QQ liquid glass fixes",
-      "Call tone, video wallpaper, layout backup, VPN rule import"
+      "5.8.0 stable (Build 58000046)",
+      "Backup import restore fix, transparent global high-refresh PiP, thermal state fixes",
+      "Duo fullscreen, home reordering, network environment check, 20000 rule limit"
     ]
   },
   "rolloutPercentage": 100,
@@ -25,9 +25,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 3,
+  "sequence": 4,
   "variant": "free",
-  "fileSize": 21491765,
-  "sha256": "4a0ebe54a9ba77d689e6681f4b86d3231be3a97cab87f6062e85006f0a5a7c0e",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Free_5.8.0_58000005_unsigned.ipa"
+  "fileSize": 22451567,
+  "sha256": "ec9d0f4f1a13f696d6a76fb53989df148a4841005ab29f46622bebfe40ecc25c",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Free_5.8.0_58000046_unsigned.ipa"
 }
