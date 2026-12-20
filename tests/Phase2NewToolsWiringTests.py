@@ -46,5 +46,18 @@ class WeChatLabWiringTests(unittest.TestCase):
         self.assertIn("unsigned remote JSON is", notices)
 
 
+
+class AppGlassBatchWiringTests(unittest.TestCase):
+    def test_batch_excludes_douyin_and_reports_per_app(self):
+        batch = read("GestaltX/Facet/AppGlass/AppGlassBatch.swift")
+        self.assertIn("support == .writable", batch)
+        self.assertNotIn("douyinStatus", batch)
+        self.assertIn("No backup; skipped.", batch)
+        view = read("GestaltX/Facet/AppGlass/AppGlassView.swift")
+        self.assertIn("batchCheck()", view)
+        self.assertIn("batchRestoreAll()", view)
+        self.assertIn("抖音仅只读探查，不参与批量写入", view)
+
+
 if __name__ == "__main__":
     unittest.main()

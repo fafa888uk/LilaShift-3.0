@@ -79,3 +79,30 @@ final class WeChatLabTests: XCTestCase {
         XCTAssertFalse(LilaFeatureRegistry.search("微信实验室").isEmpty)
     }
 }
+
+final class AppGlassBatchTests: XCTestCase {
+    func testBatchTargetsExcludeCatalogOnlyDouyin() {
+        let ids = AppGlassBatch.targets.map(\.id)
+        XCTAssertFalse(ids.contains(AppGlassCatalog.douyin.id))
+        XCTAssertEqual(ids, ["wechat", "qq", "taobao", "xhs",
+                             "bilibili", "weibo", "x", "wecom"])
+    }
+
+    func testSummaryLinesReportPerApp() {
+        let entries = [
+            AppGlassBatchEntry(
+                targetID: "wechat",
+                status: AppGlassStatus(accounts: [
+                    AppGlassAccountStatus(id: "a", isOn: true, value: "1",
+                                          locked: false, hasBackup: true),
+                ]),
+                errorMessage: nil),
+            AppGlassBatchEntry(targetID: "qq", status: nil,
+                               errorMessage: "No backup; skipped."),
+        ]
+        let lines = AppGlassBatch.summaryLines(entries) { $0 }
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertTrue(lines[0].hasPrefix("wechat: "))
+        XCTAssertEqual(lines[1], "qq: No backup; skipped.")
+    }
+}

@@ -19,6 +19,36 @@ final class AppGlassModel: ObservableObject {
     @Published var alertMessage: String?
     @Published var lockWeChatCache = false
     @Published var probeReport: String?
+    @Published private(set) var batchReport: String?
+    @Published private(set) var batchBusy = false
+
+    /// Batch status over every writable app (Douyin excluded:
+    /// read-only probe only, never batch-written).
+    func batchCheck() { runBatch(restore: false) }
+
+    /// Batch restore: only apps with a backup are restored;
+    /// the rest are reported as skipped, per app.
+    func batchRestoreAll() { runBatch(restore: true) }
+
+    private func runBatch(restore: Bool) {
+        guard busyID == nil, !batchBusy else { return }
+        batchBusy = true
+        Task {
+            let entries = await Task.detached(priority: .userInitiated) {
+                restore ? AppGlassBatch.restoreAll() : AppGlassBatch.checkAll()
+            }.value
+            batchBusy = false
+            for entry in entries {
+                if let status = entry.status { statuses[entry.targetID] = status }
+            }
+            batchReport = AppGlassBatch.summaryLines(entries) { id in
+                AppGlassCatalog.target(id: id).map { L($0.name) } ?? id
+            }.joined(separator: "\n")
+            FacetLog.shared.append(
+                "[app-glass] batch \(restore ? "restore" : "check"): "
+                + "\(entries.filter(\.succeeded).count)/\(entries.count) ok")
+        }
+    }
 
     func status(for target: AppGlassTarget) -> AppGlassStatus? {
         statuses[target.id]
@@ -152,6 +182,7 @@ struct AppGlassView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
                 header
+                batchSection
                 ForEach(AppGlassCatalog.all) { target in
                     card(for: target)
                 }
@@ -342,6 +373,56 @@ struct AppGlassView: View {
             .disabled(busy || !(status?.accounts.contains { $0.hasBackup } ?? false))
         }
         .font(.subheadline)
+    }
+
+    @State private var confirmsBatchRestore = false
+
+    private var batchSection: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                Text(LilaCopy.localized("批量状态与还原", "Batch Status & Restore"))
+                    .font(.headline)
+                    .foregroundStyle(LilaColors.ink)
+                Text(LilaCopy.localized(
+                    "一次检查全部可写应用的液态玻璃状态，或把有备份的应用全部还原到原始状态。抖音仅只读探查，不参与批量写入。批量还原前请彻底退出相关应用。",
+                    "Check every writable app at once, or restore all apps that have a backup. Douyin is read-only probe only and never batch-written. Fully quit the apps before batch restore."))
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+                HStack(spacing: LilaSpacing.small) {
+                    Button(LilaCopy.localized("批量检查状态", "Check all")) {
+                        model.batchCheck()
+                    }
+                    .buttonStyle(.bordered)
+                    Button(role: .destructive) {
+                        confirmsBatchRestore = true
+                    } label: {
+                        Text(LilaCopy.localized("批量还原", "Restore all"))
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .font(.subheadline)
+                .disabled(model.busyID != nil || model.batchBusy)
+                if model.batchBusy { ProgressView() }
+                if let report = model.batchReport {
+                    Text(report)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(LilaColors.muted)
+                        .textSelection(.enabled)
+                }
+            }
+        }
+        .confirmationDialog(
+            LilaCopy.localized("批量还原全部应用？", "Restore all apps?"),
+            isPresented: $confirmsBatchRestore, titleVisibility: .visible
+        ) {
+            Button(LilaCopy.localized("确认批量还原", "Restore all"),
+                   role: .destructive) { model.batchRestoreAll() }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: {
+            Text(LilaCopy.localized(
+                "只还原有原始备份的应用；没有备份的应用会跳过并在结果里列明。请先彻底退出相关应用。",
+                "Only apps with an original-state backup are restored; apps without one are skipped and listed. Fully quit the apps first."))
+        }
     }
 
     private var tokenSection: some View {

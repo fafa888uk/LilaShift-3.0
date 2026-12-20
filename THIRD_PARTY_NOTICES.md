@@ -629,6 +629,11 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GestaltX/Facet/AppGlass/ and GXAppGlassArchivePatch.{h,m} are
   independent implementations. Douyin remains read-only probe
   only; no TikTok key is applied to it.
+  Phase-2 batch status/restore (2026-12-20,
+  GestaltX/Facet/AppGlass/AppGlassBatch.swift) is LilaShift's
+  own code over those writers; per-file check at ce11e14: the
+  repository LICENSE is GPL v3 (README: GPL-3.0-or-later) and
+  no upstream file is copied.
   Per-file check (2026-12-19): the three repositories' LICENSE files
   are GPL v3, their source headers are GPL-3.0-only or unmarked
   under the repository license, and no AGPL or unlicensed material
