@@ -94,17 +94,12 @@ enum AuroraDestination: Equatable {
     case document(AuroraDocumentPageID)
     case official(AuroraOfficialPage)
     case creative(AuroraCreativePage)
-    case fields, about, networkHub, softwareUpdate, settings, ipaAudit, dvt
+    case fields, about, networkHub, softwareUpdate, settings, ipaAudit, dvt, signing
 
     static func resolve(_ id: String) -> Self? {
         let id = LilaFeatureRegistry.canonicalID(id)
-        // "home.signing" intentionally resolves to nil here: the
-        // signing page is injected by the root through the
-        // signingDestination environment value, and the catalog
-        // route host renders it directly (see AuroraRootView).
-        // Adding a case here would force every destination
-        // switch to grow a signing branch for an injected page.
         switch id {
+        case "home.signing": return .signing
         case "classic.fields": return .fields
         case "classic.about": return .about
         case "extra.networkHub": return .networkHub
@@ -140,6 +135,7 @@ enum AuroraDestination: Equatable {
         case .settings: "settings"
         case .ipaAudit: "ipaAudit"
         case .dvt: "dvt"
+        case .signing: "signing"
         }
     }
 }

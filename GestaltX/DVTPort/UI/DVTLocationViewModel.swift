@@ -1281,18 +1281,12 @@ final class DVTLocationViewModel: ObservableObject {
                 "The GPX file has no usable coordinates; current data was not replaced."))
             return
         }
-        if parsed.isSinglePoint || parsed.totalDistance <= 0 {
-            // Single point (or several identical points): pin
-            // mode, never route playback.
+        if parsed.isSinglePoint {
+            // A single point is a pin, never route playback.
             clearRoute()
             setPin(latitude: point.latitude, longitude: point.longitude,
                    name: parsed.name ?? parsed.waypoints.first?.name ?? L("dvt.map.gpx_point"),
                    altitude: point.altitude)
-            if !parsed.isSinglePoint {
-                gpxMessage = LilaCopy.localized(
-                    "GPX 路线总距离为 0，已按单点导入，不进入路线播放。",
-                    "The GPX route distance is zero; imported as a single pin, not route playback.")
-            }
         } else {
             routePoints = parsed.points
             routeWaypoints = parsed.waypoints
@@ -1308,6 +1302,17 @@ final class DVTLocationViewModel: ObservableObject {
             revertingMotionMode = false
             setPin(latitude: point.latitude, longitude: point.longitude, name: parsed.name ?? "GPX",
                    altitude: point.altitude)
+            if parsed.totalDistance <= 0 {
+                // Several identical points: keep the imported
+                // route as-is (points retained for inspection /
+                // editing) but it cannot play — validMotion
+                // requires a non-zero preview distance, so Start
+                // stays blocked instead of silently collapsing
+                // the route into a playable pin.
+                gpxMessage = LilaCopy.localized(
+                    "GPX 路线总距离为 0，路线点已保留但无法播放，请选择相距更远的路线点。",
+                    "The GPX route distance is zero; its points were kept but it cannot play. Pick points farther apart.")
+            }
         }
         importedGPXID = UUID()
     }
@@ -1315,7 +1320,7 @@ final class DVTLocationViewModel: ObservableObject {
     func exportGPX() {
         guard !gpxBusy, !sessionPhase.isLive, !sessionPhase.isBusy, let coordinate = selectedCoordinate else { return }
         let name = selectedPlaceName.isEmpty ? "LilaShift" : selectedPlaceName
-        let points = motionMode == .route && routePoints.count > 1 ? routePoints : []
+        let points = motionMode == .route && routePoints.count > 1 && previewDistance > 0 ? routePoints : []
         let waypoints = routeWaypoints
         let speed = speedPreset.metersPerSecond
         let pin = TargetLocation(latitude: coordinate.latitude, longitude: coordinate.longitude,

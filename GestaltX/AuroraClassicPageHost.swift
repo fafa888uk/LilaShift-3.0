@@ -67,6 +67,8 @@ struct AuroraFeatureRouteView: View {
             IPAAuditView()
         case .dvt:
             DVTLocationPage()
+        case .signing:
+            SigningView()
         }
     }
 

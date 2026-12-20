@@ -164,6 +164,10 @@ enum DeviceAccessProvider {
 final class GestaltManager: ObservableObject {
     typealias WorkspaceBackupPreview = RestoreEngine.SandboxReview
     typealias DeviceBackupPreview = RestoreEngine.DevicePreview
+    /// Views name the duplicate-handling choice through the
+    /// manager, never the engine (module boundary: engines are
+    /// manager-only).
+    typealias DuplicatePolicy = RestoreEngine.DuplicatePolicy
 
     @Published private(set) var snapshot: DocumentSnapshot?
     @Published private(set) var working: GestaltDocument?
@@ -2180,9 +2184,9 @@ final class GestaltManager: ObservableObject {
     /// for a picked file, registers its library card. This does
     /// not touch the device; restoring to the device is the
     /// separate explicit action on the card / receipt.
-    func saveSandboxBackup(_ review: RestoreEngine.SandboxReview, acceptLegacy: Bool,
+    func saveSandboxBackup(_ review: WorkspaceBackupPreview, acceptLegacy: Bool,
                            showAsLocalDocument: Bool = false,
-                           duplicatePolicy: RestoreEngine.DuplicatePolicy = .restoreOriginal) async {
+                           duplicatePolicy: DuplicatePolicy = .restoreOriginal) async {
         guard !isBusy, !showAsLocalDocument || (snapshot?.source == .local && changeCount == 0) else { return }
         let generation = importGeneration
         isBusy = true; defer { isBusy = false }

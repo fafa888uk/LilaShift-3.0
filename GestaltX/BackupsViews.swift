@@ -649,7 +649,7 @@ struct BackupsView: View {
         }
     }
     private func saveReview(_ review: GestaltManager.WorkspaceBackupPreview,
-                            policy: RestoreEngine.DuplicatePolicy) {
+                            policy: GestaltManager.DuplicatePolicy) {
         sandboxReview = nil
         Task {
             await model.saveSandboxBackup(review, acceptLegacy: review.requiresConfirmationWithoutProof,

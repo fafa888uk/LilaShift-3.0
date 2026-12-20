@@ -567,8 +567,7 @@ struct AuroraHomeCustomization: View {
         return LilaFeatureRegistry.search(query).filter {
             !selected.contains($0.id) && $0.status != .inDevelopment
                 && $0.auroraDestination != nil
-                && !AuroraHomeCore.featureIDs.contains($0.id)
-                && $0.id != AuroraHomeCore.signingID
+                && !AuroraHomeCore.commonIDs.contains($0.id)
         }
     }
 

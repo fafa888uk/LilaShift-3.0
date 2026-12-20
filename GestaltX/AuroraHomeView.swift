@@ -180,6 +180,15 @@ enum AuroraHomeCore {
     static let featureIDs: Set<String> =
         Set(sections.flatMap { $0.entryIDs }
             .filter { $0 != signingID && $0 != moreToolsID })
+
+    /// The eight entries fixed in the first-screen 常用 section
+    /// (signing included). Only these are excluded from the
+    /// customizable shortcut row: entries in the categorized
+    /// sections below (e.g. 配置备份， 国行AI) stay eligible, so a
+    /// user's stored shortcuts are never silently dropped just
+    /// because the entry also has a categorized home.
+    static let commonIDs: Set<String> =
+        Set(sections.first?.entryIDs ?? [])
 }
 
 struct AuroraHomeView: View {

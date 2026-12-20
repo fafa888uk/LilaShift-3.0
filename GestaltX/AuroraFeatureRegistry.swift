@@ -443,11 +443,11 @@ enum LilaFeatureRegistry {
             compatibility: nil))
         // Signing & auto-renewal is a first-class registry entry
         // (58000038 P1) so search, favorites, recent use and the
-        // home common-8 all point at the same page. It has no
-        // AuroraDestination case: the root injects the signing
-        // page through the environment (signingDestination), and
-        // AuroraFeatureLink / the catalog-route host special-case
-        // this ID. Category .home keeps it out of the Tools
+        // home common-8 all point at the same page. It resolves
+        // to AuroraDestination.signing (the route host renders
+        // SigningView); the root also injects the same page
+        // through the environment (signingDestination) for the
+        // home tile. Category .home keeps it out of the Tools
         // directory, like the other home-owned entries.
         features.append(LilaFeature(
             id: "home.signing",
@@ -511,18 +511,20 @@ enum LilaUsageStore {
     }
 
     /// Custom quick actions, de-duplicated before counting:
-    /// stored duplicates (including alias IDs), entries already
-    /// fixed on Home (the common-8 and categories, signing
-    /// included) and unroutable entries never consume one of the
-    /// four slots, so the customization count always matches
-    /// what Home actually shows.
+    /// stored duplicates (including alias IDs), entries fixed in
+    /// the first-screen common-8 (signing included) and
+    /// unroutable entries never consume one of the four slots,
+    /// so the customization count always matches what Home
+    /// actually shows. Entries that merely also appear in a
+    /// categorized Home section (配置备份， 国行AI, ...) are kept:
+    /// filtering those silently discarded stored user shortcuts
+    /// and made preference backups containing them invalid.
     static func shortcuts(_ raw: String) -> [LilaFeature] {
         Array(LilaFeatureRegistry.features(ids: decode(raw))
             .filter {
                 $0.status != .inDevelopment
-                    && ($0.auroraDestination != nil || $0.id == AuroraHomeCore.signingID)
-                    && !AuroraHomeCore.featureIDs.contains($0.id)
-                    && $0.id != AuroraHomeCore.signingID
+                    && $0.auroraDestination != nil
+                    && !AuroraHomeCore.commonIDs.contains($0.id)
             }.prefix(4))
     }
 
