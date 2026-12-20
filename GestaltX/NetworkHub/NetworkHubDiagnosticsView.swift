@@ -15,6 +15,33 @@ struct NetworkHubServicesView: View {
                     model.checkServices(HubService.catalog)
                 }.disabled(model.busy)
                 .accessibilityIdentifier("network-services-start")
+                if model.serviceTracker.isRunning {
+                    HStack {
+                        ProgressView()
+                        Text(hubText("检测中", "Checking")
+                             + (model.serviceTracker.progressText.map { " \($0)" } ?? ""))
+                    }
+                    Button(hubText("取消检测", "Cancel check"), role: .cancel) { model.cancel() }
+                }
+                if let success = model.serviceTracker.lastSuccessAt {
+                    LabeledContent(
+                        model.serviceTracker.isStale
+                            ? hubText("历史结果（最近成功）", "Historical results (last success)")
+                            : hubText("最近成功", "Last success"),
+                        value: success.formatted(date: .abbreviated, time: .standard))
+                }
+                if model.serviceTracker.isStale && !model.serviceTracker.isRunning {
+                    Text(hubText("网络已变化，下方为历史结果，不代表当前网络。",
+                                 "The network changed; results below are historical and do not describe the current network."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                    Button(hubText("重新检测当前网络", "Re-check current network")) {
+                        model.checkServices(HubService.catalog, retry: true)
+                    }.disabled(model.busy)
+                } else if model.serviceTracker.lastOutcomeFailed && !model.serviceTracker.isRunning {
+                    Button(hubText("重试检测", "Retry check")) {
+                        model.checkServices(HubService.catalog, retry: true)
+                    }.disabled(model.busy)
+                }
             }
             ForEach(HubService.catalog) { service in
                 Section(service.name) {
@@ -46,10 +73,12 @@ struct NetworkHubServicesView: View {
 }
 
 struct NetworkHubBandwidthView: View {
-    @State private var upload: NetworkHubRequests.Bandwidth?
-    @State private var download: NetworkHubRequests.Bandwidth?
+    @State private var upload: (value: NetworkHubRequests.Bandwidth, date: Date)?
+    @State private var download: (value: NetworkHubRequests.Bandwidth, date: Date)?
     @State private var task: Task<Void, Never>?
+    @State private var generation = 0
     @State private var failed = false
+    @State private var failedUploading: Bool?
 
     var body: some View {
         List {
@@ -65,15 +94,26 @@ struct NetworkHubBandwidthView: View {
                 }.disabled(task != nil)
                 if task != nil {
                     ProgressView()
-                    Button(hubText("取消", "Cancel")) { task?.cancel() }
+                    Button(hubText("取消", "Cancel")) {
+                        generation += 1
+                        task?.cancel()
+                        task = nil
+                    }
+                }
+                if failed, let failedUploading {
+                    Button(hubText("重试", "Retry")) { run(uploading: failedUploading) }
+                        .disabled(task != nil)
                 }
             }
             if upload != nil || download != nil || failed {
-                Section(hubText("本次测量", "Current measurements")) {
+                Section(failed
+                        ? hubText("历史测量（最近成功）", "Historical measurements (last success)")
+                        : hubText("本次测量", "Current measurements")) {
                     if let download { result(hubText("下载", "Download"), download) }
                     if let upload { result(hubText("上传", "Upload"), upload) }
                     if failed {
-                        Text(hubText("请求失败或服务未返回完整传输计时。", "The request failed or complete transfer timing was unavailable."))
+                        Text(hubText("请求失败或超时，已保留上次成功结果（历史）。可重试。",
+                                     "The request failed or timed out; the last successful result is kept as history. You can retry."))
                             .foregroundStyle(LilaColors.muted)
                     }
                 }
@@ -82,33 +122,54 @@ struct NetworkHubBandwidthView: View {
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
         .navigationTitle(hubText("HTTPS 带宽测试", "HTTPS bandwidth"))
-        .onDisappear { task?.cancel() }
+        .onDisappear {
+            generation += 1
+            task?.cancel()
+            task = nil
+        }
     }
 
     private func run(uploading: Bool) {
         failed = false
-        if uploading { upload = nil } else { download = nil }
+        failedUploading = nil
+        // Previous results stay visible until the new run succeeds;
+        // the generation token stops a cancelled or superseded run
+        // from overwriting newer state or clearing the new task.
+        generation += 1
+        let token = generation
         task = Task {
-            defer { task = nil }
             do {
                 let value = try await NetworkHubRequests.bandwidth(upload: uploading)
                 try Task.checkCancellation()
-                if uploading { upload = value } else { download = value }
+                guard token == generation else { return }
+                if uploading { upload = (value, Date()) } else { download = (value, Date()) }
             } catch {
-                if !Task.isCancelled { failed = true }
+                guard token == generation, !Task.isCancelled else { return }
+                failed = true
+                failedUploading = uploading
             }
+            if token == generation { task = nil }
         }
     }
 
-    private func result(_ label: String, _ value: NetworkHubRequests.Bandwidth) -> some View {
-        let formatted = value.megabitsPerSecond.formatted(.number.precision(.fractionLength(0...2))) + " Mbps"
-        return LabeledContent(label, value: formatted)
+    private func result(
+        _ label: String, _ measured: (value: NetworkHubRequests.Bandwidth, date: Date)
+    ) -> some View {
+        let formatted = measured.value.megabitsPerSecond
+            .formatted(.number.precision(.fractionLength(0...2))) + " Mbps"
+        return VStack(alignment: .leading, spacing: 2) {
+            LabeledContent(label, value: formatted)
+            Text(hubText("最近成功", "Last success") + " "
+                 + measured.date.formatted(date: .abbreviated, time: .standard))
+                .font(.caption).foregroundStyle(LilaColors.muted)
+        }
     }
 }
 
 struct NetworkHubIPView: View {
     let model: NetworkHubModel
     @State private var torTask: Task<Void, Never>?
+    @State private var torGeneration = 0
     @State private var torResult: (address: String, listed: Bool, date: Date)?
     @State private var torFailed = false
 
@@ -119,6 +180,21 @@ struct NetworkHubIPView: View {
                     .font(.footnote).foregroundStyle(LilaColors.muted)
                 Button(hubText("查询 IPv4 和 IPv6", "Check IPv4 and IPv6"), systemImage: "globe") { model.checkIP() }
                     .disabled(model.busy)
+                if model.ipTracker.isRunning {
+                    HStack { ProgressView(); Text(hubText("查询中", "Checking")) }
+                    Button(hubText("取消查询", "Cancel check"), role: .cancel) { model.cancel() }
+                }
+                if model.ipTracker.isStale && !model.ipTracker.isRunning {
+                    Text(hubText("网络已变化，下方为历史结果，不代表当前出口。",
+                                 "The network changed; results below are historical and do not describe the current egress."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                    Button(hubText("重新查询当前网络", "Re-check current network")) {
+                        model.checkIP(retry: true)
+                    }.disabled(model.busy)
+                } else if model.ipTracker.lastOutcomeFailed && !model.ipTracker.isRunning {
+                    Button(hubText("重试查询", "Retry check")) { model.checkIP(retry: true) }
+                        .disabled(model.busy)
+                }
                 HubFact("IPv4", model.addressText(for: model.publicIPv4)).privacySensitive()
                 HubFact("IPv6", model.addressText(for: model.publicIPv6)).privacySensitive()
                 if model.ipCheckedAt != nil, let route = model.publicIPv4 {
@@ -131,7 +207,11 @@ struct NetworkHubIPView: View {
                     }
                 }
                 if let time = model.ipCheckedAt {
-                    LabeledContent(hubText("检测时间", "Checked"), value: time.formatted(date: .abbreviated, time: .standard))
+                    LabeledContent(
+                        model.ipTracker.isStale
+                            ? hubText("历史结果（最近成功）", "Historical result (last success)")
+                            : hubText("最近成功", "Last success"),
+                        value: time.formatted(date: .abbreviated, time: .standard))
                 }
             }
             Section(hubText("Tor 出口名录", "Tor exit list")) {
@@ -142,13 +222,28 @@ struct NetworkHubIPView: View {
                     if let address = model.publicIPv4?.address { checkTor(address) }
                 }
                 .disabled(model.publicIPv4 == nil || model.busy || torTask != nil)
-                if torTask != nil { ProgressView() }
+                if torTask != nil {
+                    HStack { ProgressView(); Text(hubText("核对中", "Checking")) }
+                    Button(hubText("取消核对", "Cancel check"), role: .cancel) {
+                        torGeneration += 1
+                        torTask?.cancel()
+                        torTask = nil
+                    }
+                }
+                if torFailed, let address = model.publicIPv4?.address {
+                    Button(hubText("重试核对", "Retry check")) { checkTor(address) }
+                        .disabled(model.busy || torTask != nil)
+                }
                 if let result = torResult, result.address == model.publicIPv4?.address {
                     LabeledContent(hubText("Tor Project IPv4", "Tor Project IPv4"),
                                    value: result.listed ? hubText("名录中列出", "Listed") : hubText("本次名录未列出", "Absent from this snapshot"))
                     Text(result.date.formatted(date: .abbreviated, time: .standard)).font(.caption)
                 }
-                if torFailed { Text(hubText("未能读取 Tor 名录", "Unable to read the Tor list")).foregroundStyle(LilaColors.muted) }
+                if torFailed {
+                    Text(hubText("未能读取 Tor 名录（失败或超时），已保留上次结果（如有，历史）。",
+                                 "Unable to read the Tor list (failure or timeout); the previous result is kept as history."))
+                        .foregroundStyle(LilaColors.muted)
+                }
             }
             Section(hubText("本次会话的网络变化", "Network changes this session")) {
                 ForEach(Array(model.pathChanges.enumerated()), id: \.offset) { _, change in Text(change) }
@@ -158,21 +253,28 @@ struct NetworkHubIPView: View {
         .background(LilaAuroraBackground())
         .navigationTitle(hubText("公网 IP 与网络", "Public IP and network"))
         .modifier(HubFeedback(model: model))
-        .onDisappear { torTask?.cancel() }
+        .onDisappear {
+            torGeneration += 1
+            torTask?.cancel()
+            torTask = nil
+        }
     }
 
     private func checkTor(_ address: String) {
-        torResult = nil
         torFailed = false
+        torGeneration += 1
+        let token = torGeneration
         torTask = Task {
-            defer { torTask = nil }
             do {
                 let listed = try await NetworkHubRequests.torExitStatus(address)
                 try Task.checkCancellation()
+                guard token == torGeneration else { return }
                 torResult = (address, listed, Date())
             } catch {
-                if !Task.isCancelled { torFailed = true }
+                guard token == torGeneration, !Task.isCancelled else { return }
+                torFailed = true
             }
+            if token == torGeneration { torTask = nil }
         }
     }
 

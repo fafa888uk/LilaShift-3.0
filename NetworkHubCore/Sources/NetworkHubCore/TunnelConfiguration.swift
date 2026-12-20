@@ -166,8 +166,87 @@ public enum HubTunnelConfiguration {
                       "default_domain_resolver": Self.bootstrapResolver]
         ]
         let data = try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys])
-        guard data.count <= 262_144 else { throw HubError.tooLarge }
+        // The 262,144-byte ceiling used to live here, but that is the
+        // start-options inline limit, not a configuration limit: a
+        // full 20,000-rule import legitimately generates ~389 KB.
+        // Larger configurations reach the extension through the App
+        // Group container (see HubTunnelTransport); only the
+        // generated-size ceiling is enforced here.
+        guard data.count <= HubTunnelTransport.generatedByteLimit else { throw HubError.tooLarge }
         return data
+    }
+
+    /// Measure the real generated configuration for a rule set before
+    /// an import replaces the previous rules. Uses the caller's node
+    /// and settings when available so the byte count is the actual
+    /// connect-time size; rule-set feeds that still have to be
+    /// downloaded are covered by a worst-case reserve (each feed is
+    /// capped at `HubTunnelRuleFeed.byteLimit`, at most four feeds).
+    /// Throws the same errors `make` would throw at connect time, so
+    /// a rule set that cannot connect is rejected at import time.
+    public static func capacityReport(
+        customRules: String, filter: HubDNSFilter = HubDNSFilter(),
+        node: HubNode?, automaticNodes: [HubNode] = [],
+        dns: HubTunnelDNS = .https,
+        directResolver: HubTunnelDNSProvider = .ali,
+        proxyResolver: HubTunnelDNSProvider = .cloudflare,
+        referenceFeedCount: Int = 0,
+        sharedContainerAvailable: Bool
+    ) throws -> HubRuleCapacityReport {
+        let parsed = try HubTunnelCustomRule.parse(customRules)
+        // Feeds are validated for presence at connect time; here each
+        // referenced feed contributes its maximum inline size so the
+        // report never under-states the final configuration.
+        let feedReserve = min(max(0, referenceFeedCount), 4) * HubTunnelRuleFeed.byteLimit
+        let isEstimate = node == nil && automaticNodes.isEmpty
+        let effectiveNode = node ?? (automaticNodes.isEmpty ? placeholderNode : nil)
+        // Reference rules would fail make() without their feeds; strip
+        // only the reference check by generating with the reference
+        // rules present but feeds represented by the reserve. To do
+        // that without weakening make(), regenerate the rule text
+        // without reference lines for sizing and add a per-rule
+        // allowance plus the feed reserve back on top.
+        let hasReferences = parsed.contains { $0.referenceType != nil }
+        let sizingRules = hasReferences
+            ? customRules.split(whereSeparator: \.isNewline)
+                .filter { line in
+                    let type = line.split(separator: ",").first?
+                        .trimmingCharacters(in: .whitespaces).uppercased() ?? ""
+                    return !["RULE-SET", "GEOIP", "GEOSITE"].contains(type)
+                }
+                .joined(separator: "\n")
+            : customRules
+        let data = try make(
+            mode: .rules, node: effectiveNode, dns: dns, customRules: sizingRules,
+            filter: filter, automaticNodes: automaticNodes,
+            directResolver: directResolver, proxyResolver: proxyResolver
+        )
+        // Each stripped reference rule re-enters the real config as a
+        // grouped {"rule_set":[name],...} object; 96 bytes covers the
+        // name (<=40) plus JSON scaffolding with room to spare.
+        let referenceRuleBytes = parsed.filter { $0.referenceType != nil }.count * 96
+        let generated = data.count + feedReserve + referenceRuleBytes
+        return HubRuleCapacityReport(
+            ruleCount: parsed.count,
+            rulesTextBytes: customRules.utf8.count,
+            generatedBytes: generated,
+            feedReserveBytes: feedReserve,
+            isEstimate: isEstimate || hasReferences,
+            delivery: HubTunnelTransport.delivery(
+                configurationBytes: generated,
+                sharedContainerAvailable: sharedContainerAvailable
+            )
+        )
+    }
+
+    /// Minimal valid node used only to size a configuration when the
+    /// user has not selected one yet. Never connected to.
+    private static var placeholderNode: HubNode {
+        HubNode(
+            name: "capacity-check", scheme: "trojan", host: "example.test",
+            port: 443, format: .uri,
+            configuration: "trojan://capacity-check@example.test:443"
+        )
     }
 
     /// Domain resolution for outbound server names: domestic UDP bootstrap,

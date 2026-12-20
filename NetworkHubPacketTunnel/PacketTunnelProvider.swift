@@ -11,12 +11,15 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private var startID: UUID?
 
     override func startTunnel(options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void) {
-        // On-demand restarts carry no start options: fall back to the
-        // configuration the app mirrored into the App Group container
-        // when the user connected, so iOS can revive a killed tunnel.
-        let data = (options?["LilaShift.configuration"] as? Data) ?? SharedTunnelConfiguration.load()
-        guard let data,
-              (1...262_144).contains(data.count), let config = String(data: data, encoding: .utf8) else {
+        // Delivery, end to end: small configurations arrive inline in
+        // the start options; larger ones (a full 20,000-rule import
+        // generates ~389 KB) arrive as a small manifest in the start
+        // options naming a generation file in the App Group
+        // container. On-demand restarts carry no start options and
+        // read the manifest the app published in the container.
+        guard let data = SharedTunnelConfiguration.resolve(options: options),
+              (1...SharedTunnelConfiguration.generatedByteLimit).contains(data.count),
+              let config = String(data: data, encoding: .utf8) else {
             completionHandler(TunnelError.invalidConfiguration)
             return
         }
@@ -254,24 +257,79 @@ private final class PacketSession: @unchecked Sendable {
 }
 
 
-/// Mirror of the app's helper: the last user-started configuration,
-/// kept in the shared App Group container for on-demand restarts.
-/// Candidate groups cover the shipped identifier and re-signed builds
-/// whose group follows the host bundle identifier.
+/// Mirror of the app's helper: configurations too large for start
+/// options, and the last user-started configuration for on-demand
+/// restarts, live in the shared App Group container. Candidate
+/// groups cover the shipped identifier and re-signed builds whose
+/// group follows the host bundle identifier.
+///
+/// The manifest format mirrors `HubTunnelConfigurationManifest` in
+/// NetworkHubCore; the extension cannot link that module, so the
+/// fields and limits are duplicated here and must stay in sync.
 enum SharedTunnelConfiguration {
-    private static var fileURL: URL? {
+    static let inlineByteLimit = 262_144
+    static let generatedByteLimit = 8 * 1024 * 1024
+    private static let pointerFileName = "lilashift-tunnel-configuration-manifest.json"
+    private static let legacyFileName = "lilashift-tunnel-configuration.json"
+
+    private struct Manifest: Decodable {
+        let version: Int
+        let generation: String
+        let byteCount: Int
+
+        var isValid: Bool {
+            version == 1
+                && (1...SharedTunnelConfiguration.generatedByteLimit).contains(byteCount)
+                && !generation.isEmpty && generation.utf8.count <= 64
+                && generation.utf8.allSatisfy {
+                    (48...57).contains($0) || (65...90).contains($0)
+                        || (97...122).contains($0) || $0 == 45
+                }
+        }
+        var fileName: String { "lilashift-tunnel-configuration-\(generation).json" }
+    }
+
+    private static var containerURL: URL? {
         let host = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
         let hostID = Bundle(url: host)?.bundleIdentifier ?? "com.fafa.lilashift.aurora"
         for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
             if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                return container.appendingPathComponent("lilashift-tunnel-configuration.json")
+                return container
             }
         }
         return nil
     }
 
-    static func load() -> Data? {
-        guard let fileURL else { return nil }
-        return try? Data(contentsOf: fileURL)
+    /// Resolve the configuration for this start, or nil when no
+    /// complete, verified configuration is available. A manifest
+    /// whose file is missing or whose byte count does not match is
+    /// rejected outright: starting a torn or stale file would run
+    /// rules the user never confirmed.
+    static func resolve(options: [String: NSObject]?) -> Data? {
+        if let inline = options?["LilaShift.configuration"] as? Data {
+            return (1...inlineByteLimit).contains(inline.count) ? inline : nil
+        }
+        if let manifestData = options?["LilaShift.configurationManifest"] as? Data {
+            return load(manifestData: manifestData)
+        }
+        // On-demand restart: the published manifest, then the
+        // pre-manifest single file for upgrades.
+        guard let containerURL else { return nil }
+        if let pointer = try? Data(contentsOf: containerURL.appendingPathComponent(pointerFileName)),
+           let data = load(manifestData: pointer) {
+            return data
+        }
+        guard let legacy = try? Data(contentsOf: containerURL.appendingPathComponent(legacyFileName)),
+              (1...generatedByteLimit).contains(legacy.count) else { return nil }
+        return legacy
+    }
+
+    private static func load(manifestData: Data) -> Data? {
+        guard manifestData.count <= 4_096,
+              let manifest = try? JSONDecoder().decode(Manifest.self, from: manifestData),
+              manifest.isValid, let containerURL,
+              let data = try? Data(contentsOf: containerURL.appendingPathComponent(manifest.fileName)),
+              data.count == manifest.byteCount else { return nil }
+        return data
     }
 }
