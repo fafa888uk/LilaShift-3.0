@@ -592,20 +592,22 @@ struct AuroraHomeView: View {
             certExpiryText = LilaCopy.localized(
                 "读取失败 · 见签名页", "Read failed · see Signing")
         }
-        let manager = NEVPNManager.shared()
-        do {
-            try await manager.loadFromPreferences()
-            switch manager.connection.status {
-            case .connected: vpnStatusText = LilaCopy.localized("已连接", "Connected")
-            case .connecting, .reasserting: vpnStatusText = LilaCopy.localized("连接中", "Connecting")
-            case .disconnecting: vpnStatusText = LilaCopy.localized("断开中", "Disconnecting")
-            case .disconnected: vpnStatusText = LilaCopy.localized("未连接", "Not connected")
-            case .invalid: vpnStatusText = LilaCopy.localized(
+        // Same state source as the network hub (our tunnel config),
+        // not NEVPNManager.shared() personal VPN.
+        switch await HubVPNStateReader.current() {
+        case .unsupported:
+            vpnStatusText = LilaCopy.localized("此包不支持 VPN", "VPN unsupported in this package")
+        case .notConfigured:
+            vpnStatusText = LilaCopy.localized(
                 "未配置 · 点 VPN 连接配置", "Not set up · open VPN Connection")
-            @unknown default: vpnStatusText = LilaCopy.localized("未知", "Unknown")
-            }
-        } catch {
-            vpnStatusText = LilaCopy.localized("未读取到", "Unavailable")
+        case .disconnected: vpnStatusText = LilaCopy.localized("未连接", "Not connected")
+        case .connecting: vpnStatusText = LilaCopy.localized("连接中", "Connecting")
+        case .connected: vpnStatusText = LilaCopy.localized("已连接", "Connected")
+        case .reasserting: vpnStatusText = LilaCopy.localized("恢复中", "Reconnecting")
+        case .disconnecting: vpnStatusText = LilaCopy.localized("断开中", "Disconnecting")
+        case .failed: vpnStatusText = LilaCopy.localized("连接失败", "Connection failed")
+        case .unreadable: vpnStatusText = LilaCopy.localized("未读取到", "Unavailable")
+        case .unknown: vpnStatusText = LilaCopy.localized("未知", "Unknown")
         }
     }
 

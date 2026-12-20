@@ -649,29 +649,20 @@ final class AutoRestoreEngine: ObservableObject {
     /// Real VPN state read; third-party VPN configs are not
     /// visible to LilaShift and that is reported as-is.
     func checkVPN() async {
-        let manager = NEVPNManager.shared()
-        do {
-            try await manager.loadFromPreferences()
-            let state: String
-            switch manager.connection.status {
-            case .connected: state = LilaCopy.localized("已连接", "Connected")
-            case .connecting, .reasserting: state = LilaCopy.localized("连接中", "Connecting")
-            case .disconnecting: state = LilaCopy.localized("断开中", "Disconnecting")
-            case .disconnected: state = LilaCopy.localized("未连接", "Not connected")
-            case .invalid: state = LilaCopy.localized("无可用配置", "No configuration")
-            @unknown default: state = LilaCopy.localized("未知", "Unknown")
-            }
-            let onDemand = manager.isOnDemandEnabled
-                ? LilaCopy.localized("按需连接已开", "On-demand on")
-                : LilaCopy.localized("按需连接未开", "On-demand off")
-            vpnStatus = "\(state) · \(onDemand)"
-            log(LilaCopy.localized("系统 VPN 状态：\(vpnStatus ?? state)",
-                                   "System VPN: \(vpnStatus ?? state)"))
-        } catch {
-            vpnStatus = LilaCopy.localized("未读取到", "Unavailable")
-            log(LilaCopy.localized("系统 VPN 检测失败", "System VPN check failed"),
-                success: false)
+        // Same state source as the network hub and home screen.
+        let state = await HubVPNStateReader.currentText()
+        var onDemand = LilaCopy.localized("按需连接未开", "On-demand off")
+        if let identifier = NetworkHubTunnelController.providerIdentifier,
+           let managers = try? await NETunnelProviderManager.loadAllFromPreferences(),
+           let manager = managers.first(where: {
+               ($0.protocolConfiguration as? NETunnelProviderProtocol)?
+                   .providerBundleIdentifier == identifier
+           }), manager.isOnDemandEnabled {
+            onDemand = LilaCopy.localized("按需连接已开", "On-demand on")
         }
+        vpnStatus = "\(state) · \(onDemand)"
+        log(LilaCopy.localized("紫序 VPN 状态：\(vpnStatus ?? state)",
+                               "LilaShift VPN: \(vpnStatus ?? state)"))
     }
 }
 

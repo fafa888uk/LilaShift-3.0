@@ -383,8 +383,7 @@
             "state": "translated",
             "value": "添加"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -983,41 +982,41 @@
         }
       }
     },
-      "Camera scanning is unavailable: allow LilaShift to use the camera, or read a QR code from Photos or paste instead. The camera is only used to scan node and subscription QR codes.": {
-        "extractionState": "manual",
-        "localizations": {
-          "zh-Hans": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "当前设备无法使用相机扫码：请确认已允许紫序使用相机，或改用相册二维码、剪贴板粘贴。相机仅用于扫描节点及订阅二维码。"
-            }
-          },
-          "zh-Hant": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "目前裝置無法使用相機掃碼：請確認已允許紫序使用相機，或改用相簿二維碼、剪貼簿貼上。相機僅用於掃描節點及訂閱二維碼。"
-            }
-          },
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "Camera scanning is unavailable: allow LilaShift to use the camera, or read a QR code from Photos or paste instead. The camera is only used to scan node and subscription QR codes."
-            }
-          },
-          "zh-Hant-TW": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "目前裝置無法使用相機掃碼：請確認已允許紫序使用相機，或改用相簿二維碼、剪貼簿貼上。相機僅用於掃描節點及訂閱二維碼。"
-            }
-          },
-          "zh-Hant-HK": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "目前裝置無法使用相機掃碼：請確認已允許紫序使用相機，或改用相簿二維碼、剪貼簿貼上。相機僅用於掃描節點及訂閱二維碼。"
-            }
+    "Camera scanning is unavailable: allow LilaShift to use the camera, or read a QR code from Photos or paste instead. The camera is only used to scan node and subscription QR codes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前设备无法使用相机扫码：请确认已允许紫序使用相机，或改用相册二维码、剪贴板粘贴。相机仅用于扫描节点及订阅二维码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前裝置無法使用相機掃碼：請確認已允許紫序使用相機，或改用相簿二維碼、剪貼簿貼上。相機僅用於掃描節點及訂閱二維碼。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera scanning is unavailable: allow LilaShift to use the camera, or read a QR code from Photos or paste instead. The camera is only used to scan node and subscription QR codes."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前裝置無法使用相機掃碼：請確認已允許紫序使用相機，或改用相簿二維碼、剪貼簿貼上。相機僅用於掃描節點及訂閱二維碼。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前裝置無法使用相機掃碼：請確認已允許紫序使用相機，或改用相簿二維碼、剪貼簿貼上。相機僅用於掃描節點及訂閱二維碼。"
           }
         }
-      },
+      }
+    },
     "Cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -1050,8 +1049,7 @@
             "state": "translated",
             "value": "取消"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1612,8 +1610,7 @@
             "state": "translated",
             "value": "選擇節點"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -1652,41 +1649,41 @@
         }
       }
     },
-      "Choose a node to switch to": {
-        "extractionState": "manual",
-        "localizations": {
-          "zh-Hans": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "选择要切换的节点"
-            }
-          },
-          "zh-Hant": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "選擇要切換的節點"
-            }
-          },
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "Choose a node to switch to"
-            }
-          },
-          "zh-Hant-TW": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "選擇要切換的節點"
-            }
-          },
-          "zh-Hant-HK": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "選擇要切換的節點"
-            }
+    "Choose a node to switch to": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择要切换的节点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇要切換的節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a node to switch to"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇要切換的節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選擇要切換的節點"
           }
         }
-      },
+      }
+    },
     "Choose a photo with one readable QR code.": {
       "extractionState": "manual",
       "localizations": {
@@ -1894,8 +1891,7 @@
             "state": "translated",
             "value": "清除"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2106,8 +2102,7 @@
             "state": "translated",
             "value": "連接"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2213,8 +2208,7 @@
             "state": "translated",
             "value": "已連接"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2320,8 +2314,7 @@
             "state": "translated",
             "value": "連接中"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2392,8 +2385,7 @@
             "state": "translated",
             "value": "連接失敗"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -2849,8 +2841,7 @@
             "state": "translated",
             "value": "目前節點"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3236,8 +3227,7 @@
             "state": "translated",
             "value": "刪除"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3623,8 +3613,7 @@
             "state": "translated",
             "value": "斷開"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3730,8 +3719,7 @@
             "state": "translated",
             "value": "已斷開"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3802,8 +3790,7 @@
             "state": "translated",
             "value": "斷開中"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -3944,8 +3931,7 @@
             "state": "translated",
             "value": "完成"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4016,8 +4002,7 @@
             "state": "translated",
             "value": "下載"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4088,8 +4073,7 @@
             "state": "translated",
             "value": "實時下載"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4720,8 +4704,7 @@
             "state": "translated",
             "value": "已過期"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -4897,8 +4880,7 @@
             "state": "translated",
             "value": "繼續匯出"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5214,8 +5196,7 @@
             "state": "translated",
             "value": "收藏"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5461,8 +5442,7 @@
             "state": "translated",
             "value": "全局直連"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5568,8 +5548,7 @@
             "state": "translated",
             "value": "全局代理"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5815,8 +5794,7 @@
             "state": "translated",
             "value": "匯入"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -5855,41 +5833,41 @@
         }
       }
     },
-      "Import a subscription, connect in one tap, switch anytime": {
-        "extractionState": "manual",
-        "localizations": {
-          "zh-Hans": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "导入订阅，一键连接，随时切换"
-            }
-          },
-          "zh-Hant": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "匯入訂閱，一鍵連接，隨時切換"
-            }
-          },
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "Import a subscription, connect in one tap, switch anytime"
-            }
-          },
-          "zh-Hant-TW": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "匯入訂閱，一鍵連接，隨時切換"
-            }
-          },
-          "zh-Hant-HK": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "匯入訂閱，一鍵連接，隨時切換"
-            }
+    "Import a subscription, connect in one tap, switch anytime": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入订阅，一键连接，随时切换"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入訂閱，一鍵連接，隨時切換"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a subscription, connect in one tap, switch anytime"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入訂閱，一鍵連接，隨時切換"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入訂閱，一鍵連接，隨時切換"
           }
         }
-      },
+      }
+    },
     "Import as a subscription address": {
       "extractionState": "manual",
       "localizations": {
@@ -5992,8 +5970,7 @@
             "state": "translated",
             "value": "匯入設定"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6099,8 +6076,7 @@
             "state": "translated",
             "value": "從檔案匯入"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -6381,8 +6357,7 @@
             "state": "translated",
             "value": "延遲"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7048,8 +7023,7 @@
             "state": "translated",
             "value": "模式"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -7855,8 +7829,7 @@
             "state": "translated",
             "value": "節點"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8312,8 +8285,7 @@
             "state": "translated",
             "value": "從剪貼板粘貼"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -8734,8 +8706,7 @@
             "state": "translated",
             "value": "公網 IP 與網路"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9121,8 +9092,7 @@
             "state": "translated",
             "value": "更新"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9718,8 +9688,7 @@
             "state": "translated",
             "value": "智能分流"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -9860,8 +9829,7 @@
             "state": "translated",
             "value": "保存"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -10072,8 +10040,7 @@
             "state": "translated",
             "value": "掃描二維碼"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -10179,8 +10146,7 @@
             "state": "translated",
             "value": "已選"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -10636,8 +10602,7 @@
             "state": "translated",
             "value": "狀態"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -10918,8 +10883,7 @@
             "state": "translated",
             "value": "我的訂閱"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -10993,41 +10957,41 @@
         }
       }
     },
-      "Switch node and reconnect": {
-        "extractionState": "manual",
-        "localizations": {
-          "zh-Hans": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "切换节点并重新连接"
-            }
-          },
-          "zh-Hant": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "切換節點並重新連接"
-            }
-          },
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "Switch node and reconnect"
-            }
-          },
-          "zh-Hant-TW": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "切換節點並重新連接"
-            }
-          },
-          "zh-Hant-HK": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "切換節點並重新連接"
-            }
+    "Switch node and reconnect": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换节点并重新连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換節點並重新連接"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch node and reconnect"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換節點並重新連接"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換節點並重新連接"
           }
         }
-      },
+      }
+    },
     "System VPN": {
       "extractionState": "manual",
       "localizations": {
@@ -11060,8 +11024,7 @@
             "state": "translated",
             "value": "系統 VPN"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -11380,41 +11343,41 @@
         }
       }
     },
-      "The VPN requires both the app and the tunnel extension to be signed with a certificate and profiles granting packet-tunnel-provider (Network Extension), with matching bundle identifiers. A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses.": {
-        "extractionState": "manual",
-        "localizations": {
-          "zh-Hans": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 连接需要主应用与隧道扩展都用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，且两者的包名与描述文件一致；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。加密解析器可看到查询域名。用于建立连接的 DNS 查询可能联系 Cloudflare，智能分流使用可识别的域名和地址。"
-            }
-          },
-          "zh-Hant": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 連接需要主應用與隧道擴展都用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名，且兩者的包名與描述檔案一致；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
-            }
-          },
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "The VPN requires both the app and the tunnel extension to be signed with a certificate and profiles granting packet-tunnel-provider (Network Extension), with matching bundle identifiers. A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses."
-            }
-          },
-          "zh-Hant-TW": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 連接需要主應用與隧道擴展都用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名，且兩者的包名與描述檔案一致；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
-            }
-          },
-          "zh-Hant-HK": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 連接需要主應用與隧道擴展都用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名，且兩者的包名與描述檔案一致；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
-            }
+    "The VPN requires both the app and the tunnel extension to be signed with a certificate and profiles granting packet-tunnel-provider (Network Extension), with matching bundle identifiers. A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 连接需要主应用与隧道扩展都用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，且两者的包名与描述文件一致；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。加密解析器可看到查询域名。用于建立连接的 DNS 查询可能联系 Cloudflare，智能分流使用可识别的域名和地址。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 連接需要主應用與隧道擴展都用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名，且兩者的包名與描述檔案一致；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The VPN requires both the app and the tunnel extension to be signed with a certificate and profiles granting packet-tunnel-provider (Network Extension), with matching bundle identifiers. A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN. The selected resolvers see DNS names, and bootstrap queries can contact Cloudflare. Rules use observable domains and addresses."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 連接需要主應用與隧道擴展都用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名，且兩者的包名與描述檔案一致；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 連接需要主應用與隧道擴展都用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名，且兩者的包名與描述檔案一致；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。加密解析器可看到查詢域名。用於建立連接的 DNS 查詢可能聯繫 Cloudflare，智能分流使用可識別的域名和地址。"
           }
         }
-      },
+      }
+    },
     "The backup file is incomplete. Select the original export again.": {
       "extractionState": "manual",
       "localizations": {
@@ -11870,41 +11833,41 @@
         }
       }
     },
-      "The previous connection did not stop in time, so the node was not switched. Disconnect and try again.": {
-        "extractionState": "manual",
-        "localizations": {
-          "zh-Hans": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "旧连接未能及时断开，未切换节点。请先断开后重试。"
-            }
-          },
-          "zh-Hant": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "舊連接未能及時斷開，未切換節點。請先斷開後重試。"
-            }
-          },
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "The previous connection did not stop in time, so the node was not switched. Disconnect and try again."
-            }
-          },
-          "zh-Hant-TW": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "舊連接未能及時斷開，未切換節點。請先斷開後重試。"
-            }
-          },
-          "zh-Hant-HK": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "舊連接未能及時斷開，未切換節點。請先斷開後重試。"
-            }
+    "The previous connection did not stop in time, so the node was not switched. Disconnect and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧连接未能及时断开，未切换节点。请先断开后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊連接未能及時斷開，未切換節點。請先斷開後重試。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The previous connection did not stop in time, so the node was not switched. Disconnect and try again."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊連接未能及時斷開，未切換節點。請先斷開後重試。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舊連接未能及時斷開，未切換節點。請先斷開後重試。"
           }
         }
-      },
+      }
+    },
     "The previously selected node is no longer in the library. Choose another node.": {
       "extractionState": "manual",
       "localizations": {
@@ -12325,41 +12288,41 @@
         }
       }
     },
-      "This package does not contain the LilaShiftPacketTunnel extension. Nodes and subscriptions can be imported and managed, but no VPN connection can start on this device. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN.": {
-        "extractionState": "manual",
-        "localizations": {
-          "zh-Hans": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "当前安装包不含 LilaShiftPacketTunnel 隧道扩展，节点与订阅可以导入和管理，但无法在本机建立 VPN 连接。需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。"
-            }
-          },
-          "zh-Hant": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴展，節點與訂閱可以匯入和管理，但無法在本機建立 VPN 連接。需要使用帶隧道擴展的完整包，並用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。"
-            }
-          },
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "This package does not contain the LilaShiftPacketTunnel extension. Nodes and subscriptions can be imported and managed, but no VPN connection can start on this device. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN."
-            }
-          },
-          "zh-Hant-TW": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴展，節點與訂閱可以匯入和管理，但無法在本機建立 VPN 連接。需要使用帶隧道擴展的完整包，並用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。"
-            }
-          },
-          "zh-Hant-HK": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴展，節點與訂閱可以匯入和管理，但無法在本機建立 VPN 連接。需要使用帶隧道擴展的完整包，並用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。"
-            }
+    "This package does not contain the LilaShiftPacketTunnel extension. Nodes and subscriptions can be imported and managed, but no VPN connection can start on this device. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前安装包不含 LilaShiftPacketTunnel 隧道扩展，节点与订阅可以导入和管理，但无法在本机建立 VPN 连接。需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名；免费 Apple ID（Personal Team）没有该权限，无法启动内置 VPN。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴展，節點與訂閱可以匯入和管理，但無法在本機建立 VPN 連接。需要使用帶隧道擴展的完整包，並用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This package does not contain the LilaShiftPacketTunnel extension. Nodes and subscriptions can be imported and managed, but no VPN connection can start on this device. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement and cannot start the built-in VPN."
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴展，節點與訂閱可以匯入和管理，但無法在本機建立 VPN 連接。需要使用帶隧道擴展的完整包，並用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前安裝包不含 LilaShiftPacketTunnel 隧道擴展，節點與訂閱可以匯入和管理，但無法在本機建立 VPN 連接。需要使用帶隧道擴展的完整包，並用帶 packet-tunnel-provider（Network Extension）權限的證書與描述檔案簽名；免費 Apple ID（Personal Team）沒有該權限，無法啟動內置 VPN。"
           }
         }
-      },
+      }
+    },
     "This page tests an independent request path. System DNS and leaks require verification on the actual tunnel route.": {
       "extractionState": "manual",
       "localizations": {
@@ -12742,8 +12705,7 @@
             "state": "translated",
             "value": "未知"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -13024,8 +12986,7 @@
             "state": "translated",
             "value": "實時上傳"
           }
-        }
-,
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -13239,113 +13200,112 @@
         }
       }
     },
-      "VPN connection": {
-        "extractionState": "manual",
-        "localizations": {
-          "zh-Hans": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 连接"
-            }
-          },
-          "zh-Hant": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 連接"
-            }
-          },
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN connection"
-            }
-          },
-          "zh-Hant-TW": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 連接"
-            }
-          },
-          "zh-Hant-HK": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 連接"
-            }
+    "VPN connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 连接"
           }
-,
-          "ja": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 接続"
-            }
-          },
-          "ko": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 연결"
-            }
-          },
-          "es": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "Conexión VPN"
-            }
-          },
-          "vi": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "Kết nối VPN"
-            }
-          },
-          "ru": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "Подключение VPN"
-            }
-          },
-          "fa": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "اتصال VPN"
-            }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 連接"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN connection"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 連接"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 連接"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 接続"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 연결"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conexión VPN"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối VPN"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключение VPN"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتصال VPN"
           }
         }
-      },
-      "VPN connection (no tunnel extension in this package)": {
-        "extractionState": "manual",
-        "localizations": {
-          "zh-Hans": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 连接（此包未包含隧道扩展）"
-            }
-          },
-          "zh-Hant": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 連接（此包未包含隧道擴展）"
-            }
-          },
-          "en": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN connection (no tunnel extension in this package)"
-            }
-          },
-          "zh-Hant-TW": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 連接（此包未包含隧道擴展）"
-            }
-          },
-          "zh-Hant-HK": {
-            "stringUnit": {
-              "state": "translated",
-              "value": "VPN 連接（此包未包含隧道擴展）"
-            }
+      }
+    },
+    "VPN connection (no tunnel extension in this package)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 连接（此包未包含隧道扩展）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 連接（此包未包含隧道擴展）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN connection (no tunnel extension in this package)"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 連接（此包未包含隧道擴展）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 連接（此包未包含隧道擴展）"
           }
         }
-      },
+      }
+    },
     "VPN settings could not be read. Check the signature and VPN capability.": {
       "extractionState": "manual",
       "localizations": {
@@ -14672,6 +14632,1441 @@
           "stringUnit": {
             "state": "translated",
             "value": "無法讀取所選檔案：需要 UTF-8 文字設定檔。"
+          }
+        }
+      }
+    },
+    "Protocol": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "协议"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "協議"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "協議"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "協議"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protocol"
+          }
+        }
+      }
+    },
+    "Type": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类型"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "類型"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "類型"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "類型"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type"
+          }
+        }
+      }
+    },
+    "Nodes": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "节点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nodes"
+          }
+        }
+      }
+    },
+    "nodes": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "个节点"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個節點"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個節點"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "個節點"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nodes"
+          }
+        }
+      }
+    },
+    "Checking": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核對中"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核對中"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核對中"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking"
+          }
+        }
+      }
+    },
+    "Cancel check": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消核对"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消核對"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消核對"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消核對"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel check"
+          }
+        }
+      }
+    },
+    "Historical results (last success)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "历史结果（最近成功）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歷史結果（最近成功）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歷史結果（最近成功）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歷史結果（最近成功）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historical results (last success)"
+          }
+        }
+      }
+    },
+    "Last success": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近成功"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近成功"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近成功"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近成功"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last success"
+          }
+        }
+      }
+    },
+    "The network changed; results below are historical and do not describe the current network.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络已变化，下方为历史结果，不代表当前网络。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡已變化，下方為歷史結果，不代表當前網絡。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡已變化，下方為歷史結果，不代表當前網絡。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡已變化，下方為歷史結果，不代表當前網絡。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The network changed; results below are historical and do not describe the current network."
+          }
+        }
+      }
+    },
+    "Re-check current network": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新查询当前网络"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新查詢當前網絡"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新查詢當前網絡"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新查詢當前網絡"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-check current network"
+          }
+        }
+      }
+    },
+    "Retry check": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试核对"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試核對"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試核對"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試核對"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry check"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重試"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        }
+      }
+    },
+    "Historical measurements (last success)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "历史测量（最近成功）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歷史測量（最近成功）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歷史測量（最近成功）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歷史測量（最近成功）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historical measurements (last success)"
+          }
+        }
+      }
+    },
+    "The request failed or timed out; the last successful result is kept as history. You can retry.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求失败或超时，已保留上次成功结果（历史）。可重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求失敗或超時，已保留上次成功結果（歷史）。可重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求失敗或超時，已保留上次成功結果（歷史）。可重試。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請求失敗或超時，已保留上次成功結果（歷史）。可重試。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The request failed or timed out; the last successful result is kept as history. You can retry."
+          }
+        }
+      }
+    },
+    "The network changed; results below are historical and do not describe the current egress.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络已变化，下方为历史结果，不代表当前出口。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡已變化，下方為歷史結果，不代表當前出口。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡已變化，下方為歷史結果，不代表當前出口。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網絡已變化，下方為歷史結果，不代表當前出口。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The network changed; results below are historical and do not describe the current egress."
+          }
+        }
+      }
+    },
+    "Historical result (last success)": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "历史结果（最近成功）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歷史結果（最近成功）"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歷史結果（最近成功）"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歷史結果（最近成功）"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historical result (last success)"
+          }
+        }
+      }
+    },
+    "Unable to read the Tor list (failure or timeout); the previous result is kept as history.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能读取 Tor 名录（失败或超时），已保留上次结果（如有，历史）。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能讀取 Tor 名錄（失敗或超時），已保留上次結果（如有，歷史）。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能讀取 Tor 名錄（失敗或超時），已保留上次結果（如有，歷史）。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能讀取 Tor 名錄（失敗或超時），已保留上次結果（如有，歷史）。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to read the Tor list (failure or timeout); the previous result is kept as history."
+          }
+        }
+      }
+    },
+    "This subscription changed during the refresh, so the result did not overwrite the newer settings. Previous data was kept.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅在更新期间已被修改，本次结果未覆盖新设置。已保留原有数据。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱在更新期間已被修改，本次結果未覆蓋新設置。已保留原有數據。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱在更新期間已被修改，本次結果未覆蓋新設置。已保留原有數據。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閲在更新期間已被修改，本次結果未覆蓋新設置。已保留原有數據。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This subscription changed during the refresh, so the result did not overwrite the newer settings. Previous data was kept."
+          }
+        }
+      }
+    },
+    "All service checks failed; historical results are kept. You can retry now.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部服务检测失败，已保留历史结果（如有）。可立即重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部服務檢測失敗，已保留歷史結果（如有）。可立即重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部服務檢測失敗，已保留歷史結果（如有）。可立即重試。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部服務檢測失敗，已保留歷史結果（如有）。可立即重試。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All service checks failed; historical results are kept. You can retry now."
+          }
+        }
+      }
+    },
+    "Connection settings could not be saved; they may revert on relaunch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接设置保存失败，重启应用后可能恢复为上次保存的选择。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接設置保存失敗，重啟應用後可能恢復為上次保存的選擇。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接設置保存失敗，重啟應用後可能恢復為上次保存的選擇。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連接設置保存失敗，重啓應用後可能恢復為上次保存的選擇。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection settings could not be saved; they may revert on relaunch."
+          }
+        }
+      }
+    },
+    "Rule-set sources could not be stored in the Keychain and are kept in local settings for now; saving will retry.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则集来源未能存入钥匙串，已暂存本地设置；下次保存会重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則集來源未能存入鑰匙串，已暫存本地設置；下次保存會重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則集來源未能存入鑰匙串，已暫存本地設置；下次保存會重試。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則集來源未能存入鑰匙串，已暫存本地設置；下次保存會重試。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule-set sources could not be stored in the Keychain and are kept in local settings for now; saving will retry."
+          }
+        }
+      }
+    },
+    "Rule-set sources could not be saved and may be lost on relaunch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则集来源保存失败，重启应用后可能丢失。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則集來源保存失敗，重啟應用後可能丟失。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則集來源保存失敗，重啟應用後可能丟失。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則集來源保存失敗，重啓應用後可能丟失。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule-set sources could not be saved and may be lost on relaunch."
+          }
+        }
+      }
+    },
+    "VPN settings could not be read; the state is unknown. Check the signature and VPN capability.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取 VPN 设置，状态未知。请检查签名和 VPN 权限。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取 VPN 設置，狀態未知。請檢查籤名和 VPN 權限。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取 VPN 設置，狀態未知。請檢查籤名和 VPN 權限。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取 VPN 設置，狀態未知。請檢查籤名和 VPN 權限。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN settings could not be read; the state is unknown. Check the signature and VPN capability."
+          }
+        }
+      }
+    },
+    "VPN unsupported in this package": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此包不支持 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此包不支持 VPN"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此包不支持 VPN"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此包不支持 VPN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN unsupported in this package"
+          }
+        }
+      }
+    },
+    "State unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态不可读"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態不可讀"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態不可讀"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狀態不可讀"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "State unavailable"
+          }
+        }
+      }
+    },
+    "The configuration could not be written to the shared container: this connection can start, but it cannot auto-recover if the system kills the extension. Auto-reconnect stays off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置未能写入共享容器：本次可连接，但系统杀掉扩展后无法自动恢复。自动重连将保持关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置未能寫入共享容器：本次可連接，但系統殺掉擴展後無法自動恢復。自動重連將保持關閉。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置未能寫入共享容器：本次可連接，但系統殺掉擴展後無法自動恢復。自動重連將保持關閉。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置未能寫入共享容器：本次可連接，但系統殺掉擴展後無法自動恢復。自動重連將保持關閉。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The configuration could not be written to the shared container: this connection can start, but it cannot auto-recover if the system kills the extension. Auto-reconnect stays off."
+          }
+        }
+      }
+    },
+    "VPN settings could not be saved, so the connection was not started. Check the Network Extension entitlement in the provisioning profiles, then retry.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 设置保存失败，未启动连接。请检查描述文件中的网络扩展权限后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 設置保存失敗，未啟動連接。請檢查描述文件中的網絡擴展權限後重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 設置保存失敗，未啟動連接。請檢查描述文件中的網絡擴展權限後重試。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 設置保存失敗，未啓動連接。請檢查描述文件中的網絡擴展權限後重試。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN settings could not be saved, so the connection was not started. Check the Network Extension entitlement in the provisioning profiles, then retry."
+          }
+        }
+      }
+    },
+    "Connected, but auto-reconnect could not be saved on: the tunnel will not revive if the system kills the extension.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接，但自动重连未能保存开启：系统杀掉扩展后不会自动恢复。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接，但自動重連未能保存開啟：系統殺掉擴展後不會自動恢復。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接，但自動重連未能保存開啟：系統殺掉擴展後不會自動恢復。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接，但自動重連未能保存開啓：系統殺掉擴展後不會自動恢復。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected, but auto-reconnect could not be saved on: the tunnel will not revive if the system kills the extension."
+          }
+        }
+      }
+    },
+    "Connected, but saving auto-reconnect failed: the tunnel will not revive if the system kills the extension. Reconnect later to retry.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已连接，但自动重连保存失败：系统杀掉扩展后不会自动恢复。请稍后重新连接重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接，但自動重連保存失敗：系統殺掉擴展後不會自動恢復。請稍後重新連接重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接，但自動重連保存失敗：系統殺掉擴展後不會自動恢復。請稍後重新連接重試。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接，但自動重連保存失敗：系統殺掉擴展後不會自動恢復。請稍後重新連接重試。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected, but saving auto-reconnect failed: the tunnel will not revive if the system kills the extension. Reconnect later to retry."
+          }
+        }
+      }
+    },
+    " Also, saving auto-reconnect off failed and the system may still try to reconnect; turn off on-demand for this VPN in system settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外，自动重连关闭保存失败，系统仍可能尝试自动重连；请在系统设置中关闭该 VPN 的按需连接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外，自動重連關閉保存失敗，系統仍可能嘗試自動重連；請在系統設置中關閉該 VPN 的按需連接。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外，自動重連關閉保存失敗，系統仍可能嘗試自動重連；請在系統設置中關閉該 VPN 的按需連接。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另外，自動重連關閉保存失敗，系統仍可能嘗試自動重連；請在系統設置中關閉該 VPN 的按需連接。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Also, saving auto-reconnect off failed and the system may still try to reconnect; turn off on-demand for this VPN in system settings."
+          }
+        }
+      }
+    },
+    "Saving auto-reconnect off failed and the system may reconnect; the shared configuration was cleared and the tunnel disconnected. Confirm on-demand is off for this VPN in system settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动重连关闭保存失败，系统可能自动重连；已清除共享配置并断开，请在系统设置中确认该 VPN 的按需连接已关闭。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動重連關閉保存失敗，系統可能自動重連；已清除共享配置並斷開，請在系統設置中確認該 VPN 的按需連接已關閉。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動重連關閉保存失敗，系統可能自動重連；已清除共享配置並斷開，請在系統設置中確認該 VPN 的按需連接已關閉。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動重連關閉保存失敗，系統可能自動重連；已清除共享配置並斷開，請在系統設置中確認該 VPN 的按需連接已關閉。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving auto-reconnect off failed and the system may reconnect; the shared configuration was cleared and the tunnel disconnected. Confirm on-demand is off for this VPN in system settings."
+          }
+        }
+      }
+    },
+    "The VPN configuration in the shared container could not be cleared; if the system reconnects, disconnect this VPN in system settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享容器中的 VPN 配置未能清除；如系统自动重连，请在系统设置中断开该 VPN。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享容器中的 VPN 配置未能清除；如系統自動重連，請在系統設置中斷開該 VPN。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享容器中的 VPN 配置未能清除；如系統自動重連，請在系統設置中斷開該 VPN。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享容器中的 VPN 配置未能清除；如系統自動重連，請在系統設置中斷開該 VPN。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The VPN configuration in the shared container could not be cleared; if the system reconnects, disconnect this VPN in system settings."
+          }
+        }
+      }
+    },
+    "The check timed out or the extension did not answer. The previous result is kept as history; wait at least 15 seconds and retry.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测超时或扩展无响应。已保留上次结果（历史）；请间隔至少 15 秒重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測超時或擴展無響應。已保留上次結果（歷史）；請間隔至少 15 秒重試。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測超時或擴展無響應。已保留上次結果（歷史）；請間隔至少 15 秒重試。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢測超時或擴展無響應。已保留上次結果（歷史）；請間隔至少 15 秒重試。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The check timed out or the extension did not answer. The previous result is kept as history; wait at least 15 seconds and retry."
+          }
+        }
+      }
+    },
+    "Rules exceed the capacity limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则超过容量上限"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則超過容量上限"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則超過容量上限"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "規則超過容量上限"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules exceed the capacity limit"
+          }
+        }
+      }
+    },
+    "Import the kept rules anyway": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍导入前面的规则"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍導入前面的規則"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍導入前面的規則"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍導入前面的規則"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import the kept rules anyway"
+          }
+        }
+      }
+    },
+    "Cancel, keep existing rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消，保留原有规则"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消，保留原有規則"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消，保留原有規則"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消，保留原有規則"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel, keep existing rules"
+          }
+        }
+      }
+    },
+    "Import cancelled; existing rules were left unchanged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消导入，原有规则未改动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消導入，原有規則未改動。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消導入，原有規則未改動。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消導入，原有規則未改動。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import cancelled; existing rules were left unchanged."
+          }
+        }
+      }
+    },
+    "Auto-reconnect": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动重连"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動重連"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動重連"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動重連"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-reconnect"
+          }
+        }
+      }
+    },
+    "On": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啓"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連接"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連接"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連接"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected"
+          }
+        }
+      }
+    },
+    "Unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未读取到"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未讀取到"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未讀取到"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未讀取到"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable"
           }
         }
       }
