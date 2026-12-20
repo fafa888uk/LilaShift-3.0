@@ -22,6 +22,163 @@ enum FunToolsError: LocalizedError {
     }
 }
 
+/// Shared feedback for every file-picker entry (58000038 P1):
+/// a picker failure, a permission refusal, a wrong format, an
+/// iCloud placeholder that is not downloaded yet, a temporary
+/// grant that has already expired and a multi-selection conflict
+/// must each say so in words. Cancellation is a normal exit and
+/// produces no message. Nothing here reads file contents.
+enum PickedFileFeedback {
+    static func isCancellation(_ error: Error) -> Bool {
+        let ns = error as NSError
+        return ns.domain == NSCocoaErrorDomain && ns.code == NSUserCancelledError
+    }
+
+    /// Message for a `.failure` picker result, or nil when the
+    /// user simply cancelled.
+    static func failureMessage(_ error: Error, chineseAction: String,
+                               englishAction: String) -> String? {
+        guard !isCancellation(error) else { return nil }
+        return LilaCopy.localized(
+            "\(chineseAction)失败：\(describe(error))。请重新选择文件再试。",
+            "\(englishAction) failed: \(describe(error)). Pick the file again and retry.")
+    }
+
+    /// Message when a single-file entry receives zero or several
+    /// files, or nil for exactly one.
+    static func singleSelectionMessage(count: Int, chineseAction: String,
+                                       englishAction: String) -> String? {
+        guard count != 1 else { return nil }
+        if count == 0 {
+            return LilaCopy.localized(
+                "\(chineseAction)：没有收到所选文件，授权可能已失效，请重新选择。",
+                "\(englishAction): no file was received; the grant may have expired. Pick it again.")
+        }
+        return LilaCopy.localized(
+            "\(chineseAction)一次只能处理一个文件，这次选了 \(count) 个，未处理任何文件，请只选一个再试。",
+            "\(englishAction) handles one file at a time; \(count) were picked and none was processed. Pick just one.")
+    }
+
+    /// Pre-flight check of a picked URL before any processing:
+    /// existence (temporary grant still alive), file-vs-folder,
+    /// extension allowlist, empty file and iCloud download state.
+    /// Returns a user-facing message, or nil when usable.
+    static func validate(_ url: URL, chineseAction: String, englishAction: String,
+                         allowedExtensions: Set<String>? = nil,
+                         expectsDirectory: Bool = false,
+                         allowsEmpty: Bool = false) -> String? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let name = url.lastPathComponent
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else {
+            return LilaCopy.localized(
+                "\(chineseAction)：「\(name)」已无法访问，临时授权可能已失效或文件已被移动/删除，请重新选择。",
+                "\(englishAction): \"\(name)\" is no longer reachable; the temporary grant may have expired or the file moved. Pick it again.")
+        }
+        if expectsDirectory, !isDirectory.boolValue {
+            return LilaCopy.localized(
+                "\(chineseAction)：「\(name)」不是文件夹，请选择一个文件夹。",
+                "\(englishAction): \"\(name)\" is not a folder. Pick a folder.")
+        }
+        if !expectsDirectory, isDirectory.boolValue {
+            return LilaCopy.localized(
+                "\(chineseAction)：「\(name)」是文件夹，这里需要选择单个文件。",
+                "\(englishAction): \"\(name)\" is a folder; a single file is needed here.")
+        }
+        if let allowedExtensions {
+            let ext = url.pathExtension.lowercased()
+            guard allowedExtensions.contains(ext) else {
+                let wanted = allowedExtensions.sorted().map { ".\($0)" }.joined(separator: " / ")
+                return LilaCopy.localized(
+                    "\(chineseAction)：「\(name)」格式不支持（\(ext.isEmpty ? "无扩展名" : ".\(ext)")），只支持 \(wanted)。",
+                    "\(englishAction): \"\(name)\" has an unsupported format (\(ext.isEmpty ? "no extension" : ".\(ext)")); only \(wanted) is supported.")
+            }
+        }
+        if let values = try? url.resourceValues(forKeys: [
+            .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey,
+            .ubiquitousItemIsDownloadingKey, .fileSizeKey]) {
+            if values.isUbiquitousItem == true,
+               values.ubiquitousItemDownloadingStatus == .notDownloaded {
+                try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+                return LilaCopy.localized(
+                    "\(chineseAction)：「\(name)」还在 iCloud 中未下载到本机，已请求下载；下载完成后重新选择该文件。",
+                    "\(englishAction): \"\(name)\" is still in iCloud and not downloaded; a download was requested. Pick it again once it finishes.")
+            }
+            if values.isUbiquitousItem == true,
+               values.ubiquitousItemIsDownloading == true {
+                return LilaCopy.localized(
+                    "\(chineseAction)：「\(name)」正在从 iCloud 下载，完成后重新选择该文件。",
+                    "\(englishAction): \"\(name)\" is downloading from iCloud. Pick it again once it finishes.")
+            }
+            if !expectsDirectory, !allowsEmpty, values.fileSize == 0 {
+                return LilaCopy.localized(
+                    "\(chineseAction)：「\(name)」是空文件（0 字节），无法处理，请确认文件完整后重新选择。",
+                    "\(englishAction): \"\(name)\" is empty (0 bytes) and cannot be processed. Check the file and pick it again.")
+            }
+        }
+        if !scoped, !FileManager.default.isReadableFile(atPath: url.path) {
+            return LilaCopy.localized(
+                "\(chineseAction)：没有读取「\(name)」的权限，临时授权可能已失效，请重新选择该文件授权。",
+                "\(englishAction): no permission to read \"\(name)\"; the temporary grant may have expired. Pick the file again to re-grant access.")
+        }
+        return nil
+    }
+
+    /// Classify a thrown read/copy error into an actionable
+    /// sentence; unrecognised errors keep their own description.
+    static func describe(_ error: Error) -> String {
+        if let fun = error as? FunToolsError, let text = fun.errorDescription {
+            return text
+        }
+        let ns = error as NSError
+        let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError
+        let codes = [(ns.domain, ns.code),
+                     (underlying?.domain ?? "", underlying?.code ?? 0)]
+        for (domain, code) in codes {
+            if domain == NSCocoaErrorDomain {
+                switch code {
+                case NSUserCancelledError:
+                    return LilaCopy.localized("已取消", "cancelled")
+                case NSFileReadNoPermissionError, NSFileWriteNoPermissionError:
+                    return LilaCopy.localized(
+                        "没有访问权限，临时授权可能已失效，请重新选择文件授权",
+                        "no access permission; the temporary grant may have expired — pick the file again")
+                case NSFileNoSuchFileError, NSFileReadNoSuchFileError:
+                    return LilaCopy.localized(
+                        "文件已不存在或临时授权已失效，请重新选择",
+                        "the file no longer exists or the temporary grant expired — pick it again")
+                case NSFileReadCorruptFileError, NSFileReadInapplicableStringEncodingError:
+                    return LilaCopy.localized(
+                        "文件内容损坏或格式无法识别",
+                        "the file is corrupt or its format is not recognised")
+                case NSFileWriteOutOfSpaceError:
+                    return LilaCopy.localized("可用空间不足", "not enough free space")
+                default:
+                    break
+                }
+            }
+            if domain == NSPOSIXErrorDomain {
+                switch code {
+                case Int(EPERM), Int(EACCES):
+                    return LilaCopy.localized(
+                        "没有访问权限，临时授权可能已失效，请重新选择文件授权",
+                        "no access permission; the temporary grant may have expired — pick the file again")
+                case Int(ENOENT):
+                    return LilaCopy.localized(
+                        "文件已不存在或临时授权已失效，请重新选择",
+                        "the file no longer exists or the temporary grant expired — pick it again")
+                case Int(ENOSPC):
+                    return LilaCopy.localized("可用空间不足", "not enough free space")
+                default:
+                    break
+                }
+            }
+        }
+        return error.localizedDescription
+    }
+}
+
 enum FunToolsPaths {
     static var documents: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -37,7 +194,11 @@ enum FunToolsPaths {
     static func readPicked(_ url: URL) throws -> Data {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        return try Data(contentsOf: url)
+        do {
+            return try Data(contentsOf: url)
+        } catch {
+            throw FunToolsError.message(PickedFileFeedback.describe(error))
+        }
     }
     /// Copies a picked file into the Wi-Fi share folder.
     static func addToShareFolder(_ url: URL) throws -> String {
@@ -49,7 +210,11 @@ enum FunToolsPaths {
             target = shareFolder.appendingPathComponent(
                 "\(Int(Date().timeIntervalSince1970))-\(url.lastPathComponent)")
         }
-        try FileManager.default.copyItem(at: url, to: target)
+        do {
+            try FileManager.default.copyItem(at: url, to: target)
+        } catch {
+            throw FunToolsError.message(PickedFileFeedback.describe(error))
+        }
         return target.lastPathComponent
     }
     static func deleteShared(_ name: String) throws {
@@ -65,7 +230,11 @@ enum FunToolsPaths {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let local = FileManager.default.temporaryDirectory
             .appendingPathComponent("migration-\(UUID().uuidString).zip")
-        try FileManager.default.copyItem(at: url, to: local)
+        do {
+            try FileManager.default.copyItem(at: url, to: local)
+        } catch {
+            throw FunToolsError.message(PickedFileFeedback.describe(error))
+        }
         defer { try? FileManager.default.removeItem(at: local) }
         return try FunMigration.restore(local, into: container)
     }
@@ -646,6 +815,18 @@ enum FunDuplicates {
     static func scan(root: URL) throws -> [FunDuplicateGroup] {
         let scoped = root.startAccessingSecurityScopedResource()
         defer { if scoped { root.stopAccessingSecurityScopedResource() } }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDirectory),
+              isDirectory.boolValue else {
+            throw FunToolsError.zh(
+                "所选文件夹已无法访问，临时授权可能已失效或文件夹已被移动/删除，请重新选择。",
+                "The picked folder is no longer reachable; the temporary grant may have expired or it moved. Pick it again.")
+        }
+        guard scoped || FileManager.default.isReadableFile(atPath: root.path) else {
+            throw FunToolsError.zh(
+                "没有读取所选文件夹的权限，临时授权可能已失效，请重新选择该文件夹授权。",
+                "No permission to read the picked folder; the temporary grant may have expired. Pick it again to re-grant access.")
+        }
         var bySize: [Int64: [String]] = [:]
         var count = 0
         let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey, .isSymbolicLinkKey]

@@ -64,7 +64,14 @@ struct AuroraRootView: View {
             await SideloadCenter.shared.refreshIfDue()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            // Any tab returning to the foreground continues
+            // an unfinished auto-restore session; the engine
+            // coalesces duplicate triggers.
+            AutoRestoreEngine.shared.appBecameActive()
             Task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            AutoRestoreEngine.shared.scenePhaseChanged(active: false)
         }
         .environmentObject(document)
         .environment(\.appDocumentSession, session)
@@ -162,9 +169,20 @@ struct AuroraProductTabs: View {
         .contentMargins(.bottom, NativeDesign.bottomContentPadding, for: .scrollContent)
     }
 
+    @Environment(\.signingDestination) private var signingDestination
+    @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
+
     @ViewBuilder
     private func destination(for route: AuroraCatalogRoute) -> some View {
-        if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
+        if route.featureID == AuroraHomeCore.signingID, let signingDestination {
+            signingDestination()
+                .accessibilityIdentifier("aurora-destination.signing")
+                .onAppear {
+                    let updated = LilaUsageStore.recordingUse(
+                        of: AuroraHomeCore.signingID, in: recentRaw)
+                    if updated != recentRaw { recentRaw = updated }
+                }
+        } else if let feature = LilaFeatureRegistry.feature(id: route.featureID) {
             AuroraFeatureRouteView(feature: feature)
         } else {
             ContentUnavailableView(L("Not Available"), systemImage: "rectangle.slash")
@@ -209,6 +227,7 @@ struct AuroraFeatureLink<Content: View>: View {
 
     @Environment(\.usesAuroraCatalogRoutes) private var usesAuroraRoutes
     @Environment(\.auroraOpenNetworkHub) private var openNetworkHub
+    @Environment(\.signingDestination) private var signingDestination
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
 
     private var isFavorite: Bool {
@@ -219,6 +238,9 @@ struct AuroraFeatureLink<Content: View>: View {
         Group {
             if feature.auroraDestination == .networkHub, let openNetworkHub {
                 Button(action: { openNetworkHub() }, label: label)
+            } else if feature.id == AuroraHomeCore.signingID, !usesAuroraRoutes,
+                      let signingDestination {
+                NavigationLink { signingDestination() } label: label
             } else if usesAuroraRoutes {
                 NavigationLink(value: AuroraCatalogRoute(featureID: feature.id)) { label() }
             } else {
@@ -252,6 +274,7 @@ struct AuroraFeatureDetailView: View {
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
     @State private var toast: LilaToast?
     @Environment(\.auroraOpenNetworkHub) private var openNetworkHub
+    @Environment(\.signingDestination) private var signingDestination
 
     private var isFavorite: Bool {
         LilaFeatureRegistry.canonicalIDs(LilaUsageStore.decode(favoritesRaw)).contains(feature.id)
@@ -294,6 +317,14 @@ struct AuroraFeatureDetailView: View {
                 } else if feature.auroraDestination == .networkHub, let openNetworkHub {
                     Button {
                         openNetworkHub()
+                    } label: {
+                        Text(AL("Open Feature"))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(LilaAuroraPrimaryButtonStyle())
+                } else if feature.id == AuroraHomeCore.signingID, let signingDestination {
+                    NavigationLink {
+                        signingDestination()
                     } label: {
                         Text(AL("Open Feature"))
                             .frame(maxWidth: .infinity)
@@ -534,7 +565,10 @@ struct AuroraHomeCustomization: View {
     private var available: [LilaFeature] {
         let selected = Set(ids)
         return LilaFeatureRegistry.search(query).filter {
-            !selected.contains($0.id) && $0.status != .inDevelopment && $0.auroraDestination != nil
+            !selected.contains($0.id) && $0.status != .inDevelopment
+                && $0.auroraDestination != nil
+                && !AuroraHomeCore.featureIDs.contains($0.id)
+                && $0.id != AuroraHomeCore.signingID
         }
     }
 

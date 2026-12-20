@@ -185,6 +185,15 @@ final class DVTLocationViewModel: ObservableObject {
     /// so an export generated from older speed/mode/coordinate
     /// state is discarded instead of shared as current.
     private var gpxExportGeneration = 0
+    /// Token of the latest GPX import; a superseded import's
+    /// result is dropped instead of replacing the current route.
+    private var gpxImportToken = UUID()
+    /// Suppresses the mode-change handler while an invalid live
+    /// switch is being reverted to the previous mode.
+    private var revertingMotionMode = false
+    /// Bumped by every route seek so an in-flight movement tick
+    /// cannot overwrite the scrubbed position when it lands.
+    private var routeSeekGeneration = 0
     private var routeWaypoints: [RouteWaypoint] = []
     private(set) var previewSegments: [RouteGeometry.PreviewSegment] = []
     private(set) var previewDistance = 0.0
@@ -598,13 +607,92 @@ final class DVTLocationViewModel: ObservableObject {
 
     /// Switching pin/joystick/route while live restarts motion in
     /// the new mode at the current coordinate instead of locking
-    /// the picker for the whole session.
-    func motionModeChanged() {
+    /// the picker for the whole session. A switch into an invalid
+    /// mode (empty/single-point/zero-length route, or no pin) is
+    /// refused: while live the previous mode keeps running and
+    /// the picker reverts; before starting, the reason is shown
+    /// and Start stays blocked by `validMotion`.
+    func motionModeChanged(from previous: MotionMode) {
+        guard !revertingMotionMode else { return }
         stopJoystickPreview()
         joystickHint = nil
+        let invalidReason: String? = switch motionMode {
+        case .route where routePoints.count < 2:
+            LilaCopy.localized("路线至少需要两个点才能播放，请先添加路线点或导入 GPX。",
+                               "A route needs at least two points to play. Add route points or import a GPX first.")
+        case .route where previewDistance <= 0:
+            LilaCopy.localized("路线总距离为 0，无法播放，请选择相距更远的路线点。",
+                               "The route distance is zero and cannot play. Pick points farther apart.")
+        case .joystick where selectedCoordinate == nil:
+            LilaCopy.localized("先在地图上选一个点，再用摇杆移动。",
+                               "Pick a point on the map first, then use the joystick.")
+        case .pin where selectedCoordinate == nil && sessionPhase.isLive:
+            LilaCopy.localized("还没有选点，无法切换到定点模式。",
+                               "No point is selected yet, so pin mode is unavailable.")
+        default:
+            nil
+        }
+        if let invalidReason {
+            movementError = invalidReason
+            joystick = .zero
+            if sessionPhase.isLive {
+                revertingMotionMode = true
+                motionMode = previous
+                revertingMotionMode = false
+                return
+            }
+            joystick = .zero
+            return
+        }
+        movementError = nil
         joystick = .zero
         guard sessionPhase.isLive, let session, let coordinate = selectedCoordinate else { return }
         beginMotion(session, at: coordinate)
+    }
+
+    /// Scrub route playback. Works before starting (the start
+    /// then begins at the scrubbed position), while paused and
+    /// while playing (the new position is deployed immediately).
+    func seekRoute(to progress: Double) {
+        guard progress.isFinite else { return }
+        guard motionMode == .route, routePoints.count > 1, previewDistance > 0 else {
+            movementError = LilaCopy.localized(
+                "路线至少需要两个相距大于 0 的点才能拖动进度。",
+                "Route progress needs at least two points with non-zero distance.")
+            return
+        }
+        guard !gpxBusy else {
+            movementError = LilaCopy.localized(
+                "GPX 处理中，完成后再拖动路线进度。",
+                "GPX is processing; scrub the route after it finishes.")
+            return
+        }
+        let clamped = min(1, max(0, progress))
+        routeSeekGeneration += 1
+        playbackProgress = clamped
+        routeEnded = clamped >= 1 && routeLoop == .once
+        if routeEnded { paused = true }
+        routeEngine?.seek(progress: clamped)
+        if routeEnded { routeEngine?.pause() }
+        guard sessionPhase.isLive, let session,
+              let point = routeEngine?.currentPoint else { return }
+        let token = runID
+        Task { [weak self] in
+            do {
+                try await session.move(latitude: point.latitude, longitude: point.longitude)
+                guard let self, self.runID == token, self.sessionPhase.isLive else { return }
+                self.deployedPoint = point
+                self.selectedCoordinate = point.coordinate
+                self.movementError = nil
+            } catch {
+                guard let self, self.runID == token else { return }
+                self.paused = true
+                self.joystick = .zero
+                self.routeEngine?.pause()
+                self.movementError = L((error as? DVTError ?? .sessionLost).messageKey)
+                self.report(self.movementError ?? AL("route.pause"))
+            }
+        }
     }
 
     func appendPin() {
@@ -629,7 +717,9 @@ final class DVTLocationViewModel: ObservableObject {
             previewIsPartial = preview.isPartial
         }
         routePoints.append(point)
+        revertingMotionMode = true
         motionMode = .route
+        revertingMotionMode = false
         invalidateGPX()
     }
 
@@ -640,9 +730,14 @@ final class DVTLocationViewModel: ObservableObject {
         previewSegments = []
         previewDistance = 0
         previewIsPartial = false
+        revertingMotionMode = true
         motionMode = .pin
+        revertingMotionMode = false
         invalidateGPX()
         playbackProgress = 0
+        routeEnded = false
+        paused = false
+        routeEngine = nil
     }
 
     private func report(_ text: String) {
@@ -706,7 +801,25 @@ final class DVTLocationViewModel: ObservableObject {
 
     func resumeMovement() {
         guard sessionPhase.isLive, motionMode != .pin, let session else { return }
-        if routeEnded { playbackProgress = 0 }
+        if motionMode == .route {
+            guard routePoints.count > 1, previewDistance > 0, routeEngine != nil else {
+                paused = true
+                movementError = LilaCopy.localized(
+                    "路线至少需要两个相距大于 0 的点才能播放，未开始移动。",
+                    "A route needs at least two points with non-zero distance to play; nothing moved.")
+                return
+            }
+            if routeEnded {
+                // Replay from the start, including when the end was
+                // reached by scrubbing rather than by playing.
+                routeEngine?.seek(progress: 0)
+                playbackProgress = 0
+            }
+        }
+        if motionMode == .joystick, joystickMover == nil, let coordinate = selectedCoordinate {
+            joystickMover = JoystickMover(
+                start: RoutePoint(latitude: coordinate.latitude, longitude: coordinate.longitude))
+        }
         routeEnded = false
         paused = false
         movementError = nil
@@ -728,6 +841,7 @@ final class DVTLocationViewModel: ObservableObject {
                 last = now
                 let dt = min(1, Double(delta.seconds) + Double(delta.attoseconds) / 1e18)
                 guard self.sessionPhase.isLive, !self.paused else { continue }
+                let seekGeneration = self.routeSeekGeneration
                 var route = self.routeEngine
                 var mover = self.joystickMover
                 let candidate: RoutePoint?
@@ -746,9 +860,11 @@ final class DVTLocationViewModel: ObservableObject {
                     self.deployedPoint = candidate
                     self.selectedCoordinate = candidate.coordinate
                     self.joystickMover = mover
-                    self.routeEngine = route
+                    if seekGeneration == self.routeSeekGeneration {
+                        self.routeEngine = route
+                    }
                     if self.paused { self.routeEngine?.pause() }
-                    if let route {
+                    if let route, seekGeneration == self.routeSeekGeneration {
                         self.playbackProgress = route.progress
                         if route.isFinished {
                             self.paused = true
@@ -780,7 +896,7 @@ final class DVTLocationViewModel: ObservableObject {
         movementError = nil
         paused = false
         routeEnded = false
-        playbackProgress = 0
+        if motionMode != .route { playbackProgress = 0 }
         joystick = .zero
         liveReading = nil
         selectedCoordinate = coordinate
@@ -789,7 +905,26 @@ final class DVTLocationViewModel: ObservableObject {
         joystickMover = motionMode == .joystick ? JoystickMover(start: start) : nil
         routeEngine = motionMode == .route ? RoutePlaybackEngine(points: routePoints,
             speed: speedPreset.metersPerSecond, loopMode: routeLoop) : nil
-        routeEngine?.play()
+        if motionMode == .route {
+            if routePoints.count > 1, previewDistance > 0 {
+                // Begin at the scrubbed position, not always at 0.
+                routeEngine?.seek(progress: playbackProgress)
+                if playbackProgress >= 1, routeLoop == .once {
+                    routeEnded = true
+                    paused = true
+                } else {
+                    routeEngine?.play()
+                }
+                deployedPoint = routeEngine?.currentPoint ?? deployedPoint
+            } else {
+                // Empty / single-point / zero-length routes never
+                // enter playback.
+                paused = true
+                movementError = LilaCopy.localized(
+                    "路线至少需要两个相距大于 0 的点才能播放，未开始移动。",
+                    "A route needs at least two points with non-zero distance to play; nothing moved.")
+            }
+        }
         beginObservation()
         startMovement(session)
     }
@@ -797,7 +932,20 @@ final class DVTLocationViewModel: ObservableObject {
     func startSimulation() async {
         // Never start the previous route while a GPX import is
         // still replacing it.
-        guard !gpxBusy, validMotion, let coordinate = motionMode == .route ? routePoints.first?.coordinate : selectedCoordinate else { return }
+        guard !gpxBusy else {
+            movementError = LilaCopy.localized(
+                "GPX 处理中，完成后再开始，避免用旧路线启动。",
+                "GPX is processing; start after it finishes so the old route is not used.")
+            return
+        }
+        guard validMotion, let coordinate = motionMode == .route ? routePoints.first?.coordinate : selectedCoordinate else {
+            movementError = motionMode == .route
+                ? LilaCopy.localized("路线至少需要两个相距大于 0 的点才能开始播放。",
+                                     "A route needs at least two points with non-zero distance to start playback.")
+                : LilaCopy.localized("先在地图上选一个点，再开始虚拟定位。",
+                                     "Pick a point on the map before starting virtual location.")
+            return
+        }
         if vpnState != .connected {
             await checkVPN()
             guard vpnState == .connected else { return }
@@ -846,7 +994,11 @@ final class DVTLocationViewModel: ObservableObject {
         let stopID = runID
         movement?.cancel()
         movement = nil
+        stopJoystickPreview()
         joystick = .zero
+        joystickHint = nil
+        routeEngine = nil
+        joystickMover = nil
         paused = false
         routeEnded = false
         deployedPoint = nil
@@ -976,6 +1128,10 @@ final class DVTLocationViewModel: ObservableObject {
         case let .failed(error):
             movement?.cancel()
             movement = nil
+            stopJoystickPreview()
+            joystick = .zero
+            routeEngine = nil
+            joystickMover = nil
             endObservation()
             recoveringAfterDisconnect = false
             sessionPhase = .failed
@@ -1019,6 +1175,7 @@ final class DVTLocationViewModel: ObservableObject {
 
     func cancelGPXWork() {
         gpxExportGeneration += 1
+        gpxImportToken = UUID()
         guard let task = gpxTask else { return }
         task.cancel()
         gpxTask = nil
@@ -1036,8 +1193,10 @@ final class DVTLocationViewModel: ObservableObject {
         }
     }
 
-    private func runGPX(_ operation: @escaping @Sendable () throws -> GPXWorkResult) {
+    private func runGPX(importToken: UUID? = nil,
+                        _ operation: @escaping @Sendable () throws -> GPXWorkResult) {
         cancelGPXWork()
+        if let importToken { gpxImportToken = importToken }
         let generation = gpxExportGeneration
         gpxMessage = nil
         gpxBusy = true
@@ -1064,6 +1223,9 @@ final class DVTLocationViewModel: ObservableObject {
             }
             switch result {
             case .success(.imported(let parsed, let segments, let isPartial)):
+                // A superseded import must not replace the route
+                // the user has since chosen.
+                guard importToken == nil || importToken == self.gpxImportToken else { return }
                 self.applyGPX(parsed, segments: segments, isPartial: isPartial)
             case .success(.exported(let file)):
                 guard generation == self.gpxExportGeneration else {
@@ -1089,9 +1251,23 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     func importGPX(from url: URL) {
-        guard !sessionPhase.isLive, !sessionPhase.isBusy else { return }
+        guard !sessionPhase.isLive, !sessionPhase.isBusy else {
+            gpxMessage = LilaCopy.localized(
+                "虚拟定位进行中，未导入 GPX，当前路线保持不变；停止定位后再导入。",
+                "Virtual location is running; the GPX was not imported and the current route is unchanged. Stop first, then import.")
+            return
+        }
+        if let message = PickedFileFeedback.validate(
+            url, chineseAction: "导入 GPX", englishAction: "GPX import",
+            allowedExtensions: ["gpx", "xml"]) {
+            gpxMessage = message + LilaCopy.localized(
+                "已保留上次有效数据。", " The last valid data was kept.")
+            return
+        }
         endMapPreview()
-        runGPX {
+        let token = UUID()
+        gpxImportToken = token
+        runGPX(importToken: token) {
             let parsed = try GPXCodec.parse(fileURL: url)
             let preview = RouteGeometry.preview(of: parsed.points)
             return .imported(parsed, preview.segments, preview.isPartial)
@@ -1099,12 +1275,24 @@ final class DVTLocationViewModel: ObservableObject {
     }
 
     private func applyGPX(_ parsed: GPXImportResult, segments: [RouteGeometry.PreviewSegment], isPartial: Bool) {
-        guard let point = parsed.points.first else { return }
-        if parsed.isSinglePoint {
+        guard let point = parsed.points.first else {
+            gpxMessage = gpxFailureMessage(LilaCopy.localized(
+                "GPX 文件里没有可用坐标，未替换当前数据。",
+                "The GPX file has no usable coordinates; current data was not replaced."))
+            return
+        }
+        if parsed.isSinglePoint || parsed.totalDistance <= 0 {
+            // Single point (or several identical points): pin
+            // mode, never route playback.
             clearRoute()
             setPin(latitude: point.latitude, longitude: point.longitude,
                    name: parsed.name ?? parsed.waypoints.first?.name ?? L("dvt.map.gpx_point"),
                    altitude: point.altitude)
+            if !parsed.isSinglePoint {
+                gpxMessage = LilaCopy.localized(
+                    "GPX 路线总距离为 0，已按单点导入，不进入路线播放。",
+                    "The GPX route distance is zero; imported as a single pin, not route playback.")
+            }
         } else {
             routePoints = parsed.points
             routeWaypoints = parsed.waypoints
@@ -1112,7 +1300,12 @@ final class DVTLocationViewModel: ObservableObject {
             previewSegments = segments
             previewIsPartial = isPartial
             playbackProgress = 0
+            routeEnded = false
+            paused = false
+            movementError = nil
+            revertingMotionMode = true
             motionMode = .route
+            revertingMotionMode = false
             setPin(latitude: point.latitude, longitude: point.longitude, name: parsed.name ?? "GPX",
                    altitude: point.altitude)
         }

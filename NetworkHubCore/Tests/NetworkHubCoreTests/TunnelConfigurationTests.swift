@@ -311,6 +311,112 @@ final class TunnelConfigurationTests: XCTestCase {
         }
     }
 
+    /// A full 20,000-rule import generates more than the inline
+    /// start-options limit and must still produce a complete
+    /// configuration for shared-container delivery, with order,
+    /// policies and FINAL semantics preserved.
+    func testTwentyThousandRulesGenerateCompleteConfiguration() throws {
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(Data("trojan://fixture@example.test:443".utf8)).nodes.first)
+        let rules = (0..<19_999)
+            .map { "DOMAIN-SUFFIX, host\($0).example, PROXY" }
+            .joined(separator: "\n") + "\nFINAL, DIRECT"
+        let data = try HubTunnelConfiguration.make(mode: .rules, node: node, customRules: rules)
+        XCTAssertGreaterThan(data.count, HubTunnelTransport.inlineByteLimit)
+        XCTAssertLessThanOrEqual(data.count, HubTunnelTransport.generatedByteLimit)
+        XCTAssertEqual(
+            HubTunnelTransport.delivery(configurationBytes: data.count, sharedContainerAvailable: true),
+            .sharedFile)
+        XCTAssertEqual(
+            HubTunnelTransport.delivery(configurationBytes: data.count, sharedContainerAvailable: false),
+            .sharedContainerUnavailable)
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let route = try XCTUnwrap(root["route"] as? [String: Any])
+        XCTAssertEqual(route["final"] as? String, "direct")
+        let routeRules = try XCTUnwrap(route["rules"] as? [[String: Any]])
+        let grouped = try XCTUnwrap(routeRules.first {
+            ($0["domain_suffix"] as? [String])?.count == 19_999
+        })
+        let domains = try XCTUnwrap(grouped["domain_suffix"] as? [String])
+        XCTAssertEqual(domains.first, "host0.example")
+        XCTAssertEqual(domains.last, "host19998.example")
+        XCTAssertEqual(grouped["outbound"] as? String, "proxy")
+    }
+
+    /// Alternating policies cannot be grouped without changing
+    /// first-match order, so every rule stays its own route entry in
+    /// the original sequence.
+    func testAlternatingPoliciesPreserveOrderAtScale() throws {
+        let node = try XCTUnwrap(HubSubscriptionParser.parse(Data("trojan://fixture@example.test:443".utf8)).nodes.first)
+        let count = 5_000
+        let rules = (0..<count)
+            .map { "DOMAIN-SUFFIX, host\($0).example, \($0 % 2 == 0 ? "DIRECT" : "PROXY")" }
+            .joined(separator: "\n")
+        let data = try HubTunnelConfiguration.make(mode: .rules, node: node, customRules: rules)
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let route = try XCTUnwrap(root["route"] as? [String: Any])
+        let routeRules = try XCTUnwrap(route["rules"] as? [[String: Any]])
+        // 3 fixed rules, then the custom rules, then 2 defaults.
+        XCTAssertEqual(routeRules.count, count + 5)
+        XCTAssertEqual(routeRules[3]["domain_suffix"] as? [String], ["host0.example"])
+        XCTAssertEqual(routeRules[3]["outbound"] as? String, "direct")
+        XCTAssertEqual(routeRules[4]["domain_suffix"] as? [String], ["host1.example"])
+        XCTAssertEqual(routeRules[4]["outbound"] as? String, "proxy")
+        XCTAssertEqual(routeRules[3 + count - 1]["domain_suffix"] as? [String],
+                       ["host\(count - 1).example"])
+    }
+
+    func testGeneratedLimitBoundaries() throws {
+        XCTAssertEqual(
+            HubTunnelTransport.delivery(
+                configurationBytes: HubTunnelTransport.inlineByteLimit,
+                sharedContainerAvailable: false),
+            .inline)
+        XCTAssertEqual(
+            HubTunnelTransport.delivery(
+                configurationBytes: HubTunnelTransport.generatedByteLimit,
+                sharedContainerAvailable: true),
+            .sharedFile)
+        XCTAssertEqual(
+            HubTunnelTransport.delivery(
+                configurationBytes: HubTunnelTransport.generatedByteLimit + 1,
+                sharedContainerAvailable: true),
+            .exceedsGeneratedLimit)
+
+        // A node configuration that inflates the generated output
+        // past the ceiling is rejected, never truncated.
+        let padding = String(repeating: "a", count: HubTunnelTransport.generatedByteLimit)
+        let bloated = HubNode(
+            name: "bloated", scheme: "trojan", host: "example.test", port: 443,
+            format: .singBox,
+            configuration: #"{"type":"trojan","server":"example.test","server_port":443,"password":"fixture","padding":"\#(padding)"}"#)
+        XCTAssertThrowsError(
+            try HubTunnelConfiguration.make(mode: .proxy, node: bloated)
+        ) { XCTAssertEqual($0 as? HubError, .tooLarge) }
+    }
+
+    func testManifestValidationAndByteCount() {
+        let manifest = HubTunnelConfigurationManifest(
+            generation: "123E4567-E89B-12D3-A456-426614174000", byteCount: 388_891)
+        XCTAssertTrue(manifest.isValid)
+        XCTAssertEqual(
+            HubTunnelConfigurationManifest.decoded(from: manifest.encoded()), manifest)
+        XCTAssertTrue(manifest.accepts(Data(count: 388_891)))
+        XCTAssertFalse(manifest.accepts(Data(count: 388_890)))
+        // Path escape, oversize and unknown versions are rejected.
+        for bad in [
+            HubTunnelConfigurationManifest(generation: "../escape", byteCount: 10),
+            HubTunnelConfigurationManifest(generation: "", byteCount: 10),
+            HubTunnelConfigurationManifest(generation: "ok", byteCount: 0),
+            HubTunnelConfigurationManifest(
+                generation: "ok", byteCount: HubTunnelTransport.generatedByteLimit + 1)
+        ] {
+            XCTAssertFalse(bad.isValid)
+            XCTAssertNil(bad.encoded())
+        }
+        XCTAssertNil(HubTunnelConfigurationManifest.decoded(from: Data("not json".utf8)))
+        XCTAssertNil(HubTunnelConfigurationManifest.decoded(from: nil))
+    }
+
     private func configuration(_ raw: String, mode: HubTunnelMode) throws -> [String: Any] {
         let node = try XCTUnwrap(HubSubscriptionParser.parse(Data(raw.utf8)).nodes.first)
         let data = try HubTunnelConfiguration.make(mode: mode, node: node)

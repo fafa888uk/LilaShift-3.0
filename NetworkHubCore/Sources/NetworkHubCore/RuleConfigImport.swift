@@ -47,6 +47,17 @@ public struct HubRuleConfigImportResult: Equatable, Sendable {
     /// reached, or because they appeared after FINAL/MATCH and could
     /// never match.
     public let truncatedCount: Int
+    /// Subset of `truncatedCount` dropped for capacity. These rules
+    /// would have matched, so importing without them is a partial
+    /// import the user must explicitly confirm; they are never
+    /// dropped silently.
+    public let truncatedCapacityCount: Int
+    /// Subset of `truncatedCount` that appeared after FINAL/MATCH
+    /// and could never match under any capacity.
+    public let truncatedAfterFinalCount: Int
+    /// Distinct rule-set names referenced by imported
+    /// GEOIP/GEOSITE/RULE-SET rules, for feed sizing and reporting.
+    public let referencedFeedNames: [String]
     /// Imported GEOIP/GEOSITE/RULE-SET rules. These reference a rule-set
     /// source of the same name, which must be configured separately
     /// before connecting.
@@ -68,8 +79,8 @@ public struct HubRuleConfigImportResult: Equatable, Sendable {
 /// output never fails `HubTunnelCustomRule.parse`.
 public enum HubRuleConfigImporter {
     /// Engine limits mirrored from `HubTunnelCustomRule.parse`.
-    static let lineLimit = 20_000
-    static let byteLimit = 4 * 1024 * 1024
+    static let lineLimit = HubTunnelTransport.ruleLineLimit
+    static let byteLimit = HubTunnelTransport.ruleTextByteLimit
 
     public static func parse(_ text: String) -> HubRuleConfigImportResult {
         let (format, candidates) = extractCandidates(from: text)
@@ -92,6 +103,9 @@ public enum HubRuleConfigImporter {
         var invalidCount = 0
         var duplicateCount = 0
         var truncatedCount = 0
+        var truncatedCapacityCount = 0
+        var truncatedAfterFinalCount = 0
+        var referencedFeedNames: [String] = []
         var referenceCount = 0
 
         func recordMapped(_ name: String?) {
@@ -105,6 +119,7 @@ public enum HubRuleConfigImporter {
             // truncated rather than importing dead rules.
             if finalLine != nil {
                 truncatedCount += 1
+                truncatedAfterFinalCount += 1
                 continue
             }
             switch convert(candidate) {
@@ -112,7 +127,7 @@ public enum HubRuleConfigImporter {
                 unsupportedTypeCount += 1
             case .invalid:
                 invalidCount += 1
-            case let .rule(line, mappedPolicy, isReference, isFinal):
+            case let .rule(line, mappedPolicy, referenceName, isFinal):
                 if isFinal {
                     finalLine = line
                     finalMappedPolicy = mappedPolicy
@@ -125,13 +140,19 @@ public enum HubRuleConfigImporter {
                 let addedBytes = line.utf8.count + (lines.isEmpty ? 0 : 1)
                 guard lines.count < nonFinalLineLimit, byteCount + addedBytes <= nonFinalByteLimit else {
                     truncatedCount += 1
+                    truncatedCapacityCount += 1
                     continue
                 }
                 lines.append(line)
                 seen.insert(line)
                 byteCount += addedBytes
                 recordMapped(mappedPolicy)
-                if isReference { referenceCount += 1 }
+                if let referenceName {
+                    referenceCount += 1
+                    if !referencedFeedNames.contains(referenceName) {
+                        referencedFeedNames.append(referenceName)
+                    }
+                }
             }
         }
 
@@ -141,6 +162,7 @@ public enum HubRuleConfigImporter {
                 recordMapped(finalMappedPolicy)
             } else {
                 truncatedCount += 1
+                truncatedCapacityCount += 1
             }
         }
 
@@ -154,6 +176,9 @@ public enum HubRuleConfigImporter {
             invalidCount: invalidCount,
             duplicateCount: duplicateCount,
             truncatedCount: truncatedCount,
+            truncatedCapacityCount: truncatedCapacityCount,
+            truncatedAfterFinalCount: truncatedAfterFinalCount,
+            referencedFeedNames: referencedFeedNames,
             referenceCount: referenceCount
         )
     }
@@ -301,7 +326,7 @@ public enum HubRuleConfigImporter {
     // MARK: - Rule conversion
 
     private enum Conversion {
-        case rule(line: String, mappedPolicy: String?, isReference: Bool, isFinal: Bool)
+        case rule(line: String, mappedPolicy: String?, referenceName: String?, isFinal: Bool)
         case unsupported
         case invalid
     }
@@ -330,7 +355,7 @@ public enum HubRuleConfigImporter {
         if type == "FINAL" || type == "MATCH" {
             guard parts.count >= 2, let policy = mapPolicy(parts[1]) else { return .invalid }
             return .rule(line: "FINAL, \(policy.name)", mappedPolicy: policy.mappedFrom,
-                         isReference: false, isFinal: true)
+                         referenceName: nil, isFinal: true)
         }
 
         guard parts.count >= 3, let policy = mapPolicy(parts[2]) else { return .invalid }
@@ -338,7 +363,8 @@ public enum HubRuleConfigImporter {
         // pre-matching, ...) and do not change where traffic goes.
         guard let value = normalizedValue(type: type, raw: parts[1]) else { return .invalid }
         return .rule(line: "\(value.type), \(value.value), \(policy.name)",
-                     mappedPolicy: policy.mappedFrom, isReference: value.isReference, isFinal: false)
+                     mappedPolicy: policy.mappedFrom,
+                     referenceName: value.isReference ? value.value : nil, isFinal: false)
     }
 
     /// DIRECT/PROXY/REJECT pass through; REJECT variants collapse to

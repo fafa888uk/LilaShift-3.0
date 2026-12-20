@@ -36,6 +36,23 @@ struct SigningOverview: Sendable {
     /// renamed without that confirmation.
     var pendingRenameCandidates: [String] = []
     var signedApps: [SignedAppRecord] = []
+    /// Material file present, whether or not its
+    /// certificate still parses. Distinct from "nothing
+    /// imported" so expiry rows never conflate the two.
+    var materialSaved = false
+    /// Saved material exists but the imported certificate
+    /// cannot be parsed; its expiry is unknown, not absent.
+    var certificateUnreadable = false
+    /// Saved profiles that cannot be parsed; the earliest
+    /// readable profile expiry must not stand in for them.
+    var profileUnreadableCount = 0
+    /// The other-app registry file exists but cannot be
+    /// decoded: the empty list is not evidence that no
+    /// other apps need renewal.
+    var registryUnreadable = false
+    /// A pending-renewal record exists but cannot be
+    /// decoded: verification state is unknown.
+    var pendingRenewalUnreadable = false
     /// Recorded apps whose renewal cache file is gone.
     var cacheMissingIDs: Set<String> = []
     var installedError: String?
@@ -572,12 +589,17 @@ actor SigningWorker {
         var result = SigningOverview()
         var material: SigningMaterial?
         if fm.fileExists(atPath: SigningStorage.folder.appendingPathComponent("material.bin").path) {
+            result.materialSaved = true
             material = try SigningStorage.load()
             result.hasTeam = material?.team != nil
             result.profileCount = material?.profiles.count ?? 0
-            result.earliestProfileExpiry = material?.profiles
-                .compactMap { try? SigningProfile(data: $0).expiration }.min()
+            let profileExpiries = (material?.profiles ?? [])
+                .map { try? SigningProfile(data: $0).expiration }
+            result.profileUnreadableCount =
+                profileExpiries.filter { $0 == nil }.count
+            result.earliestProfileExpiry = profileExpiries.compactMap { $0 }.min()
             result.certificateExpiry = try? material?.identity().validUntil
+            result.certificateUnreadable = result.certificateExpiry == nil
             result.savedDeviceUDID = material?.deviceUDID
         }
         if let account = SigningStorage.loadAccount(), !account.teamID.isEmpty {
@@ -625,6 +647,11 @@ actor SigningWorker {
                 mainID: pending.bundleID, profiles: facts, now: Date())
         }
         result.signedApps = signedApps()
+        result.registryUnreadable = fm.fileExists(atPath: registryURL.path)
+            && (try? PropertyListDecoder().decode(
+                [SignedAppRecord].self, from: Data(contentsOf: registryURL))) == nil
+        result.pendingRenewalUnreadable = fm.fileExists(atPath: pendingURL.path)
+            && pending() == nil
         result.cacheMissingIDs = Set(result.signedApps
             .filter { !fm.fileExists(atPath: storedIPA($0.bundleID).path) }
             .map(\.bundleID))

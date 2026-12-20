@@ -119,6 +119,8 @@ final class NetworkHubModel {
     @ObservationIgnored private var changingInbox = false
     @ObservationIgnored private var ipContext = UUID()
     @ObservationIgnored private var currentIPRun: UUID?
+    private enum OperationKind { case other, environment }
+    @ObservationIgnored private var currentOperationKind: OperationKind = .other
     @ObservationIgnored private var didReceivePath = false
     @ObservationIgnored private var vpnObserver: NSObjectProtocol?
     @ObservationIgnored private var enabledNodeProjection: [HubNode]?
@@ -141,11 +143,18 @@ final class NetworkHubModel {
     var error: String?
     var notice: String?
     var serviceResults: [String: HubHTTPResult] = [:]
+    /// Progress / last-success / staleness for service checks. A
+    /// network change marks shown results historical and rejects
+    /// late results from the superseded run.
+    private(set) var serviceTracker = HubCheckTracker()
     var publicIPv4: HubPublicIP?
     var publicIPv6: HubPublicIP?
     var ipCheckedAt: Date?
+    private(set) var ipTracker = HubCheckTracker()
     var measuredFamilies: String? {
-        guard ipCheckedAt != nil else { return nil }
+        // A stale (historical) measurement is never presented as the
+        // current egress on the overview.
+        guard ipCheckedAt != nil, !ipTracker.isStale else { return nil }
         switch (publicIPv4 != nil, publicIPv6 != nil) {
         case (true, true): return "IPv4 · IPv6"
         case (true, false): return "IPv4"
@@ -792,60 +801,116 @@ final class NetworkHubModel {
         }
     }
 
-    func checkServices(_ services: [HubService]) {
-        guard lastServicesRun.map({ Date().timeIntervalSince($0) >= 10 }) ?? true else {
+    func checkServices(_ services: [HubService], retry: Bool = false) {
+        let throttled = lastServicesRun.map { Date().timeIntervalSince($0) < 10 } ?? false
+        // An explicit retry after a failure, cancellation or network
+        // change is not spam; it bypasses the anti-repeat throttle.
+        let retryAllowed = retry && (serviceTracker.lastOutcomeFailed || serviceTracker.isStale)
+        guard !throttled || retryAllowed else {
             notice = hubText("请间隔至少 10 秒再检测", "Wait at least 10 seconds between checks.")
             return
         }
-        perform(hubText("检测公开服务", "Checking public services")) {
+        perform(hubText("检测公开服务", "Checking public services"), kind: .environment) {
             self.lastServicesRun = Date()
-            for (index, service) in services.enumerated() {
-                try Task.checkCancellation()
-                self.progress = "\(index + 1) / \(services.count)"
-                let result = try await NetworkHubRequests.check(service.endpoint)
-                try Task.checkCancellation()
-                self.serviceResults[service.id] = result
-                if index + 1 < services.count { try await Task.sleep(for: .milliseconds(350)) }
+            let token = self.serviceTracker.begin(total: services.count)
+            var anySuccess = false
+            do {
+                for service in services {
+                    try Task.checkCancellation()
+                    self.progress = self.serviceTracker.progressText
+                    let result = try await NetworkHubRequests.check(service.endpoint)
+                    // A network change superseded this run while the
+                    // request was in flight: its result describes a
+                    // network that no longer exists.
+                    guard self.serviceTracker.isCurrent(token) else { throw CancellationError() }
+                    self.serviceResults[service.id] = result
+                    if result.code != nil { anySuccess = true }
+                    self.serviceTracker.advance(token)
+                    self.progress = self.serviceTracker.progressText
+                    if self.serviceTracker.completedCount < services.count {
+                        try await Task.sleep(for: .milliseconds(350))
+                    }
+                }
+                self.serviceTracker.finish(token, succeeded: anySuccess)
+                if !anySuccess {
+                    self.notice = hubText("全部服务检测失败，已保留历史结果（如有）。可立即重试。",
+                                          "All service checks failed; historical results are kept. You can retry now.")
+                }
+            } catch is CancellationError {
+                if self.serviceTracker.isCurrent(token) { self.serviceTracker.cancel() }
+                throw CancellationError()
+            } catch {
+                self.serviceTracker.finish(token, succeeded: anySuccess)
+                throw error
             }
         }
     }
 
-    func checkIP() {
-        guard lastIPRun.map({ Date().timeIntervalSince($0) >= 10 }) ?? true else {
+    func checkIP(retry: Bool = false) {
+        let throttled = lastIPRun.map { Date().timeIntervalSince($0) < 10 } ?? false
+        let retryAllowed = retry && (ipTracker.lastOutcomeFailed || ipTracker.isStale)
+        guard !throttled || retryAllowed else {
             notice = hubText("请间隔至少 10 秒再检测", "Wait at least 10 seconds between checks.")
             return
         }
-        perform(hubText("查询公网地址", "Checking public IP addresses")) {
+        perform(hubText("查询公网地址", "Checking public IP addresses"), kind: .environment) {
             let context = self.ipContext
             self.currentIPRun = context
             defer { self.currentIPRun = nil }
             self.lastIPRun = Date()
+            let token = self.ipTracker.begin(total: 1)
             guard let v4 = URL(string: "https://api.ipify.org?format=json"),
                   let v6 = URL(string: "https://api6.ipify.org?format=json"),
-                  let info = URL(string: "https://ipinfo.io/json") else { throw HubError.invalidURL }
+                  let info = URL(string: "https://ipinfo.io/json") else {
+                self.ipTracker.finish(token, succeeded: false)
+                throw HubError.invalidURL
+            }
             async let ipv4 = try? NetworkHubRequests.publicIP(v4, version: 4)
             async let ipv6 = try? NetworkHubRequests.publicIP(v6, version: 6)
             async let routing = try? NetworkHubRequests.publicIP(info, version: 4)
-            try await self.showIP(ipv4: ipv4, ipv6: ipv6, routing: routing, context: context)
+            do {
+                try await self.showIP(ipv4: ipv4, ipv6: ipv6, routing: routing,
+                                      context: context, token: token)
+            } catch is CancellationError {
+                if self.ipTracker.isCurrent(token) { self.ipTracker.cancel() }
+                throw CancellationError()
+            }
         }
     }
 
+    /// Network path or VPN state changed. In-flight environment
+    /// checks are cancelled and their late results rejected; shown
+    /// results stay visible but are marked historical, and the
+    /// anti-repeat throttle resets so the user can re-check the new
+    /// network immediately.
     private func invalidateIP() {
         ipContext = UUID()
-        if currentIPRun != nil { task?.cancel() }
-        if publicIPv4 != nil { publicIPv4 = nil }
-        if publicIPv6 != nil { publicIPv6 = nil }
-        if ipCheckedAt != nil { ipCheckedAt = nil }
-        if lastIPRun != nil { lastIPRun = nil }
+        serviceTracker.invalidateForNetworkChange()
+        ipTracker.invalidateForNetworkChange()
+        if currentOperationKind == .environment { task?.cancel() }
+        lastIPRun = nil
+        lastServicesRun = nil
     }
 
-    private func showIP(ipv4: HubPublicIP?, ipv6: HubPublicIP?, routing: HubPublicIP?, context: UUID) throws {
+    private func showIP(
+        ipv4: HubPublicIP?, ipv6: HubPublicIP?, routing: HubPublicIP?,
+        context: UUID, token: Int
+    ) throws {
         try Task.checkCancellation()
-        guard ipContext == context else { throw CancellationError() }
+        guard ipContext == context, ipTracker.isCurrent(token) else {
+            throw CancellationError()
+        }
+        guard ipv4 != nil || ipv6 != nil else {
+            // Failure keeps the previous result as history; it does
+            // not clear it or move the last-success time.
+            ipTracker.finish(token, succeeded: false)
+            throw HubError.unavailable
+        }
         publicIPv4 = ipv4.flatMap { routing?.address == $0.address ? routing : $0 }
         publicIPv6 = ipv6
-        ipCheckedAt = Date()
-        if ipv4 == nil, ipv6 == nil { throw HubError.unavailable }
+        ipTracker.advance(token)
+        ipTracker.finish(token, succeeded: true)
+        ipCheckedAt = ipTracker.lastSuccessAt
     }
 
     func clearEvents() { change { $0.events.removeAll() } }
@@ -868,6 +933,8 @@ final class NetworkHubModel {
             }
             try? await self.vault.prepareShare()
             self.serviceResults = [:]
+            self.serviceTracker.reset()
+            self.ipTracker.reset()
             self.publicIPv4 = nil
             self.publicIPv6 = nil
             self.ipCheckedAt = nil
@@ -1014,10 +1081,12 @@ final class NetworkHubModel {
     @discardableResult
     private func perform(
         _ title: String, canCancel: Bool = true, refreshing: Bool = false,
+        kind: OperationKind = .other,
         _ body: @escaping @MainActor () async throws -> Void
     ) -> UUID? {
         guard task == nil else { return nil }
         let operationID = UUID()
+        currentOperationKind = kind
         isRefreshingSubscriptions = refreshing
         canCancelOperation = canCancel
         activity = title
@@ -1026,6 +1095,7 @@ final class NetworkHubModel {
         task = Task {
             defer {
                 self.task = nil
+                self.currentOperationKind = .other
                 self.activity = nil
                 self.progress = nil
                 self.canCancelOperation = true

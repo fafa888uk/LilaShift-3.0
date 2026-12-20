@@ -4,11 +4,20 @@ import XCTest
 @testable import NetworkHubCore
 
 final class RuleConfigImportTests: XCTestCase {
-    /// Every import result must be accepted by the tunnel engine parser.
+    /// Every import result must be accepted by the tunnel engine
+    /// parser and stay inside the real import limits (20,000 rules /
+    /// 4 MiB of rule text). The generated configuration may exceed
+    /// the 262,144-byte start-options inline limit; that is handled
+    /// by shared-container delivery, not by shrinking the import.
     private func assertEngineAccepts(_ result: HubRuleConfigImportResult) throws {
         let parsed = try HubTunnelCustomRule.parse(result.rulesText)
         XCTAssertEqual(parsed.count, result.importedCount)
-        XCTAssertLessThanOrEqual(result.rulesText.utf8.count, 64 * 1024)
+        XCTAssertLessThanOrEqual(result.importedCount, HubTunnelTransport.ruleLineLimit)
+        XCTAssertLessThanOrEqual(result.rulesText.utf8.count, HubTunnelTransport.ruleTextByteLimit)
+    }
+
+    private func domainRules(_ count: Int, policy: String = "PROXY") -> String {
+        (0..<count).map { "DOMAIN-SUFFIX,host\($0).example,\(policy)" }.joined(separator: "\n")
     }
 
     func testShadowrocketConfImportsOnlyRuleSection() throws {
@@ -169,17 +178,115 @@ final class RuleConfigImportTests: XCTestCase {
     }
 
     func testLineLimitTruncatesAndReservesFinal() throws {
-        let many = (0..<20_100).map { "DOMAIN-SUFFIX,host\($0).example,PROXY" }.joined(separator: "\n")
+        let many = domainRules(20_100)
         let capped = HubRuleConfigImporter.parse(many)
         XCTAssertEqual(capped.importedCount, 20_000)
         XCTAssertEqual(capped.truncatedCount, 100)
+        XCTAssertEqual(capped.truncatedCapacityCount, 100)
+        XCTAssertEqual(capped.truncatedAfterFinalCount, 0)
         try assertEngineAccepts(capped)
 
         let withFinal = HubRuleConfigImporter.parse(many + "\nFINAL,DIRECT")
         XCTAssertEqual(withFinal.importedCount, 20_000)
         XCTAssertEqual(withFinal.truncatedCount, 101)
+        XCTAssertEqual(withFinal.truncatedCapacityCount, 101)
         XCTAssertTrue(withFinal.rulesText.hasSuffix("FINAL, DIRECT"))
         try assertEngineAccepts(withFinal)
+
+        // Rules after FINAL are dead under any capacity and are
+        // reported separately from capacity truncation.
+        let afterFinal = HubRuleConfigImporter.parse(
+            "DOMAIN,example.com,DIRECT\nFINAL,PROXY\nDOMAIN,late.example,DIRECT\nDOMAIN,later.example,DIRECT")
+        XCTAssertEqual(afterFinal.importedCount, 2)
+        XCTAssertEqual(afterFinal.truncatedAfterFinalCount, 2)
+        XCTAssertEqual(afterFinal.truncatedCapacityCount, 0)
+    }
+
+    /// End-to-end capacity at every scale: the generated
+    /// configuration is measured, not guessed. Up to ~13,000 grouped
+    /// domain rules fit the inline start-options limit; 14,000 and
+    /// the full 20,000 need shared-container delivery and are usable
+    /// only when that container exists.
+    func testCapacityMatrixAcrossScales() throws {
+        for count in [100, 1_000, 5_000, 10_000, 13_000] {
+            let result = HubRuleConfigImporter.parse(domainRules(count))
+            XCTAssertEqual(result.importedCount, count)
+            XCTAssertEqual(result.truncatedCapacityCount, 0)
+            let report = try HubTunnelConfiguration.capacityReport(
+                customRules: result.rulesText, node: nil, sharedContainerAvailable: false)
+            XCTAssertEqual(report.ruleCount, count)
+            XCTAssertLessThanOrEqual(report.generatedBytes, HubTunnelTransport.inlineByteLimit,
+                                     "\(count) rules should fit inline")
+            XCTAssertEqual(report.delivery, .inline)
+            XCTAssertTrue(report.isUsable)
+            try assertEngineAccepts(result)
+        }
+        for count in [14_000, 20_000] {
+            let result = HubRuleConfigImporter.parse(domainRules(count))
+            XCTAssertEqual(result.importedCount, count)
+            let shared = try HubTunnelConfiguration.capacityReport(
+                customRules: result.rulesText, node: nil, sharedContainerAvailable: true)
+            XCTAssertGreaterThan(shared.generatedBytes, HubTunnelTransport.inlineByteLimit,
+                                 "\(count) rules exceed the inline limit")
+            XCTAssertLessThanOrEqual(shared.generatedBytes, HubTunnelTransport.generatedByteLimit)
+            XCTAssertEqual(shared.delivery, .sharedFile)
+            XCTAssertTrue(shared.isUsable)
+
+            // Without the App Group container the same import cannot
+            // be started complete; the caller must keep the previous
+            // rules instead of silently dropping the overflow.
+            let stranded = try HubTunnelConfiguration.capacityReport(
+                customRules: result.rulesText, node: nil, sharedContainerAvailable: false)
+            XCTAssertEqual(stranded.delivery, .sharedContainerUnavailable)
+            XCTAssertFalse(stranded.isUsable)
+            try assertEngineAccepts(result)
+        }
+    }
+
+    func testOverLimitImportReportsCapacityTruncation() throws {
+        let result = HubRuleConfigImporter.parse(domainRules(20_001) + "\nFINAL,Streaming")
+        XCTAssertEqual(result.importedCount, 20_000)
+        XCTAssertGreaterThan(result.truncatedCapacityCount, 0)
+        XCTAssertTrue(result.rulesText.hasSuffix("FINAL, PROXY"))
+        XCTAssertEqual(result.mappedPolicies, ["Streaming"])
+        // The kept 20,000 are themselves usable via shared delivery;
+        // only the partial nature needs explicit user confirmation.
+        let report = try HubTunnelConfiguration.capacityReport(
+            customRules: result.rulesText, node: nil, sharedContainerAvailable: true)
+        XCTAssertTrue(report.isUsable)
+    }
+
+    func testDuplicatesInvalidAndUnsupportedAtScale() throws {
+        var lines = (0..<1_000).map { "DOMAIN-SUFFIX,host\($0).example,PROXY" }
+        lines += (0..<500).map { "DOMAIN-SUFFIX,host\($0).example,PROXY" }
+        lines += (0..<100).map { "DOMAIN-SUFFIX,not a domain \($0),PROXY" }
+        lines += (0..<50).map { "PROCESS-NAME,app\($0),PROXY" }
+        lines.append("FINAL,DIRECT")
+        let result = HubRuleConfigImporter.parse(lines.joined(separator: "\n"))
+        XCTAssertEqual(result.importedCount, 1_001)
+        XCTAssertEqual(result.duplicateCount, 500)
+        XCTAssertEqual(result.invalidCount, 100)
+        XCTAssertEqual(result.unsupportedTypeCount, 50)
+        XCTAssertEqual(result.truncatedCapacityCount, 0)
+        try assertEngineAccepts(result)
+    }
+
+    func testReferenceRulesReportFeedNamesAndReserve() throws {
+        let result = HubRuleConfigImporter.parse("""
+        GEOIP,cn,DIRECT
+        GEOSITE,category-ads,REJECT
+        RULE-SET,cn,DIRECT
+        FINAL,PROXY
+        """)
+        XCTAssertEqual(result.referenceCount, 3)
+        XCTAssertEqual(result.referencedFeedNames, ["cn", "category-ads"])
+        let report = try HubTunnelConfiguration.capacityReport(
+            customRules: result.rulesText, node: nil,
+            referenceFeedCount: result.referencedFeedNames.count,
+            sharedContainerAvailable: true)
+        XCTAssertEqual(report.feedReserveBytes, 2 * HubTunnelRuleFeed.byteLimit)
+        XCTAssertTrue(report.isEstimate)
+        XCTAssertTrue(report.isUsable)
     }
 
     func testEmptyAndRuleFreeInputImportsNothing() {

@@ -174,9 +174,11 @@ enum AuroraHomeCore {
     /// Registry IDs among the home entries (for de-duplicating the
     /// recent strip and quick actions, which would otherwise
     /// repeat them).
-    static var featureIDs: Set<String> {
-        Set(orderedIDs.filter { $0 != signingID && $0 != moreToolsID })
-    }
+    /// Cached: consulted by quick-action de-duplication on every
+    /// home render, and the IDs never change with language.
+    static let featureIDs: Set<String> =
+        Set(sections.flatMap { $0.entryIDs }
+            .filter { $0 != signingID && $0 != moreToolsID })
 }
 
 struct AuroraHomeView: View {
@@ -231,19 +233,25 @@ struct AuroraHomeView: View {
                     .lilaScrollFade()
                     readRecovery
                     homeStatusCard
+                    smartStatusSection
+                        .lilaEntrance(index: 7, key: "home.smartStatus", enabled: entranceEnabled)
                     coreSlogan
+                    // Common-8 first, then the user's custom quick
+                    // actions, favorites and recent; the remaining
+                    // categories follow in their fixed order.
+                    if let common = AuroraHomeCore.sections.first {
+                        coreCategory(common, entranceIndex: 2)
+                    }
+                    if gridEnabled && !quickActionFeatures.isEmpty { quickActionsSection }
                     favoritesSection
                     recentSection
-                    ForEach(Array(AuroraHomeCore.sections.enumerated()), id: \.element.id) { index, section in
-                        coreCategory(section, entranceIndex: index + 2)
+                    ForEach(Array(AuroraHomeCore.sections.dropFirst().enumerated()), id: \.element.id) { index, section in
+                        coreCategory(section, entranceIndex: index + 3)
                     }
                     if let entry = coreEntry(AuroraHomeCore.moreToolsID) {
                         coreCard(entry, style: .rowCard)
                             .lilaEntrance(index: 8, key: "home.moreTools", enabled: entranceEnabled)
                     }
-                    if gridEnabled && !quickActionFeatures.isEmpty { quickActionsSection }
-                    smartStatusSection
-                        .lilaEntrance(index: 7, key: "home.smartStatus", enabled: entranceEnabled)
                     recentModificationsSection
                 } else {
                     searchResultsSection
@@ -287,6 +295,7 @@ struct AuroraHomeView: View {
         }
         .task(id: scenePhase) {
             guard snapshotInputs == nil, scenePhase == .active else { return }
+            AutoRestoreEngine.shared.appBecameActive()
             refreshBattery()
             await refreshStorageIfNeeded()
             guard !Task.isCancelled else { return }
@@ -530,14 +539,13 @@ struct AuroraHomeView: View {
                       alignment: .leading, spacing: LilaSpacing.medium) {
                 statusItem(LilaCopy.localized("版本", "Version"), "app.badge",
                            "\(LilaResources.marketingVersion ?? "—") (\(LilaResources.buildNumber ?? "—"))")
-                statusItem(LilaCopy.localized("证书到期", "Certificate expiry"), "signature",
+                statusItem(LilaCopy.localized("当前紫序剩余", "LilaShift signing left"), "signature",
                            certExpiryText ?? LilaCopy.localized("读取中", "Loading"))
                 statusItem(LilaCopy.localized("VPN 状态", "VPN"), "lock.shield",
                            vpnStatusText ?? LilaCopy.localized("读取中", "Loading"))
                 statusItem(LilaCopy.localized("更新状态", "Updates"), "arrow.down.circle",
-                           softwareUpdateDetail ?? (softwareUpdateStatus == .updateAvailable
-                               ? LilaCopy.localized("有可用更新", "Update available")
-                               : LilaCopy.localized("未检查", "Not checked")))
+                           softwareUpdateDetail
+                               ?? LilaCopy.localized("未检查", "Not checked"))
             }
         }
         .task { await loadHomeStatus() }
@@ -562,25 +570,25 @@ struct AuroraHomeView: View {
             vpnStatusText = AL("Not Checked")
             return
         }
-        // Certificate expiry comes from the imported signing
-        // material first: an externally signed install (e.g.
-        // 全能签） has no in-bundle receipt, so installed?.expiry
-        // alone read as 未读取到 even with a saved profile.
-        if let overview = try? await SigningWorker().overview() {
-            if let expiry = overview.certificateExpiry
-                ?? overview.earliestProfileExpiry
-                ?? overview.installed?.expiry {
-                certExpiryText = expiry.formatted(date: .abbreviated, time: .omitted)
-            } else if overview.profileCount > 0 {
-                certExpiryText = LilaCopy.localized(
-                    "已导入，解析失败 · 见签名页",
-                    "Imported, parse failed · see Signing")
+        // The home card shows the current package's own
+        // remaining signing time first and only. The
+        // imported certificate and saved profiles have
+        // their own expiries on the Signing page; neither
+        // stands in for this package when its receipt
+        // cannot be read (for example an externally signed
+        // install), and that is said as-is.
+        do {
+            let overview = try await SigningWorker().overview()
+            if let installed = overview.installed {
+                certExpiryText = signingRemainingText(expiry: installed.expiry)
+                    + LilaCopy.localized(" · 至 ", " · through ")
+                    + installed.expiry.formatted(date: .abbreviated, time: .omitted)
             } else {
                 certExpiryText = LilaCopy.localized(
-                    "未导入 · 点签名导入",
-                    "Not imported · open Signing")
+                    "当前包到期未读取到 · 见签名页",
+                    "Package expiry unread · see Signing")
             }
-        } else {
+        } catch {
             certExpiryText = LilaCopy.localized(
                 "读取失败 · 见签名页", "Read failed · see Signing")
         }
@@ -704,10 +712,15 @@ struct AuroraHomeView: View {
         // standalone tiles and cards settle.
         let pressKind: LilaPressKind = style == .row ? .row : .card
         Group {
-            if entry.id == AuroraHomeCore.signingID, let signingDestination {
-                NavigationLink { signingDestination() } label: {
+            if entry.id == AuroraHomeCore.signingID, signingDestination != nil,
+               let feature = LilaFeatureRegistry.feature(id: entry.id) {
+                AuroraFeatureLink(feature: feature, pressKind: pressKind) {
                     coreCardContent(entry, style: style)
                 }
+            } else if entry.id == AuroraHomeCore.signingID {
+                // Snapshot hosts inject no signing destination; the
+                // card still renders so the category order is visible.
+                coreCardContent(entry, style: style)
             } else if entry.id == AuroraHomeCore.moreToolsID, let selectCategory {
                 Button { selectCategory(.tools) } label: {
                     coreCardContent(entry, style: style)
@@ -789,9 +802,10 @@ struct AuroraHomeView: View {
     // MARK: Quick actions
 
     private var quickActionFeatures: [LilaFeature] {
-        // Never repeat a fixed home entry as a shortcut tile.
+        // De-duplication and fixed-entry exclusion happen in the
+        // store before the four-slot count, so this list and the
+        // customization count can never disagree.
         LilaUsageStore.shortcuts(shortcutIDs)
-            .filter { !AuroraHomeCore.featureIDs.contains($0.id) }
     }
 
     private var quickActionsSection: some View {
@@ -918,16 +932,41 @@ struct AuroraHomeView: View {
         }
     }
 
+    /// Subdivided update state for both status cards: checking,
+    /// available (forced or not, with version), up to date,
+    /// ignored, rollout, withdrawn, variant mismatch,
+    /// incompatible, check failed, auto-check off, not checked.
     private var softwareUpdateDetail: String? {
         guard snapshotInputs == nil else { return nil }
-        if updateCenter.isChecking { return LilaCopy.localized("正在检查", "Checking") }
+        if updateCenter.isChecking {
+            return LilaCopy.localized("正在检查", "Checking")
+        }
         switch updateCenter.updateStatus {
-        case .ignored: return LilaCopy.localized("已忽略此版本", "Version ignored")
-        case .rolloutExcluded: return LilaCopy.localized("暂未推送", "Not offered yet")
-        case .revokedWarning: return LilaCopy.localized("版本已撤回", "Version withdrawn")
-        case .variantMismatch: return LilaCopy.localized("更新包型不匹配", "Update package type mismatch")
-        case .upToDate: return LilaCopy.localized("暂无更新", "No update available")
-        default: return nil
+        case .updateAvailable(let forced):
+            let version = updateCenter.latestManifest.map { " \($0.version) (\($0.buildNumber))" } ?? ""
+            return forced
+                ? LilaCopy.localized("必须更新\(version)", "Update required\(version)")
+                : LilaCopy.localized("有可用更新\(version)", "Update available\(version)")
+        case .upToDate:
+            return LilaCopy.localized("暂无更新", "No update available")
+        case .ignored:
+            return LilaCopy.localized("已忽略此版本", "Version ignored")
+        case .rolloutExcluded:
+            return LilaCopy.localized("暂未推送", "Not offered yet")
+        case .revokedWarning:
+            return LilaCopy.localized("版本已撤回", "Version withdrawn")
+        case .variantMismatch:
+            return LilaCopy.localized("更新包型不匹配", "Update package type mismatch")
+        case .incompatibleDevice:
+            return LilaCopy.localized("系统版本不满足更新要求", "System version does not meet the update requirement")
+        case nil:
+            if updateCenter.lastError != nil {
+                return LilaCopy.localized("检查失败，点开重试", "Check failed; open to retry")
+            }
+            if !updateCenter.store.autoCheckEnabled {
+                return LilaCopy.localized("自动检查已关闭", "Auto-check is off")
+            }
+            return LilaCopy.localized("未检查", "Not checked")
         }
     }
 
@@ -1019,7 +1058,11 @@ struct AuroraHomeView: View {
     private var recentFeatures: [LilaFeature] {
         let pinned = Set((gridEnabled ? quickActionFeatures : []).map(\.id))
         return Array(LilaFeatureRegistry.features(ids: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
-            .filter { !pinned.contains($0.id) && !AuroraHomeCore.featureIDs.contains($0.id) }
+            .filter {
+                !pinned.contains($0.id)
+                    && (!AuroraHomeCore.featureIDs.contains($0.id)
+                        || $0.id == AuroraHomeCore.signingID)
+            }
             .prefix(LilaUsageStore.maxRecentCount))
     }
 

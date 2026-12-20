@@ -207,6 +207,7 @@ enum LilaFeatureRegistry {
         case "page.devicePairingGuide": return ["设备配对指引"]
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
         case "page.autoRestore": return ["自动恢复", "自动连接", "开机自启", "重启恢复", "解锁后自动恢复", "小火箭自动连接", "autorestore"]
+        case "home.signing": return ["签名", "应用签名", "自动续签", "续签", "证书", "IPA签名", "signing", "auto-renew", "certificate", "qm", "zxq"]
         case "page.signingHealth": return ["签名体检", "证书体检", "通配", "Siri权限", "signing check"]
         case "page.systemTweaks": return ["温控", "移除温控", "降频", "禁止升级", "屏蔽更新", "禁止系统升级", "thermal", "ota"]
         case "page.globalRefresh": return ["全局高刷", "高刷", "120帧", "120Hz", "刷新率", "高刷新率", "ProMotion", "gq"]
@@ -440,6 +441,27 @@ enum LilaFeatureRegistry {
             category: .profile, systemImage: "arrow.down.circle",
             routeID: "aurora:otaUpdateCenter", status: .available, risk: .low,
             compatibility: nil))
+        // Signing & auto-renewal is a first-class registry entry
+        // (58000038 P1) so search, favorites, recent use and the
+        // home common-8 all point at the same page. It has no
+        // AuroraDestination case: the root injects the signing
+        // page through the environment (signingDestination), and
+        // AuroraFeatureLink / the catalog-route host special-case
+        // this ID. Category .home keeps it out of the Tools
+        // directory, like the other home-owned entries.
+        features.append(LilaFeature(
+            id: "home.signing",
+            nameZH: LilaCopy.localized("签名与自动续签", "Signing & Auto-Renewal"),
+            nameEN: "Signing & Auto-Renewal",
+            summary: LilaCopy.localized("轻松签名，自动续签，到期提前提醒",
+                                        "Sign easily, renew automatically, get expiry reminders"),
+            keywords: ["signing", "certificate", "renewal", "ipa"],
+            initials: "qmyzdxq",
+            category: .home,
+            systemImage: "signature",
+            routeID: "aurora:signing",
+            status: .available, risk: .medium,
+            compatibility: nil))
         features.append(LilaFeature(
             id: "extra.studio", nameZH: AL("Wallpaper Studio"), nameEN: "Wallpaper Studio",
             summary: AL("Wallpapers, lock-screen previews and creative exports."),
@@ -488,9 +510,20 @@ enum LilaUsageStore {
         if defaults.object(forKey: gridKey) == nil { defaults.set(defaultGridEnabled, forKey: gridKey) }
     }
 
+    /// Custom quick actions, de-duplicated before counting:
+    /// stored duplicates (including alias IDs), entries already
+    /// fixed on Home (the common-8 and categories, signing
+    /// included) and unroutable entries never consume one of the
+    /// four slots, so the customization count always matches
+    /// what Home actually shows.
     static func shortcuts(_ raw: String) -> [LilaFeature] {
         Array(LilaFeatureRegistry.features(ids: decode(raw))
-            .filter { $0.status != .inDevelopment && $0.auroraDestination != nil }.prefix(4))
+            .filter {
+                $0.status != .inDevelopment
+                    && ($0.auroraDestination != nil || $0.id == AuroraHomeCore.signingID)
+                    && !AuroraHomeCore.featureIDs.contains($0.id)
+                    && $0.id != AuroraHomeCore.signingID
+            }.prefix(4))
     }
 
     static func decode(_ raw: String) -> [String] {

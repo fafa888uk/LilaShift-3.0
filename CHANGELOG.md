@@ -2,8 +2,10 @@
 
 English | [简体中文](CHANGELOG_ZH-CN.md)
 
-## [5.8.0] - Build 58000027 · Development candidate
+## [5.8.0] - Build 58000037 · Development candidate
 
+- Backup and plist imports now go through a copy-mode document picker with format sniffing and routing; an unverifiable own-backup proof warns instead of rejecting, preference restore asks for confirmation, and imports read asynchronously with a busy notice. Device acceptance pending.
+- Pairing channel card and full-width acceptance layout; OTA variant is chosen by Packet Tunnel presence; network leak checks fall back across multiple servers; VPN rule limit raised to 20,000 with grouped trie matching. Device acceptance pending.
 - Fix English subtitles on Home (Duo adaptation and 32 catalog entries now localized), certificate expiry now reads imported signing material, VPN status guides to setup. Device acceptance pending.
 - Home reorder by task with status card, favorites and recent; App Liquid Glass writers for Weibo/X/WeCom plus QQ/Bilibili container fixes; global high refresh; thermal/OTA tweaks and signing health check. Device acceptance pending.
 

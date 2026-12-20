@@ -213,9 +213,10 @@ struct SigningView: View {
                             renamedFrom))
                             .font(.footnote).foregroundStyle(.secondary)
                     }
-                    Text(signCopy("版本 \(app.version) (\(app.build)) · 签名有效期至 ",
-                                  "Version \(app.version) (\(app.build)) · signing valid through ")
-                         + app.expiry.formatted(date: .abbreviated, time: .shortened))
+                    Text(signCopy("版本 \(app.version) (\(app.build)) · 其他应用签名到期 ",
+                                  "Version \(app.version) (\(app.build)) · other-app signing expires ")
+                         + app.expiry.formatted(date: .abbreviated, time: .shortened)
+                         + "（" + signingRemainingText(expiry: app.expiry) + "）")
                         .font(.footnote).foregroundStyle(.secondary)
                     if let suspension = app.suspension {
                         Text(signingSuspensionDescription(suspension))
@@ -283,9 +284,22 @@ struct SigningView: View {
             if center.busy || !center.message.isEmpty || !center.deliveryWarning.isEmpty || !problem.isEmpty {
                 Section {
                     if center.busy { ProgressView() }
-                    if !center.message.isEmpty { Text(center.message).textSelection(.enabled) }
-                    if !center.deliveryWarning.isEmpty { Text(center.deliveryWarning).foregroundStyle(.red) }
-                    if !problem.isEmpty { Text(problem).foregroundStyle(.red) }
+                    if !center.message.isEmpty {
+                        Label(center.message,
+                              systemImage: center.messageFailed
+                                  ? "exclamationmark.circle" : "checkmark.circle")
+                            .foregroundStyle(center.messageFailed ? Color.red : Color.primary)
+                            .textSelection(.enabled)
+                            .accessibilityIdentifier("signing-message")
+                    }
+                    if !center.deliveryWarning.isEmpty {
+                        Label(center.deliveryWarning, systemImage: "exclamationmark.circle")
+                            .foregroundStyle(.red).textSelection(.enabled)
+                    }
+                    if !problem.isEmpty {
+                        Label(problem, systemImage: "exclamationmark.circle")
+                            .foregroundStyle(.red).textSelection(.enabled)
+                    }
                 }
             }
             appleIDSection
@@ -502,24 +516,67 @@ struct SigningView: View {
             if let team = center.overview.appleIDTeam ?? center.overview.installed?.team {
                 LabeledContent(signCopy("团队", "Team"), value: team)
             }
+            // Four different expiries, four rows, each from
+            // its own source. A missing one says so; the
+            // imported certificate or a profile never stands
+            // in for the current package, or vice versa.
+            if center.overviewStale {
+                Label(signCopy("签名概览读取失败，下方为上次读取结果，仅供查看；读取成功前不会用它续签、改提醒或调度。",
+                               "Reading the signing overview failed; below is the last reading for display only. It will not drive renewal, reminders or scheduling until a fresh read succeeds."),
+                      systemImage: "exclamationmark.triangle")
+                    .font(.footnote).foregroundStyle(.orange)
+                    .accessibilityIdentifier("signing-overview-stale")
+            }
             if let installed = center.overview.installed {
-                LabeledContent(signCopy("已安装版本", "Installed version"),
+                LabeledContent(signCopy("当前紫序包版本", "This package version"),
                                value: "\(installed.version) (\(installed.build))")
-                LabeledContent(signCopy("签名有效期至", "Signing valid through"),
-                               value: installed.expiry.formatted(date: .abbreviated, time: .shortened))
-                LabeledContent(signCopy("剩余天数", "Days remaining"),
-                               value: signCopy("\(SigningPolicy.remainingDays(expiry: installed.expiry, now: Date())) 天",
-                                               "\(SigningPolicy.remainingDays(expiry: installed.expiry, now: Date())) days"))
-            } else if let error = center.overview.installedError {
-                Text(error).foregroundStyle(.secondary)
+                LabeledContent(signCopy("当前紫序包到期", "This package expires"),
+                               value: installed.expiry.formatted(date: .abbreviated, time: .shortened)
+                                   + "（" + signingRemainingText(expiry: installed.expiry) + "）")
+            } else {
+                LabeledContent(signCopy("当前紫序包到期", "This package expires"),
+                               value: signCopy("未读取到（不以导入证书或描述文件到期代替）",
+                                               "Could not be read (not replaced by certificate or profile expiry)"))
+                if let error = center.overview.installedError {
+                    Text(error).font(.footnote).foregroundStyle(.secondary)
+                }
             }
             if let expiry = center.overview.certificateExpiry {
-                LabeledContent(signCopy("证书到期日", "Certificate expires"),
-                               value: expiry.formatted(date: .abbreviated, time: .omitted))
+                LabeledContent(signCopy("导入证书到期", "Imported certificate expires"),
+                               value: expiry.formatted(date: .abbreviated, time: .omitted)
+                                   + "（" + signingRemainingText(expiry: expiry) + "）")
+            } else {
+                LabeledContent(signCopy("导入证书到期", "Imported certificate expires"),
+                               value: center.overview.certificateUnreadable
+                                   ? signCopy("已保存但无法解析，请重新导入", "Saved but cannot be parsed; re-import")
+                                   : signCopy("尚未导入", "Not imported yet"))
             }
-            if let earliest = center.overview.earliestProfileExpiry {
+            if center.overview.profileCount == 0 {
+                LabeledContent(signCopy("描述文件到期", "Profile expiry"),
+                               value: signCopy("尚未保存描述文件", "No profiles saved"))
+            } else if let earliest = center.overview.earliestProfileExpiry {
                 LabeledContent(signCopy("描述文件最早到期", "Earliest profile expiry"),
-                               value: earliest.formatted(date: .abbreviated, time: .shortened))
+                               value: earliest.formatted(date: .abbreviated, time: .shortened)
+                                   + "（" + signingRemainingText(expiry: earliest) + "）"
+                                   + (center.overview.profileUnreadableCount > 0
+                                       ? signCopy("；另有 \(center.overview.profileUnreadableCount) 个无法解析",
+                                                  "; \(center.overview.profileUnreadableCount) more cannot be parsed")
+                                       : ""))
+            } else {
+                LabeledContent(signCopy("描述文件到期", "Profile expiry"),
+                               value: signCopy("已保存 \(center.overview.profileCount) 个但均无法解析",
+                                               "\(center.overview.profileCount) saved but none can be parsed"))
+            }
+            if let next = center.overview.signedApps.min(by: { $0.expiry < $1.expiry }) {
+                LabeledContent(signCopy("其他应用最近到期", "Next other-app expiry"),
+                               value: next.bundleID + " · "
+                                   + next.expiry.formatted(date: .abbreviated, time: .shortened)
+                                   + "（" + signingRemainingText(expiry: next.expiry) + "）")
+            } else {
+                LabeledContent(signCopy("其他应用最近到期", "Next other-app expiry"),
+                               value: center.overview.registryUnreadable
+                                   ? signCopy("续签记录无法读取", "Renewal records could not be read")
+                                   : signCopy("暂无其他应用续签记录", "No other-app renewal records"))
             }
             if let at = center.overview.lastRenewalAt {
                 LabeledContent(signCopy("上次续签", "Last renewal"),
@@ -531,6 +588,18 @@ struct SigningView: View {
                 LabeledContent(signCopy("上次续签", "Last renewal"),
                                value: signCopy("暂无记录", "No record yet"))
             }
+            LabeledContent(signCopy("最近续签检查", "Last renewal check"),
+                           value: center.checkOutcome.title
+                               + (center.checkAt.map {
+                                   " · " + $0.formatted(date: .abbreviated, time: .shortened)
+                                 } ?? ""))
+                .foregroundStyle(center.checkOutcome.isFailure ? Color.red : Color.primary)
+                .accessibilityIdentifier("signing-check-outcome")
+            if !center.checkDetail.isEmpty {
+                Text(center.checkDetail).font(.footnote)
+                    .foregroundStyle(center.checkOutcome.isFailure ? Color.red : Color.secondary)
+                    .textSelection(.enabled)
+            }
             LabeledContent(signCopy("自动续签", "Auto-renewal"),
                            value: center.automatic
                                ? signCopy("已允许后台调度（到期前 2 天起尝试，系统决定实际运行时间）",
@@ -539,11 +608,23 @@ struct SigningView: View {
             if let at = center.lastBackgroundAt {
                 LabeledContent(signCopy("上次后台检查", "Last background check"),
                                value: at.formatted(date: .abbreviated, time: .shortened)
-                                   + " · " + (center.lastBackgroundSucceeded == true
-                                       ? signCopy("已完成", "Completed")
-                                       : signCopy("未成功", "Did not succeed")
-                                           + (center.lastBackgroundError.isEmpty
-                                               ? "" : " · " + center.lastBackgroundError)))
+                                   + " · " + (center.lastBackgroundOutcome?.title
+                                       ?? (center.lastBackgroundSucceeded == true
+                                           ? signCopy("已完成", "Completed")
+                                           : signCopy("未成功", "Did not succeed")))
+                                   + (center.lastBackgroundError.isEmpty
+                                       ? "" : " · " + center.lastBackgroundError))
+                    .foregroundStyle(center.lastBackgroundSucceeded == false
+                                     ? Color.red : Color.primary)
+            }
+            if center.automatic {
+                LabeledContent(signCopy("下次后台唤醒", "Next background wake-up"),
+                               value: center.nextBackgroundWake.map {
+                                   signCopy("不早于 ", "Not before ")
+                                       + $0.formatted(date: .abbreviated, time: .shortened)
+                                       + signCopy("（系统决定实际时间）", " (iOS decides the actual time)")
+                               } ?? signCopy("暂无已提交的后台任务（无到期对象或调度失败，见上方结果）",
+                                             "No background task submitted (nothing due, or scheduling failed; see the result above)"))
             }
             LabeledContent(signCopy("安装通道", "Install channel"),
                            value: center.overview.installChannelPaired
@@ -555,6 +636,26 @@ struct SigningView: View {
                 get: { center.alerts }, set: { value in Task { await center.setAlerts(value) } }))
             Toggle(signCopy("到期前自动续签", "Renew automatically"), isOn: Binding(
                 get: { center.automatic }, set: { value in Task { await center.setAutomatic(value) } }))
+            if !center.autoRenewalBlockers.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(center.automatic
+                         ? signCopy("自动续签条件已不满足：", "Auto-renewal conditions no longer met:")
+                         : signCopy("开启自动续签前还缺：", "Before auto-renewal can turn on:"))
+                        .font(.footnote.bold()).foregroundStyle(.orange)
+                    ForEach(center.autoRenewalBlockers, id: \.self) { blocker in
+                        Text("· " + blocker).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("signing-auto-blockers")
+            }
+            if !center.autoRenewalWarnings.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(center.autoRenewalWarnings, id: \.self) { warning in
+                        Label(warning, systemImage: "exclamationmark.triangle")
+                            .font(.footnote).foregroundStyle(.orange)
+                    }
+                }
+            }
             Picker(signCopy("首次提醒提前", "First reminder"), selection: Binding(
                 get: { center.reminderLeadDays },
                 set: { value in Task { await center.setReminderLeadDays(value) } })) {
@@ -834,14 +935,22 @@ struct SigningView: View {
     @ViewBuilder private var material: some View {
         Section {
             if let expiry = center.overview.certificateExpiry {
-                LabeledContent(signCopy("证书到期日", "Certificate expires"), value: expiry.formatted(date: .abbreviated, time: .omitted))
-                LabeledContent(signCopy("已保存描述文件", "Saved profiles"), value: String(center.overview.profileCount))
-                if let earliest = center.overview.earliestProfileExpiry {
-                    LabeledContent(signCopy("描述文件最早到期", "Earliest profile expiry"),
-                                   value: earliest.formatted(date: .abbreviated, time: .shortened))
-                }
-                if center.overview.hasTeam { Text(signCopy("已配置团队密钥", "Team key configured")) }
+                LabeledContent(signCopy("已保存导入证书到期", "Saved imported certificate expires"), value: expiry.formatted(date: .abbreviated, time: .omitted))
+            } else {
+                LabeledContent(signCopy("已保存导入证书到期", "Saved imported certificate expires"),
+                               value: center.overview.certificateUnreadable
+                                   ? signCopy("已保存但无法解析", "Saved but cannot be parsed")
+                                   : signCopy("尚未导入", "Not imported yet"))
             }
+            LabeledContent(signCopy("已保存描述文件", "Saved profiles"), value: String(center.overview.profileCount))
+            if let earliest = center.overview.earliestProfileExpiry {
+                LabeledContent(signCopy("描述文件最早到期", "Earliest profile expiry"),
+                               value: earliest.formatted(date: .abbreviated, time: .shortened))
+            } else if center.overview.profileCount > 0 {
+                LabeledContent(signCopy("描述文件最早到期", "Earliest profile expiry"),
+                               value: signCopy("均无法解析", "None can be parsed"))
+            }
+            if center.overview.hasTeam { Text(signCopy("已配置团队密钥", "Team key configured")) }
             Button { pick(.identity) } label: {
                 Label(archive == nil && certificateInfo == nil ? signCopy("导入证书 (.p12/.pfx) 或查看 .cer", "Import certificate (.p12/.pfx) or view .cer") : signCopy("已选文件，重新选择", "Replace selection"),
                       systemImage: "checkmark.seal")

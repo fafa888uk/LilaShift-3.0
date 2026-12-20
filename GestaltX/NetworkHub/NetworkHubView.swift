@@ -47,10 +47,10 @@ struct NetworkHubView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    if tunnel.status == .connected || tunnel.status == .connecting || tunnel.status == .reasserting {
+                    if tunnel.state.isActiveOrTransitioning {
                         Button(hubText("断开 VPN", "Disconnect VPN"), systemImage: "stop.circle", role: .destructive) {
                             tunnel.stop()
-                        }
+                        }.disabled(tunnel.state == .disconnecting)
                     }
                 }
             } else {
@@ -131,7 +131,7 @@ struct NetworkHubView: View {
                 model.open()
             }
             if hasLoadedTunnel {
-                tunnel.updateStatus()
+                await tunnel.refreshFromSystem()
             } else {
                 await tunnel.load()
                 if !Task.isCancelled { hasLoadedTunnel = true }
@@ -144,7 +144,7 @@ struct NetworkHubView: View {
             if phase == .active && isSelected {
                 model.findSharedConfiguration()
                 model.runDueRefresh()
-                tunnel.updateStatus()
+                Task { await tunnel.refreshFromSystem() }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: SharedNetworkInbox.notification)) { _ in
@@ -161,7 +161,10 @@ struct NetworkHubView: View {
             HubFact(hubText("当前网络", "Network path"), model.path)
             if NetworkHubTunnelView.providerIsEmbedded {
                 HubFact(hubText("系统 VPN", "System VPN"), vpnStatus)
-                if tunnel.status == .connected, let date = tunnel.connectedAt {
+                HubFact(hubText("自动重连", "Auto-reconnect"),
+                        tunnel.autoReconnectEnabled
+                            ? hubText("已开启", "On") : hubText("未开启", "Off"))
+                if tunnel.state == .connected, let date = tunnel.connectedAt {
                     HubFact(LilaCopy.localized("连接时间", "Connected since"),
                             date.formatted(date: .abbreviated, time: .shortened))
                 }
@@ -201,8 +204,9 @@ struct NetworkHubView: View {
     }
 
     private var vpnStatus: String {
-        if tunnel.error != nil && tunnel.status == .invalid { return hubText("未知", "Unknown") }
-        if !hasLoadedTunnel { return LilaCopy.localized("读取中", "Loading") }
+        if !hasLoadedTunnel && tunnel.state == .unreadable {
+            return LilaCopy.localized("读取中", "Loading")
+        }
         return tunnel.statusText
     }
 

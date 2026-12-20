@@ -220,7 +220,11 @@ private final class FontInstallerRunner: ObservableObject {
     @Published var status: String?
     func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T,
                           done: @escaping @MainActor (T) -> Void) {
-        guard !busy else { return }
+        guard !busy else {
+            status = LilaCopy.localized("上一项还在处理中，请等它完成后再试，本次操作未执行。",
+                                        "The previous item is still processing; wait for it to finish. This action was not run.")
+            return
+        }
         busy = true
         Task {
             let result: Result<T, Error> = await Task.detached(priority: .userInitiated) {
@@ -229,7 +233,7 @@ private final class FontInstallerRunner: ObservableObject {
             busy = false
             switch result {
             case .success(let value): done(value)
-            case .failure(let error): status = error.localizedDescription
+            case .failure(let error): status = PickedFileFeedback.describe(error)
             }
         }
     }
@@ -364,7 +368,23 @@ struct FunFontInstallerView: View {
         }
         .fileImporter(isPresented: $picking,
                       allowedContentTypes: Self.fontContentTypes) { result in
-            guard case .success(let url) = result else { return }
+            let url: URL
+            switch result {
+            case .failure(let error):
+                if let message = PickedFileFeedback.failureMessage(
+                    error, chineseAction: "选择字体文件", englishAction: "Picking a font file") {
+                    runner.status = message
+                }
+                return
+            case .success(let picked):
+                if let message = PickedFileFeedback.validate(
+                    picked, chineseAction: "导入字体", englishAction: "Font import",
+                    allowedExtensions: FontInstaller.allowedExtensions) {
+                    runner.status = message
+                    return
+                }
+                url = picked
+            }
             runner.run({ try FontInstaller.importFont(url) }) { record in
                 records.insert(record, at: 0)
                 FontInstaller.saveRecords(records)

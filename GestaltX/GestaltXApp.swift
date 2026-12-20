@@ -30,6 +30,13 @@ struct GestaltXApp: App {
     // the only virtual-location route (the Reloc MFi route
     // retired in 5.1.2 stage 2).
     @StateObject private var dvtViewModel = DVTLocationViewModel.shared
+    // Auto-restore state lives at app level, not in its
+    // page: cold launch, Home and any other tab returning
+    // to the foreground all drive the same persisted
+    // session, so leaving for another app and coming back
+    // to a different tab still continues the sequence.
+    @StateObject private var autoRestore = AutoRestoreEngine.shared
+    @Environment(\.scenePhase) private var scenePhase
     init() {
         LilaThemeMode.migratePreviousAppearance(in: .standard)
         // DVT port (5.1.1, fix14): register the pairing
@@ -59,7 +66,11 @@ struct GestaltXApp: App {
                 // RTL languages mirror correctly. (License text keeps
                 // its own explicit LTR scope in LicenseTextView.)
                 .modifier(LilaSystemEffects())
-                .task { AutoRestoreEngine.shared.checkAfterBoot() }
+                .environmentObject(autoRestore)
+                .task { autoRestore.appBecameActive() }
+                .onChange(of: scenePhase) { _, phase in
+                    autoRestore.scenePhaseChanged(active: phase == .active)
+                }
         }
     }
 }

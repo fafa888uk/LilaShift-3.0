@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Charts
+import Foundation
 import NetworkExtension
 import NetworkHubCore
 import Observation
@@ -105,10 +106,23 @@ enum HubRuleSourceKeychain {
 @MainActor @Observable
 final class NetworkHubTunnelController {
     var status: NEVPNStatus = .invalid
+    /// The unified state every surface reports (home, auto restore,
+    /// network hub resolve through the same HubVPNState rules).
+    private(set) var state: HubVPNState = .unreadable
+    /// Whether on-demand auto-reconnect is actually saved in system
+    /// preferences, as last verified by read-back.
+    private(set) var autoReconnectEnabled = false
+    /// A save that failed but did not stop the user's action
+    /// (auto-reconnect toggle, rule sources, shared configuration).
+    var saveWarning: String?
     var error: String?
     var busy = false
     var measuring = false
     var measurement: HubProxyMeasurement?
+    var measurementAt: Date?
+    /// The shown measurement predates the latest failure or
+    /// disconnect and must be labelled historical.
+    var measurementIsStale = false
     var hasMeasurementError = false
     var measurementFailure: String?
     var uploaded: UInt64?
@@ -132,6 +146,15 @@ final class NetworkHubTunnelController {
     /// fallback so a kill during the debounced save loses nothing;
     /// a successful Keychain write strips them back out.
     @ObservationIgnored private var ruleSourcesInKeychain = true
+    @ObservationIgnored private var loadFailed = false
+    @ObservationIgnored private var managerPresent: Bool?
+    @ObservationIgnored private var lastAttemptFailed = false
+    @ObservationIgnored private var statusObserver: NSObjectProtocol?
+    /// Publication behind the in-flight or live connection, for
+    /// rollback when the start fails.
+    @ObservationIgnored private var publication: SharedTunnelConfiguration.Publication?
+    @ObservationIgnored private var enablingAutoReconnect = false
+    @ObservationIgnored private var autoReconnectAttemptedGeneration: String?
 
     init() {
         var loaded = HubTunnelSessionSettings.decoded(
@@ -151,6 +174,19 @@ final class NetworkHubTunnelController {
             ruleSourcesInKeychain = false
         }
         settings = loaded
+        if Self.providerIdentifier == nil { state = .unsupported }
+        // The controller is the single status source: it observes
+        // system changes itself instead of relying on whichever view
+        // happens to be on screen.
+        statusObserver = NotificationCenter.default.addObserver(
+            forName: .NEVPNStatusDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateStatus() }
+        }
+    }
+
+    deinit {
+        if let statusObserver { NotificationCenter.default.removeObserver(statusObserver) }
     }
 
     /// Remember form choices without claiming a connection uses them.
@@ -163,6 +199,9 @@ final class NetworkHubTunnelController {
         let persisted = ruleSourcesInKeychain ? updated.persistedForm : updated
         if let data = persisted.encoded() {
             UserDefaults.standard.set(data, forKey: NetworkHubLocalSettings.tunnelSettings)
+        } else {
+            saveWarning = hubText("连接设置保存失败，重启应用后可能恢复为上次保存的选择。",
+                                  "Connection settings could not be saved; they may revert on relaunch.")
         }
         guard sourcesChanged else { return }
         ruleSourceSave?.cancel()
@@ -186,11 +225,21 @@ final class NetworkHubTunnelController {
             ruleSourcesInKeychain = true
             if let data = settings.persistedForm.encoded() {
                 UserDefaults.standard.set(data, forKey: NetworkHubLocalSettings.tunnelSettings)
+            } else {
+                saveWarning = hubText("连接设置保存失败，重启应用后可能恢复为上次保存的选择。",
+                                      "Connection settings could not be saved; they may revert on relaunch.")
             }
         } else if let data = settings.encoded() {
             // Keychain unavailable: keep the value in defaults as a
-            // fallback rather than losing it on relaunch.
+            // fallback rather than losing it on relaunch, and say so.
+            ruleSourcesInKeychain = false
             UserDefaults.standard.set(data, forKey: NetworkHubLocalSettings.tunnelSettings)
+            saveWarning = hubText("规则集来源未能存入钥匙串，已暂存本地设置；下次保存会重试。",
+                                  "Rule-set sources could not be stored in the Keychain and are kept in local settings for now; saving will retry.")
+        } else {
+            ruleSourcesInKeychain = false
+            saveWarning = hubText("规则集来源保存失败，重启应用后可能丢失。",
+                                  "Rule-set sources could not be saved and may be lost on relaunch.")
         }
     }
 
@@ -201,36 +250,80 @@ final class NetworkHubTunnelController {
     }
 
     func load() async {
-        guard !busy, let identifier = Self.providerIdentifier else { return }
+        guard Self.providerIdentifier != nil else {
+            state = .unsupported
+            return
+        }
+        guard !busy else { return }
+        await reloadManager()
+    }
+
+    /// Re-read the saved configuration from system preferences.
+    /// Called on foregrounding and re-entry so a change made while
+    /// the app was away (system settings, on-demand revive, another
+    /// surface) is reflected instead of a stale cached status.
+    func refreshFromSystem() async {
+        guard Self.providerIdentifier != nil else {
+            state = .unsupported
+            return
+        }
+        guard !busy else { updateStatus(); return }
+        await reloadManager()
+    }
+
+    private func reloadManager() async {
+        guard let identifier = Self.providerIdentifier else { return }
         busy = true
         defer { busy = false }
         do {
             manager = try await NETunnelProviderManager.loadAllFromPreferences().first {
                 ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier
             }
+            loadFailed = false
+            managerPresent = manager != nil
+            autoReconnectEnabled = manager?.isOnDemandEnabled ?? false
             updateStatus()
         } catch {
-            self.error = hubText("无法读取 VPN 设置。请检查签名和 VPN 权限。", "VPN settings could not be read. Check the signature and VPN capability.")
+            loadFailed = true
+            updateStatus()
+            self.error = hubText("无法读取 VPN 设置，状态未知。请检查签名和 VPN 权限。",
+                                 "VPN settings could not be read; the state is unknown. Check the signature and VPN capability.")
         }
     }
 
     var statusText: String {
-        switch status {
-        case .invalid: hubText("未配置", "Not configured")
+        switch state {
+        case .unsupported: hubText("此包不支持 VPN", "VPN unsupported in this package")
+        case .notConfigured: hubText("未配置", "Not configured")
         case .disconnected: hubText("已断开", "Disconnected")
         case .connecting: hubText("连接中", "Connecting")
         case .connected: hubText("已连接", "Connected")
         case .reasserting: hubText("恢复中", "Reconnecting")
         case .disconnecting: hubText("断开中", "Disconnecting")
-        @unknown default: hubText("未知", "Unknown")
+        case .failed: hubText("连接失败", "Connection failed")
+        case .unreadable: hubText("状态不可读", "State unavailable")
+        case .unknown: hubText("未知", "Unknown")
         }
     }
 
     func updateStatus() {
         status = manager?.connection.status ?? .invalid
         connectedAt = manager?.connection.connectedDate
+        if status == .connected || status == .connecting || status == .reasserting {
+            lastAttemptFailed = false
+        }
+        state = HubVPNState.resolve(
+            extensionEmbedded: Self.providerIdentifier != nil,
+            loadFailed: loadFailed,
+            managerPresent: managerPresent,
+            rawStatus: manager == nil ? nil : Int(status.rawValue),
+            lastAttemptFailed: lastAttemptFailed
+        )
         if status == .disconnected || status == .invalid {
             activeSettings = nil
+        }
+        if status == .connected, publication != nil, !autoReconnectEnabled {
+            enableAutoReconnectIfNeeded()
         }
         if status != .connected {
             uploaded = nil
@@ -239,7 +332,7 @@ final class NetworkHubTunnelController {
             routeTraffic = nil
             lastSample = nil
             samples = []
-            measurement = nil
+            if measurement != nil { measurementIsStale = true }
             hasMeasurementError = false
             measurementFailure = nil
         }
@@ -253,6 +346,7 @@ final class NetworkHubTunnelController {
         guard let identifier = Self.providerIdentifier else {
             // Degraded/Free packages have no tunnel extension. Say what
             // is missing instead of silently doing nothing on Connect.
+            state = .unsupported
             error = hubText("当前安装包不含 LilaShiftPacketTunnel 隧道扩展，无法在本机建立 VPN 连接。节点与订阅仍可导入和管理；需要使用带隧道扩展的完整包，并用带 packet-tunnel-provider（Network Extension）权限的证书与描述文件签名，免费 Apple ID（Personal Team）没有该权限。",
                             "This package does not contain the LilaShiftPacketTunnel extension, so no VPN connection can start on this device. Nodes and subscriptions can still be imported and managed. Use the complete package with the tunnel extension, signed with a certificate and profiles that grant packet-tunnel-provider (Network Extension). A free Apple ID (Personal Team) has no such entitlement.")
             return
@@ -260,6 +354,8 @@ final class NetworkHubTunnelController {
         let token = gate.begin()
         busy = true
         error = nil
+        saveWarning = nil
+        lastAttemptFailed = false
         defer { busy = false }
         let configuration: Data
         do {
@@ -273,9 +369,63 @@ final class NetworkHubTunnelController {
             )
         }
         catch {
+            lastAttemptFailed = true
+            updateStatus()
             self.error = (error as? HubTunnelConfigurationError)?.localizedDescription ??
                 (error as? HubError)?.localizedDescription ??
                 hubText("无法读取规则来源或配置。", "Could not read the rule source or configuration.")
+            return
+        }
+
+        // Verify the actual generated size against the delivery path
+        // and publish to the shared container BEFORE disconnecting
+        // any running tunnel: a configuration that cannot be started
+        // complete must leave the previous connection untouched.
+        let delivery = HubTunnelTransport.delivery(
+            configurationBytes: configuration.count,
+            sharedContainerAvailable: SharedTunnelConfiguration.isContainerAvailable)
+        switch delivery {
+        case .exceedsGeneratedLimit:
+            lastAttemptFailed = true
+            updateStatus()
+            error = hubText(
+                "生成的 VPN 配置为 \(configuration.count) 字节，超过上限 \(HubTunnelTransport.generatedByteLimit) 字节，未连接，现有连接未改动。请减少规则或规则集后重试。",
+                "The generated VPN configuration is \(configuration.count) bytes, over the \(HubTunnelTransport.generatedByteLimit)-byte limit. Nothing was connected and any existing connection is untouched. Reduce the rules or rule sets and retry.")
+            return
+        case .sharedContainerUnavailable:
+            lastAttemptFailed = true
+            updateStatus()
+            error = hubText(
+                "生成的 VPN 配置为 \(configuration.count) 字节，超过启动参数上限 \(HubTunnelTransport.inlineByteLimit) 字节，且当前签名没有可用的 App Group 共享容器，无法完整启动，未连接，现有连接未改动。请使用带 App Group 权限的证书与描述文件签名，或减少规则。",
+                "The generated VPN configuration is \(configuration.count) bytes, over the \(HubTunnelTransport.inlineByteLimit)-byte start-options limit, and this signing has no usable App Group container, so it cannot start complete. Nothing was connected and any existing connection is untouched. Sign with App Group entitlement or reduce the rules.")
+            return
+        case .inline, .sharedFile:
+            break
+        }
+        let published: SharedTunnelConfiguration.Publication?
+        do {
+            published = try SharedTunnelConfiguration.publish(configuration)
+        } catch {
+            if delivery == .sharedFile {
+                lastAttemptFailed = true
+                updateStatus()
+                error = hubText(
+                    "无法把 \(configuration.count) 字节的 VPN 配置写入共享容器，未连接，现有连接未改动。请检查 App Group 权限与可用空间后重试。",
+                    "The \(configuration.count)-byte VPN configuration could not be written to the shared container. Nothing was connected and any existing connection is untouched. Check the App Group entitlement and free space, then retry.")
+                return
+            }
+            // Inline delivery still works; only on-demand revive is
+            // unavailable, and that is reported, not hidden.
+            published = nil
+            saveWarning = hubText(
+                "配置未能写入共享容器：本次可连接，但系统杀掉扩展后无法自动恢复。自动重连将保持关闭。",
+                "The configuration could not be written to the shared container: this connection can start, but it cannot auto-recover if the system kills the extension. Auto-reconnect stays off.")
+        }
+        publication = published
+        guard gate.isCurrent(token) else {
+            SharedTunnelConfiguration.rollback(published)
+            publication = nil
+            updateStatus()
             return
         }
 
@@ -291,8 +441,14 @@ final class NetworkHubTunnelController {
             updateStatus()
             // The user may have pressed Disconnect during the wait; that
             // final action wins and the switch must not reconnect.
-            guard gate.isCurrent(token) else { return }
+            guard gate.isCurrent(token) else {
+                SharedTunnelConfiguration.rollback(published)
+                publication = nil
+                return
+            }
             guard [NEVPNStatus.disconnected, .invalid].contains(existing.connection.status) else {
+                SharedTunnelConfiguration.rollback(published)
+                publication = nil
                 error = hubText("旧连接未能及时断开，未切换节点。请先断开后重试。",
                                 "The previous connection did not stop in time, so the node was not switched. Disconnect and try again.")
                 return
@@ -307,38 +463,104 @@ final class NetworkHubTunnelController {
             manager.protocolConfiguration = proto
             manager.localizedDescription = "LilaShift Network Hub"
             manager.isEnabled = true
-            // Mirror the configuration into the App Group container and
-            // enable on-demand so iOS revives the tunnel if the system
-            // kills the extension in the background instead of leaving
-            // the VPN silently disconnected. Manual disconnect turns
-            // on-demand back off first (see stop()).
-            SharedTunnelConfiguration.save(configuration)
-            // On-demand is enabled only after the tunnel reports
-            // connected (see waitForOutcome): enabling it here makes
+            // The configuration was already published to the App
+            // Group container above. On-demand is enabled only after
+            // the tunnel reports connected (see waitForOutcome), and
+            // only when the
+            // shared publication succeeded: enabling it here makes
             // iOS start the tunnel itself on save, racing the manual
             // start below; the second start fails and iOS tears the
             // connection down while it still shows connecting.
             manager.isOnDemandEnabled = false
-            try await manager.saveToPreferences()
-            try await manager.loadFromPreferences()
-            guard gate.isCurrent(token) else { updateStatus(); return }
+            do {
+                try await manager.saveToPreferences()
+                try await manager.loadFromPreferences()
+            } catch {
+                SharedTunnelConfiguration.rollback(published)
+                publication = nil
+                lastAttemptFailed = true
+                managerPresent = self.manager != nil
+                updateStatus()
+                error = hubText("VPN 设置保存失败，未启动连接。请检查描述文件中的网络扩展权限后重试。",
+                                "VPN settings could not be saved, so the connection was not started. Check the Network Extension entitlement in the provisioning profiles, then retry.")
+                return
+            }
+            managerPresent = true
+            loadFailed = false
+            guard gate.isCurrent(token) else {
+                SharedTunnelConfiguration.rollback(published)
+                publication = nil
+                updateStatus()
+                return
+            }
             guard let session = manager.connection as? NETunnelProviderSession else {
                 throw HubError.unavailable
             }
             self.manager = manager
-            // Credentials travel in the start message. The system preferences
-            // hold only the provider identifier and connection label.
-            try session.startTunnel(options: ["LilaShift.configuration": configuration as NSData])
+            // Credentials travel in the start message or the shared
+            // container. The system preferences hold only the
+            // provider identifier and connection label. Configurations
+            // over the inline limit travel by manifest, never by
+            // truncating the configuration to fit.
+            if delivery == .inline {
+                try session.startTunnel(options: ["LilaShift.configuration": configuration as NSData])
+            } else if let manifest = published?.manifest.encoded() {
+                try session.startTunnel(options: ["LilaShift.configurationManifest": manifest as NSData])
+            } else {
+                throw HubError.storageFailure
+            }
             activeSettings = newSettings
             remember(newSettings)
             flushRuleSources()
             updateStatus()
             await waitForOutcome(token: token)
         } catch {
+            SharedTunnelConfiguration.rollback(published)
+            publication = nil
             activeSettings = nil
+            lastAttemptFailed = true
             updateStatus()
             self.error = hubText("iOS 未能启动 VPN。请检查描述文件中获授权的网络扩展权限。",
                                  "iOS could not start the VPN. Check the Network Extension entitlement in the provisioning profiles.")
+        }
+    }
+
+    /// Enable on-demand auto-reconnect after the tunnel reports
+    /// connected, verifying by read-back. Saving is never silent:
+    /// failure leaves the connection up but warns that it will not
+    /// revive. Also runs when a slow tunnel connects after
+    /// waitForOutcome gave up waiting.
+    private func enableAutoReconnectIfNeeded() {
+        guard let manager, let publication, !manager.isOnDemandEnabled,
+              !enablingAutoReconnect,
+              autoReconnectAttemptedGeneration != publication.manifest.generation else {
+            if publication == nil { autoReconnectEnabled = false }
+            return
+        }
+        enablingAutoReconnect = true
+        autoReconnectAttemptedGeneration = publication.manifest.generation
+        manager.onDemandRules = [NEOnDemandRuleConnect()]
+        manager.isOnDemandEnabled = true
+        Task { @MainActor in
+            defer { enablingAutoReconnect = false }
+            do {
+                try await manager.saveToPreferences()
+                try await manager.loadFromPreferences()
+                autoReconnectEnabled = manager.isOnDemandEnabled
+                if autoReconnectEnabled {
+                    SharedTunnelConfiguration.commit(publication)
+                } else {
+                    saveWarning = hubText(
+                        "已连接，但自动重连未能保存开启：系统杀掉扩展后不会自动恢复。",
+                        "Connected, but auto-reconnect could not be saved on: the tunnel will not revive if the system kills the extension.")
+                }
+            } catch {
+                autoReconnectEnabled = false
+                saveWarning = hubText(
+                    "已连接，但自动重连保存失败：系统杀掉扩展后不会自动恢复。请稍后重新连接重试。",
+                    "Connected, but saving auto-reconnect failed: the tunnel will not revive if the system kills the extension. Reconnect later to retry.")
+            }
+            updateStatus()
         }
     }
 
@@ -353,23 +575,32 @@ final class NetworkHubTunnelController {
             let current = manager?.connection.status ?? .invalid
             if current == .connecting || current == .reasserting { sawConnecting = true }
             if current == .connected {
-                if let manager, !manager.isOnDemandEnabled {
-                    manager.onDemandRules = [NEOnDemandRuleConnect()]
-                    manager.isOnDemandEnabled = true
-                    try? await manager.saveToPreferences()
-                }
+                enableAutoReconnectIfNeeded()
                 updateStatus()
                 return
             }
             if (current == .disconnected || current == .invalid), sawConnecting || tick >= 5 {
                 activeSettings = nil
+                lastAttemptFailed = true
+                SharedTunnelConfiguration.rollback(publication)
+                publication = nil
+                var disableFailed = false
                 if let manager {
                     manager.isOnDemandEnabled = false
-                    try? await manager.saveToPreferences()
+                    do {
+                        try await manager.saveToPreferences()
+                        autoReconnectEnabled = false
+                    } catch {
+                        disableFailed = true
+                    }
                 }
                 updateStatus()
                 error = hubText("连接未能建立，已保持断开。请检查节点可用性与签名权限后重试。",
                                 "The connection could not be established and remains disconnected. Check the node and signing entitlements, then try again.")
+                    + (disableFailed
+                        ? hubText("另外，自动重连关闭保存失败，系统仍可能尝试自动重连；请在系统设置中关闭该 VPN 的按需连接。",
+                                  " Also, saving auto-reconnect off failed and the system may still try to reconnect; turn off on-demand for this VPN in system settings.")
+                        : "")
                 return
             }
             try? await Task.sleep(for: .milliseconds(200))
@@ -382,14 +613,37 @@ final class NetworkHubTunnelController {
         // the user's final action and must not be overridden by an
         // attempt that is still downloading rules or waiting to start.
         gate.invalidate()
+        lastAttemptFailed = false
+        guard Self.providerIdentifier != nil else {
+            state = .unsupported
+            return
+        }
         guard let manager else { updateStatus(); return }
         // On-demand must be off before stopping, or iOS reconnects the
-        // tunnel immediately after the manual disconnect.
+        // tunnel immediately after the manual disconnect. If saving
+        // that fails the tunnel is still stopped (the user's action
+        // wins), but the failure is reported: the system may revive
+        // it, and the shared configuration is cleared so a revive
+        // has nothing complete to start from.
         manager.isOnDemandEnabled = false
         Task { @MainActor in
-            try? await manager.saveToPreferences()
+            var warnings: [String] = []
+            do {
+                try await manager.saveToPreferences()
+                autoReconnectEnabled = false
+            } catch {
+                warnings.append(hubText(
+                    "自动重连关闭保存失败，系统可能自动重连；已清除共享配置并断开，请在系统设置中确认该 VPN 的按需连接已关闭。",
+                    "Saving auto-reconnect off failed and the system may reconnect; the shared configuration was cleared and the tunnel disconnected. Confirm on-demand is off for this VPN in system settings."))
+            }
             manager.connection.stopVPNTunnel()
-            SharedTunnelConfiguration.clear()
+            publication = nil
+            if !SharedTunnelConfiguration.clear() {
+                warnings.append(hubText(
+                    "共享容器中的 VPN 配置未能清除；如系统自动重连，请在系统设置中断开该 VPN。",
+                    "The VPN configuration in the shared container could not be cleared; if the system reconnects, disconnect this VPN in system settings."))
+            }
+            if !warnings.isEmpty { saveWarning = warnings.joined(separator: "\n") }
             updateStatus()
         }
         updateStatus()
@@ -426,27 +680,65 @@ final class NetworkHubTunnelController {
         hasMeasurementError = false
         measurementFailure = nil
         defer { measuring = false }
-        guard let data = await message(2), let result = try? JSONDecoder().decode(HubProxyMeasurement.self, from: data) else {
-            if status == .connected, connectedAt == sessionStart { hasMeasurementError = true }
+        // Bounded wait: an extension that never answers must surface
+        // as a timeout the user can retry, not a spinner forever.
+        guard let data = await message(2, timeout: .seconds(25)),
+              let result = try? JSONDecoder().decode(HubProxyMeasurement.self, from: data) else {
+            if status == .connected, connectedAt == sessionStart {
+                hasMeasurementError = true
+                if measurement != nil { measurementIsStale = true }
+                measurementFailure = hubText(
+                    "检测超时或扩展无响应。已保留上次结果（历史）；请间隔至少 15 秒重试。",
+                    "The check timed out or the extension did not answer. The previous result is kept as history; wait at least 15 seconds and retry.")
+            }
             return
         }
         guard status == .connected, connectedAt == sessionStart else { return }
         if let failure = result.failureText {
             measurementFailure = result.detail.map { failure + "\n" + $0 } ?? failure
             hasMeasurementError = true
+            if measurement != nil { measurementIsStale = true }
         } else if let milliseconds = result.milliseconds, milliseconds.isFinite, milliseconds >= 0,
                   result.address != nil {
             measurement = result
+            measurementAt = Date()
+            measurementIsStale = false
         } else {
             hasMeasurementError = true
+            if measurement != nil { measurementIsStale = true }
         }
     }
 
-    private func message(_ kind: UInt8) async -> Data? {
+    private func message(_ kind: UInt8, timeout: Duration = .seconds(5)) async -> Data? {
         guard let session = manager?.connection as? NETunnelProviderSession else { return nil }
+        // Exactly-once resume across the reply/timeout race.
+        final class Box: @unchecked Sendable {
+            private let lock = NSLock()
+            private var continuation: CheckedContinuation<Data?, Never>?
+            func install(_ continuation: CheckedContinuation<Data?, Never>) {
+                lock.withLock { self.continuation = continuation }
+            }
+            func resume(_ value: Data?) {
+                let pending = lock.withLock { () -> CheckedContinuation<Data?, Never>? in
+                    defer { continuation = nil }
+                    return continuation
+                }
+                pending?.resume(returning: value)
+            }
+        }
+        let box = Box()
+        let timer = Task {
+            try? await Task.sleep(for: timeout)
+            if !Task.isCancelled { box.resume(nil) }
+        }
+        defer { timer.cancel() }
         return await withCheckedContinuation { continuation in
-            do { try session.sendProviderMessage(Data([kind])) { continuation.resume(returning: $0) } }
-            catch { continuation.resume(returning: nil) }
+            box.install(continuation)
+            do {
+                try session.sendProviderMessage(Data([kind])) { box.resume($0) }
+            } catch {
+                box.resume(nil)
+            }
         }
     }
 
@@ -514,6 +806,12 @@ struct NetworkHubTunnelView: View {
     @State private var choosingNodes = false
     @State private var importingRuleFile = false
     @State private var ruleImportMessage: String?
+    @State private var pendingPartialImport: PendingRuleImport?
+
+    private struct PendingRuleImport {
+        let result: HubRuleConfigImportResult
+        let report: HubRuleCapacityReport
+    }
     @AppStorage(NetworkHubLocalSettings.rules) private var rules = ""
     @AppStorage(NetworkHubLocalSettings.dnsFilterEnabled) private var filterEnabled = false
     @AppStorage(NetworkHubLocalSettings.dnsFilterAllow) private var allow = ""
@@ -554,13 +852,41 @@ struct NetworkHubTunnelView: View {
             // importRuleFile validates size and UTF-8 content.
             HubRuleFilePicker { urls in importRuleFile(.success(urls)) }
         }
+        .confirmationDialog(
+            hubText("规则超过容量上限", "Rules exceed the capacity limit"),
+            isPresented: Binding(
+                get: { pendingPartialImport != nil },
+                set: { if !$0 { pendingPartialImport = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(hubText("仍导入前面的规则", "Import the kept rules anyway"), role: .destructive) {
+                if let pending = pendingPartialImport {
+                    applyImport(pending.result, report: pending.report)
+                }
+                pendingPartialImport = nil
+            }
+            Button(hubText("取消，保留原有规则", "Cancel, keep existing rules"), role: .cancel) {
+                pendingPartialImport = nil
+                ruleImportMessage = hubText("已取消导入，原有规则未改动。",
+                                            "Import cancelled; existing rules were left unchanged.")
+            }
+        } message: {
+            if let pending = pendingPartialImport {
+                Text(importSummary(pending.result, report: pending.report, partial: true))
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await tunnel.refreshFromSystem() }
+            }
+        }
         .onChange(of: form) { _, updated in tunnel.remember(updated) }
         .onDisappear { tunnel.flushRuleSources() }
         .onAppear {
             // Another entry point may have changed the connection while
             // this page was away; resync the form with reality.
             if !tunnel.busy { form = tunnel.activeSettings ?? tunnel.settings }
-            tunnel.updateStatus()
+            Task { await tunnel.refreshFromSystem() }
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -585,6 +911,10 @@ struct NetworkHubTunnelView: View {
     @ViewBuilder private var connectionSection: some View {
         Section(hubText("系统 VPN", "System VPN")) {
             LabeledContent(hubText("状态", "Status"), value: tunnel.statusText)
+            LabeledContent(
+                hubText("自动重连", "Auto-reconnect"),
+                value: tunnel.autoReconnectEnabled
+                    ? hubText("已开启", "On") : hubText("未开启", "Off"))
             if canConnect && !tunnel.busy {
                 Picker(hubText("模式", "Mode"), selection: $form.mode) {
                     Text(hubText("智能分流", "Rules")).tag(HubTunnelMode.rules)
@@ -665,6 +995,9 @@ struct NetworkHubTunnelView: View {
             }
             if tunnel.busy { ProgressView() }
             if let error = tunnel.error { Text(error).foregroundStyle(.secondary) }
+            if let warning = tunnel.saveWarning {
+                Text(warning).font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -774,18 +1107,73 @@ struct NetworkHubTunnelView: View {
         }
     }
 
-    /// Fills the custom rules from an external configuration. A source
-    /// with nothing importable leaves the existing rules untouched, and
-    /// the outcome message always reports what was skipped or mapped.
+    /// Import an external rule configuration. The generated tunnel
+    /// configuration is measured BEFORE anything is replaced: an
+    /// import that cannot be started complete (over the generated
+    /// limit, or over the inline limit without a shared container,
+    /// or referencing more rule-set feeds than supported) leaves the
+    /// previous usable rules untouched, and a capacity-truncated
+    /// partial import needs explicit confirmation. Nothing is
+    /// dropped silently: unsupported, invalid, duplicate,
+    /// after-FINAL and mapped-policy counts are always reported.
     private func importRules(from text: String) {
         let result = HubRuleConfigImporter.parse(text)
         guard result.importedCount > 0 else {
             ruleImportMessage = hubText(
-                "未找到可导入的规则，原有规则未改动（跳过 \(result.skippedCount) 条）。支持 Shadowrocket/Surge 的 [Rule] 段、Clash YAML 的 rules 列表和纯规则文本。",
-                "No importable rules found; existing rules were left unchanged (\(result.skippedCount) skipped). Supports Shadowrocket/Surge [Rule] sections, Clash YAML rules lists, and plain rule text.")
+                "未找到可导入的规则，原有规则未改动（跳过 \(result.skippedCount) 条：不支持 \(result.unsupportedTypeCount)、无效 \(result.invalidCount)、重复 \(result.duplicateCount)）。支持 Shadowrocket/Surge 的 [Rule] 段、Clash YAML 的 rules 列表和纯规则文本。",
+                "No importable rules found; existing rules were left unchanged (\(result.skippedCount) skipped: \(result.unsupportedTypeCount) unsupported, \(result.invalidCount) invalid, \(result.duplicateCount) duplicates). Supports Shadowrocket/Surge [Rule] sections, Clash YAML rules lists, and plain rule text.")
             return
         }
+        guard result.referencedFeedNames.count <= 4 else {
+            ruleImportMessage = hubText(
+                "未导入，原有规则未改动：规则引用了 \(result.referencedFeedNames.count) 个规则集（\(result.referencedFeedNames.joined(separator: "、"))），最多支持 4 个规则集来源。",
+                "Not imported; existing rules were left unchanged: the rules reference \(result.referencedFeedNames.count) rule sets (\(result.referencedFeedNames.joined(separator: ", "))), and at most 4 rule-set sources are supported.")
+            return
+        }
+        let report: HubRuleCapacityReport
+        do {
+            report = try HubTunnelConfiguration.capacityReport(
+                customRules: result.rulesText,
+                filter: HubDNSFilter(enabled: filterEnabled, allowedDomains: allow, blockedDomains: deny),
+                node: selectedNode,
+                automaticNodes: form.automatic && (2...8).contains(validCandidates.count) ? validCandidates : [],
+                dns: form.dns, directResolver: form.directDNS, proxyResolver: form.proxyDNS,
+                referenceFeedCount: result.referencedFeedNames.count,
+                sharedContainerAvailable: SharedTunnelConfiguration.isContainerAvailable)
+        } catch {
+            ruleImportMessage = hubText(
+                "未导入，原有规则未改动：按当前节点与设置生成的 VPN 配置验证失败（\((error as? LocalizedError)?.errorDescription ?? "未知原因")）。",
+                "Not imported; existing rules were left unchanged: generating the VPN configuration with the current node and settings failed validation (\((error as? LocalizedError)?.errorDescription ?? "unknown reason")).")
+            return
+        }
+        guard report.isUsable else {
+            let reasonChinese = report.delivery == .exceedsGeneratedLimit
+                ? "超过生成配置上限 \(HubTunnelTransport.generatedByteLimit) 字节"
+                : "超过启动参数上限 \(HubTunnelTransport.inlineByteLimit) 字节且当前签名没有可用的 App Group 共享容器"
+            let reasonEnglish = report.delivery == .exceedsGeneratedLimit
+                ? "over the \(HubTunnelTransport.generatedByteLimit)-byte generated-configuration limit"
+                : "over the \(HubTunnelTransport.inlineByteLimit)-byte start-options limit with no usable App Group container in this signing"
+            ruleImportMessage = hubText(
+                "未导入，原有规则未改动：\(result.importedCount) 条规则生成的 VPN 配置约 \(report.generatedBytes) 字节，\(reasonChinese)，无法完整使用。请减少规则，或使用带 App Group 权限的签名。",
+                "Not imported; existing rules were left unchanged: \(result.importedCount) rules generate a VPN configuration of about \(report.generatedBytes) bytes, \(reasonEnglish), so it cannot be used complete. Reduce the rules or sign with App Group entitlement.")
+            return
+        }
+        if result.truncatedCapacityCount > 0 {
+            // Partial import: never silent, never the default.
+            pendingPartialImport = PendingRuleImport(result: result, report: report)
+            return
+        }
+        applyImport(result, report: report)
+    }
+
+    private func applyImport(_ result: HubRuleConfigImportResult, report: HubRuleCapacityReport) {
         rules = result.rulesText
+        ruleImportMessage = importSummary(result, report: report, partial: false)
+    }
+
+    private func importSummary(
+        _ result: HubRuleConfigImportResult, report: HubRuleCapacityReport, partial: Bool
+    ) -> String {
         let formatChinese: String
         let formatEnglish: String
         switch result.sourceFormat {
@@ -799,8 +1187,16 @@ struct NetworkHubTunnelView: View {
             formatChinese = "纯规则文本"
             formatEnglish = "plain rule text"
         }
-        var chinese = "已从\(formatChinese)导入 \(result.importedCount) 条规则，跳过 \(result.skippedCount) 条"
-        var english = "Imported \(result.importedCount) rules from \(formatEnglish), skipped \(result.skippedCount)"
+        var chinese = partial
+            ? "从\(formatChinese)只能保留前 \(result.importedCount) 条规则，另有 \(result.truncatedCapacityCount) 条因 20000 条/4 MiB 上限无法导入。确认后将替换原有规则；取消则保留原有规则"
+            : "已从\(formatChinese)导入 \(result.importedCount) 条规则"
+        var english = partial
+            ? "Only the first \(result.importedCount) rules from \(formatEnglish) fit; \(result.truncatedCapacityCount) more exceed the 20,000-rule / 4 MiB limit. Confirming replaces the existing rules; cancelling keeps them"
+            : "Imported \(result.importedCount) rules from \(formatEnglish)"
+        if result.skippedCount > 0 {
+            chinese += "；跳过 \(result.skippedCount) 条（不支持类型 \(result.unsupportedTypeCount)、无效 \(result.invalidCount)、重复 \(result.duplicateCount)、位于 FINAL 之后 \(result.truncatedAfterFinalCount)、容量截断 \(result.truncatedCapacityCount)）"
+            english += "; skipped \(result.skippedCount) (\(result.unsupportedTypeCount) unsupported types, \(result.invalidCount) invalid, \(result.duplicateCount) duplicates, \(result.truncatedAfterFinalCount) after FINAL, \(result.truncatedCapacityCount) capacity-truncated)"
+        }
         if result.mappedPolicyCount > 0 {
             let names = result.mappedPolicies.prefix(5).joined(separator: "、")
             let moreChinese = result.mappedPolicies.count > 5 ? " 等 \(result.mappedPolicies.count) 个" : ""
@@ -808,15 +1204,17 @@ struct NetworkHubTunnelView: View {
             chinese += "；\(result.mappedPolicyCount) 条策略已映射（\(names)\(moreChinese)：节点组等映射为 PROXY，REJECT 类映射为 REJECT）"
             english += "; \(result.mappedPolicyCount) policies mapped (\(names)\(moreEnglish): groups map to PROXY, REJECT variants to REJECT)"
         }
-        if result.truncatedCount > 0 {
-            chinese += "；其中 \(result.truncatedCount) 条因 256 条上限或位于 FINAL 之后被截断"
-            english += "; \(result.truncatedCount) of the skipped rules were truncated by the 20,000-rule limit or appeared after FINAL"
-        }
         if result.referenceCount > 0 {
-            chinese += "；\(result.referenceCount) 条 GEOIP/GEOSITE/RULE-SET 规则需要在下方配置同名规则集来源，否则连接会失败"
-            english += "; \(result.referenceCount) GEOIP/GEOSITE/RULE-SET rules need a rule-set source of the same name below, or connecting will fail"
+            chinese += "；\(result.referenceCount) 条 GEOIP/GEOSITE/RULE-SET 规则需要在下方配置同名规则集来源（\(result.referencedFeedNames.joined(separator: "、"))），否则连接会失败"
+            english += "; \(result.referenceCount) GEOIP/GEOSITE/RULE-SET rules need a rule-set source of the same name below (\(result.referencedFeedNames.joined(separator: ", "))), or connecting will fail"
         }
-        ruleImportMessage = hubText(chinese + "。", english + ".")
+        let deliveryChinese = report.needsSharedFile
+            ? "经共享容器完整交付" : "可直接启动"
+        let deliveryEnglish = report.needsSharedFile
+            ? "delivered complete via the shared container" : "starts inline"
+        chinese += "；生成的 VPN 配置约 \(report.generatedBytes) 字节\(report.isEstimate ? "（含规则集预留估算）" : "")，\(deliveryChinese)"
+        english += "; the generated VPN configuration is about \(report.generatedBytes) bytes\(report.isEstimate ? " (including rule-set reserve)" : ""), \(deliveryEnglish)"
+        return hubText(chinese + "。", english + ".")
     }
 
     @ViewBuilder private var priorityRulesSection: some View {
@@ -927,6 +1325,13 @@ struct NetworkHubTunnelView: View {
                    let milliseconds = result.milliseconds {
                     LabeledContent(hubText("代理出口 IP", "Proxy egress IP"), value: address).privacySensitive()
                     LabeledContent(hubText("HTTPS 耗时", "HTTPS latency"), value: hubMilliseconds(milliseconds))
+                    if let at = tunnel.measurementAt {
+                        LabeledContent(
+                            tunnel.measurementIsStale
+                                ? hubText("历史结果（最近成功）", "Historical result (last success)")
+                                : hubText("最近成功", "Last success"),
+                            value: at.formatted(date: .abbreviated, time: .standard))
+                    }
                 }
                 if tunnel.hasMeasurementError {
                     Text(tunnel.measurementFailure ?? hubText(
@@ -955,7 +1360,13 @@ struct NetworkHubTunnelView: View {
 
     static var providerIsEmbedded: Bool { NetworkHubTunnelController.providerIdentifier != nil }
 
-    private var canConnect: Bool { tunnel.status == .invalid || tunnel.status == .disconnected }
+    private var canConnect: Bool {
+        switch tunnel.state {
+        case .notConfigured, .disconnected, .failed: true
+        case .unsupported, .connecting, .connected, .reasserting,
+             .disconnecting, .unreadable, .unknown: false
+        }
+    }
 
     private func rate(_ value: Double) -> String {
         let bounded = min(max(0, value), Double(Int64.max).nextDown)
@@ -1016,27 +1427,153 @@ private struct HubTunnelNodePicker: View {
 }
 
 
-/// Mirror of the extension's helper: last user-started configuration
-/// in the shared App Group container, read by the packet tunnel on
-/// on-demand restarts (which carry no start options).
+/// Mirror of the extension's helper: configurations too large for
+/// start options, and the last user-started configuration for
+/// on-demand restarts, live in the shared App Group container.
+///
+/// Publishing writes a new generation file first and only then
+/// atomically replaces the manifest pointer, so a failed write
+/// leaves the previous usable configuration exactly as it was.
+/// Rollback restores the previous pointer; commit removes stale
+/// generation files. Every failure is thrown or returned, never
+/// swallowed: the caller decides whether inline delivery can still
+/// proceed and tells the user what will not work.
 enum SharedTunnelConfiguration {
-    private static var fileURL: URL? {
+    struct Publication {
+        let manifest: HubTunnelConfigurationManifest
+        /// Pointer contents before this publication, for rollback.
+        let previousPointer: Data?
+    }
+
+    private static var containerURL: URL? {
         let hostID = Bundle.main.bundleIdentifier ?? "com.fafa.lilashift.aurora"
         for group in ["group.com.fafa.lilashift.aurora", "group." + hostID] {
             if let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) {
-                return container.appendingPathComponent("lilashift-tunnel-configuration.json")
+                return container
             }
         }
         return nil
     }
 
-    static func save(_ data: Data) {
-        guard let fileURL else { return }
-        try? data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+    static var isContainerAvailable: Bool { containerURL != nil }
+
+    /// Write `data` as a new generation and publish its manifest.
+    /// Throws without touching the previous pointer when the
+    /// container is unavailable or any write/verify step fails.
+    static func publish(_ data: Data) throws -> Publication {
+        guard let containerURL else { throw HubError.storageFailure }
+        guard (1...HubTunnelTransport.generatedByteLimit).contains(data.count) else {
+            throw HubError.tooLarge
+        }
+        let manifest = HubTunnelConfigurationManifest(
+            generation: UUID().uuidString, byteCount: data.count)
+        guard let manifestData = manifest.encoded() else { throw HubError.storageFailure }
+        let fileURL = containerURL.appendingPathComponent(manifest.fileName)
+        let pointerURL = containerURL.appendingPathComponent(
+            HubTunnelConfigurationManifest.pointerFileName)
+        let previousPointer = try? Data(contentsOf: pointerURL)
+        do {
+            try data.write(to: fileURL, options: [.atomic, .completeFileProtection])
+            // Read back and verify size before publishing the pointer:
+            // the extension will reject a mismatch, so fail here
+            // while the previous configuration is still intact.
+            let written = try Data(contentsOf: fileURL)
+            guard manifest.accepts(written) else { throw HubError.storageFailure }
+            try manifestData.write(to: pointerURL, options: [.atomic, .completeFileProtection])
+        } catch {
+            try? FileManager.default.removeItem(at: fileURL)
+            throw error
+        }
+        return Publication(manifest: manifest, previousPointer: previousPointer)
     }
 
-    static func clear() {
-        guard let fileURL else { return }
-        try? FileManager.default.removeItem(at: fileURL)
+    /// Restore the pointer that preceded a failed start and remove
+    /// the failed generation file.
+    static func rollback(_ publication: Publication?) {
+        guard let publication, let containerURL else { return }
+        let pointerURL = containerURL.appendingPathComponent(
+            HubTunnelConfigurationManifest.pointerFileName)
+        if let previous = publication.previousPointer {
+            try? previous.write(to: pointerURL, options: [.atomic, .completeFileProtection])
+        } else {
+            try? FileManager.default.removeItem(at: pointerURL)
+        }
+        try? FileManager.default.removeItem(
+            at: containerURL.appendingPathComponent(publication.manifest.fileName))
+    }
+
+    /// After a successful start, remove generation files the current
+    /// pointer does not name (including the legacy single file).
+    static func commit(_ publication: Publication?) {
+        guard let containerURL else { return }
+        let keep = publication?.manifest.fileName
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: containerURL, includingPropertiesForKeys: nil) else { return }
+        for entry in entries {
+            let name = entry.lastPathComponent
+            let isGeneration = name.hasPrefix("lilashift-tunnel-configuration-")
+                && name.hasSuffix(".json")
+                && name != HubTunnelConfigurationManifest.pointerFileName
+            if (isGeneration && name != keep)
+                || name == HubTunnelConfigurationManifest.legacyFileName {
+                try? FileManager.default.removeItem(at: entry)
+            }
+        }
+    }
+
+    /// Remove the pointer and every generation file. False when
+    /// anything could not be removed, so the caller can warn that a
+    /// system revive might still find a configuration.
+    @discardableResult
+    static func clear() -> Bool {
+        guard let containerURL else { return true }
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: containerURL, includingPropertiesForKeys: nil) else { return false }
+        var cleared = true
+        for entry in entries where entry.lastPathComponent.hasPrefix("lilashift-tunnel-configuration") {
+            do { try FileManager.default.removeItem(at: entry) }
+            catch { cleared = false }
+        }
+        return cleared
+    }
+}
+
+/// The single VPN state reader for surfaces outside the network hub
+/// (home screen, auto restore). It reads the same saved
+/// NETunnelProviderManager configuration for our provider and
+/// resolves through the same HubVPNState rules as the hub, instead
+/// of NEVPNManager.shared(), which describes a different (personal
+/// VPN) configuration and made the surfaces disagree.
+enum HubVPNStateReader {
+    static func current() async -> HubVPNState {
+        guard let identifier = NetworkHubTunnelController.providerIdentifier else {
+            return .unsupported
+        }
+        do {
+            let manager = try await NETunnelProviderManager.loadAllFromPreferences().first {
+                ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier == identifier
+            }
+            return HubVPNState.resolve(
+                extensionEmbedded: true,
+                managerPresent: manager != nil,
+                rawStatus: manager.map { Int($0.connection.status.rawValue) })
+        } catch {
+            return .unreadable
+        }
+    }
+
+    static func currentText() async -> String {
+        switch await current() {
+        case .unsupported: hubText("此包不支持 VPN", "VPN unsupported in this package")
+        case .notConfigured: hubText("未配置", "Not configured")
+        case .disconnected: hubText("未连接", "Not connected")
+        case .connecting: hubText("连接中", "Connecting")
+        case .connected: hubText("已连接", "Connected")
+        case .reasserting: hubText("恢复中", "Reconnecting")
+        case .disconnecting: hubText("断开中", "Disconnecting")
+        case .failed: hubText("连接失败", "Connection failed")
+        case .unreadable: hubText("未读取到", "Unavailable")
+        case .unknown: hubText("未知", "Unknown")
+        }
     }
 }

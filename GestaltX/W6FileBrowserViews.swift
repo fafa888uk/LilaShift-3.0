@@ -89,6 +89,7 @@ struct W6FileBrowserView: View {
     @State private var showFileImport = false
     @State private var showFolderImport = false
     @State private var importResult: W6ImportResult?
+    @State private var importError: String?
     @State private var shareURLs: [URL] = []
     @State private var archiveError: String?
     @State private var isWorking = false
@@ -217,6 +218,18 @@ struct W6FileBrowserView: View {
             Text(W6ImportReportText.text(for: result))
         }
         .alert(
+            LilaCopy.localized("导入未执行", "Import not run"),
+            isPresented: Binding(
+                get: { importError != nil },
+                set: { if !$0 { importError = nil } }
+            ),
+            presenting: importError
+        ) { _ in
+            Button(L("OK"), role: .cancel) {}
+        } message: { message in
+            Text(message)
+        }
+        .alert(
             L("Could not pack the selection"),
             isPresented: Binding(
                 get: { archiveError != nil },
@@ -302,13 +315,63 @@ struct W6FileBrowserView: View {
     }
 
     private func importPickedFiles(_ result: Result<[URL], Error>) {
-        guard case .success(let urls) = result,
-              let destination = currentDirectory, !urls.isEmpty else { return }
+        let urls: [URL]
+        switch result {
+        case .failure(let error):
+            if let message = PickedFileFeedback.failureMessage(
+                error, chineseAction: "选择要导入的文件", englishAction: "Picking files to import") {
+                importError = message
+            }
+            return
+        case .success(let picked):
+            urls = picked
+        }
+        guard !urls.isEmpty else {
+            importError = PickedFileFeedback.singleSelectionMessage(
+                count: 0, chineseAction: "导入文件", englishAction: "File import")
+            return
+        }
+        guard !isWorking else {
+            importError = LilaCopy.localized(
+                "上一项还在处理中，请等它完成后再导入，本次所选文件未处理。",
+                "The previous item is still processing; import after it finishes. The picked files were not processed.")
+            return
+        }
+        guard let destination = currentDirectory else {
+            importError = LilaCopy.localized(
+                "当前没有可导入到的文件夹，请先打开一个文件夹再导入；本次未处理任何文件。",
+                "No destination folder is open; open a folder first. Nothing was imported.")
+            return
+        }
+        // Pre-flight every pick: unreadable / iCloud-pending /
+        // folder picks and same-name multi-selection conflicts
+        // are reported per item instead of silently skipped or
+        // overwriting each other; the rest still import.
+        var preflightFailures: [W6ImportFailure] = []
+        var accepted: [URL] = []
+        var nameCounts: [String: Int] = [:]
+        for url in urls { nameCounts[url.lastPathComponent, default: 0] += 1 }
+        for url in urls {
+            if (nameCounts[url.lastPathComponent] ?? 0) > 1 {
+                preflightFailures.append(W6ImportFailure(
+                    path: url.lastPathComponent,
+                    reason: LilaCopy.localized(
+                        "多选中有同名文件，为避免互相覆盖已跳过，请改名或分开导入",
+                        "same name picked more than once; skipped to avoid overwriting — rename or import separately")))
+            } else if let message = PickedFileFeedback.validate(
+                url, chineseAction: "导入文件", englishAction: "File import",
+                allowsEmpty: true) {
+                preflightFailures.append(W6ImportFailure(
+                    path: url.lastPathComponent, reason: message))
+            } else {
+                accepted.append(url)
+            }
+        }
         isWorking = true
         Task.detached {
-            var combined = W6ImportResult(copied: [], skipped: [], failed: [],
+            var combined = W6ImportResult(copied: [], skipped: [], failed: preflightFailures,
                                           copiedBytes: 0, copiedFiles: 0)
-            for url in urls {
+            for url in accepted {
                 let opened = url.startAccessingSecurityScopedResource()
                 defer { if opened { url.stopAccessingSecurityScopedResource() } }
                 let single = W6FolderImport.copyFile(source: url, into: destination)
@@ -329,9 +392,40 @@ struct W6FileBrowserView: View {
     }
 
     private func importPickedFolder(_ result: Result<[URL], Error>) {
-        guard case .success(let urls) = result,
-              let url = urls.first,
-              let destination = currentDirectory else { return }
+        let url: URL
+        switch result {
+        case .failure(let error):
+            if let message = PickedFileFeedback.failureMessage(
+                error, chineseAction: "选择要导入的文件夹", englishAction: "Picking a folder to import") {
+                importError = message
+            }
+            return
+        case .success(let urls):
+            if let message = PickedFileFeedback.singleSelectionMessage(
+                count: urls.count, chineseAction: "导入文件夹", englishAction: "Folder import") {
+                importError = message
+                return
+            }
+            if let message = PickedFileFeedback.validate(
+                urls[0], chineseAction: "导入文件夹", englishAction: "Folder import",
+                expectsDirectory: true) {
+                importError = message
+                return
+            }
+            url = urls[0]
+        }
+        guard !isWorking else {
+            importError = LilaCopy.localized(
+                "上一项还在处理中，请等它完成后再导入，本次所选文件夹未处理。",
+                "The previous item is still processing; import after it finishes. The picked folder was not processed.")
+            return
+        }
+        guard let destination = currentDirectory else {
+            importError = LilaCopy.localized(
+                "当前没有可导入到的文件夹，请先打开一个文件夹再导入；本次未处理任何文件。",
+                "No destination folder is open; open a folder first. Nothing was imported.")
+            return
+        }
         isWorking = true
         Task.detached {
             let opened = url.startAccessingSecurityScopedResource()

@@ -43,10 +43,10 @@ struct HubTunnelCustomRule {
     let referenceType: String?
 
     static func parse(_ text: String) throws -> [Self] {
-        guard text.utf8.count <= 4 * 1024 * 1024 else { throw HubError.tooLarge }
+        guard text.utf8.count <= HubTunnelTransport.ruleTextByteLimit else { throw HubError.tooLarge }
         let lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && !$0.hasPrefix("#") }
-        guard lines.count <= 20_000 else { throw HubError.tooLarge }
+        guard lines.count <= HubTunnelTransport.ruleLineLimit else { throw HubError.tooLarge }
         return try lines.enumerated().map { index, line in
             let parts = line.split(separator: ",", omittingEmptySubsequences: false)
                 .map { $0.trimmingCharacters(in: .whitespaces) }

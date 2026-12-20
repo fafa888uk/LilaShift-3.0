@@ -425,10 +425,20 @@ enum HomeLayoutStore {
         defer { if scoped { pickedURL.stopAccessingSecurityScopedResource() } }
         let local = FileManager.default.temporaryDirectory
             .appendingPathComponent("home-layout-\(UUID().uuidString).zip")
-        try FileManager.default.copyItem(at: pickedURL, to: local)
+        do {
+            try FileManager.default.copyItem(at: pickedURL, to: local)
+        } catch {
+            throw FunToolsError.message(PickedFileFeedback.describe(error))
+        }
         defer { try? FileManager.default.removeItem(at: local) }
 
-        let archive = try Archive(url: local, accessMode: .read)
+        let archive: Archive
+        do {
+            archive = try Archive(url: local, accessMode: .read)
+        } catch {
+            throw fail("导入包不是可读的 ZIP 文件（\(PickedFileFeedback.describe(error))），已拒绝。",
+                       "The import file is not a readable ZIP (\(PickedFileFeedback.describe(error))); rejected.")
+        }
         var seen = Set<String>()
         var payloads: [String: Data] = [:]
         for entry in archive {
@@ -507,7 +517,11 @@ private final class HomeLayoutRunner: ObservableObject {
     @Published var status: String?
     func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T,
                           done: @escaping @MainActor (T) -> Void) {
-        guard !busy else { return }
+        guard !busy else {
+            status = LilaCopy.localized("上一项还在处理中，请等它完成后再试，本次操作未执行。",
+                                        "The previous item is still processing; wait for it to finish. This action was not run.")
+            return
+        }
         busy = true
         Task {
             let result: Result<T, Error> = await Task.detached(priority: .userInitiated) {
@@ -516,7 +530,7 @@ private final class HomeLayoutRunner: ObservableObject {
             busy = false
             switch result {
             case .success(let value): done(value)
-            case .failure(let error): status = error.localizedDescription
+            case .failure(let error): status = PickedFileFeedback.describe(error)
             }
         }
     }
@@ -650,7 +664,23 @@ struct FunHomeLayoutView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { refresh() }
         .fileImporter(isPresented: $pickingZip, allowedContentTypes: [.zip]) { result in
-            guard case .success(let url) = result else { return }
+            let url: URL
+            switch result {
+            case .failure(let error):
+                if let message = PickedFileFeedback.failureMessage(
+                    error, chineseAction: "选择布局备份包", englishAction: "Picking a layout backup") {
+                    runner.status = message
+                }
+                return
+            case .success(let picked):
+                if let message = PickedFileFeedback.validate(
+                    picked, chineseAction: "导入桌面布局", englishAction: "Home layout import",
+                    allowedExtensions: ["zip"]) {
+                    runner.status = message
+                    return
+                }
+                url = picked
+            }
             runner.run({ try HomeLayoutStore.importZip(url) }) { slot in
                 runner.status = hlText("已导入槽位「\(slot.manifest.name)」：\(slot.manifest.iconCount) 个图标，校验通过。恢复前请确认来源可信。",
                                        "Imported slot \"\(slot.manifest.name)\": \(slot.manifest.iconCount) icons, verified. Make sure the source is trusted before restoring.")
