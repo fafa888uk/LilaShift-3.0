@@ -29,6 +29,12 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(state.phase, .running)
     }
 
+    func testPiPContentStaysTinyAndNearTransparent() {
+        XCTAssertLessThanOrEqual(GlobalRefreshPiPLayout.contentSize.width, 2)
+        XCTAssertLessThanOrEqual(GlobalRefreshPiPLayout.contentSize.height, 2)
+        XCTAssertLessThanOrEqual(GlobalRefreshPiPLayout.alpha, 0.01)
+    }
+
     func testPiPStopThenRetryIgnoresTheOldControllerAndTimeout() throws {
         var state = GlobalRefreshLifecycle()
         for phase in [GlobalRefreshLifecycle.Phase.waiting, .requesting, .running] {

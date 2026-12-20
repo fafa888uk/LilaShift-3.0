@@ -74,6 +74,15 @@ struct GlobalRefreshLifecycle: Equatable {
     }
 }
 
+/// Playback PiP has a large system minimum size and renders video
+/// opaque, which showed up on device as a huge black block. Video-call
+/// PiP instead hosts a view hierarchy, so a 2x2 clear, near-transparent
+/// content view stays tiny and see-through.
+enum GlobalRefreshPiPLayout {
+    static let contentSize = CGSize(width: 2, height: 2)
+    static let alpha: CGFloat = 0.01
+}
+
 /// Created for exactly one controller. Duplicate and late delegate deliveries
 /// retain neither an old controller nor the next attempt's operation ID.
 fileprivate final class GlobalRefreshDelegate: NSObject, AVPictureInPictureControllerDelegate {
@@ -123,6 +132,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
     private var observers = Set<AnyCancellable>()
     private var layer: AVSampleBufferDisplayLayer?
     private var hostView: UIView?
+    private var callViewController: AVPictureInPictureVideoCallViewController?
     private var timer: Timer?
     private var audioActive = false
     private var frameIndex: Int64 = 0
@@ -147,27 +157,51 @@ final class GlobalRefreshController: NSObject, ObservableObject,
             fail(.audio, id: id)
             return
         }
+        let size = GlobalRefreshPiPLayout.contentSize
         let displayLayer = AVSampleBufferDisplayLayer()
-        displayLayer.frame = CGRect(x: 0, y: 0, width: 32, height: 18)
+        displayLayer.frame = CGRect(origin: .zero, size: size)
+        displayLayer.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
         displayLayer.backgroundColor = UIColor.clear.cgColor
-        displayLayer.opacity = 0.01
+        displayLayer.opacity = Float(GlobalRefreshPiPLayout.alpha)
         displayLayer.videoGravity = .resizeAspectFill
 
-        let host = UIView(frame: displayLayer.frame)
+        // Tiny clear source view anchors the PiP animation in-window.
+        let host = UIView(frame: CGRect(origin: .zero, size: size))
         host.backgroundColor = .clear
+        host.alpha = GlobalRefreshPiPLayout.alpha
         host.isUserInteractionEnabled = false
-        host.layer.addSublayer(displayLayer)
         window.addSubview(host)
 
+        // Video-call PiP hosts this clear hierarchy at the preferred
+        // 2x2 size instead of playback PiP's large opaque minimum.
+        let content = UIView(frame: CGRect(origin: .zero, size: size))
+        content.backgroundColor = .clear
+        content.alpha = GlobalRefreshPiPLayout.alpha
+        content.isUserInteractionEnabled = false
+        content.layer.addSublayer(displayLayer)
+        let callViewController = AVPictureInPictureVideoCallViewController()
+        callViewController.preferredContentSize = size
+        callViewController.view.backgroundColor = .clear
+        callViewController.view.alpha = GlobalRefreshPiPLayout.alpha
+        content.translatesAutoresizingMaskIntoConstraints = false
+        callViewController.view.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: callViewController.view.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: callViewController.view.trailingAnchor),
+            content.topAnchor.constraint(equalTo: callViewController.view.topAnchor),
+            content.bottomAnchor.constraint(equalTo: callViewController.view.bottomAnchor),
+        ])
+
         let source = AVPictureInPictureController.ContentSource(
-            sampleBufferDisplayLayer: displayLayer, playbackDelegate: self)
+            activeVideoCallSourceView: host, contentViewController: callViewController)
         let controller = AVPictureInPictureController(contentSource: source)
         let callbacks = GlobalRefreshDelegate(id, owner: self)
         delegate = callbacks
         controller.delegate = callbacks
-        controller.requiresLinearPlayback = true
+        controller.canStartPictureInPictureAutomaticallyFromInline = true
         layer = displayLayer
         hostView = host
+        self.callViewController = callViewController
         pip = controller
 
         // Keep 58000044's timebase and queued frames; never reuse the previous PTS.
@@ -285,6 +319,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         layer = nil
         hostView?.removeFromSuperview()
         hostView = nil
+        callViewController = nil
         if audioActive {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             audioActive = false
