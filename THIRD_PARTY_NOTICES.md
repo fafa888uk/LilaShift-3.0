@@ -599,6 +599,15 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GestaltX/Facet/AppGlass/WeChatExptEngine.swift is an original Swift
   reimplementation of the format, and container access reuses
   LilaShift's existing Facet hotd0g channel.
+  Phase-2 WeChat Lab (2026-12-20) additionally transcribes the
+  feature ids, experiment keys/values, categories and
+  Simplified-Chinese/English copy from WCLab's
+  Sources/Resources/WCLabFeatures.json at the same commit into
+  GestaltX/Facet/AppGlass/WeChatLab.swift (reused data, GPL-3.0;
+  per-file check: every upstream Swift file carries an SPDX
+  GPL-3.0-only header and the repository LICENSE is GPL v3).
+  The manifest is built in; upstream's unsigned remote JSON is
+  not fetched. Store/view code is LilaShift's own.
 - **LiquidGlassHelper** (research reference, GPL-3.0) — by zhosix.
   Source: https://github.com/zhosix/LiquidGlassHelper (checked at
   e6a8d0c536c25a6dc73dce836e423e3b4d7a5de7, 2026-12-19).

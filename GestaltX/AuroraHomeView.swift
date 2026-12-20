@@ -145,7 +145,7 @@ enum AuroraHomeCore {
                     entryIDs: ["page.duoAdaptation", "page.systemTweaks"]),
             Section(id: "enhance",
                     title: LilaCopy.localized("应用增强", "App Enhancements"),
-                    entryIDs: ["page.funCallTone", "page.funRingtone"]),
+                    entryIDs: ["page.wechatLab", "page.funCallTone", "page.funRingtone"]),
             Section(id: "signing",
                     title: LilaCopy.localized("签名与安装", "Signing & Install"),
                     entryIDs: ["page.signingHealth", "page.ipaAudit"]),

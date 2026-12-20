@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Static wiring checks for phase-2 new tools (2026-12-20).
+
+Swift unit tests need Xcode; these checks run anywhere and pin
+catalog facts, home/registry wiring, localization coverage and
+third-party attribution for each added tool.
+"""
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class WeChatLabWiringTests(unittest.TestCase):
+    def test_catalog_has_33_features_in_5_categories(self):
+        source = read("GestaltX/Facet/AppGlass/WeChatLab.swift")
+        self.assertEqual(source.count("WeChatLabFeature(id:"), 33)
+        self.assertEqual(source.count("WeChatLabCategory(id:"), 5)
+        self.assertIn("clicfg_ios26_redesign_enabled", source)
+        self.assertIn("GPL-3.0", source)
+        # Built-in manifest only: no remote fetch in lab code.
+        for name in ("WeChatLab.swift", "WeChatLabStore.swift",
+                     "WeChatLabView.swift"):
+            body = read(f"GestaltX/Facet/AppGlass/{name}")
+            self.assertNotIn("URLSession", body, name)
+            self.assertNotIn("https://", body, name)
+
+    def test_home_registry_and_localization(self):
+        self.assertIn('"page.wechatLab"', read("GestaltX/AuroraHomeView.swift"))
+        self.assertIn("case wechatLab", read("GestaltX/AuroraDestination.swift"))
+        self.assertIn("WeChatLabView()", read("GestaltX/AuroraClassicPageHost.swift"))
+        self.assertIn('"page.wechatLab"', read("GestaltX/FeatureCatalog.swift"))
+        strings = json.loads(read("GestaltX/Aurora.xcstrings"))["strings"]
+        self.assertEqual(
+            strings["WeChat Lab"]["localizations"]["zh-Hans"]
+            ["stringUnit"]["value"], "微信实验室")
+
+    def test_attribution(self):
+        notices = read("THIRD_PARTY_NOTICES.md")
+        self.assertIn("WCLabFeatures.json", notices)
+        self.assertIn("unsigned remote JSON is", notices)
+
+
+if __name__ == "__main__":
+    unittest.main()

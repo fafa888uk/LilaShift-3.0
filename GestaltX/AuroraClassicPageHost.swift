@@ -150,6 +150,7 @@ struct AuroraFeatureRouteView: View {
         case .facetRespring: FacetToolHost(title: L("Refresh SpringBoard")) { RespringTool() }
         case .facetBackups: FacetToolHost(title: L("Personalization Backups")) { FacetBackupsView() }
         case .appGlass: FacetToolHost(title: LilaCopy.localized("应用液态玻璃", "App Liquid Glass")) { AppGlassView() }
+        case .wechatLab: FacetToolHost(title: LilaCopy.localized("微信实验室", "WeChat Lab")) { WeChatLabView() }
         case .funRingtone: FacetToolHost(title: L("System Ringtone Import")) { FunRingtoneView() }
         case .funContainers: FacetToolHost(title: L("App Container Manager")) { FunContainersView() }
         case .funCacheClean: FacetToolHost(title: L("True Cache Cleaner")) { FunCacheCleanView() }

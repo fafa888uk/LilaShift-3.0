@@ -296,14 +296,14 @@ enum AppGlassStore {
         return unique
     }
 
-    private struct WeChatCacheFiles {
+    struct WeChatCacheFiles {
         var keyPath: String
         var itemPath: String
         var keyData: Data
         var itemData: Data
     }
 
-    private static func readWeChatCache(dir: String) throws -> WeChatCacheFiles {
+    static func readWeChatCache(dir: String) throws -> WeChatCacheFiles {
         for (keyName, itemName) in [
             (WeChatExptEngine.keyCacheName, WeChatExptEngine.itemCacheName),
             (WeChatExptEngine.fallbackKeyCacheName, WeChatExptEngine.fallbackItemCacheName),
@@ -319,12 +319,12 @@ enum AppGlassStore {
         throw AppGlassError.cacheNotFound(L("WeChat"))
     }
 
-    private static func weChatLocked(dir: String) -> Bool {
+    static func weChatLocked(dir: String) -> Bool {
         [WeChatExptEngine.keyCacheName, WeChatExptEngine.itemCacheName]
             .contains { Hotd0g.isLocked(dir + "/" + $0) == true }
     }
 
-    private static func setWeChatLocked(dir: String, locked: Bool) {
+    static func setWeChatLocked(dir: String, locked: Bool) {
         for name in [WeChatExptEngine.keyCacheName, WeChatExptEngine.itemCacheName,
                      WeChatExptEngine.fallbackKeyCacheName,
                      WeChatExptEngine.fallbackItemCacheName] {
@@ -382,7 +382,7 @@ enum AppGlassStore {
     /// Write both cache files (item first, so the key table never
     /// points at a missing item), verify by read-back, roll back on
     /// any mismatch.
-    private static func writeWeChatCache(dir: String, cache: WeChatCacheFiles,
+    static func writeWeChatCache(dir: String, cache: WeChatCacheFiles,
                                          outcome: WeChatExptWriteOutcome) throws {
         do {
             try Hotd0g.write(cache.itemPath, outcome.itemData)

@@ -18415,6 +18415,38 @@
           }
         }
       }
+    },
+    "WeChat Lab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WeChat Lab"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "微信实验室"
+          }
+        }
+      }
+    },
+    "Grouped WeChat experiment switches (interface, chats, Moments, tools) written to WeChat's local experiment cache, with per-feature backup, restore-all and config import/export. Needs the hotd0g access channel; fully quit WeChat first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grouped WeChat experiment switches (interface, chats, Moments, tools) written to WeChat's local experiment cache, with per-feature backup, restore-all and config import/export. Needs the hotd0g access channel; fully quit WeChat first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "微信灰度实验开关分组（界面、聊天、朋友圈、实用功能），写入微信本地实验缓存；逐项备份、全部还原、配置导入导出。需要 hotd0g 通道，写入前请彻底退出微信。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
