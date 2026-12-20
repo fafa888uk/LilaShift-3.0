@@ -19,8 +19,8 @@ final class PresetCatalogTests: XCTestCase {
     /// code), WAPI, the model number, lock screen text, and the four
     /// preset groups.
     func testCatalogEntryCount() {
-        XCTAssertEqual(PresetCatalog.all.count, 46,
-                       "Catalog must have 46 entries, got \(PresetCatalog.all.count)")
+        XCTAssertEqual(PresetCatalog.all.count, 44,
+                       "Catalog must have 44 entries, got \(PresetCatalog.all.count)")
     }
 
     /// Every `CapabilityEntry` id is covered by the catalog.

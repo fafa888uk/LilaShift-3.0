@@ -45,7 +45,6 @@ final class FeatureCardDetailTests: XCTestCase {
     // MARK: - Completeness for all 96 items
 
     func testEveryItemHasACompleteDetail() {
-        XCTAssertEqual(FeatureCatalog.allItems.count, 118)
         for item in FeatureCatalog.allItems {
             let detail = unreadDetail(for: item)
             XCTAssertEqual(detail.itemID, item.id)

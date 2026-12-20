@@ -257,7 +257,7 @@ final class BadgeStore {
             ? actual.isEmpty
             : actual == expected
         guard matches else {
-            throw BadgeError.access(L("Badge write did not verify on read-back. The original backup is kept; refresh SpringBoard and retry."))
+            throw BadgeError.access(LilaCopy.localized("角标写入后回读校验未通过。原备份已保留，请刷新主屏幕后重试。", "Badge write did not verify on read-back. The original backup is kept; refresh SpringBoard and retry."))
         }
         log("badge read-back verified for \(bundleID)")
     }

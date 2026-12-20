@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// 美化中心 (58000048): one page that re-orders the existing
+// 美化中心 (58000049): one page that re-orders the existing
 // beautification features into six task groups and, on open,
 // probes the real device state (model, iOS build, sales region,
 // Dynamic Island / 120 Hz / always-on hardware, signing identity,

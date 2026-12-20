@@ -74,10 +74,10 @@ final class FeatureCatalogTests: XCTestCase {
     // MARK: - Contents and mapping
 
     func testCatalogCounts() {
-        XCTAssertEqual(PresetCatalog.all.count, 46)
-        XCTAssertEqual(FeatureCatalog.presetItems.count, 46)
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 72)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 118)
+        XCTAssertEqual(PresetCatalog.all.count, 44)
+        XCTAssertEqual(FeatureCatalog.presetItems.count, 44)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 70)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 114)
     }
 
     func testCatalogHasNoDuplicateIDsAndCoversEveryPreset() {
@@ -95,9 +95,9 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(counts[.esimRegion], 4)
         XCTAssertEqual(counts[.screenLock], 15)
         XCTAssertEqual(counts[.systemSettings], 14)
-        XCTAssertEqual(counts[.personalization], 15)
-        XCTAssertEqual(counts[.launchArtwork], 11)
-        XCTAssertEqual(counts[.deviceDiagnostics], 22)
+        XCTAssertEqual(counts[.personalization], 16)
+        XCTAssertEqual(counts[.launchArtwork], 12)
+        XCTAssertEqual(counts[.deviceDiagnostics], 23)
         XCTAssertEqual(counts[.modifiedRecords], 1)
         XCTAssertEqual(counts[.backupRestore], 5)
         XCTAssertEqual(counts[.advancedTools], 19)
@@ -115,7 +115,6 @@ final class FeatureCatalogTests: XCTestCase {
         XCTAssertEqual(category(of: "esim"), .esimRegion)
         XCTAssertEqual(category(of: "regionCode"), .esimRegion)
         XCTAssertEqual(category(of: "wapi"), .esimRegion)
-        XCTAssertEqual(category(of: "modelNumber"), .advancedTools)
         XCTAssertEqual(category(of: "preset.oneTap"), .smartUnlock)
         XCTAssertEqual(category(of: "preset.aiOnly"), .appleIntelligence)
         XCTAssertEqual(category(of: "preset.siriAIMode"), .appleIntelligence)

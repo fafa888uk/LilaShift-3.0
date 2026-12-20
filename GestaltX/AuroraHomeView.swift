@@ -89,7 +89,7 @@ enum AuroraStatusRoute: String, CaseIterable {
     case pairing = "page.dvtLocation"
 }
 
-/// The home entries in fixed order (58000048 reorder): the eight
+/// The home entries in fixed order (58000049 reorder): the eight
 /// most important features sit in 常用 on the first screen, the
 /// rest are grouped by task below, experimental last and
 /// labelled. Every practical feature is reachable from Home
@@ -130,7 +130,7 @@ enum AuroraHomeCore {
     static var sections: [Section] {
         [
             // First screen: the eight most important features
-            // (58000048 user-confirmed order) — 国行 AI, eSIM,
+            // (58000049 user-confirmed order) — 国行 AI, eSIM,
             // signing, backups, network check, beautify, global
             // refresh and app glass, visible without scrolling
             // past the status cards.
@@ -145,7 +145,7 @@ enum AuroraHomeCore {
                     entryIDs: ["page.duoAdaptation", "page.systemTweaks"]),
             Section(id: "enhance",
                     title: LilaCopy.localized("应用增强", "App Enhancements"),
-                    entryIDs: ["page.funCallTone", "page.funRingtone"]),
+                    entryIDs: ["page.wechatLab", "page.funCallTone", "page.funRingtone"]),
             Section(id: "health",
                     title: LilaCopy.localized("健康", "Health"),
                     entryIDs: ["page.healthCenter"]),
@@ -161,7 +161,7 @@ enum AuroraHomeCore {
                     title: LilaCopy.localized("美化与系统", "Appearance & System"),
                     entryIDs: ["page.facetStatusBar", "page.facetIconTheme",
                                "page.facetBadges", "page.facetWalletCard",
-                               "page.wallpaperStudio", "page.launchArtwork",
+                               "page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
                                "page.funHomeLayout", "page.funFontInstaller",
                                "page.funSpringBoard", "page.facetRespring"]),
             Section(id: "files",
@@ -173,7 +173,7 @@ enum AuroraHomeCore {
                     title: LilaCopy.localized("实验功能", "Experimental"),
                     note: LilaCopy.localized("实验性功能，效果因机型与系统版本而异",
                                              "Experimental; results vary by model and iOS version"),
-                    entryIDs: ["page.funCameraPro", "page.funMetalHUD",
+                    entryIDs: ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD",
                                "page.funClockFreeze"]),
         ]
     }

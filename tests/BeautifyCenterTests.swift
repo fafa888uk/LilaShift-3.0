@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// 美化中心 (58000048): six-group catalog integrity, the pure
+// 美化中心 (58000049): six-group catalog integrity, the pure
 // availability evaluator (可用 / 需令牌 / 设备不支持 / 系统封堵
 // precedence), stable available-first sorting, hardware knowledge
 // tables, and the global-refresh three-mode parameters.
@@ -52,7 +52,7 @@ final class BeautifyCenterTests: XCTestCase {
     }
 
     func testTaskListFeaturesAllPresent() {
-        // Every feature named in the 58000048 task list appears
+        // Every feature named in the 58000049 task list appears
         // exactly once; nothing was deleted in the reorder.
         let ids = Set(BeautifyCatalog.allEntries.map(\.id))
         let expected: Set<String> = [

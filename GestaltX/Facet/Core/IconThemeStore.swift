@@ -274,7 +274,7 @@ final class IconThemeStore {
         guard iconBack == iconPNG,
               parsed?["ApplicationBundleIdentifier"] as? String == cleanID,
               parsed?["Title"] as? String == cleanTitle else {
-            throw IconThemeError.io(L("Icon write did not verify on read-back. The original layout backup is kept; refresh SpringBoard and retry."))
+            throw IconThemeError.io(LilaCopy.localized("图标写入后回读校验未通过。原布局备份已保留，请刷新主屏幕后重试。", "Icon write did not verify on read-back. The original layout backup is kept; refresh SpringBoard and retry."))
         }
         log("icon read-back verified for \(cleanID)")
 

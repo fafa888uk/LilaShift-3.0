@@ -35,7 +35,7 @@ class HomeToolsWiringTests(unittest.TestCase):
         self.assertIn("实验性功能，效果因机型与系统版本而异", sections)
         # Common section leads with the first-screen 常用 8:
         # 国行 AI / eSIM / 签名续签 / 备份恢复 / 网络环境 / 美化 /
-        # 全局高刷 / 应用玻璃 (58000048).
+        # 全局高刷 / 应用玻璃 (58000049).
         common = ['"dash.aiOnly"', '"dash.esimRegion"', "signingID",
                   '"page.backups"', '"page.networkProbe"', '"page.beautify"',
                   '"page.globalRefresh"', '"page.appGlass"']

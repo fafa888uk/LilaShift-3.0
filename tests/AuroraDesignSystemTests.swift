@@ -249,7 +249,7 @@ final class AuroraDesignSystemTests: XCTestCase {
                        ["common", "unlock", "enhance", "health", "signing",
                         "network", "beauty", "files", "experimental"])
         XCTAssertEqual(AuroraHomeCore.sections.map(\.entryIDs), [
-            // First screen 常用 8 (58000048): 国行 AI / eSIM /
+            // First screen 常用 8 (58000049): 国行 AI / eSIM /
             // 签名续签 / 备份恢复 / 网络环境 / 美化 / 全局高刷 /
             // 应用玻璃.
             ["dash.aiOnly", "dash.esimRegion",

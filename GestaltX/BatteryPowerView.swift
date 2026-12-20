@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  BatteryPowerView.swift
+//  电池功率诊断 page: adapter rating/ceiling and USB-PD profile
+//  menu from powerd, cell-side power/health/temperature from
+//  the read-only powerlog, and in-page sampling history.
+//  Adapter ceiling is labelled as a negotiated limit, never as
+//  live input power. No thermal-control claim is made.
+
+import Combine
+import SwiftUI
+
+@MainActor
+final class BatteryPowerModel: ObservableObject {
+    @Published private(set) var reading: BatteryPowerReading?
+    @Published private(set) var history = BatteryPowerHistory()
+    @Published private(set) var sampling = false
+    private var task: Task<Void, Never>?
+
+    func refresh() {
+        Task {
+            let value = await Task.detached(priority: .userInitiated) {
+                BatteryPowerReader.read()
+            }.value
+            reading = value
+            history.append(value)
+        }
+    }
+
+    func setSampling(_ on: Bool) {
+        sampling = on
+        task?.cancel()
+        task = nil
+        guard on else { return }
+        task = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.refresh()
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+            }
+        }
+    }
+
+    deinit { task?.cancel() }
+}
+
+struct BatteryPowerView: View {
+    @StateObject private var model = BatteryPowerModel()
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
+                header
+                if let reading = model.reading {
+                    stateCard(reading)
+                    adapterCard(reading)
+                    cellCard(reading)
+                    historyCard
+                } else {
+                    ProgressView()
+                }
+            }
+            .padding(LilaSpacing.large)
+            .lilaContentWidth()
+        }
+        .background(LilaAuroraBackground())
+        .navigationTitle(LilaCopy.localized("电池功率诊断", "Battery Power"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { model.refresh() }
+        .onDisappear { model.setSampling(false) }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+            Text(LilaCopy.localized(
+                "读取充电器协商功率与 USB-PD 档位、电芯实际功率、真实健康度与温度。适配器电压×电流是协商上限，不是实时输入功率；读不到的字段会明确显示未获取，不估算填充。",
+                "Reads the adapter's negotiated power and USB-PD profiles, cell-side power, true health and temperature. Adapter voltage × current is a negotiated ceiling, not live input power; unreadable fields say so instead of estimating."))
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.muted)
+            HStack(spacing: LilaSpacing.medium) {
+                Button {
+                    model.refresh()
+                } label: {
+                    Label(LilaCopy.localized("刷新", "Refresh"),
+                          systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.bordered)
+                Toggle(LilaCopy.localized("每 5 秒采样", "Sample every 5s"),
+                       isOn: Binding(get: { model.sampling },
+                                     set: { model.setSampling($0) }))
+                    .font(.subheadline)
+            }
+        }
+    }
+
+    private func row(_ title: String, _ value: String?) -> some View {
+        HStack {
+            Text(title).font(.subheadline).foregroundStyle(LilaColors.ink)
+            Spacer()
+            Text(value ?? LilaCopy.localized("未获取", "Unavailable"))
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(value == nil ? LilaColors.muted : LilaColors.ink)
+        }
+    }
+
+    private func stateCard(_ reading: BatteryPowerReading) -> some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                Text(LilaCopy.localized("充电状态", "Charge State"))
+                    .font(.headline).foregroundStyle(LilaColors.ink)
+                row(LilaCopy.localized("电量", "Level"),
+                    reading.percent.map { "\($0)%" })
+                row(LilaCopy.localized("状态", "State"), stateText(reading))
+                row(LilaCopy.localized("预计剩余时间", "Time remaining"),
+                    reading.timeRemainingMinutes.map {
+                        LilaCopy.localized("\($0) 分钟", "\($0) min")
+                    })
+                if reading.lowPowerMode {
+                    row(LilaCopy.localized("低电量模式", "Low Power Mode"),
+                        LilaCopy.localized("已开启", "On"))
+                }
+            }
+        }
+    }
+
+    private func stateText(_ reading: BatteryPowerReading) -> String {
+        if reading.fullyCharged && reading.externalConnected {
+            return LilaCopy.localized("已充满（接电）", "Full (plugged in)")
+        }
+        if reading.isCharging {
+            return LilaCopy.localized("充电中", "Charging")
+        }
+        if reading.externalConnected {
+            return LilaCopy.localized("已接电，未充电", "Plugged in, not charging")
+        }
+        return LilaCopy.localized("电池供电", "On battery")
+    }
+
+    private func adapterCard(_ reading: BatteryPowerReading) -> some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                Text(LilaCopy.localized("充电器与 USB-PD", "Adapter & USB-PD"))
+                    .font(.headline).foregroundStyle(LilaColors.ink)
+                row(LilaCopy.localized("充电器", "Adapter"), reading.adapterName)
+                row(LilaCopy.localized("制造商", "Manufacturer"),
+                    reading.adapterManufacturer)
+                row(LilaCopy.localized("标称功率", "Rated power"),
+                    reading.adapterRatedWatts.map { String(format: "%.1f W", $0) })
+                row(LilaCopy.localized("协商上限（非实时功率）", "Negotiated ceiling (not live)"),
+                    reading.adapterCeilingWatts.map { String(format: "%.1f W", $0) })
+                row(LilaCopy.localized("协商电压 / 电流", "Negotiated V / A"),
+                    negotiatedText(reading))
+                if !reading.profiles.isEmpty {
+                    Divider()
+                    Text(LilaCopy.localized("USB-PD 档位菜单", "USB-PD profile menu"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(LilaColors.ink)
+                    ForEach(reading.profiles) { profile in
+                        HStack {
+                            Text(String(format: "%.1f V × %.2f A",
+                                        Double(profile.voltageMillivolts) / 1000,
+                                        Double(profile.currentMilliamps) / 1000))
+                                .font(.subheadline.monospacedDigit())
+                            Spacer()
+                            Text(String(format: "%.1f W", profile.watts))
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(LilaColors.muted)
+                            if profile.index == reading.negotiatedProfile?.index {
+                                Text(LilaCopy.localized("当前", "Active"))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(LilaColors.brand)
+                            }
+                        }
+                    }
+                } else if reading.externalConnected {
+                    Text(LilaCopy.localized(
+                        "未读到 USB-PD 档位菜单（非 PD 充电器或系统未提供）。",
+                        "No USB-PD profile menu read (non-PD adapter or not provided)."))
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                }
+            }
+        }
+    }
+
+    private func negotiatedText(_ reading: BatteryPowerReading) -> String? {
+        guard let voltage = reading.adapterVoltageMillivolts,
+              let current = reading.adapterCurrentMilliamps else { return nil }
+        return String(format: "%.2f V / %.2f A",
+                      Double(voltage) / 1000, Double(current) / 1000)
+    }
+
+    private func cellCard(_ reading: BatteryPowerReading) -> some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                Text(LilaCopy.localized("电芯与健康（powerlog 只读）",
+                                        "Cell & Health (powerlog, read-only)"))
+                    .font(.headline).foregroundStyle(LilaColors.ink)
+                row(LilaCopy.localized("入电芯功率", "Cell power"),
+                    reading.cellPowerWatts.map { String(format: "%.2f W", $0) })
+                row(LilaCopy.localized("电池温度", "Battery temperature"),
+                    reading.cellTemperatureCelsius.map { String(format: "%.1f °C", $0) })
+                row(LilaCopy.localized("真实健康度", "True health"),
+                    reading.trueHealthPercent.map { String(format: "%.1f%%", $0) })
+                row(LilaCopy.localized("循环次数", "Cycle count"),
+                    reading.cycleCount.map(String.init))
+                if let message = reading.powerlogMessage {
+                    Text(message)
+                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                }
+            }
+        }
+    }
+
+    private var historyCard: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                Text(LilaCopy.localized("本页采样历史", "Sampling History (this page)"))
+                    .font(.headline).foregroundStyle(LilaColors.ink)
+                row(LilaCopy.localized("样本数", "Samples"),
+                    "\(model.history.samples.count)")
+                row(LilaCopy.localized("平均入电芯功率", "Average cell power"),
+                    model.history.averageWatts.map { String(format: "%.2f W", $0) })
+                row(LilaCopy.localized("峰值入电芯功率", "Peak cell power"),
+                    model.history.peakWatts.map { String(format: "%.2f W", $0) })
+                row(LilaCopy.localized("采样窗口电量估算", "Window energy estimate"),
+                    model.history.energyWattHours.map { String(format: "%.3f Wh", $0) })
+                Text(LilaCopy.localized(
+                    "历史只在本页打开期间采样，离开页面即停止；不做温控关闭等效果承诺。",
+                    "History samples only while this page is open and stops when you leave; no thermal-control effect is claimed."))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
+            }
+        }
+    }
+}
