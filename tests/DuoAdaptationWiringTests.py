@@ -40,7 +40,7 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         self.assertNotIn("legacyFallback", engine + view)
         self.assertNotIn("major: 26, minor: 0", engine + view)
         self.assertIn("canToggle", view)
-        self.assertIn("status(of: app) != .native", view)
+        self.assertIn("targetOption.currentVersion(for: app.bundleID)", view)
 
     def test_home_and_route_wiring(self):
         self.assertIn('"page.duoAdaptation"', read("GestaltX/AuroraHomeView.swift"))
@@ -52,14 +52,22 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         self.assertIn('#import "GXDuoStoreChecksum.h"',
                       read("GestaltX/GestaltX-Bridging-Header.h"))
 
-    def test_review_never_calls_the_legacy_writer_or_claims_rendered_results(self):
+    def test_apply_really_writes_and_never_claims_rendered_results(self):
+        # Regression: the page used to only re-read configuration and
+        # never invoked the writer, so Duo fullscreen did nothing on
+        # device. Apply must stamp the chosen target through the
+        # verified engine, record originals for restore, confirm by
+        # re-read, and tell the user a restart is required.
         view = (DUO / "DuoAdaptationView.swift").read_text(encoding="utf-8")
         checks = (DUO / "DuoCompatibility.swift").read_text(encoding="utf-8")
+        self.assertIn("DuoAdaptationEngine.apply(changes:", view)
         self.assertIn("verifyConfigurations(", view)
-        self.assertIn("DuoBatchResult", checks)
+        self.assertIn("expected: changes", view)
+        self.assertIn("DuoTargetOption", checks)
+        self.assertIn("重启设备", view)
         self.assertIn("配置已确认，内屏待实测", view)
-        for unsafe in ("DuoAdaptationEngine.apply(", "summary.split(",
-                       "已原生适配", "已强制全屏", "UIScreen.main"):
+        for unsafe in ("summary.split(", "已原生适配", "已强制全屏",
+                       "UIScreen.main", "Nothing in the UI invokes"):
             self.assertNotIn(unsafe, view + checks)
 
     def test_store_discovery_uses_shared_scan_and_lease(self):

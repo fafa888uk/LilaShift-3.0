@@ -362,4 +362,41 @@ final class DuoCompatibilityTests: XCTestCase {
             XCTAssertFalse(session.pending.contains("x"))
         }
     }
+
+    func testTargetOptionsResolveExactTags() {
+        let douyin = DuoTargetOption.douyinBundleID
+        XCTAssertEqual(DuoTargetOption.recommended.version(
+            for: douyin, systemMajor: 27, systemMinor: 2, systemPatch: 1),
+            DuoSDKVersion(major: 27, minor: 0, patch: 0))
+        XCTAssertEqual(DuoTargetOption.recommended.version(
+            for: "com.tencent.xin", systemMajor: 27, systemMinor: 2, systemPatch: 1),
+            DuoSDKVersion(major: 27, minor: 1, patch: 0))
+        XCTAssertEqual(DuoTargetOption.v271.version(
+            for: douyin, systemMajor: 27, systemMinor: 2, systemPatch: 1),
+            DuoSDKVersion(major: 27, minor: 1, patch: 0))
+        XCTAssertEqual(DuoTargetOption.v272.version(
+            for: douyin, systemMajor: 27, systemMinor: 0, systemPatch: 0),
+            DuoSDKVersion(major: 27, minor: 2, patch: 0))
+        XCTAssertEqual(DuoTargetOption.system.version(
+            for: douyin, systemMajor: 27, systemMinor: 2, systemPatch: 1),
+            DuoSDKVersion(major: 27, minor: 2, patch: 1))
+    }
+
+    func testWriteConfirmationRequiresStampedValueOnReread() {
+        let before = reading("a", sdk: legacy)
+        let target = DuoSDKVersion(major: 27, minor: 2, patch: 1)
+        let stamped = DuoAdaptationEngine.verifyConfigurations(
+            requests: ["a": before], observed: ["a": reading("a", sdk: target)],
+            confirmed: [:], expected: ["a": target])
+        XCTAssertEqual(stamped.outcomes["a"], .confirmed)
+        let notStamped = DuoAdaptationEngine.verifyConfigurations(
+            requests: ["a": before], observed: ["a": before],
+            confirmed: [:], expected: ["a": target])
+        XCTAssertEqual(notStamped.outcomes["a"], .failed)
+        let alreadyThere = DuoAdaptationEngine.verifyConfigurations(
+            requests: ["a": reading("a", sdk: target)],
+            observed: ["a": reading("a", sdk: target)],
+            confirmed: [:], expected: ["a": target])
+        XCTAssertEqual(alreadyThere.outcomes["a"], .unchanged)
+    }
 }

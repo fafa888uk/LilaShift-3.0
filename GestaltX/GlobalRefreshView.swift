@@ -74,23 +74,24 @@ struct GlobalRefreshLifecycle: Equatable {
     }
 }
 
-/// Playback PiP has a large system minimum size and renders video
-/// opaque, which showed up on device as a huge black block. Video-call
-/// PiP instead hosts a view hierarchy, so a 2x2 clear, near-transparent
-/// content view stays tiny and see-through.
+/// Legacy tiny layout, kept only as mode C's contrast scheme.
+/// On device the 2x2, alpha-0.01 transparent-frame scheme did
+/// not lift the refresh rate, so mode A no longer uses it.
 enum GlobalRefreshPiPLayout {
     static let contentSize = CGSize(width: 2, height: 2)
     static let alpha: CGFloat = 0.01
 }
 
-/// The three switchable high-refresh PiP modes (58000048). All
-/// parameters are this project's own clean-room choices; the
-/// playback mode only borrows the *idea* that a playback-type PiP
-/// behaves differently from a video-call-type PiP (see
-/// THIRD_PARTY_NOTICES re Yoroin/GlobalRefresh-PiP, which carries
-/// no licence — no code or parameter table is copied).
-/// - A `videoCall`: the shipping scheme. Tiny transparent
-///   video-call PiP, 30 fps frame enqueue.
+/// The three switchable high-refresh PiP modes (58000048).
+/// Clean-room implementation; the public parameter *facts* of
+/// the upstream default combination (video-call PiP, height
+/// squeezed to 0.1pt at normal width, clear non-opaque content
+/// at full alpha, real changing content at 30 fps) are aligned
+/// in mode A after the legacy scheme failed on device. No code
+/// is copied (Yoroin/GlobalRefresh-PiP carries no licence; see
+/// THIRD_PARTY_NOTICES).
+/// - A `videoCall`: 300x0.1pt video-call PiP, clear non-opaque
+///   content at alpha 1, a real changing view updated 30 fps.
 /// - B `playback`: playback-type sample-buffer PiP at a real
 ///   video size, opaque, 60 fps enqueue. The system minimum size
 ///   is large and the window is visible — that trade-off is stated
@@ -119,8 +120,8 @@ enum GlobalRefreshMode: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .videoCall:
             return LilaCopy.localized(
-                "2×2 近透明小窗，30 帧/秒入队。当前默认方案，几乎不可见。",
-                "2x2 near-transparent window, 30 fps enqueue. The default; nearly invisible.")
+                "300×0.1pt 视频通话型小窗，只压高度，内容真实变化 30 帧/秒。推荐方案，几乎不可见。",
+                "300x0.1pt video-call window, height only squeezed, real changing content at 30 fps. Recommended; nearly invisible.")
         case .playback:
             return LilaCopy.localized(
                 "播放型画中画，320×180 不透明，60 帧/秒入队。系统最小尺寸较大，小窗可见，可能显示为黑块。",
@@ -134,7 +135,7 @@ enum GlobalRefreshMode: String, CaseIterable, Identifiable, Sendable {
 
     var contentSize: CGSize {
         switch self {
-        case .videoCall: return GlobalRefreshPiPLayout.contentSize
+        case .videoCall: return CGSize(width: 300, height: 0.1)
         case .playback: return CGSize(width: 320, height: 180)
         case .minimal: return CGSize(width: 1, height: 1)
         }
@@ -142,10 +143,15 @@ enum GlobalRefreshMode: String, CaseIterable, Identifiable, Sendable {
 
     var alpha: CGFloat {
         switch self {
-        case .videoCall, .minimal: return GlobalRefreshPiPLayout.alpha
-        case .playback: return 1
+        case .videoCall, .playback: return 1
+        case .minimal: return GlobalRefreshPiPLayout.alpha
         }
     }
+
+    /// Mode A hosts a real changing view (scrolling counter text)
+    /// instead of transparent sample-buffer frames, which the
+    /// compositor may treat as unchanged content.
+    var usesChangingViewContent: Bool { self == .videoCall }
 
     /// Frames enqueued into the sample-buffer layer per second.
     var frameRate: Int32 {
@@ -231,6 +237,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
     private var timer: Timer?
     private var audioActive = false
     private var frameIndex: Int64 = 0
+    private var changingLabel: UILabel?
 
     var isRunning: Bool { lifecycle.phase == .running }
     var isStarting: Bool { lifecycle.isStarting }
@@ -262,26 +269,43 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         displayLayer.opacity = Float(mode.alpha)
         displayLayer.videoGravity = .resizeAspectFill
 
-        // Tiny clear source view anchors the PiP animation in-window.
+        // Clear source view anchors the PiP animation in-window.
+        // Mode A stays at alpha 1 with a clear, non-opaque view:
+        // near-zero alpha layers can be skipped by the compositor
+        // and never join refresh-rate arbitration.
         let host = UIView(frame: CGRect(origin: .zero, size: size))
         host.backgroundColor = mode.usesVideoCallContent ? .clear : .black
+        host.isOpaque = !mode.usesVideoCallContent
         host.alpha = mode.alpha
         host.isUserInteractionEnabled = false
         window.addSubview(host)
 
         let source: AVPictureInPictureController.ContentSource
         if mode.usesVideoCallContent {
-            // Video-call PiP hosts this clear hierarchy at the
-            // preferred tiny size instead of playback PiP's large
-            // opaque minimum.
             let content = UIView(frame: CGRect(origin: .zero, size: size))
             content.backgroundColor = .clear
+            content.isOpaque = false
             content.alpha = mode.alpha
             content.isUserInteractionEnabled = false
-            content.layer.addSublayer(displayLayer)
+            if mode.usesChangingViewContent {
+                // Real changing content at 30 fps: a counter label
+                // whose text and position move every tick, so the
+                // window is genuinely active content.
+                let label = UILabel(frame: CGRect(x: 0, y: 0, width: 300, height: 20))
+                label.backgroundColor = .clear
+                label.isOpaque = false
+                label.textColor = .clear
+                label.font = .systemFont(ofSize: 12)
+                label.text = "0"
+                content.addSubview(label)
+                changingLabel = label
+            } else {
+                content.layer.addSublayer(displayLayer)
+            }
             let callViewController = AVPictureInPictureVideoCallViewController()
             callViewController.preferredContentSize = size
             callViewController.view.backgroundColor = .clear
+            callViewController.view.isOpaque = false
             callViewController.view.alpha = mode.alpha
             content.translatesAutoresizingMaskIntoConstraints = false
             callViewController.view.addSubview(content)
@@ -308,28 +332,34 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         delegate = callbacks
         controller.delegate = callbacks
         controller.canStartPictureInPictureAutomaticallyFromInline = true
-        layer = displayLayer
+        layer = mode.usesChangingViewContent ? nil : displayLayer
         hostView = host
         pip = controller
 
-        // Keep 58000044's timebase and queued frames; never reuse the previous PTS.
-        var timebase: CMTimebase?
-        guard CMTimebaseCreateWithSourceClock(
-            allocator: kCFAllocatorDefault, sourceClock: CMClockGetHostTimeClock(),
-            timebaseOut: &timebase) == noErr, let timebase,
-            CMTimebaseSetTime(timebase, time: .zero) == noErr,
-            CMTimebaseSetRate(timebase, rate: 1.0) == noErr else {
-            fail(.playback, id: id)
-            return
+        if !mode.usesChangingViewContent {
+            // Keep 58000044's timebase and queued frames; never reuse the previous PTS.
+            var timebase: CMTimebase?
+            guard CMTimebaseCreateWithSourceClock(
+                allocator: kCFAllocatorDefault, sourceClock: CMClockGetHostTimeClock(),
+                timebaseOut: &timebase) == noErr, let timebase,
+                CMTimebaseSetTime(timebase, time: .zero) == noErr,
+                CMTimebaseSetRate(timebase, rate: 1.0) == noErr else {
+                fail(.playback, id: id)
+                return
+            }
+            displayLayer.controlTimebase = timebase
+            frameIndex = 0
+            for _ in 0..<5 { enqueueFrame() }
         }
-        displayLayer.controlTimebase = timebase
-        frameIndex = 0
-        for _ in 0..<5 { enqueueFrame() }
         let identity = ObjectIdentifier(controller)
         let timer = Timer(timeInterval: 1.0 / Double(mode.frameRate), repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self, self.matches(identity, id: id) else { return }
-                self.enqueueFrame()
+                if self.mode.usesChangingViewContent {
+                    self.tickChangingContent()
+                } else {
+                    self.enqueueFrame()
+                }
             }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -444,6 +474,15 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         }
     }
 
+    /// Advance the mode-A changing view: new text and a shifted
+    /// position every tick, so each frame differs from the last.
+    private func tickChangingContent() {
+        guard let label = changingLabel else { return }
+        frameIndex += 1
+        label.text = "\(frameIndex)"
+        label.frame.origin.x = CGFloat(frameIndex % 60)
+    }
+
     private func teardown() {
         startup?.cancel()
         startup = nil
@@ -460,6 +499,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         layer = nil
         hostView?.removeFromSuperview()
         hostView = nil
+        changingLabel = nil
         callViewController = nil
         if audioActive {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

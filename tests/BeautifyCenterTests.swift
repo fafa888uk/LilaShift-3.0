@@ -364,14 +364,18 @@ final class BeautifyCenterTests: XCTestCase {
         let a = GlobalRefreshMode.videoCall
         let b = GlobalRefreshMode.playback
         let c = GlobalRefreshMode.minimal
-        // A is the shipping scheme, unchanged.
-        XCTAssertEqual(a.contentSize, GlobalRefreshPiPLayout.contentSize)
-        XCTAssertEqual(a.alpha, GlobalRefreshPiPLayout.alpha)
+        // A aligns the upstream public parameter facts: normal
+        // width, height squeezed to 0.1pt, full alpha, real
+        // changing view content at 30 fps.
+        XCTAssertEqual(a.contentSize, CGSize(width: 300, height: 0.1))
+        XCTAssertEqual(a.alpha, 1)
         XCTAssertEqual(a.frameRate, 30)
         XCTAssertTrue(a.usesVideoCallContent)
+        XCTAssertTrue(a.usesChangingViewContent)
         // B is playback-type: real video size, opaque, faster.
         XCTAssertFalse(b.usesVideoCallContent)
-        XCTAssertGreaterThan(b.contentSize.width, a.contentSize.width)
+        XCTAssertFalse(b.usesChangingViewContent)
+        XCTAssertGreaterThan(b.contentSize.height, a.contentSize.height)
         XCTAssertEqual(b.alpha, 1)
         XCTAssertGreaterThan(b.frameRate, a.frameRate)
         // C is strictly smaller and slower than A.

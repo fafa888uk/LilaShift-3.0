@@ -72,13 +72,52 @@ struct DuoBatchResult: Equatable {
     }
 }
 
+/// Which SDK tag the user asks the writer to stamp, per app.
+/// The recommended option stamps Douyin 27.0.0 (its own current
+/// adaptation level; forcing 27.1 separated its video, overlay
+/// and navigation geometry on device) and everything else
+/// 27.1.0. The fixed options stamp every selected app alike so
+/// the user can contrast 27.1 on Douyin; the system option
+/// follows the running OS including its patch level. The page
+/// shows the exact values and the write is verified by re-read.
+enum DuoTargetOption: String, CaseIterable {
+    case recommended, v271, v272, system
+
+    static let douyinBundleID = "com.ss.iphone.ugc.Aweme"
+
+    func version(for bundleID: String, systemMajor: Int,
+                 systemMinor: Int, systemPatch: Int) -> DuoSDKVersion {
+        switch self {
+        case .recommended:
+            return bundleID == Self.douyinBundleID
+                ? DuoSDKVersion(major: 27, minor: 0, patch: 0)
+                : DuoSDKVersion(major: 27, minor: 1, patch: 0)
+        case .v271:
+            return DuoSDKVersion(major: 27, minor: 1, patch: 0)
+        case .v272:
+            return DuoSDKVersion(major: 27, minor: 2, patch: 0)
+        case .system:
+            return DuoSDKVersion(major: systemMajor, minor: systemMinor, patch: systemPatch)
+        }
+    }
+
+    func currentVersion(for bundleID: String) -> DuoSDKVersion {
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        return version(for: bundleID, systemMajor: os.majorVersion,
+                       systemMinor: os.minorVersion, systemPatch: os.patchVersion)
+    }
+}
+
 extension DuoAdaptationEngine {
     /// Compare two independent reads by installation. No database write or
     /// string parsing. "rolledBack" requires an observed *transition* back
     /// to an original value, not merely a stale item in the old forced set.
+    /// With `expected`, an app counts as confirmed only when the re-read
+    /// SDK equals the value the writer was asked to stamp.
     static func verifyConfigurations(
         requests: [String: DuoReading], observed: [String: DuoReading]?,
-        confirmed: [String: DuoReading], originals: [String: DuoSDKVersion] = [:]
+        confirmed: [String: DuoReading], originals: [String: DuoSDKVersion] = [:],
+        expected: [String: DuoSDKVersion] = [:]
     ) -> DuoBatchResult {
         var outcomes = [String: DuoCheckResult]()
         for (id, before) in requests {
@@ -91,7 +130,13 @@ extension DuoAdaptationEngine {
                 outcomes[id] = .skipped
                 continue
             }
-            if let expected = originals[id] {
+            if let target = expected[id] {
+                if now.sdk != target {
+                    outcomes[id] = .failed
+                } else {
+                    outcomes[id] = before.sdk == now.sdk ? .unchanged : .confirmed
+                }
+            } else if let expected = originals[id] {
                 if now.sdk != expected {
                     outcomes[id] = .failed
                 } else {

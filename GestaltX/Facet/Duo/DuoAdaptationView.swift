@@ -5,11 +5,6 @@
 import Combine
 import SwiftUI
 
-enum DuoAppStatus: Equatable {
-    // Classification for legacy batch selection only, never a UI verdict.
-    case native, previous, legacy
-}
-
 private extension DuoCheckResult {
     var label: String {
         switch self {
@@ -87,6 +82,9 @@ final class DuoAdaptationModel: ObservableObject {
     @Published var search = "" {
         didSet { scheduleSearch() }
     }
+    @Published var targetOption: DuoTargetOption {
+        didSet { defaults.set(targetOption.rawValue, forKey: Self.targetKey) }
+    }
 
     private var apps: [DuoAppRecord] = []
     private var rows: [DuoRowData] = []
@@ -95,9 +93,11 @@ final class DuoAdaptationModel: ObservableObject {
     private var operationGeneration = 0
     private var session = DuoSession()
     private let defaults: UserDefaults
-    private let legacy: DuoSavedState
+    private var legacy: DuoSavedState
     private var history: [String: DuoReview]
     private static let notesKey = "DuoAdaptation.observations.v2"
+    private static let stateKey = "DuoAdaptation.state.v1"
+    private static let targetKey = "DuoAdaptation.targetOption.v1"
     private(set) var fresh = false
 
     init(defaults: UserDefaults = .standard) {
@@ -108,6 +108,8 @@ final class DuoAdaptationModel: ObservableObject {
         history = defaults.data(forKey: Self.notesKey).flatMap {
             try? JSONDecoder().decode([String: DuoReview].self, from: $0)
         } ?? [:]
+        targetOption = defaults.string(forKey: Self.targetKey)
+            .flatMap(DuoTargetOption.init(rawValue:)) ?? .recommended
     }
 
     var busy: Bool { loading || applying }
@@ -118,15 +120,13 @@ final class DuoAdaptationModel: ObservableObject {
         rows.first { $0.reading.install == install }
     }
 
-    func status(of app: DuoAppRecord) -> DuoAppStatus {
-        if let reading = session.readings[app.bundleID], legacy.original(for: reading.install) != nil {
-            return .previous
-        }
-        return app.sdk >= .target ? .native : .legacy
-    }
-
     func canToggle(_ app: DuoAppRecord) -> Bool {
-        fresh && !app.containerUUID.isEmpty && status(of: app) != .native
+        // Any app whose current tag differs from the chosen target
+        // can be stamped, including one already at 27.1 when the
+        // user picks the system tag. An app already at the target
+        // needs no write.
+        fresh && !app.containerUUID.isEmpty
+            && app.sdk != targetOption.currentVersion(for: app.bundleID)
     }
 
     func setSelected(_ row: DuoRowData, _ on: Bool) {
@@ -217,9 +217,73 @@ final class DuoAdaptationModel: ObservableObject {
 
     func reload() { read(requests: [:]) }
 
+    /// Real write path: stamp the selected apps with the chosen SDK
+    /// tag through the verified engine writer, remember each app's
+    /// original value for restore, then re-read and confirm the new
+    /// value actually landed. Layout only changes after a device
+    /// restart and a cold launch of the target app; the batch
+    /// message says so instead of claiming fullscreen.
     func apply() {
         guard fresh, !busy, !session.pending.isEmpty else { return }
-        read(requests: session.readings.filter { session.pending.contains($0.key) })
+        let requests = session.readings.filter { session.pending.contains($0.key) }
+        let changes = Dictionary(uniqueKeysWithValues: requests.keys.map {
+            ($0, targetOption.currentVersion(for: $0))
+        })
+        write(requests: requests, changes: changes, recordOriginals: true)
+    }
+
+    /// Write one app back to the original SDK recorded before its
+    /// first forced tag. No recorded original, no write: the value
+    /// is never guessed.
+    func restore(_ row: DuoRowData) {
+        guard fresh, !busy, session.readings[row.id] == row.reading,
+              let original = legacy.original(for: row.reading.install) else { return }
+        write(requests: [row.id: row.reading], changes: [row.id: original],
+              recordOriginals: false)
+    }
+
+    private func write(requests: [String: DuoReading],
+                       changes: [String: DuoSDKVersion], recordOriginals: Bool) {
+        applying = true
+        operationGeneration += 1
+        let generation = operationGeneration
+        errorMessage = nil
+        batchMessage = nil
+        Task { [weak self] in
+            let writeError = await Task.detached(priority: .userInitiated) {
+                () -> String? in
+                do {
+                    _ = try DuoAdaptationEngine.apply(changes: changes)
+                    return nil
+                } catch {
+                    return (error as? LocalizedError)?.errorDescription
+                        ?? error.localizedDescription
+                }
+            }.value
+            guard let self, generation == self.operationGeneration else { return }
+            self.applying = false
+            if let writeError {
+                self.errorMessage = LilaCopy.localized(
+                    "写入失败，未更改应用：\(writeError)",
+                    "Write failed; no apps changed: \(writeError)")
+                self.rebuildRows()
+                return
+            }
+            if recordOriginals {
+                for (id, reading) in requests
+                where self.legacy.original(for: reading.install) == nil {
+                    self.legacy.originals[id] = DuoOriginalSDK(
+                        sdk: reading.sdk, container: reading.install.container)
+                }
+                for id in requests.keys where !self.legacy.forced.contains(id) {
+                    self.legacy.forced.append(id)
+                }
+                if let data = try? JSONEncoder().encode(self.legacy) {
+                    self.defaults.set(data, forKey: Self.stateKey)
+                }
+            }
+            self.read(requests: requests, expected: changes, afterWrite: true)
+        }
     }
 
     func verify(_ row: DuoRowData, againstOriginal: Bool = false) {
@@ -232,9 +296,11 @@ final class DuoAdaptationModel: ObservableObject {
         read(requests: [row.id: row.reading], originals: originals)
     }
 
-    /// Both paths use a single fresh list. Nothing in the UI invokes the
-    /// legacy writer. A completed read is not evidence of a layout change.
-    private func read(requests: [String: DuoReading], originals: [String: DuoSDKVersion] = [:]) {
+    /// One fresh list per operation. After a write, the re-read must
+    /// show the stamped value before anything counts as confirmed;
+    /// a completed read alone is not evidence of a layout change.
+    private func read(requests: [String: DuoReading], originals: [String: DuoSDKVersion] = [:],
+                      expected: [String: DuoSDKVersion] = [:], afterWrite: Bool = false) {
         guard !busy else { return }
         loading = requests.isEmpty
         applying = !requests.isEmpty
@@ -276,7 +342,8 @@ final class DuoAdaptationModel: ObservableObject {
                     "Read failed. Previous rows and pending selections were kept. Refresh to retry. No apps changed.")
             }
             let batch = DuoAdaptationEngine.verifyConfigurations(
-                requests: requests, observed: observed, confirmed: self.session.confirmed, originals: originals)
+                requests: requests, observed: observed, confirmed: self.session.confirmed,
+                originals: originals, expected: expected)
             self.session.accept(batch, requests: requests, observed: observed)
             if !requests.isEmpty {
                 self.batchMessage = DuoCheckResult.allCases.compactMap { state -> String? in
@@ -286,6 +353,11 @@ final class DuoAdaptationModel: ObservableObject {
                         ? " · " + batch.summaryNames(for: state, names: names) : ""
                     return "\(state.label) \(count)\(list)"
                 }.joined(separator: "\n")
+                if afterWrite, batch.count(.confirmed) + batch.count(.unchanged) > 0 {
+                    self.batchMessage = (self.batchMessage ?? "") + "\n" + LilaCopy.localized(
+                        "标记已写入并回读确认。请重启设备，再冷启动目标应用，分别在内屏横向和纵向检查布局；只注销或只切后台不保证生效。",
+                        "Tag written and confirmed by re-read. Restart the device, cold-launch the app, and check inner landscape and portrait. Respring alone does not guarantee the change.")
+                }
             }
             self.rebuildRows()
         }
@@ -332,7 +404,7 @@ private struct DuoAppRow: View, Equatable {
                     .font(.footnote).foregroundStyle(LilaColors.muted)
             }
             if row.canToggle || isOn {
-                Toggle(LilaCopy.localized("加入批量核对", "Include in batch check"),
+                Toggle(LilaCopy.localized("加入批量全屏", "Include in batch fullscreen"),
                        isOn: Binding(get: { isOn }, set: onToggle))
                     .font(.subheadline)
                     .disabled(!row.canToggle || busy)
@@ -449,8 +521,12 @@ private struct DuoCompatibilityDetails: View {
                     "To exit Split View, drag the divider to one side to keep the app you want. Keep intentional split settings. Reopen the app and check both displays."))
                 if let original = row.original {
                     Text(LilaCopy.localized(
-                        "旧版记录 SDK \(original)。这是历史参考，紫序不会写回系统数据库。退出分屏不会撤销旧版的标记。可先检查应用更新，再比对当前值。",
-                        "Historical SDK \(original). LilaShift does not write to the system database. Leaving Split View does not undo an old tag. Check for app updates and compare the current value."))
+                        "原记录 SDK \(original)。恢复会把该值真实写回并回读确认，重启设备后生效。退出分屏不会撤销标记。",
+                        "Recorded original SDK \(original). Restore writes that value back and confirms by re-read; it takes effect after a device restart. Leaving Split View does not undo the tag."))
+                    Button(LilaCopy.localized("恢复原 SDK \(original)", "Restore original SDK \(original)")) {
+                        model.restore(row)
+                    }
+                    .disabled(model.busy || !model.fresh)
                     Button(LilaCopy.localized("核对是否已回到原设置", "Check against original value")) {
                         model.verify(row, againstOriginal: true)
                     }
@@ -542,9 +618,20 @@ struct DuoAdaptationView: View {
     }
 
     @ViewBuilder private var controls: some View {
+        Picker(LilaCopy.localized("目标 SDK", "Target SDK"), selection: $model.targetOption) {
+            Text(LilaCopy.localized("推荐（抖音 27.0·其他 27.1）",
+                                    "Recommended (Douyin 27.0, others 27.1)"))
+                .tag(DuoTargetOption.recommended)
+            Text(LilaCopy.localized("全部 27.1", "All 27.1")).tag(DuoTargetOption.v271)
+            Text(LilaCopy.localized("全部 27.2", "All 27.2")).tag(DuoTargetOption.v272)
+            Text(LilaCopy.localized("跟随系统", "Follow system")).tag(DuoTargetOption.system)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("duo-adaptation.target")
         Button(LilaCopy.localized("刷新", "Refresh")) { model.reload() }
             .buttonStyle(.bordered)
-        Button(LilaCopy.localized("核对 \(model.pendingCount) 项", "Check \(model.pendingCount)")) { model.apply() }
+        Button(LilaCopy.localized("应用全屏 \(model.pendingCount) 项",
+                                  "Apply fullscreen to \(model.pendingCount)")) { model.apply() }
             .buttonStyle(.borderedProminent)
             .disabled(!model.fresh || model.pendingCount == 0)
     }
@@ -552,14 +639,21 @@ struct DuoAdaptationView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.small) {
             Text(LilaCopy.localized(
-                "点应用名称查看内外屏实测记录和原设置。旧版 SDK 或有历史设置的应用可批量核对。",
-                "Tap an app for display observations and original settings. Check legacy or previously configured apps in batches."))
+                "勾选应用后点「应用全屏」，紫序把目标 SDK 标记真实写入并回读确认，原值会记录可恢复。点应用名称查看内外屏实测记录。",
+                "Select apps and tap Apply fullscreen: LilaShift writes the target SDK tag and confirms it by re-reading; originals are recorded for restore. Tap an app name for display observations."))
                 .font(.subheadline)
             Text(LilaCopy.localized(
-                "核对只会重新读取配置，不改写应用或系统。SDK 数值不代表内屏布局正常；窗口大小和内容是否重排需要分别实测。",
-                "Checking only reads configuration. SDK values do not prove layout compatibility. Test window size and content reflow separately."))
+                "写入后必须重启设备再冷启动目标应用，内屏布局才会按新标记重排；只注销不保证生效。标记写入成功不等于应用内布局一定正常，导航重叠、弹幕错位等属于应用自身适配问题，可换目标 SDK 再试并记录实测。",
+                "After writing, restart the device and cold-launch the app so the inner display reflows with the new tag; respring alone is not enough. A confirmed tag does not guarantee in-app layout: overlapping navigation or misplaced overlays are the app's own adaptation limits. Try another target SDK and record what you observe."))
                 .font(.footnote)
                 .foregroundStyle(LilaColors.muted)
+            if let url = URL(string: "https://github.com/81199000/DouDuo") {
+                Link(LilaCopy.localized(
+                    "抖音内屏专用替代：DouDuo（独立开源客户端，需单独安装签名）",
+                    "Douyin inner-display alternative: DouDuo (independent open-source client, install and sign separately)"),
+                     destination: url)
+                    .font(.footnote)
+            }
         }
     }
 }
