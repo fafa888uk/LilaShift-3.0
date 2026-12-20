@@ -87,7 +87,9 @@ enum SystemTweaksStore {
             }
             return .loaded(plist)
         } catch {
-            if !Hotd0g.fileExists(path) { return .missing }
+            // A denied traversal also makes stat fail, so a failed
+            // existence probe must not masquerade as "not found":
+            // only readOptional's explicit ENOENT above is missing.
             return .unreadable(error.localizedDescription)
         }
     }
@@ -103,11 +105,14 @@ enum SystemTweaksStore {
     private static func apply(path: String, backupName: String,
                               changes: [String: Any?],
                               unwritableHint: String) throws {
-        let original = readPlist(path)
-        if original == nil, Hotd0g.fileExists(path) {
+        let original: [String: Any]?
+        switch readPlistResult(path) {
+        case .loaded(let plist): original = plist
+        case .missing: original = nil
+        case .unreadable(let reason):
             throw TweakError.zh(
-                "目标文件格式未知，已停止写入以免破坏系统配置。",
-                "Target file format is unknown; nothing was written.")
+                "目标文件无法读取（\(reason)），已停止写入以免破坏系统配置。请确认签名包名与证书一致、重新导入令牌后重试。",
+                "Target file unreadable; nothing was written. Check signing/token and retry.")
         }
         var dict = original ?? [:]
         // First-write backup of the original keys (or absence).
@@ -167,11 +172,20 @@ enum SystemTweaksStore {
 
     /// A missing or inaccessible configuration is not evidence of an off state.
     private static func thermalRead() -> (path: String, result: PlistRead) {
+        var missing: (String, PlistRead)?
+        var unreadable: (String, PlistRead)?
         for path in thermalPaths {
             let result = readPlistResult(path)
-            if case .loaded = result { return (path, result) }
+            switch result {
+            case .loaded: return (path, result)
+            case .missing: if missing == nil { missing = (path, result) }
+            case .unreadable: if unreadable == nil { unreadable = (path, result) }
+            }
         }
-        return (thermalPath, readPlistResult(thermalPath))
+        // Explicit ENOENT on either spelling means the stock file
+        // really is absent and may be created; a pure access
+        // failure stays unreadable and is never written over.
+        return missing ?? unreadable ?? (thermalPath, .missing)
     }
 
     static var thermalState: (Bool?, String?) {
@@ -179,19 +193,22 @@ enum SystemTweaksStore {
         case .loaded(let plist):
             return ((plist[thermalKey] as? Bool) == true, nil)
         case .missing:
-            return (nil, LilaCopy.localized("未读取到温控配置，状态待确认。", "Thermal configuration unavailable; status unconfirmed."))
-        case .unreadable:
-            return (nil, LilaCopy.localized("读取温控配置失败，请稍后重新检查。", "Thermal status read failed. Recheck later."))
+            return (false, LilaCopy.localized("未找到 disabled.plist：当前未移除温控，开启时会新建该文件并回读校验。", "No disabled.plist yet; turning on creates it and verifies by read-back."))
+        case .unreadable(let reason):
+            return (nil, LilaCopy.localized("读取温控配置失败（\(reason)），多半是访问通道未授权：请确认签名包名与证书一致、重新导入令牌后重试。", "Thermal read failed; check signing/token and retry."))
         }
     }
 
     static func setThermalDisabled(_ disabled: Bool) throws {
         let (path, result) = thermalRead()
-        if case .missing = result {
+        if case .unreadable(let reason) = result {
             throw TweakError.zh(
-                "未找到原厂 disabled.plist，已停止：不能只写一个键的新文件覆盖系统配置。多半是访问通道未授权，请确认签名包名与证书一致、重新导入令牌，或连接 LocalDevVPN 后重试。",
-                "Stock disabled.plist not found; refusing to create a one-key replacement. Check token/signing or connect LocalDevVPN.")
+                "disabled.plist 无法读取（\(reason)），已停止写入以免覆盖原厂配置。请确认签名包名与证书一致、重新导入令牌，或连接 LocalDevVPN 后重试。",
+                "disabled.plist unreadable; nothing written. Check token/signing or connect LocalDevVPN.")
         }
+        // .missing is an explicit ENOENT: no stock file exists to
+        // preserve, so apply() creates it with just our key and
+        // turning off deletes that key again.
         try apply(
             path: path, backupName: "thermal.plist",
             changes: [thermalKey: disabled ? true : nil],

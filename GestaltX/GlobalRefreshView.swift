@@ -160,7 +160,6 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         let size = GlobalRefreshPiPLayout.contentSize
         let displayLayer = AVSampleBufferDisplayLayer()
         displayLayer.frame = CGRect(origin: .zero, size: size)
-        displayLayer.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
         displayLayer.backgroundColor = UIColor.clear.cgColor
         displayLayer.opacity = Float(GlobalRefreshPiPLayout.alpha)
         displayLayer.videoGravity = .resizeAspectFill
