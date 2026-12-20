@@ -104,13 +104,25 @@ final class BackupRestorePipelineTests: XCTestCase {
         let b = try backupFile(in: root, document: document, digest: true)
         let original = try Data(contentsOf: root.appendingPathComponent(a.filename))
         let second = try Data(contentsOf: root.appendingPathComponent(b.filename))
-        let export = try await files.archiveBackups([a,b], sealingWith: { $0 })
+        let key = Data(repeating: 0x51, count: 32)
+        let export = try await files.archiveBackups([a, b], sealingWith: {
+            try DeviceBoundPlist.seal($0, key: key)
+        }, verifyProof: { try DeviceBoundPlist.verify($0, key: key) })
         defer { export.cleanUp() }
         let zip = try Data(contentsOf: export.url)
         XCTAssertTrue(zip.starts(with: [0x50, 0x4b, 3, 4]))
         for item in [a,b] {
             XCTAssertNotNil(zip.range(of: Data(item.filename.utf8)))
             XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent(item.filename)), item.id == a.id ? original : second)
+        }
+        do {
+            let rejected = try await files.archiveBackups([a, b], sealingWith: {
+                try DeviceBoundPlist.seal($0, key: key)
+            }, verifyProof: { _ in nil })
+            rejected.cleanUp()
+            XCTFail("An unreadable proof inside a finished archive must stop sharing")
+        } catch let failure as RestoreEngine.SandboxFailure {
+            XCTAssertEqual(failure, .invalidExternalProof(.cannotVerify))
         }
         try Data([0]).write(to: root.appendingPathComponent(b.filename))
         do {

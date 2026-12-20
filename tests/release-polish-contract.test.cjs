@@ -22,7 +22,16 @@ test('Native glass panels turn opaque in reduce-transparency and lightweight mod
   const native = source('GestaltX/NativeDesignTokens.swift');
   assert.match(native, /opaqueSurfaces\(reduceTransparency: reduceTransparency,\s+lightweight: lightweight\)/);
   assert.match(native, /if opaque \{\s+shape\.fill\(NativeDesign\.glassOpaque\)/);
-  assert.match(native, /shape\.fill\(\.ultraThinMaterial\)/);
+  // Since 58000005, the standard panel uses the translucent gradient,
+  // not one live background blur per cell. Check the actual else branch.
+  const panel = native.slice(native.indexOf('private struct NativeGlassPanel:'),
+                             native.indexOf('extension View {', native.indexOf('private struct NativeGlassPanel:')))
+                      .replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ');
+  assert.match(panel, /if opaque \{ shape\.fill\(NativeDesign\.glassOpaque\) \} else \{ shape\.fill\(LinearGradient\( colors: \[NativeDesign\.glass, NativeDesign\.glassClear\], startPoint: \.top, endPoint: \.bottom\)\) \}/);
+  assert.doesNotMatch(panel, /\.ultraThinMaterial/);
+  assert.match(native, /static let glass = adaptive\(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0\.72\)/);
+  assert.match(native, /static let glassClear = adaptive\(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0\.50\)/);
+  assert.match(native, /static let glassOpaque = adaptive\(light: 0xFBFBFA, dark: 0x232326\)/);
 });
 
 test('system language settings are real, have both Chinese localizations, and do not override application bundles', () => {

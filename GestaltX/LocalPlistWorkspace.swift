@@ -6,6 +6,7 @@ import Foundation
 struct LocalPlistWorkspace {
     enum Failure: Error, Equatable {
         case unsupportedFile, tooLarge, notDictionary, staleRevision, damagedRecord, noChange
+        case emptyFile, notReady, permissionDenied
         case writeRolledBack, rollbackNotVerified, backupIdentityConflict
     }
 
@@ -46,14 +47,52 @@ struct LocalPlistWorkspace {
         try readSelectedFile(url, limit: maxBytes)
     }
 
-    /// One bounded read of a picked file. The size is checked on
-    /// the opened descriptor before the bytes are loaded, so an
-    /// oversized pick is rejected without reading it whole, and
-    /// callers route on these exact bytes instead of re-reading.
-    static func readSelectedFile(_ url: URL, limit: Int) throws -> Data {
+    static func readSelectedFileAsync(_ url: URL, limit: Int) async throws -> Data {
+        try await SharedPlistReadJob(NSFileCoordinator()).run { coordinator in
+            try readSelectedFile(url, limit: limit, coordinator: coordinator)
+        }
+    }
+
+    /// Keep the security scope until the provider has materialized the
+    /// item and the coordinated, bounded descriptor read has completed.
+    static func readSelectedFile(_ url: URL, limit: Int,
+                                 coordinator: NSFileCoordinator = NSFileCoordinator()) throws -> Data {
+        guard url.isFileURL else { throw Failure.unsupportedFile }
+        try Task.checkCancellation()
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        return try readRegularFile(url, limit: limit)
+        // A FIFO can block coordination itself. A missing placeholder,
+        // however, is legitimate: the provider may supply a new URL.
+        var info = stat()
+        let status = url.withUnsafeFileSystemRepresentation { path in
+            path.map { lstat($0, &info) } ?? -1
+        }
+        guard status != 0 || (info.st_mode & S_IFMT) == S_IFREG else { throw Failure.unsupportedFile }
+        do {
+            if let values = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]),
+               values.isUbiquitousItem == true, let download = values.ubiquitousItemDownloadingStatus,
+               download != .current {
+                try FileManager.default.startDownloadingUbiquitousItem(at: url)
+                throw Failure.notReady
+            }
+            var failure: NSError?
+            var result: Result<Data, Error>?
+            coordinator.coordinate(readingItemAt: url, options: [], error: &failure) { item in
+                result = Result { try readRegularFile(item, limit: limit) }
+            }
+            try Task.checkCancellation()
+            if let failure { throw failure }
+            guard let result else { throw Failure.notReady }
+            let bytes = try result.get()
+            guard !bytes.isEmpty else { throw Failure.emptyFile }
+            return bytes
+        } catch let error as CocoaError where error.code == .userCancelled {
+            throw CancellationError()
+        } catch let error as CocoaError where error.code == .fileReadNoPermission {
+            throw Failure.permissionDenied
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        }
     }
 
     /// Size of a picked file without reading it, for the
@@ -73,15 +112,13 @@ struct LocalPlistWorkspace {
     }
 
     static func readSelectedBackupExport(_ url: URL) throws -> Data {
-        // The existing read-only coordinator materializes File Provider
-        // documents and checks the opened descriptor, including file size.
-        let bytes = try SharedPlistInbox.readDocument(at: url)
-        guard bytes.count <= maxExternalBackupBytes else { throw Failure.tooLarge }
+        let bytes = try readSelectedFile(url, limit: maxExternalBackupBytes)
+        try SharedPlistInbox.validate(bytes)
         return bytes
     }
 
-    static func readAppBackupFile(_ url: URL) throws -> Data {
-        try readRegularFile(url, limit: maxBytes)
+    static func readAppBackupFile(_ url: URL, limit: Int = maxBytes) throws -> Data {
+        try readRegularFile(url, limit: limit)
     }
 
     private static func readRegularFile(_ url: URL, limit: Int) throws -> Data {
@@ -90,7 +127,11 @@ struct LocalPlistWorkspace {
         let descriptor = url.withUnsafeFileSystemRepresentation { path in
             path.map { Darwin.open($0, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC) } ?? -1
         }
-        guard descriptor >= 0 else { throw Failure.unsupportedFile }
+        guard descriptor >= 0 else {
+            if errno == EACCES || errno == EPERM { throw Failure.permissionDenied }
+            if errno == EBUSY || errno == EAGAIN { throw Failure.notReady }
+            throw Failure.unsupportedFile
+        }
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         defer { try? handle.close() }
         var info = stat()
@@ -103,6 +144,11 @@ struct LocalPlistWorkspace {
             guard chunk.count <= limit - bytes.count else { throw Failure.tooLarge }
             bytes.append(chunk)
         }
+        var after = stat()
+        guard fstat(descriptor, &after) == 0, bytes.count == info.st_size,
+              info.st_size == after.st_size,
+              info.st_mtimespec.tv_sec == after.st_mtimespec.tv_sec,
+              info.st_mtimespec.tv_nsec == after.st_mtimespec.tv_nsec else { throw Failure.notReady }
         return bytes
     }
 

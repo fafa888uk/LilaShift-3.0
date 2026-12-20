@@ -8,13 +8,16 @@ enum DeviceBoundPlist {
     static let proofKey = "GestaltXDeviceProof"
     private static let service = "com.fafa.lilashift.aurora.device-proof"
     private static let lock = NSLock()
-    private static var invalid: SharedPlistError { SharedPlistError(key: "This plist's device proof could not be verified on this device.") }
+    private static var invalid: SharedPlistError {
+        SharedPlistError(key: "This plist's device proof could not be verified on this device.", proofFailure: .mismatch)
+    }
 
     static func keychainFailure(_ status: OSStatus) -> SharedPlistError {
         if [errSecNotAvailable, errSecInteractionNotAllowed, errSecUserCanceled].contains(status) {
             return SharedPlistError(key: "The device proof is temporarily unavailable. Unlock this device and try again.", retryable: true)
         }
-        return invalid
+        return SharedPlistError(key: "This plist's device proof could not be verified on this device.",
+                                proofFailure: status == errSecItemNotFound ? .missingCredential : nil)
     }
 
     static func seal(_ payload: Data) throws -> Data { try seal(payload, key: key(create: true)) }
@@ -23,26 +26,15 @@ enum DeviceBoundPlist {
         guard root?[proofKey] != nil else { return nil }
         return try verify(exported, key: key(create: false))
     }
-    /// Payload of a LilaShift/GestaltX export whose proof
-    /// cannot verify on this installation (reinstalled app,
-    /// new keychain key, backup from the same device under a
-    /// different signing identity). The proof becomes a
-    /// warning, not a rejection: structure is still fully
-    /// validated, and callers mark the import unverified.
-    static func unverifiedPayload(_ exported: Data) -> Data? {
-        guard var outer = try? PropertyListSerialization.propertyList(
-                from: exported, options: [], format: nil) as? [String: Any],
-              let proof = outer.removeValue(forKey: proofKey) as? [String: Any],
-              let payload = proof["payload"] as? Data,
-              (try? GestaltDocument(data: payload)) != nil
-        else { return nil }
-        return payload
-    }
+
+    /// v1 signs the payload bytes, not a canonicalized dictionary. Preserve
+    /// their exact encoding on a second export so its digest and card ID are
+    /// stable. 21/43/44 reserialized the input first, which may reorder keys.
     static func seal(_ payload: Data, key: Data) throws -> Data {
         try SharedPlistInbox.validate(payload)
         guard key.count == 32, var root = try PropertyListSerialization.propertyList(from: payload, options: [], format: nil) as? [String: Any] else { throw invalid }
-        root.removeValue(forKey: proofKey)
-        let plain = try PropertyListSerialization.data(fromPropertyList: root, format: .binary, options: 0)
+        guard root[proofKey] == nil, root["LilaShiftDeidentified"] == nil else { throw invalid }
+        let plain = payload
         let tag = Data(HMAC<SHA256>.authenticationCode(for: plain, using: SymmetricKey(data: key)))
         root[proofKey] = ["version": 1, "payload": plain, "tag": tag]
         let exported = try PropertyListSerialization.data(fromPropertyList: root, format: .binary, options: 0)
@@ -52,7 +44,9 @@ enum DeviceBoundPlist {
     static func verify(_ exported: Data, key: Data) throws -> Data {
         guard key.count == 32, exported.count <= SharedPlistInbox.maximumByteCount,
               var outer = try PropertyListSerialization.propertyList(from: exported, options: [], format: nil) as? [String: Any],
-              let proof = outer.removeValue(forKey: proofKey) as? [String: Any], proof["version"] as? Int == 1,
+              let proof = outer.removeValue(forKey: proofKey) as? [String: Any],
+              let version = proof["version"], PlistValueKind.detect(version) == .integer,
+              version as? Int == 1, outer["LilaShiftDeidentified"] == nil,
               let payload = proof["payload"] as? Data, payload.count <= SharedPlistInbox.maximumByteCount,
               let tag = proof["tag"] as? Data, tag.count == 32,
               HMAC<SHA256>.isValidAuthenticationCode(tag, authenticating: payload, using: SymmetricKey(data: key)),

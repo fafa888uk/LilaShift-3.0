@@ -31,8 +31,7 @@ final class SharedApplicationInventory: @unchecked Sendable {
         checked = .distantPast
         discovered = .distantPast
     }
-    func inventory(discover: Bool, loader: (Bool) -> LaunchArtworkInventory) -> LaunchArtworkInventory {
-        lock.lock(); defer { lock.unlock() }
+    private func loadIfNeeded() {
         if !loaded {
             loaded = true
             if let values = try? storage.resourceValues(forKeys: [.fileSizeKey, .isSymbolicLinkKey]),
@@ -40,6 +39,18 @@ final class SharedApplicationInventory: @unchecked Sendable {
                let bytes = try? Data(contentsOf: storage), let saved = try? PropertyListDecoder().decode(Saved.self, from: bytes),
                saved.version == 1, saved.device == device, Self.valid(saved.inventory) { cached = saved.inventory }
         }
+    }
+    /// Read-only hint for matching prior observations. This never invokes
+    /// discovery, refreshes a lease or infers that a missing app was removed.
+    func cachedGenerations() -> [String: String] {
+        lock.lock(); defer { lock.unlock() }
+        loadIfNeeded()
+        guard let cached else { return [:] }
+        return Dictionary(uniqueKeysWithValues: cached.candidates.filter(\.installed).map { ($0.app.id, $0.generation) })
+    }
+    func inventory(discover: Bool, loader: (Bool) -> LaunchArtworkInventory) -> LaunchArtworkInventory {
+        lock.lock(); defer { lock.unlock() }
+        loadIfNeeded()
         let now = Date()
         if var cached, !discover {
             cached.refreshNeeded = now.timeIntervalSince(checked) > 10

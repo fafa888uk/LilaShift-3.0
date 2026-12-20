@@ -144,7 +144,7 @@ enum FeatureCardDetailBuilder {
         "page.brightnessWrite", "page.dvtLocation",
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
         "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
-        "page.appGlass", "page.duoAdaptation",
+        "page.appGlass",
     ]
 
     /// Pages that need a device condition before they can do
@@ -311,8 +311,6 @@ enum FeatureCardDetailBuilder {
                 return L("Restores the four personalization backups")
             case "page.appGlass":
                 return L("WeChat/QQ local experiment switch")
-            case "page.duoAdaptation":
-                return LilaCopy.localized("LaunchServices 里的应用 SDK 标记", "App SDK tag in LaunchServices")
             default:
                 return L("Preview and export only — nothing is changed.")
             }
@@ -340,7 +338,7 @@ enum FeatureCardDetailBuilder {
     /// else is unknown statically, and the card says so.
     private static func pageNeedsRestart(for item: FeatureCatalogItem) -> Bool? {
         switch item.id {
-        case "page.brightnessWrite", "page.dvtLocation", "page.launchArtwork", "page.facetRespring":
+        case "page.brightnessWrite", "page.dvtLocation", "page.launchArtwork", "page.facetRespring", "page.duoAdaptation":
             return false
         default:
             return nil
@@ -369,7 +367,7 @@ enum FeatureCardDetailBuilder {
         case "page.appGlass":
             return L("Use Restore on the tool page to put the original switch state back.")
         case "page.duoAdaptation":
-            return LilaCopy.localized("在工具页关掉开关并应用，恢复应用原来的 SDK 标记。", "Switch the app off on the tool page and apply to restore its original SDK tag.")
+            return LilaCopy.localized("点应用名称查看恢复原设置指南，并核对旧版记录。", "Tap an app for recovery steps and a comparison with its prior record.")
         case "page.facetRespring":
             return L("No recovery needed")
         default:

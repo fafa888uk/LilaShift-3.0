@@ -2752,7 +2752,7 @@
   "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": "署名IDとBundle IDの一致、ワイルドカード証明書か、Siriとコンテナ権限の有無を分かりやすい理由付きで確認します。",
   "Auto Restore After Unlock": "ロック解除後の自動復元",
   "After a reboot, opening LilaShift runs your restore sequence once: open apps (including Shadowrocket connect), shortcuts, URLs and waits, in order. iOS does not allow silent auto-launch after unlock.": "再起動後にLilaShiftを開くと復元シーケンスを1回実行：アプリ（Shadowrocket接続含む）、ショートカット、URL、待機を順に。iOSはロック解除後の無音自動起動を許可しません。",
-  "Force legacy apps such as Douyin to lay out full-screen on the iPhone Duo inner display by raising their recorded SDK tag to 27.1. Needs the hotd0g access channel; the cache is backed up first and every app can be reverted.": "Douyin などの旧アプリを iPhone Duo 内画面で全画面表示します。hotd0g が必要で、キャッシュをバックアップし元に戻せます。",
+  "duo.compatibility.detail": "構成を確認し、内側・外側の画面での実測結果を個別に記録します。アプリやシステム設定は変更しません。",
   "Check the display, biometric hardware, power mode and free storage.": "表示、生体認証、電源モード、空き容量を確認します。",
   "Filter activity from this session and export the visible entries.": "このセッションのアクティビティを絞り込み、表示項目を書き出します。",
   "IPA Review": "IPA チェック",

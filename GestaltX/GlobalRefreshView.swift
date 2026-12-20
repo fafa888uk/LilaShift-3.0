@@ -7,57 +7,144 @@ import QuartzCore
 import SwiftUI
 import UIKit
 
-/// 全局高刷 (clean-room, 2026-12-20): a tiny transparent
-/// picture-in-picture surface whose sample-buffer layer keeps
-/// receiving frames at about 30 fps. While it runs, scenes the
-/// system was capping near 80 Hz can return to the panel's
-/// adaptive maximum (up to 120 Hz on ProMotion). The idea was
-/// cross-checked against Yoroin/GlobalRefresh-PiP (no license
-/// file; no code copied — see THIRD_PARTY_NOTICES). Public
-/// AVKit API only; every failure is reported, never a crash.
+/// A start request owns a readiness budget AND a fresh callback budget.
+/// Every transition, including cancellation and timeout, must belong to it.
+struct GlobalRefreshLifecycle: Equatable {
+    enum Failure: String, Equatable {
+        case unsupported, foreground, audio, playback, unavailable, denied, timedOut, interrupted
+
+        var explanation: String {
+            switch self {
+            case .unsupported:
+                return LilaCopy.localized("此设备不支持画中画。", "This device does not support Picture in Picture.")
+            case .foreground:
+                return LilaCopy.localized("请回到紫序前台再启动。", "Return to LilaShift before starting.")
+            case .audio:
+                return LilaCopy.localized("音频会话未能激活。请结束其他播放或通话后重试。",
+                                          "Audio session unavailable. End other playback or calls and retry.")
+            case .playback:
+                return LilaCopy.localized("播放时间轴初始化失败，请重新启动实验。", "Playback clock setup failed. Retry the experiment.")
+            case .unavailable:
+                return LilaCopy.localized("画中画尚未就绪，未发送启动请求。请检查画中画设置后重试。",
+                                          "PiP was not ready. No start was requested. Check PiP settings and retry.")
+            case .denied:
+                return LilaCopy.localized("系统拒绝了画中画启动请求。请关闭其他画中画后重试。",
+                                          "The system rejected PiP. Close any other PiP window and retry.")
+            case .timedOut:
+                return LilaCopy.localized("已请求启动，等待系统确认超时。请保持紫序在前台后重试。",
+                                          "No confirmation after requesting PiP. Retry in the foreground.")
+            case .interrupted:
+                return LilaCopy.localized("画中画启动已中断。请在前台重试。", "PiP start interrupted. Retry in the foreground.")
+            }
+        }
+    }
+
+    enum Phase: Equatable {
+        case idle, waiting, requesting, running, failed(Failure), stopping, stopped
+    }
+
+    static let readyBudget: Duration = .seconds(5)
+    static let responseBudget: Duration = .seconds(6)
+    private(set) var operation: UUID?
+    private(set) var phase: Phase = .idle
+
+    var isStarting: Bool { phase == .waiting || phase == .requesting }
+
+    mutating func begin() -> UUID? {
+        guard operation == nil else { return nil }
+        let id = UUID()
+        operation = id
+        phase = .waiting
+        return id
+    }
+
+    @discardableResult
+    mutating func transition(_ next: Phase, id: UUID) -> Bool {
+        guard operation == id else { return false }
+        switch (phase, next) {
+        case (.waiting, .requesting), (.requesting, .running),
+             (.waiting, .stopping), (.requesting, .stopping), (.running, .stopping):
+            break
+        case (.waiting, .failed), (.requesting, .failed), (.stopping, .stopped):
+            operation = nil
+        default: return false
+        }
+        phase = next
+        return true
+    }
+}
+
+/// Created for exactly one controller. Duplicate and late delegate deliveries
+/// retain neither an old controller nor the next attempt's operation ID.
+fileprivate final class GlobalRefreshDelegate: NSObject, AVPictureInPictureControllerDelegate {
+    enum Event { case started, denied, stopped }
+    let operation: UUID
+    weak var owner: GlobalRefreshController?
+
+    init(_ operation: UUID, owner: GlobalRefreshController) {
+        self.operation = operation
+        self.owner = owner
+    }
+
+    private func report(_ event: Event, from controller: AVPictureInPictureController) {
+        let identity = ObjectIdentifier(controller)
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.owner?.received(event, from: identity, id: self.operation)
+        }
+    }
+
+    func pictureInPictureControllerDidStartPictureInPicture(_ controller: AVPictureInPictureController) {
+        report(.started, from: controller)
+    }
+
+    func pictureInPictureController(_ controller: AVPictureInPictureController,
+                                    failedToStartPictureInPictureWithError error: Error) {
+        report(.denied, from: controller)
+    }
+
+    func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) {
+        report(.stopped, from: controller)
+    }
+}
+
+/// Experimental transparent sample-buffer PiP, clean room; see
+/// THIRD_PARTY_NOTICES re Yoroin/GlobalRefresh-PiP. The system determines
+/// the actual refresh rate. AVKit events only establish the PiP state.
 @MainActor
 final class GlobalRefreshController: NSObject, ObservableObject,
-    AVPictureInPictureSampleBufferPlaybackDelegate,
-    AVPictureInPictureControllerDelegate {
+    AVPictureInPictureSampleBufferPlaybackDelegate {
     static let shared = GlobalRefreshController()
 
-    @Published private(set) var isRunning = false
-    @Published private(set) var isStarting = false
-    @Published private(set) var failure: String?
-
+    @Published private(set) var lifecycle = GlobalRefreshLifecycle()
     private var pip: AVPictureInPictureController?
+    private var delegate: GlobalRefreshDelegate?
+    private var startup: Task<Void, Never>?
+    private var observers = Set<AnyCancellable>()
     private var layer: AVSampleBufferDisplayLayer?
     private var hostView: UIView?
     private var timer: Timer?
+    private var audioActive = false
     private var frameIndex: Int64 = 0
 
+    var isRunning: Bool { lifecycle.phase == .running }
+    var isStarting: Bool { lifecycle.isStarting }
     var isSupported: Bool { AVPictureInPictureController.isPictureInPictureSupported() }
 
-    func start() {
-        guard !isRunning else { return }
-        failure = nil
-        guard isSupported else {
-            failure = LilaCopy.localized(
-                "此设备不支持画中画，无法开启全局高刷。",
-                "Picture in Picture is not supported on this device.")
+    func start(in window: UIWindow?) {
+        guard let id = lifecycle.begin() else { return }
+        guard isSupported else { fail(.unsupported, id: id); return }
+        guard let window, let scene = window.windowScene, scene.activationState == .foregroundActive else {
+            fail(.foreground, id: id)
             return
         }
-        // Another app's PiP (video call, video) owns the single
-        // PiP slot; starting ours would fight it. Detect via an
-        // already-active controller is not public, so rely on
-        // the start-failure delegate and surface it plainly.
-        // PiP silently refuses to start without an active
-        // playback audio session (the audio background mode is
-        // declared in Info.plist); activate it first and report
-        // refusal instead of doing nothing.
         do {
             try AVAudioSession.sharedInstance().setCategory(
                 .playback, mode: .default, options: [.mixWithOthers])
             try AVAudioSession.sharedInstance().setActive(true)
+            audioActive = true
         } catch {
-            failure = LilaCopy.localized(
-                "开启失败：音频会话激活被系统拒绝（\(error.localizedDescription)）。请关闭其他画中画/通话后重试。",
-                "Could not start: audio session refused (\(error.localizedDescription)).")
+            fail(.audio, id: id)
             return
         }
         let displayLayer = AVSampleBufferDisplayLayer()
@@ -66,16 +153,7 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         displayLayer.opacity = 0.01
         displayLayer.videoGravity = .resizeAspectFill
 
-        guard let window = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .flatMap(\.windows)
-            .first(where: \.isKeyWindow) else {
-            failure = LilaCopy.localized(
-                "找不到当前窗口，请回到紫序前台后重试。",
-                "No active window; return to LilaShift and try again.")
-            return
-        }
-        let host = UIView(frame: CGRect(x: 0, y: 0, width: 32, height: 18))
+        let host = UIView(frame: displayLayer.frame)
         host.backgroundColor = .clear
         host.isUserInteractionEnabled = false
         host.layer.addSublayer(displayLayer)
@@ -84,80 +162,133 @@ final class GlobalRefreshController: NSObject, ObservableObject,
         let source = AVPictureInPictureController.ContentSource(
             sampleBufferDisplayLayer: displayLayer, playbackDelegate: self)
         let controller = AVPictureInPictureController(contentSource: source)
-        controller.delegate = self
+        let callbacks = GlobalRefreshDelegate(id, owner: self)
+        delegate = callbacks
+        controller.delegate = callbacks
         controller.requiresLinearPlayback = true
-        // No private KVC sizing: the 2pt transparent source keeps
-        // the floating window minimal on the public API path.
         layer = displayLayer
         hostView = host
         pip = controller
-        // Sample-buffer PiP needs a running control timebase and
-        // frames already queued, or isPictureInPicturePossible
-        // stays false and start is silently dropped.
+
+        // Keep 58000044's timebase and queued frames; never reuse the previous PTS.
         var timebase: CMTimebase?
-        if CMTimebaseCreateWithSourceClock(
-            allocator: kCFAllocatorDefault,
-            sourceClock: CMClockGetHostTimeClock(),
-            timebaseOut: &timebase) == noErr, let timebase {
-            CMTimebaseSetTime(timebase, time: .zero)
-            CMTimebaseSetRate(timebase, rate: 1.0)
-            displayLayer.controlTimebase = timebase
+        guard CMTimebaseCreateWithSourceClock(
+            allocator: kCFAllocatorDefault, sourceClock: CMClockGetHostTimeClock(),
+            timebaseOut: &timebase) == noErr, let timebase,
+            CMTimebaseSetTime(timebase, time: .zero) == noErr,
+            CMTimebaseSetRate(timebase, rate: 1.0) == noErr else {
+            fail(.playback, id: id)
+            return
         }
+        displayLayer.controlTimebase = timebase
+        frameIndex = 0
         for _ in 0..<5 { enqueueFrame() }
-        isStarting = true
-        // isPictureInPicturePossible often flips true a beat after
-        // the first frames land; wait for it instead of failing
-        // immediately, then start. The 6s watchdog below reports
-        // if the system never allows it.
-        Task { @MainActor [weak self] in
-            for _ in 0..<50 {
-                guard let self, self.isStarting, !self.isRunning,
-                      let controller = self.pip else { return }
-                if controller.isPictureInPicturePossible {
-                    controller.startPictureInPicture()
-                    return
-                }
-                self.enqueueFrame()
-                try? await Task.sleep(for: .milliseconds(100))
-            }
-        }
-        // Never stay silent: if neither didStart nor failure
-        // arrives shortly, report and clean up.
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(6))
-            guard let self, self.isStarting, !self.isRunning else { return }
-            self.failure = LilaCopy.localized(
-                "开启失败：系统未响应画中画请求。请关闭其他画中画、在设置中确认画中画已开启，回到紫序前台后重试。",
-                "Could not start: the system did not respond to the PiP request.")
-            self.teardown()
-        }
-        // Frames keep flowing at ~30 fps while PiP is active;
-        // the timer only runs in this state.
+        let identity = ObjectIdentifier(controller)
         let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.enqueueFrame() }
+            Task { @MainActor in
+                guard let self, self.matches(identity, id: id) else { return }
+                self.enqueueFrame()
+            }
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        observeScene(scene, identity: identity, id: id)
+        startup = Task { @MainActor [weak self, weak controller] in
+            guard let self, let controller else { return }
+            let clock = ContinuousClock()
+            let deadline = clock.now.advanced(by: GlobalRefreshLifecycle.readyBudget)
+            while !controller.isPictureInPicturePossible {
+                guard !Task.isCancelled, self.matches(identity, id: id) else { return }
+                guard clock.now < deadline else {
+                    self.fail(.unavailable, id: id)
+                    return
+                }
+                do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+            }
+            guard !Task.isCancelled, self.matches(identity, id: id) else { return }
+            guard scene.activationState == .foregroundActive else {
+                self.fail(.foreground, id: id)
+                return
+            }
+            guard self.lifecycle.transition(.requesting, id: id) else { return }
+            controller.startPictureInPicture()
+            do { try await Task.sleep(for: GlobalRefreshLifecycle.responseBudget) } catch { return }
+            guard !Task.isCancelled, self.matches(identity, id: id),
+                  self.lifecycle.phase == .requesting else { return }
+            self.fail(.timedOut, id: id)
+        }
     }
 
-    func stop() {
-        timer?.invalidate()
-        timer = nil
-        pip?.stopPictureInPicture()
+    private func observeScene(_ scene: UIWindowScene, identity: ObjectIdentifier, id: UUID) {
+        for name in [UIScene.didEnterBackgroundNotification, UIScene.didActivateNotification,
+                     UIScene.didDisconnectNotification] {
+            NotificationCenter.default.publisher(for: name, object: scene)
+                .sink { [weak self] _ in
+                    Task { @MainActor in
+                        guard let self, self.matches(identity, id: id) else { return }
+                        if name == UIScene.didDisconnectNotification {
+                            self.stop()
+                        } else if name == UIScene.didEnterBackgroundNotification, self.isStarting {
+                            self.fail(.interrupted, id: id)
+                        } else if name == UIScene.didActivateNotification,
+                                  self.isRunning, self.pip?.isPictureInPictureActive != true {
+                            self.stop()
+                        }
+                    }
+                }
+                .store(in: &observers)
+        }
+    }
+
+    private func matches(_ identity: ObjectIdentifier, id: UUID) -> Bool {
+        guard lifecycle.operation == id, let pip else { return false }
+        return ObjectIdentifier(pip) == identity
+    }
+
+    fileprivate func received(_ event: GlobalRefreshDelegate.Event, from identity: ObjectIdentifier, id: UUID) {
+        guard matches(identity, id: id) else { return }
+        switch event {
+        case .started:
+            guard lifecycle.transition(.running, id: id) else { return }
+            startup?.cancel()
+            startup = nil
+        case .denied:
+            fail(.denied, id: id)
+        case .stopped:
+            if isStarting { fail(.interrupted, id: id) } else { stop() }
+        }
+    }
+
+    private func fail(_ reason: GlobalRefreshLifecycle.Failure, id: UUID) {
+        guard lifecycle.transition(.failed(reason), id: id) else { return }
         teardown()
     }
 
+    func stop() {
+        guard let id = lifecycle.operation, lifecycle.transition(.stopping, id: id) else { return }
+        teardown()
+        lifecycle.transition(.stopped, id: id)
+    }
+
     private func teardown() {
+        startup?.cancel()
+        startup = nil
+        observers.removeAll()
         timer?.invalidate()
         timer = nil
+        pip?.delegate = nil
+        delegate = nil
+        pip?.stopPictureInPicture()
+        pip = nil
+        layer?.flushAndRemoveImage()
+        layer?.removeFromSuperlayer()
+        layer = nil
         hostView?.removeFromSuperview()
         hostView = nil
-        layer = nil
-        pip = nil
-        isRunning = false
-        isStarting = false
-        try? AVAudioSession.sharedInstance().setActive(
-            false, options: .notifyOthersOnDeactivation)
+        if audioActive {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            audioActive = false
+        }
     }
 
     private func enqueueFrame() {
@@ -220,28 +351,6 @@ final class GlobalRefreshController: NSObject, ObservableObject,
     nonisolated func pictureInPictureControllerShouldProhibitBackgroundAudioPlayback(
         _ controller: AVPictureInPictureController) -> Bool { true }
 
-    // MARK: Controller delegate
-
-    nonisolated func pictureInPictureControllerDidStartPictureInPicture(
-        _ controller: AVPictureInPictureController) {
-        Task { @MainActor in self.isRunning = true; self.isStarting = false }
-    }
-
-    nonisolated func pictureInPictureController(
-        _ controller: AVPictureInPictureController,
-        failedToStartPictureInPictureWithError error: Error) {
-        Task { @MainActor in
-            self.failure = LilaCopy.localized(
-                "开启失败：可能已有其他画中画在运行，或系统拒绝了请求。请关闭其他画中画后重试。",
-                "Could not start: another Picture in Picture may be active, or the system refused. Close other PiP windows and try again.")
-            self.teardown()
-        }
-    }
-
-    nonisolated func pictureInPictureControllerDidStopPictureInPicture(
-        _ controller: AVPictureInPictureController) {
-        Task { @MainActor in self.teardown() }
-    }
 }
 
 /// Persistent refresh-rate hint for LilaShift's own heavy pages:
@@ -269,42 +378,72 @@ final class RefreshRateHint {
     @objc private func tick() {}
 }
 
+/// Never choose the first key window across all connected scenes.
+private struct RefreshWindowReader: UIViewRepresentable {
+    final class Anchor { weak var view: UIView? }
+    let anchor: Anchor
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.isUserInteractionEnabled = false
+        anchor.view = view
+        return view
+    }
+    func updateUIView(_ uiView: UIView, context: Context) { anchor.view = uiView }
+}
+
 struct GlobalRefreshView: View {
     @ObservedObject private var controller = GlobalRefreshController.shared
+    @State private var anchor = RefreshWindowReader.Anchor()
+
+    private var status: String {
+        switch controller.lifecycle.phase {
+        case .idle: return LilaCopy.localized("画中画未启动", "PiP is off")
+        case .waiting: return LilaCopy.localized("等待系统就绪…", "Waiting for PiP availability…")
+        case .requesting: return LilaCopy.localized("正在请求启动画中画…", "Requesting PiP…")
+        case .running: return LilaCopy.localized("画中画已启动", "PiP started")
+        case .failed: return LilaCopy.localized("画中画启动失败", "PiP start failed")
+        case .stopping: return LilaCopy.localized("正在停止…", "Stopping…")
+        case .stopped: return LilaCopy.localized("画中画已停止", "PiP stopped")
+        }
+    }
+
+    private var buttonTitle: String {
+        switch controller.lifecycle.phase {
+        case .running, .stopping: return LilaCopy.localized("停止画中画", "Stop PiP")
+        case .waiting, .requesting: return LilaCopy.localized("取消启动", "Cancel Start")
+        case .failed: return LilaCopy.localized("重新尝试", "Retry")
+        default: return LilaCopy.localized("启动画中画", "Start PiP")
+        }
+    }
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
                 LilaGlassCard {
                     VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                        Label(
-                            controller.isRunning
-                                ? LilaCopy.localized("全局高刷运行中", "Global high refresh is on")
-                                : controller.isStarting
-                                ? LilaCopy.localized("全局高刷开启中…", "Starting…")
-                                : LilaCopy.localized("全局高刷未开启", "Global high refresh is off"),
-                            systemImage: controller.isRunning ? "bolt.fill" : "bolt.slash")
+                        Label(status, systemImage: controller.isRunning ? "bolt.fill" : "bolt.slash")
                             .font(LilaTypography.body.bold())
                         Text(LilaCopy.localized(
-                            "开启后会显示一个极小的透明画中画，让被系统限制在约 80Hz 的场景恢复到屏幕自适应最高刷新率（ProMotion 机型最高 120Hz）。",
-                            "Starts a tiny transparent Picture in Picture so scenes capped near 80 Hz can return to the panel's adaptive maximum (up to 120 Hz on ProMotion)."))
+                            "实验功能：使用微型画中画。启动只表示系统已开启画中画，不代表其他应用的刷新率已提高。",
+                            "Experimental: starts a tiny PiP window. This does not verify a refresh-rate change in other apps."))
                             .font(LilaTypography.body)
                             .foregroundStyle(LilaColors.muted)
-                        if let failure = controller.failure {
-                            Text(failure)
-                                .font(LilaTypography.body)
-                                .foregroundStyle(LilaColors.error)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if case .failed(let reason) = controller.lifecycle.phase {
+                            LilaDiagnosticCard(message: reason.explanation,
+                                details: "PiP · \(reason.rawValue)\n\(reason.explanation)")
                         }
                         Button {
-                            controller.isRunning ? controller.stop() : controller.start()
+                            if controller.isRunning || controller.isStarting {
+                                controller.stop()
+                            } else {
+                                controller.start(in: anchor.view?.window)
+                            }
                         } label: {
-                            Text(controller.isRunning
-                                 ? LilaCopy.localized("停止全局高刷", "Stop")
-                                 : LilaCopy.localized("开启全局高刷", "Start"))
-                                .frame(maxWidth: .infinity)
+                            Text(buttonTitle).frame(maxWidth: .infinity)
                         }
                         .buttonStyle(LilaAuroraPrimaryButtonStyle())
-                        .disabled(controller.isStarting)
+                        .disabled(controller.lifecycle.phase == .stopping)
                     }
                 }
                 LilaGlassCard {
@@ -322,6 +461,7 @@ struct GlobalRefreshView: View {
             .padding(LilaSpacing.large)
             .lilaContentWidth()
         }
+        .background(RefreshWindowReader(anchor: anchor))
         .background(LilaAuroraBackground())
         .navigationTitle(LilaCopy.localized("全局高刷", "Global High Refresh"))
         .navigationBarTitleDisplayMode(.inline)

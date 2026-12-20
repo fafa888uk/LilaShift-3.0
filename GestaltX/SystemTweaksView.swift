@@ -165,10 +165,7 @@ enum SystemTweaksStore {
         }
     }
 
-    /// (value, note): value nil means unreadable, note explains
-    /// why; missing stock file reads as not-disabled with a note
-    /// and creating it from scratch is refused (stock keys must
-    /// be preserved, never write a one-key replacement).
+    /// A missing or inaccessible configuration is not evidence of an off state.
     private static func thermalRead() -> (path: String, result: PlistRead) {
         for path in thermalPaths {
             let result = readPlistResult(path)
@@ -182,13 +179,9 @@ enum SystemTweaksStore {
         case .loaded(let plist):
             return ((plist[thermalKey] as? Bool) == true, nil)
         case .missing:
-            return (false, LilaCopy.localized(
-                "未找到 disabled.plist：多半是访问通道未授权（令牌失效或签名包名不一致），不是文件不存在。请先在签名体检确认容器权限、重新导入令牌，或连接 LocalDevVPN 后再试；找不到原厂文件不会盲写。",
-                "disabled.plist not found; enabling re-checks first and never blind-writes."))
-        case .unreadable(let reason):
-            return (nil, LilaCopy.localized(
-                "状态读取失败（\(reason)）。可点开关尝试写入，写入前会再次读取校验，失败会说明原因。",
-                "State read failed (\(reason)). Toggling retries with verification."))
+            return (nil, LilaCopy.localized("未读取到温控配置，状态待确认。", "Thermal configuration unavailable; status unconfirmed."))
+        case .unreadable:
+            return (nil, LilaCopy.localized("读取温控配置失败，请稍后重新检查。", "Thermal status read failed. Recheck later."))
         }
     }
 
@@ -206,12 +199,10 @@ enum SystemTweaksStore {
     }
 
     static var otaState: (Bool?, String?) {
-        var unreadable: [String] = []
-        var sawLoadedOrMissing = false
+        var complete = true
         for path in otaPaths {
             switch readPlistResult(path) {
             case .loaded(let plist):
-                sawLoadedOrMissing = true
                 let on = otaKeys.allSatisfy { key, value in
                     switch (value, plist[key]) {
                     case let (expected as String, actual as String): return expected == actual
@@ -222,20 +213,15 @@ enum SystemTweaksStore {
                 // On in either domain counts as on: a partial
                 // turn-off must not read back as off.
                 if on { return (true, nil) }
-            case .missing:
-                sawLoadedOrMissing = true
-            case .unreadable(let reason):
-                unreadable.append(reason)
+            case .missing, .unreadable:
+                complete = false
             }
         }
-        if !sawLoadedOrMissing {
-            return (nil, LilaCopy.localized(
-                "两处 MobileAsset 文件都读取失败。可点开关尝试写入，至少一处可写即生效并回读校验。",
-                "Both MobileAsset files unreadable. Toggling tries both paths; one writable path is enough."))
+        guard complete else {
+            return (nil, LilaCopy.localized("升级配置读取不完整，请在系统设置中确认当前状态。",
+                                            "Update settings were only partially readable. Check the current state in Settings."))
         }
-        return (false, LilaCopy.localized(
-            "未检测到禁止升级配置，开启时将写入并回读校验。",
-            "No update-block config found; enabling writes and verifies."))
+        return (false, LilaCopy.localized("未检测到完整的禁止升级配置。", "No complete update-block configuration detected."))
     }
 
     /// Returns how many of the two paths were written.
@@ -271,6 +257,7 @@ struct SystemTweaksView: View {
     @State private var message: String?
     @State private var messageIsError = true
     @State private var busy = false
+    @State private var statusRequest: UUID?
 
     var body: some View {
         ScrollView {
@@ -299,10 +286,17 @@ struct SystemTweaksView: View {
                         .foregroundStyle(LilaColors.muted)
                 }
                 if let message {
-                    Text(message)
-                        .font(LilaTypography.body)
-                        .foregroundStyle(messageIsError ? LilaColors.error : LilaColors.success)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if messageIsError {
+                        LilaDiagnosticCard(message: message,
+                            details: LilaCopy.localized("系统设置 · 操作未完成。重新尝试只会刷新状态。", "System settings · operation incomplete. Retry only refreshes the status."),
+                            retry: { refresh() })
+                        .disabled(busy)
+                    } else {
+                        Text(message)
+                            .font(LilaTypography.body)
+                            .foregroundStyle(LilaColors.success)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             .padding(LilaSpacing.large)
@@ -329,6 +323,10 @@ struct SystemTweaksView: View {
                         .labelsHidden()
                         .disabled(busy)
                 }
+                if state == nil {
+                    Text(LilaCopy.localized("当前状态未确认，开关位置不代表已关闭。", "Status unconfirmed. The switch position does not mean off."))
+                        .foregroundStyle(LilaColors.muted)
+                }
                 Text(note.map { $0 + "\n" + body } ?? body)
                     .font(LilaTypography.body)
                     .foregroundStyle(LilaColors.muted)
@@ -337,10 +335,15 @@ struct SystemTweaksView: View {
     }
 
     private func refresh() {
+        guard !busy, statusRequest == nil else { return }
+        let request = UUID()
+        statusRequest = request
         Task.detached(priority: .userInitiated) {
             let thermal = SystemTweaksStore.thermalState
             let ota = SystemTweaksStore.otaState
             await MainActor.run {
+                guard self.statusRequest == request else { return }
+                self.statusRequest = nil
                 self.thermal = thermal.0
                 self.thermalNote = thermal.1
                 self.ota = ota.0
@@ -385,6 +388,8 @@ struct SystemTweaksView: View {
     }
 
     private func run(_ operation: @escaping () throws -> String) {
+        guard !busy else { return }
+        statusRequest = nil
         busy = true
         message = nil
         Task.detached(priority: .userInitiated) {
@@ -514,132 +519,286 @@ struct SigningHealthView: View {
     }
 }
 
-/// 配对文件通道：导入配对文件（存入钥匙串，与虚拟定位
-/// 同一存储）、LocalDevVPN 本地开发通道连接检测。深层
-/// 写入的可靠路径需要配对通道 + 备份还原，通道未通时
-/// 明确给出简体原因，绝不假装已连接。
+/// Pairing storage and the two independent connectivity observations.
+/// A failed TCP check is not evidence about the saved credential.
+struct PairingChannelHealth: Equatable {
+    enum Reading: String, Sendable { case unknown, absent, readable, empty, unavailable }
+    private(set) var reading: Reading = .unknown
+    private(set) var saved: Bool?
+    private(set) var interfacePresent: Bool?
+    private(set) var serviceAnswered: Bool?
+    private(set) var lastCheck: Date?
+    private(set) var checkID: UUID?
+    private(set) var lastFailure: String?
+
+    mutating func record(_ next: Reading) {
+        reading = next
+        switch next {
+        case .absent: saved = false
+        case .readable, .empty: saved = true
+        case .unknown, .unavailable: break
+        }
+    }
+
+    mutating func noteSave() {
+        saved = true
+        reading = .unknown
+    }
+
+    mutating func invalidate() {
+        checkID = nil
+        interfacePresent = nil
+        serviceAnswered = nil
+    }
+
+    mutating func begin() -> UUID {
+        invalidate()
+        let id = UUID()
+        checkID = id
+        return id
+    }
+
+    mutating func finish(id: UUID, reading: Reading, interface: Bool, response: Bool?, probeRequested: Bool,
+                         checkedAt: Date = Date()) {
+        guard id == checkID else { return }
+        checkID = nil
+        record(reading)
+        interfacePresent = interface
+        serviceAnswered = response
+        guard probeRequested else { return }
+        lastCheck = checkedAt
+        if !interface {
+            lastFailure = LilaCopy.localized("未检测到本地连接接口，服务尚未验证。",
+                                             "No local interface detected. Service not verified.")
+        } else if response == false {
+            lastFailure = LilaCopy.localized("接口已出现，但本次未收到服务端口响应。",
+                                             "Interface present, but no response from the service port.")
+        } else if response == true {
+            lastFailure = nil
+        }
+    }
+
+    var details: String {
+        func flag(_ value: Bool?) -> String {
+            guard let value else { return "unknown" }
+            return value ? "yes" : "no"
+        }
+        return [
+            "pairing.storage=\(flag(saved))", "pairing.read=\(reading.rawValue)",
+            "interface=\(flag(interfacePresent))", "service.tcp=\(flag(serviceAnswered))",
+            "checked=\(lastCheck?.ISO8601Format() ?? "—")",
+            lastFailure ?? "",
+        ].joined(separator: "\n")
+    }
+}
+
+private enum PairingFileAccess {
+    enum Issue: String, Error {
+        case selection, read, length, save
+
+        var explanation: String {
+            switch self {
+            case .selection:
+                return LilaCopy.localized("未能选取配对文件。请重试。", "Could not select the pairing file. Retry.")
+            case .read:
+                return LilaCopy.localized("读取未完成。请确认文件已下载并重新选择。", "Read incomplete. Download the file and select it again.")
+            case .length:
+                return LilaCopy.localized("文件为空或超过大小限制，未保存。", "Empty or oversized file. Nothing was saved.")
+            case .save:
+                return LilaCopy.localized("本次未能保存到钥匙串，请解锁后重试。", "Keychain save failed. Unlock and retry.")
+            }
+        }
+    }
+
+    static func reading() -> PairingChannelHealth.Reading {
+        do {
+            guard let bytes = try DVTPairingStore().loadPairingFile() else { return .absent }
+            defer { bytes.wipe() }
+            return bytes.isEmpty ? .empty : .readable
+        } catch { return .unavailable }
+    }
+
+    static func save(_ url: URL) -> Issue? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let file = try FileHandle(forReadingFrom: url)
+            defer { try? file.close() }
+            let size = try file.seekToEnd()
+            guard size > 0, size < 1_000_000 else { return .length }
+            try file.seek(toOffset: 0)
+            var data = try file.read(upToCount: Int(size) + 1) ?? Data()
+            defer { data.resetBytes(in: 0..<data.count) }
+            guard data.count == Int(size) else { return .read }
+            let bytes = DVTSecureBytes(data)
+            defer { bytes.wipe() }
+            do { try DVTPairingStore().savePairingFile(bytes) }
+            catch { return .save }
+            return nil
+        } catch { return .read }
+    }
+}
+
 struct PairingChannelCard: View {
-    @State private var hasPairing: Bool?
-    @State private var status: String?
-    @State private var statusIsError = false
-    @State private var probing = false
+    @State private var health = PairingChannelHealth()
+    @State private var refreshTask: Task<Void, Never>?
+    @State private var checkOnReturn = false
     @State private var importing = false
+    @State private var saving = false
+    @State private var importIssue: PairingFileAccess.Issue?
+    @State private var openFailed = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        LilaGlassCard {
-            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                Label(LilaCopy.localized("配对文件通道", "Pairing File Channel"),
-                      systemImage: "link.badge.plus")
-                    .font(LilaTypography.cardTitle)
-                Text(LilaCopy.localized(
-                    "温控、禁止升级等深层写入的可靠路径是配对文件 + LocalDevVPN 本地开发通道。导入配对文件后点「测试连接」：先打开 LocalDevVPN 并连接，再回紫序测试。iOS 27 自配对：在虚拟定位页按引导生成配对（设置里确认配对码），或用电脑 idevicepair 生成配对文件后导入。通道只证明本地开发服务可达，深层写入仍需备份还原流程，未打通前不会假装成功。",
-                    "Deep writes need the pairing file plus LocalDevVPN channel. Import a pairing file, connect LocalDevVPN, then test. On iOS 27 use the self-pairing guide on the Virtual Location page or import a file generated by idevicepair."))
-                    .font(LilaTypography.body)
-                    .foregroundStyle(LilaColors.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(pairingStateText)
-                    .font(LilaTypography.body)
-                HStack(spacing: LilaSpacing.medium) {
+        VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+            LilaGlassCard {
+                VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                    Label(LilaCopy.localized("配对文件通道", "Pairing File Channel"),
+                          systemImage: "link.badge.plus")
+                        .font(LilaTypography.cardTitle)
+                    Text(LilaCopy.localized(
+                        "配对文件只保存在本机钥匙串。连接检查只确认本地接口与服务端口响应，不验证配对内容或系统操作权限。",
+                        "The pairing file stays in the device keychain. The check only observes the local interface and TCP response, not pairing validity or system privileges."))
+                        .foregroundStyle(LilaColors.muted)
+                    statusRows
                     Button(LilaCopy.localized("导入配对文件", "Import Pairing File")) {
                         importing = true
                     }
+                    .disabled(saving || importing)
                     Button(LilaCopy.localized("打开 LocalDevVPN", "Open LocalDevVPN")) {
-                        if let url = URL(string: "localdevvpn://enable?scheme=gestaltx") {
-                            openURL(url)
-                        }
+                        guard let url = URL(string: DVTVPNProbe.enableURLString) else { return }
+                        checkOnReturn = true
+                        openURL(url) { accepted in openFailed = !accepted }
                     }
+                    if openFailed {
+                        Text(LilaCopy.localized("系统未确认打开请求。可手动打开后返回检测。",
+                                                "Open request unconfirmed. Open manually, then recheck here."))
+                            .foregroundStyle(LilaColors.error)
+                    }
+                    Button(health.checkID == nil
+                           ? LilaCopy.localized("重新检测", "Check Again")
+                           : LilaCopy.localized("检测中…", "Checking…")) {
+                        refresh(probe: true)
+                    }
+                    .disabled(health.checkID != nil || saving)
                 }
-                Button(probing
-                       ? LilaCopy.localized("测试中…", "Testing…")
-                       : LilaCopy.localized("测试连接", "Test Connection")) {
-                    testConnection()
-                }
-                .disabled(probing)
-                if let status {
-                    Text(status)
-                        .font(LilaTypography.body)
-                        .foregroundStyle(statusIsError ? LilaColors.error : LilaColors.success)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                .buttonStyle(.bordered)
+                .font(LilaTypography.body)
+                .lineLimit(nil)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let importIssue {
+                LilaDiagnosticCard(message: importIssue.explanation,
+                                   details: "pairing.import=\(importIssue.rawValue)\n\(health.details)",
+                                   retry: { importing = true })
+                    .disabled(saving || importing)
+            }
+            if health.reading == .unavailable || health.reading == .empty {
+                LilaDiagnosticCard(message: readingText, details: health.details,
+                                   retry: { refresh(probe: false) })
+                    .disabled(saving || health.checkID != nil)
+            }
+            if let reason = health.lastFailure {
+                LilaDiagnosticCard(message: LilaCopy.localized("上次连接检查未通过：", "Last connection check failed: ") + reason,
+                                   details: health.details,
+                                   retry: { refresh(probe: true) })
+                    .disabled(saving || health.checkID != nil)
+            }
         }
-        .task { refreshPairingState() }
-        .fileImporter(isPresented: $importing,
-                      allowedContentTypes: [.data, .propertyList]) { result in
-            importPairing(result)
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { refresh(probe: checkOnReturn) }
+            if phase == .background { cancelCheck() }
+        }
+        .onDisappear { cancelCheck() }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .propertyList]) {
+            importPairing($0)
         }
     }
 
-    private var pairingStateText: String {
-        switch hasPairing {
-        case .some(true):
-            return LilaCopy.localized("配对文件：已导入（钥匙串保存）",
-                                      "Pairing file: imported")
-        case .some(false):
-            return LilaCopy.localized("配对文件：未导入",
-                                      "Pairing file: not imported")
-        case .none:
-            return LilaCopy.localized("配对文件：读取中…",
-                                      "Pairing file: checking…")
+    private var statusRows: some View {
+        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+            Text(LilaCopy.localized("配对文件：", "Pairing file: ") + savedText)
+            Text(LilaCopy.localized("本地读取：", "Local read: ") + readingText)
+            Text(LilaCopy.localized("连接接口：", "Connection interface: ") + interfaceText)
+            Text(LilaCopy.localized("服务端口：", "Service port: ") + serviceText)
+            Text(LilaCopy.localized("上次检查：", "Last check: ")
+                 + (health.lastCheck?.formatted(date: .abbreviated, time: .standard) ?? "—"))
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.muted)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var savedText: String {
+        if saving { return LilaCopy.localized("保存中…", "Saving…") }
+        guard let saved = health.saved else { return LilaCopy.localized("未确认", "Unknown") }
+        if health.reading == .unavailable {
+            return saved ? LilaCopy.localized("上次已保存，本次状态待确认", "Previously saved; recheck pending")
+                         : LilaCopy.localized("未确认", "Unknown")
+        }
+        return saved ? LilaCopy.localized("已保存", "Saved") : LilaCopy.localized("未保存", "Not saved")
+    }
+
+    private var readingText: String {
+        switch health.reading {
+        case .unknown: return LilaCopy.localized("待检查", "Unchecked")
+        case .absent: return LilaCopy.localized("无本地记录", "No local record")
+        case .readable: return LilaCopy.localized("可读取", "Readable")
+        case .empty: return LilaCopy.localized("本地记录为空，请检查来源。", "Empty record. Check the source.")
+        case .unavailable: return LilaCopy.localized("钥匙串暂时不可读，请解锁后重试。", "Keychain unavailable. Unlock and retry.")
         }
     }
 
-    private func refreshPairingState() {
-        hasPairing = (try? DVTPairingStore().hasPairingFile()) ?? false
+    private var interfaceText: String {
+        guard let present = health.interfacePresent else { return LilaCopy.localized("未确认", "Unknown") }
+        return present ? LilaCopy.localized("已检测到", "Detected") : LilaCopy.localized("未检测到", "Not detected")
+    }
+
+    private var serviceText: String {
+        guard let answered = health.serviceAnswered else { return LilaCopy.localized("未验证", "Not verified") }
+        return answered ? LilaCopy.localized("已响应", "Responded") : LilaCopy.localized("未响应", "No response")
+    }
+
+    private func cancelCheck() {
+        refreshTask?.cancel()
+        refreshTask = nil
+        health.invalidate()
+    }
+
+    private func refresh(probe: Bool) {
+        guard !saving, scenePhase == .active else { return }
+        cancelCheck()
+        checkOnReturn = checkOnReturn || probe
+        let id = health.begin()
+        refreshTask = Task {
+            let (reading, present) = await Task.detached {
+                (PairingFileAccess.reading(), DVTVPNProbe.hasLoopbackInterface())
+            }.value
+            guard !Task.isCancelled, health.checkID == id else { return }
+            var response: Bool?
+            if probe && present { response = await DVTLoopbackProbe.probe() }
+            guard !Task.isCancelled, health.checkID == id else { return }
+            health.finish(id: id, reading: reading, interface: present, response: response, probeRequested: probe)
+            refreshTask = nil
+        }
     }
 
     private func importPairing(_ result: Result<URL, Error>) {
+        guard !saving else { return }
         switch result {
         case .failure(let error):
-            status = LilaCopy.localized("导入失败：", "Import failed: ")
-                + error.localizedDescription
-            statusIsError = true
+            if (error as? CocoaError)?.code != .userCancelled { importIssue = .selection }
         case .success(let url):
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            do {
-                let data = try Data(contentsOf: url)
-                guard !data.isEmpty, data.count < 1_000_000 else {
-                    status = LilaCopy.localized(
-                        "导入失败：文件为空或过大，不是有效的配对文件。",
-                        "Import failed: empty or oversized file.")
-                    statusIsError = true
-                    return
-                }
-                let bytes = DVTSecureBytes(data)
-                try DVTPairingStore().savePairingFile(bytes)
-                bytes.wipe()
-                refreshPairingState()
-                status = LilaCopy.localized(
-                    "配对文件已导入并存入钥匙串。打开 LocalDevVPN 连接后点「测试连接」验证通道。",
-                    "Pairing file imported. Connect LocalDevVPN, then test.")
-                statusIsError = false
-            } catch {
-                status = LilaCopy.localized("导入失败：", "Import failed: ")
-                    + error.localizedDescription
-                statusIsError = true
-            }
-        }
-    }
-
-    private func testConnection() {
-        probing = true
-        status = nil
-        Task {
-            let reachable = await DVTLoopbackProbe.probe()
-            probing = false
-            if reachable {
-                status = LilaCopy.localized(
-                    "通道可达：LocalDevVPN 本地开发服务已响应（10.7.0.1 配对端口）。",
-                    "Channel reachable: LocalDevVPN service answered.")
-                statusIsError = false
-            } else {
-                status = LilaCopy.localized(
-                    "通道未通：LocalDevVPN 未连接或未安装。请先打开 LocalDevVPN 并点连接，确认状态为已连接后回紫序再测；仍不通请重新导入配对文件或按虚拟定位页引导重新配对。",
-                    "Channel unreachable: connect LocalDevVPN first, then test again.")
-                statusIsError = true
+            cancelCheck()
+            saving = true
+            importIssue = nil
+            Task {
+                let issue = await Task.detached { PairingFileAccess.save(url) }.value
+                saving = false
+                importIssue = issue
+                if issue == nil { health.noteSave() }
+                refresh(probe: checkOnReturn)
             }
         }
     }

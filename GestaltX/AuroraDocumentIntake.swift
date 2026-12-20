@@ -81,6 +81,15 @@ struct AuroraDocumentIntake: ViewModifier {
         self.restoreNavigation = restoreNavigation
     }
 
+    private var tabFeedback: AuroraTabFeedback {
+        let blocked = showsPreviewReview || showsImportConfirmation || showsWallpaperConfirmation
+            || showsSharedWallpapers || showsRoutedSigning || showsRoutedLocation || showsBrowseNotice
+            || showsShareNotice || (!isPreviewSession && !acceptedWelcome && !browseMode)
+        var cancelRead: (() -> Void)?
+        if let automaticRead, model.isReading { cancelRead = { automaticRead.cancel() } }
+        return AuroraTabFeedback(message: $model.message, blocked: blocked, cancelRead: cancelRead)
+    }
+
     private func finishIntroduction(browsing: Bool) {
         LilaUsageStore.setFirstRunLayout(in: .standard)
         if browsing { browseMode = true } else { acceptedWelcome = true }
@@ -136,8 +145,7 @@ struct AuroraDocumentIntake: ViewModifier {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
-        .lilaMessageToast(message: $model.message,
-                            blocked: showsPreviewReview || showsImportConfirmation || showsWallpaperConfirmation || showsSharedWallpapers || showsRoutedSigning || showsRoutedLocation)
+        .environment(\.auroraTabFeedback, tabFeedback)
         .alert(L("Import Plist"), isPresented: $showsImportConfirmation) {
             Button(L("Cancel"), role: .cancel) {
                 if let offer = importOffer { model.discardImport(offer) }
@@ -202,17 +210,6 @@ struct AuroraDocumentIntake: ViewModifier {
             Text(L("Share this device's plist to LilaShift to edit its keys and values or restore a verified backup. Export a copy from LilaShift first to keep a device-bound proof."))
         }
         .onOpenURL { url in handle(url) }
-        .safeAreaInset(edge: .bottom) {
-            if automaticRead != nil && model.isReading {
-                HStack {
-                    ProgressView()
-                    Text(AL("Cache Read In Progress")).font(.subheadline)
-                    Spacer()
-                    Button(AL("Cancel")) { automaticRead?.cancel() }
-                        .frame(minHeight: 44)
-                }.padding(.horizontal).background(.regularMaterial)
-            }
-        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background, automaticRead != nil {
                 retryWhenActive = true

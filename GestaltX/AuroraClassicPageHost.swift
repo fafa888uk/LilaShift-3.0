@@ -447,7 +447,8 @@ private struct AuroraDocumentSessionPage<Content: View>: View {
                         onBrowse: { showsBrowseNotice = false })
         }
         .lilaMessageToast(message: $model.message,
-                            blocked: appSession != nil || showsChanges)
+                            blocked: appSession != nil || showsChanges || showsBrowseNotice
+                                || showsFileImporter || fileImportOffer != nil || sharesFile != nil)
         .task {
             // The production root owns automatic reads; fixture hosts can
             // still load a standalone model if they don't inject a session.
@@ -508,6 +509,7 @@ private struct AuroraMGControlPage: View {
     @EnvironmentObject private var model: GestaltManager
     @State private var offersExport = false
     @State private var asksImportedRestore = false
+    @State private var importedPlan: (BackupRecord, GestaltManager.DeviceBackupPreview)?
     @State private var showsRestartHelp = false
     let actions: AuroraDocumentActions
 
@@ -526,7 +528,12 @@ private struct AuroraMGControlPage: View {
                         Button(L("Export Plist"), systemImage: "square.and.arrow.up") { offersExport = true }
                             .disabled(!model.hasDocument || model.isBusy)
                         if model.snapshot?.source == .local && model.snapshot?.ownershipVerified == true {
-                            Button(L("Restore Imported Plist"), systemImage: "arrow.uturn.backward") { asksImportedRestore = true }
+                            Button(L("Restore Imported Plist"), systemImage: "arrow.uturn.backward") {
+                                Task {
+                                    importedPlan = await model.previewImportedPlist()
+                                    asksImportedRestore = importedPlan != nil
+                                }
+                            }
                                 .disabled(!model.canRestoreImportedPlist)
                         }
                         NavigationLink { SessionLogView() } label: { Label(L("Log"), systemImage: "text.alignleft") }
@@ -550,9 +557,13 @@ private struct AuroraMGControlPage: View {
             }
             .alert(L("Restore Imported Plist"), isPresented: $asksImportedRestore) {
                 Button(L("Cancel"), role: .cancel) {}
-                Button(L("Restore"), role: .destructive) { Task { await model.restoreImportedPlist() } }
+                Button(L("Restore"), role: .destructive) {
+                    if let (card, preview) = importedPlan {
+                        Task { await model.restoreImportedPlist(card, preview: preview) }
+                    }
+                }
             } message: {
-                Text(L("The current device file will be backed up before restoring. Restart the device afterward."))
+                Text((importedPlan?.1.summary ?? "") + "\n" + L("The current device file will be backed up before restoring. Restart the device afterward."))
             }
             .alert(L("Restart Your Device"), isPresented: $showsRestartHelp) {
                 Button(L("OK"), role: .cancel) {}

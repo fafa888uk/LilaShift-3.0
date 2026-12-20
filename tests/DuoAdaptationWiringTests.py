@@ -52,6 +52,16 @@ class DuoAdaptationWiringTests(unittest.TestCase):
         self.assertIn('#import "GXDuoStoreChecksum.h"',
                       read("GestaltX/GestaltX-Bridging-Header.h"))
 
+    def test_review_never_calls_the_legacy_writer_or_claims_rendered_results(self):
+        view = (DUO / "DuoAdaptationView.swift").read_text(encoding="utf-8")
+        checks = (DUO / "DuoCompatibility.swift").read_text(encoding="utf-8")
+        self.assertIn("verifyConfigurations(", view)
+        self.assertIn("DuoBatchResult", checks)
+        self.assertIn("配置已确认，内屏待实测", view)
+        for unsafe in ("DuoAdaptationEngine.apply(", "summary.split(",
+                       "已原生适配", "已强制全屏", "UIScreen.main"):
+            self.assertNotIn(unsafe, view + checks)
+
     def test_store_discovery_uses_shared_scan_and_lease(self):
         # Regression: guessing candidate directories and listing
         # them can never enter the InternalDaemon UUID container,

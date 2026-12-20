@@ -1,154 +1,169 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
-//  DuoAdaptationView.swift
-//  "Duo Full-Screen Adaptation" home entry: per-app toggles that
-//  raise the SDK version LaunchServices has on record to the current system version, so
-//  legacy apps (Douyin first) lay out adaptively on the iPhone
-//  Duo inner display instead of letterboxing. Hosted by
-//  FacetToolHost, so the hotd0g gate and token import are shared.
-//  Bookkeeping records each app's original SDK before the first
-//  force, scoped to its bundle container, so revert always
-//  restores the real value. Apps already at/above 27.1 with no
-//  LilaShift record are native: no toggle, never written back to
-//  a guessed legacy version.
-//
-
+// The SDK field describes a configuration, not a rendered window. Reading
+// that field and reviewing the three displays are separate operations.
 import Combine
 import SwiftUI
 
-private struct DuoOriginalSDK: Codable {
-    var sdk: DuoSDKVersion
-    var container: String
+enum DuoAppStatus: Equatable {
+    // Classification for legacy batch selection only, never a UI verdict.
+    case native, previous, legacy
 }
 
-private struct DuoSavedState: Codable {
-    var forced: [String]
-    var originals: [String: DuoOriginalSDK]
-}
-
-enum DuoAppStatus {
-    case native
-    case forced
-    case drifted
-    case revertPending
-    case legacy
-
+private extension DuoCheckResult {
     var label: String {
         switch self {
-        case .native:
-            return LilaCopy.localized("已原生适配", "Native")
-        case .forced:
-            return LilaCopy.localized("已强制全屏", "Forced")
-        case .drifted:
-            return LilaCopy.localized("需重新应用", "Re-apply needed")
-        case .revertPending:
-            return LilaCopy.localized("待还原", "Revert pending")
-        case .legacy:
-            return LilaCopy.localized("旧 SDK", "Legacy SDK")
+        case .pending: return LilaCopy.localized("待处理", "Pending")
+        case .confirmed: return LilaCopy.localized("配置已确认", "Configuration confirmed")
+        case .unchanged: return LilaCopy.localized("未发生变化", "Unchanged")
+        case .skipped: return LilaCopy.localized("已跳过", "Skipped")
+        case .failed: return LilaCopy.localized("处理失败", "Check failed")
+        case .rolledBack: return LilaCopy.localized("已回滚至原记录值", "Reverted to recorded value")
         }
+    }
+}
+
+private extension DuoSurface {
+    var label: String {
+        switch self {
+        case .outer: return LilaCopy.localized("外屏", "Outer")
+        case .landscape: return LilaCopy.localized("内屏横向", "Inner landscape")
+        case .portrait: return LilaCopy.localized("内屏纵向", "Inner portrait")
+        }
+    }
+}
+
+private extension DuoObservation {
+    var label: String {
+        switch self {
+        case .untested: return LilaCopy.localized("待实测", "Untested")
+        case .normal: return LilaCopy.localized("正常", "Normal")
+        case .windowed: return LilaCopy.localized("主动分屏或窗口模式", "Intentional split or windowed mode")
+        case .narrow: return LilaCopy.localized("窄窗", "Narrow window")
+        case .content: return LilaCopy.localized("内容未展开", "Content not expanded")
+        case .navigation: return LilaCopy.localized("导航栏错位", "Misplaced navigation")
+        case .touch: return LilaCopy.localized("触控异常", "Touch issue")
+        case .incompatible: return LilaCopy.localized("当前版本不兼容", "Incompatible version")
+        }
+    }
+}
+
+private extension DuoFindings {
+    var summary: String {
+        DuoSurface.allCases.map { $0.label + " · " + self[$0].label }.joined(separator: "\n")
+    }
+}
+
+struct DuoRowData: Identifiable, Equatable {
+    let app: DuoAppRecord
+    let reading: DuoReading
+    let canToggle: Bool
+    let searchKey: String
+    let original: DuoSDKVersion?
+    let staleOriginal: Bool
+    let outcome: DuoCheckResult?
+    let confirmed: Bool
+    let restartPending: Bool
+    let review: DuoReview
+    let history: DuoReview?
+    var id: String { app.bundleID }
+
+    var configuration: String {
+        if confirmed, review.findings.innerUntested, outcome != .rolledBack {
+            return LilaCopy.localized("配置已确认，内屏待实测", "Configuration confirmed; inner display untested")
+        }
+        return outcome?.label ?? LilaCopy.localized("配置待核对", "Configuration not checked")
     }
 }
 
 @MainActor
 final class DuoAdaptationModel: ObservableObject {
-    @Published private(set) var apps: [DuoAppRecord] = []
-    /// Rows with status/search key precomputed once per load, so
-    /// rendering a row never re-derives anything on the main
-    /// thread. visibleRows/pendingCount are cached derived
-    /// state, refreshed only when their inputs change — the
-    /// view body must not filter or recount per render (that,
-    /// with a non-lazy stack of glass cards, froze this page).
     @Published private(set) var visibleRows: [DuoRowData] = []
     @Published private(set) var pendingCount = 0
     @Published private(set) var loading = false
     @Published private(set) var applying = false
-    /// Counts from the most recent apply attempt, shown in the
-    /// result alert and kept for the page to report honestly.
-    @Published private(set) var lastApplySucceeded = 0
-    @Published private(set) var lastApplyFailed = 0
-    /// Refresh and apply are mutually exclusive; this token also
-    /// drops a stale reload that finishes after a newer one.
-    private var operationGeneration = 0
-    @Published var selection: Set<String> = []
+    @Published private(set) var errorMessage: String?
+    @Published private(set) var batchMessage: String?
     @Published var search = "" {
         didSet { scheduleSearch() }
     }
-    @Published var alertMessage: String?
 
+    private var apps: [DuoAppRecord] = []
     private var rows: [DuoRowData] = []
     private var appliedSearch = ""
     private var searchTask: Task<Void, Never>?
+    private var operationGeneration = 0
+    private var session = DuoSession()
+    private let defaults: UserDefaults
+    private let legacy: DuoSavedState
+    private var history: [String: DuoReview]
+    private static let notesKey = "DuoAdaptation.observations.v2"
+    private(set) var fresh = false
 
-    private var forced: Set<String> = []
-    private var originals: [String: DuoOriginalSDK] = [:]
-    private static let stateKey = "DuoAdaptation.state.v1"
-
-    init() {
-        if let data = UserDefaults.standard.data(forKey: Self.stateKey),
-           let state = try? JSONDecoder().decode(DuoSavedState.self, from: data) {
-            forced = Set(state.forced)
-            originals = state.originals
-            selection = forced
-        }
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        legacy = defaults.data(forKey: "DuoAdaptation.state.v1").flatMap {
+            try? JSONDecoder().decode(DuoSavedState.self, from: $0)
+        } ?? DuoSavedState()
+        history = defaults.data(forKey: Self.notesKey).flatMap {
+            try? JSONDecoder().decode([String: DuoReview].self, from: $0)
+        } ?? [:]
     }
 
-    private func persist() {
-        let state = DuoSavedState(forced: forced.sorted(), originals: originals)
-        if let data = try? JSONEncoder().encode(state) {
-            UserDefaults.standard.set(data, forKey: Self.stateKey)
-        }
-    }
+    var busy: Bool { loading || applying }
+    var empty: Bool { apps.isEmpty }
+    func selected(_ id: String) -> Bool { session.pending.contains(id) }
 
-    private func original(of app: DuoAppRecord) -> DuoOriginalSDK? {
-        guard let record = originals[app.bundleID],
-              record.container == app.containerUUID else { return nil }
-        return record
+    func row(for install: DuoInstallation) -> DuoRowData? {
+        rows.first { $0.reading.install == install }
     }
 
     func status(of app: DuoAppRecord) -> DuoAppStatus {
-        if original(of: app) != nil || forced.contains(app.bundleID) {
-            if app.sdk == .target {
-                return forced.contains(app.bundleID) ? .forced : .revertPending
-            }
-            if app.sdk < .target {
-                return forced.contains(app.bundleID) ? .drifted : .legacy
-            }
-            return forced.contains(app.bundleID) ? .drifted : .native
+        if let reading = session.readings[app.bundleID], legacy.original(for: reading.install) != nil {
+            return .previous
         }
         return app.sdk >= .target ? .native : .legacy
     }
 
     func canToggle(_ app: DuoAppRecord) -> Bool {
-        status(of: app) != .native
+        fresh && !app.containerUUID.isEmpty && status(of: app) != .native
     }
 
-    var pendingChanges: [String: DuoSDKVersion] {
-        var changes: [String: DuoSDKVersion] = [:]
-        for app in apps {
-            let wanted = selection.contains(app.bundleID)
-            if wanted, app.sdk != .target,
-               app.sdk < .target || original(of: app) != nil {
-                // Includes re-tagging apps we previously raised
-                // above the system SDK (27.1 on iOS 27.0), which
-                // caused top offset / black bars.
-                changes[app.bundleID] = .target
-            } else if !wanted, app.sdk == .target,
-                      let record = original(of: app), record.sdk < .target {
-                changes[app.bundleID] = record.sdk
+    func setSelected(_ row: DuoRowData, _ on: Bool) {
+        guard !busy, canToggle(row.app) else { return }
+        session.setPending(row.reading, on)
+        rebuildRows()
+    }
+
+    func update(_ surface: DuoSurface, to value: DuoObservation, for reading: DuoReading) {
+        let id = reading.install.id
+        guard session.readings[id] == reading else { return }
+        var current = session.reviews[id] ?? DuoReview(reading: reading)
+        current.findings[surface] = value
+        save(current, changed: surface)
+    }
+
+    func save(_ review: DuoReview, changed: DuoSurface? = nil) {
+        let id = review.reading.install.id
+        guard fresh, !busy, session.readings[id] == review.reading else { return }
+        var next = history
+        var aggregate = history[id]?.reading == review.reading ? history[id] ?? review : review
+        if let changed { aggregate.findings[changed] = review.findings[changed] }
+        aggregate.restartChecked = review.restartChecked
+        next[id] = aggregate
+        do {
+            let data = try JSONEncoder().encode(next)
+            defaults.set(data, forKey: Self.notesKey)
+            guard defaults.data(forKey: Self.notesKey) == data else {
+                throw CocoaError(.fileWriteUnknown)
             }
-            // No original record: never guess a legacy version.
+            history = next
+            session.record(review)
+            rebuildRows()
+            errorMessage = nil
+        } catch {
+            errorMessage = LilaCopy.localized("本地实测记录保存失败，请检查可用空间并重试。", "Could not save the local test record. Check free space and try again.")
         }
-        return changes
-    }
-
-    func setSelected(_ id: String, _ on: Bool) {
-        guard !loading, !applying else { return }
-        if on {
-            selection.insert(id)
-        } else {
-            selection.remove(id)
-        }
-        refreshDerived()
     }
 
     private func scheduleSearch() {
@@ -157,216 +172,175 @@ final class DuoAdaptationModel: ObservableObject {
         searchTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 150_000_000)
             guard !Task.isCancelled, let self, self.search == query else { return }
-            self.appliedSearch = query
+            self.appliedSearch = query.lowercased()
             self.refreshDerived()
         }
     }
 
     private func refreshDerived() {
-        let query = appliedSearch.lowercased()
-        visibleRows = query.isEmpty
-            ? rows
-            : rows.filter { $0.searchKey.contains(query) }
-        pendingCount = pendingChanges.count
+        visibleRows = appliedSearch.isEmpty ? rows : rows.filter { $0.searchKey.contains(appliedSearch) }
+        pendingCount = session.pending.count
     }
 
     private func rebuildRows() {
-        rows = apps.map { app in
-            DuoRowData(app: app, status: status(of: app),
-                       canToggle: canToggle(app),
-                       searchKey: (app.name + "\n" + app.bundleID).lowercased())
+        let oldForced = Set(legacy.forced)
+        rows = apps.compactMap { app -> DuoRowData? in
+            let id = app.bundleID
+            guard let reading = session.readings[id] else { return nil }
+            let original = legacy.original(for: reading.install)
+            let review = session.reviews[id] ?? DuoReview(reading: reading)
+            let previous = history[id]
+            let result = session.outcomes[id]
+            return DuoRowData(app: app, reading: reading, canToggle: canToggle(app),
+                              searchKey: (app.name + "\n" + id).lowercased(),
+                              original: original,
+                              staleOriginal: legacy.originals[id] != nil && original == nil,
+                              outcome: result ?? (selected(id) ? .pending : nil),
+                              confirmed: session.confirmed[id] == reading,
+                              restartPending: oldForced.contains(id) && original != nil
+                                && original != app.sdk && !review.restartChecked,
+                              review: review,
+                              history: previous?.reading == reading && previous != review ? previous : nil)
         }
         refreshDerived()
     }
 
-    /// Refresh is mutually exclusive with apply: it never runs
-    /// while an apply is in flight (the post-apply reload is
-    /// issued only after `applying` clears), and a failed refresh
-    /// keeps the previous list and any pending selection.
-    func reload(preservingAlert: Bool = false) {
-        guard !loading, !applying else { return }
-        loading = true
+    func invalidate() {
         operationGeneration += 1
-        let generation = operationGeneration
-        Task {
-            let result: Result<[DuoAppRecord], Error> =
-                await Task.detached(priority: .userInitiated) {
-                    do {
-                        return .success(try DuoAdaptationEngine.loadApps().filter {
-                            !($0.signer.isEmpty && $0.bundleID.hasPrefix("com.apple."))
-                        })
-                    }
-                    catch { return .failure(error) }
-                }.value
-            guard generation == operationGeneration else { return }
-            loading = false
-            switch result {
-            case .success(let list):
-                apps = list
-                reconcile()
-                rebuildRows()
-            case .failure(let error):
-                let kept = apps.isEmpty
-                    ? LilaCopy.localized("还没有可保留的应用列表，可点刷新重试。",
-                                         "No previous app list to keep; tap Refresh to retry.")
-                    : LilaCopy.localized("已保留上次应用列表与待应用选择，未做任何写入。",
-                                         "The previous app list and pending selection were kept; nothing was written.")
-                let message = L("Failed:") + " " + error.localizedDescription + "\n" + kept
-                if preservingAlert, let existing = alertMessage {
-                    // Never let the follow-up refresh erase the
-                    // apply result the user has not seen yet.
-                    alertMessage = existing + "\n" + LilaCopy.localized(
-                        "随后刷新列表失败：", "Refreshing the list afterwards failed: ")
-                        + error.localizedDescription
-                } else {
-                    alertMessage = message
-                }
-            }
-        }
+        loading = false
+        applying = false
+        fresh = false
+        batchMessage = nil
+        session.invalidate()
+        rebuildRows()
     }
 
-    /// Keep bookkeeping in line with what is installed now. A
-    /// container change means update/reinstall: the record was
-    /// rebuilt from the new binary, so old originals are dropped.
-    private func reconcile() {
-        let byID = Dictionary(uniqueKeysWithValues: apps.map { ($0.bundleID, $0) })
-        for (id, record) in originals {
-            guard let app = byID[id] else {
-                originals[id] = nil
-                continue
-            }
-            if record.container != app.containerUUID {
-                originals[id] = nil
-                if app.sdk >= .target {
-                    forced.remove(id)
-                    selection.remove(id)
-                }
-            }
-        }
-        forced = forced.filter { byID[$0] != nil }
-        selection = selection.filter { byID[$0] != nil }
-        persist()
-    }
+    func reload() { read(requests: [:]) }
 
     func apply() {
-        let changes = pendingChanges
-        // Mutually exclusive with refresh and with itself: a
-        // second tap while loading/applying is a no-op, and the
-        // buttons are disabled in both states as well.
-        guard !changes.isEmpty, !applying, !loading else { return }
-        applying = true
-        operationGeneration += 1
-        let selectionBefore = selection
-        // Record originals before the first force.
-        for app in apps where changes[app.bundleID] == .target
-            && original(of: app) == nil {
-            originals[app.bundleID] = DuoOriginalSDK(
-                sdk: app.sdk, container: app.containerUUID)
+        guard fresh, !busy, !session.pending.isEmpty else { return }
+        read(requests: session.readings.filter { session.pending.contains($0.key) })
+    }
+
+    func verify(_ row: DuoRowData, againstOriginal: Bool = false) {
+        guard fresh, !busy, session.readings[row.id] == row.reading else { return }
+        var originals: [String: DuoSDKVersion] = [:]
+        if againstOriginal {
+            guard let original = legacy.original(for: row.reading.install) else { return }
+            originals[row.id] = original
         }
-        persist()
-        Task {
-            let result: Result<String, Error> =
-                await Task.detached(priority: .userInitiated) {
-                    do { return .success(try DuoAdaptationEngine.apply(changes: changes)) }
-                    catch { return .failure(error) }
-                }.value
-            applying = false
-            switch result {
-            case .success(let summary):
-                // The engine verifies the whole store and reports
-                // how many apps it actually wrote; an app that
-                // vanished between listing and applying is not
-                // counted as a success here.
-                let verified = (summary.contains("没有需要写入")
-                    || summary.contains("no changes to write"))
-                    ? 0
-                    : summary.split(whereSeparator: { !$0.isNumber })
-                        .first.flatMap { Int($0) } ?? changes.count
-                lastApplySucceeded = min(verified, changes.count)
-                lastApplyFailed = changes.count - lastApplySucceeded
-                for (id, version) in changes {
-                    if version == .target {
-                        forced.insert(id)
-                    } else {
-                        forced.remove(id)
+        read(requests: [row.id: row.reading], originals: originals)
+    }
+
+    /// Both paths use a single fresh list. Nothing in the UI invokes the
+    /// legacy writer. A completed read is not evidence of a layout change.
+    private func read(requests: [String: DuoReading], originals: [String: DuoSDKVersion] = [:]) {
+        guard !busy else { return }
+        loading = requests.isEmpty
+        applying = !requests.isEmpty
+        operationGeneration += 1
+        let generation = operationGeneration
+        errorMessage = nil
+        batchMessage = nil
+        let names = Dictionary(uniqueKeysWithValues: apps.map { ($0.bundleID, $0.name) })
+        Task { [weak self] in
+            let result = await Task.detached(priority: .userInitiated) {
+                Result { () throws -> ([DuoAppRecord], [String: DuoReading]) in
+                    let list = try DuoAdaptationEngine.loadApps().filter {
+                        !($0.signer.isEmpty && $0.bundleID.hasPrefix("com.apple."))
                     }
+                    let hints = SharedApplicationInventory.shared.cachedGenerations()
+                    var readings: [String: DuoReading] = [:]
+                    for app in list {
+                        guard readings[app.bundleID] == nil else { throw CocoaError(.fileReadCorruptFile) }
+                        readings[app.bundleID] = DuoReading(app, cachedGeneration: hints[app.bundleID])
+                    }
+                    return (list, readings)
                 }
-                persist()
-                alertMessage = LilaCopy.localized(
-                    "应用完成：成功 \(lastApplySucceeded) 项，失败 \(lastApplyFailed) 项。",
-                    "Apply finished: \(lastApplySucceeded) succeeded, \(lastApplyFailed) failed.")
-                    + "\n" + summary + "\n" + LilaCopy.localized(
-                    "重启 iPhone 后生效。若某应用重启后没变化，回到本页重新应用。个别应用强制后可能有界面小毛病（如抖音大屏滑动卡顿），关掉开关应用即可还原。",
-                    "Restart the iPhone to apply. If an app has not changed after the restart, apply again here. Some forced apps may glitch (for example Douyin scrolling on the inner display); switch it off and apply to revert.")
-            case .failure(let error):
-                // The engine writes atomically with rollback, so a
-                // failure confirms zero items; restore the exact
-                // pre-apply selection so the user can retry, and
-                // keep the recorded originals (needed if any item
-                // did land before a rollback failure).
-                lastApplySucceeded = 0
-                lastApplyFailed = changes.count
-                selection = selectionBefore
-                refreshDerived()
-                alertMessage = LilaCopy.localized(
-                    "应用失败：确认成功 0 项，失败 \(lastApplyFailed) 项。待应用选择已保留，可直接重试。",
-                    "Apply failed: 0 confirmed succeeded, \(lastApplyFailed) failed. Your pending selection was kept; you can retry directly.")
-                    + "\n" + L("Failed:") + " " + error.localizedDescription
+            }.value
+            guard let self, generation == self.operationGeneration else { return }
+            self.loading = false
+            self.applying = false
+            let observed: [String: DuoReading]?
+            switch result {
+            case let .success((list, readings)):
+                self.apps = list
+                self.fresh = true
+                observed = readings
+            case .failure:
+                observed = nil
+                self.fresh = false
+                self.session.invalidate()
+                self.errorMessage = LilaCopy.localized(
+                    "本次读取未通过。已保留之前的列表与待核对选择，刷新后再试。未更改应用。",
+                    "Read failed. Previous rows and pending selections were kept. Refresh to retry. No apps changed.")
             }
-            reload(preservingAlert: true)
+            let batch = DuoAdaptationEngine.verifyConfigurations(
+                requests: requests, observed: observed, confirmed: self.session.confirmed, originals: originals)
+            self.session.accept(batch, requests: requests, observed: observed)
+            if !requests.isEmpty {
+                self.batchMessage = DuoCheckResult.allCases.compactMap { state -> String? in
+                    let count = batch.count(state)
+                    guard count > 0 else { return nil }
+                    let list = (state == .skipped || state == .failed)
+                        ? " · " + batch.summaryNames(for: state, names: names) : ""
+                    return "\(state.label) \(count)\(list)"
+                }.joined(separator: "\n")
+            }
+            self.rebuildRows()
         }
     }
-}
-
-
-/// Precomputed row: everything the cell shows, derived once per
-/// load. Equatable so a toggle re-renders only the flipped row
-/// instead of every card in the list.
-struct DuoRowData: Identifiable, Equatable {
-    let app: DuoAppRecord
-    let status: DuoAppStatus
-    let canToggle: Bool
-    let searchKey: String
-    var id: String { app.bundleID }
 }
 
 private struct DuoAppRow: View, Equatable {
     let row: DuoRowData
     let isOn: Bool
-    let applying: Bool
+    let busy: Bool
     let onToggle: (Bool) -> Void
+    let onDetails: () -> Void
 
     static func == (a: DuoAppRow, b: DuoAppRow) -> Bool {
-        a.row == b.row && a.isOn == b.isOn && a.applying == b.applying
+        a.row == b.row && a.isOn == b.isOn && a.busy == b.busy
     }
 
     var body: some View {
-        // Lightweight panel for list rows: gradient + rim only,
-        // no compositingGroup/shadow raster per card (the full
-        // glass panel on hundreds of rows dropped frames and
-        // made taps feel dead while scrolling).
-        HStack(spacing: LilaSpacing.medium) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.app.name)
-                    .font(.headline)
-                    .foregroundStyle(LilaColors.ink)
-                    .lineLimit(1)
-                Text(row.app.bundleID)
-                    .font(.caption)
-                    .foregroundStyle(LilaColors.muted)
-                    .lineLimit(1)
-                Text(LilaCopy.localized(
-                    "SDK \(row.app.sdk) · \(row.status.label)",
-                    "SDK \(row.app.sdk) · \(row.status.label)"))
-                    .font(.caption)
-                    .foregroundStyle(row.status == .forced ? LilaColors.brand : LilaColors.muted)
+        VStack(alignment: .leading, spacing: LilaSpacing.small) {
+            Button(action: onDetails) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(row.app.name).font(.headline)
+                        Text(row.app.bundleID).font(.caption).foregroundStyle(LilaColors.muted)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").foregroundStyle(LilaColors.muted)
+                }
+                .contentShape(Rectangle())
             }
-            Spacer()
-            Toggle("", isOn: Binding(get: { isOn }, set: onToggle))
-                .labelsHidden()
-                .disabled(!row.canToggle || applying)
+            .buttonStyle(.plain)
+            .accessibilityHint(LilaCopy.localized("查看兼容性详情与原设置", "Review compatibility and original settings"))
+            Text("SDK \(row.app.sdk) · \(row.configuration)")
+                .font(.subheadline)
+                .foregroundStyle(row.confirmed ? LilaColors.brand : LilaColors.ink)
+            if row.restartPending {
+                Text(LilaCopy.localized("旧版记录 · 待重新启动验证", "Previous setting · restart check pending"))
+                    .font(.footnote)
+            }
+            if row.review.findings != DuoFindings() {
+                Text(row.review.findings.summary).font(.footnote).foregroundStyle(LilaColors.muted)
+            } else if row.history != nil {
+                Text(LilaCopy.localized("有历史实测记录，当前版本待复核", "Past observations available; verify this version"))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
+            }
+            if row.canToggle || isOn {
+                Toggle(LilaCopy.localized("加入批量核对", "Include in batch check"),
+                       isOn: Binding(get: { isOn }, set: onToggle))
+                    .font(.subheadline)
+                    .disabled(!row.canToggle || busy)
+            }
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(NativeDesign.panelPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: LilaSpacing.cardRadius, style: .continuous)
                 .fill(LinearGradient(colors: [NativeDesign.glass, NativeDesign.glassClear],
@@ -379,85 +353,213 @@ private struct DuoAppRow: View, Equatable {
     }
 }
 
+private struct DuoCompatibilityDetails: View {
+    @ObservedObject var model: DuoAdaptationModel
+    let install: DuoInstallation
+    @Environment(\.dismiss) private var dismiss
+    @State private var showRecovery = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let row = model.row(for: install) {
+                    configuration(row)
+                    observations(row)
+                    recovery(row)
+                    guidance
+                } else {
+                    Text(LilaCopy.localized(
+                        "应用已不在当前列表或安装记录发生变化。请返回列表重新选择，旧结论已停用。",
+                        "The app is missing or its installation changed. Choose it again; previous results are inactive."))
+                }
+                if let error = model.errorMessage {
+                    Text(error).foregroundStyle(.red)
+                    Button(LilaCopy.localized("重试读取", "Retry read")) { model.reload() }
+                        .disabled(model.busy)
+                }
+            }
+            .navigationTitle(LilaCopy.localized("兼容性详情", "Compatibility"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(LilaCopy.localized("完成", "Done")) { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func configuration(_ row: DuoRowData) -> some View {
+        Section {
+            Text(row.app.name).font(.headline)
+            Text(row.id).font(.caption).textSelection(.enabled)
+            if let build = install.buildHint {
+                Text(LilaCopy.localized("本地清单构建号：\(build)（仅供参考）", "Cached build: \(build) (reference only)"))
+            }
+            Text("SDK \(row.app.sdk) · \(row.configuration)")
+            if row.outcome == .failed {
+                Text(LilaCopy.localized("读取失败或配置与目标不符，未确认成功。", "Read failed or configuration differs from the requested value."))
+            }
+            Button(LilaCopy.localized("只核对本应用配置", "Check only this app")) {
+                model.verify(row)
+            }
+            .disabled(model.busy || !model.fresh)
+        }
+    }
+
+    private func observations(_ row: DuoRowData) -> some View {
+        Section {
+            if let history = row.history {
+                DisclosureGroup(LilaCopy.localized("上次记录（非本次验证）", "Previous notes, not current verification")) {
+                    Text(history.findings.summary)
+                }
+            }
+            if row.restartPending {
+                Button(LilaCopy.localized("已重启并重新打开应用", "I restarted and reopened the app")) {
+                    var review = row.review
+                    review.restartChecked = true
+                    model.save(review)
+                }
+            }
+            ForEach(DuoSurface.allCases, id: \.self) { surface in
+                Picker(surface.label, selection: Binding(
+                    get: { row.review.findings[surface] },
+                    set: { value in model.update(surface, to: value, for: row.reading) }
+                )) {
+                    ForEach(DuoObservation.allCases, id: \.self) { value in
+                        Text(value.label).tag(value)
+                    }
+                }
+                .pickerStyle(.navigationLink)
+            }
+        } header: {
+            Text(LilaCopy.localized("我的实测", "My observations"))
+        } footer: {
+            Text(LilaCopy.localized(
+                "仅记录你亲自验证的结果。版本信息可能不完整，重新进入前台时上次结论只作参考。",
+                "Record only what you observed. Version data may be incomplete, so prior findings become history on return."))
+        }
+        .disabled(model.busy || !model.fresh)
+    }
+
+    private func recovery(_ row: DuoRowData) -> some View {
+        Section {
+            DisclosureGroup(isExpanded: $showRecovery) {
+                Text(LilaCopy.localized(
+                    "若是系统分屏，将中间分隔条拖到一侧，保留需要的应用。若原本主动选择了分屏，请保留原设置。退出后重新打开应用，再核对内屏和外屏。",
+                    "To exit Split View, drag the divider to one side to keep the app you want. Keep intentional split settings. Reopen the app and check both displays."))
+                if let original = row.original {
+                    Text(LilaCopy.localized(
+                        "旧版记录 SDK \(original)。这是历史参考，紫序不会写回系统数据库。退出分屏不会撤销旧版的标记。可先检查应用更新，再比对当前值。",
+                        "Historical SDK \(original). LilaShift does not write to the system database. Leaving Split View does not undo an old tag. Check for app updates and compare the current value."))
+                    Button(LilaCopy.localized("核对是否已回到原设置", "Check against original value")) {
+                        model.verify(row, againstOriginal: true)
+                    }
+                    .disabled(model.busy || !model.fresh)
+                } else {
+                    Text(row.staleOriginal
+                         ? LilaCopy.localized("旧还原记录属于其他安装实例，已隔离。", "The old record belongs to a different installation and is isolated.")
+                         : LilaCopy.localized("无本次安装的原值记录，不猜测原始 SDK。", "No original value for this installation; no SDK value is assumed."))
+                }
+                if let url = URL(string: "https://support.apple.com/guide/iphone/iphrj13y9uxz/ios") {
+                    Link(LilaCopy.localized("Apple 分屏与全屏指南", "Apple Split View guide"), destination: url)
+                }
+            } label: {
+                Text(LilaCopy.localized("恢复原设置 · 操作指南与核对", "Restore original settings · steps and checks"))
+            }
+        }
+    }
+
+    private var guidance: some View {
+        Section {
+            Text(LilaCopy.localized(
+                "先从外屏启动，然后展开、旋转、切后台再返回。再从内屏冷启动，合上后重新展开。检查内容、导航栏和触控位置是否同步。",
+                "Launch on the outer display, unfold, rotate and resume from the background. Cold launch inside, fold and unfold again. Check content, navigation and touch targets."))
+            if install.id == "com.ss.iphone.ugc.Aweme" {
+                Text(LilaCopy.localized(
+                    "抖音：横向视频留黑可能正常。重点检查频道栏是否重叠，底部的首页、加号和消息是否错位，点击位置是否对应。",
+                    "Douyin: letterboxing a landscape video may be normal. Check overlapping channels, misplaced Home, plus and Messages controls, and touch locations."))
+            }
+            Text(LilaCopy.localized(
+                "整窗居中窄长请记录「窄窗」。底栏已铺满而搜索或列表挤在角落，请记录「内容未展开」。后者可能需要应用本身更新布局。",
+                "Use Narrow window for a centered phone window. If the bar spans the display but lists stay in one corner, choose Content not expanded. That may require an update from the app developer."))
+        } header: {
+            Text(LilaCopy.localized("实测步骤", "Test steps"))
+        }
+    }
+}
+
 struct DuoAdaptationView: View {
     @StateObject private var model = DuoAdaptationModel()
+    @State private var detail: DuoInstallation?
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 header
-                if model.loading && model.apps.isEmpty {
-                    HStack(spacing: LilaSpacing.small) {
-                        ProgressView()
-                        Text(LilaCopy.localized("正在读取已安装应用…", "Reading installed apps…"))
-                            .font(.subheadline)
-                            .foregroundStyle(LilaColors.muted)
-                    }
+                if model.busy {
+                    ProgressView(LilaCopy.localized("正在核对应用列表…", "Checking app list…"))
+                }
+                if let message = model.batchMessage {
+                    Text(message).font(.subheadline).textSelection(.enabled)
+                }
+                if let error = model.errorMessage {
+                    LilaDiagnosticCard(message: error, details: error, retry: { model.reload() })
                 }
                 ForEach(model.visibleRows) { row in
-                    DuoAppRow(row: row,
-                              isOn: model.selection.contains(row.id),
-                              applying: model.applying || model.loading) { on in
-                        model.setSelected(row.id, on)
-                    }
-                    .equatable()
+                    DuoAppRow(row: row, isOn: model.selected(row.id), busy: model.busy,
+                              onToggle: { model.setSelected(row, $0) },
+                              onDetails: { detail = row.reading.install })
+                        .equatable()
                 }
-                if !model.loading && model.apps.isEmpty {
-                    Text(LilaCopy.localized(
-                        "还没有读到应用列表。点下方刷新重试；若一直失败，说明当前 iOS 已修复 hotd0g 通道或签名不被接受，紫序其他功能不受影响。",
-                        "No app list yet. Refresh below to retry; persistent failure means this iOS version patched the hotd0g channel or the signature is not accepted. Other LilaShift features are unaffected."))
-                        .font(.footnote)
-                        .foregroundStyle(LilaColors.muted)
+                if model.empty && !model.busy && model.errorMessage == nil {
+                    Text(LilaCopy.localized("还没有读到应用列表，请刷新重试。", "No apps read yet. Refresh to retry."))
                 }
             }
             .padding(LilaSpacing.medium)
         }
-        .searchable(text: $model.search,
-                    prompt: LilaCopy.localized("搜索应用", "Search apps"))
-        .safeAreaInset(edge: .bottom) {
-            HStack(spacing: LilaSpacing.medium) {
-                Button(LilaCopy.localized("刷新", "Refresh")) { model.reload() }
-                    .buttonStyle(.bordered)
-                    .disabled(model.loading || model.applying)
-                Spacer()
-                Button(applyTitle) { model.apply() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(model.pendingCount == 0 || model.applying || model.loading)
+        .scrollDismissesKeyboard(.interactively)
+        .searchable(text: $model.search, prompt: LilaCopy.localized("搜索应用", "Search apps"))
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: LilaSpacing.medium) { controls }.fixedSize(horizontal: true, vertical: false)
+                VStack(spacing: LilaSpacing.small) { controls }
             }
+            .disabled(model.busy)
             .padding(LilaSpacing.medium)
+            .frame(maxWidth: .infinity)
             .background(.ultraThinMaterial)
         }
-        .alert(L("LilaShift"), isPresented: Binding(
-            get: { model.alertMessage != nil },
-            set: { if !$0 { model.alertMessage = nil } })) {
-            Button(L("OK"), role: .cancel) { model.alertMessage = nil }
-        } message: {
-            Text(model.alertMessage ?? "")
+        .sheet(item: $detail) { install in
+            DuoCompatibilityDetails(model: model, install: install)
         }
         .task { model.reload() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { model.invalidate() }
+            if phase == .active && !model.fresh { model.reload() }
+        }
         .accessibilityIdentifier("duo-adaptation.page")
     }
 
-    private var applyTitle: String {
-        let count = model.pendingCount
-        return count == 0
-            ? LilaCopy.localized("应用", "Apply")
-            : LilaCopy.localized("应用 \(count) 项", "Apply \(count)")
+    @ViewBuilder private var controls: some View {
+        Button(LilaCopy.localized("刷新", "Refresh")) { model.reload() }
+            .buttonStyle(.bordered)
+        Button(LilaCopy.localized("核对 \(model.pendingCount) 项", "Check \(model.pendingCount)")) { model.apply() }
+            .buttonStyle(.borderedProminent)
+            .disabled(!model.fresh || model.pendingCount == 0)
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.small) {
             Text(LilaCopy.localized(
-                "把旧 SDK 应用在 LaunchServices 里的 SDK 标记升到当前系统版本，让它在 iPhone Duo 内屏自适应铺满（如抖音），不改应用本体、不重签名。已原生适配的应用不会被动。",
-                "Raise the SDK tag LaunchServices holds for legacy apps to the current system version so they lay out adaptively on the iPhone Duo inner display (for example Douyin), without modifying or re-signing the app. Natively adapted apps are never touched."))
+                "点应用名称查看内外屏实测记录和原设置。旧版 SDK 或有历史设置的应用可批量核对。",
+                "Tap an app for display observations and original settings. Check legacy or previously configured apps in batches."))
                 .font(.subheadline)
-                .foregroundStyle(LilaColors.muted)
             Text(LilaCopy.localized(
-                "需要 hotd0g 通道。写入前自动备份缓存，只改 SDK 标记与校验和并回读校验；应用后重启手机生效。强制不等于官方原生适配，个别应用可能有界面小毛病，可随时还原。",
-                "Needs the hotd0g channel. The cache is backed up first; only the SDK tag and checksum change, verified by read-back. Restart the phone after applying. Forcing is not official native adaptation and some apps may glitch; revert any time."))
+                "核对只会重新读取配置，不改写应用或系统。SDK 数值不代表内屏布局正常；窗口大小和内容是否重排需要分别实测。",
+                "Checking only reads configuration. SDK values do not prove layout compatibility. Test window size and content reflow separately."))
                 .font(.footnote)
                 .foregroundStyle(LilaColors.muted)
         }
     }
-
 }

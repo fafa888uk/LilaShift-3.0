@@ -55,6 +55,15 @@ enum DeidentifiedExport {
             dict.removeValue(forKey: key)
             removed.append(key)
         }
+        // Never leak an inner sealed payload, or identity values nested in CacheExtra.
+        dict.removeValue(forKey: "GestaltXDeviceProof")
+        if var extra = dict["CacheExtra"] as? [String: Any] {
+            for key in identityKeys where extra.removeValue(forKey: key) != nil {
+                if !removed.contains(key) { removed.append(key) }
+            }
+            dict["CacheExtra"] = extra
+        }
+        dict["LilaShiftDeidentified"] = true
         let stripped = try PropertyListSerialization.data(fromPropertyList: dict, format: .binary, options: 0)
         return (stripped, removed.sorted())
     }

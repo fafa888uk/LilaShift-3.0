@@ -240,6 +240,13 @@ enum LilaSpacing {
 /// never interface orientation: the Duo inner display does not honor
 /// the supported-orientations list.
 enum LilaLayout {
+    /// SwiftUI reports the occupied edge of the current tab (or sheet),
+    /// including the keyboard when present. Do not add a tab height again.
+    static func noticeHeight(container: CGFloat, top: CGFloat, bottom: CGFloat) -> CGFloat {
+        let available = max(0, container - max(0, top) - max(0, bottom))
+        return min(available, max(LilaSpacing.minTapTarget, available * 0.4))
+    }
+
     static func contentMaxWidth(_ sizeClass: UserInterfaceSizeClass?) -> CGFloat {
         sizeClass == .regular ? 1100 : 780
     }
@@ -526,6 +533,59 @@ struct LilaErrorState: View {
     }
 }
 
+/// A durable, in-page error. Only a caller's allowlisted diagnostic fields
+/// are copied; never the message, file path or an underlying error.
+struct LilaDiagnosticCard: View {
+    let message: String
+    let details: String
+    let retry: (() -> Void)?
+    @State private var copied = false
+    @State private var expanded = false
+
+    init(message: String, details: String, retry: (() -> Void)? = nil) {
+        self.message = message
+        self.details = details
+        self.retry = retry
+    }
+
+    var body: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(LilaColors.error)
+                    .fixedSize(horizontal: false, vertical: true)
+                DisclosureGroup(LilaCopy.localized("查看详情", "Details"), isExpanded: $expanded) {
+                    Text(verbatim: details)
+                        .font(.footnote)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+                .frame(minHeight: LilaSpacing.minTapTarget)
+                Button {
+                    UIPasteboard.general.setItems([["public.utf8-plain-text": details]],
+                        options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(300)])
+                    copied = true
+                } label: {
+                    Label(copied ? LilaCopy.localized("已复制", "Copied")
+                                 : LilaCopy.localized("复制脱敏诊断", "Copy Redacted Details"),
+                          systemImage: copied ? "checkmark" : "doc.on.doc")
+                        .frame(minHeight: LilaSpacing.minTapTarget)
+                }
+                if let retry {
+                    Button(LilaCopy.localized("重新尝试", "Retry"), action: retry)
+                        .frame(minHeight: LilaSpacing.minTapTarget)
+                }
+            }
+            .buttonStyle(.borderless)
+            .font(LilaTypography.body)
+            .lineLimit(nil)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onChange(of: details) { _, _ in copied = false }
+    }
+}
+
 // MARK: - Search bar
 
 /// The Aurora search field: a plain rounded text field with a clear
@@ -573,34 +633,57 @@ struct LilaToast: Equatable, Sendable {
     }
 }
 
-/// Pure-notification presentation (design plan P3): a message
-/// that needs no decision — the old single-OK `model.message`
-/// alerts — is shown as an auto-dismissing toast instead of a
-/// modal alert. Confirmation and destructive alerts keep their
-/// alert presentation; only the message bindings routed through
-/// this modifier changed. `blocked` suppresses the toast while a
-/// real modal (sheet / confirmation alert) owns the screen, the
-/// same gate the replaced alerts used.
+/// Document messages are untyped and can include failures. Keep them
+/// until explicitly dismissed rather than guessing severity from copy.
+/// A blocked or hidden host must never consume another host's message.
 struct LilaMessageToastModifier: ViewModifier {
     @Binding var message: String?
     var blocked = false
+    @State private var maximumHeight = LilaSpacing.minTapTarget
 
     func body(content: Content) -> some View {
         content
-            .overlay(alignment: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let message, !blocked {
-                    LilaToastView(toast: LilaToast(message: message, systemImage: "info.circle.fill"))
-                        .padding(.horizontal, LilaSpacing.medium)
-                        .padding(.bottom, LilaSpacing.small)
-                        .transition(LilaAnimation.fade)
+                    HStack(alignment: .top, spacing: LilaSpacing.small) {
+                        ViewThatFits(in: .vertical) {
+                            noticeText(message)
+                            ScrollView { noticeText(message) }
+                                .id(message)
+                        }
+                        .frame(maxHeight: maximumHeight)
+                        Button {
+                            self.message = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .frame(width: LilaSpacing.minTapTarget, height: LilaSpacing.minTapTarget)
+                        }
+                        .accessibilityLabel(LilaCopy.localized("关闭提示", "Dismiss message"))
+                    }
+                    .padding(.leading, LilaSpacing.medium)
+                    .padding(.trailing, LilaSpacing.xSmall)
+                    .foregroundStyle(LilaColors.ink)
+                    .nativeGlassPanel(cornerRadius: NativeDesign.radiusPanel)
+                    .padding(.horizontal, LilaSpacing.medium)
+                    .padding(.vertical, LilaSpacing.small)
+                    .lilaContentWidth()
+                    .transition(LilaAnimation.fade)
                 }
             }
-            .task(id: message) {
-                guard message != nil else { return }
-                try? await Task.sleep(for: .seconds(3.5))
-                guard !Task.isCancelled else { return }
-                message = nil
-            }
+            // Observe only the outer container, not row frames or scroll offset.
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                LilaLayout.noticeHeight(container: proxy.size.height, top: proxy.safeAreaInsets.top,
+                                        bottom: proxy.safeAreaInsets.bottom)
+            } action: { maximumHeight = $0 }
+    }
+
+    private func noticeText(_ value: String) -> some View {
+        Text(verbatim: value)
+            .font(LilaTypography.body)
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, LilaSpacing.medium)
     }
 }
 

@@ -7,7 +7,7 @@ SpringBoard and system preference switches with original-value backup and restor
 Home Screen Layout Backup	桌面布局备份
 Back up and restore Home Screen icon layouts in named slots, with export and import. Needs the hotd0g access channel.	多槽位备份与恢复桌面图标布局，可导出导入。需要 hotd0g 通道。
 Duo Full-Screen Adaptation	Duo 全屏适配
-Force legacy apps such as Douyin to lay out full-screen on the iPhone Duo inner display by raising their recorded SDK tag to 27.1. Needs the hotd0g access channel; the cache is backed up first and every app can be reverted.	让抖音等旧版应用在 iPhone Duo 内屏铺满显示。需要 hotd0g 通道；写入前备份缓存，每个应用都可还原。
+duo.compatibility.detail	逐项核对配置，分别记录内外屏实测结果。仅查看，不更改应用或系统。	Check app configurations and record outer and inner display observations separately. Apps and system settings are not changed.
 Check the display, biometric hardware, power mode and free storage.	检查显示、生物识别硬件、电源模式与可用空间。
 Filter activity from this session and export the visible entries.	筛选本次会话活动并导出可见条目。
 IPA Review	IPA 检查

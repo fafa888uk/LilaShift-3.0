@@ -55873,70 +55873,6 @@
         }
       }
     },
-    "Force legacy apps such as Douyin to lay out full-screen on the iPhone Duo inner display by raising their recorded SDK tag to 27.1. Needs the hotd0g access channel; the cache is backed up first and every app can be reverted.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Force legacy apps such as Douyin to lay out full-screen on the iPhone Duo inner display by raising their recorded SDK tag to 27.1. Needs the hotd0g access channel; the cache is backed up first and every app can be reverted."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "让抖音等旧版应用在 iPhone Duo 内屏铺满显示。需要 hotd0g 通道；写入前备份缓存，每个应用都可还原。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haz que apps antiguas como Douyin ocupen toda la pantalla interna del iPhone Duo. Requiere hotd0g; se respalda la caché y todo es reversible."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "برنامه‌های قدیمی مثل Douyin را در نمایشگر داخلی iPhone Duo تمام‌صفحه کنید. نیازمند hotd0g؛ پشتیبان گرفته می‌شود و قابل بازگشت است."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Douyin などの旧アプリを iPhone Duo 内画面で全画面表示します。hotd0g が必要で、キャッシュをバックアップし元に戻せます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Douyin 같은 구형 앱을 iPhone Duo 내부 화면에 전체 화면으로 표시합니다. hotd0g가 필요하며 백업 후 되돌릴 수 있습니다."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Растяните старые приложения, например Douyin, на весь внутренний экран iPhone Duo. Нужен hotd0g; кэш резервируется, всё обратимо."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buộc các ứng dụng cũ như Douyin hiển thị toàn màn hình trong iPhone Duo. Cần hotd0g; có sao lưu và khôi phục được."
-          }
-        },
-        "zh-Hant-HK": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "讓抖音等舊版應用在 iPhone Duo 內屏鋪滿顯示。需要 hotd0g 通道；寫入前備份快取，每個應用都可還原。"
-          }
-        },
-        "zh-Hant-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "讓抖音等舊版應用在 iPhone Duo 內螢幕鋪滿顯示。需要 hotd0g 通道；寫入前備份快取，每個應用都可還原。"
-          }
-        }
-      }
-    },
     "Force the Metal performance overlay on Metal apps. Backs up first; reboot to apply.": {
       "localizations": {
         "en": {
@@ -160701,6 +160637,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統版本"
+          }
+        }
+      }
+    },
+    "duo.compatibility.detail": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check app configurations and record outer and inner display observations separately. Apps and system settings are not changed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐项核对配置，分别记录内外屏实测结果。仅查看，不更改应用或系统。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba los ajustes y registra por separado las pruebas de la pantalla interior y exterior. No se modifica ninguna app ni el sistema."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیمات را بررسی کنید و نتایج آزمایش نمایشگرهای درونی و بیرونی را جداگانه ثبت کنید. برنامه‌ها و تنظیمات سیستم تغییر نمی‌کنند."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "構成を確認し、内側・外側の画面での実測結果を個別に記録します。アプリやシステム設定は変更しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구성을 확인하고 외부 및 내부 화면의 테스트 결과를 각각 기록합니다. 앱이나 시스템 설정은 변경되지 않습니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяйте конфигурацию и отдельно отмечайте результаты на внешнем и внутреннем экранах. Приложения и настройки системы не изменяются."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra cấu hình, ghi riêng kết quả cho màn hình ngoài và trong. Không thay đổi ứng dụng hoặc hệ thống."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐項核對設定，分別記錄內外屏實測結果。僅查看，不更改 App 或系統。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐項核對設定，分別記錄內外螢幕實測結果。僅查看，不變更 App 或系統。"
           }
         }
       }

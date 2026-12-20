@@ -74,7 +74,6 @@ enum NativeDesign {
     static let toolbarCircle: CGFloat = 44
     static let tabBarHeight: CGFloat = 62
     static let primaryButtonHeight: CGFloat = 50
-    static let bottomContentPadding: CGFloat = 100
 
     // MARK: Type (system font only; figures medium, never bold)
 

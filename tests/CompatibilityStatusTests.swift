@@ -234,3 +234,132 @@ final class CompatibilityStatusTests: XCTestCase {
         }
     }
 }
+
+/// Pure read-back and session tests. No device, LaunchServices database or
+/// shared defaults are touched by these fixtures.
+final class DuoCompatibilityTests: XCTestCase {
+    private let legacy = DuoSDKVersion(major: 26, minor: 2, patch: 0)
+    private let current = DuoSDKVersion(major: 27, minor: 0, patch: 0)
+
+    private func reading(_ id: String, container: String = "Install-A",
+                         build: String = "21", sdk: DuoSDKVersion? = nil) -> DuoReading {
+        let app = DuoAppRecord(bundleID: id, name: id, signer: "Fixture", containerUUID: container,
+                               bundleName: "Test.app", sdk: sdk ?? current, sdkOffset: 0)
+        return DuoReading(app, cachedGeneration: "/\(container)/Test.app|\(build)|/Data")
+    }
+
+    func testBatchCountsArePerAppAndNeverAssumeMissingAppsApplied() {
+        let a = reading("a"), b = reading("b"), c = reading("c"), d = reading("d"), e = reading("e")
+        var session = DuoSession()
+        let requests = ["a": a, "b": b, "c": c, "d": d, "e": e]
+        session.reconcile(requests)
+        for candidate in requests.values { session.setPending(candidate, true) }
+        let fresh = ["a": a, "b": reading("b", container: "Install-B"),
+                     "c": reading("c", sdk: legacy), "e": reading("e", build: "22")]
+        let result = DuoAdaptationEngine.verifyConfigurations(
+            requests: requests, observed: fresh, confirmed: [:])
+        XCTAssertEqual(result.outcomes, ["a": .confirmed, "b": .skipped,
+                                         "c": .failed, "d": .skipped, "e": .skipped])
+        XCTAssertEqual(result.count(.confirmed), 1)
+        session.accept(result, requests: requests, observed: fresh)
+        XCTAssertEqual(session.confirmed, ["a": a])
+        XCTAssertTrue(session.pending.isEmpty)
+        XCTAssertNil(session.outcomes["b"])
+        XCTAssertNil(session.outcomes["e"])
+        let again = DuoAdaptationEngine.verifyConfigurations(
+            requests: ["a": a], observed: fresh, confirmed: session.confirmed)
+        XCTAssertEqual(again.outcomes["a"], .unchanged)
+        XCTAssertEqual(again.count(.confirmed), 0)
+    }
+
+    func testSingleCheckDoesNotRunOtherPendingRequestsAndReadFailureRemainsRetryable() {
+        let a = reading("a"), b = reading("b")
+        let readings = ["a": a, "b": b]
+        var session = DuoSession()
+        session.reconcile(readings)
+        session.setPending(a, true)
+        session.setPending(b, true)
+        session.setPending(b, true)
+        let checked = DuoAdaptationEngine.verifyConfigurations(
+            requests: ["a": a], observed: readings, confirmed: [:])
+        session.accept(checked, requests: ["a": a], observed: readings)
+        XCTAssertEqual(session.pending, ["b"])
+        XCTAssertEqual(session.confirmed, ["a": a])
+        let failed = DuoAdaptationEngine.verifyConfigurations(
+            requests: ["b": b], observed: nil, confirmed: session.confirmed)
+        session.accept(failed, requests: ["b": b], observed: nil)
+        XCTAssertEqual(failed.outcomes["b"], .failed)
+        XCTAssertEqual(session.pending, ["b"])
+        XCTAssertNil(session.confirmed["b"])
+    }
+
+    func testLegacyOriginalNeverFollowsAnotherInstallation() throws {
+        let a = reading("a"), replacement = reading("a", container: "Install-B")
+        let stored = DuoSavedState(forced: ["a"], originals: [
+            "a": DuoOriginalSDK(sdk: legacy, container: "Install-A")])
+        let decoded = try JSONDecoder().decode(DuoSavedState.self, from: JSONEncoder().encode(stored))
+        XCTAssertEqual(decoded.original(for: a.install), legacy)
+        XCTAssertNil(decoded.original(for: replacement.install))
+        let original = ["a": legacy]
+        let restored = DuoAdaptationEngine.verifyConfigurations(
+            requests: ["a": a], observed: ["a": reading("a", sdk: legacy)],
+            confirmed: [:], originals: original)
+        XCTAssertEqual(restored.outcomes["a"], .rolledBack)
+        XCTAssertEqual(restored.count(.confirmed), 0)
+        let unchanged = DuoAdaptationEngine.verifyConfigurations(
+            requests: ["a": a], observed: ["a": a], confirmed: [:], originals: original)
+        XCTAssertEqual(unchanged.outcomes["a"], .failed)
+        let skipped = DuoAdaptationEngine.verifyConfigurations(
+            requests: ["a": a], observed: ["a": replacement], confirmed: [:], originals: original)
+        XCTAssertEqual(skipped.outcomes["a"], .skipped)
+    }
+
+    func testConfigurationDoesNotDetermineAnyScreenAndNotesAreIsolated() throws {
+        let a = reading("com.ss.iphone.ugc.Aweme"), b = reading("fixture.reader")
+        let fresh = [a.install.id: a, b.install.id: b]
+        var session = DuoSession()
+        session.reconcile(fresh)
+        let result = DuoAdaptationEngine.verifyConfigurations(
+            requests: fresh, observed: fresh, confirmed: [:])
+        session.accept(result, requests: fresh, observed: fresh)
+        XCTAssertTrue(session.reviews.isEmpty)
+        var reader = DuoReview(reading: b)
+        reader.findings[.outer] = .normal
+        reader.findings[.landscape] = .narrow
+        reader.findings[.portrait] = .content
+        var video = DuoReview(reading: a)
+        video.findings[.portrait] = .navigation
+        video.findings[.landscape] = .touch
+        session.record(reader)
+        session.record(video)
+        session.record(reader)
+        session.reconcile(fresh)
+        XCTAssertEqual(session.reviews.count, 2)
+        XCTAssertEqual(session.reviews[a.install.id]?.findings.outer, .untested)
+        XCTAssertEqual(session.reviews[b.install.id]?.findings.outer, .normal)
+        XCTAssertEqual(session.reviews[b.install.id]?.findings.landscape, .narrow)
+        XCTAssertEqual(session.reviews[b.install.id]?.findings.portrait, .content)
+        let encoded = try JSONEncoder().encode(session.reviews)
+        XCTAssertEqual(try JSONDecoder().decode([String: DuoReview].self, from: encoded), session.reviews)
+        session.invalidate()
+        XCTAssertTrue(session.reviews.isEmpty)
+        XCTAssertTrue(session.confirmed.isEmpty)
+    }
+
+    func testRefreshDropsObsoleteTogglesAndRejectsStaleDetails() {
+        let old = reading("x")
+        for newer in [reading("x", build: "22"), reading("x", container: "B"), reading("x", sdk: legacy)] {
+            var session = DuoSession()
+            session.reconcile(["x": old])
+            session.setPending(old, true)
+            var note = DuoReview(reading: old)
+            note.findings[.outer] = .normal
+            session.record(note)
+            session.reconcile(["x": newer])
+            session.record(note)
+            session.setPending(old, true)
+            XCTAssertNil(session.reviews["x"])
+            XCTAssertFalse(session.pending.contains("x"))
+        }
+    }
+}

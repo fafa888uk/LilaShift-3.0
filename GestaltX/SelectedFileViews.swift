@@ -246,9 +246,10 @@ struct MGCompareView: View {
 struct CopyDocumentPicker: UIViewControllerRepresentable {
     @Environment(\.dismiss) private var dismiss
     var onFailure: ((String) -> Void)? = nil
+    var coordinatedRead = false
     let complete: (URL) -> Void
     func makeCoordinator() -> Coordinator {
-        Coordinator(complete: complete, onFailure: onFailure, cancel: { dismiss() })
+        Coordinator(complete: complete, onFailure: onFailure, coordinatedRead: coordinatedRead, cancel: { dismiss() })
     }
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let picker = UIDocumentPickerViewController(
@@ -262,17 +263,30 @@ struct CopyDocumentPicker: UIViewControllerRepresentable {
         let complete: (URL) -> Void
         let onFailure: ((String) -> Void)?
         let cancel: () -> Void
+        let coordinatedRead: Bool
+        private var finished = false
         init(complete: @escaping (URL) -> Void,
              onFailure: ((String) -> Void)? = nil,
+             coordinatedRead: Bool = false,
              cancel: @escaping () -> Void) {
+            self.coordinatedRead = coordinatedRead
             self.complete = complete
             self.onFailure = onFailure
             self.cancel = cancel
         }
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { cancel() }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            guard !finished else { return }
+            finished = true
+            cancel()
+        }
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            if let url = urls.first {
-                if let message = PickedFileFeedback.validate(
+            guard !finished else { return }
+            finished = true
+            if let url = urls.first, urls.count == 1 {
+                if coordinatedRead {
+                    // File providers may present placeholders. The caller coordinates the actual read.
+                    complete(url)
+                } else if let message = PickedFileFeedback.validate(
                     url, chineseAction: "打开对照文件", englishAction: "Opening the comparison file",
                     allowsEmpty: true) {
                     onFailure?(message)
@@ -280,7 +294,7 @@ struct CopyDocumentPicker: UIViewControllerRepresentable {
                     complete(url)
                 }
             } else if let message = PickedFileFeedback.singleSelectionMessage(
-                count: 0, chineseAction: "选择对照文件", englishAction: "Picking a comparison file") {
+                count: urls.count, chineseAction: "选择对照文件", englishAction: "Picking a comparison file") {
                 onFailure?(message)
             }
             cancel()

@@ -12,6 +12,104 @@ import XCTest
 @testable import GestaltX
 
 final class AuroraDesignSystemTests: XCTestCase {
+    func testPiPWaitAndCallbackUseSeparateBudgetsAndRequireARealStart() throws {
+        var state = GlobalRefreshLifecycle()
+        let id = try XCTUnwrap(state.begin())
+        XCTAssertNil(state.begin())
+        XCTAssertEqual(state.phase, .waiting)
+        XCTAssertFalse(state.transition(.running, id: id))
+        XCTAssertEqual(GlobalRefreshLifecycle.readyBudget, .seconds(5))
+        XCTAssertTrue(state.transition(.requesting, id: id))
+        XCTAssertEqual(GlobalRefreshLifecycle.responseBudget, .seconds(6))
+        XCTAssertTrue(state.isStarting)
+        XCTAssertNil(state.begin())
+        XCTAssertTrue(state.transition(.running, id: id))
+        XCTAssertFalse(state.isStarting)
+        XCTAssertFalse(state.transition(.failed(.timedOut), id: id))
+        XCTAssertEqual(state.phase, .running)
+    }
+
+    func testPiPStopThenRetryIgnoresTheOldControllerAndTimeout() throws {
+        var state = GlobalRefreshLifecycle()
+        for phase in [GlobalRefreshLifecycle.Phase.waiting, .requesting, .running] {
+            let old = try XCTUnwrap(state.begin())
+            if phase != .waiting { XCTAssertTrue(state.transition(.requesting, id: old)) }
+            if phase == .running { XCTAssertTrue(state.transition(.running, id: old)) }
+            XCTAssertTrue(state.transition(.stopping, id: old))
+            XCTAssertNil(state.begin())
+            XCTAssertTrue(state.transition(.stopped, id: old))
+            let next = try XCTUnwrap(state.begin())
+            XCTAssertNotEqual(next, old)
+            XCTAssertTrue(state.transition(.requesting, id: next))
+            XCTAssertFalse(state.transition(.running, id: old))
+            XCTAssertFalse(state.transition(.failed(.timedOut), id: old))
+            XCTAssertFalse(state.transition(.stopping, id: old))
+            XCTAssertEqual(state.phase, .requesting)
+            XCTAssertTrue(state.transition(.failed(.denied), id: next))
+        }
+    }
+
+    func testPiPBackgroundInterruptionAndBothTimeoutsAllowImmediateRetry() throws {
+        var state = GlobalRefreshLifecycle()
+        for reason in [GlobalRefreshLifecycle.Failure.interrupted, .unavailable, .timedOut] {
+            let id = try XCTUnwrap(state.begin())
+            if reason == .timedOut { XCTAssertTrue(state.transition(.requesting, id: id)) }
+            XCTAssertTrue(state.transition(.failed(reason), id: id))
+            XCTAssertEqual(state.phase, .failed(reason))
+            XCTAssertFalse(state.transition(.running, id: id))
+            XCTAssertNil(state.operation)
+        }
+        XCTAssertNotNil(state.begin())
+    }
+
+    func testPairingStorageIsIndependentOfConnectivityAndStaleChecks() {
+        var health = PairingChannelHealth()
+        health.noteSave()
+        let first = health.begin()
+        let second = health.begin()
+        let time = Date(timeIntervalSince1970: 1_800_000_000)
+        health.finish(id: second, reading: .readable, interface: true, response: false,
+                      probeRequested: true, checkedAt: time)
+        health.finish(id: first, reading: .absent, interface: false, response: nil, probeRequested: true)
+        XCTAssertEqual(health.saved, true)
+        XCTAssertEqual(health.reading, .readable)
+        XCTAssertEqual(health.interfacePresent, true)
+        XCTAssertEqual(health.serviceAnswered, false)
+        XCTAssertEqual(health.lastCheck, time)
+        XCTAssertNotNil(health.lastFailure)
+        XCTAssertTrue(health.details.contains("service.tcp=no"))
+        let retry = health.begin()
+        health.finish(id: retry, reading: .unavailable, interface: true, response: true, probeRequested: true)
+        XCTAssertEqual(health.saved, true)
+        XCTAssertEqual(health.reading, .unavailable)
+        XCTAssertEqual(health.serviceAnswered, true)
+        XCTAssertNil(health.lastFailure)
+    }
+
+    func testPassivePairingReadIsNotAConnectionVerdict() {
+        var health = PairingChannelHealth()
+        let read = health.begin()
+        health.finish(id: read, reading: .unavailable, interface: false, response: nil, probeRequested: false)
+        XCTAssertNil(health.saved)
+        XCTAssertNil(health.lastCheck)
+        XCTAssertNil(health.lastFailure)
+        XCTAssertNil(health.serviceAnswered)
+        let check = health.begin()
+        health.finish(id: check, reading: .absent, interface: false, response: nil, probeRequested: true)
+        XCTAssertEqual(health.saved, false)
+        XCTAssertNotNil(health.lastFailure)
+        XCTAssertNil(health.serviceAnswered)
+    }
+
+    func testBottomFeedbackFitsEachContainerAndFollowsKeyboardAndRotation() {
+        XCTAssertEqual(LilaLayout.noticeHeight(container: 820, top: 60, bottom: 100), 264)
+        XCTAssertEqual(LilaLayout.noticeHeight(container: 820, top: 60, bottom: 320), 176)
+        XCTAssertEqual(LilaLayout.noticeHeight(container: 360, top: 0, bottom: 60), 120)
+        XCTAssertEqual(LilaLayout.noticeHeight(container: 960, top: 20, bottom: 20), 368)
+        XCTAssertEqual(LilaLayout.noticeHeight(container: 200, top: 20, bottom: 150), 30)
+        XCTAssertEqual(LilaLayout.noticeHeight(container: 200, top: 20, bottom: 250), 0)
+    }
+
     func testInterruptedLaunchNeverGrantsConsentOrLosesTheDecisionPage() {
         func step(_ page: Int, played: Bool = true, seen: Bool = false,
                   accepted: Bool = false, browse: Bool = false) -> LilaBrandIntro.Step {

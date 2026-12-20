@@ -11,7 +11,7 @@ enum PlistVerification: Sendable {
     /// A device-bound export produced by LilaShift whose embedded
     /// proof verified against its payload.
     case deviceBound
-    /// At least two device identifiers matched this device.
+    /// Full contents matched independently verified device history.
     case identityMatched
     /// The file is a structurally valid MobileGestalt plist, but no
     /// trusted identity for this device could be obtained in this
@@ -35,7 +35,7 @@ struct PlistImportOffer: Identifiable {
         case .identityMatched:
             return L("This plist has been verified for this device. Import it?")
         case .unverifiedPreview:
-            return LilaCopy.localized("无法在本机验证此 plist 的设备凭证（可能来自重装前的紫序备份）。仍可导入并恢复，请先确认它来自本机。导入？", "This plist could not be verified on this installation. You can still import and restore it; double-check it came from this device first. Import?")
+            return LilaCopy.localized("来源未核实，仅供查看。请在备份列表查找本机原件，或从原安装重新导出。", "Origin not verified. Preview only. Find the original device backup or export again from the original installation.")
         }
     }
 }
@@ -250,15 +250,66 @@ final class GestaltManager: ObservableObject {
     /// that finishes after a newer pick must not overwrite the
     /// newer result, message, or receipt.
     private var importGeneration = 0
+    private var activeFileRead: Int?
+    private var reviewedCopy: (id: UUID, generation: Int)?
+    private var restoreConsent: (id: UUID, digest: String, live: String)?
+    private let workspaceRoot: URL
+    private let restoreBuild: () -> String?
+    struct BackupIssue {
+        let message: String
+        let details: String
+        let retryRecord: BackupRecord?
+    }
+    @Published private(set) var backupIssue: BackupIssue?
+    struct RestoreReceipt: Codable {
+        let id: UUID
+        let digest: String
+        let date: Date
+        let changes: Int
+        let unchanged: Int
+        let succeeded: Bool
+    }
+    @Published private(set) var recentRestore: RestoreReceipt?
+    @Published private(set) var recheckResult: String?
+    private var restoreReceiptURL: URL { backupDirectoryURL.appendingPathComponent("RecentRestore.v1.json") }
+
+    enum SaveResult {
+        case saved(BackupRecord), existing(BackupRecord), failed(String), cancelled
+    }
+
+    func dismissBackupIssue() { backupIssue = nil }
+
+    private func backupFailure(_ text: String, stage: String, category: String,
+                               format: String = "—", size: Int? = nil, retry: BackupRecord? = nil) {
+        // Only fixed stage/category labels, an integer version and size are copied.
+        // Never copy error descriptions, filenames, paths, identifiers or plist values.
+        let count = size.map { "\($0) B" } ?? "—"
+        let action = retry == nil
+            ? LilaCopy.localized("检查下载及访问权限，重新选择原件；若凭证不可用，请解锁或从原安装重新导出。", "Check download/access, unlock and select the original, or export from the original installation.")
+            : LilaCopy.localized("核对本机原备份与设备状态后，重新预检。", "Check the original backup and device, then repeat preflight.")
+        let details = "\(stage) · \(category)\n\(format) · \(count)\n\(action)"
+        backupIssue = BackupIssue(message: text, details: details, retryRecord: retry)
+        message = text
+    }
+    func backupSelectionFailed() {
+        backupFailure(LilaCopy.localized("未取得所选文件，请重新选择。", "No file was received. Choose it again."),
+                      stage: "selection", category: "provider")
+    }
+
 
     init(deviceStore: GestaltFileStore? = nil,
+         library: URL? = nil, installation: String? = nil,
+         restoreBuild: @escaping () -> String? = { SystemDeviceIdentitySource().osBuild },
          inspectMobileGestaltAccess: @escaping @Sendable () -> MobileGestaltAccess = { DeviceAccessProvider.access() }) {
         self.inspectMobileGestaltAccess = inspectMobileGestaltAccess
         let defaults = UserDefaults.standard
         chinaUnlockRegionMode = ChinaUnlockRegionMode.stored
-        let deviceID = defaults.string(forKey: "GestaltX.installationID") ?? UUID().uuidString
-        defaults.set(deviceID, forKey: "GestaltX.installationID")
-        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let deviceID = installation ?? defaults.string(forKey: "GestaltX.installationID") ?? UUID().uuidString
+        if installation == nil { defaults.set(deviceID, forKey: "GestaltX.installationID") }
+        self.restoreBuild = restoreBuild
+        workspaceRoot = (library ?? URL.applicationSupportDirectory)
+            .appending(path: "LocalPlistWorkspace", directoryHint: .isDirectory)
+        let directory = library ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("GestaltX/Backups", isDirectory: true)
         backupDirectoryURL = directory
         installationID = deviceID
@@ -278,6 +329,9 @@ final class GestaltManager: ObservableObject {
             mayWriteDevice: { DeviceAccessProvider.liveAccessAvailable },
             mirrorsSystemVault: false,
             expectedDeviceURL: URL(fileURLWithPath: GestaltKeys.devicePath))
+        if let data = try? Data(contentsOf: directory.appendingPathComponent("RecentRestore.v1.json")) {
+            recentRestore = try? JSONDecoder().decode(RestoreReceipt.self, from: data)
+        }
     }
 
     var changeKeys: [String] {
@@ -1609,28 +1663,25 @@ final class GestaltManager: ObservableObject {
     /// ownership-gated operations stay locked for it (see
     /// `acceptImport` and `canRestoreImportedPlist`).
     private func verifyImport(_ bytes: Data) async throws -> (Data, DevicePlistIdentity?, PlistVerification) {
-        if let payload = (try? DeviceBoundPlist.verifiedPayload(bytes)) ?? nil {
-            return (payload, nil, .deviceBound)
-        }
-        if let outer = try? PropertyListSerialization.propertyList(from: bytes, options: [], format: nil)
-            as? [String: Any], let issue = RestoreEngine.proofIssue(in: outer), let issue {
-            // Damaged proof structure or a newer proof version is
-            // not the reinstall case: reject with the real reason.
+        let review: WorkspaceBackupPreview
+        do {
+            review = try await reviewFile(bytes, filename: "import.plist", createdAt: nil)
+        } catch RestoreEngine.SandboxFailure.invalidExternalProof(let issue) {
+            if case .credentialUnavailable = issue {
+                throw SharedPlistError(key: issue.message, retryable: true)
+            }
             throw GestaltFailure(issue.message)
         }
-        if let payload = DeviceBoundPlist.unverifiedPayload(bytes) {
-            // Own export, proof unverifiable here: warn-tier
-            // preview instead of rejecting the user's backup.
-            return (payload, nil, .unverifiedPreview)
-        }
+        if review.proof == .verifiedExport { return (review.bytes, nil, .deviceBound) }
+        if review.matchedOriginal != nil { return (review.bytes, nil, .identityMatched) }
         // Structural gate first: the file must parse as a MobileGestalt
         // document. Malformed files are rejected here, as before.
         _ = try GestaltDocument(data: bytes)
         if let incoming = try? DevicePlistIdentity(plist: bytes), incoming.values.count >= 2 {
             let empty = try DevicePlistIdentity(properties: [:])
-            var trusted = (try? DevicePlistIdentity(properties: GXCopyCurrentDeviceIdentity())) ?? empty
+            let trusted = (try? DevicePlistIdentity(properties: GXCopyCurrentDeviceIdentity())) ?? empty
             if trusted.values.count >= 2 {
-                do { try incoming.requireMatch(with: trusted); return (bytes, trusted, .identityMatched) }
+                do { try incoming.requireMatch(with: trusted); return (bytes, trusted, .unverifiedPreview) }
                 catch let error as SharedPlistError where error.key == DevicePlistIdentity.mismatch.key { throw error }
                 catch { /* The cache may provide an additional identifier. */ }
             }
@@ -1639,7 +1690,7 @@ final class GestaltManager: ObservableObject {
             // documents and user-provided backups are never used.
             if let live = try? await files.loadDevice(),
                let merged = try? trusted.mergingTrusted(DevicePlistIdentity(properties: live.document.extra)) {
-                do { try incoming.requireMatch(with: merged); return (bytes, merged, .identityMatched) }
+                do { try incoming.requireMatch(with: merged); return (bytes, merged, .unverifiedPreview) }
                 catch let error as SharedPlistError where error.key == DevicePlistIdentity.mismatch.key { throw error }
                 catch { /* Identity still unproven: fall through to preview. */ }
             }
@@ -1694,22 +1745,24 @@ final class GestaltManager: ObservableObject {
             var loaded = try await files.loadLocal(data: offer.data, name: offer.name)
             // Only a proven tier may mark the document ownership-verified;
             // an unverified preview keeps restore locked.
-            loaded.ownershipVerified = offer.verification != .unverifiedPreview
+            loaded.ownershipVerified = offer.verification == .deviceBound || offer.verification == .identityMatched
+            try Task.checkCancellation()
+            let directory = backupDirectoryURL, deviceID = installationID
+            let verified = loaded.ownershipVerified
+            let importedBytes = offer.data, importedName = offer.name
+            if verified {
+                let card = try await Task.detached(priority: .userInitiated) {
+                    try Self.registerImportedCard(directory: directory, deviceID: deviceID,
+                                                  bytes: importedBytes, name: importedName, verified: verified)
+                }.value
+                let index = try await files.backups()
+                guard index.contains(card) else { throw GestaltFailure("Backup file not found.") }
+                backups = index
+            }
             accept(loaded)
-            status = offer.verification == .unverifiedPreview ? "Local file opened (unverified preview)" : "Local file opened"
+            status = verified ? "Local file opened" : "Local file opened (unverified preview)"
             needsRestart = false
             discardImport(offer)
-            // An imported backup also becomes a library card next
-            // to the first backup, with the same actions. Failure
-            // to register never undoes the import itself.
-            let directory = backupDirectoryURL, deviceID = installationID
-            let verified = offer.verification != .unverifiedPreview
-            let importedBytes = offer.data, importedName = offer.name
-            _ = try? await Task.detached(priority: .userInitiated) {
-                try Self.registerImportedCard(directory: directory, deviceID: deviceID,
-                                              bytes: importedBytes, name: importedName, verified: verified)
-            }.value
-            await reloadBackups()
             log(offer.verification == .unverifiedPreview
                 ? "[share] Unverified plist imported as read-only preview: \(offer.data.count) bytes"
                 : "[share] Verified device plist imported: \(offer.data.count) bytes")
@@ -1717,51 +1770,26 @@ final class GestaltManager: ObservableObject {
     }
 
     var canRestoreImportedPlist: Bool {
-        snapshot?.source == .local && changeCount == 0 && !isBusy
+        snapshot?.source == .local && snapshot?.ownershipVerified == true && changeCount == 0 && !isBusy
             && mobileGestaltAccess.canWrite
     }
-    func restoreImportedPlist() async {
-        await restoreImportedPlist(userConfirmedUnverified: false)
+
+    func previewImportedPlist() async -> (BackupRecord, DeviceBackupPreview)? {
+        guard canRestoreImportedPlist, let imported = snapshot else { return nil }
+        let digest = imported.sha256
+        guard let record = backups.first(where: {
+            $0.sha256 == digest && $0.canVerifyOrigin(installation: installationID)
+        }) else {
+            message = LilaCopy.localized("找不到匹配的已验证原件，请从备份列表选择原件重新预检。", "No matching verified original. Select the original from Backups.")
+            return nil
+        }
+        guard let preview = await previewDeviceRestore(record) else { return nil }
+        return (record, preview)
     }
 
-    /// Device restore of the imported document. A verified import
-    /// goes straight through the authorized path; an unverified
-    /// preview only proceeds after the user explicitly confirmed
-    /// the warning, and the result copy never calls it verified.
-    func restoreImportedPlist(userConfirmedUnverified: Bool) async {
-        guard canRestoreImportedPlist, var imported = snapshot else { return }
-        let verified = imported.ownershipVerified
-        guard verified || userConfirmedUnverified else {
-            message = LilaCopy.localized("此备份来源未验证。确认它来自本机并接受风险后，才能恢复到设备。", "This backup is unverified. Confirm it came from this device before restoring.")
-            return
-        }
-        isBusy = true; defer { isBusy = false }
-        lastSandboxRestore = nil; lastRestoreReport = nil
-        do {
-            // Opens the existing authorized gate: proof, or the
-            // user's explicit confirmation above. Layout and
-            // identity checks still run inside the restore.
-            imported.ownershipVerified = true
-            let live = try await files.loadDevice()
-            let restored = try await files.restoreVerifiedImport(imported, expected: live)
-            let changed = !restored.document.matches(live.document)
-            accept(restored); needsRestart = needsRestart || changed
-            status = "Changes verified on device"
-            if !changed {
-                message = LilaCopy.localized("此备份与当前设备配置一致，未做任何更改。", "This backup already matches the device. No changes were made.")
-            } else if verified {
-                message = LilaCopy.localized("备份已恢复到设备并回读核对。请重启设备，使全部设置生效。", "Backup restored to the device and verified by read-back. Restart the device to apply everything.")
-            } else {
-                message = LilaCopy.localized("未验证备份已按你的确认恢复到设备并回读核对（来源仍未验证）。请重启设备，使全部设置生效。", "Unverified backup restored after your confirmation and verified by read-back. Restart the device.")
-            }
-            log("[restore] Imported document restored (verified=\(verified))")
-            await reloadBackups()
-        } catch {
-            message = LilaCopy.localized("恢复到设备失败：", "Restore to device failed: ")
-                + error.localizedDescription
-                + LilaCopy.localized("。未完成恢复，请以当前设备配置为准。", ". The restore did not complete.")
-            await reloadBackups()
-        }
+    func restoreImportedPlist(_ record: BackupRecord, preview: DeviceBackupPreview) async {
+        guard canRestoreImportedPlist, snapshot?.sha256 == preview.digest else { return }
+        await restore(record, previewDigest: preview.digest)
     }
 
     func discardImport(_ offer: PlistImportOffer) {
@@ -1877,6 +1905,10 @@ final class GestaltManager: ObservableObject {
         lastSandboxRestore = nil
         lastRestoreReport = nil
         pendingPreferencePreview = nil
+        reviewedCopy = nil
+        backupIssue = nil
+        restoreConsent = nil
+        message = nil
         return importGeneration
     }
 
@@ -1893,8 +1925,8 @@ final class GestaltManager: ObservableObject {
                 }
             }.count
         }
-        let workspace = LocalPlistWorkspace(
-            root: URL.applicationSupportDirectory.appending(path: "LocalPlistWorkspace", directoryHint: .isDirectory))
+        let workspace = LocalPlistWorkspace(root: workspaceRoot)
+        reviewedCopy = (review.copyID, importGeneration)
         review.duplicateState = workspace.duplicateState(id: review.copyID, data: review.bytes)
         return review
     }
@@ -1936,12 +1968,13 @@ final class GestaltManager: ObservableObject {
         case networkBackup
         case layoutBackup
         case migrationArchive
+        case deidentified
         case jsonUnknown
         case unknown
 
         nonisolated static func sniff(_ data: Data, filename: String) -> BackupImportFormat {
             let name = filename.lowercased()
-            if name.hasSuffix(".lilanetbackup") { return .networkBackup }
+            if data.starts(with: Data("LILANETB".utf8)) { return .networkBackup }
             if data.starts(with: [0x50, 0x4b, 0x03, 0x04]) {
                 if name.contains("migration") || name.contains("迁移") { return .migrationArchive }
                 if name.contains("layout") || name.contains("布局") || name.contains("iconstate") {
@@ -1961,7 +1994,8 @@ final class GestaltManager: ObservableObject {
             }
             if let root = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil)
                 as? [String: Any] {
-                if root["iconLists"] != nil || name.contains("iconstate") { return .layoutBackup }
+                if root["LilaShiftDeidentified"] as? Bool == true { return .deidentified }
+                if root["iconLists"] != nil { return .layoutBackup }
                 return .plistBackup
             }
             return .unknown
@@ -1978,6 +2012,8 @@ final class GestaltManager: ObservableObject {
                 return LilaCopy.localized("这是桌面布局文件，请到「桌面布局备份」导入，这里只导入配置 plist 与偏好备份。", "This is a home-screen layout file. Import it in Home Layout Backup.")
             case .migrationArchive:
                 return LilaCopy.localized("这是应用数据迁移包，请到「应用数据迁移」选择目标应用后恢复，这里只导入配置 plist 与偏好备份。", "This is an app data migration archive. Restore it in App Data Migration.")
+            case .deidentified:
+                return LilaCopy.localized("这是脱敏文件，仅用于分享。请选择原始完整备份。", "This file is de-identified. Select the original full backup.")
             case .jsonUnknown:
                 return LilaCopy.localized("这是 JSON 文件，但不是紫序偏好备份。偏好备份请选紫序导出的偏好文件；网络备份（.lilanetbackup）请到网络页导入。", "This JSON file is not a LilaShift preference backup.")
             case .unknown:
@@ -1995,92 +2031,107 @@ final class GestaltManager: ObservableObject {
         return LilaCopy.localized("\(kind)过大：当前 \(actualText)，上限 \(limitText)。未导入。可改选原始备份文件，或解压后导入里面的 plist。", "\(kind) too large: \(actualText), limit \(limitText). Not imported.")
     }
 
-    func prepareSandboxBackupExport(_ url: URL) async -> RestoreEngine.SandboxReview? {
-        guard !isBusy else {
-            message = LilaCopy.localized(
-                "正在处理上一项操作，导入未开始。请等当前操作完成后再重新选择文件导入。",
-                "Another operation is running; import did not start. Wait for it to finish, then pick the file again.")
-            return nil
-        }
+    private func reviewFile(_ raw: Data, filename: String, createdAt: Date?) async throws -> WorkspaceBackupPreview {
+        let directory = backupDirectoryURL, id = installationID
+        let records = try await files.backups()
+        return try await Task.detached(priority: .userInitiated) {
+            try RestoreEngine.reviewBackupFile(raw, filename: filename, createdAt: createdAt,
+                                               records: records, directory: directory, installation: id)
+        }.value
+    }
+
+    func prepareSandboxBackupExport(_ url: URL) async -> WorkspaceBackupPreview? {
+        guard !Task.isCancelled, !isBusy || activeFileRead != nil else { return nil }
         let generation = beginImport()
-        isBusy = true; defer { isBusy = false }
-        let filename = url.lastPathComponent
-        if filename.lowercased().hasSuffix(".lilanetbackup") {
-            message = BackupImportFormat.networkBackup.guidance
-            return nil
+        isBusy = true
+        activeFileRead = generation
+        defer {
+            if activeFileRead == generation { activeFileRead = nil; isBusy = false }
         }
-        // Pre-check size before reading the file at all.
-        if let size = LocalPlistWorkspace.selectedFileSize(url),
-           size > SharedPlistInbox.maximumByteCount {
-            message = Self.sizeMessage(actual: size, limit: SharedPlistInbox.maximumByteCount,
-                                       kind: LilaCopy.localized("文件", "File"))
-            return nil
-        }
-        // One bounded read off the main thread; routing, sniffing
-        // and verification all use these exact bytes.
-        let raw: Data
+        var current: Bool { generation == importGeneration && !Task.isCancelled }
+        var size: Int?
+        var format = "—"
+        var stage = "read"
         do {
-            raw = try await Task.detached(priority: .userInitiated) {
-                try LocalPlistWorkspace.readSelectedFile(url, limit: SharedPlistInbox.maximumByteCount)
+            let raw = try await LocalPlistWorkspace.readSelectedFileAsync(url, limit: SharedPlistInbox.maximumByteCount)
+            guard current else { return nil }
+            size = raw.count
+            stage = "format"
+            let filename = url.lastPathComponent
+            let (kind, descriptor) = await Task.detached(priority: .userInitiated) {
+                let kind = BackupImportFormat.sniff(raw, filename: filename)
+                var info = String(describing: kind)
+                if kind == .plistBackup {
+                    let root = try? PropertyListSerialization.propertyList(from: raw, options: [], format: nil) as? [String: Any]
+                    let proof = root?[DeviceBoundPlist.proofKey] as? [String: Any]
+                    let version = (proof?["version"] as? Int).map { "v\($0)" } ?? "legacy / ?"
+                    info = (raw.starts(with: Data("bplist".utf8)) ? "Binary plist " : "plist ") + version
+                }
+                return (kind, info)
             }.value
-        } catch LocalPlistWorkspace.Failure.tooLarge {
-            message = Self.sizeMessage(actual: LocalPlistWorkspace.selectedFileSize(url) ?? SharedPlistInbox.maximumByteCount + 1,
-                                       limit: SharedPlistInbox.maximumByteCount,
-                                       kind: LilaCopy.localized("文件", "File"))
-            return nil
-        } catch is CancellationError {
-            return nil
-        } catch {
-            message = LilaCopy.localized("文件读取失败，未导入。请确认文件完整、未被移动后重试。", "The file could not be read. Not imported.")
-            return nil
-        }
-        try? Task.checkCancellation()
-        guard generation == importGeneration, !Task.isCancelled else { return nil }
-        switch BackupImportFormat.sniff(raw, filename: filename) {
-        case .preferenceBackup:
-            guard raw.count <= LilaPreferenceBackup.maxBytes else {
-                message = Self.sizeMessage(actual: raw.count, limit: LilaPreferenceBackup.maxBytes,
-                                           kind: LilaCopy.localized("偏好备份", "Preference backup"))
-                return nil
-            }
-            do {
+            guard current else { return nil }
+            format = descriptor
+            switch kind {
+            case .preferenceBackup:
+                guard raw.count <= LilaPreferenceBackup.maxBytes else {
+                    backupFailure(Self.sizeMessage(actual: raw.count, limit: LilaPreferenceBackup.maxBytes,
+                                                   kind: LilaCopy.localized("偏好备份", "Preferences")),
+                                  stage: stage, category: "tooLarge", format: format, size: size)
+                    return nil
+                }
+                stage = "preferences"
                 let preview = try await LilaPreferenceStore.shared.preview(raw)
-                guard generation == importGeneration else { return nil }
+                guard current else { return nil }
                 if preview.changes.isEmpty {
                     message = LilaCopy.localized("已识别为偏好备份，当前设置与备份一致，无需恢复。", "Preference backup already matches current settings.")
-                } else {
-                    pendingPreferencePreview = preview
-                }
-            } catch {
-                message = LilaCopy.localized("已识别为偏好备份，但读取失败：", "Preference backup could not be read: ")
-                    + error.localizedDescription
-            }
-            return nil
-        case .plistBackup:
-            guard raw.count <= LocalPlistWorkspace.maxExternalBackupBytes else {
-                message = Self.sizeMessage(actual: raw.count, limit: LocalPlistWorkspace.maxExternalBackupBytes,
-                                           kind: LilaCopy.localized("plist 备份（密封导出上限约 2.06 MiB，配置本身上限 1 MiB）", "Plist backup"))
+                } else { pendingPreferencePreview = preview }
+                return nil
+            case .plistBackup:
+                stage = "integrity"
+                let review = try await reviewFile(raw, filename: filename, createdAt: LocalPlistWorkspace.selectedFileDate(url))
+                guard current else { return nil }
+                return enrich(review)
+            default:
+                let truncated = kind == .unknown && (raw.starts(with: Data("bplist".utf8)) || raw.starts(with: Data("<?xml".utf8)))
+                let text = truncated ? RestoreEngine.VerificationIssue.corrupted.message : kind.guidance
+                backupFailure(text ?? LilaCopy.localized("无效文件", "Invalid file"), stage: stage, category: truncated ? "invalidPlist" : "wrongFormat",
+                              format: format, size: size)
                 return nil
             }
-        case let format:
-            message = format.guidance
-            return nil
-        }
-        do {
-            let createdAt = LocalPlistWorkspace.selectedFileDate(url)
-            let review = try await Task.detached(priority: .userInitiated) {
-                try RestoreEngine.prepareExternalSandboxCopy(raw, filename: filename, createdAt: createdAt)
-            }.value
-            guard generation == importGeneration, !Task.isCancelled else { return nil }
-            return enrich(review)
-        } catch is CancellationError {
-            return nil
-        } catch let failure as RestoreEngine.SandboxFailure {
-            if case .invalidExternalProof(let issue) = failure { message = issue.message }
-            else { message = LilaCopy.localized("此备份无法打开为配置副本。", "This backup cannot be opened as a configuration copy.") }
-            return nil
-        } catch {
-            message = LilaCopy.localized("此备份无法打开为配置副本。", "This backup cannot be opened as a configuration copy.")
+        } catch is CancellationError { return nil }
+        catch {
+            guard current else { return nil }
+            let text: String
+            var category = "readFailed"
+            switch error {
+            case RestoreEngine.SandboxFailure.invalidExternalProof(let issue):
+                text = issue.message
+                category = String(describing: issue)
+                switch issue {
+                case .cannotVerify, .credentialUnavailable, .checksumFailed: stage = "device proof"
+                default: break
+                }
+            case LocalPlistWorkspace.Failure.tooLarge:
+                category = "tooLarge"
+                size = LocalPlistWorkspace.selectedFileSize(url)
+                text = Self.sizeMessage(actual: size ?? SharedPlistInbox.maximumByteCount + 1,
+                                        limit: SharedPlistInbox.maximumByteCount, kind: LilaCopy.localized("文件", "File"))
+            case LocalPlistWorkspace.Failure.emptyFile:
+                category = "empty"; size = 0
+                text = LilaCopy.localized("所选文件为 0 字节。请等下载完成或重新导出原件。", "Empty file. Finish downloading or export the original again.")
+            case LocalPlistWorkspace.Failure.notReady:
+                category = "notReady"
+                text = LilaCopy.localized("文件尚未下载完成或仍在变化。请在「文件」中完成下载后重选。", "File not ready. Finish downloading in Files and select again.")
+            case LocalPlistWorkspace.Failure.permissionDenied:
+                category = "permission"
+                text = LilaCopy.localized("文件访问权限失效。请重新选择文件并允许访问。", "File access expired. Select it again and allow access.")
+            default:
+                category = stage == "preferences" ? "invalidPreferences" : "readFailed"
+                text = stage == "preferences"
+                    ? LilaCopy.localized("偏好备份校验未通过：", "Preference validation failed: ") + error.localizedDescription
+                    : LilaCopy.localized("文件或本地索引读取失败，未导入。请检查文件和储存空间。", "File or index read failed. Check the file and available storage.")
+            }
+            backupFailure(text, stage: stage, category: category, format: format, size: size)
             return nil
         }
     }
@@ -2123,43 +2174,62 @@ final class GestaltManager: ObservableObject {
     /// first seen unverified upgrades the card's proof label.
     nonisolated static func registerImportedCard(directory: URL, deviceID: String,
                                                  bytes: Data, name: String,
-                                                 verified: Bool) throws -> BackupRecord {
+                                                 verified: Bool, original: BackupRecord? = nil,
+                                                 fileSize: Int? = nil) throws -> BackupRecord {
         _ = try GestaltDocument(data: bytes)
         let digest = BackupEngine.sha256Hex(of: bytes)
         let cleanName = String(name.replacingOccurrences(of: "\n", with: " ").prefix(80))
         let reason = (verified ? "Verified import: " : "Imported backup: ") + cleanName
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let existing = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil))?
+        let existing = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "json" }
             .compactMap { url -> BackupRecord? in
                 guard let record = try? JSONDecoder().decode(BackupRecord.self, from: Data(contentsOf: url)),
                       UUID(uuidString: url.deletingPathExtension().lastPathComponent) == record.id
                 else { return nil }
                 return record
-            } ?? []
+            }
+        if let original {
+            guard original.canVerifyOrigin(installation: deviceID), existing.contains(original),
+                  let recorded = original.sha256 else { throw GestaltFailure("This backup does not belong to this device.") }
+            let source = try Data(contentsOf: directory.appendingPathComponent(original.filename))
+            guard original.byteCount == source.count, recorded == BackupEngine.sha256Hex(of: source),
+                  try GestaltDocument(data: source).matches(GestaltDocument(data: bytes)) else {
+                throw GestaltFailure("The backup could not be verified. No system write was started.")
+            }
+        }
         if let match = existing.first(where: {
-            $0.isImportedCard && $0.sha256 == digest && $0.byteCount == bytes.count
+            $0.isImportedCard && $0.deviceID == deviceID && $0.sha256 == digest && $0.byteCount == bytes.count
         }) {
+            guard try Data(contentsOf: directory.appendingPathComponent(match.filename)) == bytes else {
+                throw GestaltFailure("The backup could not be verified. No system write was started.")
+            }
             guard verified, !match.isVerifiedImport else { return match }
-            let upgraded = BackupRecord(id: match.id, date: match.date, reason: reason,
+            var upgraded = BackupRecord(id: match.id, date: match.date, reason: reason,
                                         source: match.source, deviceID: match.deviceID,
                                         byteCount: match.byteCount, sha256: match.sha256,
-                                        provenance: match.provenance, appVersion: match.appVersion,
-                                        appBuild: match.appBuild, systemVersion: match.systemVersion)
-            let metadata = try JSONEncoder().encode(upgraded)
-            try metadata.write(to: directory.appendingPathComponent(match.id.uuidString + ".json"),
-                               options: .atomic)
-            guard try JSONDecoder().decode(BackupRecord.self, from: Data(
-                contentsOf: directory.appendingPathComponent(match.id.uuidString + ".json"))) == upgraded
-            else { throw GestaltFailure("The backup could not be verified. No system write was started.") }
+                                        provenance: match.provenance, appVersion: original?.appVersion,
+                                        appBuild: original?.appBuild, systemVersion: original?.systemVersion)
+            upgraded.originalDate = original?.date
+            upgraded.originalFileSize = fileSize
+            let url = directory.appendingPathComponent(match.id.uuidString + ".json")
+            let previous = try Data(contentsOf: url)
+            do {
+                try JSONEncoder().encode(upgraded).write(to: url, options: .atomic)
+                guard try JSONDecoder().decode(BackupRecord.self, from: Data(contentsOf: url)) == upgraded
+                else { throw GestaltFailure("The backup could not be verified. No system write was started.") }
+            } catch {
+                try previous.write(to: url, options: .atomic)
+                throw error
+            }
             return upgraded
         }
-        let record = BackupRecord(
+        var record = BackupRecord(
             id: UUID(), date: Date(), reason: reason, source: .local, deviceID: deviceID,
             byteCount: bytes.count, sha256: digest, provenance: .importedHistory,
-            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
-            appBuild: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
-            systemVersion: ProcessInfo.processInfo.operatingSystemVersionString)
+            appVersion: original?.appVersion, appBuild: original?.appBuild, systemVersion: original?.systemVersion)
+        record.originalDate = original?.date
+        record.originalFileSize = fileSize
         let payloadURL = directory.appendingPathComponent(record.filename)
         let metadataURL = directory.appendingPathComponent(record.id.uuidString + ".json")
         do {
@@ -2184,43 +2254,58 @@ final class GestaltManager: ObservableObject {
     /// for a picked file, registers its library card. This does
     /// not touch the device; restoring to the device is the
     /// separate explicit action on the card / receipt.
+    @discardableResult
     func saveSandboxBackup(_ review: WorkspaceBackupPreview, acceptLegacy: Bool,
-                           showAsLocalDocument: Bool = false,
-                           duplicatePolicy: DuplicatePolicy = .restoreOriginal) async {
-        guard !isBusy, !showAsLocalDocument || (snapshot?.source == .local && changeCount == 0) else { return }
-        let generation = importGeneration
-        isBusy = true; defer { isBusy = false }
+                           duplicatePolicy: DuplicatePolicy = .restoreOriginal) async -> SaveResult {
+        guard !Task.isCancelled, !isBusy, reviewedCopy?.id == review.copyID,
+              reviewedCopy?.generation == importGeneration else { return .cancelled }
+        reviewedCopy = nil
         lastSandboxRestore = nil
         lastRestoreReport = nil
-        let workspaceRoot = URL.applicationSupportDirectory.appending(path: "LocalPlistWorkspace", directoryHint: .isDirectory)
-        let directory = backupDirectoryURL, deviceID = installationID
+        backupIssue = nil
+        let generation = importGeneration
+        isBusy = true; defer { isBusy = false }
+        if review.sourceRecord == nil && review.proof != .verifiedExport && review.matchedOriginal == nil {
+            let reason = LilaCopy.localized("来源未验证，仅供查看。请查找本机原始备份，或从原安装导出后重试。", "Preview only. Find a verified local original or export from the original installation.")
+            backupFailure(reason, stage: "origin", category: "unverified", size: review.sourceByteCount)
+            return .failed(reason)
+        }
+        let directory = backupDirectoryURL, deviceID = installationID, root = workspaceRoot
         do {
+            let previous = try await files.backups()
+            try Task.checkCancellation()
             var receipt = try await Task.detached(priority: .userInitiated) {
-                let workspace = LocalPlistWorkspace(root: workspaceRoot)
+                let workspace = LocalPlistWorkspace(root: root)
                 var receipt = try RestoreEngine.restoreSandboxCopy(
                     review, in: workspace, acceptLegacy: acceptLegacy, duplicatePolicy: duplicatePolicy)
                 if let source = review.sourceRecord {
                     receipt.importedRecord = source
                 } else {
                     receipt.importedRecord = try Self.registerImportedCard(
-                        directory: directory, deviceID: deviceID, bytes: review.bytes,
-                        name: review.name, verified: review.proof == .verifiedExport || review.proof == .recordedDigest)
+                        directory: directory, deviceID: deviceID, bytes: review.bytes, name: review.name,
+                        verified: review.proof == .verifiedExport || review.matchedOriginal != nil,
+                        original: review.matchedOriginal, fileSize: review.sourceByteCount)
                 }
                 return receipt
             }.value
-            guard generation == importGeneration else { return }
+            let updated = try await files.backups()
+            guard generation == importGeneration, !Task.isCancelled else { return .cancelled }
+            backups = updated
+            guard let card = receipt.importedRecord, updated.contains(card),
+                  try await files.backupData(card) == review.bytes else {
+                throw GestaltFailure("The backup could not be verified. No system write was started.")
+            }
+            guard !Task.isCancelled, generation == importGeneration else { return .cancelled }
             receipt.changedFieldCount = review.changedFieldCount
             lastSandboxRestore = receipt
-            if showAsLocalDocument {
-                let reopened = try await files.loadLocal(data: receipt.copy.working, name: receipt.copy.name)
-                accept(reopened)
-                status = "Local file opened"
+            if review.sourceRecord != nil {
+                message = LilaCopy.localized("工作区副本已核对，未修改设备。", "Workspace copy checked. Device unchanged.")
+            } else {
+                message = LilaCopy.localized("备份已成功导入，已保存至本地备份列表。", "Backup imported and saved to the local backup list.")
             }
-            await reloadBackups()
-            message = receipt.changed
-                ? LilaCopy.localized("已保存到本地副本并读回核对，备份卡片已生成。此操作未修改设备；需要时点卡片上的「恢复到设备」。", "Saved to the local workspace and verified by read-back. The device was not changed.")
-                : LilaCopy.localized("本地副本已与此备份一致，未重复写入。备份卡片在下方列表中。", "The local copy already matches this backup.")
-        } catch let error as LocalPlistWorkspace.Failure {
+            return previous.contains(where: { $0.id == card.id }) ? .existing(card) : .saved(card)
+        } catch is CancellationError { return .cancelled }
+        catch let error as LocalPlistWorkspace.Failure {
             switch error {
             case .writeRolledBack:
                 message = LilaCopy.localized("本地副本写入未通过验证，已恢复并核对操作前的副本。", "The workspace write failed verification. The previous copy was restored and verified.")
@@ -2233,172 +2318,174 @@ final class GestaltManager: ObservableObject {
             }
         } catch let failure as RestoreEngine.SandboxFailure {
             if case .legacyConfirmationRequired = failure {
-                message = LilaCopy.localized("此备份无凭证，需要先确认来源可信才能保存。", "This backup has no proof and needs explicit confirmation first.")
+                message = review.proof.label
             } else {
                 message = LilaCopy.localized("保存到本地副本未完成。", "Saving the local copy did not complete.")
             }
         } catch {
-            message = LilaCopy.localized("保存到本地副本未完成：", "Saving the local copy did not complete: ")
-                + error.localizedDescription
+            message = LilaCopy.localized("本地副本或备份索引读回失败，请检查储存空间后重新导入。", "Local copy or index read-back failed. Check storage and import again.")
         }
+        let reason = message ?? L("Backup file not found.")
+        backupFailure(reason, stage: "local save", category: "write / index", size: review.sourceByteCount)
+        return .failed(reason)
     }
 
-    /// Restores an imported backup card to the device through
-    /// the existing authorized restore path (pre-write backup,
-    /// layout/identity checks, write, read-back). Unverified
-    /// cards require the explicit warning confirmation; the
-    /// result copy distinguishes verified from confirmed.
-    func restoreImportedBackupCard(_ record: BackupRecord, userConfirmedUnverified: Bool) async {
-        guard !isBusy else { return }
-        guard changeCount == 0 else {
-            message = L("Save or discard your current changes before opening another plist.")
-            return
-        }
-        let verified = record.isVerifiedImport
-        guard verified || userConfirmedUnverified else {
-            message = LilaCopy.localized("此备份来源未验证。确认它来自本机并接受风险后，才能恢复到设备。", "This backup is unverified. Confirm it came from this device before restoring.")
-            return
-        }
-        isBusy = true; defer { isBusy = false }
-        lastRestoreReport = nil
-        do {
-            let data = try await files.backupData(record)
-            var imported = try await files.loadLocal(data: data,
-                                                     name: record.importedDisplayName ?? record.filename,
-                                                     provenance: .importedHistory)
-            imported.ownershipVerified = true
-            let live = try await files.loadDevice()
-            let restored = try await files.restoreVerifiedImport(imported, expected: live)
-            let changed = !restored.document.matches(live.document)
-            accept(restored)
-            needsRestart = needsRestart || changed
-            status = "Changes verified on device"
-            if !changed {
-                message = LilaCopy.localized("此备份与当前设备配置一致，未做任何更改。", "This backup already matches the device. No changes were made.")
-            } else if verified {
-                message = LilaCopy.localized("备份已恢复到设备并回读核对。请重启设备，使全部设置生效。", "Backup restored to the device and verified by read-back. Restart the device to apply everything.")
-            } else {
-                message = LilaCopy.localized("未验证备份已按你的确认恢复到设备并回读核对（来源仍未验证）。请重启设备，使全部设置生效。", "Unverified backup restored after your confirmation and verified by read-back. Restart the device.")
-                relabelUnverifiedRestoreRecord(digest: record.sha256,
-                                               name: record.importedDisplayName ?? record.filename)
-            }
-            log("[restore] Imported card restored (verified=\(verified))")
-            await reloadBackups()
-        } catch {
-            message = LilaCopy.localized("恢复到设备失败：", "Restore to device failed: ")
-                + error.localizedDescription
-                + LilaCopy.localized("。未完成恢复，请以当前设备配置为准。", ". The restore did not complete.")
-            await reloadBackups()
-        }
-    }
-
-    /// The authorized restore path records its work as
-    /// "Verified import". For a user-confirmed unverified card
-    /// that label would overclaim, so the fresh record is
-    /// relabelled to match what actually happened.
-    private func relabelUnverifiedRestoreRecord(digest: String?, name: String) {
-        guard let digest,
-              let urls = try? FileManager.default.contentsOfDirectory(
-                at: backupDirectoryURL, includingPropertiesForKeys: nil) else { return }
-        for url in urls where url.pathExtension == "json" {
-            guard let record = try? JSONDecoder().decode(BackupRecord.self, from: Data(contentsOf: url)),
-                  record.source == .device, record.reason == "Verified import",
-                  record.sha256 == digest else { continue }
-            let relabelled = BackupRecord(
-                id: record.id, date: record.date, reason: "Imported backup: " + name,
-                source: record.source, deviceID: record.deviceID, byteCount: record.byteCount,
-                sha256: record.sha256, provenance: record.provenance,
-                appVersion: record.appVersion, appBuild: record.appBuild,
-                systemVersion: record.systemVersion)
-            if let metadata = try? JSONEncoder().encode(relabelled) {
-                try? metadata.write(to: url, options: .atomic)
-            }
-        }
+    func previewFields(_ review: WorkspaceBackupPreview) -> [String] {
+        guard let doc = try? GestaltDocument(data: review.bytes) else { return [] }
+        return doc.extra.keys.sorted()
     }
 
     func dismissSandboxReceipt() { lastSandboxRestore = nil }
 
+    func restoreBlocker(_ record: BackupRecord) -> String? {
+        if changeCount != 0 { return L("Save or discard your current changes before opening another plist.") }
+        guard record.canVerifyOrigin(installation: installationID) else {
+            return LilaCopy.localized("来源未核实，暂不可恢复。请查找本机原件、解锁后重试或从原安装重新导出。", "Origin not verified. Find a local original, unlock and retry, or export again from the original installation.")
+        }
+        return nil
+    }
+
+    /// Even when a workspace document is open, the comparison target is live.
+    /// Consent is one-shot and bound to both sides, not just the file name.
     func previewDeviceRestore(_ record: BackupRecord) async -> DeviceBackupPreview? {
-        guard !isBusy, changeCount == 0, let snapshot, snapshot.source == .device else { return nil }
-        isBusy = true
-        defer { isBusy = false }
+        guard !isBusy else { return nil }
+        restoreConsent = nil
+        backupIssue = nil
+        if let text = restoreBlocker(record) {
+            backupFailure(text, stage: "preflight", category: "origin / edits", size: record.byteCount, retry: record)
+            return nil
+        }
+        isBusy = true; defer { isBusy = false }
+        var stage = "index"
         do {
+            guard try await files.backups().contains(record) else { throw GestaltFailure("Backup file not found.") }
+            stage = "integrity"
             let bytes = try await files.backupData(record)
-            let id = RestoreIntelligence.installationDeviceID
-            let preview = try await Task.detached(priority: .userInitiated) {
-                try RestoreEngine.preview(record, bytes: bytes, current: snapshot.document, installation: id)
-            }.value
-            guard !Task.isCancelled, self.snapshot?.data == snapshot.data, changeCount == 0 else { return nil }
+            stage = "device read"
+            let live = try await files.loadDevice()
+            guard !live.writeRequiresReview else {
+                throw GestaltFailure("Write verification and recovery failed. Keep the backup and recover the device file before trying again.")
+            }
+            stage = "device compatibility"
+            let preview = try RestoreEngine.preview(record, bytes: bytes, current: live.document, installation: installationID)
+            guard !Task.isCancelled, changeCount == 0 else { return nil }
+            restoreConsent = (record.id, preview.digest, live.sha256)
             return preview
         } catch {
-            message = error.localizedDescription + "\n" + AL("Restore a workspace copy")
+            guard !Task.isCancelled else { return nil }
+            backupFailure(error.localizedDescription, stage: stage, category: "preflight", size: record.byteCount, retry: record)
             return nil
         }
     }
 
-    func restore(_ record: BackupRecord, allowLegacyNoDigest: Bool = false, previewDigest: String? = nil) async {
-        guard !isBusy, let snapshot else { return }
-        guard changeCount == 0 else {
-            message = L("Save or discard your current changes before opening another plist.")
-            return
-        }
-        if snapshot.source == .local {
-            if let review = await prepareSandboxBackup(record) {
-                await saveSandboxBackup(review, acceptLegacy: allowLegacyNoDigest, showAsLocalDocument: true)
-            }
-            return
+    @discardableResult
+    func restore(_ record: BackupRecord, allowLegacyNoDigest: Bool = false, previewDigest: String? = nil) async -> Bool {
+        guard !isBusy, !Task.isCancelled else { return false }
+        let consent = restoreConsent
+        restoreConsent = nil
+        lastSandboxRestore = nil
+        lastRestoreReport = nil
+        recheckResult = nil
+        backupIssue = nil
+        if let text = restoreBlocker(record) {
+            backupFailure(text, stage: "restore", category: "origin / edits", retry: record)
+            return false
         }
         isBusy = true; defer { isBusy = false }
-        lastSandboxRestore = nil
+        let snapshot: DocumentSnapshot
+        let preview: DeviceBackupPreview
+        do {
+            guard try await files.backups().contains(record) else { throw GestaltFailure("Backup file not found.") }
+            let bytes = try await files.backupData(record)
+            snapshot = try await files.loadDevice()
+            preview = try RestoreEngine.preview(record, bytes: bytes, current: snapshot.document, installation: installationID)
+            let usesConsent = previewDigest != nil || record.isImportedCard
+            guard !snapshot.writeRequiresReview, !usesConsent ||
+                    (consent?.id == record.id && consent?.digest == preview.digest &&
+                     previewDigest == preview.digest && consent?.live == snapshot.sha256) else {
+                backupFailure(LilaCopy.localized("备份或当前设备配置已变化，或有待核对的写入。请重新检查差异。", "The backup or device changed, or a write needs review. Compare again."),
+                              stage: "restore", category: "stale preview", size: bytes.count, retry: record)
+                return false
+            }
+            try Task.checkCancellation()
+        } catch is CancellationError { return false }
+        catch {
+            backupFailure(error.localizedDescription, stage: "restore", category: "preflight", size: record.byteCount, retry: record)
+            return false
+        }
         var committed: DocumentSnapshot?
-        let plan = RestoreEngine.Plan(record: record, allowLegacyNoDigest: allowLegacyNoDigest)
-        let currentBuild = SystemDeviceIdentitySource().osBuild
+        let plan = RestoreEngine.Plan(record: record, allowLegacyNoDigest: allowLegacyNoDigest && record.source == .device)
+        let currentBuild = restoreBuild()
         let report = await performance.measure(label: "restore") {
             await RestoreEngine.run(
-                plan: plan, snapshot: snapshot,
-                installationDeviceID: RestoreIntelligence.installationDeviceID,
-                currentBuild: currentBuild,
-                deviceDisplayName: modelName.isEmpty ? L("This device") : modelName,
+                plan: plan, snapshot: snapshot, installationDeviceID: installationID,
+                currentBuild: currentBuild, deviceDisplayName: modelName.isEmpty ? L("This device") : modelName,
+                directory: backupDirectoryURL,
                 createPreWriteBackup: { snapshot in
-                    try await BackupEngine.createPreWriteBackup(store: files, snapshot: snapshot, reason: "Before restoring")
+                    try Task.checkCancellation()
+                    return try await BackupEngine.createPreWriteBackup(store: files, snapshot: snapshot, reason: "Before restoring")
                 },
                 execute: { record, preWrite in
+                    try Task.checkCancellation()
                     let data = try await files.backupData(record)
-                    if let previewDigest, BackupEngine.sha256Hex(of: data) != previewDigest {
+                    guard BackupEngine.sha256Hex(of: data) == preview.digest else {
                         throw GestaltFailure("The backup could not be verified. No system write was started.")
                     }
                     let restored = try GestaltDocument(data: data)
-                    log("[restore] \(record.filename) · \(record.byteCount) bytes · reason=\(record.reason)")
-                    logChanges(from: snapshot.document, to: restored, prefix: "[restore-diff] ")
                     let result = try await files.commit(restored, expected: snapshot, restoring: record, preWriteBackup: preWrite)
                     committed = result
-                    return result.document
+                    return restored
                 },
                 readBack: {
                     try await files.loadDevice().document
                 })
         }
         lastRestoreReport = report
-        if let committed {
-            let changed = !committed.document.matches(snapshot.document)
+        let changed = committed.map { !$0.document.matches(snapshot.document) } ?? false
+        if report.succeeded, let committed {
             accept(committed)
-            needsRestart = committed.source == .device && (needsRestart || changed)
-            if report.succeeded {
-                message = L(committed.source == .device
-                            ? (changed ? "Backup restored and verified." : "This backup already matches the device. No changes were made.")
-                            : "Backup opened as a local document.")
-            } else {
-                message = report.outcomes.first(where: { !$0.passed })?.detail
-                    ?? L("The restore did not complete. No system changes were made.")
-            }
-            log(message ?? "")
-        } else if !report.succeeded {
-            message = report.outcomes.first(where: { !$0.passed })?.detail
-                ?? L("The restore did not complete. No system changes were made.")
-            log(message ?? "")
+            needsRestart = needsRestart || changed
+            message = changed
+                ? LilaCopy.localized("备份已恢复并回读核对。请重启设备后重新验收。", "Restore verified by read-back. Restart and check again.")
+                : L("This backup already matches the device. No changes were made.")
+        } else {
+            let failure = report.outcomes.first { !$0.passed }
+            backupFailure(failure?.detail ?? LilaCopy.localized("恢复未完成", "Restore did not complete"), stage: "restore",
+                          category: failure?.step.rawValue ?? "incomplete", size: record.byteCount, retry: record)
+        }
+        let unchanged = committed.map { result in
+            Set(snapshot.document.extra.keys).union(result.document.extra.keys).count - preview.fieldChanges
+        } ?? 0
+        let receipt = RestoreReceipt(id: record.id, digest: preview.digest, date: Date(),
+                                     changes: preview.fieldChanges, unchanged: unchanged, succeeded: report.succeeded)
+        recentRestore = receipt
+        do {
+            try JSONEncoder().encode(receipt).write(to: restoreReceiptURL, options: .atomic)
+        } catch {
+            recheckResult = LilaCopy.localized("最近恢复记录未能保存，重启后请手动对比原件。", "Restore receipt not saved. Compare with the original after restarting.")
         }
         await reloadBackups()
+        return report.succeeded
     }
+
+    func recheckRestoration() async {
+        guard !isBusy, let receipt = recentRestore else { return }
+        isBusy = true; defer { isBusy = false }
+        do {
+            guard let record = try await files.backups().first(where: { $0.id == receipt.id }),
+                  record.canVerifyOrigin(installation: installationID) else { throw GestaltFailure("Backup file not found.") }
+            let bytes = try await files.backupData(record)
+            guard BackupEngine.sha256Hex(of: bytes) == receipt.digest else {
+                throw GestaltFailure("The backup could not be verified. No system write was started.")
+            }
+            let live = try await files.loadDevice()
+            let diff = try RestoreEngine.preview(record, bytes: bytes, current: live.document, installation: installationID)
+            recheckResult = try GestaltDocument(data: bytes).matches(live.document) && !live.writeRequiresReview
+                ? LilaCopy.localized("本次读回与恢复目标完全一致。", "Current read-back matches the restore target.")
+                : LilaCopy.localized("尚未通过验收，请检查当前配置及写入记录。", "Not verified. Check current configuration and write history.") + "\n" + diff.summary
+        } catch { recheckResult = error.localizedDescription }
+    }
+
     /// Restores only the four hardware-identity fields (product type,
     /// hardware board, CPU, model number) from a verified same-device
     /// backup, keeping every other change. This is the Face ID
@@ -2407,11 +2494,10 @@ final class GestaltManager: ObservableObject {
     /// puts the real hardware back without losing the unlock. The
     /// physical product type and board come from the kernel, not the
     /// cache, so a spoofed cache cannot fake them.
-    func restoreHardwareIdentity(from record: BackupRecord? = nil,
-                                 userConfirmedUnverified: Bool = false) async {
+    func restoreHardwareIdentity(from record: BackupRecord? = nil) async {
         // An imported card can be used before any document is
         // loaded: the live device document is read as the target.
-        guard !isBusy, snapshot != nil || record?.source == .local else { return }
+        guard !isBusy, snapshot != nil || record != nil else { return }
         guard changeCount == 0 else {
             message = L("Save or discard your current changes before opening another plist.")
             return
@@ -2425,23 +2511,23 @@ final class GestaltManager: ObservableObject {
             let result: DocumentSnapshot
             let base: GestaltDocument
             if let record, record.source == .local {
-                // Imported card: same strict physical-identity
-                // checks inside the store; an unverified card
-                // additionally needs the explicit confirmation.
-                guard record.isVerifiedImport || userConfirmedUnverified else {
-                    message = LilaCopy.localized("此备份来源未验证。确认它来自本机并接受风险后，才能恢复硬件标识。", "This backup is unverified. Confirm it came from this device first.")
-                    return
+                guard record.canVerifyOrigin(installation: installationID), try await files.backups().contains(record) else {
+                    throw GestaltFailure("This plist's device proof could not be verified on this device.")
                 }
                 let data = try await files.backupData(record)
                 var imported = try await files.loadLocal(data: data,
                                                          name: record.importedDisplayName ?? record.filename,
                                                          provenance: .importedHistory)
-                imported.ownershipVerified = true
+                imported.ownershipVerified = record.canVerifyOrigin(installation: installationID)
                 let live = try await files.loadDevice()
                 base = live.document
                 result = try await files.restoreHardwareIdentity(from: imported, expected: live,
                                                                  physicalProduct: product, physicalBoard: board)
-            } else if let record, let before = snapshot {
+            } else if let record {
+                guard record.canVerifyOrigin(installation: installationID) else {
+                    throw GestaltFailure("This backup does not belong to this device.")
+                }
+                let before = try await files.loadDevice()
                 base = before.document
                 result = try await files.restoreHardwareIdentity(from: record, expected: before,
                                                                  physicalProduct: product, physicalBoard: board)
@@ -2521,7 +2607,11 @@ final class GestaltManager: ObservableObject {
     func deleteBackup(_ record: BackupRecord) async {
         guard !isBusy else { return }
         isBusy = true; defer { isBusy = false }
-        do { try await files.deleteBackup(record); await reloadBackups() } catch { failed(error) }
+        do {
+            try await files.deleteBackup(record)
+            if lastSandboxRestore?.importedRecord?.id == record.id { lastSandboxRestore = nil }
+            await reloadBackups()
+        } catch { failed(error) }
     }
     func exportBackupArchive(_ records: [BackupRecord]) async -> TemporaryExport? {
         guard !isBusy, !records.isEmpty, records.allSatisfy({ backups.contains($0) }) else { return nil }
@@ -2530,54 +2620,43 @@ final class GestaltManager: ObservableObject {
         do { return try await files.archiveBackups(records, sealingWith: { try DeviceBoundPlist.seal($0) }) }
         catch { failed(error); return nil }
     }
-    /// Export self-check: the file handed out must re-import.
-    /// A sealed export must verify its proof here; a plain
-    /// export must pass the same external-import preparation
-    /// the picker route uses.
-    private func exportReimports(_ data: Data, sealed: Bool) -> Bool {
-        if sealed {
-            return ((try? DeviceBoundPlist.verifiedPayload(data)) ?? nil) != nil
+    /// A shareable URL exists only after the bytes on disk pass the picker preflight.
+    private func checkedExport(_ data: Data, sealed: Bool, name: String) throws -> TemporaryExport {
+        let leaf = (name as NSString).lastPathComponent
+        let safe = ["", ".", "..", "/"].contains(leaf) ? "LilaShift.plist" : leaf
+        let export = try exportData(data, name: safe)
+        do {
+            try RestoreEngine.verifyExport(at: export.url, expected: data, sealed: sealed)
+            return export
+        } catch {
+            export.cleanUp()
+            throw error
         }
-        return (try? RestoreEngine.prepareExternalSandboxCopy(data, filename: "export.plist")) != nil
     }
 
     func exportBackup(_ record: BackupRecord) async -> TemporaryExport? {
+        guard !isBusy else { return nil }
+        isBusy = true; defer { isBusy = false }
         do {
-            let data: Data
-            let sealed: Bool
-            if record.isVerifiedImport {
-                // Re-seal a verified import so the exported file
-                // carries a proof this device can verify again.
-                data = try DeviceBoundPlist.seal(try await files.backupData(record))
-                sealed = true
-            } else {
-                data = try await files.backupExportData(record, sealingWith: { try DeviceBoundPlist.seal($0) })
-                sealed = record.source == .device && record.deviceID == installationID
-            }
-            if !exportReimports(data, sealed: sealed) {
-                if sealed {
-                    message = LilaCopy.localized("导出自检失败：导出文件无法在本机重新导入验证，未导出。请重新打开备份后再试。", "Export self-check failed: the file would not re-import. Not exported.")
-                    return nil
-                }
-                message = LilaCopy.localized("提醒：此导出文件超过本地副本导入上限或结构不完整，重新导入时可能被拒绝。文件仍已导出。", "Note: this export may be rejected on re-import due to size or structure.")
-            }
-            return try exportData(data, name: record.importedDisplayName ?? record.filename)
+            guard try await files.backups().contains(record) else { throw GestaltFailure("Backup file not found.") }
+            let data = try await files.backupExportData(record, sealingWith: { try DeviceBoundPlist.seal($0) })
+            let sealed = record.canVerifyOrigin(installation: installationID) && record.sha256 != nil
+            return try checkedExport(data, sealed: sealed, name: record.importedDisplayName ?? record.filename)
+        } catch {
+            backupFailure(LilaCopy.localized("完整导出或落盘复验未通过，未分享。请检查原件与设备凭证。", "Full export or read-back validation failed. Nothing shared."),
+                          stage: "export", category: "verification", size: record.byteCount)
+            return nil
         }
-        catch { failed(error); return nil }
     }
+
     func exportDocument() -> TemporaryExport? {
         guard let doc = preview, let snapshot else { return nil }
         do {
             let plain = try doc.encoded()
             let sealed = snapshot.source == .device || snapshot.ownershipVerified
             let bytes = sealed ? try DeviceBoundPlist.seal(plain) : plain
-            guard exportReimports(bytes, sealed: sealed) else {
-                message = LilaCopy.localized("导出自检失败：导出文件无法在本机重新导入验证，未导出。", "Export self-check failed. Not exported.")
-                return nil
-            }
-            return try exportData(bytes, name: "MobileGestalt-LilaShift.plist")
-        }
-        catch { failed(error); return nil }
+            return try checkedExport(bytes, sealed: sealed, name: "MobileGestalt-LilaShift.plist")
+        } catch { failed(error); return nil }
     }
 
     /// Exports the current document with the device-identifying

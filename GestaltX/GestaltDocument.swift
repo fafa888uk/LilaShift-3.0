@@ -497,6 +497,12 @@ struct BackupRecord: Identifiable, Codable, Equatable, Sendable {
     let appVersion: String?
     let appBuild: String?
     let systemVersion: String?
+    /// Imported cards sort by registration date. File dates are not backup creation dates.
+    var originalDate: Date?
+    var originalFileSize: Int?
+    var isOriginalBackup: Bool {
+        source == .device && (reason == "Initial backup" || reason == "Original values snapshot")
+    }
     var filename: String { id.uuidString + ".plist" }
     /// User-facing provenance label, e.g. "First-read device state".
     var provenanceLabel: String { provenance.displayLabel }
@@ -527,6 +533,8 @@ struct BackupRecord: Identifiable, Codable, Equatable, Sendable {
         appVersion = try container.decodeIfPresent(String.self, forKey: .appVersion)
         appBuild = try container.decodeIfPresent(String.self, forKey: .appBuild)
         systemVersion = try container.decodeIfPresent(String.self, forKey: .systemVersion)
+        originalDate = try container.decodeIfPresent(Date.self, forKey: .originalDate)
+        originalFileSize = try container.decodeIfPresent(Int.self, forKey: .originalFileSize)
         // Records written before provenance tracking have no provenance key.
         // Infer only what the reason proves; an initial backup is .unknown,
         // never factory state, because a first read cannot prove the device
@@ -957,12 +965,21 @@ actor GestaltFileStore {
         return try LocalPlistWorkspace.readAppBackupFile(url)
     }
 
+    func shouldSealBackupExport(_ record: BackupRecord) -> Bool {
+        // A digest proves integrity, not origin. Both must be established;
+        // no legacy, foreign or workspace copy can gain a new device proof.
+        record.canVerifyOrigin(installation: deviceID) && record.sha256 != nil
+    }
+
     func backupExportData(_ record: BackupRecord, sealingWith seal: @Sendable (Data) throws -> Data) throws -> Data {
         let data = try backupData(record)
-        // Local or foreign backups have no ownership proof merely because they
-        // are present in this library. Only this installation's device backups
-        // receive the same proof as a live-device document export.
-        guard record.source == .device, record.deviceID == deviceID else { return data }
+        guard shouldSealBackupExport(record) else { return data }
+        if record.isImportedCard {
+            // An old preview must not outlive a changed/deleted index.
+            let index = backupDirectory.appendingPathComponent(record.id.uuidString + ".json")
+            guard try JSONDecoder().decode(BackupRecord.self, from: LocalPlistWorkspace.readAppBackupFile(index)) == record
+            else { throw GestaltFailure("The backup could not be verified. No system changes were made.") }
+        }
         return try seal(data)
     }
 
@@ -1354,7 +1371,16 @@ actor GestaltFileStore {
                                     provenance: expected.provenance)
         }
         if let record {
-            guard record.source == .device, record.deviceID == deviceID, edited.matchesIdentity(expected.document) else {
+            if record.source == .local {
+                // An import must still be the *exact* verified, on-disk library card.
+                // Never relabel it as a device baseline or create a second restore card.
+                guard record.isVerifiedImport, record.canVerifyOrigin(installation: deviceID),
+                      preWriteBackup != nil, try backups().contains(record),
+                      try GestaltDocument(data: backupData(record)).matches(edited) else {
+                    throw GestaltFailure("This plist's device proof could not be verified on this device.")
+                }
+            }
+            guard record.deviceID == deviceID, edited.matchesIdentity(expected.document) else {
                 throw GestaltFailure("This backup does not belong to this device. Open it as a local file instead.")
             }
             // Device ownership alone does not make an older OS cache compatible.

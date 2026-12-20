@@ -35,8 +35,7 @@ enum RestoreEngine {
     /// The preview never opens a device handle. Bind the next confirmation to these exact bytes.
     static func preview(_ record: BackupRecord, bytes: Data, current: GestaltDocument,
                         installation: String?) throws -> DevicePreview {
-        guard record.source == .device, let installation, !installation.isEmpty,
-              record.deviceID == installation else {
+        guard record.canVerifyOrigin(installation: installation) else {
             throw GestaltFailure("This backup does not belong to this device.")
         }
         let digest = BackupEngine.sha256Hex(of: bytes)
@@ -45,8 +44,8 @@ enum RestoreEngine {
         }
         let saved = try GestaltDocument(data: bytes)
         try GestaltFileStore.validateRestoreLayout(saved, against: current)
-        guard saved.matchesIdentity(current) else {
-            throw GestaltFailure("This plist uses a different system cache layout and cannot be restored.")
+        guard saved.matchesIdentity(current), saved.preservesDeviceIdentity(of: current) else {
+            throw GestaltFailure("This backup does not belong to this device.")
         }
         let before = current.extra, after = saved.extra
         let changed = Set(before.keys).union(after.keys).filter { key in
@@ -65,8 +64,8 @@ enum RestoreEngine {
             switch self {
             case .recordedDigest: return LilaCopy.localized("摘要已核对一致。", "Backup digest verified.")
             case .verifiedExport: return LilaCopy.localized("本机已验证此导出的设备凭证。", "This device verified the export proof.")
-            case .noProof: return LilaCopy.localized("历史备份无摘要或设备凭证，来源未验证。仅在确认文件可信时继续。", "No digest or export proof is recorded. Only continue if you trust the file.")
-            case .proofUnverified: return LilaCopy.localized("设备凭证与本机不符（可能来自重装前或另一签名身份），已按未验证备份处理。确认文件可信后可导入并恢复。", "The device proof does not match this installation. Treated as unverified; confirm you trust the file to import and restore.")
+            case .noProof: return LilaCopy.localized("历史文件未附来源凭证。请查找本机原始备份，或从原安装重新完整导出。", "No source proof. Look for the local original or export again from the original installation.")
+            case .proofUnverified: return LilaCopy.localized("原导入未核实来源，仅供查看。请重新选择原始完整导出核验。", "The earlier import has no verified source. Select the original full export to verify it.")
             }
         }
     }
@@ -81,6 +80,8 @@ enum RestoreEngine {
         /// (no key / verifier returned nothing). Never silently
         /// downgraded to an unverified import.
         case cannotVerify
+        case credentialUnavailable
+        case deidentified
         /// The proof check ran and failed: the bytes do not match
         /// the recorded proof (tampered or from another device).
         case checksumFailed
@@ -95,13 +96,17 @@ enum RestoreEngine {
         var message: String {
             switch self {
             case .cannotVerify:
-                return LilaCopy.localized("此备份带有设备凭证，但本机无法验证（可能来自重装前或另一台设备）。未导入，未降级为未验证副本。请在原设备上重新导出，或确认来源后再走未验证导入。", "This backup carries a device proof this installation cannot verify. It was not imported or downgraded.")
+                return LilaCopy.localized("当前安装未取得原导出凭证，来源尚未核实。请查找原安装的本机备份，或从该安装重新完整导出。", "Original export credentials are unavailable. Look for a trusted local backup, or export again from the original installation.")
+            case .credentialUnavailable:
+                return LilaCopy.localized("本机凭证暂不可用。请解锁设备，回到前台后重新验证。", "The device credential is temporarily unavailable. Unlock the device and retry in the foreground.")
+            case .deidentified:
+                return LilaCopy.localized("这是脱敏文件，只能用于分享，请选择原始完整备份。", "This de-identified file is for sharing. Select a full original backup.")
             case .checksumFailed:
-                return LilaCopy.localized("校验失败：文件内容与设备凭证不符，可能已损坏或被修改。未导入。", "Checksum failed: the file does not match its device proof. Not imported.")
+                return LilaCopy.localized("文件内容与凭证或本地摘要不匹配。签名身份或内容变化均可能导致此结果。未导入，请查找本机原始备份或从原安装重新完整导出。", "Proof or digest mismatch. The signing identity or content may have changed. Look for a local original or export again from the original installation.")
             case .corrupted:
                 return LilaCopy.localized("文件已损坏或不是有效的 MobileGestalt 配置 plist。未导入。", "The file is damaged or not a valid MobileGestalt plist. Not imported.")
             case .unsupportedVersion(let version):
-                return LilaCopy.localized("此备份的凭证版本（\(version)）高于当前紫序支持的版本，请升级紫序后再导入。未导入。", "Proof version \(version) is newer than this build supports. Not imported.")
+                return LilaCopy.localized("当前紫序不支持凭证版本 \(version)，请使用兼容版本重新导出。未导入。", "Proof version \(version) is unsupported. Not imported.")
             case .tooLarge(let actual, let limit):
                 let actualText = ByteCountFormatter.string(fromByteCount: Int64(actual), countStyle: .file)
                 let limitText = ByteCountFormatter.string(fromByteCount: Int64(limit), countStyle: .file)
@@ -144,6 +149,9 @@ enum RestoreEngine {
         /// Set when the review came from an existing library card;
         /// nil for a file the user just picked.
         var sourceRecord: BackupRecord?
+        /// Independently verified, same-installation local history. It is
+        /// metadata evidence, never the destination for an imported card.
+        var matchedOriginal: BackupRecord?
         var digestVerified: Bool { proof == .recordedDigest }
         var requiresConfirmationWithoutProof: Bool { proof == .noProof || proof == .proofUnverified }
         let copyID: UUID
@@ -168,10 +176,18 @@ enum RestoreEngine {
         var importedRecord: BackupRecord?
     }
 
-    enum SandboxFailure: Error, Equatable {
+    enum SandboxFailure: LocalizedError, Equatable {
         case invalidBackup
         case invalidExternalProof(VerificationIssue)
         case legacyConfirmationRequired
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidBackup: return VerificationIssue.corrupted.message
+            case .invalidExternalProof(let issue): return issue.message
+            case .legacyConfirmationRequired: return SandboxProof.noProof.label
+            }
+        }
     }
 
     /// Classify the proof block of an external export without
@@ -180,12 +196,12 @@ enum RestoreEngine {
     /// the block is well-formed and verification may run.
     static func proofIssue(in outer: [String: Any]) -> VerificationIssue?? {
         guard let raw = outer[DeviceBoundPlist.proofKey] else { return nil }
-        guard let proof = raw as? [String: Any] else { return .some(.corrupted) }
-        if let version = proof["version"] as? Int, version != 1 {
-            return .some(.unsupportedVersion(version))
-        }
-        guard proof["version"] as? Int == 1,
-              proof["payload"] is Data, proof["tag"] is Data else { return .some(.corrupted) }
+        guard let proof = raw as? [String: Any], let rawVersion = proof["version"],
+              PlistValueKind.detect(rawVersion) == .integer,
+              let version = rawVersion as? Int else { return .some(.corrupted) }
+        guard version == 1 else { return .some(.unsupportedVersion(version)) }
+        guard let payload = proof["payload"] as? Data, !payload.isEmpty,
+              let tag = proof["tag"] as? Data, tag.count == 32 else { return .some(.corrupted) }
         return .some(nil)
     }
 
@@ -204,7 +220,8 @@ enum RestoreEngine {
         catch { throw SandboxFailure.invalidExternalProof(.corrupted) }
         var review = SandboxReview(name: record.importedDisplayName ?? record.reason,
                              fieldCount: document.extra.count,
-                             proof: record.sha256 == nil ? .noProof : .recordedDigest,
+                             proof: record.isImportedCard && !record.isVerifiedImport ? .proofUnverified
+                                 : (record.sha256 == nil ? .noProof : .recordedDigest),
                              byteCount: bytes.count, sourceByteCount: bytes.count,
                              createdAt: record.date, versionLabel: record.sourceVersionLabel,
                              copyID: record.id, bytes: bytes)
@@ -212,74 +229,133 @@ enum RestoreEngine {
         return review
     }
 
-    /// Files exports lack the internal index record. Use a content-derived
-    /// workspace ID, never the filename as a storage path or device ID.
-    ///
-    /// A file that carries a device proof must verify: failure is
-    /// reported by kind (cannot verify / checksum / damaged /
-    /// newer version) and never falls back to an unverified
-    /// import. Only a file with no proof at all is the historical
-    /// no-credential case, which needs explicit confirmation.
+    typealias ProofVerifier = @Sendable (Data) throws -> Data?
+
+    /// Same parser for import and final export read-back. It has no
+    /// implicit access to the library; a bad proof is always a hard stop.
     static func prepareExternalSandboxCopy(
         _ exported: Data, filename: String, createdAt: Date? = nil,
-        verifyProof: @Sendable (Data) throws -> Data? = { try DeviceBoundPlist.verifiedPayload($0) }
+        verifyProof: ProofVerifier = { try DeviceBoundPlist.verifiedPayload($0) }
     ) throws -> SandboxReview {
+        try preflight(exported, filename: filename, createdAt: createdAt, verifyProof: verifyProof,
+                      lookup: { _ in nil })
+    }
+
+    /// Old v1 exports stored no metadata and re-encoded their payload. Match
+    /// the complete typed dictionary (not filename, model or a few fields)
+    /// to independently indexed, re-read and SHA-checked device history.
+    /// Never use a failed authentication as a reason to search for a match.
+    static func reviewBackupFile(
+        _ exported: Data, filename: String, createdAt: Date? = nil,
+        records: [BackupRecord], directory: URL, installation: String,
+        verifyProof: ProofVerifier = { try DeviceBoundPlist.verifiedPayload($0) }
+    ) throws -> SandboxReview {
+        try preflight(exported, filename: filename, createdAt: createdAt, verifyProof: verifyProof) { document in
+            for record in records.sorted(by: { $0.date < $1.date }) {
+                try Task.checkCancellation()
+                guard record.source == .device, record.canVerifyOrigin(installation: installation),
+                      [.firstRead, .verifiedFactory, .preModification].contains(record.provenance),
+                      let digest = record.sha256, (1...LocalPlistWorkspace.maxBytes).contains(record.byteCount)
+                else { continue }
+                let index = directory.appendingPathComponent(record.id.uuidString + ".json")
+                let file = directory.appendingPathComponent(record.filename)
+                guard let metadata = try? LocalPlistWorkspace.readAppBackupFile(index),
+                      (try? JSONDecoder().decode(BackupRecord.self, from: metadata)) == record,
+                      let original = try? LocalPlistWorkspace.readAppBackupFile(file),
+                      original.count == record.byteCount, BackupEngine.sha256Hex(of: original) == digest,
+                      let known = try? GestaltDocument(data: original), known.matches(document) else { continue }
+                return (record, original)
+            }
+            return nil
+        }
+    }
+
+    private static func preflight(
+        _ exported: Data, filename: String, createdAt: Date?, verifyProof: ProofVerifier,
+        lookup: (GestaltDocument) throws -> (BackupRecord, Data)?
+    ) throws -> SandboxReview {
+        try Task.checkCancellation()
         guard exported.count <= LocalPlistWorkspace.maxExternalBackupBytes else {
             throw SandboxFailure.invalidExternalProof(
                 .tooLarge(actual: exported.count, limit: LocalPlistWorkspace.maxExternalBackupBytes))
         }
         guard !exported.isEmpty,
-              let outer = try? PropertyListSerialization.propertyList(from: exported, options: [], format: nil)
+              var outer = try? PropertyListSerialization.propertyList(from: exported, options: [], format: nil)
                   as? [String: Any] else {
             throw SandboxFailure.invalidExternalProof(.corrupted)
         }
-
+        guard outer["LilaShiftDeidentified"] == nil else { throw SandboxFailure.invalidExternalProof(.deidentified) }
         let payload: Data
-        let proof: SandboxProof
+        let hasProof = outer[DeviceBoundPlist.proofKey] != nil
         if let issue = proofIssue(in: outer) {
             if let issue { throw SandboxFailure.invalidExternalProof(issue) }
-            do {
-                if let verified = try verifyProof(exported) {
-                    payload = verified
-                    proof = .verifiedExport
-                } else if let unverified = DeviceBoundPlist.unverifiedPayload(exported) {
-                    // Own backup from before a reinstall / different
-                    // signing identity: proof cannot verify here.
-                    // Warn and import as unverified (confirmation
-                    // required), never mark it verified.
-                    payload = unverified
-                    proof = .proofUnverified
-                } else {
-                    throw SandboxFailure.invalidExternalProof(.cannotVerify)
-                }
-            } catch let failure as SandboxFailure {
-                throw failure
-            } catch {
-                if let unverified = DeviceBoundPlist.unverifiedPayload(exported) {
-                    payload = unverified
-                    proof = .proofUnverified
-                } else {
-                    throw SandboxFailure.invalidExternalProof(.checksumFailed)
-                }
-            }
+            guard let block = outer.removeValue(forKey: DeviceBoundPlist.proofKey) as? [String: Any],
+                  let plain = block["payload"] as? Data else { throw SandboxFailure.invalidExternalProof(.corrupted) }
+            payload = plain
         } else {
             payload = exported
-            proof = .noProof
         }
         guard payload.count <= LocalPlistWorkspace.maxBytes else {
             throw SandboxFailure.invalidExternalProof(
                 .tooLarge(actual: payload.count, limit: LocalPlistWorkspace.maxBytes))
         }
-        let document: GestaltDocument
-        do { document = try GestaltDocument(data: payload) }
-        catch { throw SandboxFailure.invalidExternalProof(.corrupted) }
-        let digest = Array(BackupEngine.sha256Digest(of: Data("LilaShift.Workspace.BackupExport.v1".utf8) + payload))
+        guard let document = try? GestaltDocument(data: payload),
+              document.root[DeviceBoundPlist.proofKey] == nil else {
+            throw SandboxFailure.invalidExternalProof(.corrupted)
+        }
+        var proof: SandboxProof = .noProof
+        if hasProof {
+            guard GestaltDocument.valuesEqual(outer, document.root) else {
+                throw SandboxFailure.invalidExternalProof(.checksumFailed)
+            }
+            do {
+                if let verified = try verifyProof(exported) {
+                    guard verified == payload else { throw SandboxFailure.invalidExternalProof(.checksumFailed) }
+                    proof = .verifiedExport
+                }
+            } catch let failure as SandboxFailure { throw failure }
+            catch is CancellationError { throw CancellationError() }
+            catch let failure as SharedPlistError where failure.proofFailure == .mismatch {
+                throw SandboxFailure.invalidExternalProof(.checksumFailed)
+            } catch let failure as SharedPlistError where failure.proofFailure == .missingCredential {
+                // Only an independent original may be used below, not the external bytes.
+            } catch {
+                throw SandboxFailure.invalidExternalProof(
+                    SharedPlistError.canRetry(error) ? .credentialUnavailable : .cannotVerify)
+            }
+        }
+        let match = try lookup(document)
+        let bytes: Data
+        if proof == .noProof, let match {
+            // No proof or missing key: use ONLY the authenticated local
+            // history bytes, not even a semantically equivalent input.
+            bytes = match.1
+            proof = .recordedDigest
+        } else {
+            guard !hasProof || proof == .verifiedExport else { throw SandboxFailure.invalidExternalProof(.cannotVerify) }
+            bytes = payload
+        }
+        let digest = Array(BackupEngine.sha256Digest(of: Data("LilaShift.Workspace.BackupExport.v1".utf8) + bytes))
         let id = UUID(uuid: (digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7],
                             digest[8], digest[9], digest[10], digest[11], digest[12], digest[13], digest[14], digest[15]))
         return SandboxReview(name: String(filename.prefix(100)), fieldCount: document.extra.count,
-                             proof: proof, byteCount: payload.count, sourceByteCount: exported.count,
-                             createdAt: createdAt, versionLabel: nil,
-                             copyID: id, bytes: payload)
+                             proof: proof, byteCount: bytes.count, sourceByteCount: exported.count,
+                             createdAt: match?.0.date ?? createdAt, versionLabel: match?.0.sourceVersionLabel,
+                             matchedOriginal: match?.0, copyID: id, bytes: bytes)
+    }
+
+    static func verifyExport(at url: URL, expected: Data, sealed: Bool,
+                             verifyProof: ProofVerifier = { try DeviceBoundPlist.verifiedPayload($0) }) throws {
+        let actual = try LocalPlistWorkspace.readAppBackupFile(url, limit: LocalPlistWorkspace.maxExternalBackupBytes)
+        guard actual == expected else { throw SandboxFailure.invalidExternalProof(.checksumFailed) }
+        try verifyExportData(actual, filename: url.lastPathComponent, sealed: sealed, verifyProof: verifyProof)
+    }
+
+    static func verifyExportData(_ data: Data, filename: String, sealed: Bool, verifyProof: ProofVerifier) throws {
+        let review = try prepareExternalSandboxCopy(data, filename: filename, verifyProof: verifyProof)
+        guard review.proof == (sealed ? .verifiedExport : .noProof) else {
+            throw SandboxFailure.invalidExternalProof(.cannotVerify)
+        }
     }
 
     /// The only target of this operation is a record in the app's
@@ -287,7 +363,8 @@ enum RestoreEngine {
     static func restoreSandboxCopy(_ review: SandboxReview, in workspace: LocalPlistWorkspace,
                                    acceptLegacy: Bool,
                                    duplicatePolicy: DuplicatePolicy = .restoreOriginal) throws -> SandboxReceipt {
-        guard !review.requiresConfirmationWithoutProof || acceptLegacy else {
+        guard !review.requiresConfirmationWithoutProof ||
+                (acceptLegacy && review.proof == .noProof && review.sourceRecord != nil) else {
             throw SandboxFailure.legacyConfirmationRequired
         }
         let result = try workspace.restoreBackupCopy(id: review.copyID, name: review.name,
@@ -427,7 +504,8 @@ enum RestoreEngine {
 
         // 2. Verify device identity: the backup must belong to this
         // installation. Fail closed when no installation ID exists.
-        guard let installationDeviceID, plan.record.deviceID == installationDeviceID else {
+        guard snapshot.source == .device, let installationDeviceID,
+              plan.record.canVerifyOrigin(installation: installationDeviceID) else {
             record(.verifyDeviceIdentity, false, L("This backup does not belong to this device."))
             return abort(L("device identity mismatch"))
         }
@@ -527,7 +605,18 @@ extension BackupRecord {
     /// The import proof verified on this device at import time.
     /// A plain historical file is an imported card too, but its
     /// origin was never verified and the UI must say so.
-    var isVerifiedImport: Bool { reason.hasPrefix("Verified import: ") }
+    var isVerifiedImport: Bool {
+        isImportedCard && reason.hasPrefix("Verified import: ") && sha256?.count == 64 && byteCount > 0
+    }
+
+    /// A local workspace hash proves only integrity. Reject old derived
+    /// device records produced by restoring an unverified import on 44.
+    /// This gate never replaces the byte-count, digest and live layout checks.
+    func canVerifyOrigin(installation: String?) -> Bool {
+        guard let installation, !installation.isEmpty, installation == deviceID else { return false }
+        if source == .device { return provenance != .importedHistory }
+        return isVerifiedImport
+    }
 
     var importedDisplayName: String? {
         guard isImportedCard, let separator = reason.range(of: ": ") else { return nil }

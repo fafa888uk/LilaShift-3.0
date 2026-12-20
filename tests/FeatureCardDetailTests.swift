@@ -127,7 +127,7 @@ final class FeatureCardDetailTests: XCTestCase {
             ["page.brightnessWrite", "page.dvtLocation",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
              "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
-             "page.appGlass", "page.duoAdaptation"])
+             "page.appGlass"])
         for id in FeatureCardDetailBuilder.systemWritingPageIDs {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
                 XCTFail("System-writing page \(id) is not in the catalog")
@@ -145,8 +145,6 @@ final class FeatureCardDetailTests: XCTestCase {
                 expectedRecovery = L("Restore from Personalization Backups, or the restore button on the tool page.")
             case "page.appGlass":
                 expectedRecovery = L("Use Restore on the tool page to put the original switch state back.")
-            case "page.duoAdaptation":
-                expectedRecovery = LilaCopy.localized("在工具页关掉开关并应用，恢复应用原来的 SDK 标记。", "Switch the app off on the tool page and apply to restore its original SDK tag.")
             case "page.facetRespring":
                 expectedRecovery = L("No recovery needed")
             default:
@@ -164,6 +162,19 @@ final class FeatureCardDetailTests: XCTestCase {
         XCTAssertEqual(dvt.status, .needsDeviceCondition)
         XCTAssertEqual(dvt.needsRestart, false)
         XCTAssertEqual(dvt.deviceRequirements, L("dvt.catalog.subtitle"))
+    }
+
+    func testDuoCatalogDescribesChecksAndManualRecoveryWithoutAWrite() throws {
+        let item = try XCTUnwrap(FeatureCatalog.pageItems.first { $0.id == "page.duoAdaptation" })
+        let detail = unreadDetail(for: item)
+        XCTAssertFalse(detail.modifiesSystem)
+        XCTAssertFalse(detail.previewOnly, "The user saves local review notes")
+        XCTAssertEqual(detail.status, .needsDeviceCondition)
+        XCTAssertEqual(detail.needsRestart, false)
+        XCTAssertEqual(detail.changes, L("Read-only — nothing is changed."))
+        XCTAssertEqual(detail.recovery, LilaCopy.localized(
+            "点应用名称查看恢复原设置指南，并核对旧版记录。",
+            "Tap an app for recovery steps and a comparison with its prior record."))
     }
 
     func testLaunchArtworkCatalogDescribesLocalApplyAndRestore() throws {

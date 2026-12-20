@@ -111,3 +111,96 @@ final class LocalRestoreProvenanceTests: XCTestCase {
                    "Restoring first records the pre-restoration state")
     }
 }
+
+extension LocalRestoreProvenanceTests {
+    @MainActor
+    func testManagerImportSelectionConsentAndReopenInWorkspace() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let library = root.appendingPathComponent("library")
+        let device = root.appendingPathComponent("fixture.plist")
+        let pick = root.appendingPathComponent("首次备份")
+        let initial = try CoreModuleFixtures.document(extra: ["fixture": "initial"]).encoded()
+        let other = try CoreModuleFixtures.document(extra: ["fixture": "second"]).encoded()
+        let current = try CoreModuleFixtures.document(extra: ["fixture": "live"]).encoded()
+        try initial.write(to: device)
+        let store = GestaltFileStore(deviceURL: device, backupDirectory: library, deviceID: "fixture",
+                                     acquire: { 1 }, release: { _ in }, mirrorsSystemVault: false,
+                                     writeData: { data, url in try data.write(to: url) })
+        let original = try await store.loadDevice()
+        try other.write(to: device)
+        try await store.backup(original)
+        try current.write(to: device)
+        func manager() -> GestaltManager {
+            GestaltManager(deviceStore: store, library: library, installation: "fixture", restoreBuild: { "24C5037i" })
+        }
+        let model = manager()
+        try initial.write(to: pick)
+        let firstPick = await model.prepareSandboxBackupExport(pick)
+        let first = try XCTUnwrap(firstPick)
+        XCTAssertEqual(first.proof, .recordedDigest)
+        try other.write(to: pick)
+        let nextPick = await model.prepareSandboxBackupExport(pick)
+        let second = try XCTUnwrap(nextPick)
+        guard case .cancelled = await model.saveSandboxBackup(first, acceptLegacy: false) else {
+            return XCTFail("An earlier pick must be invalidated")
+        }
+        guard case .saved(let secondCard) = await model.saveSandboxBackup(second, acceptLegacy: false) else {
+            return XCTFail("The current pick was not saved")
+        }
+        XCTAssertEqual(secondCard.sha256, BackupEngine.sha256Hex(of: other))
+        let again = await model.prepareSandboxBackupExport(pick)
+        guard case .existing(let duplicate) = await model.saveSandboxBackup(try XCTUnwrap(again), acceptLegacy: false) else {
+            return XCTFail("The same card must be returned")
+        }
+        XCTAssertEqual(secondCard, duplicate)
+        try initial.write(to: pick)
+        let reselection = await model.prepareSandboxBackupExport(pick)
+        guard case .saved(let firstCard) = await model.saveSandboxBackup(try XCTUnwrap(reselection), acceptLegacy: false) else {
+            return XCTFail("Same name with different contents requires a second card")
+        }
+        XCTAssertNotEqual(firstCard.id, secondCard.id)
+        XCTAssertEqual(model.backups.filter(\.isImportedCard).count, 2)
+        let premature = await model.restore(firstCard, previewDigest: firstCard.sha256)
+        XCTAssertFalse(premature)
+        let diff = await model.previewDeviceRestore(firstCard)
+        let wrong = await model.restore(secondCard, previewDigest: try XCTUnwrap(diff).digest)
+        XCTAssertFalse(wrong)
+        XCTAssertEqual(try Data(contentsOf: device), current)
+        let immediate = await model.previewDeviceRestore(firstCard)
+        let restored = await model.restore(firstCard, previewDigest: try XCTUnwrap(immediate).digest)
+        XCTAssertTrue(restored, "\(String(describing: model.lastRestoreReport))")
+        XCTAssertNotNil(model.lastRestoreReport?.preWriteBackup)
+        let restarted = manager()
+        await restarted.reloadBackups()
+        XCTAssertEqual(restarted.recentRestore?.id, firstCard.id)
+        await restarted.recheckRestoration()
+        XCTAssertNotNil(restarted.recheckResult)
+        XCTAssertTrue(restarted.backups.contains(secondCard))
+        await restarted.openBackup(secondCard)
+        XCTAssertFalse(restarted.sourceIsDevice)
+        let preview = await restarted.previewDeviceRestore(secondCard)
+        XCTAssertEqual(preview?.fieldChanges, 1)
+        let later = await restarted.restore(secondCard, previewDigest: try XCTUnwrap(preview).digest)
+        XCTAssertTrue(later)
+        XCTAssertTrue(restarted.sourceIsDevice)
+        XCTAssertTrue(try GestaltDocument(data: Data(contentsOf: device)).matches(GestaltDocument(data: other)))
+        let originalRecord = try XCTUnwrap(restarted.backups.first(where: \.isOriginalBackup))
+        let untouched = try await store.backupData(originalRecord)
+        XCTAssertEqual(untouched, initial)
+        XCTAssertEqual(try Data(contentsOf: pick), initial)
+        // A failed later save must never resolve to the preceding success.
+        let selected = await restarted.prepareSandboxBackupExport(pick)
+        let cardURL = library.appendingPathComponent(firstCard.filename)
+        try Data([0]).write(to: cardURL)
+        guard case .failed = await restarted.saveSandboxBackup(try XCTUnwrap(selected), acceptLegacy: false) else {
+            return XCTFail("A mismatching stored payload must not be reused or overwritten")
+        }
+        XCTAssertNil(restarted.lastSandboxRestore)
+        XCTAssertNotNil(restarted.backupIssue)
+        XCTAssertEqual(try Data(contentsOf: cardURL), Data([0]))
+        XCTAssertEqual(try Data(contentsOf: pick), initial)
+    }
+}

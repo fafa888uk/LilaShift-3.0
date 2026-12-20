@@ -645,7 +645,7 @@ enum FeatureCatalog {
              destination: .officialTools, symbol: "textformat"),
         page(id: "page.duoAdaptation", category: .personalization,
              title: "Duo Full-Screen Adaptation",
-             subtitle: "Force legacy apps such as Douyin to lay out full-screen on the iPhone Duo inner display by raising their recorded SDK tag to 27.1. Needs the hotd0g access channel; the cache is backed up first and every app can be reverted.",
+             subtitle: "duo.compatibility.detail",
              destination: .officialTools, symbol: "rectangle.expand.vertical"),
         page(id: "page.facetBackups", category: .backupRestore,
              title: "Personalization Backups",

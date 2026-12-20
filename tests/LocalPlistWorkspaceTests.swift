@@ -288,28 +288,24 @@ final class LocalPlistWorkspaceTests: XCTestCase {
     }
 
     func testExternalProofCannotFallBackToUnverifiedOnFailure() throws {
-        // Own backup whose proof cannot verify on this installation
-        // (reinstall / different signing identity) imports as a
-        // warned, unverified copy requiring confirmation — never
-        // silently marked verified.
+        // 44 accidentally accepted all three errors as warned imports.
+        // None may be saved through a confirmation or become verified.
         let payload = try plist(["CacheExtra": ["field": "synthetic"]], .binary)
         let fixtureKey = Data(repeating: 0x28, count: 32)
         let otherFixtureKey = Data(repeating: 0x2a, count: 32)
         let exported = try DeviceBoundPlist.seal(payload, key: fixtureKey)
-        let wrongKey = try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") {
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") {
             try DeviceBoundPlist.verify($0, key: otherFixtureKey)
+        }) { XCTAssertEqual($0 as? RestoreEngine.SandboxFailure, .invalidExternalProof(.checksumFailed)) }
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") { _ in nil }) {
+            XCTAssertEqual($0 as? RestoreEngine.SandboxFailure, .invalidExternalProof(.cannotVerify))
         }
-        XCTAssertEqual(wrongKey.proof, .proofUnverified)
-        XCTAssertTrue(wrongKey.requiresConfirmationWithoutProof)
-        let noKey = try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") { _ in nil }
-        XCTAssertEqual(noKey.proof, .proofUnverified)
         var altered = try XCTUnwrap(PropertyListSerialization.propertyList(from: exported, format: nil) as? [String: Any])
         altered["CacheExtra"] = ["field": "tampered"]
         let tampered = try plist(altered, .binary)
-        let tamperedReview = try RestoreEngine.prepareExternalSandboxCopy(tampered, filename: "old.plist") {
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(tampered, filename: "old.plist") {
             try DeviceBoundPlist.verify($0, key: fixtureKey)
-        }
-        XCTAssertEqual(tamperedReview.proof, .proofUnverified)
+        }) { XCTAssertEqual($0 as? RestoreEngine.SandboxFailure, .invalidExternalProof(.checksumFailed)) }
         var future = try XCTUnwrap(altered[DeviceBoundPlist.proofKey] as? [String: Any])
         future["version"] = 99
         altered[DeviceBoundPlist.proofKey] = future
@@ -319,7 +315,7 @@ final class LocalPlistWorkspaceTests: XCTestCase {
         })
     }
 
-    func testPlainLegacyExportNeedsConsentAndDoesNotRequestProofKeys() throws {
+    func testPlainLegacyExportIsReadOnlyAndDoesNotRequestProofKeys() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let payload = try plist(["CacheExtra": ["field": "synthetic"]], .xml)
@@ -331,9 +327,10 @@ final class LocalPlistWorkspaceTests: XCTestCase {
         XCTAssertTrue(review.requiresConfirmationWithoutProof)
         XCTAssertThrowsError(try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: false))
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
-        let receipt = try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: true)
-        XCTAssertEqual(receipt.copy.working, payload)
-        XCTAssertEqual(receipt.proof, .noProof)
+        XCTAssertThrowsError(try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: true))
+        XCTAssertEqual(review.bytes, payload)
+        XCTAssertEqual(review.proof, .noProof)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
     }
 
     private func plist(_ value: [String: Any], _ format: PropertyListSerialization.PropertyListFormat) throws -> Data {
@@ -421,8 +418,10 @@ extension LocalPlistWorkspaceTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let workspace = LocalPlistWorkspace(root: root)
         let original = try plist(["CacheExtra": ["field": "original"]], .binary)
-        let review = try RestoreEngine.prepareExternalSandboxCopy(original, filename: "dup.plist") { _ in
-            throw CocoaError(.fileReadUnknown)
+        let key = Data(repeating: 0x65, count: 32)
+        let exported = try DeviceBoundPlist.seal(original, key: key)
+        let review = try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "dup.plist") {
+            try DeviceBoundPlist.verify($0, key: key)
         }
         let first = try RestoreEngine.restoreSandboxCopy(review, in: workspace, acceptLegacy: true)
         XCTAssertEqual(workspace.duplicateState(id: review.copyID, data: original), .identical)
@@ -486,7 +485,9 @@ extension LocalPlistWorkspaceTests {
         typealias Format = GestaltManager.BackupImportFormat
         XCTAssertEqual(Format.sniff(Data([0x50, 0x4b, 0x03, 0x04, 0]), filename: "a.zip"), .zipArchive)
         XCTAssertEqual(Format.sniff(Data([0x50, 0x4b, 0x03, 0x04, 0]), filename: "migration.zip"), .migrationArchive)
-        XCTAssertEqual(Format.sniff(Data("x".utf8), filename: "net.lilanetbackup"), .networkBackup)
+        XCTAssertEqual(Format.sniff(Data("x".utf8), filename: "net.lilanetbackup"), .unknown)
+        let network = Data("LILANETB".utf8) + Data([2]) + Data(repeating: 0x35, count: 40)
+        XCTAssertEqual(Format.sniff(network, filename: "已重命名.plist"), .networkBackup)
         let layout = try plist(["iconLists": []], .binary)
         XCTAssertEqual(Format.sniff(layout, filename: "IconState.plist"), .layoutBackup)
         let preference = try JSONSerialization.data(withJSONObject: [
@@ -494,7 +495,14 @@ extension LocalPlistWorkspaceTests {
         XCTAssertEqual(Format.sniff(preference, filename: "prefs.json"), .preferenceBackup)
         XCTAssertEqual(Format.sniff(Data("{}".utf8), filename: "other.json"), .jsonUnknown)
         let backup = try plist(["CacheExtra": ["a": 1]], .binary)
-        XCTAssertEqual(Format.sniff(backup, filename: "backup.plist"), .plistBackup)
+        for name in ["backup.plist", "中文名", "backup.lilanetbackup", "iconstate.plist", "settings.json"] {
+            XCTAssertEqual(Format.sniff(backup, filename: name), .plistBackup)
+        }
+        let redacted = try DeidentifiedExport.strip(backup).data
+        XCTAssertEqual(Format.sniff(redacted, filename: "备份"), .deidentified)
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(redacted, filename: "备份")) {
+            XCTAssertEqual($0 as? RestoreEngine.SandboxFailure, .invalidExternalProof(.deidentified))
+        }
         XCTAssertNotNil(Format.zipArchive.guidance)
         XCTAssertNotNil(Format.networkBackup.guidance)
         XCTAssertNil(Format.plistBackup.guidance)

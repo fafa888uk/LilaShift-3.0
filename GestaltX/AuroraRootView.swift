@@ -99,6 +99,49 @@ struct AuroraCatalogRoute: Hashable {
     let featureID: String
 }
 
+/// Pass feedback through TabView, then present it INSIDE the selected
+/// tab's native safe area. A root overlay sees only the home indicator.
+struct AuroraTabFeedback {
+    let message: Binding<String?>
+    let blocked: Bool
+    let cancelRead: (() -> Void)?
+}
+
+private struct AuroraTabFeedbackKey: EnvironmentKey {
+    static let defaultValue: AuroraTabFeedback? = nil
+}
+
+extension EnvironmentValues {
+    var auroraTabFeedback: AuroraTabFeedback? {
+        get { self[AuroraTabFeedbackKey.self] }
+        set { self[AuroraTabFeedbackKey.self] = newValue }
+    }
+}
+
+private struct AuroraTabInsets: ViewModifier {
+    let selected: Bool
+    @Environment(\.auroraTabFeedback) private var feedback
+
+    func body(content: Content) -> some View {
+        content
+            .lilaMessageToast(message: feedback?.message ?? .constant(nil),
+                              blocked: !selected || feedback?.blocked != false || feedback?.cancelRead != nil)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if selected, feedback?.blocked == false, let cancel = feedback?.cancelRead {
+                    HStack {
+                        ProgressView()
+                        Text(AL("Cache Read In Progress")).font(.subheadline)
+                        Spacer()
+                        Button(AL("Cancel"), action: cancel)
+                            .frame(minHeight: LilaSpacing.minTapTarget)
+                    }
+                    .padding(.horizontal)
+                    .background(.regularMaterial)
+                }
+            }
+    }
+}
+
 /// Navigation and UI state are independent of document-session lifetime.
 /// The same tab tree can be hosted in the simulator with fixed readings.
 struct AuroraProductTabs: View {
@@ -131,6 +174,7 @@ struct AuroraProductTabs: View {
             NetworkHubProtectedRoot(rootRequest: navigation.networkRootRequest,
                                     isSelected: navigation.selectedTab == .network)
                 .environment(\.usesAuroraCatalogRoutes, false)
+                .modifier(AuroraTabInsets(selected: navigation.selectedTab == .network))
             .tabItem { Label(LilaCategory.network.title, systemImage: LilaCategory.network.systemImage) }
             .tag(LilaCategory.network)
 
@@ -166,7 +210,8 @@ struct AuroraProductTabs: View {
                         .lilaPageBackground()
                 }
         }
-        .contentMargins(.bottom, NativeDesign.bottomContentPadding, for: .scrollContent)
+        .contentMargins(.bottom, NativeDesign.panelGap, for: .scrollContent)
+        .modifier(AuroraTabInsets(selected: navigation.selectedTab == tab))
     }
 
     @Environment(\.signingDestination) private var signingDestination

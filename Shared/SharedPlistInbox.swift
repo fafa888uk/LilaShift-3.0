@@ -5,7 +5,11 @@ import Darwin
 struct SharedPlistError: LocalizedError {
     let key: String
     let retryable: Bool
-    init(key: String, retryable: Bool = false) { self.key = key; self.retryable = retryable }
+    enum ProofFailure: Sendable { case missingCredential, mismatch }
+    let proofFailure: ProofFailure?
+    init(key: String, retryable: Bool = false, proofFailure: ProofFailure? = nil) {
+        self.key = key; self.retryable = retryable; self.proofFailure = proofFailure
+    }
     var errorDescription: String? { SharedLocalization.localized(key) }
 
     static func canRetry(_ error: Error, depth: Int = 0) -> Bool {
@@ -453,7 +457,7 @@ struct SharedPlistInbox: Sendable {
 
 // Each coordinator is used by one worker. Foundation explicitly permits cancel
 // from another thread; no other coordinator operation crosses that boundary.
-private final class SharedPlistReadJob: @unchecked Sendable {
+final class SharedPlistReadJob: @unchecked Sendable {
     private let coordinator: NSFileCoordinator
     init(_ coordinator: NSFileCoordinator) { self.coordinator = coordinator }
 

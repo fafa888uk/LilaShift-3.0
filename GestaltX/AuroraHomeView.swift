@@ -269,9 +269,8 @@ struct AuroraHomeView: View {
             }
             .padding(.horizontal, NativeDesign.pageMarginHero)
             .padding(.top, NativeDesign.panelGap)
-            // Clear the floating tab bar so the last rows are
-            // never hidden underneath it.
-            .padding(.bottom, NativeDesign.bottomContentPadding + 24)
+            // TabView and safeAreaInset already reserve the current bottom bar.
+            .padding(.bottom, NativeDesign.panelGap)
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)

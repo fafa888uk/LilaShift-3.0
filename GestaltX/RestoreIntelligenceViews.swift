@@ -598,8 +598,7 @@ private struct RestoreEntryDetailView: View {
         let staged: Bool
         switch item.action {
         case .fullBackup(let record):
-            await model.restore(record)
-            staged = true
+            staged = await model.restore(record)
         case .capability(let capability):
             await model.restoreCapability(capability)
             staged = true
@@ -632,7 +631,8 @@ private struct RestoreEntryDetailView: View {
                 reason: L("Restore staged through the existing path. Apply and restart to verify."),
                 restorePointID: nil, deviceID: deviceID, osBuild: osBuild)
             _ = RestoreIntelligence.logRestore(logEntry)
-            restoreMessage = L("Restore staged. Apply it, then restart and re-read to verify.")
+            if case .fullBackup = item.action { restoreMessage = model.message }
+            else { restoreMessage = L("Restore staged. Apply it, then restart and re-read to verify.") }
             onRestored()
         } else {
             let logEntry = RestoreLogEntry(
@@ -642,7 +642,7 @@ private struct RestoreEntryDetailView: View {
                 reason: L("The restore could not be staged."),
                 restorePointID: nil, deviceID: deviceID, osBuild: osBuild)
             _ = RestoreIntelligence.logRestore(logEntry)
-            restoreMessage = L("The restore could not be staged. No system changes were made.")
+            restoreMessage = model.message ?? LilaCopy.localized("本次恢复未完成。", "Restore incomplete.")
         }
     }
 }
@@ -780,8 +780,8 @@ private struct FullBackupRestoreView: View {
         guard !isRestoring, checklist.noCheckFailed else { return }
         isRestoring = true
         defer { isRestoring = false; confirmation.reset() }
-        await model.restore(record)
-        message = L("Restore staged. Apply it, then restart and re-read to verify.")
-        onRestored()
+        let completed = await model.restore(record)
+        message = model.message
+        if completed { onRestored() }
     }
 }

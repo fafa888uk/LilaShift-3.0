@@ -46,7 +46,10 @@ struct BackupsView: View {
     @State private var exportWarningRecord: BackupRecord?
     @State private var confirmsRebuild = false
     @State private var sandboxReview: GestaltManager.WorkspaceBackupPreview?
-    @State private var importedRestores: BackupRecord?
+    @State private var savedImport: BackupRecord?
+    @State private var confirmOriginalDeletion: BackupRecord?
+    @State private var comparison: String?
+    @State private var readOnlyPreview: GestaltManager.WorkspaceBackupPreview?
     @State private var sandboxPreviewTask: Task<Void, Never>?
     @State private var choosesBackupExport = false
     @Environment(\.homeDiagnosticsCache) private var diagnostics: HomeDiagnosticsCache?
@@ -74,7 +77,7 @@ struct BackupsView: View {
 
     private func matches(_ info: BackupLabels, duplicates: Set<UUID>) -> [BackupRecord] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return model.backups.filter { record in
+        let visible = model.backups.filter { record in
             guard filter == nil || filter == record.source,
                   !favoritesOnly || info.favorites.contains(record.id),
                   !duplicatesOnly || duplicates.contains(record.id) else { return false }
@@ -84,6 +87,13 @@ struct BackupsView: View {
                           record.date.ISO8601Format(), info.notes[record.id] ?? ""]
             return fields.contains { $0.localizedCaseInsensitiveContains(term) }
         }
+        let recentID = model.lastSandboxRestore?.importedRecord?.id
+        func priority(_ record: BackupRecord) -> Int {
+            if record.id == recentID && record.isImportedCard { return 0 }
+            if record.isOriginalBackup { return 1 }
+            return record.isImportedCard ? 2 : 3
+        }
+        return visible.sorted { priority($0) < priority($1) }
     }
 
     private func controls(for record: BackupRecord, info: BackupLabels, duplicate: Bool) -> some View {
@@ -126,9 +136,19 @@ struct BackupsView: View {
 
     private func verificationLabel(_ record: BackupRecord) -> String {
         if record.isImportedCard {
-            return record.isVerifiedImport
-                ? LilaCopy.localized("导入时设备凭证已验证，摘要核对一致。", "Import proof verified; digest matches.")
-                : LilaCopy.localized("摘要与导入时一致，但来源未验证。恢复到设备前需确认它来自本机。", "Digest matches the import, but the origin is unverified.")
+            guard record.isVerifiedImport else {
+                return LilaCopy.localized("来源未验证，仅供查看。", "Origin unverified. Preview only.")
+            }
+            if let check = diagnostics?.backupVerifications.first(where: { $0.record == record }) {
+                switch check.status {
+                case .failed(let text): return text
+                case .notFound: return L("Backup file not found.")
+                case .legacyNoDigest: return AL("Legacy backup: no recorded digest.")
+                case .verified:
+                    if check.layoutMatchesCurrent == false { return L("Verified, but the cache layout differs from this device.") }
+                }
+            }
+            return LilaCopy.localized("导入时已验证来源与完整性。恢复前将重新核对设备适用性。", "Origin and integrity checked on import. Device compatibility is rechecked before restore.")
         }
         guard let check = diagnostics?.backupVerifications.first(where: { $0.record == record }) else {
             return AL("Not Checked")
@@ -189,58 +209,54 @@ struct BackupsView: View {
         return lines.joined(separator: "\n")
     }
 
-    /// Every card — first backup, device backup, imported
-    /// backup — carries the same five entries: open, export,
-    /// restore to device, restore as a workspace copy, and
-    /// restore hardware identity. An entry that cannot run yet
-    /// says why instead of disappearing.
+    private func compare(_ record: BackupRecord, forRestore: Bool) {
+        sandboxPreviewTask?.cancel()
+        sandboxPreviewTask = Task {
+            guard let preview = await model.previewDeviceRestore(record), !Task.isCancelled else { return }
+            if forRestore {
+                devicePreview = preview
+                restores = record
+            } else {
+                comparison = (record.importedDisplayName ?? record.cardTitle) + "\n" + preview.summary
+            }
+        }
+    }
+
     @ViewBuilder
     private func backupActions(_ record: BackupRecord) -> some View {
-        HStack {
-            Button(LilaCopy.localized("打开", "Open")) { Task { await model.openBackup(record) } }
-                .disabled(model.changeCount > 0)
-            Spacer()
-            Button(LilaCopy.localized("导出", "Export")) { exportWarningRecord = record }
-            Spacer()
-            Button(LilaCopy.localized("恢复到设备", "Restore to Device")) {
-                if record.source == .local {
-                    importedRestores = record
-                } else {
-                    Task {
-                        guard let preview = await model.previewDeviceRestore(record) else { return }
-                        devicePreview = preview
-                        restores = record
-                    }
+        let blocked = model.restoreBlocker(record)
+        Button {
+            compare(record, forRestore: true)
+        } label: {
+            Label(LilaCopy.localized("恢复到设备", "Restore to Device"), systemImage: "iphone.and.arrow.forward")
+                .frame(maxWidth: .infinity, minHeight: 32)
+        }.buttonStyle(.borderedProminent).disabled(blocked != nil)
+        if let blocked {
+            Text(blocked).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        VStack(alignment: .leading, spacing: 10) {
+            Button(LilaCopy.localized("查看备份内容", "View Contents"), systemImage: "doc.text") {
+                Task { await model.openBackup(record) }
+            }.disabled(model.changeCount > 0)
+            Button(LilaCopy.localized("对比当前设备配置", "Compare with Device"), systemImage: "arrow.left.arrow.right") {
+                compare(record, forRestore: false)
+            }.disabled(blocked != nil)
+            Button(LilaCopy.localized("导出备份", "Export Backup"), systemImage: "square.and.arrow.up") {
+                exportWarningRecord = record
+            }
+            Button(LilaCopy.localized("恢复为工作区副本", "Restore as Workspace Copy"), systemImage: "doc.badge.plus") {
+                sandboxPreviewTask?.cancel()
+                sandboxPreviewTask = Task {
+                    let prepared = await model.prepareSandboxBackup(record)
+                    guard !Task.isCancelled else { return }
+                    sandboxReview = prepared
                 }
             }
-            .disabled(model.changeCount > 0 || (record.source == .device && !model.sourceIsDevice))
-        }.font(.subheadline).buttonStyle(.borderless).padding(.top, 6)
-        if model.changeCount > 0 {
-            Text(LilaCopy.localized("有未保存的更改，先保存或放弃后才能恢复。", "Save or discard current changes before restoring."))
-                .font(.caption).foregroundStyle(.secondary)
-        } else if record.source == .device && !model.sourceIsDevice {
-            Text(LilaCopy.localized("恢复到设备前请先连接设备读取当前配置。", "Connect to the device before restoring."))
-                .font(.caption).foregroundStyle(.secondary)
-        }
-        Button {
-            sandboxPreviewTask?.cancel()
-            sandboxPreviewTask = Task {
-                let prepared = await model.prepareSandboxBackup(record)
-                guard !Task.isCancelled else { return }
-                sandboxReview = prepared
+            if record.sha256 != nil {
+                Button(LilaCopy.localized("恢复硬件标识", "Restore Hardware Identity")) { hardwareRestores = record }
+                    .disabled(blocked != nil)
             }
-        } label: {
-            Label(LilaCopy.localized("恢复为工作区副本", "Restore as Workspace Copy"), systemImage: "doc.badge.plus")
-        }
-        .font(.subheadline).buttonStyle(.borderless)
-        .disabled(model.isBusy)
-        // Face ID recovery: restore only the four
-        // hardware-identity fields, keeping AI and region.
-        if record.sha256 != nil {
-            Button(LilaCopy.localized("恢复硬件标识", "Restore Hardware Identity")) { hardwareRestores = record }
-                .disabled(model.changeCount > 0)
-                .font(.subheadline).buttonStyle(.borderless).padding(.top, 2)
-        }
+        }.font(.subheadline).buttonStyle(.borderless)
     }
 
     private func backupSection(_ record: BackupRecord, info: BackupLabels, duplicate: Bool) -> some View {
@@ -254,9 +270,21 @@ struct BackupsView: View {
                 if let importedName = record.importedDisplayName {
                     Text(verbatim: importedName).font(.subheadline).foregroundStyle(.secondary)
                 }
-                Text(record.date, format: .dateTime.year().month().day().hour().minute().second()).font(.subheadline)
-                if let version = record.sourceVersionLabel {
+                if record.isImportedCard {
+                    LabeledContent(LilaCopy.localized("导入时间", "Imported"), value: record.date.formatted())
+                    LabeledContent(LilaCopy.localized("原备份时间", "Original date"),
+                                   value: record.originalDate?.formatted() ?? L("Unknown"))
+                    if let bytes = record.originalFileSize {
+                        LabeledContent(LilaCopy.localized("原文件大小", "Original size"), value: "\(bytes) B")
+                    }
+                } else {
+                    Text(record.date, format: .dateTime.year().month().day().hour().minute().second()).font(.subheadline)
+                }
+                if let version = record.sourceVersionLabel, !record.isImportedCard || record.originalDate != nil {
                     Text(verbatim: version).font(.caption).foregroundStyle(.secondary)
+                } else if record.isImportedCard {
+                    Text(LilaCopy.localized("原紫序及系统版本：文件未记录", "Original app and OS versions: not recorded"))
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 controls(for: record, info: info, duplicate: duplicate)
                 Text(verificationLabel(record)).font(.caption).foregroundStyle(.secondary)
@@ -277,6 +305,33 @@ struct BackupsView: View {
 
     @ViewBuilder
     private var reports: some View {
+        if let issue = model.backupIssue {
+            Section {
+                LilaDiagnosticCard(message: issue.message, details: issue.details, retry: {
+                    model.dismissBackupIssue()
+                    if let record = issue.retryRecord { compare(record, forRestore: true) }
+                    else { choosesBackupExport = true }
+                })
+                Button(LilaCopy.localized("查找本机原始备份", "Find original device backup")) {
+                    query = ""; filter = .device; favoritesOnly = false; duplicatesOnly = false
+                    model.dismissBackupIssue()
+                }
+            }
+        }
+        if let recent = model.recentRestore {
+            Section(LilaCopy.localized("最近一次恢复", "Last Restore")) {
+                Text(recent.date.formatted())
+                Text(recent.succeeded
+                     ? LilaCopy.localized("已回读核对。需要重启的更改，请重启后重新验收。", "Read-back verified. Recheck after restarting.")
+                     : LilaCopy.localized("上次未完成恢复，请检查恢复报告和设备状态。", "Restore incomplete. Review the report and device."))
+                LabeledContent(LilaCopy.localized("预检差异字段", "Changed fields"), value: recent.changes.formatted())
+                if recent.succeeded {
+                    LabeledContent(LilaCopy.localized("无需修改的字段", "Unchanged fields"), value: recent.unchanged.formatted())
+                }
+                Button(LilaCopy.localized("重新验收", "Recheck Device")) { Task { await model.recheckRestoration() } }
+                if let result = model.recheckResult { Text(result).fixedSize(horizontal: false, vertical: true) }
+            }
+        }
         if let receipt = model.lastSandboxRestore {
             Section(LilaCopy.localized("导入结果 · 本地配置副本", "Import Result · Local Copy")) {
                 Label(receipt.changed
@@ -317,11 +372,12 @@ struct BackupsView: View {
                 // the same confirmation as the card entry.
                 if let record = receipt.importedRecord {
                     Button {
-                        importedRestores = record
+                        compare(record, forRestore: true)
                     } label: {
                         Label(LilaCopy.localized("恢复到设备", "Restore to Device"), systemImage: "iphone.and.arrow.forward")
                     }
-                    .disabled(model.isBusy || model.changeCount > 0)
+                    .disabled(model.isBusy || model.restoreBlocker(record) != nil)
+                    if let blocked = model.restoreBlocker(record) { Text(blocked).font(.footnote) }
                     Button(LilaCopy.localized("查看已导入配置", "View Imported Configuration")) {
                         Task { await model.openBackup(record) }
                     }
@@ -411,6 +467,7 @@ struct BackupsView: View {
                     Text(L("Save or discard your current changes before opening another plist."))
                 }
             }
+            reports
             Section {
                 Button(L("Clear & Rebuild Cache"), role: .destructive) { confirmsRebuild = true }
                     .disabled(!model.hasDocument || !model.sourceIsDevice || model.isBusy || model.changeCount > 0)
@@ -429,7 +486,6 @@ struct BackupsView: View {
             ForEach(records) { record in
                 backupSection(record, info: info, duplicate: duplicates.contains(record.id))
             }
-            reports
         }
         .scrollContentBackground(.hidden)
         .background(LilaAuroraBackground())
@@ -444,8 +500,11 @@ struct BackupsView: View {
         }
         .refreshable { await model.reloadBackups() }
         .sheet(isPresented: $choosesBackupExport) {
-            CopyDocumentPicker { url in
+            CopyDocumentPicker(onFailure: { _ in model.backupSelectionFailed() }, coordinatedRead: true) { url in
                 sandboxPreviewTask?.cancel()
+                savedImport = nil
+                restores = nil
+                devicePreview = nil
                 sandboxReview = nil
                 sandboxPreviewTask = Task {
                     let prepared = await model.prepareSandboxBackupExport(url)
@@ -489,7 +548,9 @@ struct BackupsView: View {
                                 set: { if !$0 { sandboxReview = nil } }),
                             titleVisibility: .visible) {
             if let review = sandboxReview {
-                if review.duplicateState == .editedCopy {
+                if (review.sourceRecord == nil && review.requiresConfirmationWithoutProof) || review.proof == .proofUnverified {
+                    Button(LilaCopy.localized("仅查看内容", "Preview only")) { readOnlyPreview = review }
+                } else if review.duplicateState == .editedCopy {
                     Button(LilaCopy.localized("保留已编辑副本（不覆盖）", "Keep Edited Copy")) {
                         saveReview(review, policy: .keepEdited)
                     }
@@ -504,19 +565,10 @@ struct BackupsView: View {
                         saveReview(review, policy: .restoreOriginal)
                     }
                 }
-                if review.sourceRecord == nil || review.sourceRecord?.isImportedCard == true {
-                    Button(LilaCopy.localized("保存并恢复到设备", "Save and Restore to Device"), role: .destructive) {
-                        let selected = review
-                        sandboxReview = nil
-                        Task {
-                            await model.saveSandboxBackup(
-                                selected, acceptLegacy: selected.requiresConfirmationWithoutProof,
-                                duplicatePolicy: selected.duplicateState == .editedCopy ? .keepEdited : .restoreOriginal)
-                            if let record = model.lastSandboxRestore?.importedRecord {
-                                await model.restoreImportedBackupCard(
-                                    record, userConfirmedUnverified: selected.requiresConfirmationWithoutProof)
-                            }
-                        }
+                if review.sourceRecord == nil && !review.requiresConfirmationWithoutProof {
+                    Button(LilaCopy.localized("保存并预览设备恢复差异", "Save and Review Device Restore")) {
+                        saveReview(review, policy: review.duplicateState == .editedCopy ? .keepEdited : .restoreOriginal,
+                                   restoreNow: true)
                     }
                 }
             }
@@ -526,25 +578,29 @@ struct BackupsView: View {
                 Text(workspacePreviewSummary(review))
             }
         }
-        .alert(LilaCopy.localized("恢复到设备？", "Restore to device?"),
-               isPresented: Binding(get: { importedRestores != nil },
-                                    set: { if !$0 { importedRestores = nil } })) {
-            Button(LilaCopy.localized("取消", "Cancel"), role: .cancel) { importedRestores = nil }
-            Button(LilaCopy.localized("恢复到设备", "Restore to Device"), role: .destructive) {
-                if let record = importedRestores {
-                    // This dialog is the explicit warning
-                    // confirmation for an unverified card.
-                    Task {
-                        await model.restoreImportedBackupCard(
-                            record, userConfirmedUnverified: !record.isVerifiedImport)
+        .alert(LilaCopy.localized("备份已成功导入，已保存至本地备份列表。", "Backup imported and saved locally."),
+               isPresented: Binding(get: { savedImport != nil }, set: { if !$0 { savedImport = nil } }),
+               presenting: savedImport) { record in
+            Button(LilaCopy.localized("立即恢复", "Restore Now")) { compare(record, forRestore: true) }
+                .disabled(model.restoreBlocker(record) != nil)
+            Button(LilaCopy.localized("稍后恢复", "Later"), role: .cancel) { savedImport = nil }
+        } message: { record in
+            Text(model.restoreBlocker(record) ?? (record.importedDisplayName ?? record.cardTitle))
+        }
+        .alert(LilaCopy.localized("对比当前配置", "Compare Configuration"),
+               isPresented: Binding(get: { comparison != nil }, set: { if !$0 { comparison = nil } })) {
+            Button(L("OK"), role: .cancel) { comparison = nil }
+        } message: { Text(comparison ?? "") }
+        .sheet(isPresented: Binding(get: { readOnlyPreview != nil }, set: { if !$0 { readOnlyPreview = nil } })) {
+            if let preview = readOnlyPreview {
+                NavigationStack {
+                    List {
+                        Text(preview.proof.label).foregroundStyle(.secondary)
+                        ForEach(model.previewFields(preview), id: \.self) { field in Text(verbatim: field) }
                     }
+                    .navigationTitle(LilaCopy.localized("仅查看 · 配置字段", "Preview · Fields"))
+                    .toolbar { Button(L("Done")) { readOnlyPreview = nil } }
                 }
-                importedRestores = nil
-            }
-            .disabled(model.isBusy || model.changeCount > 0)
-        } message: {
-            if let record = importedRestores {
-                Text(importedRestoreSummary(record))
             }
         }
         .alert(L("Restore this backup?"), isPresented: Binding(get: { restores != nil }, set: { if !$0 { restores = nil } })) {
@@ -599,12 +655,8 @@ struct BackupsView: View {
             Button(L("Cancel"), role: .cancel) { deletes = nil }
             Button(L("Delete"), role: .destructive) {
                 if let record = deletes, !labels.favorites.contains(record.id) {
-                    Task {
-                        await model.deleteBackup(record)
-                        if !model.backups.contains(where: { $0.id == record.id }) {
-                            updateLabels { $0.notes[record.id] = nil }
-                        }
-                    }
+                    if record.isOriginalBackup { confirmOriginalDeletion = record }
+                    else { delete(record) }
                 }
                 deletes = nil
             }
@@ -613,6 +665,15 @@ struct BackupsView: View {
 
     var body: some View {
         selectionDialogs
+        .alert(LilaCopy.localized("再次确认删除首次原始备份？", "Delete the initial backup permanently?"),
+               isPresented: Binding(get: { confirmOriginalDeletion != nil },
+                                    set: { if !$0 { confirmOriginalDeletion = nil } }),
+               presenting: confirmOriginalDeletion) { record in
+            Button(L("Cancel"), role: .cancel) { confirmOriginalDeletion = nil }
+            Button(L("Delete"), role: .destructive) { delete(record) }
+        } message: { _ in
+            Text(LilaCopy.localized("删除后将失去此恢复点。建议先导出完整备份。", "This recovery point will be lost. Export a full copy first."))
+        }
         // Export warning (Stage 6, audit R-3): the full backup
         // contains this device's UDID and serial number. The
         // de-identified export removes them and cannot be restored.
@@ -626,19 +687,14 @@ struct BackupsView: View {
             Button(L("Restore"), role: .destructive) {
                 if let record = hardwareRestores {
                     Task {
-                        await model.restoreHardwareIdentity(
-                            from: record, userConfirmedUnverified: record.source == .local && !record.isVerifiedImport)
+                        await model.restoreHardwareIdentity(from: record)
                     }
                 }
                 hardwareRestores = nil
             }
                 .disabled(model.isBusy || model.changeCount > 0)
         } message: {
-            if let record = hardwareRestores, record.source == .local, !record.isVerifiedImport {
-                Text(LilaCopy.localized("警告：此导入备份来源未验证。仅恢复原始产品、主板、CPU 与型号，保留 AI 与地区设置；物理标识不符会被拒绝。完成后重启并测试面容 ID 与听写。", "Warning: unverified import. Only hardware identity fields are restored; mismatches are rejected."))
-            } else {
-                Text(L("Restore only the original product, board, CPU and model number from this backup. AI and region settings are kept. Restart and test Face ID and dictation afterward."))
-            }
+            Text(L("Restore only the original product, board, CPU and model number from this backup. AI and region settings are kept. Restart and test Face ID and dictation afterward."))
         }
         .alert(L("Clear & Rebuild Cache"), isPresented: $confirmsRebuild) {
             Button(L("Cancel"), role: .cancel) { }
@@ -648,26 +704,32 @@ struct BackupsView: View {
             Text(L("Deletes the system cache so iOS rebuilds it from the hardware on restart. A backup is taken first."))
         }
     }
-    private func saveReview(_ review: GestaltManager.WorkspaceBackupPreview,
-                            policy: GestaltManager.DuplicatePolicy) {
-        sandboxReview = nil
+    private func delete(_ record: BackupRecord) {
+        guard !labels.favorites.contains(record.id) else { return }
         Task {
-            await model.saveSandboxBackup(review, acceptLegacy: review.requiresConfirmationWithoutProof,
-                                          duplicatePolicy: policy)
+            await model.deleteBackup(record)
+            if !model.backups.contains(where: { $0.id == record.id }) {
+                updateLabels { $0.notes[record.id] = nil }
+            }
         }
     }
 
-    private func importedRestoreSummary(_ record: BackupRecord) -> String {
-        var lines = [
-            record.importedDisplayName ?? record.filename,
-            LilaCopy.localized("范围：把此备份的 MobileGestalt 配置写入设备，写入前自动备份当前配置，写入后回读核对。完成后请重启设备。", "Scope: writes this MobileGestalt configuration to the device, backing up the current one first and verifying by read-back. Restart afterwards."),
-        ]
-        if record.isVerifiedImport {
-            lines.append(LilaCopy.localized("导入时设备凭证已验证。", "The import proof was verified."))
-        } else {
-            lines.append(LilaCopy.localized("警告：此备份来源未验证，无法证明来自本机。仅在确认它来自本机时继续；布局或标识不符会被拒绝。", "Warning: this backup is unverified. Only continue if it came from this device."))
+    private func saveReview(_ review: GestaltManager.WorkspaceBackupPreview,
+                            policy: GestaltManager.DuplicatePolicy, restoreNow: Bool = false) {
+        sandboxReview = nil
+        sandboxPreviewTask?.cancel()
+        sandboxPreviewTask = Task {
+            let outcome = await model.saveSandboxBackup(review, acceptLegacy: review.requiresConfirmationWithoutProof,
+                                                        duplicatePolicy: policy)
+            guard review.sourceRecord == nil, !Task.isCancelled else { return }
+            switch outcome {
+            case .saved(let card), .existing(let card):
+                query = ""; filter = nil; favoritesOnly = false; duplicatesOnly = false
+                if restoreNow { compare(card, forRestore: true) }
+                else { savedImport = card }
+            case .failed, .cancelled: break
+            }
         }
-        return lines.joined(separator: "\n")
     }
 
     private func workspacePreviewSummary(_ review: GestaltManager.WorkspaceBackupPreview) -> String {
@@ -695,9 +757,10 @@ struct BackupsView: View {
         case .editedCopy:
             lines.append(LilaCopy.localized("本地副本已被编辑。请选择保留编辑、另存为新副本，或恢复原始副本覆盖（编辑内容会保留为回退）。", "The local copy was edited. Choose how to handle it."))
         }
-        lines.append(LilaCopy.localized("「保存到本地副本」只写本地工作区并生成备份卡片，不修改设备；「保存并恢复到设备」会写入系统配置，写入前自动备份当前配置，完成后请重启设备。", "Saving writes locally only. Restoring to the device writes the system configuration; restart afterwards."))
-        if review.requiresConfirmationWithoutProof {
-            lines.append(LilaCopy.localized("警告：此备份无凭证、来源未验证。继续即表示你确认它来自本机并接受风险。", "Warning: unverified backup. Continuing confirms it came from this device."))
+        if (review.requiresConfirmationWithoutProof && review.sourceRecord == nil) || review.proof == .proofUnverified {
+            lines.append(LilaCopy.localized("仅支持查看。请在本机备份列表查找原件，或从原安装重新导出。", "Preview only. Find the local original or export again from the original installation."))
+        } else {
+            lines.append(LilaCopy.localized("保存副本不会修改设备。恢复前会重新读取设备并显示差异，确认后将先备份当前配置。", "Saving a copy does not change the device. Review the live differences before confirming. The current configuration will be backed up first."))
         }
         return lines.joined(separator: "\n")
     }
