@@ -11,5 +11,9 @@
 		<string>group.com.fafa.lilashift.aurora</string>
 		<string>systemgroup.com.apple.mobilegestaltcache</string>
 	</array>
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.background-delivery</key>
+	<true/>
 </dict>
 </plist>

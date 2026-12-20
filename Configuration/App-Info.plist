@@ -246,6 +246,8 @@
 			</dict>
 		</dict>
 	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>紫序健康中心只在本机读取步数、心率、睡眠、锻炼等健康数据并展示趋势，不上传服务器、不写入健康数据。 LilaShift Health Center reads steps, heart rate, sleep and workouts on this device only; nothing is uploaded or written.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>解锁紫序网络中心。 Unlock the LilaShift Network Hub.</string>
 	<key>NSCameraUsageDescription</key>

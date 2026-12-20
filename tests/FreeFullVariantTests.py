@@ -130,6 +130,26 @@ class EntitlementVariantTests(unittest.TestCase):
         share = self.load("ShareExtension/GestaltXShare.entitlements")
         self.assertNotIn("com.apple.developer.networking.networkextension", share)
 
+    def test_healthkit_declared_in_both_variants(self):
+        # 健康中心 (phase2-health-watch): both packages declare
+        # HealthKit + background delivery; whether it takes effect
+        # depends on the signing certificate, which the page
+        # detects and labels. The restricted health-records access
+        # is deliberately not declared (no clinical-record reads).
+        for relative in ("GestaltX/GestaltX.entitlements",
+                         "GestaltX/GestaltXFree.entitlements"):
+            values = self.load(relative)
+            self.assertIs(values["com.apple.developer.healthkit"], True)
+            self.assertIs(
+                values["com.apple.developer.healthkit.background-delivery"],
+                True)
+            self.assertNotIn("com.apple.developer.healthkit.access", values)
+        info = plistlib.loads(
+            (ROOT / "Configuration/App-Info.plist").read_bytes())
+        self.assertIn("NSHealthShareUsageDescription", info)
+        # Read-only: no write usage description is declared.
+        self.assertNotIn("NSHealthUpdateUsageDescription", info)
+
 
 class PackagingContractTests(unittest.TestCase):
     def read(self, relative):
