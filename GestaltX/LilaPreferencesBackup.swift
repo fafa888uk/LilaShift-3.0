@@ -50,8 +50,14 @@ enum LilaPreferenceField: String, CaseIterable, Codable, Sendable {
                   self != .recent || ids.count <= LilaUsageStore.maxRecentCount,
                   self != .shortcuts || ids.count <= 4 else { throw LilaPreferenceError.invalid }
             if self == .shortcuts {
+                // Accept any visible feature, including ones that
+                // have since moved into the home common eight:
+                // older backups must still restore. The home UI
+                // filters common entries out of the shortcut row
+                // at display time instead.
                 let canonical = LilaFeatureRegistry.canonicalIDs(ids)
-                guard LilaUsageStore.shortcuts(LilaUsageStore.encode(canonical)).map(\.id) == canonical
+                let visibleIDs = Set(LilaFeatureRegistry.visible.map(\.id))
+                guard canonical.allSatisfy({ visibleIDs.contains($0) })
                 else { throw LilaPreferenceError.invalid }
             }
         default: throw LilaPreferenceError.invalid

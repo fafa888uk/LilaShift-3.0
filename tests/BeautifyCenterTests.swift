@@ -8,6 +8,25 @@ import XCTest
 
 final class BeautifyCenterTests: XCTestCase {
 
+    private var savedLanguage: String?
+
+    override func setUp() {
+        super.setUp()
+        // Reason/label assertions check the Simplified Chinese
+        // copy; CI runners default to English, so pin zh-Hans.
+        savedLanguage = UserDefaults.standard.string(forKey: LilaLanguage.storageKey)
+        UserDefaults.standard.set("zh-Hans", forKey: LilaLanguage.storageKey)
+    }
+
+    override func tearDown() {
+        if let savedLanguage {
+            UserDefaults.standard.set(savedLanguage, forKey: LilaLanguage.storageKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: LilaLanguage.storageKey)
+        }
+        super.tearDown()
+    }
+
     // MARK: Catalog integrity
 
     func testSixGroupsInFixedOrder() {
