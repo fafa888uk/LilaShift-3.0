@@ -112,7 +112,7 @@ final class W11LiquidGlassTests: XCTestCase {
     func testCatalogCountsAfterW11() {
         let counts = Dictionary(grouping: FeatureCatalog.allItems, by: { $0.category })
             .mapValues { $0.count }
-        XCTAssertEqual(counts[.screenLock], 15)
+        XCTAssertEqual(counts[.screenLock], 14)
     }
 
     // MARK: - Category-scoped and grouped search
@@ -121,7 +121,7 @@ final class W11LiquidGlassTests: XCTestCase {
         let hits = FeatureCatalog.search("亮度", category: .screenLock)
         XCTAssertTrue(hits.contains { $0.id == "page.brightnessWrite" })
         XCTAssertTrue(hits.allSatisfy { $0.category == .screenLock })
-        XCTAssertEqual(FeatureCatalog.search("", category: .screenLock).count, 15)
+        XCTAssertEqual(FeatureCatalog.search("", category: .screenLock).count, 14)
         XCTAssertEqual(FeatureCatalog.search("   ", category: .deviceDiagnostics).count, 22)
         XCTAssertTrue(FeatureCatalog.search("不存在的功能-zzz", category: .screenLock).isEmpty)
     }

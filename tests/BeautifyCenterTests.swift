@@ -64,7 +64,7 @@ final class BeautifyCenterTests: XCTestCase {
             "beauty.facetBadges", "beauty.funHomeLayout",
             "beauty.facetRespring", "beauty.funClockFreeze",
             // 锁屏与屏幕
-            "beauty.lockScreenText", "beauty.passcodeTheme",
+            "beauty.lockScreenText",
             "beauty.dynamicIsland", "beauty.aod", "beauty.aodVibrancy",
             "beauty.aodHighLuminance", "beauty.aodFlipbook",
             "beauty.parallax", "beauty.hdrPhotoDisplay",
@@ -137,7 +137,7 @@ final class BeautifyCenterTests: XCTestCase {
         // on a blocked build — they never write outside the sandbox.
         let blocked = environment(build: "24C5049d", token: false)
         for id in ["beauty.wallpaperStudio", "beauty.camloMorph",
-                   "beauty.funFontInstaller", "beauty.passcodeTheme",
+                   "beauty.funFontInstaller",
                    "beauty.launchArtwork"] {
             XCTAssertEqual(BeautifyEvaluator.availability(for: entry(id), in: blocked),
                            .available, id)

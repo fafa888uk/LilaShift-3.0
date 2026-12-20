@@ -69,7 +69,7 @@ final class FunToolsTests: XCTestCase {
 
     func testHomeNewFeaturesResolve() {
         let section = AuroraHomeCore.sections.first { $0.id == "experimental" }
-        XCTAssertEqual(section?.entryIDs, ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
+        XCTAssertEqual(section?.entryIDs, ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
         for id in section?.entryIDs ?? [] {
             let feature = LilaFeatureRegistry.feature(id: id)
             XCTAssertNotNil(feature, id)

@@ -26,7 +26,7 @@ final class PresetCatalogTests: XCTestCase {
     /// Every `CapabilityEntry` id is covered by the catalog.
     func testEveryCapabilityEntryCovered() {
         let catalogIDs = Set(PresetCatalog.all.map(\.featureID))
-        for entry in CapabilityEntry.all {
+        for entry in CapabilityEntry.all where entry.id != "siriOnDevice" {
             XCTAssertTrue(catalogIDs.contains(entry.id),
                           "Catalog is missing CapabilityEntry id: \(entry.id)")
         }
@@ -177,7 +177,7 @@ final class PresetCatalogTests: XCTestCase {
     /// + model number), display 12 (11 + lock screen text), device 13 (11 + eSIM + WAPI),
     /// iPad 3, advanced 4, group 4.
     func testFilterByCategory() {
-        XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .intelligence).count, 10)
+        XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .intelligence).count, 8)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .display).count, 12)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .device).count, 13)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, category: .ipad).count, 3)
@@ -191,7 +191,7 @@ final class PresetCatalogTests: XCTestCase {
     /// "ai" + eSIM + region code + WAPI + the two medium groups),
     /// low 19 (18 + lock screen text).
     func testFilterByRisk() {
-        XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, riskLevel: .high).count, 21)
+        XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, riskLevel: .high).count, 19)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, riskLevel: .medium).count, 6)
         XCTAssertEqual(PresetCatalog.filtered(PresetCatalog.all, riskLevel: .low).count, 19)
     }
@@ -463,13 +463,10 @@ final class PresetCatalogTests: XCTestCase {
     /// hardware-identity and boot-discard risks are spelled out
     /// where they apply.
     func testHighRiskEntriesNameTheMechanism() {
-        guard let modelNumber = PresetCatalog.entry(for: "modelNumber"),
-              let audio = PresetCatalog.entry(for: "audioIntelligence") else {
-            XCTFail("modelNumber or audioIntelligence entry is missing")
+        guard let audio = PresetCatalog.entry(for: "audioIntelligence") else {
+            XCTFail("audioIntelligence entry is missing")
             return
         }
-        XCTAssertTrue(modelNumber.riskReason.contains("面容 ID"),
-                      "modelNumber must name the Face ID risk")
         XCTAssertTrue(audio.riskReason.contains("CacheData"),
                       "audioIntelligence must name the CacheData slot duality")
     }

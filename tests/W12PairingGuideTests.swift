@@ -138,20 +138,9 @@ final class W12PairingGuideTests: XCTestCase {
 
     // MARK: - Catalog wiring
 
-    func testCatalogPagesExistWithCorrectCategoryAndDestination() {
-        guard let pairing = FeatureCatalog.pageItems.first(where: { $0.id == "page.devicePairingGuide" }),
-              let capture = FeatureCatalog.pageItems.first(where: { $0.id == "page.notificationSoundCaptureGuide" }) else {
-            XCTFail("Missing W12 catalog pages")
-            return
-        }
-        for item in [pairing, capture] {
-            XCTAssertEqual(item.kind, .page, "\(item.id) must be a page, not a preset")
-            XCTAssertEqual(item.category, .deviceDiagnostics, "\(item.id) has the wrong category")
-            XCTAssertEqual(item.destination, .officialTools, "\(item.id) has the wrong destination")
-            XCTAssertNil(item.riskLevel, "Page item \(item.id) must not carry a risk level")
-            XCTAssertFalse(item.chineseName.isEmpty, "Missing title for \(item.id)")
-            XCTAssertFalse(item.chineseDescription.isEmpty, "Missing subtitle for \(item.id)")
-            XCTAssertFalse(item.symbol.isEmpty, "Missing symbol for \(item.id)")
+    func testCatalogPagesRemovedAsPlaceholders() {
+        for id in ["page.devicePairingGuide", "page.notificationSoundCaptureGuide"] {
+            XCTAssertNil(FeatureCatalog.pageItems.first(where: { $0.id == id }), id)
         }
     }
 

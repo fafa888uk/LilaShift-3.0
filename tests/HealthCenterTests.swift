@@ -14,7 +14,6 @@ final class HealthCenterTests: XCTestCase {
     override func setUp() {
         super.setUp()
         savedLanguage = UserDefaults.standard.string(forKey: LilaLanguage.storageKey)
-        UserDefaults.standard.set("zh-Hans", forKey: LilaLanguage.storageKey)
     }
 
     override func tearDown() {

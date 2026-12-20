@@ -257,22 +257,22 @@ final class AuroraDesignSystemTests: XCTestCase {
              "page.networkProbe", "page.beautify",
              "page.globalRefresh", "page.appGlass"],
             ["page.duoAdaptation", "page.systemTweaks"],
-            ["page.funCallTone", "page.funRingtone"],
+            ["page.wechatLab", "page.funCallTone", "page.funRingtone"],
             ["page.healthCenter"],
             ["page.signingHealth", "page.ipaAudit"],
             ["extra.networkHub", "page.dvtLocation",
              "page.autoRestore", "page.siriLLM", "page.funWiFiShare"],
             ["page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
-             "page.facetWalletCard", "page.wallpaperStudio", "page.launchArtwork",
+             "page.facetWalletCard", "page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
              "page.funHomeLayout", "page.funFontInstaller", "page.funSpringBoard",
              "page.facetRespring"],
             ["page.funCacheClean", "page.funContainers", "page.fileBrowser",
              "page.funDuplicates", "page.funDataMigration"],
-            ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
+            ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
         // 38 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 39)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 39)
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 42)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 42)
         XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)
@@ -353,8 +353,8 @@ final class AuroraDesignSystemTests: XCTestCase {
     // MARK: Destinations and document session
 
     func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
-        XCTAssertEqual(LilaFeatureRegistry.all.count, 90)
-        XCTAssertEqual(LilaFeatureRegistry.visible.count, 86)
+        XCTAssertEqual(LilaFeatureRegistry.all.count, 89)
+        XCTAssertEqual(LilaFeatureRegistry.visible.count, 85)
         XCTAssertEqual(LilaFeatureRegistry.aliases.count, 4)
         let visible = LilaFeatureRegistry.visible.compactMap(\.auroraDestination).map(\.identifier)
         XCTAssertEqual(visible.count, LilaFeatureRegistry.visible.count)
@@ -504,7 +504,7 @@ final class AuroraDesignSystemTests: XCTestCase {
     func testPrimaryToolsKeepAllRoutesAndCompactShortcuts() {
         let tools = LilaFeatureRegistry.features(in: .tools)
         let main = tools.filter(LilaToolDirectory.usesCard)
-        XCTAssertEqual(main.count, 26) // home-owned entries no longer duplicated here
+        XCTAssertEqual(main.count, 25) // home-owned entries no longer duplicated here
         XCTAssertEqual(Set(tools.map(\.id)).subtracting(main.map(\.id)), LilaToolDirectory.shortLinks)
         XCTAssertEqual(LilaToolDirectory.defaults.filter { $0.category == .profile }.count, 5)
         XCTAssertEqual(LilaToolDirectory.defaults.count, Set(LilaToolDirectory.defaults.map(\.id)).count)
@@ -548,8 +548,7 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertTrue(LilaFeatureRegistry.search("本机 CPU").contains { $0.id == "page.deviceDiagnostics" })
         // Create keeps only creation entries; the Facet tools and
         // 应用启动图 live on Home, 工具排序 with the preferences.
-        let studioIDs = ["page.brightnessWrite", "page.passcodeTheme",
-                         "page.walletCardSkin", "page.notificationSoundCaptureGuide"]
+        let studioIDs = ["page.brightnessWrite"]
         XCTAssertEqual(LilaFeatureRegistry.features(in: .studio).filter {
             studioIDs.contains($0.id)
         }.count, studioIDs.count)

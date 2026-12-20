@@ -91,16 +91,16 @@ final class FeatureCatalogTests: XCTestCase {
         let counts = Dictionary(grouping: FeatureCatalog.allItems, by: \.category)
             .mapValues(\.count)
         XCTAssertEqual(counts[.smartUnlock], 1)
-        XCTAssertEqual(counts[.appleIntelligence], 10)
+        XCTAssertEqual(counts[.appleIntelligence], 9)
         XCTAssertEqual(counts[.esimRegion], 4)
-        XCTAssertEqual(counts[.screenLock], 15)
+        XCTAssertEqual(counts[.screenLock], 14)
         XCTAssertEqual(counts[.systemSettings], 14)
-        XCTAssertEqual(counts[.personalization], 16)
+        XCTAssertEqual(counts[.personalization], 15)
         XCTAssertEqual(counts[.launchArtwork], 12)
-        XCTAssertEqual(counts[.deviceDiagnostics], 23)
+        XCTAssertEqual(counts[.deviceDiagnostics], 22)
         XCTAssertEqual(counts[.modifiedRecords], 1)
         XCTAssertEqual(counts[.backupRestore], 5)
-        XCTAssertEqual(counts[.advancedTools], 19)
+        XCTAssertEqual(counts[.advancedTools], 17)
         XCTAssertEqual(FeatureCatalogCategory.allCases.count, 11)
     }
 
@@ -156,7 +156,7 @@ final class FeatureCatalogTests: XCTestCase {
 
     func testFilterByCategoryAndRisk() {
         XCTAssertEqual(
-            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .screenLock).count, 15)
+            FeatureCatalog.filtered(FeatureCatalog.allItems, category: .screenLock).count, 14)
         XCTAssertEqual(
             FeatureCatalog.filtered(FeatureCatalog.allItems, category: .deviceDiagnostics).count, 22)
         // A risk filter excludes page items: they carry no risk.

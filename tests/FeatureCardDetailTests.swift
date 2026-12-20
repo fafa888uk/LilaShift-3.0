@@ -88,7 +88,7 @@ final class FeatureCardDetailTests: XCTestCase {
     // MARK: - Preview-only pages
 
     func testPreviewOnlyPagesNeverClaimToWrite() {
-        XCTAssertEqual(FeatureCardDetailBuilder.previewOnlyPageIDs.count, 15)
+        XCTAssertEqual(FeatureCardDetailBuilder.previewOnlyPageIDs.count, 10)
         for id in FeatureCardDetailBuilder.previewOnlyPageIDs {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
                 XCTFail("Preview-only page \(id) is not in the catalog")
@@ -225,9 +225,9 @@ final class FeatureCardDetailTests: XCTestCase {
     func testReadDeviceWithoutAStatusIsAvailable() throws {
         // Groups and the model-number entry have no single live
         // status; on a read device they are usable, not unverified.
-        let modelNumber = try presetDetail(for: "modelNumber", status: nil, deviceRead: true)
-        XCTAssertEqual(modelNumber.status, .available)
-        XCTAssertNil(modelNumber.statusNote)
+        let group = try presetDetail(for: "preset.aiOnly", status: nil, deviceRead: true)
+        XCTAssertEqual(group.status, .available)
+        XCTAssertNil(group.statusNote)
     }
 
     func testLiveStatusMapping() throws {

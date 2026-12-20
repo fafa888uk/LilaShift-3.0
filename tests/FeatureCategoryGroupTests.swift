@@ -28,12 +28,12 @@ final class FeatureCategoryGroupTests: XCTestCase {
     }
 
     func testGroupCountsMatchTaskBook() {
-        XCTAssertEqual(FeatureCategoryGroup.smartEnhancement.items().count, 14)
-        XCTAssertEqual(FeatureCategoryGroup.locationDevice.items().count, 3)
+        XCTAssertEqual(FeatureCategoryGroup.smartEnhancement.items().count, 13)
+        XCTAssertEqual(FeatureCategoryGroup.locationDevice.items().count, 1)
         XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 31)
         XCTAssertEqual(FeatureCategoryGroup.personalization.items().count, 40)
-        XCTAssertEqual(FeatureCategoryGroup.diagnosticsMonitoring.items().count, 20)
-        XCTAssertEqual(FeatureCategoryGroup.dataSecurity.items().count, 9)
+        XCTAssertEqual(FeatureCategoryGroup.diagnosticsMonitoring.items().count, 21)
+        XCTAssertEqual(FeatureCategoryGroup.dataSecurity.items().count, 8)
         XCTAssertEqual(FeatureCategoryGroup.aboutHelp.items().count, 0)
     }
 
@@ -68,16 +68,11 @@ final class FeatureCategoryGroupTests: XCTestCase {
         }
         XCTAssertEqual(group(of: "page.deviceFingerprint"), .smartEnhancement)
         XCTAssertEqual(group(of: "page.dvtLocation"), .locationDevice)
-        XCTAssertEqual(group(of: "page.devicePairingGuide"), .locationDevice)
-        XCTAssertEqual(group(of: "modelNumber"), .locationDevice)
         XCTAssertEqual(group(of: "page.ipaAudit"), .dataSecurity)
         XCTAssertEqual(group(of: "page.fileBrowser"), .dataSecurity)
         XCTAssertEqual(group(of: "page.plistWorkspace"), .dataSecurity)
-        XCTAssertEqual(group(of: "page.pairingFile"), .dataSecurity)
         XCTAssertEqual(group(of: "page.personalization"), .systemManagement)
         XCTAssertEqual(group(of: "page.sessionLog"), .diagnosticsMonitoring)
-        XCTAssertEqual(group(of: "page.notificationSoundCaptureGuide"), .diagnosticsMonitoring)
-        XCTAssertEqual(group(of: "page.walletCardSkin"), .personalization)
     }
 
     func testNoRelocItemExistsInAnyGroup() {
@@ -87,7 +82,7 @@ final class FeatureCategoryGroupTests: XCTestCase {
             FeatureCatalog.allItems.contains { $0.id.lowercased().contains("reloc") })
         XCTAssertEqual(
             Set(FeatureCategoryGroup.locationDevice.items().map(\.id)),
-            ["page.dvtLocation", "page.devicePairingGuide", "modelNumber"])
+            ["page.dvtLocation"])
     }
 
     // MARK: - Help entries (group G)

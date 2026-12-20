@@ -128,8 +128,6 @@ enum FeatureCardDetailBuilder {
         "page.camloMorph", "page.camloParallax", "page.camloCutout",
         "page.camloParticles", "page.camloVideo", "page.camloDayNight",
         "page.camloPreview", "page.camloInstalled", "page.camloXray",
-        "page.walletCardSkin", "page.passcodeTheme", "page.pairingFile",
-        "page.devicePairingGuide", "page.notificationSoundCaptureGuide",
     ]
 
     /// Pages that truly modify something: brightness writes the
