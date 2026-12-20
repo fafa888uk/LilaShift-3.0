@@ -4,6 +4,7 @@
 import Combine
 import Network
 import NetworkExtension
+import NetworkHubCore
 import SigningEngine
 import SwiftUI
 import UIKit
