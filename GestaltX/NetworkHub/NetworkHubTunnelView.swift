@@ -409,7 +409,7 @@ final class NetworkHubTunnelController {
             if delivery == .sharedFile {
                 lastAttemptFailed = true
                 updateStatus()
-                error = hubText(
+                self.error = hubText(
                     "无法把 \(configuration.count) 字节的 VPN 配置写入共享容器，未连接，现有连接未改动。请检查 App Group 权限与可用空间后重试。",
                     "The \(configuration.count)-byte VPN configuration could not be written to the shared container. Nothing was connected and any existing connection is untouched. Check the App Group entitlement and free space, then retry.")
                 return
@@ -481,7 +481,7 @@ final class NetworkHubTunnelController {
                 lastAttemptFailed = true
                 managerPresent = self.manager != nil
                 updateStatus()
-                error = hubText("VPN 设置保存失败，未启动连接。请检查描述文件中的网络扩展权限后重试。",
+                self.error = hubText("VPN 设置保存失败，未启动连接。请检查描述文件中的网络扩展权限后重试。",
                                 "VPN settings could not be saved, so the connection was not started. Check the Network Extension entitlement in the provisioning profiles, then retry.")
                 return
             }
@@ -1544,6 +1544,7 @@ enum SharedTunnelConfiguration {
 /// resolves through the same HubVPNState rules as the hub, instead
 /// of NEVPNManager.shared(), which describes a different (personal
 /// VPN) configuration and made the surfaces disagree.
+@MainActor
 enum HubVPNStateReader {
     static func current() async -> HubVPNState {
         guard let identifier = NetworkHubTunnelController.providerIdentifier else {
