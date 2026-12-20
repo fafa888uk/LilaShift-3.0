@@ -21,6 +21,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import WatchConnectivity
 
 // MARK: - Catalog (six groups, existing features only)
 
@@ -375,6 +376,104 @@ enum BeautifyEvaluator {
     }
 }
 
+// MARK: - Display & signing classification (pure, unit-tested)
+
+/// Which display the app is currently on, from the real screen
+/// size. A Duo inner display is large and near-square; a Duo outer
+/// display is indistinguishable from an ordinary phone screen, so
+/// `phoneLike` never claims "not a Duo" — it says exactly that.
+enum BeautifyDisplayKind: String, Equatable, Sendable {
+    case innerLike
+    case phoneLike
+    case unknown
+
+    var label: String {
+        switch self {
+        case .innerLike:
+            return LilaCopy.localized("疑似 Duo 内屏（展开）", "Likely Duo inner display")
+        case .phoneLike:
+            return LilaCopy.localized("外屏或普通直板屏（无法区分）",
+                                      "Outer or ordinary phone display")
+        case .unknown:
+            return LilaCopy.localized("无法确认", "Unknown")
+        }
+    }
+
+    static func classify(width: Double, height: Double) -> BeautifyDisplayKind {
+        guard width > 0, height > 0 else { return .unknown }
+        let short = min(width, height)
+        let long = max(width, height)
+        // Inner displays: short side at iPad-mini scale and a
+        // near-square aspect. Ordinary phones stay well under
+        // 500 pt on the short side with a tall aspect.
+        if short >= 600, long / short <= 1.45 { return .innerLike }
+        if short < 500, long / short >= 1.6 { return .phoneLike }
+        return .unknown
+    }
+}
+
+/// Certificate classification from the signed entitlements, pure
+/// so every certificate combination is unit-tested: wildcard,
+/// matching bundle, random bundle, unreadable — each with and
+/// without the HealthKit entitlement (health features need
+/// `com.apple.developer.healthkit`; a random-bundle certificate
+/// usually lacks it, which must read as 证书无健康权限， never as
+/// available).
+struct BeautifySigningClassification: Equatable, Sendable {
+    var kind: String
+    var bundleMatches: Bool?
+    var directChannel: Bool
+    var healthKitEntitlement: Bool?
+
+    var healthKitLabel: String {
+        switch healthKitEntitlement {
+        case .some(true):
+            return LilaCopy.localized("可用（证书含健康权限）",
+                                      "Available (HealthKit entitlement present)")
+        case .some(false):
+            return LilaCopy.localized("证书无健康权限（健康功能不可用）",
+                                      "No HealthKit entitlement on this certificate")
+        case .none:
+            return LilaCopy.localized("无法确认（签名信息未读取到）", "Unknown")
+        }
+    }
+}
+
+enum BeautifySigningClassifier {
+    static func classify(
+        bundleID: String,
+        applicationIdentifier: String?,
+        entitlementsReadable: Bool,
+        healthKitEntitlement: Bool?,
+        unsandboxed: Bool
+    ) -> BeautifySigningClassification {
+        let signedBundle = applicationIdentifier.flatMap { value -> String? in
+            guard let dot = value.firstIndex(of: ".") else { return nil }
+            return String(value[value.index(after: dot)...])
+        }
+        let wildcard = signedBundle?.contains("*") ?? false
+        let matches = signedBundle.map { $0 == bundleID || wildcard }
+        let kind: String
+        if !entitlementsReadable || signedBundle == nil {
+            kind = LilaCopy.localized("未读取到签名信息", "Signing info unread")
+        } else if wildcard {
+            kind = LilaCopy.localized("通配证书，可直接使用", "Wildcard certificate")
+        } else if matches == true {
+            kind = LilaCopy.localized("包名匹配证书，可直接使用",
+                                      "Matching-bundle certificate")
+        } else {
+            kind = LilaCopy.localized(
+                "随机包名证书（签名属于 \(signedBundle ?? "—")），需令牌",
+                "Random-bundle certificate; token needed")
+        }
+        return BeautifySigningClassification(
+            kind: kind,
+            bundleMatches: matches,
+            directChannel: wildcard || matches == true || unsandboxed,
+            healthKitEntitlement: entitlementsReadable ? healthKitEntitlement : nil)
+    }
+}
+
 // MARK: - Device probe (real readings only; unknown stays unknown)
 
 struct BeautifyProbe: Equatable, Sendable {
@@ -391,6 +490,15 @@ struct BeautifyProbe: Equatable, Sendable {
     var siriEntitlement: Bool?
     var packetTunnelEntitlement: Bool?
     var containerEntitlement: Bool?
+    /// HealthKit entitlement on the signing certificate; health
+    /// features are unavailable without it.
+    var healthKitEntitlement: Bool?
+    var healthKitLabel: String = ""
+    /// Current display size in points and its Duo inner/outer
+    /// classification from the real screen bounds.
+    var displayWidth: Double = 0
+    var displayHeight: Double = 0
+    var displayKind: BeautifyDisplayKind = .unknown
     var tokenSaved: Bool = false
     var channelConnected: Bool?
     var localDevVPNInstalled: Bool?
@@ -400,6 +508,11 @@ struct BeautifyProbe: Equatable, Sendable {
     var weChatInstalled: Bool?
     var qqInstalled: Bool?
     var douyinInstalled: Bool?
+    /// Apple Watch pairing via WatchConnectivity (health module
+    /// reads watch heart rate / HRV / sleep through HealthKit
+    /// next stage; a Watch app/complication is signing-limited
+    /// and labelled as such there).
+    var watchPaired: Bool?
 
     var isProbed: Bool { !modelName.isEmpty }
 }
@@ -424,10 +537,17 @@ enum BeautifyProber {
         result.salesRegion = salesRegion
         let rate = UIScreen.main.maximumFramesPerSecond
         result.maximumRefreshRate = rate > 0 ? rate : nil
+        let bounds = UIScreen.main.bounds
+        result.displayWidth = Double(bounds.width)
+        result.displayHeight = Double(bounds.height)
+        result.displayKind = BeautifyDisplayKind.classify(
+            width: result.displayWidth, height: result.displayHeight)
         result.weChatInstalled = canOpen("weixin://")
         result.qqInstalled = canOpen("mqq://")
         result.douyinInstalled = canOpen("snssdk1128://")
         result.localDevVPNInstalled = canOpen("localdevvpn://")
+        result.watchPaired = WCSession.isSupported()
+            ? WCSession.default.isPaired : nil
 
         let signing = await Task.detached(priority: .utility) {
             readSigning()
@@ -437,6 +557,8 @@ enum BeautifyProber {
         result.siriEntitlement = signing.siri
         result.packetTunnelEntitlement = signing.packetTunnel
         result.containerEntitlement = signing.container
+        result.healthKitEntitlement = signing.classification.healthKitEntitlement
+        result.healthKitLabel = signing.classification.healthKitLabel
         result.tokenSaved = !Hotd0g.savedTokenStrings.isEmpty
         let channel = await Task.detached(priority: .utility) { () -> Bool in
             Hotd0g.consumeSavedTokens()
@@ -464,57 +586,45 @@ enum BeautifyProber {
     }
 
     private struct SigningReading: Sendable {
-        var kind: String
-        var bundleMatches: Bool?
+        var classification: BeautifySigningClassification
         var siri: Bool?
         var packetTunnel: Bool?
         var container: Bool?
-        var directChannel: Bool
+        var kind: String { classification.kind }
+        var bundleMatches: Bool? { classification.bundleMatches }
+        var directChannel: Bool { classification.directChannel }
     }
 
     /// Same entitlement reading as the signing health check,
     /// summarized for the detection card: certificate kind
     /// （通配 / 包名匹配 / 随机包名）, bundle-id consistency, and the
-    /// Siri / packet-tunnel / container entitlements.
+    /// Siri / packet-tunnel / container / HealthKit entitlements.
+    /// Classification itself is the pure, unit-tested
+    /// `BeautifySigningClassifier`.
     private static func readSigning() -> SigningReading {
-        let bundleID = Bundle.main.bundleIdentifier ?? ""
         var entitlements: [String: Any]?
         if let executable = Bundle.main.executableURL,
            let data = try? Data(contentsOf: executable) {
             entitlements = GXEntitlementsReader.entitlements(inMachOData: data)
                 as? [String: Any]
         }
-        let appID = entitlements?["application-identifier"] as? String
-        let signedBundle = appID.flatMap { value -> String? in
-            guard let dot = value.firstIndex(of: ".") else { return nil }
-            return String(value[value.index(after: dot)...])
-        }
-        let wildcard = signedBundle?.contains("*") ?? false
-        let matches = signedBundle.map { $0 == bundleID || wildcard }
-        let kind: String
-        if entitlements == nil || signedBundle == nil {
-            kind = LilaCopy.localized("未读取到签名信息", "Signing info unread")
-        } else if wildcard {
-            kind = LilaCopy.localized("通配证书，可直接使用", "Wildcard certificate")
-        } else if matches == true {
-            kind = LilaCopy.localized("包名匹配证书，可直接使用", "Matching-bundle certificate")
-        } else {
-            kind = LilaCopy.localized(
-                "随机包名证书（签名属于 \(signedBundle ?? "—")），需令牌",
-                "Random-bundle certificate; token needed")
-        }
+        let classification = BeautifySigningClassifier.classify(
+            bundleID: Bundle.main.bundleIdentifier ?? "",
+            applicationIdentifier: entitlements?["application-identifier"] as? String,
+            entitlementsReadable: entitlements != nil,
+            healthKitEntitlement: entitlements == nil ? nil
+                : (entitlements?["com.apple.developer.healthkit"] as? Bool ?? false),
+            unsandboxed: Hotd0g.isUnsandboxed)
         let networkExtension = entitlements?[
             "com.apple.developer.networking.networkextension"] as? [String]
         return SigningReading(
-            kind: kind,
-            bundleMatches: matches,
+            classification: classification,
             siri: entitlements?["com.apple.developer.siri"] as? Bool,
             packetTunnel: entitlements == nil ? nil
                 : (networkExtension?.contains("packet-tunnel-provider") ?? false),
             container: entitlements?.keys.contains {
                 $0.contains("mobile-container") || $0.contains("MobileContainer")
-            },
-            directChannel: wildcard || matches == true || Hotd0g.isUnsandboxed)
+            })
     }
 }
 
@@ -527,6 +637,25 @@ struct AuroraBeautifyView: View {
     @State private var probe = BeautifyProbe()
     @State private var probing = false
     @State private var query = ""
+    /// Evaluated rows per group, recomputed only when the probe
+    /// or the search query changes — never per render or scroll
+    /// frame. The page itself is one LazyVStack of plain rows
+    /// inside a single glass panel per group (no per-row glass,
+    /// no images to decode), so scrolling stays cheap.
+    @State private var evaluated: [String: [(entry: BeautifyEntry,
+                                              availability: BeautifyAvailability)]] = [:]
+
+    private func reevaluate() {
+        var next: [String: [(entry: BeautifyEntry,
+                              availability: BeautifyAvailability)]] = [:]
+        for group in BeautifyCatalog.groups {
+            let visible = group.entries.filter {
+                BeautifyEvaluator.matches($0, query: query)
+            }
+            next[group.id] = BeautifyEvaluator.sorted(visible, in: probe.environment)
+        }
+        evaluated = next
+    }
 
     private var searching: Bool {
         !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -548,12 +677,22 @@ struct AuroraBeautifyView: View {
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
+        .onScrollPhaseChange { _, phase in
+            // Same refresh-rate hint as Home: ask for up to
+            // 120 Hz only while actually scrolling.
+            if phase == .idle { RefreshRateHint.shared.release() }
+            else { RefreshRateHint.shared.activate() }
+        }
         .lilaPageBackground()
         .navigationTitle(LilaCopy.localized("美化", "Beautify"))
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query,
                     prompt: LilaCopy.localized("搜索美化功能", "Search beautify features"))
-        .task { await refreshProbe() }
+        .onChange(of: query) { _, _ in reevaluate() }
+        .task {
+            reevaluate()
+            await refreshProbe()
+        }
     }
 
     private func refreshProbe() async {
@@ -565,6 +704,7 @@ struct AuroraBeautifyView: View {
         let region = model.snapshot?.document.extra[GestaltKeys.regionCode] as? String
         probe = await BeautifyProber.probe(salesRegion: region)
         probing = false
+        reevaluate()
     }
 
     // MARK: Detection card
@@ -597,6 +737,8 @@ struct AuroraBeautifyView: View {
                                     "未读取（先在首页读取设备配置）", "Unread; read the device on Home first"))
                     detectionRow(LilaCopy.localized("灵动岛 / 常亮 / 高刷", "Island / Always-On / Refresh"),
                                  hardwareSummary)
+                    detectionRow(LilaCopy.localized("当前屏幕（Duo 内外屏）", "Display (Duo Inner/Outer)"),
+                                 "\(Int(probe.displayWidth))×\(Int(probe.displayHeight)) pt · \(probe.displayKind.label)")
                     detectionRow(LilaCopy.localized("签名证书", "Certificate"),
                                  probe.certificateKind)
                     detectionRow(LilaCopy.localized("包名一致性", "Bundle ID Match"),
@@ -605,12 +747,18 @@ struct AuroraBeautifyView: View {
                                               no: LilaCopy.localized("不一致，请按证书绑定包名重新签名", "Mismatch; re-sign with the certificate bundle ID")))
                     detectionRow(LilaCopy.localized("Siri / 隧道 / 容器权限", "Siri / Tunnel / Container"),
                                  entitlementSummary)
+                    detectionRow(LilaCopy.localized("健康权限（HealthKit）", "HealthKit Entitlement"),
+                                 probe.healthKitLabel)
                     detectionRow(LilaCopy.localized("hotd0g 令牌与通道", "hotd0g Token & Channel"),
                                  tokenSummary)
                     detectionRow(LilaCopy.localized("LocalDevVPN 通道", "LocalDevVPN Channel"),
                                  localDevVPNSummary)
                     detectionRow(LilaCopy.localized("已装应用", "Installed Apps"),
                                  installedAppsSummary)
+                    detectionRow("Apple Watch",
+                                 yesNoUnknown(probe.watchPaired,
+                                              yes: LilaCopy.localized("已配对（健康数据经 HealthKit 读取）", "Paired"),
+                                              no: LilaCopy.localized("未配对", "Not paired")))
                     if VersionSentinel.gatesFunction(forBuild: probe.osBuild) {
                         Label(LilaCopy.localized(
                             "当前系统已封堵核心写入机制（iOS 27.3 beta 2 起，beta 1 支持）。写入类功能已标「系统封堵」，本地创作类不受影响。",
@@ -766,13 +914,12 @@ struct AuroraBeautifyView: View {
 
     @ViewBuilder
     private func groupSection(_ group: BeautifyGroup) -> some View {
-        let visible = group.entries.filter { BeautifyEvaluator.matches($0, query: query) }
-        if !visible.isEmpty {
+        let rows = evaluated[group.id] ?? []
+        if !rows.isEmpty {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: group.title)
                 LilaGlassCard {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        let rows = BeautifyEvaluator.sorted(visible, in: probe.environment)
                         ForEach(Array(rows.enumerated()), id: \.element.entry.id) { index, row in
                             entryRow(row.entry, availability: row.availability)
                             if index < rows.count - 1 {

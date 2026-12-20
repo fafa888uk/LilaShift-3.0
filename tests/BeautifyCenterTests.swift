@@ -4,6 +4,7 @@
 // precedence), stable available-first sorting, hardware knowledge
 // tables, and the global-refresh three-mode parameters.
 import XCTest
+@testable import GestaltX
 
 final class BeautifyCenterTests: XCTestCase {
 
@@ -245,6 +246,116 @@ final class BeautifyCenterTests: XCTestCase {
         XCTAssertEqual(BeautifyHardwareKnowledge.alwaysOn(
             identifier: "iPhone17,3"), false)
         XCTAssertNil(BeautifyHardwareKnowledge.alwaysOn(identifier: "iPhone99,1"))
+    }
+
+    // MARK: Display (Duo inner/outer) classification
+
+    func testDisplayKindClassification() {
+        // Ordinary phone / Duo outer: tall aspect, narrow short side.
+        XCTAssertEqual(BeautifyDisplayKind.classify(width: 402, height: 874),
+                       .phoneLike)
+        XCTAssertEqual(BeautifyDisplayKind.classify(width: 874, height: 402),
+                       .phoneLike)
+        // Duo inner: large, near-square.
+        XCTAssertEqual(BeautifyDisplayKind.classify(width: 834, height: 1000),
+                       .innerLike)
+        XCTAssertEqual(BeautifyDisplayKind.classify(width: 1000, height: 834),
+                       .innerLike)
+        // In-between and degenerate sizes stay unknown.
+        XCTAssertEqual(BeautifyDisplayKind.classify(width: 550, height: 800),
+                       .unknown)
+        XCTAssertEqual(BeautifyDisplayKind.classify(width: 0, height: 0),
+                       .unknown)
+    }
+
+    // MARK: Signing / HealthKit classification
+
+    func testSigningClassifierCombinations() {
+        let bundle = "com.fafa.lilashift.aurora"
+        // Wildcard + HealthKit: direct channel, health available.
+        var result = BeautifySigningClassifier.classify(
+            bundleID: bundle, applicationIdentifier: "TEAMID.*",
+            entitlementsReadable: true, healthKitEntitlement: true,
+            unsandboxed: false)
+        XCTAssertEqual(result.bundleMatches, true)
+        XCTAssertTrue(result.directChannel)
+        XCTAssertEqual(result.healthKitEntitlement, true)
+        XCTAssertTrue(result.healthKitLabel.contains("可用"))
+        // Matching bundle, no HealthKit: direct, health unavailable.
+        result = BeautifySigningClassifier.classify(
+            bundleID: bundle,
+            applicationIdentifier: "TEAMID.com.fafa.lilashift.aurora",
+            entitlementsReadable: true, healthKitEntitlement: false,
+            unsandboxed: false)
+        XCTAssertEqual(result.bundleMatches, true)
+        XCTAssertTrue(result.directChannel)
+        XCTAssertTrue(result.healthKitLabel.contains("证书无健康权限"))
+        // Random bundle, no HealthKit: token needed + no health.
+        result = BeautifySigningClassifier.classify(
+            bundleID: bundle,
+            applicationIdentifier: "TEAMID.com.xhetA.iIajgfD",
+            entitlementsReadable: true, healthKitEntitlement: false,
+            unsandboxed: false)
+        XCTAssertEqual(result.bundleMatches, false)
+        XCTAssertFalse(result.directChannel)
+        XCTAssertTrue(result.kind.contains("随机包名"))
+        XCTAssertTrue(result.healthKitLabel.contains("证书无健康权限"))
+        // Random bundle but unsandboxed: direct channel anyway.
+        result = BeautifySigningClassifier.classify(
+            bundleID: bundle,
+            applicationIdentifier: "TEAMID.com.xhetA.iIajgfD",
+            entitlementsReadable: true, healthKitEntitlement: false,
+            unsandboxed: true)
+        XCTAssertTrue(result.directChannel)
+        // Unreadable entitlements: everything unknown, never
+        // assumed available.
+        result = BeautifySigningClassifier.classify(
+            bundleID: bundle, applicationIdentifier: nil,
+            entitlementsReadable: false, healthKitEntitlement: true,
+            unsandboxed: false)
+        XCTAssertNil(result.bundleMatches)
+        XCTAssertFalse(result.directChannel)
+        XCTAssertNil(result.healthKitEntitlement)
+        XCTAssertTrue(result.healthKitLabel.contains("无法确认"))
+    }
+
+    // MARK: Model / build matrix
+
+    func testModelBuildMatrix() {
+        // (identifier, island, alwaysOn) across known models.
+        let models: [(String, Bool?, Bool?)] = [
+            ("iPhone15,2", true, true),    // 14 Pro
+            ("iPhone14,7", false, false),  // 14
+            ("iPhone15,4", true, false),   // 15
+            ("iPhone17,3", true, false),   // 16
+            ("iPhone17,5", false, false),  // 16e
+            ("iPhone18,3", true, true),    // 17
+            ("iPhone18,4", true, true),    // Air
+            ("iPhone18,5", false, false),  // 17e
+            ("iPhone99,1", nil, nil),      // unknown future model
+        ]
+        for (identifier, island, alwaysOn) in models {
+            XCTAssertEqual(BeautifyHardwareKnowledge.dynamicIsland(
+                identifier: identifier), island, identifier)
+            XCTAssertEqual(BeautifyHardwareKnowledge.alwaysOn(
+                identifier: identifier), alwaysOn, identifier)
+        }
+        // Builds: supported trains, beta 1 side, beta 2 threshold,
+        // newer train fail-closed, unreadable.
+        let builds: [(String?, Bool)] = [
+            ("23A362", false),   // iOS 26 train: supported
+            ("24B83", false),    // 27.2 train: supported
+            ("24C5048a", false), // just before threshold: supported
+            ("24C5049d", true),  // 27.3 beta 2: blocked
+            ("24C6000a", true),  // past threshold: blocked
+            ("25A100", true),    // newer train: blocked fail-closed
+            (nil, true),         // unreadable: gated, never assumed
+            ("", true),
+        ]
+        for (build, gated) in builds {
+            XCTAssertEqual(VersionSentinel.gatesFunction(forBuild: build),
+                           gated, build ?? "nil")
+        }
     }
 
     // MARK: Global refresh modes
