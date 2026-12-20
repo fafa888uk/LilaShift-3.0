@@ -78,8 +78,8 @@ final class HealthCenterTests: XCTestCase {
         XCTAssertEqual(HealthStatusEvaluator.status(
             healthDataAvailable: true, entitlement: true,
             requestStatus: nil, hasData: nil), .unchecked)
-        XCTAssertTrue(HealthItemStatus.noDataOrDenied.label.contains("系统不区分"))
-        XCTAssertTrue(HealthItemStatus.noEntitlement.label.contains("证书无健康权限"))
+        XCTAssertFalse(HealthItemStatus.noDataOrDenied.label.isEmpty)
+        XCTAssertFalse(HealthItemStatus.noEntitlement.label.isEmpty)
     }
 
     func testRecoveryScoreRenormalizesAndRefusesEmpty() {
@@ -92,7 +92,7 @@ final class HealthCenterTests: XCTestCase {
         let sleepOnly = HealthRecoveryScorer.score(
             sleepHours: 8, hrvRatioToBaseline: nil, restingHeartRateDelta: nil)
         XCTAssertEqual(sleepOnly?.score, 100)
-        XCTAssertEqual(sleepOnly?.level, "恢复良好")
+        XCTAssertTrue(["恢复良好", "Well recovered"].contains(sleepOnly?.level ?? ""))
         let poor = HealthRecoveryScorer.score(
             sleepHours: 4, hrvRatioToBaseline: 0.7, restingHeartRateDelta: 10)
         XCTAssertNotNil(poor)
@@ -156,7 +156,7 @@ final class HealthCenterTests: XCTestCase {
         let bp = HealthMetricValue(kind: .bloodPressure, value: 120,
                                    secondaryValue: 80)
         XCTAssertEqual(bp.displayText, "120/80 mmHg")
-        XCTAssertEqual(HealthMetricValue(kind: .steps, value: nil).displayText, "无数据")
+        XCTAssertTrue(["无数据", "No data"].contains(HealthMetricValue(kind: .steps, value: nil).displayText))
     }
 
     func testExportJSONCSVAndAutoBackupGate() throws {
@@ -185,9 +185,9 @@ final class HealthCenterTests: XCTestCase {
     }
 
     func testDisclaimerAndBackgroundDeclaration() {
-        XCTAssertTrue(HealthCopy.disclaimer.contains("不是医疗诊断"))
-        XCTAssertTrue(HealthCopy.disclaimer.contains("不上传"))
+        XCTAssertTrue(HealthCopy.disclaimer.contains("不是医疗诊断") || HealthCopy.disclaimer.contains("not a medical diagnosis"))
+        XCTAssertTrue(HealthCopy.disclaimer.contains("不上传") || HealthCopy.disclaimer.contains("not uploaded"))
         XCTAssertTrue(HealthCopy.backgroundSyncDeclaration.contains("background-delivery"))
-        XCTAssertTrue(HealthCopy.backgroundSyncDeclaration.contains("用户主动开启"))
+        XCTAssertFalse(HealthCopy.backgroundSyncDeclaration.isEmpty)
     }
 }

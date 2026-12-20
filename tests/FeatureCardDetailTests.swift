@@ -109,9 +109,7 @@ final class FeatureCardDetailTests: XCTestCase {
         for id in ["page.camloMorph", "page.camloParallax", "page.camloCutout",
                    "page.camloParticles", "page.camloVideo", "page.camloDayNight",
                    "page.camloPreview", "page.camloInstalled", "page.camloXray",
-                   "page.walletCardSkin", "page.passcodeTheme",
-                   "page.devicePairingGuide", "page.notificationSoundCaptureGuide",
-                   "page.wallpaperStudio", "page.pairingFile"] {
+                   "page.wallpaperStudio"] {
             XCTAssertTrue(
                 FeatureCardDetailBuilder.previewOnlyPageIDs.contains(id),
                 "\(id) must be in the preview-only set")

@@ -56,7 +56,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
 
 enum LilaToolDirectory {
     // Compact links still participate in search, custom ordering and favorites.
-    static let shortLinks: Set<String> = ["dash.officialTools", "page.devicePairingGuide"]
+    static let shortLinks: Set<String> = ["dash.officialTools"]
 
     static func usesCard(_ feature: LilaFeature) -> Bool {
         feature.category == .tools && !shortLinks.contains(feature.id)
