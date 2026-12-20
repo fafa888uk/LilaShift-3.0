@@ -23,6 +23,21 @@ enum DeviceBoundPlist {
         guard root?[proofKey] != nil else { return nil }
         return try verify(exported, key: key(create: false))
     }
+    /// Payload of a LilaShift/GestaltX export whose proof
+    /// cannot verify on this installation (reinstalled app,
+    /// new keychain key, backup from the same device under a
+    /// different signing identity). The proof becomes a
+    /// warning, not a rejection: structure is still fully
+    /// validated, and callers mark the import unverified.
+    static func unverifiedPayload(_ exported: Data) -> Data? {
+        guard var outer = try? PropertyListSerialization.propertyList(
+                from: exported, options: [], format: nil) as? [String: Any],
+              let proof = outer.removeValue(forKey: proofKey) as? [String: Any],
+              let payload = proof["payload"] as? Data,
+              (try? GestaltDocument(data: payload)) != nil
+        else { return nil }
+        return payload
+    }
     static func seal(_ payload: Data, key: Data) throws -> Data {
         try SharedPlistInbox.validate(payload)
         guard key.count == 32, var root = try PropertyListSerialization.propertyList(from: payload, options: [], format: nil) as? [String: Any] else { throw invalid }

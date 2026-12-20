@@ -119,11 +119,18 @@ enum RestoreEngine {
         let payload: Data
         let proof: SandboxProof
         if outer[DeviceBoundPlist.proofKey] != nil {
-            do {
-                guard let verified = try verifyProof(exported) else { throw SandboxFailure.invalidExternalProof }
+            if let verified = try? verifyProof(exported), let verified {
                 payload = verified
-            } catch { throw SandboxFailure.invalidExternalProof }
-            proof = .verifiedExport
+                proof = .verifiedExport
+            } else if let unverified = DeviceBoundPlist.unverifiedPayload(exported) {
+                // Own backup whose device proof cannot verify
+                // on this installation: import with a warning
+                // (noProof confirmation), never reject outright.
+                payload = unverified
+                proof = .noProof
+            } else {
+                throw SandboxFailure.invalidExternalProof
+            }
         } else {
             payload = exported
             proof = .noProof

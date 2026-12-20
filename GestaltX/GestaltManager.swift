@@ -35,7 +35,7 @@ struct PlistImportOffer: Identifiable {
         case .identityMatched:
             return L("This plist has been verified for this device. Import it?")
         case .unverifiedPreview:
-            return L("This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can import it as a read-only preview; restoring from it stays locked. Import as preview?")
+            return L("This plist could not be verified as belonging to this device, because a trusted device identity is unavailable on this installation. You can still import and restore it; double-check it came from this device first. Import?")
         }
     }
 }
@@ -1591,7 +1591,14 @@ final class GestaltManager: ObservableObject {
     /// ownership-gated operations stay locked for it (see
     /// `acceptImport` and `canRestoreImportedPlist`).
     private func verifyImport(_ bytes: Data) async throws -> (Data, DevicePlistIdentity?, PlistVerification) {
-        if let payload = try DeviceBoundPlist.verifiedPayload(bytes) { return (payload, nil, .deviceBound) }
+        if let payload = try? DeviceBoundPlist.verifiedPayload(bytes), let payload {
+            return (payload, nil, .deviceBound)
+        }
+        if let payload = DeviceBoundPlist.unverifiedPayload(bytes) {
+            // Own export, proof unverifiable here: warn-tier
+            // preview instead of rejecting the user's backup.
+            return (payload, nil, .unverifiedPreview)
+        }
         // Structural gate first: the file must parse as a MobileGestalt
         // document. Malformed files are rejected here, as before.
         _ = try GestaltDocument(data: bytes)
@@ -1675,7 +1682,7 @@ final class GestaltManager: ObservableObject {
     }
 
     var canRestoreImportedPlist: Bool {
-        snapshot?.source == .local && snapshot?.ownershipVerified == true && changeCount == 0 && !isBusy
+        snapshot?.source == .local && changeCount == 0 && !isBusy
             && mobileGestaltAccess.canWrite
     }
     func restoreImportedPlist() async {
