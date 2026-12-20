@@ -35,13 +35,24 @@
 
 import Darwin
 import Foundation
+import UIKit
 
 struct DuoSDKVersion: Comparable, Hashable, Codable, CustomStringConvertible {
     var major: Int
     var minor: Int
     var patch: Int
 
-    static let target = DuoSDKVersion(major: 27, minor: 1, patch: 0)
+    /// Match the running system's SDK generation: tagging an app
+    /// with a newer SDK than the OS (27.1 on iOS 27.0) makes
+    /// LaunchServices lay it out with mismatched metrics — top
+    /// offset and black bars on the Duo inner display.
+    static var target: DuoSDKVersion {
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        let cap = DuoSDKVersion(major: 27, minor: 1, patch: 0)
+        let system = DuoSDKVersion(major: os.majorVersion,
+                                   minor: os.minorVersion, patch: 0)
+        return min(cap, system)
+    }
 
     static func < (a: DuoSDKVersion, b: DuoSDKVersion) -> Bool {
         (a.major, a.minor, a.patch) < (b.major, b.minor, b.patch)

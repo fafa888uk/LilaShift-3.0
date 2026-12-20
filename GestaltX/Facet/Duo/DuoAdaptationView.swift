@@ -2,7 +2,7 @@
 //
 //  DuoAdaptationView.swift
 //  "Duo Full-Screen Adaptation" home entry: per-app toggles that
-//  raise the SDK version LaunchServices has on record to 27.1, so
+//  raise the SDK version LaunchServices has on record to the current system version, so
 //  legacy apps (Douyin first) lay out adaptively on the iPhone
 //  Duo inner display instead of letterboxing. Hosted by
 //  FacetToolHost, so the hotd0g gate and token import are shared.
@@ -113,7 +113,7 @@ final class DuoAdaptationModel: ObservableObject {
             if app.sdk < .target {
                 return forced.contains(app.bundleID) ? .drifted : .legacy
             }
-            return .native
+            return forced.contains(app.bundleID) ? .drifted : .native
         }
         return app.sdk >= .target ? .native : .legacy
     }
@@ -126,7 +126,11 @@ final class DuoAdaptationModel: ObservableObject {
         var changes: [String: DuoSDKVersion] = [:]
         for app in apps {
             let wanted = selection.contains(app.bundleID)
-            if wanted, app.sdk < .target {
+            if wanted, app.sdk != .target,
+               app.sdk < .target || original(of: app) != nil {
+                // Includes re-tagging apps we previously raised
+                // above the system SDK (27.1 on iOS 27.0), which
+                // caused top offset / black bars.
                 changes[app.bundleID] = .target
             } else if !wanted, app.sdk == .target,
                       let record = original(of: app), record.sdk < .target {
@@ -444,8 +448,8 @@ struct DuoAdaptationView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: LilaSpacing.small) {
             Text(LilaCopy.localized(
-                "把旧 SDK 应用在 LaunchServices 里的 SDK 标记升到 27.1，让它在 iPhone Duo 内屏自适应铺满（如抖音），不改应用本体、不重签名。已原生适配的应用不会被动。",
-                "Raise the SDK tag LaunchServices holds for legacy apps to 27.1 so they lay out adaptively on the iPhone Duo inner display (for example Douyin), without modifying or re-signing the app. Natively adapted apps are never touched."))
+                "把旧 SDK 应用在 LaunchServices 里的 SDK 标记升到当前系统版本，让它在 iPhone Duo 内屏自适应铺满（如抖音），不改应用本体、不重签名。已原生适配的应用不会被动。",
+                "Raise the SDK tag LaunchServices holds for legacy apps to the current system version so they lay out adaptively on the iPhone Duo inner display (for example Douyin), without modifying or re-signing the app. Natively adapted apps are never touched."))
                 .font(.subheadline)
                 .foregroundStyle(LilaColors.muted)
             Text(LilaCopy.localized(
