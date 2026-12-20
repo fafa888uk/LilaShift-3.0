@@ -548,7 +548,7 @@ struct AuroraHomeView: View {
                                 GridItem(.flexible(), alignment: .leading)],
                       alignment: .leading, spacing: LilaSpacing.medium) {
                 statusItem(LilaCopy.localized("版本", "Version"), "app.badge",
-                           "\(LilaResources.marketingVersion ?? "—") (\(LilaResources.buildNumber ?? "—"))")
+                           snapshotInputs?.versionLabel ?? "\(LilaResources.marketingVersion ?? "—") (\(LilaResources.buildNumber ?? "—"))")
                 statusItem(LilaCopy.localized("当前紫序剩余", "LilaShift signing left"), "signature",
                            certExpiryText ?? LilaCopy.localized("读取中", "Loading"))
                 statusItem(LilaCopy.localized("VPN 状态", "VPN"), "lock.shield",
