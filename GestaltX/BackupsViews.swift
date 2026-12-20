@@ -392,7 +392,12 @@ struct BackupsView: View {
                 set: { if !$0 { model.pendingPreferencePreview = nil } })) {
             Button(L("Cancel"), role: .cancel) { model.pendingPreferencePreview = nil }
             Button(LilaCopy.localized("恢复", "Restore")) {
-                Task { await model.confirmPreferenceRestore() }
+                // Capture before the alert dismissal clears it.
+                let preview = model.pendingPreferencePreview
+                model.pendingPreferencePreview = nil
+                if let preview {
+                    Task { await model.confirmPreferenceRestore(preview) }
+                }
             }
         } message: {
             if let preview = model.pendingPreferencePreview {

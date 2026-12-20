@@ -1840,10 +1840,15 @@ final class GestaltManager: ObservableObject {
             if data.starts(with: [0x50, 0x4b, 0x03, 0x04]) {
                 return .zipArchive
             }
-            let head = String(decoding: data.prefix(4096), as: UTF8.self)
-            if head.contains("LilaShift.Preferences") {
+            // Full JSON structure check: the format marker may
+            // sit past any fixed prefix in a large backup.
+            if let object = try? JSONSerialization.jsonObject(with: data),
+               let root = object as? [String: Any],
+               let payload = root["payload"] as? [String: Any],
+               payload["format"] as? String == "LilaShift.Preferences" {
                 return .preferenceBackup
             }
+            let head = String(decoding: data.prefix(4096), as: UTF8.self)
             if head.contains("<plist") || head.contains("CacheExtra")
                 || head.contains("CacheData") {
                 return .plistBackup
@@ -1857,10 +1862,28 @@ final class GestaltManager: ObservableObject {
     }
 
     func prepareSandboxBackupExport(_ url: URL) async -> RestoreEngine.SandboxReview? {
-        guard !isBusy else { return nil }
+        guard !isBusy else {
+            message = LilaCopy.localized(
+                "正在处理上一项操作，导入未开始。请等当前操作完成后再重新选择文件导入。",
+                "Another operation is running; import did not start. Wait for it to finish, then pick the file again.")
+            return nil
+        }
         isBusy = true; defer { isBusy = false }
-        // Route by content first.
-        if let raw = try? Data(contentsOf: url) {
+        // Read off the main thread with a size cap; routing by
+        // content happens on the bytes, never the extension.
+        let raw = await Task.detached(priority: .userInitiated) { () -> Data? in
+            let size = (try? FileManager.default.attributesOfItem(
+                atPath: url.path)[.size] as? NSNumber)?.intValue ?? 0
+            guard size > 0, size <= 16 * 1024 * 1024 else { return nil }
+            return try? Data(contentsOf: url)
+        }.value
+        if raw == nil {
+            message = LilaCopy.localized(
+                "文件读取失败或超过 16 MB 上限，未导入。请确认文件完整后重试。",
+                "File could not be read or exceeds 16 MB. Check the file and retry.")
+            return nil
+        }
+        if let raw {
             switch BackupImportFormat.sniff(raw) {
             case .preferenceBackup:
                 do {
@@ -1913,8 +1936,7 @@ final class GestaltManager: ObservableObject {
         }
     }
 
-    func confirmPreferenceRestore() async {
-        guard let preview = pendingPreferencePreview else { return }
+    func confirmPreferenceRestore(_ preview: LilaPreferencePreview) async {
         pendingPreferencePreview = nil
         do {
             let changed = try await LilaPreferenceStore.shared.restore(preview)
