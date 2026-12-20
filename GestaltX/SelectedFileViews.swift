@@ -119,9 +119,10 @@ struct SelectedFileEditor: View {
     private func show(_ selected: SelectedFileVault.Document) {
         // Wrong-entry guidance: backups belong to their own
         // pages, not the raw original-file editor.
-        switch GestaltManager.BackupImportFormat.sniff(selected.bytes, filename: selected.name) {
-        case .networkBackup, .migrationArchive, .layoutBackup, .zipArchive, .preferenceBackup:
-            status = GestaltManager.BackupImportFormat.sniff(selected.bytes, filename: selected.name).guidance ?? status
+        let kind = GestaltManager.BackupImportFormat.sniff(selected.bytes, filename: selected.name)
+        switch kind {
+        case .networkBackup, .migrationArchive, .layoutBackup, .zipArchive, .preferenceBackup, .deidentified:
+            status = kind.guidance ?? status
         case .plistBackup, .jsonUnknown, .unknown:
             break
         }

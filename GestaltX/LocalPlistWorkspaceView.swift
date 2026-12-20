@@ -167,10 +167,6 @@ struct LocalPlistWorkspaceView: View {
         importGeneration += 1
         let generation = importGeneration
         notice = nil
-        if url.lastPathComponent.lowercased().hasSuffix(".lilanetbackup") {
-            notice = GestaltManager.BackupImportFormat.networkBackup.guidance
-            return
-        }
         if let size = LocalPlistWorkspace.selectedFileSize(url),
            size > SharedPlistInbox.maximumByteCount {
             notice = GestaltManager.sizeMessage(actual: size, limit: SharedPlistInbox.maximumByteCount,
@@ -178,9 +174,7 @@ struct LocalPlistWorkspaceView: View {
             return
         }
         do {
-            let data = try await Task.detached {
-                try LocalPlistWorkspace.readSelectedFile(url, limit: SharedPlistInbox.maximumByteCount)
-            }.value
+            let data = try await LocalPlistWorkspace.readSelectedFileAsync(url, limit: SharedPlistInbox.maximumByteCount)
             guard generation == importGeneration, !Task.isCancelled else { return }
             switch GestaltManager.BackupImportFormat.sniff(data, filename: url.lastPathComponent) {
             case .plistBackup:
@@ -214,11 +208,14 @@ struct LocalPlistWorkspaceView: View {
                 return
             }
             finishImport(data, name: url.lastPathComponent, asNew: false)
-        } catch LocalPlistWorkspace.Failure.tooLarge {
+        } catch is CancellationError { return }
+        catch LocalPlistWorkspace.Failure.tooLarge {
+            guard generation == importGeneration, !Task.isCancelled else { return }
             notice = GestaltManager.sizeMessage(actual: LocalPlistWorkspace.selectedFileSize(url) ?? 0,
                                                 limit: SharedPlistInbox.maximumByteCount,
                                                 kind: LilaCopy.localized("文件", "File"))
         } catch {
+            guard generation == importGeneration, !Task.isCancelled else { return }
             operationLog.record(.plist, .error, LilaCopy.localized("导入副本未完成", "Copy import did not complete"))
             notice = LilaCopy.localized("导入未完成。需要有效的字典 plist，且不能是链接。", "Import did not complete. A valid dictionary plist is required, and it must not be a link.")
         }
