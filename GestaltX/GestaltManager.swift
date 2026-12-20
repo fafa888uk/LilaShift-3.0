@@ -1814,9 +1814,70 @@ final class GestaltManager: ObservableObject {
         }
     }
 
+    /// Format sniffing by content, never by extension: the
+    /// picker lets every file through and the import routes
+    /// itself — plist backup, preference backup, or a plain
+    /// explanation of what the file actually is.
+    enum BackupImportFormat {
+        case plistBackup
+        case preferenceBackup
+        case zipArchive
+        case unknown
+        static func sniff(_ data: Data) -> BackupImportFormat {
+            if data.starts(with: [0x62, 0x70, 0x6c, 0x69, 0x73, 0x74]) {
+                return .plistBackup
+            }
+            if data.starts(with: [0x50, 0x4b, 0x03, 0x04]) {
+                return .zipArchive
+            }
+            let head = String(decoding: data.prefix(4096), as: UTF8.self)
+            if head.contains("LilaShift.Preferences") {
+                return .preferenceBackup
+            }
+            if head.contains("<plist") || head.contains("CacheExtra")
+                || head.contains("CacheData") {
+                return .plistBackup
+            }
+            if (try? PropertyListSerialization.propertyList(
+                from: data, options: [], format: nil)) != nil {
+                return .plistBackup
+            }
+            return .unknown
+        }
+    }
+
     func prepareSandboxBackupExport(_ url: URL) async -> RestoreEngine.SandboxReview? {
         guard !isBusy else { return nil }
         isBusy = true; defer { isBusy = false }
+        // Route by content first.
+        if let raw = try? Data(contentsOf: url) {
+            switch BackupImportFormat.sniff(raw) {
+            case .preferenceBackup:
+                do {
+                    let preview = try await LilaPreferenceStore.shared.preview(raw)
+                    let changed = try await LilaPreferenceStore.shared.restore(preview)
+                    message = changed
+                        ? LilaCopy.localized("已识别为偏好备份并恢复完成。", "Recognized as a preference backup and restored.")
+                        : LilaCopy.localized("已识别为偏好备份，当前设置与备份一致，无需恢复。", "Preference backup already matches current settings.")
+                } catch {
+                    message = LilaCopy.localized("已识别为偏好备份，但恢复失败：", "Preference backup restore failed: ")
+                        + error.localizedDescription
+                }
+                return nil
+            case .zipArchive:
+                message = LilaCopy.localized(
+                    "这是 ZIP 压缩包，不是备份 plist。请先解压，再导入里面的 plist 备份文件。",
+                    "This is a ZIP archive. Extract it and import the plist backup inside.")
+                return nil
+            case .unknown:
+                message = LilaCopy.localized(
+                    "无法识别这个文件：既不是 plist 备份，也不是偏好备份。请确认选择的是紫序导出的备份文件。",
+                    "Unrecognized file: neither a plist backup nor a preference backup.")
+                return nil
+            case .plistBackup:
+                break
+            }
+        }
         do {
             let task = Task.detached(priority: .userInitiated) {
                 let data = try LocalPlistWorkspace.readSelectedBackupExport(url)
