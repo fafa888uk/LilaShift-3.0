@@ -89,20 +89,22 @@ enum AuroraStatusRoute: String, CaseIterable {
     case pairing = "page.dvtLocation"
 }
 
-/// The home entries in fixed order (2026-12-20 reorder): practical
-/// high-frequency features first, grouped by task, experimental
-/// last and labelled. Every practical feature is reachable from
-/// Home directly; nothing practical hides in a flat "new features"
-/// list any more (the old 新功能 section mixed cache cleaning with
-/// Metal HUD and buried Duo adaptation at the very bottom).
-/// 常用 Apple Intelligence / 国行 eSIM / 应用签名 / VPN 连接 /
-///   液态玻璃 / Duo 全屏适配;
-/// 网络与代理 网络环境检测 / Siri 大模型 / Wi-Fi 文件分享;
+/// The home entries in fixed order (58000048 reorder): the eight
+/// most important features sit in 常用 on the first screen, the
+/// rest are grouped by task below, experimental last and
+/// labelled. Every practical feature is reachable from Home
+/// directly — an entry that cannot be found counts as not
+/// delivered — and nothing hides in a flat "new features" list.
+/// 常用（第一屏） 国行 AI / 国行 eSIM / 签名与自动续签 / 配置备份 /
+///   网络环境检测 / 美化中心 / 全局高刷 / 应用液态玻璃;
+/// 解锁与适配 Duo 全屏适配 / 温控与升级;
+/// 应用增强 通话录音提示音 / 系统铃声;
+/// 签名与安装 签名体检 / IPA 检查;
+/// 网络与代理 VPN 连接 / 虚拟定位 / 解锁后自动恢复 / Siri 大模型 /
+///   Wi-Fi 文件分享;
 /// 美化与系统 状态栏 / 图标 / 角标 / 钱包卡面 / 壁纸工坊（含视频
 ///   壁纸）/ 启动图 / 桌面布局 / 字体 / SpringBoard / 刷新主屏幕;
-/// 文件与清理 真清缓存 / 容器管理 / 文件浏览 / 重复文件 /
-///   数据迁移 / 配置备份;
-/// 实用工具 虚拟定位 / 通话录音提示音 / 系统铃声 / IPA 检查;
+/// 文件与清理 真清缓存 / 容器管理 / 文件浏览 / 重复文件 / 数据迁移;
 /// 实验功能 相机专业开关 / Metal HUD / 秒针冻结（明确标注实验）.
 /// 更多工具 stays as the trailing row into the Tools tab.
 /// Registry IDs resolve through `LilaFeatureRegistry`; tapping a
@@ -127,38 +129,43 @@ enum AuroraHomeCore {
 
     static var sections: [Section] {
         [
-            // First screen: the eight shortcuts people open most
-            // (2026-12-20 user-confirmed order).
+            // First screen: the eight most important features
+            // (58000048 user-confirmed order) — 国行 AI, eSIM,
+            // signing, backups, network check, beautify, global
+            // refresh and app glass, visible without scrolling
+            // past the status cards.
             Section(id: "common",
                     title: LilaCopy.localized("常用", "Common"),
-                    entryIDs: ["page.appGlass", "page.duoAdaptation",
-                               "page.networkProbe", "extra.networkHub",
-                               signingID, "page.funCacheClean",
-                               "page.dvtLocation", "page.facetStatusBar"]),
+                    entryIDs: ["dash.aiOnly", "dash.esimRegion",
+                               signingID, "page.backups",
+                               "page.networkProbe", "page.beautify",
+                               "page.globalRefresh", "page.appGlass"]),
             Section(id: "unlock",
                     title: LilaCopy.localized("解锁与适配", "Unlock & Adaptation"),
-                    entryIDs: ["dash.aiOnly", "dash.esimRegion",
-                               "page.globalRefresh", "page.systemTweaks"]),
+                    entryIDs: ["page.duoAdaptation", "page.systemTweaks"]),
             Section(id: "enhance",
                     title: LilaCopy.localized("应用增强", "App Enhancements"),
                     entryIDs: ["page.funCallTone", "page.funRingtone"]),
             Section(id: "signing",
                     title: LilaCopy.localized("签名与安装", "Signing & Install"),
-                    entryIDs: ["page.signingHealth", "page.ipaAudit", "page.backups"]),
+                    entryIDs: ["page.signingHealth", "page.ipaAudit"]),
             Section(id: "network",
                     title: LilaCopy.localized("网络与代理", "Network & Proxy"),
-                    entryIDs: ["page.autoRestore", "page.siriLLM", "page.funWiFiShare"]),
+                    entryIDs: ["extra.networkHub", "page.dvtLocation",
+                               "page.autoRestore", "page.siriLLM",
+                               "page.funWiFiShare"]),
             Section(id: "beauty",
                     title: LilaCopy.localized("美化与系统", "Appearance & System"),
-                    entryIDs: ["page.beautify", "page.facetIconTheme", "page.facetBadges",
-                               "page.facetWalletCard", "page.wallpaperStudio",
-                               "page.launchArtwork", "page.funHomeLayout",
-                               "page.funFontInstaller", "page.funSpringBoard",
-                               "page.facetRespring"]),
+                    entryIDs: ["page.facetStatusBar", "page.facetIconTheme",
+                               "page.facetBadges", "page.facetWalletCard",
+                               "page.wallpaperStudio", "page.launchArtwork",
+                               "page.funHomeLayout", "page.funFontInstaller",
+                               "page.funSpringBoard", "page.facetRespring"]),
             Section(id: "files",
                     title: LilaCopy.localized("文件与清理", "Files & Cleanup"),
-                    entryIDs: ["page.funContainers", "page.fileBrowser",
-                               "page.funDuplicates", "page.funDataMigration"]),
+                    entryIDs: ["page.funCacheClean", "page.funContainers",
+                               "page.fileBrowser", "page.funDuplicates",
+                               "page.funDataMigration"]),
             Section(id: "experimental",
                     title: LilaCopy.localized("实验功能", "Experimental"),
                     note: LilaCopy.localized("实验性功能，效果因机型与系统版本而异",

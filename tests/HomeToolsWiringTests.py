@@ -33,10 +33,12 @@ class HomeToolsWiringTests(unittest.TestCase):
         positions = [sections.index(title) for title in titles]
         self.assertEqual(positions, sorted(positions))
         self.assertIn("实验性功能，效果因机型与系统版本而异", sections)
-        # Common section leads with the high-frequency entries.
-        common = ['"page.appGlass"', '"page.duoAdaptation"', '"page.networkProbe"',
-                  '"extra.networkHub"', "signingID", '"page.funCacheClean"',
-                  '"page.dvtLocation"', '"page.facetStatusBar"']
+        # Common section leads with the first-screen 常用 8:
+        # 国行 AI / eSIM / 签名续签 / 备份恢复 / 网络环境 / 美化 /
+        # 全局高刷 / 应用玻璃 (58000048).
+        common = ['"dash.aiOnly"', '"dash.esimRegion"', "signingID",
+                  '"page.backups"', '"page.networkProbe"', '"page.beautify"',
+                  '"page.globalRefresh"', '"page.appGlass"']
         positions = [sections.index(entry) for entry in common]
         self.assertEqual(positions, sorted(positions))
         # Practical features all on Home; no flat 新功能 bucket.

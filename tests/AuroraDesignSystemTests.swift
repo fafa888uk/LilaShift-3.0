@@ -223,8 +223,11 @@ final class AuroraDesignSystemTests: XCTestCase {
                        ["dash.unlock", "extra.otaUpdateCenter", "page.deviceDiagnostics", "page.modifiedValues"])
         XCTAssertTrue(Set(cards.map(\.id)).isDisjoint(with: AuroraHomeCore.featureIDs))
         XCTAssertTrue(LilaUsageStore.shortcuts("").isEmpty)
-        XCTAssertEqual(LilaUsageStore.shortcuts("unknown,classic.backups,page.backups,dash.aiOnly").map(\.id),
-                       ["page.backups", "dash.aiOnly"])
+        // Aliases canonicalize, unknown ids drop, and entries fixed
+        // in the first-screen 常用 8 (page.backups, dash.aiOnly)
+        // never consume a shortcut slot.
+        XCTAssertEqual(LilaUsageStore.shortcuts("unknown,extra.nodeSubscription,page.wallpaperStudio,page.backups,dash.aiOnly").map(\.id),
+                       ["extra.networkHub", "page.wallpaperStudio"])
         XCTAssertEqual(LilaUsageStore.shortcuts(LilaUsageStore.recommended + ",page.appearance").count, 4)
     }
 
@@ -246,18 +249,24 @@ final class AuroraDesignSystemTests: XCTestCase {
                        ["common", "unlock", "enhance", "signing",
                         "network", "beauty", "files", "experimental"])
         XCTAssertEqual(AuroraHomeCore.sections.map(\.entryIDs), [
-            ["page.appGlass", "page.duoAdaptation", "page.networkProbe",
-             "extra.networkHub", AuroraHomeCore.signingID, "page.funCacheClean",
-             "page.dvtLocation", "page.facetStatusBar"],
-            ["dash.aiOnly", "dash.esimRegion", "page.globalRefresh", "page.systemTweaks"],
+            // First screen 常用 8 (58000048): 国行 AI / eSIM /
+            // 签名续签 / 备份恢复 / 网络环境 / 美化 / 全局高刷 /
+            // 应用玻璃.
+            ["dash.aiOnly", "dash.esimRegion",
+             AuroraHomeCore.signingID, "page.backups",
+             "page.networkProbe", "page.beautify",
+             "page.globalRefresh", "page.appGlass"],
+            ["page.duoAdaptation", "page.systemTweaks"],
             ["page.funCallTone", "page.funRingtone"],
-            ["page.signingHealth", "page.ipaAudit", "page.backups"],
-            ["page.autoRestore", "page.siriLLM", "page.funWiFiShare"],
-            ["page.beautify", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
-             "page.wallpaperStudio", "page.launchArtwork", "page.funHomeLayout",
-             "page.funFontInstaller", "page.funSpringBoard", "page.facetRespring"],
-            ["page.funContainers", "page.fileBrowser", "page.funDuplicates",
-             "page.funDataMigration"],
+            ["page.signingHealth", "page.ipaAudit"],
+            ["extra.networkHub", "page.dvtLocation",
+             "page.autoRestore", "page.siriLLM", "page.funWiFiShare"],
+            ["page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
+             "page.facetWalletCard", "page.wallpaperStudio", "page.launchArtwork",
+             "page.funHomeLayout", "page.funFontInstaller", "page.funSpringBoard",
+             "page.facetRespring"],
+            ["page.funCacheClean", "page.funContainers", "page.fileBrowser",
+             "page.funDuplicates", "page.funDataMigration"],
             ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
         // 37 categorized entries plus the 更多工具 trailing row.
