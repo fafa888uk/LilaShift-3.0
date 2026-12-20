@@ -49,6 +49,7 @@ final class Stage8AcceptanceTests: XCTestCase {
     // MARK: - Reloc MFi retirement (§3.1, §9)
 
     func testCatalogHasNoRelocOrMFiReference() {
+        XCTAssertEqual(FeatureCatalog.allItems.count, 114,
                        "The scan below must cover the whole catalog")
         for item in FeatureCatalog.allItems {
             for field in [item.id, item.chineseName, item.englishTitle, item.chineseDescription] {
