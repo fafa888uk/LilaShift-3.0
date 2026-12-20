@@ -59,5 +59,18 @@ class AppGlassBatchWiringTests(unittest.TestCase):
         self.assertIn("抖音仅只读探查，不参与批量写入", view)
 
 
+class BatteryPowerWiringTests(unittest.TestCase):
+    def test_parser_and_attribution(self):
+        body = read("GestaltX/BatteryPowerDiagnostics.swift")
+        self.assertIn("IOPSCopyExternalPowerAdapterDetails", body)
+        self.assertIn("UsbHvcMenu", body)
+        self.assertIn("Apache-2.0", body)
+        self.assertTrue((ROOT / "GestaltX/Licenses/MiniWatts-Apache-2.0.txt").exists())
+        self.assertIn('"page.batteryPower"', read("GestaltX/AuroraHomeView.swift"))
+        notices = read("THIRD_PARTY_NOTICES.md")
+        self.assertIn("MiniWatts", notices)
+        self.assertIn("MiniWatts-Apache-2.0.txt", notices)
+
+
 if __name__ == "__main__":
     unittest.main()

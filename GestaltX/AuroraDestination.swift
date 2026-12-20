@@ -53,6 +53,7 @@ enum AuroraOfficialPage: String, Equatable {
     // App Liquid Glass (hotd0g): WeChat first, extensible catalog.
     case appGlass
     case wechatLab
+    case batteryPower
     // Fun Tools (2026-12-19): nine Home 新功能 tools.
     case funRingtone
     case funContainers

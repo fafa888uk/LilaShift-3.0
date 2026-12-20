@@ -106,3 +106,64 @@ final class AppGlassBatchTests: XCTestCase {
         XCTAssertEqual(lines[1], "qq: No backup; skipped.")
     }
 }
+
+final class BatteryPowerTests: XCTestCase {
+    func testParserAdapterAndProfiles() {
+        let adapter: [String: Any] = [
+            "Name": "USB-C Power Adapter", "Manufacturer": "Apple",
+            "Watts": 30, "Voltage": 15000, "Current": 2000,
+            "UsbHvcHvcIndex": 2,
+            "UsbHvcMenu": [
+                ["Index": 1, "MaxVoltage": 5000, "MaxCurrent": 3000],
+                ["Index": 2, "MaxVoltage": 15000, "MaxCurrent": 2000],
+                ["Index": 3, "MaxVoltage": 65535, "MaxCurrent": 65535],
+            ],
+        ]
+        let source: [String: Any] = [
+            "Current Capacity": 80, "Is Charging": true,
+            "Power Source State": "AC Power", "Time to Full Charge": 42,
+        ]
+        let reading = BatteryPowerParser.parse(adapter: adapter, powerSource: source)
+        XCTAssertEqual(reading.percent, 80)
+        XCTAssertTrue(reading.isCharging)
+        XCTAssertTrue(reading.externalConnected)
+        XCTAssertEqual(reading.timeRemainingMinutes, 42)
+        XCTAssertEqual(reading.adapterRatedWatts, 30)
+        XCTAssertEqual(reading.adapterCeilingWatts, 30)
+        XCTAssertEqual(reading.profiles.count, 2) // 0xFFFF placeholder dropped
+        XCTAssertEqual(reading.negotiatedProfile?.index, 2)
+        XCTAssertEqual(reading.negotiatedProfile?.watts, 30)
+    }
+
+    func testParserMissingDataStaysNil() {
+        let reading = BatteryPowerParser.parse(adapter: nil, powerSource: nil)
+        XCTAssertNil(reading.percent)
+        XCTAssertNil(reading.adapterRatedWatts)
+        XCTAssertTrue(reading.profiles.isEmpty)
+        XCTAssertFalse(reading.externalConnected)
+    }
+
+    func testHistoryEnergyAndPlausibility() {
+        var history = BatteryPowerHistory()
+        var reading = BatteryPowerReading()
+        reading.cellPowerWatts = 10
+        history.append(reading, at: Date(timeIntervalSince1970: 0))
+        history.append(reading, at: Date(timeIntervalSince1970: 3600))
+        // Gap >= 600s is skipped by the trapezoid, so use a
+        // dense pair for the energy assertion instead.
+        var dense = BatteryPowerHistory()
+        dense.append(reading, at: Date(timeIntervalSince1970: 0))
+        dense.append(reading, at: Date(timeIntervalSince1970: 360))
+        XCTAssertEqual(dense.energyWattHours ?? 0, 1.0, accuracy: 0.001)
+        XCTAssertEqual(dense.averageWatts, 10)
+        reading.cellPowerWatts = 500
+        dense.append(reading, at: Date(timeIntervalSince1970: 420))
+        XCTAssertEqual(dense.samples.count, 2) // implausible dropped
+        XCTAssertEqual(history.samples.count, 2)
+    }
+
+    func testBatteryPowerWiring() {
+        XCTAssertTrue(AuroraHomeCore.orderedIDs.contains("page.batteryPower"))
+        XCTAssertNotNil(AuroraDestination.resolve("page.batteryPower"))
+    }
+}

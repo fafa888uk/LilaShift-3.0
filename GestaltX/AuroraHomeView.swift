@@ -170,7 +170,7 @@ enum AuroraHomeCore {
                     title: LilaCopy.localized("实验功能", "Experimental"),
                     note: LilaCopy.localized("实验性功能，效果因机型与系统版本而异",
                                              "Experimental; results vary by model and iOS version"),
-                    entryIDs: ["page.funCameraPro", "page.funMetalHUD",
+                    entryIDs: ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD",
                                "page.funClockFreeze"]),
         ]
     }

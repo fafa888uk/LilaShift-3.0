@@ -689,3 +689,20 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
 - SigCheck (MIT, via hjbbn146/vellum; Vellum is not fully open
   source and no closed module is copied): signing-health check
   idea cross-checked 2026-12-20; implementation independent.
+
+- **MiniWatts** (research reference and reused format facts,
+  Apache-2.0) — Copyright 2026 ZhaoHe Studio, by ResistanceTo.
+  Source: https://github.com/ResistanceTo/MiniWatts (checked at
+  f39623f, 2026-12-20). License: Apache License 2.0; full text:
+  GestaltX/Licenses/MiniWatts-Apache-2.0.txt. Per-file check: no
+  SPDX headers in upstream Swift files; the repository LICENSE
+  is Apache-2.0 and its NOTICE credits ios-charging-monitor
+  (ChargeSpeed, MIT, Greg Wilson) for the dlsym/IOKit method.
+  Only interoperability facts were used: resolving
+  IOPSCopyExternalPowerAdapterDetails / IOPSCopyPowerSourcesInfo
+  with dlsym, the UsbHvcMenu/UsbHvcHvcIndex PD profile fields,
+  the 0xFFFF placeholder entry, and that adapter voltage x
+  current is a negotiated ceiling, not live power. No MiniWatts
+  code is copied; GestaltX/BatteryPowerDiagnostics.swift and
+  BatteryPowerView.swift are LilaShift's own. HID sensor arrays,
+  widgets and Live Activities are not included.

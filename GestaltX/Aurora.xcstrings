@@ -18447,6 +18447,38 @@
           }
         }
       }
+    },
+    "Battery Power Diagnostics": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery Power Diagnostics"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电池功率诊断"
+          }
+        }
+      }
+    },
+    "Adapter rated power, negotiated ceiling and USB-PD profile menu from powerd, plus cell-side power, true health, temperature and in-page sampling history from the read-only powerlog. Ceiling is not live input power.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adapter rated power, negotiated ceiling and USB-PD profile menu from powerd, plus cell-side power, true health, temperature and in-page sampling history from the read-only powerlog. Ceiling is not live input power."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充电器标称功率、协商上限与 USB-PD 档位菜单（powerd），加电芯功率、真实健康度、温度与本页采样历史（powerlog 只读）。协商上限不是实时输入功率。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
