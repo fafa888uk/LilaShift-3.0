@@ -477,7 +477,7 @@ enum HealthCopy {
     static var disclaimer: String {
         LilaCopy.localized(
             "健康数据只在本机读取与保存，不上传服务器。恢复评分是基于睡眠、HRV 与静息心率的趋势参考，不是医疗诊断；身体不适请咨询医生。",
-            "Health data is read and kept on this device only. The recovery score is a trend reference from sleep, HRV and resting heart rate, not a medical diagnosis.")
+            "Health data is read and kept on this device only, not uploaded to any server. The recovery score is a trend reference from sleep, HRV and resting heart rate, not a medical diagnosis.")
     }
 
     static var backgroundSyncDeclaration: String {
