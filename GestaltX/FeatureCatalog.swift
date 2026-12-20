@@ -525,18 +525,6 @@ enum FeatureCatalog {
         // write path exists yet, so all three point at the
         // official-tools destination, where nothing writes to
         // Wallet, the lock screen, or another app's container.
-        page(id: "page.walletCardSkin", category: .personalization,
-             title: "Wallet Card Skin",
-             subtitle: "Choose artwork, add a nickname and a network, preview the card face, then export. Preview only — it never writes to Wallet.",
-             destination: .officialTools, symbol: "creditcard.fill"),
-        page(id: "page.passcodeTheme", category: .screenLock,
-             title: "Passcode Theme",
-             subtitle: "Slice one image across the ten lock-screen keys or cut a circle per key, then import or export a .passthm theme. Preview only — it never writes the lock screen.",
-             destination: .officialTools, symbol: "lock.circle"),
-        page(id: "page.pairingFile", category: .advancedTools,
-             title: "Pairing File",
-             subtitle: "Import a pairing file, check its structure, and export the original back. Structure only — it never proves the file works.",
-             destination: .officialTools, symbol: "link"),
         // This ID is retained for existing favorites. The destination
         // is the same preferences screen linked from Home and Profile.
         page(id: "page.appearance", category: .screenLock,
@@ -549,14 +537,6 @@ enum FeatureCatalog {
         // subsystem, capture runs from the App Audio Library.
         // Both point at .officialTools, where OfficialToolsPage
         // links the guide views.
-        page(id: "page.devicePairingGuide", category: .deviceDiagnostics,
-             title: "Device Pairing Guide",
-             subtitle: "Review device requirements and pairing status information.",
-             destination: .officialTools, symbol: "link"),
-        page(id: "page.notificationSoundCaptureGuide", category: .deviceDiagnostics,
-             title: "Notification Sound Guide",
-             subtitle: "Review requirements and status messages for the sound library.",
-             destination: .officialTools, symbol: "dot.radiowaves.left.and.right"),
         // DVT port (5.1.0): one page for developer simulation
         // over the LocalDevVPN loopback. Fixed pin only in v1.
         // DVT is the only virtual-location route: the former

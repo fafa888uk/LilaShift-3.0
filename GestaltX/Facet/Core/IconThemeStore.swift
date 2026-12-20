@@ -264,6 +264,20 @@ final class IconThemeStore {
         try writeRawFile("\(clipDir)/Info.plist", data: infoData)
         log("wrote \(webclipID).webclip/Info.plist → \(cleanID)")
 
+        // Phase 2: read back icon and Info.plist; never report
+        // success on a write that did not land.
+        let iconBack = try Hotd0g.readOptional(iconPath)
+        let infoBack = try Hotd0g.readOptional("\(clipDir)/Info.plist")
+        let parsed = infoBack.flatMap {
+            try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: Any]
+        }
+        guard iconBack == iconPNG,
+              parsed?["ApplicationBundleIdentifier"] as? String == cleanID,
+              parsed?["Title"] as? String == cleanTitle else {
+            throw IconThemeError.io(L("Icon write did not verify on read-back. The original layout backup is kept; refresh SpringBoard and retry."))
+        }
+        log("icon read-back verified for \(cleanID)")
+
         // 4. Update IconState.plist (+ DesiredIconState.plist if present)
         if hideOriginal {
             let swapped = try swapInIconState(from: cleanID, to: webclipID, appendIfMissing: true, log: log)

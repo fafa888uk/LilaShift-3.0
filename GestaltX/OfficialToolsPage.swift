@@ -64,21 +64,6 @@ struct OfficialToolsPage: View {
                     Label(L("本地plist工作区"), systemImage: "doc.badge.gearshape")
                 }
                 NavigationLink {
-                    W10WalletCardView()
-                } label: {
-                    Label(W10WalletCardView.title, systemImage: "creditcard.fill")
-                }
-                NavigationLink {
-                    W10PasscodeThemeView()
-                } label: {
-                    Label(W10PasscodeThemeView.title, systemImage: "lock.circle")
-                }
-                NavigationLink {
-                    W10PairingFileView()
-                } label: {
-                    Label(W10PairingFileView.title, systemImage: "link")
-                }
-                NavigationLink {
                     UnifiedOperationLogView()
                 } label: {
                     Label(L("会话日志"), systemImage: "list.bullet.rectangle")

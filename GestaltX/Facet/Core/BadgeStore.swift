@@ -240,6 +240,26 @@ final class BadgeStore {
         try ensureAccess(log: log)
         try saveOperationBackup(log: log)
         try writeBadgeInternal(value, for: bundleID, log: log)
+        // Phase 2: read back and verify; never report success on a
+        // write that did not land.
+        let expected = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let db = try openDB(readWrite: false)
+        let current: [String: String]
+        do {
+            current = try readRawBadges(from: db)
+        } catch {
+            sqlite3_close(db)
+            throw error
+        }
+        sqlite3_close(db)
+        let actual = current[bundleID] ?? ""
+        let matches = (expected.isEmpty || expected == "0")
+            ? actual.isEmpty
+            : actual == expected
+        guard matches else {
+            throw BadgeError.access(L("Badge write did not verify on read-back. The original backup is kept; refresh SpringBoard and retry."))
+        }
+        log("badge read-back verified for \(bundleID)")
     }
 
     private func writeBadgeInternal(_ value: String, for bundleID: String, log: @escaping (String) -> Void) throws {

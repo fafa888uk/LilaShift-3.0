@@ -331,11 +331,17 @@ enum PresetCatalog {
     private static func build() -> [PresetEntry] {
         var entries: [PresetEntry] = []
         for capabilityEntry in CapabilityEntry.all {
+            // Phase 2 removal: on-device Siri is keep-only by design
+            // and can never be enabled; it is not a catalog entry.
+            // The internal guard and restore-original path remain.
+            if capabilityEntry.id == "siriOnDevice" { continue }
             guard let content = mergedChineseContent[capabilityEntry.id] else { continue }
             entries.append(entry(from: capabilityEntry, content: content))
         }
         entries.append(wapiEntry)
-        entries.append(modelNumberEntry)
+        // Phase 2 removal: the regulatory model-number picker is
+        // blocked by the identity guard at commit and cannot be
+        // applied; only restore-hardware-identity remains.
         entries.append(lockScreenTextEntry)
         entries.append(contentsOf: groupEntries)
         return entries
