@@ -79,6 +79,31 @@ enum DuoAdaptationError: LocalizedError {
     }
 }
 
+extension DuoAdaptationError {
+    /// Map raw system errors (e.g. NSPOSIXErrorDomain 1 EPERM from
+    /// the sandbox when the hotd0g lease/token does not cover the
+    /// LaunchServices container) to Simplified Chinese guidance
+    /// instead of leaking the raw domain/code to the user.
+    static func from(_ error: Error) -> DuoAdaptationError {
+        if let duo = error as? DuoAdaptationError { return duo }
+        let ns = error as NSError
+        if ns.domain == NSPOSIXErrorDomain, ns.code == 1 || ns.code == 13 {
+            return .zh(
+                "未获得访问权限：系统拒绝访问 LaunchServices 缓存，未做任何修改。请确认状态栏美化通道可用（随机包名证书需重新导入令牌），然后重启紫序再试；仍失败请截图反馈。",
+                "Access denied: iOS refused access to the LaunchServices cache. Nothing was changed. Make sure the Facet channel works (re-import the token for random-bundle certificates), restart LilaShift and retry.")
+        }
+        if ns.domain == NSCocoaErrorDomain,
+           ns.code == NSFileReadNoPermissionError || ns.code == NSFileWriteNoPermissionError {
+            return .zh(
+                "未获得访问权限：系统拒绝访问 LaunchServices 缓存，未做任何修改。请确认状态栏美化通道可用（随机包名证书需重新导入令牌），然后重启紫序再试。",
+                "Access denied: iOS refused access to the LaunchServices cache. Nothing was changed. Re-import the token if needed, restart LilaShift and retry.")
+        }
+        return .zh(
+            "操作失败，未做任何修改。原因：\(error.localizedDescription)",
+            "Failed. Nothing was changed. Reason: \(error.localizedDescription)")
+    }
+}
+
 enum DuoAdaptationEngine {
     static let maxStoreBytes = 64 * 1024 * 1024
     private static let storePathKey = "DuoAdaptation.storePath"
@@ -477,7 +502,7 @@ enum DuoAdaptationEngine {
                 lastError = error
             }
         }
-        if let lastError { throw lastError }
+        if let lastError { throw DuoAdaptationError.from(lastError) }
         throw DuoAdaptationError.zh(
             "找不到 LaunchServices 缓存。需要 hotd0g 通道，且当前 iOS 版本未修复该通道。",
             "Could not locate the LaunchServices cache. This needs the hotd0g channel on an iOS version that has not patched it.")
@@ -492,16 +517,33 @@ enum DuoAdaptationEngine {
     /// Write the requested SDK triples into the live store.
     /// Returns a human-readable summary of what changed.
     static func apply(changes: [String: DuoSDKVersion]) throws -> String {
-        let (path, original, apps) = try load()
-        return try withStoreLease(path: path) {
-            try applyLocked(path: path, original: original, apps: apps, changes: changes)
+        do {
+            let (path, original, apps) = try load()
+            return try withStoreLease(path: path) {
+                try applyLocked(path: path, original: original, apps: apps, changes: changes)
+            }
+        } catch {
+            throw DuoAdaptationError.from(error)
         }
     }
 
     private static func applyLocked(path: String, original: Data, apps: [DuoAppRecord],
                                     changes: [String: DuoSDKVersion]) throws -> String {
         let directory = (path as NSString).deletingLastPathComponent
-        try Hotd0g.grant(directory)
+        do {
+            try Hotd0g.grant(directory)
+        } catch {
+            // The lease may cover the container root but not the
+            // Caches folder itself; try the ancestors before giving
+            // up, then report in Simplified Chinese.
+            var granted = false
+            var ancestor = directory
+            for _ in 0..<3 {
+                ancestor = (ancestor as NSString).deletingLastPathComponent
+                if (try? Hotd0g.grant(ancestor)) != nil { granted = true; break }
+            }
+            if !granted { throw DuoAdaptationError.from(error) }
+        }
 
         // The untouched store must validate before we touch it.
         let work = try workDirectory()
