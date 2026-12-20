@@ -377,15 +377,16 @@ extension LocalPlistWorkspaceTests {
         let otherKey = Data(repeating: 0x2a, count: 32)
         let exported = try DeviceBoundPlist.seal(payload, key: key)
 
-        // Proof mismatch / unverifiable: warned unverified import
-        // requiring confirmation, never marked verified.
-        let wrongKey = try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") {
+        // Proof mismatch / unverifiable: distinct hard failures,
+        // never downgraded to a warned unverified import.
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") {
             try DeviceBoundPlist.verify($0, key: otherKey)
+        }) { XCTAssertEqual($0 as? RestoreEngine.SandboxFailure,
+                             .invalidExternalProof(.checksumFailed)) }
+        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") { _ in nil }) {
+            XCTAssertEqual($0 as? RestoreEngine.SandboxFailure,
+                           .invalidExternalProof(.cannotVerify))
         }
-        XCTAssertEqual(wrongKey.proof, .proofUnverified)
-        XCTAssertTrue(wrongKey.requiresConfirmationWithoutProof)
-        let noKey = try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") { _ in nil }
-        XCTAssertEqual(noKey.proof, .proofUnverified)
         var altered = try XCTUnwrap(PropertyListSerialization.propertyList(from: exported, format: nil) as? [String: Any])
         var future = try XCTUnwrap(altered[DeviceBoundPlist.proofKey] as? [String: Any])
         future["version"] = 99
