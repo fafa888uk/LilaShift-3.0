@@ -884,6 +884,10 @@ struct FunCallToneView: View {
     @State private var status: CallToneStatus?
     @State private var lockAfter = false
     @State private var confirmsRestore = false
+    @State private var pickingCustom = false
+    @State private var customPreview: PreparedCustomTone?
+    @State private var customURL: URL?
+    @State private var confirmsCustom = false
 
     var body: some View {
         FunPage(title: ft("通话录音提示音", "Call Recording Tone"),
@@ -895,7 +899,9 @@ struct FunCallToneView: View {
                                    value: status.present.isEmpty ? ft("未找到", "Not found")
                                        : status.present.joined(separator: ", "))
                     LabeledContent(ft("当前", "Current"),
-                                   value: status.silenced ? ft("已静音", "Silenced")
+                                   value: CallToneStore.isCustomized()
+                                       ? ft("自定义提示音", "Custom tone")
+                                       : status.silenced ? ft("已静音", "Silenced")
                                        : ft("原始提示音", "Original tones"))
                     if status.locked {
                         Text(ft("文件已锁定，还原时会自动解锁。", "Files are locked; restore unlocks them."))
@@ -927,9 +933,72 @@ struct FunCallToneView: View {
                 }
                 .disabled(runner.busy || !(status?.hasBackup ?? false))
             }
+            Section(ft("自定义提示音", "Custom Tone")) {
+                Text(ft("选一段自己的音频替换开始/结束提示音：自动转成原文件格式与等长时长（过长截断、过短补静音），原始文件先备份，可一键还原。替换或静音后对方可能不知道正在录音，请遵守当地法律并取得同意。",
+                        "Replace the start/stop tones with your own audio: converted to the original format and exact duration (trimmed or silence-padded), originals backed up, one-tap restore. The other party may not know recording started — follow local law and get consent."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                Button {
+                    pickingCustom = true
+                } label: {
+                    Label(ft("选择音频文件", "Choose audio file"),
+                          systemImage: "waveform")
+                }
+                .disabled(runner.busy)
+                if let preview = customPreview {
+                    LabeledContent(ft("所选音频", "Selected"),
+                                   value: preview.displayName)
+                    LabeledContent(ft("时长", "Duration"),
+                                   value: String(format: "%.1fs",
+                                                 preview.sourceDurationSeconds))
+                    HStack(alignment: .center, spacing: 2) {
+                        ForEach(Array(preview.peaks.enumerated()), id: \.offset) { _, peak in
+                            Capsule()
+                                .fill(Color.accentColor)
+                                .frame(width: 3, height: max(3, CGFloat(peak) * 36))
+                        }
+                    }
+                    .frame(height: 40)
+                    .accessibilityLabel(ft("波形预览", "Waveform preview"))
+                    Button {
+                        confirmsCustom = true
+                    } label: {
+                        Label(ft("替换为自定义提示音", "Replace with custom tone"),
+                              systemImage: "speaker.wave.2")
+                    }
+                    .disabled(runner.busy)
+                }
+            }
             FunStatusText(text: runner.status)
         }
         .task { refresh() }
+        .fileImporter(isPresented: $pickingCustom,
+                      allowedContentTypes: [.audio]) { result in
+            switch result {
+            case .success(let url):
+                runner.run({ try CustomCallTone.prepare(sourceURL: url) }) { preview in
+                    customPreview = preview
+                    customURL = url
+                }
+            case .failure(let error):
+                runner.status = error.localizedDescription
+            }
+        }
+        .confirmationDialog(ft("替换为自定义提示音？", "Replace with custom tone?"),
+                            isPresented: $confirmsCustom, titleVisibility: .visible) {
+            Button(ft("确认替换", "Replace")) {
+                guard let url = customURL else { return }
+                let lock = lockAfter
+                runner.run({ try CallToneStore.setCustom(sourceURL: url, lockAfter: lock) }) { value in
+                    status = value
+                    runner.status = ft("已替换为自定义提示音并回读校验。打一通电话录音测试；不满意可一键还原。",
+                                       "Custom tone written and verified. Test with a recorded call; restore anytime.")
+                }
+            }
+            Button(ft("取消", "Cancel"), role: .cancel) {}
+        } message: {
+            Text(ft("原始提示音先备份。替换后对方可能不知道正在录音，请遵守当地法律并取得同意。",
+                    "Originals are backed up first. The other party may not know recording started — follow local law and get consent."))
+        }
         .confirmationDialog(ft("还原原始提示音？", "Restore original tones?"),
                             isPresented: $confirmsRestore, titleVisibility: .visible) {
             Button(ft("确认还原", "Restore"), role: .destructive) {

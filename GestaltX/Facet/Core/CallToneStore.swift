@@ -36,6 +36,8 @@ enum CallToneStore {
                             "StartDisclosure.caf",
                             "StopDisclosure.caf"]
 
+    static var backupDirectoryForCustom: URL { backupDirectory }
+
     private static var backupDirectory: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("CallToneBackups", isDirectory: true)
@@ -46,6 +48,22 @@ enum CallToneStore {
         do { try Hotd0g.grant("/private/var/mobile/Library") } catch {
             if !Hotd0g.hasTokenCoverage(for: directory) && !Hotd0g.isUnsandboxed {
                 throw error
+            }
+        }
+    }
+
+    static func existingFilesForCustom() throws -> [(name: String, path: String, data: Data)] {
+        try existing()
+    }
+
+    static func backupOriginalsForCustom(
+        files: [(name: String, path: String, data: Data)]) throws {
+        try FileManager.default.createDirectory(
+            at: backupDirectory, withIntermediateDirectories: true)
+        for file in files {
+            let backup = backupDirectory.appendingPathComponent(file.name)
+            if !FileManager.default.fileExists(atPath: backup.path) {
+                try file.data.write(to: backup, options: .atomic)
             }
         }
     }
@@ -133,6 +151,7 @@ enum CallToneStore {
                 "No call-recording tone files found. This needs the hotd0g channel and an OS build that ships them.")
         }
         if silenced {
+            clearCustomMarker()
             // Back up originals once, before the first write.
             try FileManager.default.createDirectory(
                 at: backupDirectory, withIntermediateDirectories: true)
@@ -178,6 +197,7 @@ enum CallToneStore {
     }
 
     private static func restore(files: [(name: String, path: String, data: Data)]) throws {
+        clearCustomMarker()
         var restored = 0
         for file in files {
             let backup = backupDirectory.appendingPathComponent(file.name)

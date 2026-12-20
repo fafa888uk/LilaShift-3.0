@@ -72,5 +72,17 @@ class BatteryPowerWiringTests(unittest.TestCase):
         self.assertIn("MiniWatts-Apache-2.0.txt", notices)
 
 
+class CustomCallToneWiringTests(unittest.TestCase):
+    def test_custom_tone_and_legal_notice(self):
+        body = read("GestaltX/Facet/Core/CustomCallTone.swift")
+        self.assertIn("AirBeepSwap", body)
+        self.assertIn("GPL-3.0", body)
+        self.assertIn("setCustom", body)
+        view = read("GestaltX/FunTools/FunToolsViews.swift")
+        self.assertIn("自定义提示音", view)
+        self.assertIn("请遵守当地法律并取得同意", view)
+        self.assertIn("AirBeepSwap", read("THIRD_PARTY_NOTICES.md"))
+
+
 if __name__ == "__main__":
     unittest.main()

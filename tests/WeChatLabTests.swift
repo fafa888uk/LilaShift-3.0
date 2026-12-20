@@ -167,3 +167,15 @@ final class BatteryPowerTests: XCTestCase {
         XCTAssertNotNil(AuroraDestination.resolve("page.batteryPower"))
     }
 }
+
+final class CustomCallToneTests: XCTestCase {
+    func testPeaksBucketing() {
+        XCTAssertEqual(CustomCallTone.peaks(samples: []), [])
+        let peaks = CustomCallTone.peaks(
+            samples: [0, 0.5, -1, 0.25, 0, 0, 2, 0], buckets: 4)
+        XCTAssertEqual(peaks.count, 4)
+        XCTAssertEqual(peaks[0], 0.5)
+        XCTAssertEqual(peaks[1], 1)
+        XCTAssertEqual(peaks[3], 1) // clamped
+    }
+}

@@ -706,3 +706,16 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   code is copied; GestaltX/BatteryPowerDiagnostics.swift and
   BatteryPowerView.swift are LilaShift's own. HID sensor arrays,
   widgets and Live Activities are not included.
+
+- **AirBeepSwap** (research reference, GPL-3.0) — by FlechazoPh.
+  Source: https://github.com/FlechazoPh/AirBeepSwap (checked at
+  eeb1c24, 2026-12-20). License: GNU GPL v3 (full text as
+  above). Per-file check: no SPDX headers in upstream Swift
+  files; the repository LICENSE is GPL v3 and its About page
+  credits AirBeep (LinkPass888, GPLv3) and airlift MIT
+  research. Only the product idea was used: user-audio custom
+  disclosure-tone replacement with waveform preview.
+  GestaltX/Facet/Core/CustomCallTone.swift is LilaShift's own
+  conversion (original format + exact frame count) over the
+  existing CallToneStore backup/restore; no code or audio
+  assets are copied.
