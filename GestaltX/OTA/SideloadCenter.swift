@@ -74,7 +74,11 @@ actor SideloadReader {
         let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-        request.setValue("LilaShift/5.7.0", forHTTPHeaderField: "User-Agent")
+        // Read the installed version/build; never hard-code a
+        // release number that goes stale on the next bump.
+        request.setValue(
+            "LilaShift/\(GestaltBrand.version) (\(GestaltBrand.build))",
+            forHTTPHeaderField: "User-Agent")
         let (temp, response) = try await session.download(for: request)
         do {
             guard let http = response as? HTTPURLResponse, let final = http.url, SideloadHTTPS.allowed(final) else {

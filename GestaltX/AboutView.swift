@@ -64,8 +64,17 @@ struct AboutView: View {
                           preview: SharePreview(GestaltBrand.productTitle, image: Image(GestaltBrand.markAsset, bundle: LilaResources.bundle))) {
                     Label(LilaCopy.localized("分享紫序", "Share LilaShift"), systemImage: "square.and.arrow.up")
                 }
-                Link(destination: Self.changelog) {
+                // Version history comes from the in-app OTA
+                // history (the signed release manifest), so it
+                // matches what this build can actually install;
+                // the external changelog is the GitHub main
+                // branch and may describe unreleased work.
+                NavigationLink { OTAUpdateView() } label: {
                     Label(AL("Version History"), systemImage: "clock.arrow.circlepath")
+                }
+                Link(destination: Self.changelog) {
+                    Label(LilaCopy.localized("更新日志（GitHub 主分支）", "Changelog (GitHub main)"),
+                          systemImage: "doc.text")
                 }
                 Link(destination: Self.help) {
                     Label(AL("Help Center"), systemImage: "questionmark.circle")

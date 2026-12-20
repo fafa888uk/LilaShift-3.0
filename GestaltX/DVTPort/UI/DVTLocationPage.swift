@@ -17,6 +17,7 @@ struct DVTLocationPage: View {
     @StateObject private var viewModel = DVTLocationViewModel.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var showForgetConfirm = false
+    @State private var routeSeekDraft: Double?
 
     var body: some View {
         ScrollView {
@@ -334,7 +335,7 @@ struct DVTLocationPage: View {
             }
             .pickerStyle(.segmented)
             .disabled(viewModel.sessionPhase.isBusy || viewModel.gpxBusy)
-            .onChange(of: viewModel.motionMode) { _, _ in viewModel.motionModeChanged() }
+            .onChange(of: viewModel.motionMode) { previous, _ in viewModel.motionModeChanged(from: previous) }
             if viewModel.motionMode != .pin {
                 Picker(AL("route.speed"), selection: $viewModel.speedPreset) {
                     ForEach(RouteSpeedPreset.allCases, id: \.self) { item in
@@ -360,10 +361,35 @@ struct DVTLocationPage: View {
                             Button(AL("route.clear")) { viewModel.clearRoute() }
                                 .disabled(viewModel.routePoints.isEmpty)
                         }.disabled(viewModel.sessionPhase.isBusy || viewModel.gpxBusy)
-                    } else {
-                        ProgressView(value: viewModel.playbackProgress)
-                        if viewModel.routeEnded { Text(AL("route.ended")).font(.caption) }
                     }
+                    // Route progress is scrubbable before starting,
+                    // while paused and while playing; the seek is
+                    // committed on release so a drag does not spam
+                    // location updates.
+                    HStack(spacing: 12) {
+                        Text(LilaCopy.localized("进度", "Progress"))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Slider(
+                            value: Binding(
+                                get: { routeSeekDraft ?? viewModel.playbackProgress },
+                                set: { routeSeekDraft = $0 }),
+                            in: 0...1,
+                            onEditingChanged: { editing in
+                                if !editing, let draft = routeSeekDraft {
+                                    routeSeekDraft = nil
+                                    viewModel.seekRoute(to: draft)
+                                }
+                            })
+                        Text("\(Int(((routeSeekDraft ?? viewModel.playbackProgress) * 100).rounded()))%")
+                            .font(.caption.monospacedDigit())
+                            .frame(minWidth: 44, alignment: .trailing)
+                    }
+                    .disabled(viewModel.routePoints.count < 2
+                              || viewModel.previewDistance <= 0
+                              || viewModel.sessionPhase.isBusy
+                              || viewModel.gpxBusy)
+                    .accessibilityIdentifier("aurora-route-seek")
+                    if viewModel.routeEnded { Text(AL("route.ended")).font(.caption) }
                 } else {
                     JoystickView(vector: $viewModel.joystick)
                         .frame(maxWidth: .infinity)

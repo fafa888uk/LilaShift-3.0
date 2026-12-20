@@ -62,6 +62,13 @@ final class DuoAdaptationModel: ObservableObject {
     @Published private(set) var pendingCount = 0
     @Published private(set) var loading = false
     @Published private(set) var applying = false
+    /// Counts from the most recent apply attempt, shown in the
+    /// result alert and kept for the page to report honestly.
+    @Published private(set) var lastApplySucceeded = 0
+    @Published private(set) var lastApplyFailed = 0
+    /// Refresh and apply are mutually exclusive; this token also
+    /// drops a stale reload that finishes after a newer one.
+    private var operationGeneration = 0
     @Published var selection: Set<String> = []
     @Published var search = "" {
         didSet { scheduleSearch() }
@@ -131,6 +138,7 @@ final class DuoAdaptationModel: ObservableObject {
     }
 
     func setSelected(_ id: String, _ on: Bool) {
+        guard !loading, !applying else { return }
         if on {
             selection.insert(id)
         } else {
@@ -167,9 +175,15 @@ final class DuoAdaptationModel: ObservableObject {
         refreshDerived()
     }
 
-    func reload() {
+    /// Refresh is mutually exclusive with apply: it never runs
+    /// while an apply is in flight (the post-apply reload is
+    /// issued only after `applying` clears), and a failed refresh
+    /// keeps the previous list and any pending selection.
+    func reload(preservingAlert: Bool = false) {
         guard !loading, !applying else { return }
         loading = true
+        operationGeneration += 1
+        let generation = operationGeneration
         Task {
             let result: Result<[DuoAppRecord], Error> =
                 await Task.detached(priority: .userInitiated) {
@@ -180,6 +194,7 @@ final class DuoAdaptationModel: ObservableObject {
                     }
                     catch { return .failure(error) }
                 }.value
+            guard generation == operationGeneration else { return }
             loading = false
             switch result {
             case .success(let list):
@@ -187,7 +202,21 @@ final class DuoAdaptationModel: ObservableObject {
                 reconcile()
                 rebuildRows()
             case .failure(let error):
-                alertMessage = L("Failed:") + " " + error.localizedDescription
+                let kept = apps.isEmpty
+                    ? LilaCopy.localized("还没有可保留的应用列表，可点刷新重试。",
+                                         "No previous app list to keep; tap Refresh to retry.")
+                    : LilaCopy.localized("已保留上次应用列表与待应用选择，未做任何写入。",
+                                         "The previous app list and pending selection were kept; nothing was written.")
+                let message = L("Failed:") + " " + error.localizedDescription + "\n" + kept
+                if preservingAlert, let existing = alertMessage {
+                    // Never let the follow-up refresh erase the
+                    // apply result the user has not seen yet.
+                    alertMessage = existing + "\n" + LilaCopy.localized(
+                        "随后刷新列表失败：", "Refreshing the list afterwards failed: ")
+                        + error.localizedDescription
+                } else {
+                    alertMessage = message
+                }
             }
         }
     }
@@ -217,8 +246,13 @@ final class DuoAdaptationModel: ObservableObject {
 
     func apply() {
         let changes = pendingChanges
-        guard !changes.isEmpty, !applying else { return }
+        // Mutually exclusive with refresh and with itself: a
+        // second tap while loading/applying is a no-op, and the
+        // buttons are disabled in both states as well.
+        guard !changes.isEmpty, !applying, !loading else { return }
         applying = true
+        operationGeneration += 1
+        let selectionBefore = selection
         // Record originals before the first force.
         for app in apps where changes[app.bundleID] == .target
             && original(of: app) == nil {
@@ -235,6 +269,17 @@ final class DuoAdaptationModel: ObservableObject {
             applying = false
             switch result {
             case .success(let summary):
+                // The engine verifies the whole store and reports
+                // how many apps it actually wrote; an app that
+                // vanished between listing and applying is not
+                // counted as a success here.
+                let verified = (summary.contains("没有需要写入")
+                    || summary.contains("no changes to write"))
+                    ? 0
+                    : summary.split(whereSeparator: { !$0.isNumber })
+                        .first.flatMap { Int($0) } ?? changes.count
+                lastApplySucceeded = min(verified, changes.count)
+                lastApplyFailed = changes.count - lastApplySucceeded
                 for (id, version) in changes {
                     if version == .target {
                         forced.insert(id)
@@ -243,13 +288,28 @@ final class DuoAdaptationModel: ObservableObject {
                     }
                 }
                 persist()
-                alertMessage = summary + "\n" + LilaCopy.localized(
+                alertMessage = LilaCopy.localized(
+                    "应用完成：成功 \(lastApplySucceeded) 项，失败 \(lastApplyFailed) 项。",
+                    "Apply finished: \(lastApplySucceeded) succeeded, \(lastApplyFailed) failed.")
+                    + "\n" + summary + "\n" + LilaCopy.localized(
                     "重启 iPhone 后生效。若某应用重启后没变化，回到本页重新应用。个别应用强制后可能有界面小毛病（如抖音大屏滑动卡顿），关掉开关应用即可还原。",
                     "Restart the iPhone to apply. If an app has not changed after the restart, apply again here. Some forced apps may glitch (for example Douyin scrolling on the inner display); switch it off and apply to revert.")
             case .failure(let error):
-                alertMessage = L("Failed:") + " " + error.localizedDescription
+                // The engine writes atomically with rollback, so a
+                // failure confirms zero items; restore the exact
+                // pre-apply selection so the user can retry, and
+                // keep the recorded originals (needed if any item
+                // did land before a rollback failure).
+                lastApplySucceeded = 0
+                lastApplyFailed = changes.count
+                selection = selectionBefore
+                refreshDerived()
+                alertMessage = LilaCopy.localized(
+                    "应用失败：确认成功 0 项，失败 \(lastApplyFailed) 项。待应用选择已保留，可直接重试。",
+                    "Apply failed: 0 confirmed succeeded, \(lastApplyFailed) failed. Your pending selection was kept; you can retry directly.")
+                    + "\n" + L("Failed:") + " " + error.localizedDescription
             }
-            reload()
+            reload(preservingAlert: true)
         }
     }
 }
@@ -333,7 +393,7 @@ struct DuoAdaptationView: View {
                 ForEach(model.visibleRows) { row in
                     DuoAppRow(row: row,
                               isOn: model.selection.contains(row.id),
-                              applying: model.applying) { on in
+                              applying: model.applying || model.loading) { on in
                         model.setSelected(row.id, on)
                     }
                     .equatable()
@@ -358,7 +418,7 @@ struct DuoAdaptationView: View {
                 Spacer()
                 Button(applyTitle) { model.apply() }
                     .buttonStyle(.borderedProminent)
-                    .disabled(model.pendingCount == 0 || model.applying)
+                    .disabled(model.pendingCount == 0 || model.applying || model.loading)
             }
             .padding(LilaSpacing.medium)
             .background(.ultraThinMaterial)

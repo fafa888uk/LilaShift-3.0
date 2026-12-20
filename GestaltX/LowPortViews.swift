@@ -398,8 +398,39 @@ struct DialerSkinView: View {
             }
         }
         .fileImporter(isPresented: $importingTheme, allowedContentTypes: [.zip], allowsMultipleSelection: false) { result in
-            guard case .success(let urls) = result, let url = urls.first else { return }
-            guard url.startAccessingSecurityScopedResource() else { return }
+            let url: URL
+            switch result {
+            case .failure(let error):
+                if let text = PickedFileFeedback.failureMessage(
+                    error, chineseAction: "选择拨号盘主题包", englishAction: "Picking a dialer theme") {
+                    message = text
+                }
+                return
+            case .success(let urls):
+                if let text = PickedFileFeedback.singleSelectionMessage(
+                    count: urls.count, chineseAction: "导入拨号盘主题", englishAction: "Dialer theme import") {
+                    message = text
+                    return
+                }
+                if let text = PickedFileFeedback.validate(
+                    urls[0], chineseAction: "导入拨号盘主题", englishAction: "Dialer theme import",
+                    allowedExtensions: ["zip"]) {
+                    message = text
+                    return
+                }
+                url = urls[0]
+            }
+            guard !isBusy else {
+                message = LilaCopy.localized("上一项还在处理中，请等它完成后再导入主题，本次未处理。",
+                                             "The previous item is still processing; import the theme after it finishes. Nothing was processed.")
+                return
+            }
+            guard url.startAccessingSecurityScopedResource() else {
+                message = LilaCopy.localized(
+                    "没有读取「\(url.lastPathComponent)」的权限，临时授权可能已失效，请重新选择主题包授权。",
+                    "No permission to read \"\(url.lastPathComponent)\"; the temporary grant may have expired. Pick the theme again to re-grant access.")
+                return
+            }
             // ZIP extraction + reading every keypad PNG runs off the
             // main thread (TASKBOOK §8.2): a theme archive can be
             // multi-MB, and this handler runs on the main actor. The
@@ -418,7 +449,7 @@ struct DialerSkinView: View {
                     }
                 } catch {
                     await MainActor.run {
-                        message = error.localizedDescription
+                        message = PickedFileFeedback.describe(error)
                         isBusy = false
                     }
                 }

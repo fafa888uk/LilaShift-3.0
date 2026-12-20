@@ -164,12 +164,16 @@ struct DVTMapView: View {
         ) { result in
             switch result {
             case let .success(urls):
-                guard let url = urls.first else { return }
-                viewModel.importGPX(from: url)
+                if let message = PickedFileFeedback.singleSelectionMessage(
+                    count: urls.count, chineseAction: "导入 GPX", englishAction: "GPX import") {
+                    viewModel.gpxMessage = message
+                } else {
+                    viewModel.importGPX(from: urls[0])
+                }
             case let .failure(error):
-                let cocoa = error as NSError
-                if cocoa.domain != NSCocoaErrorDomain || cocoa.code != NSUserCancelledError {
-                    viewModel.gpxMessage = L("reloc.gpx.error.unreadable")
+                if let message = PickedFileFeedback.failureMessage(
+                    error, chineseAction: "选择 GPX 文件", englishAction: "Picking a GPX file") {
+                    viewModel.gpxMessage = message
                 }
             }
         }

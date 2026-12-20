@@ -43,6 +43,9 @@ public struct JoystickView: View {
             )
         }
         .frame(width: diameter, height: diameter)
+        // A cancelled gesture or a disappearing control may never
+        // deliver onEnded; never leave a held vector behind.
+        .onDisappear { vector = .zero }
         .accessibilityLabel(Text(AL("route.joystick")))
         .accessibilityHint(Text(AL("route.hint")))
     }

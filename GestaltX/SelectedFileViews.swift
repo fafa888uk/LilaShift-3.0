@@ -67,7 +67,21 @@ struct SelectedFileEditor: View {
             catch { status = describe(error) }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
-            if case .success(let file) = result { load(file) }
+            switch result {
+            case .failure(let error):
+                if let message = PickedFileFeedback.failureMessage(
+                    error, chineseAction: "选择原文件", englishAction: "Picking the original file") {
+                    status = message
+                }
+            case .success(let file):
+                if let message = PickedFileFeedback.validate(
+                    file, chineseAction: "打开原文件", englishAction: "Opening the original file",
+                    allowsEmpty: true) {
+                    status = message
+                } else {
+                    load(file)
+                }
+            }
         }
         .alert(item: $action) { selection in
             Alert(title: Text(LilaCopy.localized("覆盖已选原文件？", "Replace selected original?")),
@@ -79,16 +93,26 @@ struct SelectedFileEditor: View {
     }
 
     private func load(_ file: URL) {
+        guard !busy else {
+            status = LilaCopy.localized("上一项还在处理中，请等它完成后再选择文件，当前编辑内容未受影响。",
+                                        "The previous item is still processing; pick a file after it finishes. The current edit is untouched.")
+            return
+        }
         busy = true
-        status = ""
-        document = nil
-        draft = ""
         Task {
             defer { busy = false }
             do {
                 let selected = try await Task.detached { try SelectedFileVault.shared.open(file) }.value
+                status = ""
                 show(selected)
-            } catch { status = describe(error) }
+            } catch {
+                // Keep the previous original and its draft: only a
+                // successfully opened file replaces them.
+                status = (error is SelectedFileVault.Failure
+                    ? describe(error) : PickedFileFeedback.describe(error))
+                    + LilaCopy.localized(" 当前原文件与编辑内容已保留，未做任何写入。",
+                                         " The current original and draft were kept; nothing was written.")
+            }
         }
     }
 
@@ -173,7 +197,7 @@ struct MGCompareView: View {
         .lilaPageBackground()
         .navigationTitle(LilaCopy.localized("MG 对照检查器", "MG comparison"))
         .sheet(isPresented: $picking) {
-            CopyDocumentPicker { url in
+            CopyDocumentPicker(onFailure: { message in issue = message }) { url in
             output = nil
             issue = ""
             busy = true
@@ -185,7 +209,7 @@ struct MGCompareView: View {
                     if let source, let target {
                         output = try await Task.detached { try MGFileComparison.differences(source.bytes, target.bytes) }.value
                     }
-                } catch { issue = error.localizedDescription }
+                } catch { issue = PickedFileFeedback.describe(error) }
             }
             }
         }
@@ -208,9 +232,10 @@ struct MGCompareView: View {
 /// asCopy gives a readable copy of any file.
 struct CopyDocumentPicker: UIViewControllerRepresentable {
     @Environment(\.dismiss) private var dismiss
+    var onFailure: ((String) -> Void)? = nil
     let complete: (URL) -> Void
     func makeCoordinator() -> Coordinator {
-        Coordinator(complete: complete, cancel: { dismiss() })
+        Coordinator(complete: complete, onFailure: onFailure, cancel: { dismiss() })
     }
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let picker = UIDocumentPickerViewController(
@@ -222,14 +247,29 @@ struct CopyDocumentPicker: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
     final class Coordinator: NSObject, UIDocumentPickerDelegate {
         let complete: (URL) -> Void
+        let onFailure: ((String) -> Void)?
         let cancel: () -> Void
-        init(complete: @escaping (URL) -> Void, cancel: @escaping () -> Void) {
+        init(complete: @escaping (URL) -> Void,
+             onFailure: ((String) -> Void)? = nil,
+             cancel: @escaping () -> Void) {
             self.complete = complete
+            self.onFailure = onFailure
             self.cancel = cancel
         }
         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { cancel() }
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            if let url = urls.first { complete(url) }
+            if let url = urls.first {
+                if let message = PickedFileFeedback.validate(
+                    url, chineseAction: "打开对照文件", englishAction: "Opening the comparison file",
+                    allowsEmpty: true) {
+                    onFailure?(message)
+                } else {
+                    complete(url)
+                }
+            } else if let message = PickedFileFeedback.singleSelectionMessage(
+                count: 0, chineseAction: "选择对照文件", englishAction: "Picking a comparison file") {
+                onFailure?(message)
+            }
             cancel()
         }
     }

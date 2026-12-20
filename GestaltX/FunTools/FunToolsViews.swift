@@ -44,7 +44,11 @@ private final class FunRunner: ObservableObject {
     @Published var status: String?
     func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T,
                           done: @escaping @MainActor (T) -> Void) {
-        guard !busy else { return }
+        guard !busy else {
+            status = ft("上一项还在处理中，请等它完成后再试，本次操作未执行。",
+                        "The previous item is still processing; wait for it to finish. This action was not run.")
+            return
+        }
         busy = true
         Task {
             let result: Result<T, Error> = await Task.detached(priority: .userInitiated) {
@@ -53,7 +57,7 @@ private final class FunRunner: ObservableObject {
             busy = false
             switch result {
             case .success(let value): done(value)
-            case .failure(let error): status = error.localizedDescription
+            case .failure(let error): status = PickedFileFeedback.describe(error)
             }
         }
     }
@@ -115,7 +119,23 @@ struct FunRingtoneView: View {
         }
         .task { refresh() }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.audio]) { result in
-            guard case .success(let url) = result else { return }
+            let url: URL
+            switch result {
+            case .failure(let error):
+                if let message = PickedFileFeedback.failureMessage(
+                    error, chineseAction: "选择铃声音频", englishAction: "Picking ringtone audio") {
+                    runner.status = message
+                }
+                return
+            case .success(let picked):
+                if let message = PickedFileFeedback.validate(
+                    picked, chineseAction: "导入铃声", englishAction: "Ringtone import",
+                    allowedExtensions: ["wav", "caf", "aif", "aiff", "m4a", "mp3", "aac", "flac"]) {
+                    runner.status = message
+                    return
+                }
+                url = picked
+            }
             let toneName = name
             runner.run({
                 let data = try FunToolsPaths.readPicked(url)
@@ -579,8 +599,23 @@ struct FunMigrationView: View {
         }
         .fileImporter(isPresented: $pickingArchive,
                       allowedContentTypes: [.zip, .data]) { result in
-            if case .success(let url) = result {
-                pendingRestore = url
+            switch result {
+            case .failure(let error):
+                if let message = PickedFileFeedback.failureMessage(
+                    error, chineseAction: "选择迁移包", englishAction: "Picking the migration archive") {
+                    runner.status = message
+                }
+            case .success(let url):
+                if let message = PickedFileFeedback.validate(
+                    url, chineseAction: "恢复迁移包", englishAction: "Migration restore",
+                    allowedExtensions: ["zip"]) {
+                    runner.status = message
+                } else if selected == nil {
+                    runner.status = ft("请先选择要恢复到的应用容器，再选择迁移包；本次未恢复任何文件。",
+                                       "Pick the target app container first, then the archive; nothing was restored.")
+                } else {
+                    pendingRestore = url
+                }
             }
         }
         .confirmationDialog(ft("恢复迁移包？", "Restore migration archive?"),
@@ -679,8 +714,20 @@ struct FunDuplicatesView: View {
         }
         .fileImporter(isPresented: $pickingFolder,
                       allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result {
-                scan(url)
+            switch result {
+            case .failure(let error):
+                if let message = PickedFileFeedback.failureMessage(
+                    error, chineseAction: "选择要扫描的文件夹", englishAction: "Picking the folder to scan") {
+                    runner.status = message
+                }
+            case .success(let url):
+                if let message = PickedFileFeedback.validate(
+                    url, chineseAction: "扫描重复文件", englishAction: "Duplicate scan",
+                    expectsDirectory: true) {
+                    runner.status = message
+                } else {
+                    scan(url)
+                }
             }
         }
         .confirmationDialog(ft("删除勾选的重复文件？", "Delete ticked duplicates?"),
@@ -703,9 +750,12 @@ struct FunDuplicatesView: View {
     }
 
     private func scan(_ url: URL) {
-        root = url
-        chosen = []
+        // Keep the previous scan on screen until the new one
+        // succeeds; a failed scan must not look like "no
+        // duplicates" by clearing the list first.
         runner.run({ try FunDuplicates.scan(root: url) }) { found in
+            root = url
+            chosen = []
             groups = found
             runner.status = found.isEmpty
                 ? ft("没有找到完全相同的重复文件。", "No identical duplicate files found.")
@@ -781,13 +831,29 @@ struct FunWiFiShareView: View {
         .onDisappear { server.stop() }
         .onChange(of: server.lastEvent) { _, _ in files = server.files() }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
-            guard case .success(let url) = result else { return }
+            let url: URL
+            switch result {
+            case .failure(let error):
+                if let message = PickedFileFeedback.failureMessage(
+                    error, chineseAction: "选择要分享的文件", englishAction: "Picking the file to share") {
+                    status = message
+                }
+                return
+            case .success(let picked):
+                if let message = PickedFileFeedback.validate(
+                    picked, chineseAction: "添加共享文件", englishAction: "Adding a shared file",
+                    allowsEmpty: true) {
+                    status = message
+                    return
+                }
+                url = picked
+            }
             do {
                 let name = try FunToolsPaths.addToShareFolder(url)
                 status = ft("已添加：\(name)", "Added: \(name)")
                 files = server.files()
             } catch {
-                status = error.localizedDescription
+                status = PickedFileFeedback.describe(error)
             }
         }
         .confirmationDialog(ft("删除共享文件？", "Delete shared file?"),
