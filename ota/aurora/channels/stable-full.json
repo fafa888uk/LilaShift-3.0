@@ -1,21 +1,21 @@
 {
   "schemaVersion": 2,
   "version": "5.8.0",
-  "buildNumber": 58000046,
+  "buildNumber": 58000047,
   "channel": "stable",
-  "releaseDate": "2026-12-20T05:10:31Z",
+  "releaseDate": "2026-12-20T05:26:42Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "iBaIvJhtEN7EIPSygJ56IzeoMSsbz6mIbi7rCxvb8IixmnC/gwXQ8MMYxuSJO1uiybbMmnnfUgz0Tu1imx3yDA==",
+  "signature": "hSd8rYfbC/uAYs+dV8g3IJ/fBXLE68L+9XqKodmNTxYh0lNhBDrxvGhveVnuHr99EJ4fSWYLCkBaZsKl5LRtAQ==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.8.0 正式版（Build 58000046）",
+      "5.8.0 正式版（Build 58000047）",
       "备份导入恢复修复、全局高刷透明小窗、温控状态区分",
       "Duo 全屏适配、首页重排、网络环境检测、规则上限 20000 条"
     ],
     "en": [
-      "5.8.0 stable (Build 58000046)",
+      "5.8.0 stable (Build 58000047)",
       "Backup import restore fix, transparent global high-refresh PiP, thermal state fixes",
       "Duo fullscreen, home reordering, network environment check, 20000 rule limit"
     ]
@@ -25,9 +25,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 8,
+  "sequence": 9,
   "variant": "full",
-  "fileSize": 31496236,
-  "sha256": "dd4f7f7ff2464ecf7ae8d9a70571230c9e89ea61b58d6d9073a626fb095c6c3a",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000046_unsigned.ipa"
+  "fileSize": 31496803,
+  "sha256": "9443a3b0c6005fa25ff296a447f17894c2064b811e0ae701f4e5bda87adefc85",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000047_unsigned.ipa"
 }
