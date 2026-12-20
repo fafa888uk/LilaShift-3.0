@@ -209,6 +209,7 @@ enum LilaFeatureRegistry {
         case "page.autoRestore": return ["自动恢复", "自动连接", "开机自启", "重启恢复", "解锁后自动恢复", "小火箭自动连接", "autorestore"]
         case "home.signing": return ["签名", "应用签名", "自动续签", "续签", "证书", "IPA签名", "signing", "auto-renew", "certificate", "qm", "zxq"]
         case "page.signingHealth": return ["签名体检", "证书体检", "通配", "Siri权限", "signing check"]
+        case "page.healthCenter": return ["健康", "健康中心", "步数", "心率", "静息心率", "HRV", "血氧", "呼吸", "睡眠", "体重", "血压", "血糖", "锻炼", "恢复评分", "Apple Watch", "手表", "HealthKit", "jk"]
         case "page.systemTweaks": return ["温控", "移除温控", "降频", "禁止升级", "屏蔽更新", "禁止系统升级", "thermal", "ota"]
         case "page.globalRefresh": return ["全局高刷", "高刷", "120帧", "120Hz", "刷新率", "高刷新率", "ProMotion", "gq"]
         case "page.appGlass": return ["玻璃", "微信", "微信液态玻璃", "液态玻璃", "QQ", "QQ液态玻璃", "淘宝", "小红书", "哔哩哔哩", "B站", "微博", "企业微信", "X液态玻璃", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
@@ -316,7 +317,7 @@ enum LilaFeatureRegistry {
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
              "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
-             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.signingHealth", "page.autoRestore":
+             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.signingHealth", "page.autoRestore", "page.healthCenter":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.

@@ -76,8 +76,8 @@ final class FeatureCatalogTests: XCTestCase {
     func testCatalogCounts() {
         XCTAssertEqual(PresetCatalog.all.count, 46)
         XCTAssertEqual(FeatureCatalog.presetItems.count, 46)
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 71)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 117)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 72)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 118)
     }
 
     func testCatalogHasNoDuplicateIDsAndCoversEveryPreset() {

@@ -120001,6 +120001,134 @@
         }
       }
     },
+    "Health Center": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health Center"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康中心"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康中心"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "健康中心"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centro de salud"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مرکز سلامت"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルスセンター"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "건강 센터"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Центр здоровья"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trung tâm sức khỏe"
+          }
+        }
+      }
+    },
+    "Steps, heart rate, HRV, sleep stages, workouts and a recovery trend from HealthKit, read on this device only. Needs a certificate with the HealthKit entitlement; Watch data is labelled by source.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps, heart rate, HRV, sleep stages, workouts and a recovery trend from HealthKit, read on this device only. Needs a certificate with the HealthKit entitlement; Watch data is labelled by source."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步数、心率、HRV、睡眠分期、锻炼与恢复趋势，经 HealthKit 只在本机读取。需要带健康权限的证书；手表数据标注来源。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步數、心率、HRV、睡眠分期、鍛煉與恢復趨勢，經 HealthKit 只在本機讀取。需要帶健康權限的證書；手錶數據標註來源。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步數、心率、HRV、睡眠分期、鍛煉與恢復趨勢，經 HealthKit 只在本機讀取。需要帶健康權限的證書；手錶數據標註來源。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasos, frecuencia cardíaca, HRV, fases del sueño, entrenamientos y tendencia de recuperación desde HealthKit, solo en este dispositivo. Requiere un certificado con permiso HealthKit."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گام‌ها، ضربان قلب، HRV، مراحل خواب، تمرین‌ها و روند بازیابی از HealthKit، فقط در همین دستگاه. نیازمند گواهی دارای مجوز HealthKit است."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歩数、心拍数、HRV、睡眠ステージ、ワークアウトと回復トレンドを HealthKit からこの端末内でのみ読み取ります。HealthKit 権限のある証明書が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "걸음 수, 심박수, HRV, 수면 단계, 운동과 회복 추세를 HealthKit에서 이 기기에서만 읽습니다. HealthKit 권한이 있는 인증서가 필요합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шаги, пульс, HRV, фазы сна, тренировки и тренд восстановления из HealthKit, только на этом устройстве. Нужен сертификат с разрешением HealthKit."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số bước, nhịp tim, HRV, giai đoạn giấc ngủ, bài tập và xu hướng phục hồi từ HealthKit, chỉ đọc trên thiết bị này. Cần chứng chỉ có quyền HealthKit."
+          }
+        }
+      }
+    },
     "Signing state could not be read.": {
       "localizations": {
         "en": {
