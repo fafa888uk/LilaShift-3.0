@@ -240,7 +240,7 @@ struct AuroraFeatureLink<Content: View>: View {
                 Button(action: { openNetworkHub() }, label: label)
             } else if feature.id == AuroraHomeCore.signingID, !usesAuroraRoutes,
                       let signingDestination {
-                NavigationLink { signingDestination() } label: label
+                NavigationLink { signingDestination() } label: { label() }
             } else if usesAuroraRoutes {
                 NavigationLink(value: AuroraCatalogRoute(featureID: feature.id)) { label() }
             } else {
