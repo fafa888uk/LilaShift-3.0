@@ -59,13 +59,14 @@ enum RestoreEngine {
     }
 
     enum SandboxProof: Sendable, Equatable {
-        case recordedDigest, verifiedExport, noProof
+        case recordedDigest, verifiedExport, noProof, proofUnverified
 
         var label: String {
             switch self {
             case .recordedDigest: return LilaCopy.localized("摘要已核对一致。", "Backup digest verified.")
             case .verifiedExport: return LilaCopy.localized("本机已验证此导出的设备凭证。", "This device verified the export proof.")
             case .noProof: return LilaCopy.localized("历史备份无摘要或设备凭证，来源未验证。仅在确认文件可信时继续。", "No digest or export proof is recorded. Only continue if you trust the file.")
+            case .proofUnverified: return LilaCopy.localized("设备凭证与本机不符（可能来自重装前或另一签名身份），已按未验证备份处理。确认文件可信后可导入并恢复。", "The device proof does not match this installation. Treated as unverified; confirm you trust the file to import and restore.")
             }
         }
     }
@@ -144,7 +145,7 @@ enum RestoreEngine {
         /// nil for a file the user just picked.
         var sourceRecord: BackupRecord?
         var digestVerified: Bool { proof == .recordedDigest }
-        var requiresConfirmationWithoutProof: Bool { proof == .noProof }
+        var requiresConfirmationWithoutProof: Bool { proof == .noProof || proof == .proofUnverified }
         let copyID: UUID
         let bytes: Data
     }
@@ -238,20 +239,28 @@ enum RestoreEngine {
         if let issue = proofIssue(in: outer) {
             if let issue { throw SandboxFailure.invalidExternalProof(issue) }
             do {
-                guard let verified = try verifyProof(exported) else {
+                if let verified = try verifyProof(exported) {
+                    payload = verified
+                    proof = .verifiedExport
+                } else if let unverified = DeviceBoundPlist.unverifiedPayload(exported) {
+                    // Own backup from before a reinstall / different
+                    // signing identity: proof cannot verify here.
+                    // Warn and import as unverified (confirmation
+                    // required), never mark it verified.
+                    payload = unverified
+                    proof = .proofUnverified
+                } else {
                     throw SandboxFailure.invalidExternalProof(.cannotVerify)
                 }
-                payload = verified
-                proof = .verifiedExport
             } catch let failure as SandboxFailure {
                 throw failure
-            } catch let error as SharedPlistError where error.retryable {
-                // Key temporarily unavailable (locked device): the
-                // proof was not checked, which is not a checksum
-                // failure and not permission to downgrade.
-                throw SandboxFailure.invalidExternalProof(.cannotVerify)
             } catch {
-                throw SandboxFailure.invalidExternalProof(.checksumFailed)
+                if let unverified = DeviceBoundPlist.unverifiedPayload(exported) {
+                    payload = unverified
+                    proof = .proofUnverified
+                } else {
+                    throw SandboxFailure.invalidExternalProof(.checksumFailed)
+                }
             }
         } else {
             payload = exported

@@ -288,20 +288,28 @@ final class LocalPlistWorkspaceTests: XCTestCase {
     }
 
     func testExternalProofCannotFallBackToUnverifiedOnFailure() throws {
+        // Own backup whose proof cannot verify on this installation
+        // (reinstall / different signing identity) imports as a
+        // warned, unverified copy requiring confirmation — never
+        // silently marked verified.
         let payload = try plist(["CacheExtra": ["field": "synthetic"]], .binary)
         let fixtureKey = Data(repeating: 0x28, count: 32)
         let otherFixtureKey = Data(repeating: 0x2a, count: 32)
         let exported = try DeviceBoundPlist.seal(payload, key: fixtureKey)
-        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") {
+        let wrongKey = try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") {
             try DeviceBoundPlist.verify($0, key: otherFixtureKey)
-        })
-        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") { _ in nil })
+        }
+        XCTAssertEqual(wrongKey.proof, .proofUnverified)
+        XCTAssertTrue(wrongKey.requiresConfirmationWithoutProof)
+        let noKey = try RestoreEngine.prepareExternalSandboxCopy(exported, filename: "old.plist") { _ in nil }
+        XCTAssertEqual(noKey.proof, .proofUnverified)
         var altered = try XCTUnwrap(PropertyListSerialization.propertyList(from: exported, format: nil) as? [String: Any])
         altered["CacheExtra"] = ["field": "tampered"]
         let tampered = try plist(altered, .binary)
-        XCTAssertThrowsError(try RestoreEngine.prepareExternalSandboxCopy(tampered, filename: "old.plist") {
+        let tamperedReview = try RestoreEngine.prepareExternalSandboxCopy(tampered, filename: "old.plist") {
             try DeviceBoundPlist.verify($0, key: fixtureKey)
-        })
+        }
+        XCTAssertEqual(tamperedReview.proof, .proofUnverified)
         var future = try XCTUnwrap(altered[DeviceBoundPlist.proofKey] as? [String: Any])
         future["version"] = 99
         altered[DeviceBoundPlist.proofKey] = future

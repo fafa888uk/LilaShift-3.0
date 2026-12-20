@@ -2204,7 +2204,7 @@ final class GestaltManager: ObservableObject {
                 } else {
                     receipt.importedRecord = try Self.registerImportedCard(
                         directory: directory, deviceID: deviceID, bytes: review.bytes,
-                        name: review.name, verified: review.proof != .noProof)
+                        name: review.name, verified: review.proof == .verifiedExport || review.proof == .recordedDigest)
                 }
                 return receipt
             }.value
