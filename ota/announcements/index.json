@@ -1,1 +1,23 @@
-{"announcements":[{"body":{"en":"Version 5.3.0 will introduce the OTA Update Center. It is not released yet.","zh":"5.3.0 将带来 OTA 远程更新中心，目前尚未正式发布。"},"dismissible":true,"enabled":false,"expiresAt":null,"id":"ota-5.3.0-preview","publishedAt":"2026-12-02T00:00:00Z","relatedVersion":"5.3.0","severity":"info","title":{"en":"LilaShift 5.3.0 preview","zh":"LilaShift 5.3.0 预告"},"type":"release"}],"schemaVersion":1}
+{
+  "announcements": [
+    {
+      "id": "release-5.8.0-58000046",
+      "type": "release",
+      "severity": "info",
+      "title": {
+        "zh": "紫序 5.8.0 正式版已发布",
+        "en": "LilaShift 5.8.0 stable released"
+      },
+      "body": {
+        "zh": "Build 58000046：备份导入恢复修复、全局高刷透明小窗、温控与 Duo 适配修复。请到软件更新下载最新版并重新签名安装。",
+        "en": "Build 58000046 is out. Download from Software Update and re-sign to install."
+      },
+      "publishedAt": "2026-12-20T05:10:31Z",
+      "expiresAt": null,
+      "relatedVersion": "5.8.0",
+      "dismissible": true,
+      "enabled": true
+    }
+  ],
+  "schemaVersion": 1
+}
