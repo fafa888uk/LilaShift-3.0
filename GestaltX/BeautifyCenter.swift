@@ -1,0 +1,849 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// 美化中心 (58000048): one page that re-orders the existing
+// beautification features into six task groups and, on open,
+// probes the real device state (model, iOS build, sales region,
+// Dynamic Island / 120 Hz / always-on hardware, signing identity,
+// Siri / packet-tunnel / container entitlements, hotd0g token and
+// the LocalDevVPN loopback, installed WeChat / QQ / Douyin) so
+// every entry carries an honest status badge: 可用 / 需令牌 /
+// 设备不支持 / 系统封堵. Available entries sort first inside a
+// group; unavailable ones sink to the bottom, greyed, with the
+// Simplified Chinese reason. Nothing is deleted: every row opens
+// the feature's existing page, and search / favorites / recent
+// keep working through the shared registry stores.
+//
+// The evaluation layer is pure (inputs in, badge out) so it is
+// unit-tested without a device. Unknown hardware is never
+// reported as unsupported, and an unreadable build is never
+// reported as supported — the same discipline as VersionSentinel,
+// which owns the build-based block rule (iOS 27.3 beta 1 works,
+// beta 2 build 24C5049d on blocks the core mechanism).
+import Foundation
+import SwiftUI
+import UIKit
+
+// MARK: - Catalog (six groups, existing features only)
+
+/// How an entry reaches the system. `local` never leaves the app
+/// sandbox (wallpaper creation, font install, previews);
+/// `mobileGestalt` stages a capability flag through the existing
+/// preset flow; `hotd0g` writes through the Facet access channel.
+enum BeautifyChannel: String, Sendable {
+    case local
+    case mobileGestalt
+    case hotd0g
+}
+
+/// Hardware an entry genuinely needs. `none` means no specific
+/// panel/island hardware is required.
+enum BeautifyHardware: String, Sendable {
+    case none
+    case dynamicIsland
+    case alwaysOn
+    case highRefresh
+}
+
+struct BeautifyEntry: Identifiable, Equatable, Sendable {
+    /// Beautify-local id, unique across the page.
+    let id: String
+    /// Registry id of the existing page this row opens. Preset
+    /// entries open the tools page where their toggle stages
+    /// (`dash.advanced`), exactly like the catalog browser.
+    let targetID: String
+    let titleZH: String
+    let titleEN: String
+    let symbol: String
+    let channel: BeautifyChannel
+    var hardware: BeautifyHardware = .none
+
+    var title: String { LilaCopy.localized(titleZH, titleEN) }
+}
+
+struct BeautifyGroup: Identifiable, Sendable {
+    let id: String
+    let titleZH: String
+    let titleEN: String
+    let entries: [BeautifyEntry]
+
+    var title: String { LilaCopy.localized(titleZH, titleEN) }
+}
+
+enum BeautifyCatalog {
+    static let groups: [BeautifyGroup] = [
+        BeautifyGroup(id: "oneTap", titleZH: "一键美化", titleEN: "One-Tap Beautify", entries: [
+            BeautifyEntry(id: "beauty.appGlass", targetID: "page.appGlass",
+                          titleZH: "微信液态玻璃", titleEN: "WeChat Liquid Glass",
+                          symbol: "message.fill", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.duoAdaptation", targetID: "page.duoAdaptation",
+                          titleZH: "Duo 全屏适配", titleEN: "Duo Full-Screen Adaptation",
+                          symbol: "rectangle.expand.vertical", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.globalRefresh", targetID: "page.globalRefresh",
+                          titleZH: "全局高刷", titleEN: "Global High Refresh",
+                          symbol: "bolt.fill", channel: .local, hardware: .highRefresh),
+            BeautifyEntry(id: "beauty.liquidGlass", targetID: "dash.advanced",
+                          titleZH: "液态玻璃低功耗渲染", titleEN: "Liquid Glass Low-Power Rendering",
+                          symbol: "drop.fill", channel: .mobileGestalt),
+        ]),
+        BeautifyGroup(id: "statusBarHome", titleZH: "状态栏与桌面", titleEN: "Status Bar & Home Screen", entries: [
+            BeautifyEntry(id: "beauty.facetStatusBar", targetID: "page.facetStatusBar",
+                          titleZH: "状态栏", titleEN: "Status Bar",
+                          symbol: "antenna.radiowaves.left.and.right", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.facetIconTheme", targetID: "page.facetIconTheme",
+                          titleZH: "自定义图标", titleEN: "Custom App Icons",
+                          symbol: "app.badge", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.facetBadges", targetID: "page.facetBadges",
+                          titleZH: "应用角标", titleEN: "App Badges",
+                          symbol: "bell.badge", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.funHomeLayout", targetID: "page.funHomeLayout",
+                          titleZH: "桌面布局备份", titleEN: "Home Screen Layout Backup",
+                          symbol: "square.grid.3x3", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.facetRespring", targetID: "page.facetRespring",
+                          titleZH: "SpringBoard 整理（刷新主屏幕）", titleEN: "Refresh SpringBoard",
+                          symbol: "arrow.clockwise", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.funClockFreeze", targetID: "page.funClockFreeze",
+                          titleZH: "时钟秒针冻结", titleEN: "Freeze Clock Second Hand",
+                          symbol: "clock", channel: .hotd0g),
+        ]),
+        BeautifyGroup(id: "lockScreen", titleZH: "锁屏与屏幕", titleEN: "Lock Screen & Display", entries: [
+            BeautifyEntry(id: "beauty.lockScreenText", targetID: "dash.advanced",
+                          titleZH: "锁屏文字", titleEN: "Lock Screen Text",
+                          symbol: "textformat", channel: .mobileGestalt),
+            BeautifyEntry(id: "beauty.passcodeTheme", targetID: "page.passcodeTheme",
+                          titleZH: "密码键盘主题（预览/导出）", titleEN: "Passcode Theme (Preview/Export)",
+                          symbol: "lock.circle", channel: .local),
+            BeautifyEntry(id: "beauty.dynamicIsland", targetID: "dash.advanced",
+                          titleZH: "灵动岛", titleEN: "Dynamic Island",
+                          symbol: "capsule", channel: .mobileGestalt, hardware: .dynamicIsland),
+            BeautifyEntry(id: "beauty.aod", targetID: "dash.advanced",
+                          titleZH: "常亮显示", titleEN: "Always-On Display",
+                          symbol: "moon.fill", channel: .mobileGestalt, hardware: .alwaysOn),
+            BeautifyEntry(id: "beauty.aodVibrancy", targetID: "dash.advanced",
+                          titleZH: "常亮鲜明度", titleEN: "Always-On Vibrancy",
+                          symbol: "sun.max", channel: .mobileGestalt, hardware: .alwaysOn),
+            BeautifyEntry(id: "beauty.aodHighLuminance", targetID: "dash.advanced",
+                          titleZH: "常亮高亮", titleEN: "Always-On High Luminance",
+                          symbol: "sun.max.fill", channel: .mobileGestalt, hardware: .alwaysOn),
+            BeautifyEntry(id: "beauty.aodFlipbook", targetID: "dash.advanced",
+                          titleZH: "常亮翻页小组件", titleEN: "Always-On Flipbook Widgets",
+                          symbol: "rectangle.stack", channel: .mobileGestalt, hardware: .alwaysOn),
+            BeautifyEntry(id: "beauty.parallax", targetID: "dash.advanced",
+                          titleZH: "壁纸视差", titleEN: "Wallpaper Parallax",
+                          symbol: "move.3d", channel: .mobileGestalt),
+            BeautifyEntry(id: "beauty.hdrPhotoDisplay", targetID: "dash.advanced",
+                          titleZH: "HDR 照片显示", titleEN: "HDR Photo Display",
+                          symbol: "photo", channel: .mobileGestalt),
+        ]),
+        BeautifyGroup(id: "wallpaper", titleZH: "壁纸与创作", titleEN: "Wallpapers & Creation", entries: [
+            BeautifyEntry(id: "beauty.wallpaperStudio", targetID: "page.wallpaperStudio",
+                          titleZH: "壁纸工坊", titleEN: "Wallpaper Studio",
+                          symbol: "photo.stack", channel: .local),
+            BeautifyEntry(id: "beauty.camloMorph", targetID: "page.camloMorph",
+                          titleZH: "上滑变身工坊", titleEN: "Swipe Morph Studio",
+                          symbol: "square.stack.3d.up", channel: .local),
+            BeautifyEntry(id: "beauty.camloParallax", targetID: "page.camloParallax",
+                          titleZH: "裸眼 3D 视差", titleEN: "Naked-Eye 3D Parallax",
+                          symbol: "move.3d", channel: .local),
+            BeautifyEntry(id: "beauty.camloCutout", targetID: "page.camloCutout",
+                          titleZH: "AI 抠图破框", titleEN: "AI Cutout",
+                          symbol: "person.crop.circle", channel: .local),
+            BeautifyEntry(id: "beauty.camloParticles", targetID: "page.camloParticles",
+                          titleZH: "粒子流光", titleEN: "Particle Flow",
+                          symbol: "sparkles", channel: .local),
+            BeautifyEntry(id: "beauty.camloDayNight", targetID: "page.camloDayNight",
+                          titleZH: "昼夜双生", titleEN: "Day & Night Pair",
+                          symbol: "moon.stars", channel: .local),
+            BeautifyEntry(id: "beauty.camloVideo", targetID: "page.camloVideo",
+                          titleZH: "视频海报帧导出", titleEN: "Video Poster Frame Export",
+                          symbol: "film", channel: .local),
+            BeautifyEntry(id: "beauty.camloInstalled", targetID: "page.camloInstalled",
+                          titleZH: "已导入壁纸管理", titleEN: "Imported Wallpapers",
+                          symbol: "square.stack", channel: .local),
+            BeautifyEntry(id: "beauty.launchArtwork", targetID: "page.launchArtwork",
+                          titleZH: "应用启动图", titleEN: "App Launch Images",
+                          symbol: "photo", channel: .local),
+        ]),
+        BeautifyGroup(id: "soundFont", titleZH: "声音与字体", titleEN: "Sounds & Fonts", entries: [
+            BeautifyEntry(id: "beauty.funRingtone", targetID: "page.funRingtone",
+                          titleZH: "系统铃声导入", titleEN: "System Ringtone Import",
+                          symbol: "music.note", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.funCallTone", targetID: "page.funCallTone",
+                          titleZH: "通话录音提示音静音", titleEN: "Call Recording Tone",
+                          symbol: "speaker.slash", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.bootChime", targetID: "dash.advanced",
+                          titleZH: "开关机提示音", titleEN: "Boot Chime",
+                          symbol: "speaker.wave.2", channel: .mobileGestalt),
+            BeautifyEntry(id: "beauty.funFontInstaller", targetID: "page.funFontInstaller",
+                          titleZH: "字体安装", titleEN: "Font Installer",
+                          symbol: "textformat", channel: .local),
+        ]),
+        BeautifyGroup(id: "systemExperiment", titleZH: "系统外观实验", titleEN: "System Appearance Experiments", entries: [
+            BeautifyEntry(id: "beauty.funSpringBoard", targetID: "page.funSpringBoard",
+                          titleZH: "SpringBoard 调整", titleEN: "SpringBoard Tweaks",
+                          symbol: "switch.2", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.funCameraPro", targetID: "page.funCameraPro",
+                          titleZH: "相机专业开关", titleEN: "Camera Pro Switches",
+                          symbol: "camera", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.facetWalletCard", targetID: "page.facetWalletCard",
+                          titleZH: "钱包卡面", titleEN: "Wallet Card Face",
+                          symbol: "creditcard", channel: .hotd0g),
+            BeautifyEntry(id: "beauty.facetBackups", targetID: "page.facetBackups",
+                          titleZH: "个性化备份", titleEN: "Personalization Backups",
+                          symbol: "clock.arrow.circlepath", channel: .hotd0g),
+        ]),
+    ]
+
+    static var allEntries: [BeautifyEntry] { groups.flatMap(\.entries) }
+}
+
+// MARK: - Hardware knowledge (known sets only; unknown stays unknown)
+
+enum BeautifyHardwareKnowledge {
+    /// Models sold with a Dynamic Island. Identifiers not listed
+    /// here and not in `knownNoDynamicIsland` are unknown (for
+    /// example a future Duo), never guessed either way.
+    static let dynamicIslandModels: Set<String> = [
+        "iPhone15,2", "iPhone15,3",                       // 14 Pro / Max
+        "iPhone15,4", "iPhone15,5",                       // 15 / Plus
+        "iPhone16,1", "iPhone16,2",                       // 15 Pro / Max
+        "iPhone17,1", "iPhone17,2", "iPhone17,3", "iPhone17,4", // 16 family
+        "iPhone18,1", "iPhone18,2", "iPhone18,3", "iPhone18,4", // 17 / Air
+    ]
+    static let knownNoDynamicIsland: Set<String> = [
+        "iPhone14,7", "iPhone14,8",                       // 14 / Plus
+        "iPhone17,5",                                     // 16e
+        "iPhone18,5",                                     // 17e
+    ]
+    /// Models sold with an always-on (LTPO) panel.
+    static let alwaysOnModels: Set<String> = [
+        "iPhone15,2", "iPhone15,3",
+        "iPhone16,1", "iPhone16,2",
+        "iPhone17,1", "iPhone17,2",
+        "iPhone18,1", "iPhone18,2", "iPhone18,3", "iPhone18,4",
+    ]
+    static let knownNoAlwaysOn: Set<String> = [
+        "iPhone14,7", "iPhone14,8",
+        "iPhone15,4", "iPhone15,5",
+        "iPhone17,3", "iPhone17,4", "iPhone17,5",
+        "iPhone18,5",
+    ]
+
+    /// `true` known present, `false` known absent, `nil` unknown.
+    static func dynamicIsland(identifier: String?) -> Bool? {
+        guard let identifier else { return nil }
+        if dynamicIslandModels.contains(identifier) { return true }
+        if knownNoDynamicIsland.contains(identifier) { return false }
+        return nil
+    }
+
+    static func alwaysOn(identifier: String?) -> Bool? {
+        guard let identifier else { return nil }
+        if alwaysOnModels.contains(identifier) { return true }
+        if knownNoAlwaysOn.contains(identifier) { return false }
+        return nil
+    }
+}
+
+// MARK: - Availability evaluation (pure)
+
+/// Everything the evaluator may look at. The probe fills this from
+/// real readings; tests fill it by hand.
+struct BeautifyEnvironment: Equatable, Sendable {
+    /// iOS build string (e.g. "24C5049d"); nil when unreadable.
+    var osBuild: String?
+    /// `true`/`false` known, `nil` unknown.
+    var dynamicIsland: Bool?
+    var alwaysOn: Bool?
+    /// Panel maximum refresh rate; nil when unreadable.
+    var maximumRefreshRate: Int?
+    /// A blobswap token is saved, or the package is unsandboxed.
+    var tokenReady: Bool
+    /// Wildcard certificate, or the signed bundle id matches this
+    /// package — Facet works directly, no token needed.
+    var directChannel: Bool
+
+    static let unchecked = BeautifyEnvironment(
+        osBuild: nil, dynamicIsland: nil, alwaysOn: nil,
+        maximumRefreshRate: nil, tokenReady: false, directChannel: false)
+}
+
+enum BeautifyAvailability: Equatable, Sendable {
+    case available
+    case needsToken(reason: String)
+    case deviceUnsupported(reason: String)
+    case systemBlocked(reason: String)
+
+    var isAvailable: Bool { self == .available }
+
+    var badgeTitle: String {
+        switch self {
+        case .available: return LilaCopy.localized("可用", "Available")
+        case .needsToken: return LilaCopy.localized("需令牌", "Token Needed")
+        case .deviceUnsupported: return LilaCopy.localized("设备不支持", "Unsupported Device")
+        case .systemBlocked: return LilaCopy.localized("系统封堵", "Blocked by iOS")
+        }
+    }
+
+    var reason: String? {
+        switch self {
+        case .available: return nil
+        case .needsToken(let reason), .deviceUnsupported(let reason),
+             .systemBlocked(let reason):
+            return reason
+        }
+    }
+}
+
+enum BeautifyEvaluator {
+    /// Precedence: a system block beats everything (no channel
+    /// works), then known-missing hardware, then a missing token.
+    /// Local entries are never blocked by the iOS build — wallpaper
+    /// creation and font install keep working on 27.3 beta 2+.
+    static func availability(
+        for entry: BeautifyEntry, in environment: BeautifyEnvironment
+    ) -> BeautifyAvailability {
+        if entry.channel != .local,
+           VersionSentinel.gatesFunction(forBuild: environment.osBuild) {
+            switch VersionSentinel.state(forBuild: environment.osBuild) {
+            case .blocked(let build):
+                return .systemBlocked(reason: LilaCopy.localized(
+                    "当前系统构建 \(build) 已封堵核心写入机制（iOS 27.3 beta 2 起）。停留在 27.3 beta 1 或更低版本可用，不要升级。",
+                    "Build \(build) blocks the core write mechanism (iOS 27.3 beta 2+). Stay on 27.3 beta 1 or earlier."))
+            case .unknownBuild:
+                return .systemBlocked(reason: LilaCopy.localized(
+                    "未能读取系统构建号，无法确认写入机制是否被封堵，已按不可用处理。",
+                    "The iOS build could not be read, so the write mechanism cannot be confirmed."))
+            case .supported:
+                break
+            }
+        }
+        switch entry.hardware {
+        case .none:
+            break
+        case .dynamicIsland:
+            if environment.dynamicIsland == false {
+                return .deviceUnsupported(reason: LilaCopy.localized(
+                    "本机没有灵动岛硬件，开启能力标记也不会出现灵动岛。",
+                    "This device has no Dynamic Island hardware."))
+            }
+        case .alwaysOn:
+            if environment.alwaysOn == false {
+                return .deviceUnsupported(reason: LilaCopy.localized(
+                    "本机屏幕不支持常亮显示（无 LTPO 面板），开启标记效果未经验证。",
+                    "This display has no always-on (LTPO) panel."))
+            }
+        case .highRefresh:
+            if let rate = environment.maximumRefreshRate, rate < 120 {
+                return .deviceUnsupported(reason: LilaCopy.localized(
+                    "本机屏幕最高 \(rate)Hz，没有 120Hz 高刷可恢复。",
+                    "This panel tops out at \(rate) Hz; there is no 120 Hz to restore."))
+            }
+        }
+        if entry.channel == .hotd0g, !environment.tokenReady, !environment.directChannel {
+            return .needsToken(reason: LilaCopy.localized(
+                "需要先贴入 blobswap 令牌（随机包名证书），或改用通配/包名匹配证书直接使用。",
+                "Paste a blobswap token first, or use a wildcard / matching-bundle certificate."))
+        }
+        return .available
+    }
+
+    /// Available first, unavailable sunk to the bottom; relative
+    /// order inside each half is the catalog order (stable), so
+    /// the page never reshuffles between visits.
+    static func sorted(
+        _ entries: [BeautifyEntry], in environment: BeautifyEnvironment
+    ) -> [(entry: BeautifyEntry, availability: BeautifyAvailability)] {
+        let evaluated = entries.enumerated().map { index, entry in
+            (index: index, entry: entry,
+             availability: availability(for: entry, in: environment))
+        }
+        return evaluated.sorted { left, right in
+            if left.availability.isAvailable != right.availability.isAvailable {
+                return left.availability.isAvailable
+            }
+            return left.index < right.index
+        }.map { (entry: $0.entry, availability: $0.availability) }
+    }
+
+    /// Case-insensitive substring search over both titles and ids.
+    static func matches(_ entry: BeautifyEntry, query: String) -> Bool {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return true }
+        return entry.titleZH.contains(needle)
+            || entry.titleEN.range(of: needle, options: .caseInsensitive) != nil
+            || entry.id.contains(needle)
+            || entry.targetID.contains(needle)
+    }
+}
+
+// MARK: - Device probe (real readings only; unknown stays unknown)
+
+struct BeautifyProbe: Equatable, Sendable {
+    var environment: BeautifyEnvironment = .unchecked
+    var modelName: String = ""
+    var modelIdentifier: String?
+    var systemVersion: String = ""
+    var osBuild: String?
+    var salesRegion: String?
+    var maximumRefreshRate: Int?
+    /// Signing summary lines, already localized.
+    var certificateKind: String = ""
+    var bundleMatches: Bool?
+    var siriEntitlement: Bool?
+    var packetTunnelEntitlement: Bool?
+    var containerEntitlement: Bool?
+    var tokenSaved: Bool = false
+    var channelConnected: Bool?
+    var localDevVPNInstalled: Bool?
+    var localDevVPNTunnelAnswers: Bool?
+    /// WeChat / QQ / Douyin presence via URL scheme; nil = the
+    /// scheme query itself was not possible.
+    var weChatInstalled: Bool?
+    var qqInstalled: Bool?
+    var douyinInstalled: Bool?
+
+    var isProbed: Bool { !modelName.isEmpty }
+}
+
+enum BeautifyProber {
+    /// Reads everything the detection card shows. Runs off the
+    /// main actor except the URL-scheme queries and screen read,
+    /// which hop back. No writes anywhere: token consumption is
+    /// the same read the Facet pages already perform on open.
+    @MainActor
+    static func probe(salesRegion: String?) async -> BeautifyProbe {
+        let identity = LilaDeviceIdentity.current
+        var result = BeautifyProbe()
+        result.modelName = identity.marketingName
+        result.modelIdentifier = identity.modelIdentifier
+        result.systemVersion = identity.systemVersion
+        // `systemBuild` falls back to a localized "Unavailable"
+        // label; only a parseable Apple build token counts as a
+        // reading, anything else is unknown (never supported).
+        result.osBuild = VersionSentinel.parse(identity.systemBuild) == nil
+            ? nil : identity.systemBuild
+        result.salesRegion = salesRegion
+        let rate = UIScreen.main.maximumFramesPerSecond
+        result.maximumRefreshRate = rate > 0 ? rate : nil
+        result.weChatInstalled = canOpen("weixin://")
+        result.qqInstalled = canOpen("mqq://")
+        result.douyinInstalled = canOpen("snssdk1128://")
+        result.localDevVPNInstalled = canOpen("localdevvpn://")
+
+        let signing = await Task.detached(priority: .utility) {
+            readSigning()
+        }.value
+        result.certificateKind = signing.kind
+        result.bundleMatches = signing.bundleMatches
+        result.siriEntitlement = signing.siri
+        result.packetTunnelEntitlement = signing.packetTunnel
+        result.containerEntitlement = signing.container
+        result.tokenSaved = !Hotd0g.savedTokenStrings.isEmpty
+        let channel = await Task.detached(priority: .utility) { () -> Bool in
+            Hotd0g.consumeSavedTokens()
+            return Hotd0g.connect()
+        }.value
+        result.channelConnected = channel
+        result.localDevVPNTunnelAnswers = await DVTLoopbackProbe.probe()
+
+        result.environment = BeautifyEnvironment(
+            osBuild: result.osBuild,
+            dynamicIsland: BeautifyHardwareKnowledge.dynamicIsland(
+                identifier: identity.modelIdentifier),
+            alwaysOn: BeautifyHardwareKnowledge.alwaysOn(
+                identifier: identity.modelIdentifier),
+            maximumRefreshRate: result.maximumRefreshRate,
+            tokenReady: result.tokenSaved || Hotd0g.isUnsandboxed,
+            directChannel: signing.directChannel)
+        return result
+    }
+
+    @MainActor
+    private static func canOpen(_ scheme: String) -> Bool? {
+        guard let url = URL(string: scheme) else { return nil }
+        return UIApplication.shared.canOpenURL(url)
+    }
+
+    private struct SigningReading: Sendable {
+        var kind: String
+        var bundleMatches: Bool?
+        var siri: Bool?
+        var packetTunnel: Bool?
+        var container: Bool?
+        var directChannel: Bool
+    }
+
+    /// Same entitlement reading as the signing health check,
+    /// summarized for the detection card: certificate kind
+    /// （通配 / 包名匹配 / 随机包名）, bundle-id consistency, and the
+    /// Siri / packet-tunnel / container entitlements.
+    private static func readSigning() -> SigningReading {
+        let bundleID = Bundle.main.bundleIdentifier ?? ""
+        var entitlements: [String: Any]?
+        if let executable = Bundle.main.executableURL,
+           let data = try? Data(contentsOf: executable) {
+            entitlements = GXEntitlementsReader.entitlements(inMachOData: data)
+                as? [String: Any]
+        }
+        let appID = entitlements?["application-identifier"] as? String
+        let signedBundle = appID.flatMap { value -> String? in
+            guard let dot = value.firstIndex(of: ".") else { return nil }
+            return String(value[value.index(after: dot)...])
+        }
+        let wildcard = signedBundle?.contains("*") ?? false
+        let matches = signedBundle.map { $0 == bundleID || wildcard }
+        let kind: String
+        if entitlements == nil || signedBundle == nil {
+            kind = LilaCopy.localized("未读取到签名信息", "Signing info unread")
+        } else if wildcard {
+            kind = LilaCopy.localized("通配证书，可直接使用", "Wildcard certificate")
+        } else if matches == true {
+            kind = LilaCopy.localized("包名匹配证书，可直接使用", "Matching-bundle certificate")
+        } else {
+            kind = LilaCopy.localized(
+                "随机包名证书（签名属于 \(signedBundle ?? "—")），需令牌",
+                "Random-bundle certificate; token needed")
+        }
+        let networkExtension = entitlements?[
+            "com.apple.developer.networking.networkextension"] as? [String]
+        return SigningReading(
+            kind: kind,
+            bundleMatches: matches,
+            siri: entitlements?["com.apple.developer.siri"] as? Bool,
+            packetTunnel: entitlements == nil ? nil
+                : (networkExtension?.contains("packet-tunnel-provider") ?? false),
+            container: entitlements?.keys.contains {
+                $0.contains("mobile-container") || $0.contains("MobileContainer")
+            },
+            directChannel: wildcard || matches == true || Hotd0g.isUnsandboxed)
+    }
+}
+
+// MARK: - Page
+
+struct AuroraBeautifyView: View {
+    @EnvironmentObject private var model: GestaltManager
+    @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
+    @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
+    @State private var probe = BeautifyProbe()
+    @State private var probing = false
+    @State private var query = ""
+
+    private var searching: Bool {
+        !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
+                detectionCard
+                if !searching {
+                    favoritesSection
+                    recentSection
+                }
+                ForEach(BeautifyCatalog.groups) { group in
+                    groupSection(group)
+                }
+            }
+            .padding(LilaSpacing.large)
+            .lilaContentWidth()
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .lilaPageBackground()
+        .navigationTitle(LilaCopy.localized("美化", "Beautify"))
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query,
+                    prompt: LilaCopy.localized("搜索美化功能", "Search beautify features"))
+        .task { await refreshProbe() }
+    }
+
+    private func refreshProbe() async {
+        guard !probing else { return }
+        probing = true
+        // The sales region is the value as read from the device
+        // snapshot, never the staged preview (which reads LL once
+        // an unlock is staged).
+        let region = model.snapshot?.document.extra[GestaltKeys.regionCode] as? String
+        probe = await BeautifyProber.probe(salesRegion: region)
+        probing = false
+    }
+
+    // MARK: Detection card
+
+    private var detectionCard: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                HStack(spacing: LilaSpacing.small) {
+                    LilaSectionHeader(title: LilaCopy.localized("设备检测", "Device Check"))
+                    if probing {
+                        ProgressView().controlSize(.small)
+                    }
+                    Button {
+                        Task { await refreshProbe() }
+                    } label: {
+                        Label(LilaCopy.localized("重新检测", "Re-check"),
+                              systemImage: "arrow.clockwise")
+                            .font(.subheadline)
+                            .frame(minHeight: LilaSpacing.minTapTarget)
+                    }
+                    .accessibilityIdentifier("beautify-recheck")
+                }
+                if probe.isProbed {
+                    detectionRow(LilaCopy.localized("设备型号", "Model"),
+                                 "\(probe.modelName)（\(probe.modelIdentifier ?? "—")）")
+                    detectionRow(LilaCopy.localized("系统版本", "iOS"),
+                                 "\(probe.systemVersion)（\(probe.osBuild ?? LilaCopy.localized("构建号未读取到", "build unread"))）")
+                    detectionRow(LilaCopy.localized("销售地区", "Sales Region"),
+                                 probe.salesRegion ?? LilaCopy.localized(
+                                    "未读取（先在首页读取设备配置）", "Unread; read the device on Home first"))
+                    detectionRow(LilaCopy.localized("灵动岛 / 常亮 / 高刷", "Island / Always-On / Refresh"),
+                                 hardwareSummary)
+                    detectionRow(LilaCopy.localized("签名证书", "Certificate"),
+                                 probe.certificateKind)
+                    detectionRow(LilaCopy.localized("包名一致性", "Bundle ID Match"),
+                                 yesNoUnknown(probe.bundleMatches,
+                                              yes: LilaCopy.localized("一致", "Matches"),
+                                              no: LilaCopy.localized("不一致，请按证书绑定包名重新签名", "Mismatch; re-sign with the certificate bundle ID")))
+                    detectionRow(LilaCopy.localized("Siri / 隧道 / 容器权限", "Siri / Tunnel / Container"),
+                                 entitlementSummary)
+                    detectionRow(LilaCopy.localized("hotd0g 令牌与通道", "hotd0g Token & Channel"),
+                                 tokenSummary)
+                    detectionRow(LilaCopy.localized("LocalDevVPN 通道", "LocalDevVPN Channel"),
+                                 localDevVPNSummary)
+                    detectionRow(LilaCopy.localized("已装应用", "Installed Apps"),
+                                 installedAppsSummary)
+                    if VersionSentinel.gatesFunction(forBuild: probe.osBuild) {
+                        Label(LilaCopy.localized(
+                            "当前系统已封堵核心写入机制（iOS 27.3 beta 2 起，beta 1 支持）。写入类功能已标「系统封堵」，本地创作类不受影响。",
+                            "This iOS build blocks the core write mechanism (27.3 beta 2+; beta 1 works). Write features are marked blocked; local creation is unaffected."),
+                            systemImage: "exclamationmark.triangle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(LilaColors.error)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                } else {
+                    Text(LilaCopy.localized("正在检测设备…", "Checking this device…"))
+                        .font(.subheadline)
+                        .foregroundStyle(LilaColors.muted)
+                }
+            }
+        }
+        .accessibilityIdentifier("beautify-detection-card")
+    }
+
+    private func detectionRow(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .top, spacing: LilaSpacing.medium) {
+            Text(label)
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.muted)
+                .frame(width: 132, alignment: .leading)
+            Text(value)
+                .font(.subheadline)
+                .foregroundStyle(LilaColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func yesNoUnknown(_ value: Bool?, yes: String, no: String) -> String {
+        switch value {
+        case .some(true): return yes
+        case .some(false): return no
+        case .none: return LilaCopy.localized("无法确认", "Unknown")
+        }
+    }
+
+    private var hardwareSummary: String {
+        let island = yesNoUnknown(probe.environment.dynamicIsland,
+                                  yes: LilaCopy.localized("有灵动岛", "Dynamic Island"),
+                                  no: LilaCopy.localized("无灵动岛", "No Dynamic Island"))
+        let alwaysOn = yesNoUnknown(probe.environment.alwaysOn,
+                                    yes: LilaCopy.localized("支持常亮", "Always-on"),
+                                    no: LilaCopy.localized("不支持常亮", "No always-on"))
+        let refresh = probe.maximumRefreshRate.map { "\($0)Hz" }
+            ?? LilaCopy.localized("刷新率未读取到", "refresh unread")
+        return "\(island) · \(alwaysOn) · \(refresh)"
+    }
+
+    private var entitlementSummary: String {
+        func mark(_ value: Bool?) -> String {
+            yesNoUnknown(value, yes: "✓", no: "✗")
+        }
+        return "Siri \(mark(probe.siriEntitlement)) · packet-tunnel \(mark(probe.packetTunnelEntitlement)) · "
+            + LilaCopy.localized("容器", "Container") + " \(mark(probe.containerEntitlement))"
+    }
+
+    private var tokenSummary: String {
+        let token = probe.tokenSaved
+            ? LilaCopy.localized("令牌已保存", "Token saved")
+            : LilaCopy.localized("未保存令牌", "No token saved")
+        let channel = yesNoUnknown(probe.channelConnected,
+                                   yes: LilaCopy.localized("通道已连接", "channel connected"),
+                                   no: LilaCopy.localized("通道未连接", "channel not connected"))
+        return "\(token) · \(channel)"
+    }
+
+    private var localDevVPNSummary: String {
+        if probe.localDevVPNTunnelAnswers == true {
+            return LilaCopy.localized("回环隧道已应答", "Loopback tunnel answering")
+        }
+        if probe.localDevVPNInstalled == true {
+            return LilaCopy.localized("已安装，隧道未应答（打开 LocalDevVPN 连接回环隧道）",
+                                      "Installed; tunnel not answering")
+        }
+        if probe.localDevVPNInstalled == false {
+            return LilaCopy.localized("未检测到 LocalDevVPN", "LocalDevVPN not detected")
+        }
+        return LilaCopy.localized("无法确认", "Unknown")
+    }
+
+    private var installedAppsSummary: String {
+        func mark(_ name: String, _ value: Bool?) -> String {
+            "\(name) \(yesNoUnknown(value, yes: "✓", no: "✗"))"
+        }
+        return [
+            mark(LilaCopy.localized("微信", "WeChat"), probe.weChatInstalled),
+            mark("QQ", probe.qqInstalled),
+            mark(LilaCopy.localized("抖音", "Douyin"), probe.douyinInstalled),
+        ].joined(separator: " · ")
+    }
+
+    // MARK: Favorites / recent (shared stores, same as Home)
+
+    @ViewBuilder
+    private var favoritesSection: some View {
+        let favorites = LilaFeatureRegistry.features(
+            ids: LilaUsageStore.decode(favoritesRaw))
+        if !favorites.isEmpty {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                LilaSectionHeader(title: LilaCopy.localized("收藏", "Favorites"))
+                featureRows(favorites)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var recentSection: some View {
+        let recent = LilaFeatureRegistry.features(
+            ids: LilaUsageStore.decode(recentRaw))
+        if !recent.isEmpty {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                LilaSectionHeader(title: LilaCopy.localized("最近使用", "Recent"))
+                featureRows(recent)
+            }
+        }
+    }
+
+    private func featureRows(_ features: [LilaFeature]) -> some View {
+        LilaGlassCard {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(features.enumerated()), id: \.element.id) { index, feature in
+                    AuroraFeatureLink(feature: feature, pressKind: .row) {
+                        HStack(spacing: LilaSpacing.medium) {
+                            LilaFeatureGlyph(symbol: feature.systemImage, size: 32)
+                            Text(feature.displayName)
+                                .font(LilaTypography.body)
+                                .foregroundStyle(LilaColors.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.forward")
+                                .font(.footnote)
+                                .foregroundStyle(LilaColors.muted)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget,
+                               alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("beautify-shortcut.\(feature.id)")
+                    if index < features.count - 1 {
+                        Divider().padding(.leading, 44)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Groups
+
+    @ViewBuilder
+    private func groupSection(_ group: BeautifyGroup) -> some View {
+        let visible = group.entries.filter { BeautifyEvaluator.matches($0, query: query) }
+        if !visible.isEmpty {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                LilaSectionHeader(title: group.title)
+                LilaGlassCard {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        let rows = BeautifyEvaluator.sorted(visible, in: probe.environment)
+                        ForEach(Array(rows.enumerated()), id: \.element.entry.id) { index, row in
+                            entryRow(row.entry, availability: row.availability)
+                            if index < rows.count - 1 {
+                                Divider().padding(.leading, 44)
+                            }
+                        }
+                    }
+                }
+            }
+            .accessibilityIdentifier("beautify-group.\(group.id)")
+        }
+    }
+
+    @ViewBuilder
+    private func entryRow(_ entry: BeautifyEntry,
+                          availability: BeautifyAvailability) -> some View {
+        if let feature = LilaFeatureRegistry.feature(id: entry.targetID) {
+            AuroraFeatureLink(feature: feature, pressKind: .row) {
+                entryContent(entry, availability: availability)
+            }
+            .accessibilityIdentifier("beautify-entry.\(entry.id)")
+        } else {
+            entryContent(entry, availability: availability)
+                .accessibilityIdentifier("beautify-entry.\(entry.id)")
+        }
+    }
+
+    private func entryContent(_ entry: BeautifyEntry,
+                              availability: BeautifyAvailability) -> some View {
+        HStack(alignment: .top, spacing: LilaSpacing.medium) {
+            LilaFeatureGlyph(symbol: entry.symbol, size: 32)
+            VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                HStack(spacing: LilaSpacing.small) {
+                    Text(entry.title)
+                        .font(LilaTypography.body.weight(.medium))
+                        .foregroundStyle(LilaColors.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    availabilityBadge(availability)
+                }
+                if let reason = availability.reason {
+                    Text(reason)
+                        .font(.footnote)
+                        .foregroundStyle(LilaColors.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.forward")
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(LilaColors.muted)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
+        .padding(.vertical, LilaSpacing.small)
+        .contentShape(Rectangle())
+        .opacity(availability.isAvailable ? 1 : 0.55)
+    }
+
+    private func availabilityBadge(_ availability: BeautifyAvailability) -> some View {
+        let color: Color = switch availability {
+        case .available: LilaColors.success
+        case .needsToken: LilaColors.warning
+        case .deviceUnsupported: LilaColors.muted
+        case .systemBlocked: LilaColors.error
+        }
+        return Text(availability.badgeTitle)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, LilaSpacing.small)
+            .padding(.vertical, 2)
+            .overlay(Capsule().stroke(color, lineWidth: 1))
+            .fixedSize(horizontal: true, vertical: false)
+    }
+}

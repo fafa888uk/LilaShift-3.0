@@ -238,6 +238,7 @@ enum LilaFeatureRegistry {
         case "page.facetBadges": return ["红点角标", "角标", "红点", "badges"]
         case "page.facetWalletCard": return ["钱包卡面", "卡面", "wallet card"]
         case "page.facetRespring": return ["重新整理", "刷新主屏幕", "respring", "SpringBoard"]
+        case "page.beautify": return ["美化", "美化中心", "一键美化", "状态栏", "壁纸", "beautify", "mh"]
         default: return []
         }
     }
@@ -461,6 +462,25 @@ enum LilaFeatureRegistry {
             systemImage: "signature",
             routeID: "aurora:signing",
             status: .available, risk: .medium,
+            compatibility: nil))
+        // 美化中心 (58000048): the six-group beautification page
+        // with the on-open device check and per-feature status
+        // badges. Category .home keeps it with the other
+        // home-owned entries; search, favorites and recent use
+        // resolve by ID like every other feature.
+        features.append(LilaFeature(
+            id: "page.beautify",
+            nameZH: LilaCopy.localized("美化中心", "Beautify Center"),
+            nameEN: "Beautify Center",
+            summary: LilaCopy.localized(
+                "一键美化、状态栏、锁屏、壁纸、声音字体与系统外观，打开自动检测本机可用状态",
+                "One-tap beautify, status bar, lock screen, wallpapers, sounds, fonts and system appearance, with an on-open device check"),
+            keywords: ["beautify", "appearance", "personalization"],
+            initials: "mhzx",
+            category: .home,
+            systemImage: "paintpalette.fill",
+            routeID: "aurora:beautify",
+            status: .available, risk: .low,
             compatibility: nil))
         features.append(LilaFeature(
             id: "extra.studio", nameZH: AL("Wallpaper Studio"), nameEN: "Wallpaper Studio",

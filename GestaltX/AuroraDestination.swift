@@ -94,7 +94,7 @@ enum AuroraDestination: Equatable {
     case document(AuroraDocumentPageID)
     case official(AuroraOfficialPage)
     case creative(AuroraCreativePage)
-    case fields, about, networkHub, softwareUpdate, settings, ipaAudit, dvt, signing
+    case fields, about, networkHub, softwareUpdate, settings, ipaAudit, dvt, signing, beautify
 
     static func resolve(_ id: String) -> Self? {
         let id = LilaFeatureRegistry.canonicalID(id)
@@ -107,6 +107,7 @@ enum AuroraDestination: Equatable {
         case "page.appearance": return .settings
         case "page.ipaAudit": return .ipaAudit
         case "page.dvtLocation": return .dvt
+        case "page.beautify": return .beautify
         default: break
         }
         if id.hasPrefix("dash."), let dashboard = DashboardV3Destination(rawValue: String(id.dropFirst(5))) {
@@ -136,6 +137,7 @@ enum AuroraDestination: Equatable {
         case .ipaAudit: "ipaAudit"
         case .dvt: "dvt"
         case .signing: "signing"
+        case .beautify: "beautify"
         }
     }
 }

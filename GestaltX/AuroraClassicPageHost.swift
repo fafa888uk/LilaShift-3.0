@@ -69,6 +69,8 @@ struct AuroraFeatureRouteView: View {
             DVTLocationPage()
         case .signing:
             SigningView()
+        case .beautify:
+            AuroraBeautifyView()
         }
     }
 

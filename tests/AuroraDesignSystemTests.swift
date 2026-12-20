@@ -253,16 +253,16 @@ final class AuroraDesignSystemTests: XCTestCase {
             ["page.funCallTone", "page.funRingtone"],
             ["page.signingHealth", "page.ipaAudit", "page.backups"],
             ["page.autoRestore", "page.siriLLM", "page.funWiFiShare"],
-            ["page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
+            ["page.beautify", "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
              "page.wallpaperStudio", "page.launchArtwork", "page.funHomeLayout",
              "page.funFontInstaller", "page.funSpringBoard", "page.facetRespring"],
             ["page.funContainers", "page.fileBrowser", "page.funDuplicates",
              "page.funDataMigration"],
             ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
-        // 33 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 37)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 37)
+        // 37 categorized entries plus the 更多工具 trailing row.
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 38)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 38)
         XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)
@@ -343,8 +343,8 @@ final class AuroraDesignSystemTests: XCTestCase {
     // MARK: Destinations and document session
 
     func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
-        XCTAssertEqual(LilaFeatureRegistry.all.count, 89)
-        XCTAssertEqual(LilaFeatureRegistry.visible.count, 85)
+        XCTAssertEqual(LilaFeatureRegistry.all.count, 90)
+        XCTAssertEqual(LilaFeatureRegistry.visible.count, 86)
         XCTAssertEqual(LilaFeatureRegistry.aliases.count, 4)
         let visible = LilaFeatureRegistry.visible.compactMap(\.auroraDestination).map(\.identifier)
         XCTAssertEqual(visible.count, LilaFeatureRegistry.visible.count)
