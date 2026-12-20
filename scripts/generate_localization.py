@@ -43,6 +43,8 @@ Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-
 Global High Refresh	全局高刷
 Thermal & Updates	温控与升级
 Signing Health Check	签名体检
+Health Center	健康中心
+Steps, heart rate, HRV, sleep stages, workouts and a recovery trend from HealthKit, read on this device only. Needs a certificate with the HealthKit entitlement; Watch data is labelled by source.	步数、心率、HRV、睡眠分期、锻炼与恢复趋势，经 HealthKit 只在本机读取。需要带健康权限的证书；手表数据标注来源。
 Auto Restore After Unlock	解锁后自动恢复
 After a reboot, opening LilaShift runs your restore sequence once: open apps (including Shadowrocket connect), shortcuts, URLs and waits, in order. iOS does not allow silent auto-launch after unlock.	重启后打开紫序，自动执行一次恢复序列：按顺序打开应用（含小火箭连接）、快捷指令、网址与等待。iOS 不允许解锁后静默自启。
 Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.	检查签名身份与 Bundle ID 是否一致、是否通配、Siri 与容器权限是否齐全，并给出直白失败原因。

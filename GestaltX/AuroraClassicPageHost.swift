@@ -169,6 +169,7 @@ struct AuroraFeatureRouteView: View {
         case .signingHealth: SigningHealthView()
         case .autoRestore: AutoRestoreView()
         case .siriLLM: SiriLLMView()
+        case .healthCenter: HealthCenterView()
         }
     }
 

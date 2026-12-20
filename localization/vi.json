@@ -2749,6 +2749,8 @@
   "Thermal & Updates": "Nhiệt độ & cập nhật",
   "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "Rủi ro cao: tắt giới hạn nhiệt (tệp thuộc root, có thể không ghi được trên máy; khởi động lại) và chặn cập nhật qua kênh tvOS. Khóa gốc được sao lưu, khôi phục được.",
   "Signing Health Check": "Kiểm tra chữ ký",
+  "Health Center": "Trung tâm sức khỏe",
+  "Steps, heart rate, HRV, sleep stages, workouts and a recovery trend from HealthKit, read on this device only. Needs a certificate with the HealthKit entitlement; Watch data is labelled by source.": "Số bước, nhịp tim, HRV, giai đoạn giấc ngủ, bài tập và xu hướng phục hồi từ HealthKit, chỉ đọc trên thiết bị này. Cần chứng chỉ có quyền HealthKit.",
   "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": "Kiểm tra danh tính ký có khớp Bundle ID không, chứng chỉ có wildcard không, quyền Siri và container có đủ không, kèm lý do rõ ràng.",
   "Auto Restore After Unlock": "Tự khôi phục sau khi mở khóa",
   "After a reboot, opening LilaShift runs your restore sequence once: open apps (including Shadowrocket connect), shortcuts, URLs and waits, in order. iOS does not allow silent auto-launch after unlock.": "Sau khi khởi động lại, mở LilaShift sẽ chạy chuỗi khôi phục một lần: ứng dụng (gồm kết nối Shadowrocket), phím tắt, URL và chờ, theo thứ tự. iOS không cho tự chạy lặng sau khi mở khóa.",

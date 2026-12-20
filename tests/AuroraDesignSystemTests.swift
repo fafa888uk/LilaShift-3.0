@@ -246,7 +246,7 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     func testHomeCoreCategoriesKeepFixedOrderAndResolve() {
         XCTAssertEqual(AuroraHomeCore.sections.map(\.id),
-                       ["common", "unlock", "enhance", "signing",
+                       ["common", "unlock", "enhance", "health", "signing",
                         "network", "beauty", "files", "experimental"])
         XCTAssertEqual(AuroraHomeCore.sections.map(\.entryIDs), [
             // First screen 常用 8 (58000048): 国行 AI / eSIM /
@@ -258,6 +258,7 @@ final class AuroraDesignSystemTests: XCTestCase {
              "page.globalRefresh", "page.appGlass"],
             ["page.duoAdaptation", "page.systemTweaks"],
             ["page.funCallTone", "page.funRingtone"],
+            ["page.healthCenter"],
             ["page.signingHealth", "page.ipaAudit"],
             ["extra.networkHub", "page.dvtLocation",
              "page.autoRestore", "page.siriLLM", "page.funWiFiShare"],
@@ -269,9 +270,9 @@ final class AuroraDesignSystemTests: XCTestCase {
              "page.funDuplicates", "page.funDataMigration"],
             ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
-        // 37 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 38)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 38)
+        // 38 categorized entries plus the 更多工具 trailing row.
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 39)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 39)
         XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)

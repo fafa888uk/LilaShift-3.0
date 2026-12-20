@@ -2749,6 +2749,8 @@
   "Thermal & Updates": "溫控與升級",
   "High risk: disable thermal throttling (root-owned file, may not be writable on-device; reboot to apply) and block system updates via the tvOS seed channel. Original keys are backed up and restorable.": "高風險：移除溫控（檔案屬 root，本機可能寫不進；重啟生效）與禁止系統升級（tvOS 種子通道）。原鍵已備份、可還原。",
   "Signing Health Check": "簽名體檢",
+  "Health Center": "健康中心",
+  "Steps, heart rate, HRV, sleep stages, workouts and a recovery trend from HealthKit, read on this device only. Needs a certificate with the HealthKit entitlement; Watch data is labelled by source.": "步數、心率、HRV、睡眠分期、鍛煉與恢復趨勢，經 HealthKit 只在本機讀取。需要帶健康權限的證書；手錶數據標註來源。",
   "Check whether the signing identity matches this Bundle ID, whether the certificate is wildcard, and whether Siri and container entitlements are present, with plain failure reasons.": "檢查簽名身份與 Bundle ID 是否一致、是否通配、Siri 與容器權限是否齊全，並給出直白失敗原因。",
   "Auto Restore After Unlock": "解鎖後自動恢復",
   "After a reboot, opening LilaShift runs your restore sequence once: open apps (including Shadowrocket connect), shortcuts, URLs and waits, in order. iOS does not allow silent auto-launch after unlock.": "重啟後打開紫序，自動執行一次恢復序列：按順序打開應用（含小火箭連接）、捷徑、網址與等待。iOS 不允許解鎖後靜默自啟。",
