@@ -8,6 +8,7 @@
 // sync is likewise opt-in and needs the background-delivery
 // entitlement on the signing certificate.
 import Foundation
+import Combine
 import HealthKit
 import SwiftUI
 import UniformTypeIdentifiers
