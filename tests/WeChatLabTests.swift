@@ -179,3 +179,46 @@ final class CustomCallToneTests: XCTestCase {
         XCTAssertEqual(peaks[3], 1) // clamped
     }
 }
+
+final class WallpaperCatalogTests: XCTestCase {
+    func testScanFixtureTree() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory
+            .appendingPathComponent("posterboard-\(UUID().uuidString)")
+        let descriptor = root.appendingPathComponent(
+            "Library/Application Support/PRBPosterExtensionDataStore/1/Extensions/"
+            + "com.apple.WallpaperKit.CollectionsPoster/descriptors/ABC-123")
+        try fm.createDirectory(at: descriptor, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        try Data("48291".utf8).write(to: descriptor.appendingPathComponent(
+            "com.apple.posterkit.provider.descriptor.identifier"))
+        try Data(repeating: 1, count: 100).write(
+            to: descriptor.appendingPathComponent("Wallpaper.plist"))
+        let entries = try InstalledWallpaperInventory.scan(root: root)
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.descriptorID, "48291")
+        XCTAssertEqual(entries.first?.fileCount, 2)
+        XCTAssertEqual(entries.first?.byteCount, 105)
+    }
+
+    func testCatalogDecodeFiltersNonHTTPS() throws {
+        let json = Data("""
+        [{"name":"A","url":"https://example.com/a.tendies","author":"x"},
+         {"name":"B","url":"http://example.com/b.tendies"},
+         {"name":"","url":"https://example.com/c.tendies"}]
+        """.utf8)
+        let entries = try WallpaperCatalogSource.decodeCatalog(json)
+        XCTAssertEqual(entries.map(\.name), ["A"])
+        XCTAssertThrowsError(
+            try WallpaperCatalogSource.validatedSourceURL("http://example.com/x.json"))
+        XCTAssertThrowsError(
+            try WallpaperCatalogSource.validatedSourceURL("https://u:p@example.com/x.json"))
+        XCTAssertNoThrow(
+            try WallpaperCatalogSource.validatedSourceURL("https://example.com/x.json"))
+    }
+
+    func testWallpaperCatalogWiring() {
+        XCTAssertTrue(AuroraHomeCore.orderedIDs.contains("page.wallpaperCatalog"))
+        XCTAssertNotNil(AuroraDestination.resolve("page.wallpaperCatalog"))
+    }
+}

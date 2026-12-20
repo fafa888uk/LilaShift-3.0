@@ -158,7 +158,7 @@ enum AuroraHomeCore {
                     title: LilaCopy.localized("美化与系统", "Appearance & System"),
                     entryIDs: ["page.facetStatusBar", "page.facetIconTheme",
                                "page.facetBadges", "page.facetWalletCard",
-                               "page.wallpaperStudio", "page.launchArtwork",
+                               "page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
                                "page.funHomeLayout", "page.funFontInstaller",
                                "page.funSpringBoard", "page.facetRespring"]),
             Section(id: "files",

@@ -18479,6 +18479,38 @@
           }
         }
       }
+    },
+    "Wallpaper Catalog & Installed List": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wallpaper Catalog & Installed List"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁纸目录与已装清单"
+          }
+        }
+      }
+    },
+    "Read-only inventory of installed PosterBoard wallpapers, plus a user-configured HTTPS wallpaper catalog source (off by default) whose .tendies packs are validated before saving. No third-party packs are bundled.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-only inventory of installed PosterBoard wallpapers, plus a user-configured HTTPS wallpaper catalog source (off by default) whose .tendies packs are validated before saving. No third-party packs are bundled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已装 PosterBoard 壁纸只读清单，加用户自配的 HTTPS 壁纸目录源（默认关），.tendies 包先校验再保存。不内置第三方壁纸包。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

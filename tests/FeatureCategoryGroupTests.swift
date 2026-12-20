@@ -14,7 +14,7 @@ final class FeatureCategoryGroupTests: XCTestCase {
 
     func testGroupsPartitionEveryCatalogItemExactlyOnce() {
         let all = FeatureCatalog.allItems
-        XCTAssertEqual(all.count, 119)
+        XCTAssertEqual(all.count, 120)
         var seen: [String: FeatureCategoryGroup] = [:]
         for item in all {
             let group = FeatureCategoryGroup.group(for: item)

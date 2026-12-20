@@ -84,5 +84,16 @@ class CustomCallToneWiringTests(unittest.TestCase):
         self.assertIn("AirBeepSwap", read("THIRD_PARTY_NOTICES.md"))
 
 
+class WallpaperCatalogWiringTests(unittest.TestCase):
+    def test_catalog_off_by_default_and_attribution(self):
+        body = read("GestaltX/WallpaperCatalogIncrement.swift")
+        self.assertIn("Placard", body)
+        self.assertIn("GPL-3.0", body)
+        self.assertIn("bool(forKey: enabledKey)", body)
+        self.assertIn("CamloTendiesInspector.inspect", body)
+        self.assertIn('"page.wallpaperCatalog"', read("GestaltX/AuroraHomeView.swift"))
+        self.assertIn("Placard", read("THIRD_PARTY_NOTICES.md"))
+
+
 if __name__ == "__main__":
     unittest.main()

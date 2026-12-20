@@ -54,6 +54,7 @@ enum AuroraOfficialPage: String, Equatable {
     case appGlass
     case wechatLab
     case batteryPower
+    case wallpaperCatalog
     // Fun Tools (2026-12-19): nine Home 新功能 tools.
     case funRingtone
     case funContainers

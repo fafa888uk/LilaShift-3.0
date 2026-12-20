@@ -719,3 +719,17 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   conversion (original format + exact frame count) over the
   existing CallToneStore backup/restore; no code or audio
   assets are copied.
+
+- **Placard** (research reference, GPL-3.0) — by frs0n.
+  Source: https://github.com/frs0n/placard (checked at 7f470dd,
+  2026-12-20). License: GNU GPL v3 (full text as above);
+  upstream README states incorporated code retains its upstream
+  license. Per-file check: no SPDX headers in upstream Swift
+  files; repository LICENSE is GPL v3. Only the product ideas
+  were used: installed-wallpaper inventory and a configurable
+  community catalog. GestaltX/WallpaperCatalogIncrement.swift
+  and WallpaperCatalogView.swift are LilaShift's own; the
+  catalog source is off by default, user-configured HTTPS
+  only, packs are validated with the existing tendies
+  inspector, and no third-party wallpaper assets are bundled
+  (artwork copyright stays with creators).

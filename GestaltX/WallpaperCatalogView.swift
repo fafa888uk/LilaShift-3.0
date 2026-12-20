@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  WallpaperCatalogView.swift
+//  已装壁纸清单 + 可配置壁纸目录源（默认关）。目录源开启后才联网；
+//  下载的 .tendies 先经现有检查器校验，再保存供现有壁纸流程导入。
+//  素材版权归创作者，紫序不内置第三方壁纸包。
+
+import Combine
+import SwiftUI
+
+@MainActor
+final class WallpaperCatalogModel: ObservableObject {
+    @Published private(set) var installed: [InstalledWallpaperEntry]?
+    @Published private(set) var entries: [WallpaperCatalogEntry] = []
+    @Published private(set) var busy = false
+    @Published var alertMessage: String?
+    @Published var sourceEnabled = WallpaperCatalogSource.isEnabled
+    @Published var sourceURLText = WallpaperCatalogSource.sourceURLText
+    @Published private(set) var downloadedURL: URL?
+
+    func refreshInstalled() {
+        run { try InstalledWallpaperInventory.list() } apply: { self.installed = $0 }
+    }
+
+    func saveSource() {
+        do {
+            if sourceEnabled {
+                _ = try WallpaperCatalogSource.validatedSourceURL(sourceURLText)
+            }
+            WallpaperCatalogSource.sourceURLText = sourceURLText
+            WallpaperCatalogSource.setEnabled(sourceEnabled)
+            alertMessage = sourceEnabled
+                ? LilaCopy.localized("目录源已开启并保存。点“载入目录”才会联网。",
+                                     "Catalog source enabled and saved. It only connects when you load the catalog.")
+                : LilaCopy.localized("目录源已关闭，不会联网。",
+                                     "Catalog source is off; no network requests.")
+        } catch {
+            sourceEnabled = WallpaperCatalogSource.isEnabled
+            alertMessage = error.localizedDescription
+        }
+    }
+
+    func loadCatalog() {
+        guard !busy else { return }
+        busy = true
+        Task {
+            do {
+                entries = try await WallpaperCatalogSource.fetchCatalog()
+            } catch {
+                alertMessage = LilaCopy.localized("载入失败：", "Load failed: ")
+                    + error.localizedDescription
+            }
+            busy = false
+        }
+    }
+
+    func download(_ entry: WallpaperCatalogEntry) {
+        guard !busy else { return }
+        busy = true
+        Task {
+            do {
+                let result = try await WallpaperCatalogSource.downloadPack(entry)
+                downloadedURL = result.url
+                alertMessage = LilaCopy.localized(
+                    "已下载并校验通过（\(result.report.entryCount) 个条目），已保存为 \(result.url.lastPathComponent)。到壁纸工坊/个性化里导入该文件应用。",
+                    "Downloaded and validated (\(result.report.entryCount) entries), saved as \(result.url.lastPathComponent). Import it from the wallpaper studio to apply.")
+            } catch {
+                alertMessage = LilaCopy.localized("下载失败：", "Download failed: ")
+                    + error.localizedDescription
+            }
+            busy = false
+        }
+    }
+
+    private func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T,
+                                  apply: @escaping (T) -> Void) {
+        guard !busy else { return }
+        busy = true
+        Task {
+            let result: Result<T, Error> = await Task.detached(priority: .userInitiated) {
+                do { return .success(try work()) }
+                catch { return .failure(error) }
+            }.value
+            busy = false
+            switch result {
+            case .success(let value): apply(value)
+            case .failure(let error):
+                alertMessage = LilaCopy.localized("操作失败：", "Failed: ")
+                    + error.localizedDescription
+            }
+        }
+    }
+}
+
+struct WallpaperCatalogView: View {
+    @StateObject private var model = WallpaperCatalogModel()
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: LilaSpacing.large) {
+                installedCard
+                sourceCard
+                if !model.entries.isEmpty {
+                    entriesCard
+                }
+            }
+            .padding(LilaSpacing.large)
+            .lilaContentWidth()
+        }
+        .background(LilaAuroraBackground())
+        .navigationTitle(LilaCopy.localized("壁纸目录与已装清单",
+                                            "Wallpaper Catalog & Installed"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { model.refreshInstalled() }
+        .alert(L("LilaShift"), isPresented: Binding(
+            get: { model.alertMessage != nil },
+            set: { if !$0 { model.alertMessage = nil } }
+        )) {
+            Button(L("OK")) { model.alertMessage = nil }
+        } message: {
+            Text(model.alertMessage ?? "")
+        }
+    }
+
+    private var installedCard: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                HStack {
+                    Text(LilaCopy.localized("已装壁纸清单（只读）",
+                                            "Installed Wallpapers (read-only)"))
+                        .font(.headline).foregroundStyle(LilaColors.ink)
+                    Spacer()
+                    Button {
+                        model.refreshInstalled()
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .disabled(model.busy)
+                }
+                if let installed = model.installed {
+                    if installed.isEmpty {
+                        Text(LilaCopy.localized(
+                            "PosterBoard 里未发现第三方壁纸描述符。",
+                            "No third-party wallpaper descriptors found in PosterBoard."))
+                            .font(.footnote).foregroundStyle(LilaColors.muted)
+                    } else {
+                        Text(LilaCopy.localized("共 \(installed.count) 项",
+                                                "\(installed.count) item(s)"))
+                            .font(.footnote).foregroundStyle(LilaColors.muted)
+                        ForEach(installed) { entry in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.provider)
+                                    .font(.subheadline)
+                                    .foregroundStyle(LilaColors.ink)
+                                Text(LilaCopy.localized(
+                                    "描述符 \(entry.descriptorID ?? "未知") · \(entry.fileCount) 个文件 · \(entry.byteCount) 字节",
+                                    "Descriptor \(entry.descriptorID ?? "unknown") · \(entry.fileCount) files · \(entry.byteCount) bytes"))
+                                    .font(.caption.monospaced())
+                                    .foregroundStyle(LilaColors.muted)
+                            }
+                        }
+                    }
+                } else if model.busy {
+                    ProgressView()
+                }
+            }
+        }
+    }
+
+    private var sourceCard: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                Text(LilaCopy.localized("壁纸目录源（默认关）",
+                                        "Wallpaper Catalog Source (off by default)"))
+                    .font(.headline).foregroundStyle(LilaColors.ink)
+                Text(LilaCopy.localized(
+                    "填入你信任的 https 目录地址（JSON 数组：name/url/author）。开启并点载入后才联网；下载的壁纸包先校验再保存。素材版权归创作者，紫序不内置第三方壁纸。",
+                    "Enter a trusted https catalog URL (JSON array of name/url/author). It connects only after you enable and load; packs are validated before saving. Artwork copyright stays with creators; no third-party packs are bundled."))
+                    .font(.footnote).foregroundStyle(LilaColors.muted)
+                Toggle(LilaCopy.localized("开启目录源", "Enable catalog source"),
+                       isOn: $model.sourceEnabled)
+                    .font(.subheadline)
+                TextField("https://example.com/catalog.json",
+                          text: $model.sourceURLText)
+                    .font(.caption.monospaced())
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                HStack(spacing: LilaSpacing.medium) {
+                    Button(LilaCopy.localized("保存设置", "Save")) {
+                        model.saveSource()
+                    }
+                    .buttonStyle(.bordered)
+                    Button(LilaCopy.localized("载入目录", "Load catalog")) {
+                        model.loadCatalog()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(model.busy || !model.sourceEnabled)
+                }
+                if let downloaded = model.downloadedURL {
+                    ShareLink(item: downloaded) {
+                        Label(LilaCopy.localized("分享已下载壁纸包",
+                                                 "Share downloaded pack"),
+                              systemImage: "square.and.arrow.up")
+                    }
+                    .font(.subheadline)
+                }
+            }
+        }
+    }
+
+    private var entriesCard: some View {
+        LilaGlassCard {
+            VStack(alignment: .leading, spacing: LilaSpacing.medium) {
+                Text(LilaCopy.localized("目录条目", "Catalog Entries"))
+                    .font(.headline).foregroundStyle(LilaColors.ink)
+                ForEach(model.entries) { entry in
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(entry.name)
+                                .font(.subheadline)
+                                .foregroundStyle(LilaColors.ink)
+                            if let author = entry.author {
+                                Text(author)
+                                    .font(.caption)
+                                    .foregroundStyle(LilaColors.muted)
+                            }
+                        }
+                        Spacer()
+                        Button(LilaCopy.localized("下载并校验", "Download & verify")) {
+                            model.download(entry)
+                        }
+                        .buttonStyle(.bordered)
+                        .font(.caption)
+                        .disabled(model.busy)
+                    }
+                }
+            }
+        }
+    }
+}

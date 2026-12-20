@@ -153,8 +153,8 @@ final class W12PairingGuideTests: XCTestCase {
             XCTAssertFalse(item.chineseDescription.isEmpty, "Missing subtitle for \(item.id)")
             XCTAssertFalse(item.symbol.isEmpty, "Missing symbol for \(item.id)")
         }
-        XCTAssertEqual(FeatureCatalog.pageItems.count, 73)
-        XCTAssertEqual(FeatureCatalog.allItems.count, 119)
+        XCTAssertEqual(FeatureCatalog.pageItems.count, 74)
+        XCTAssertEqual(FeatureCatalog.allItems.count, 120)
     }
 
     func testGuideViewConstructsForBothGuides() {
