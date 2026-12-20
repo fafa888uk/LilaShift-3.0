@@ -1,0 +1,272 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// 美化中心 (58000048): six-group catalog integrity, the pure
+// availability evaluator (可用 / 需令牌 / 设备不支持 / 系统封堵
+// precedence), stable available-first sorting, hardware knowledge
+// tables, and the global-refresh three-mode parameters.
+import XCTest
+
+final class BeautifyCenterTests: XCTestCase {
+
+    // MARK: Catalog integrity
+
+    func testSixGroupsInFixedOrder() {
+        XCTAssertEqual(BeautifyCatalog.groups.map(\.id),
+                       ["oneTap", "statusBarHome", "lockScreen",
+                        "wallpaper", "soundFont", "systemExperiment"])
+        XCTAssertEqual(BeautifyCatalog.groups.map(\.titleZH),
+                       ["一键美化", "状态栏与桌面", "锁屏与屏幕",
+                        "壁纸与创作", "声音与字体", "系统外观实验"])
+    }
+
+    func testEveryEntryIDUniqueAndTargetResolves() {
+        let entries = BeautifyCatalog.allEntries
+        XCTAssertEqual(Set(entries.map(\.id)).count, entries.count)
+        for entry in entries {
+            let feature = LilaFeatureRegistry.feature(id: entry.targetID)
+            XCTAssertNotNil(feature, "\(entry.id) target \(entry.targetID) must resolve")
+            XCTAssertNotNil(feature?.auroraDestination,
+                            "\(entry.id) target \(entry.targetID) must route")
+            XCTAssertFalse(entry.titleZH.isEmpty, entry.id)
+            XCTAssertFalse(entry.symbol.isEmpty, entry.id)
+        }
+    }
+
+    func testTaskListFeaturesAllPresent() {
+        // Every feature named in the 58000048 task list appears
+        // exactly once; nothing was deleted in the reorder.
+        let ids = Set(BeautifyCatalog.allEntries.map(\.id))
+        let expected: Set<String> = [
+            // 一键美化
+            "beauty.appGlass", "beauty.duoAdaptation",
+            "beauty.globalRefresh", "beauty.liquidGlass",
+            // 状态栏与桌面
+            "beauty.facetStatusBar", "beauty.facetIconTheme",
+            "beauty.facetBadges", "beauty.funHomeLayout",
+            "beauty.facetRespring", "beauty.funClockFreeze",
+            // 锁屏与屏幕
+            "beauty.lockScreenText", "beauty.passcodeTheme",
+            "beauty.dynamicIsland", "beauty.aod", "beauty.aodVibrancy",
+            "beauty.aodHighLuminance", "beauty.aodFlipbook",
+            "beauty.parallax", "beauty.hdrPhotoDisplay",
+            // 壁纸与创作
+            "beauty.wallpaperStudio", "beauty.camloMorph",
+            "beauty.camloParallax", "beauty.camloCutout",
+            "beauty.camloParticles", "beauty.camloDayNight",
+            "beauty.camloVideo", "beauty.camloInstalled",
+            "beauty.launchArtwork",
+            // 声音与字体
+            "beauty.funRingtone", "beauty.funCallTone",
+            "beauty.bootChime", "beauty.funFontInstaller",
+            // 系统外观实验
+            "beauty.funSpringBoard", "beauty.funCameraPro",
+            "beauty.facetWalletCard", "beauty.facetBackups",
+        ]
+        XCTAssertEqual(ids, expected)
+    }
+
+    func testBeautifyPageItselfResolves() {
+        let feature = LilaFeatureRegistry.feature(id: "page.beautify")
+        XCTAssertNotNil(feature)
+        XCTAssertEqual(feature?.auroraDestination, .beautify)
+        XCTAssertTrue(AuroraHomeCore.commonIDs.contains("page.beautify"),
+                      "美化入口 must sit in the first-screen 常用 8")
+    }
+
+    // MARK: Availability evaluation
+
+    private func entry(_ id: String) -> BeautifyEntry {
+        BeautifyCatalog.allEntries.first { $0.id == id }!
+    }
+
+    private func environment(
+        build: String? = "24B83", island: Bool? = true,
+        alwaysOn: Bool? = true, rate: Int? = 120,
+        token: Bool = true, direct: Bool = false
+    ) -> BeautifyEnvironment {
+        BeautifyEnvironment(osBuild: build, dynamicIsland: island,
+                            alwaysOn: alwaysOn, maximumRefreshRate: rate,
+                            tokenReady: token, directChannel: direct)
+    }
+
+    func testAvailableWhenEverythingReady() {
+        let env = environment()
+        for entry in BeautifyCatalog.allEntries {
+            XCTAssertEqual(BeautifyEvaluator.availability(for: entry, in: env),
+                           .available, entry.id)
+        }
+    }
+
+    func testSystemBlockedFromBeta2Build() {
+        // 24C5049d is iOS 27.3 beta 2, the first blocked build;
+        // beta 1 (just before it) still works.
+        let blocked = environment(build: "24C5049d")
+        // A build just before the threshold (the beta 1 side).
+        let beta1 = environment(build: "24C5048a")
+        for id in ["beauty.appGlass", "beauty.liquidGlass", "beauty.aod"] {
+            guard case .systemBlocked = BeautifyEvaluator.availability(
+                for: entry(id), in: blocked) else {
+                return XCTFail("\(id) must be system-blocked on 24C5049d")
+            }
+            XCTAssertEqual(BeautifyEvaluator.availability(for: entry(id), in: beta1),
+                           .available, "\(id) must work on 27.3 beta 1")
+        }
+    }
+
+    func testLocalEntriesNeverSystemBlocked() {
+        // Wallpaper creation / font install / previews keep working
+        // on a blocked build — they never write outside the sandbox.
+        let blocked = environment(build: "24C5049d", token: false)
+        for id in ["beauty.wallpaperStudio", "beauty.camloMorph",
+                   "beauty.funFontInstaller", "beauty.passcodeTheme",
+                   "beauty.launchArtwork"] {
+            XCTAssertEqual(BeautifyEvaluator.availability(for: entry(id), in: blocked),
+                           .available, id)
+        }
+    }
+
+    func testUnreadableBuildIsNotAssumedSupported() {
+        let unknown = environment(build: nil)
+        guard case .systemBlocked = BeautifyEvaluator.availability(
+            for: entry("beauty.facetStatusBar"), in: unknown) else {
+            return XCTFail("unreadable build must not read as available")
+        }
+    }
+
+    func testNeedsTokenOnlyForHotd0gWithoutDirectChannel() {
+        let noToken = environment(token: false, direct: false)
+        guard case .needsToken = BeautifyEvaluator.availability(
+            for: entry("beauty.facetStatusBar"), in: noToken) else {
+            return XCTFail("hotd0g entry without token must need a token")
+        }
+        // MobileGestalt and local entries do not need the token.
+        XCTAssertEqual(BeautifyEvaluator.availability(
+            for: entry("beauty.liquidGlass"), in: noToken), .available)
+        XCTAssertEqual(BeautifyEvaluator.availability(
+            for: entry("beauty.wallpaperStudio"), in: noToken), .available)
+        // A wildcard / matching-bundle certificate works directly.
+        let direct = environment(token: false, direct: true)
+        XCTAssertEqual(BeautifyEvaluator.availability(
+            for: entry("beauty.facetStatusBar"), in: direct), .available)
+    }
+
+    func testDeviceUnsupportedOnlyWhenKnownAbsent() {
+        let noIsland = environment(island: false)
+        guard case .deviceUnsupported = BeautifyEvaluator.availability(
+            for: entry("beauty.dynamicIsland"), in: noIsland) else {
+            return XCTFail("known no-island device must be unsupported")
+        }
+        // Unknown hardware is never reported unsupported.
+        let unknown = environment(island: nil, alwaysOn: nil, rate: nil)
+        XCTAssertEqual(BeautifyEvaluator.availability(
+            for: entry("beauty.dynamicIsland"), in: unknown), .available)
+        XCTAssertEqual(BeautifyEvaluator.availability(
+            for: entry("beauty.aod"), in: unknown), .available)
+        XCTAssertEqual(BeautifyEvaluator.availability(
+            for: entry("beauty.globalRefresh"), in: unknown), .available)
+        // A known 60 Hz panel has no 120 Hz to restore.
+        let sixty = environment(rate: 60)
+        guard case .deviceUnsupported = BeautifyEvaluator.availability(
+            for: entry("beauty.globalRefresh"), in: sixty) else {
+            return XCTFail("60 Hz panel must be unsupported for high refresh")
+        }
+    }
+
+    func testBlockedBeatsUnsupportedAndToken() {
+        let env = environment(build: "24C5049d", island: false, token: false)
+        guard case .systemBlocked = BeautifyEvaluator.availability(
+            for: entry("beauty.dynamicIsland"), in: env) else {
+            return XCTFail("system block must win over hardware/token")
+        }
+    }
+
+    func testReasonsAreSimplifiedChinese() {
+        // Reasons shown to the user are Simplified Chinese (the
+        // default language), never Traditional or English-only.
+        let cases: [BeautifyAvailability] = [
+            BeautifyEvaluator.availability(
+                for: entry("beauty.facetStatusBar"),
+                in: environment(token: false)),
+            BeautifyEvaluator.availability(
+                for: entry("beauty.dynamicIsland"),
+                in: environment(island: false)),
+            BeautifyEvaluator.availability(
+                for: entry("beauty.appGlass"),
+                in: environment(build: "24C5049d")),
+        ]
+        for availability in cases {
+            let reason = availability.reason ?? ""
+            XCTAssertFalse(reason.isEmpty)
+            XCTAssertTrue(reason.unicodeScalars.contains {
+                (0x4E00...0x9FFF).contains($0.value)
+            }, "reason must contain Chinese: \(reason)")
+            for traditional in ["機", "統", "鎖", "螢", "貼", "這", "麼"] {
+                XCTAssertFalse(reason.contains(traditional),
+                               "reason must be Simplified: \(reason)")
+            }
+        }
+    }
+
+    // MARK: Sorting
+
+    func testAvailableFirstStableWithinGroup() {
+        // No token: hotd0g entries sink, local/MG stay in catalog
+        // order at the front; sunk entries keep catalog order too.
+        let group = BeautifyCatalog.groups[0] // 一键美化
+        let rows = BeautifyEvaluator.sorted(
+            group.entries, in: environment(token: false))
+        XCTAssertEqual(rows.map(\.entry.id),
+                       ["beauty.globalRefresh", "beauty.liquidGlass",
+                        "beauty.appGlass", "beauty.duoAdaptation"])
+        XCTAssertTrue(rows[0].availability.isAvailable)
+        XCTAssertTrue(rows[1].availability.isAvailable)
+        XCTAssertFalse(rows[2].availability.isAvailable)
+        XCTAssertFalse(rows[3].availability.isAvailable)
+    }
+
+    func testSearchMatchesChineseAndEnglish() {
+        XCTAssertTrue(BeautifyEvaluator.matches(entry("beauty.appGlass"), query: "微信"))
+        XCTAssertTrue(BeautifyEvaluator.matches(entry("beauty.appGlass"), query: "wechat"))
+        XCTAssertTrue(BeautifyEvaluator.matches(entry("beauty.appGlass"), query: ""))
+        XCTAssertFalse(BeautifyEvaluator.matches(entry("beauty.appGlass"), query: "壁纸"))
+    }
+
+    // MARK: Hardware knowledge
+
+    func testHardwareTables() {
+        XCTAssertEqual(BeautifyHardwareKnowledge.dynamicIsland(
+            identifier: "iPhone17,1"), true)
+        XCTAssertEqual(BeautifyHardwareKnowledge.dynamicIsland(
+            identifier: "iPhone17,5"), false)
+        XCTAssertNil(BeautifyHardwareKnowledge.dynamicIsland(
+            identifier: "iPhone99,1"))
+        XCTAssertNil(BeautifyHardwareKnowledge.dynamicIsland(identifier: nil))
+        XCTAssertEqual(BeautifyHardwareKnowledge.alwaysOn(
+            identifier: "iPhone18,3"), true)
+        XCTAssertEqual(BeautifyHardwareKnowledge.alwaysOn(
+            identifier: "iPhone17,3"), false)
+        XCTAssertNil(BeautifyHardwareKnowledge.alwaysOn(identifier: "iPhone99,1"))
+    }
+
+    // MARK: Global refresh modes
+
+    func testGlobalRefreshModeParameters() {
+        let a = GlobalRefreshMode.videoCall
+        let b = GlobalRefreshMode.playback
+        let c = GlobalRefreshMode.minimal
+        // A is the shipping scheme, unchanged.
+        XCTAssertEqual(a.contentSize, GlobalRefreshPiPLayout.contentSize)
+        XCTAssertEqual(a.alpha, GlobalRefreshPiPLayout.alpha)
+        XCTAssertEqual(a.frameRate, 30)
+        XCTAssertTrue(a.usesVideoCallContent)
+        // B is playback-type: real video size, opaque, faster.
+        XCTAssertFalse(b.usesVideoCallContent)
+        XCTAssertGreaterThan(b.contentSize.width, a.contentSize.width)
+        XCTAssertEqual(b.alpha, 1)
+        XCTAssertGreaterThan(b.frameRate, a.frameRate)
+        // C is strictly smaller and slower than A.
+        XCTAssertLessThan(c.contentSize.width, a.contentSize.width)
+        XCTAssertLessThan(c.frameRate, a.frameRate)
+        XCTAssertTrue(c.usesVideoCallContent)
+        XCTAssertEqual(Set(GlobalRefreshMode.allCases.map(\.id)).count, 3)
+    }
+}
