@@ -54,18 +54,22 @@ public enum SigningPlistValue: Codable, Equatable, Sendable {
     /// Reads a plist object back. Bool must be checked
     /// before Int: plist booleans bridge to NSNumber, and
     /// `as? Bool` also succeeds for the numbers 0 and 1, so
-    /// the CoreFoundation type id decides.
+    /// the NSNumber type encoding decides.
     public init?(plistObject: Any) {
         if let text = plistObject as? String {
             self = .string(text)
         } else if let array = plistObject as? [String] {
             self = .stringArray(array)
         } else if let number = plistObject as? NSNumber {
-            if CFGetTypeID(number) == CFBooleanGetTypeID() {
+            // Plist booleans arrive as NSNumber with objCType
+            // "c"; integers use the integer encodings and
+            // reals "f"/"d" (same check as IPAAuditCSBlob).
+            switch String(cString: number.objCType) {
+            case "c":
                 self = .bool(number.boolValue)
-            } else if CFNumberIsFloatType(number) {
+            case "f", "d":
                 self = .double(number.doubleValue)
-            } else {
+            default:
                 self = .int(number.intValue)
             }
         } else {
