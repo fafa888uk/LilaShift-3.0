@@ -252,6 +252,66 @@ enum Hotd0g {
         return (consumedCount, addedPaths, candidates.count, lastErrno)
     }
 
+    // MARK: - Clipboard auto-import recognition
+
+    /// Verdict for clipboard text that may hold a freshly minted
+    /// blobswap token. Pure and side-effect free so it is unit
+    /// testable; the caller decides whether to import or prompt.
+    enum ClipboardTokenVerdict: Equatable {
+        /// Ordinary clipboard content — stay silent.
+        case none
+        /// Looks like a token but is malformed (truncated copy,
+        /// missing sandbox class or container path).
+        case invalid(reason: String)
+        /// Every recognised token is already saved — stay silent.
+        case duplicate
+        /// New well-formed token(s) ready to import silently.
+        case ready(tokens: [String])
+    }
+
+    /// A token counts as well-formed for auto-import only when it
+    /// carries the sandbox read-write class and a Containers/Data
+    /// path; anything looser risks importing random hex strings
+    /// the user copied for other reasons.
+    static func isWellFormedSandboxToken(_ token: String) -> Bool {
+        let lowered = token.lowercased()
+        guard lowered.contains("com.apple.app-sandbox.read-write") else {
+            return false
+        }
+        guard lowered.contains("/private/var/mobile/containers/data/")
+                || lowered.contains("/var/mobile/containers/data/") else {
+            return false
+        }
+        let fields = token.split(separator: ";")
+        guard fields.count >= 4, let mac = fields.first,
+              mac.count == 64,
+              mac.allSatisfy({ $0.isHexDigit }) else { return false }
+        return extractPath(from: token) != nil
+    }
+
+    static func clipboardTokenVerdict(
+        _ raw: String?, saved: [String]
+    ) -> ClipboardTokenVerdict {
+        guard let raw,
+              !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { return .none }
+        let lowered = raw.lowercased()
+        let tokenLike = lowered.contains("com.apple.app-sandbox")
+            || lowered.contains("containers/data")
+        let candidates = extractTokens(from: raw)
+            .filter { isWellFormedSandboxToken($0) }
+        if candidates.isEmpty {
+            // Only complain when the clipboard clearly aimed at a
+            // token; ordinary text must never raise a prompt.
+            return tokenLike
+                ? .invalid(reason: "truncated-or-malformed")
+                : .none
+        }
+        let fresh = candidates.filter { !saved.contains($0) }
+        if fresh.isEmpty { return .duplicate }
+        return .ready(tokens: fresh)
+    }
+
     static func clearImportedTokens() {
         UserDefaults.standard.removeObject(forKey: tokenDefaultsKey)
         tokenLock.lock()
