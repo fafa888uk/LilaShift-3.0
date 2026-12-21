@@ -83,8 +83,8 @@ enum DVTTunnelApp: String, CaseIterable, Identifiable, Sendable {
                 "LocalDevVPN was removed from the App Store; do not delete an installed copy. Open it, connect, then return and re-check.")
         case .shadowrocket:
             LilaCopy.localized(
-                "小火箭设置开启「包含路由 10.7.0.1/32」，配套应用启用 WireGuard EMP；关闭「隧道强制路由」和「包含所有网络」。这样即可替代 LocalDevVPN。",
-                "In Shadowrocket enable Include Route 10.7.0.1/32 and WireGuard EMP in the companion app; disable tunnel forced routing and include-all-networks. This replaces LocalDevVPN.")
+                "小火箭设置开启「包含路由 10.7.0.1/32」，紫序会自动启动内置 EMP 应答端，不用 SideStore；关闭「隧道强制路由」和「包含所有网络」。这样即可替代 LocalDevVPN。",
+                "Enable Include Route 10.7.0.1/32 in Shadowrocket; LilaShift starts its built-in EMP responder automatically, no SideStore needed. Disable tunnel forced routing and include-all-networks. This replaces LocalDevVPN.")
         case .surge:
             LilaCopy.localized(
                 "Surge iOS 5.23.0+ 按其配对设备隧道设置提供 10.7.0.1 通道；旧版 reflect 已移除，不要用旧教程。",

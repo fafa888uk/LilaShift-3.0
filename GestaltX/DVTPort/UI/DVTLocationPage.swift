@@ -10,6 +10,7 @@
 // never "all apps follow". The page shows only token colours
 // (no fixed reds/whites/dark draws).
 import SwiftUI
+import UIKit
 
 /// The DVT destination page: VPN gate, pairing, map pin,
 /// session start/stop, mechanism list (M1–M16).
@@ -181,6 +182,17 @@ struct DVTLocationPage: View {
                 Text(viewModel.tunnelApp.guidance)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                if viewModel.tunnelApp == .shadowrocket {
+                    if let emp = viewModel.empMessage {
+                        Text(emp)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(LilaCopy.localized("复制 WireGuard 配置", "Copy WireGuard config")) {
+                        UIPasteboard.general.string = EMPWireGuardResponder.clientConfig
+                    }
+                    .buttonStyle(GlassSecondaryButtonStyle())
+                }
                 if let message = viewModel.tunnelMessage {
                     Text(message)
                         .font(.footnote)

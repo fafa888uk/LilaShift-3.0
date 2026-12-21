@@ -79,6 +79,8 @@ final class DVTLocationViewModel: ObservableObject {
     @AppStorage(DVTTunnelApp.defaultsKey) var tunnelAppRaw = DVTTunnelApp.localDevVPN.rawValue
     var tunnelApp: DVTTunnelApp { DVTTunnelApp(rawValue: tunnelAppRaw) ?? .localDevVPN }
     @Published private(set) var tunnelMessage: String?
+    /// EMP responder state line (Shadowrocket/WireGuard route).
+    @Published private(set) var empMessage: String?
     private var hasPromptedThisLaunch = false
 
     // MARK: - Pairing (M6/M7/M8)
@@ -260,6 +262,7 @@ final class DVTLocationViewModel: ObservableObject {
     /// a session is live: probing must not disturb it.
     func checkVPN() async {
         guard !vpnChecking, !sessionPhase.isLive else { return }
+        if tunnelApp == .shadowrocket { startEMPResponder() }
         vpnChecking = true
         vpnState = .checking
         defer { vpnChecking = false }
@@ -349,6 +352,7 @@ final class DVTLocationViewModel: ObservableObject {
         case .localDevVPN:
             openLocalDevVPN()
         default:
+            if tunnelApp == .shadowrocket { startEMPResponder() }
             if tunnelApp.open() {
                 awaitingVPNReturn = true
             } else {
@@ -356,6 +360,29 @@ final class DVTLocationViewModel: ObservableObject {
                     "打不开 \(tunnelApp.displayName)，可能未安装；请手动开启它的兼容隧道后回来重新检测。",
                     "Could not open \(tunnelApp.displayName); it may not be installed. Turn on its compatible tunnel manually, then return and re-check.")
             }
+        }
+    }
+
+    /// Starts the in-app EMP responder on 127.0.0.1:51820 so
+    /// Shadowrocket's include-route (or the WireGuard app with
+    /// the standard config) has a peer to answer it — no
+    /// SideStore/LocalDevVPN needed for the responder role.
+    /// Port already taken means another app is answering;
+    /// that is reported, not hidden.
+    func startEMPResponder() {
+        switch EMPServer.shared.start() {
+        case .listening:
+            empMessage = LilaCopy.localized(
+                "紫序 EMP 应答端已启动（127.0.0.1:51820），小火箭开「包含路由 10.7.0.1/32」即可，不用 SideStore。",
+                "LilaShift EMP responder is running on 127.0.0.1:51820; enable Shadowrocket Include Route 10.7.0.1/32. No SideStore needed.")
+        case .portInUse:
+            empMessage = LilaCopy.localized(
+                "51820 已有其他应用在应答（如 SideStore），紫序 EMP 未启动；关掉它或继续用它都可以。",
+                "Another app (e.g. SideStore) already answers on 51820, so the LilaShift EMP responder did not start; close it or keep using it.")
+        case .stopped, .failed:
+            empMessage = LilaCopy.localized(
+                "紫序 EMP 应答端启动失败，请重试或改选其他隧道应用。",
+                "LilaShift EMP responder failed to start; retry or pick another tunnel app.")
         }
     }
 

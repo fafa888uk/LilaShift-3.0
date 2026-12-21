@@ -791,3 +791,23 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   implementation, licensed GPL-3.0-only like the rest of the
   app. ElleKit, CydiaSubstrate and Substitute themselves are
   not bundled; users import their own copies as plugins.
+- **em_proxy / EMP loopback** (design reference + reused
+  public key data, AGPL-3.0) — by Jackson Coxson (jkcoxson).
+  Source: https://github.com/jkcoxson/em_proxy (checked
+  2026-12-22). License: GNU AGPL v3. Only the product idea
+  was used: a companion app answers WireGuard on
+  127.0.0.1:51820 and reflects 10.7.0.1 packets back to the
+  device, plus the standard demonstration key pair upstream
+  intentionally publishes for interoperability (keys/README.md:
+  the keys are public and cannot be used for anything else),
+  reused as data so Shadowrocket's include-route and the
+  stock WireGuard client config interoperate. LilaShift's
+  implementation (GestaltX/DVTPort/Core/EMPResponder.swift)
+  is an independent pure-Swift implementation from the
+  WireGuard protocol specification; no em_proxy or boringtun
+  code is copied or bundled, and no Rust component ships.
+  boringtun (Cloudflare, BSD-3-Clause,
+  https://github.com/cloudflare/boringtun) was evaluated and
+  not used. iamgasgass/iLoaderX was evaluated and not used:
+  its custom SideInstaller License is not GPL-compatible for
+  code reuse, so nothing was taken from it.
