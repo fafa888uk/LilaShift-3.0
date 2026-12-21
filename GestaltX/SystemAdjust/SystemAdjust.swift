@@ -4,26 +4,15 @@
 // 系统调整 page. Only switches with a known writable preference
 // key are live toggles (written through FunSwitches/PlistStore:
 // original value backed up before first write, read-back verified,
-// restore returns to the pre-edit state). Items whose write path
-// is not established on iOS 27 (springboard-domain keys are not
-// writable from a sandboxed app, and no reliable public key is
-// known for the rest) are listed disabled and labelled 未打通
-// instead of pretending to work.
+// restore returns to the pre-edit state). Items with no real
+// write path on iOS 27 (springboard-domain keys are not writable
+// even through the hotd0g token channel, and no reliable public
+// key exists for the rest) are removed outright, never shown as
+// disabled fake switches.
 import SwiftUI
 
 private func saText(_ chinese: String, _ english: String) -> String {
     LilaCopy.localized(chinese, english)
-}
-
-/// One not-yet-wired item: shown disabled with the honest reason.
-struct SystemAdjustUnavailable: Identifiable {
-    let id: String
-    let titleZH: String
-    let titleEN: String
-    let reasonZH: String
-    let reasonEN: String
-    var title: String { saText(titleZH, titleEN) }
-    var reason: String { saText(reasonZH, reasonEN) }
 }
 
 enum SystemAdjustCatalog {
@@ -74,46 +63,6 @@ enum SystemAdjustCatalog {
         return targets
     }
 
-    /// Screenshot items with no established write path on iOS 27.
-    /// Kept visible (disabled) so the gap is explicit, never a
-    /// fake switch.
-    static let unavailable: [SystemAdjustUnavailable] = [
-        .init(id: "statusBarTapControlCenter",
-              titleZH: "单击状态栏直接打开控制中心",
-              titleEN: "Tap status bar to open Control Center",
-              reasonZH: "未打通：无可靠的系统偏好键，springboard 域在 iOS 27 无法从沙盒写入。",
-              reasonEN: "Not wired: no reliable preference key; the springboard domain is not writable from a sandbox on iOS 27."),
-        .init(id: "statusBarNumericRSSI",
-              titleZH: "状态栏信号显示数字 RSSI（dBm）",
-              titleEN: "Numeric RSSI in status bar",
-              reasonZH: "未打通：数字信号键位于 springboard 域，iOS 27 无法从沙盒写入。",
-              reasonEN: "Not wired: the numeric-signal key lives in the springboard domain, not writable from a sandbox on iOS 27."),
-        .init(id: "suppressNoSIMAlert",
-              titleZH: "永久屏蔽「未安装 SIM 卡」弹窗",
-              titleEN: "Suppress the No SIM alert",
-              reasonZH: "未打通：无可靠的系统偏好键可屏蔽该弹窗。",
-              reasonEN: "Not wired: no reliable preference key suppresses this alert."),
-        .init(id: "recordingNotificationBanners",
-              titleZH: "录屏 / 投屏时允许弹出通知横幅",
-              titleEN: "Notification banners while recording",
-              reasonZH: "未打通：无可靠的系统偏好键控制录屏期间的横幅行为。",
-              reasonEN: "Not wired: no reliable preference key controls banner behaviour while recording."),
-        .init(id: "forceFreeResize",
-              titleZH: "强制所有 App 支持小窗与自由缩放",
-              titleEN: "Force free window resizing for all apps",
-              reasonZH: "未打通：窗口自由缩放由应用自身声明，系统级强制开关无可靠写路。",
-              reasonEN: "Not wired: free resizing is declared per app; no reliable system-level override exists."),
-        .init(id: "skipUnlockIconAnimation",
-              titleZH: "跳过解锁桌面图标飞入动画",
-              titleEN: "Skip unlock icon fly-in animation",
-              reasonZH: "未打通：无可靠的系统偏好键单独跳过该动画（减弱动态效果可整体减弱）。",
-              reasonEN: "Not wired: no reliable key skips only this animation (Reduce Motion reduces motion overall)."),
-        .init(id: "disableAppSnapshot",
-              titleZH: "关闭退后台多任务卡片截屏快照",
-              titleEN: "Disable app-switcher snapshots",
-              reasonZH: "未打通：无可靠的系统偏好键关闭后台快照。",
-              reasonEN: "Not wired: no reliable preference key disables app-switcher snapshots."),
-    ]
 }
 
 struct SystemAdjustView: View {
@@ -134,19 +83,6 @@ struct SystemAdjustView: View {
                           items: SystemAdjustCatalog.statusBar)
             switchSection(title: saText("动画与壁纸", "Animation & Wallpaper"),
                           items: SystemAdjustCatalog.animation)
-            Section(saText("未打通（暂不可用）", "Not wired yet")) {
-                ForEach(SystemAdjustCatalog.unavailable) { item in
-                    Toggle(isOn: .constant(false)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.title)
-                            Text(item.reason)
-                                .font(.caption)
-                                .foregroundStyle(.orange)
-                        }
-                    }
-                    .disabled(true)
-                }
-            }
             Section {
                 Button(role: .destructive) { confirmsRestore = true } label: {
                     Label(saText("还原原始状态", "Restore original state"),

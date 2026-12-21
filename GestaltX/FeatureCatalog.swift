@@ -179,8 +179,8 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
         var changes: String {
             switch self {
             case .system:
-                return LilaCopy.localized("写入状态栏构建号、时钟秒针及壁纸视差等系统偏好。未接入的项目保持禁用。",
-                                          "Writes system preferences for the build number, clock hand and parallax. Unavailable switches remain disabled.")
+                return LilaCopy.localized("写入状态栏构建号、时钟秒针及壁纸视差三项系统偏好，写入后回读校验。",
+                                          "Writes the build number, clock hand and parallax preferences, verified by read-back.")
             case .camera:
                 return LilaCopy.localized("写入相机偏好（直方图、长焦画中画等）。实际显示取决于机型和系统版本。",
                                           "Writes Camera preferences such as histogram and telephoto picture-in-picture. Results depend on the device and OS.")

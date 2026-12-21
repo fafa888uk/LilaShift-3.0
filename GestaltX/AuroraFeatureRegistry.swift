@@ -228,7 +228,7 @@ enum LilaFeatureRegistry {
         case "page.appSourceStore": return ["应用源", "应用源商店", "源商店", "AltStore", "Feather", "BatSign", "app source", "source store", "yysc", "yys"]
         case "page.healthCenter": return ["健康", "健康中心", "步数", "心率", "静息心率", "HRV", "血氧", "呼吸", "睡眠", "体重", "血压", "血糖", "锻炼", "恢复评分", "Apple Watch", "手表", "HealthKit", "jk"]
         case "page.systemTweaks": return ["温控", "移除温控", "降频", "禁止升级", "屏蔽更新", "禁止系统升级", "thermal", "ota"]
-        case "page.systemAdjust": return ["系统调整", "状态栏构建号", "构建号", "秒针", "壁纸视差", "视差", "RSSI", "system adjust", "xttz"]
+        case "page.systemAdjust": return ["系统调整", "状态栏构建号", "构建号", "秒针", "壁纸视差", "视差", "system adjust", "xttz"]
         case "page.globalRefresh": return ["全局高刷", "高刷", "120帧", "120Hz", "刷新率", "高刷新率", "ProMotion", "gq"]
         case "page.appGlass": return ["玻璃", "微信", "微信液态玻璃", "液态玻璃", "QQ", "QQ液态玻璃", "淘宝", "小红书", "哔哩哔哩", "B站", "微博", "企业微信", "X液态玻璃", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
         case "page.liquidGlassCustom": return ["液态玻璃定制", "系统玻璃", "去亮边", "Dock玻璃", "灰底", "回退材质", "高光强度", "边框透明度", "全局关闭玻璃", "liquid glass customization", "solarium", "ytbldz"]
