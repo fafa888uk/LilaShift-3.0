@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Tests for the seven first-level feature groups (LilaShift
 // 5.1.2 stages 3-5, task book §4.2): the groups partition the
-// 121 catalog items exactly once, with the per-group counts the
+// 122 catalog items exactly once, with the per-group counts the
 // task book lists, and group G holds the seven help entries with
 // honest (not faked) availability.
 import XCTest
@@ -30,7 +30,7 @@ final class FeatureCategoryGroupTests: XCTestCase {
     func testGroupCountsMatchTaskBook() {
         XCTAssertEqual(FeatureCategoryGroup.smartEnhancement.items().count, 13)
         XCTAssertEqual(FeatureCategoryGroup.locationDevice.items().count, 1)
-        XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 32)
+        XCTAssertEqual(FeatureCategoryGroup.systemManagement.items().count, 33)
         XCTAssertEqual(FeatureCategoryGroup.personalization.items().count, 46)
         XCTAssertEqual(FeatureCategoryGroup.diagnosticsMonitoring.items().count, 21)
         XCTAssertEqual(FeatureCategoryGroup.dataSecurity.items().count, 8)

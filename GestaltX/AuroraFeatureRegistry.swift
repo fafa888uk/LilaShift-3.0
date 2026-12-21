@@ -210,6 +210,7 @@ enum LilaFeatureRegistry {
         case "home.signing": return ["签名", "应用签名", "自动续签", "续签", "证书", "IPA签名", "签名增强", "120Hz", "高刷", "大内存", "改名", "换图标", "批量签名", "Info.plist", "signing", "auto-renew", "certificate", "qm", "zxq"]
         case "page.pluginInject": return ["插件注入", "注入插件", "dylib", "deb", "tweak", "ElleKit", "substrate", "framework注入", "appex", "plugin injection", "cjzr"]
         case "page.signingHealth": return ["签名体检", "证书体检", "通配", "Siri权限", "signing check"]
+        case "page.appSourceStore": return ["应用源", "应用源商店", "源商店", "AltStore", "Feather", "BatSign", "app source", "source store", "yysc", "yys"]
         case "page.healthCenter": return ["健康", "健康中心", "步数", "心率", "静息心率", "HRV", "血氧", "呼吸", "睡眠", "体重", "血压", "血糖", "锻炼", "恢复评分", "Apple Watch", "手表", "HealthKit", "jk"]
         case "page.systemTweaks": return ["温控", "移除温控", "降频", "禁止升级", "屏蔽更新", "禁止系统升级", "thermal", "ota"]
         case "page.systemAdjust": return ["系统调整", "状态栏构建号", "构建号", "秒针", "壁纸视差", "视差", "RSSI", "system adjust", "xttz"]
@@ -328,7 +329,7 @@ enum LilaFeatureRegistry {
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
              "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
              "page.passcodeTheme", "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
-             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.signingHealth", "page.autoRestore", "page.healthCenter", "page.pluginInject":
+             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.signingHealth", "page.appSourceStore", "page.autoRestore", "page.healthCenter", "page.pluginInject":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.

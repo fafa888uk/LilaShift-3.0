@@ -179,6 +179,7 @@ struct AuroraFeatureRouteView: View {
         case .homePreset: FacetToolHost(title: LilaCopy.localized("桌面整套预设", "Home Screen Presets")) { SamaeHomePresetView() }
         case .iconThemeRepo: SamaeIconThemeRepoView()
         case .pluginInject: PluginInjectView()
+        case .appSourceStore: AppSourceView()
         }
     }
 
