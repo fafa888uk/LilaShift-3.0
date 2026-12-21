@@ -2792,5 +2792,7 @@
   "System Adjust": "시스템 조정",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "상태 표시줄 빌드 번호, 시계 초침 정지, 배경화면 시차 스위치. 원본 백업 및 복원 가능. hotd0g 필요. 재시작 후 적용.",
   "Camera Adjust": "카메라 조정",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "히스토그램, 망원 PIP, 프로 표시기, 타이머 단일 촬영, 설정 유지, 야간 스타버스트 완화, C2PA, 방향 가이드. 먼저 백업. 재시작 후 적용."
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "히스토그램, 망원 PIP, 프로 표시기, 타이머 단일 촬영, 설정 유지, 야간 스타버스트 완화, C2PA, 방향 가이드. 먼저 백업. 재시작 후 적용.",
+  "Plugin Injection": "플러그인 주입",
+  "Import dylib, deb, framework, bundle and appex plugins into a library with dependency checks (ElleKit and friends), then inject the selected ones into other apps while signing. Missing dependencies block signing unless the weak-link downgrade is explicitly on.": "dylib, deb, framework, bundle, appex 플러그인을 의존성 검사(ElleKit 등)와 함께 라이브러리에 가져오고, 서명할 때 선택한 항목을 다른 앱에 주입합니다. 의존성이 없으면 약한 링크 다운그레이드를 켜지 않는 한 서명이 차단됩니다."
 }

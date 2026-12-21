@@ -2796,6 +2796,8 @@ Camera Adjust	相机调整
 Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.	相机直方图、长焦画中画、专业参数指示器、倒计时单拍、保留全部设置、夜景星芒抑制、C2PA 真实性凭证与方向指示叠加层。写入前备份；重启生效。
 Wi-Fi File Sharing	Wi-Fi 文件分享
 Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.	用一次性 PIN 在局域网分享与接收文件，离开页面自动停止。
+Plugin Injection	插件注入
+Import dylib, deb, framework, bundle and appex plugins into a library with dependency checks (ElleKit and friends), then inject the selected ones into other apps while signing. Missing dependencies block signing unless the weak-link downgrade is explicitly on.	把 dylib、deb、framework、bundle、appex 插件导入插件库并检查依赖（ElleKit 等），签名时把所选插件注入其他应用。缺少依赖会拦下签名，除非明确开启弱链接降级。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

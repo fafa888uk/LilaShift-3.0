@@ -62913,6 +62913,70 @@
         }
       }
     },
+    "Import dylib, deb, framework, bundle and appex plugins into a library with dependency checks (ElleKit and friends), then inject the selected ones into other apps while signing. Missing dependencies block signing unless the weak-link downgrade is explicitly on.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import dylib, deb, framework, bundle and appex plugins into a library with dependency checks (ElleKit and friends), then inject the selected ones into other apps while signing. Missing dependencies block signing unless the weak-link downgrade is explicitly on."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 dylib、deb、framework、bundle、appex 插件导入插件库并检查依赖（ElleKit 等），签名时把所选插件注入其他应用。缺少依赖会拦下签名，除非明确开启弱链接降级。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa complementos dylib, deb, framework, bundle y appex a una biblioteca con comprobación de dependencias (ElleKit y similares) e inyecta los seleccionados en otras apps al firmar. Las dependencias faltantes bloquean la firma salvo que actives la degradación a enlace débil."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افزونه‌های dylib و deb و framework و bundle و appex را با بررسی وابستگی‌ها (ElleKit و مانند آن) به کتابخانه وارد کنید و موارد انتخاب‌شده را هنگام امضا به برنامه‌های دیگر تزریق کنید. وابستگی گمشده امضا را متوقف می‌کند مگر اینکه تنزل پیوند ضعیف فعال باشد."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dylib、deb、framework、bundle、appex プラグインを依存関係チェック（ElleKit など）付きでライブラリに取り込み、署名時に選択したものを他のアプリへ注入します。依存関係が不足すると、弱リンクへの降格を有効にしない限り署名はブロックされます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dylib, deb, framework, bundle, appex 플러그인을 의존성 검사(ElleKit 등)와 함께 라이브러리에 가져오고, 서명할 때 선택한 항목을 다른 앱에 주입합니다. 의존성이 없으면 약한 링크 다운그레이드를 켜지 않는 한 서명이 차단됩니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импортируйте плагины dylib, deb, framework, bundle и appex в библиотеку с проверкой зависимостей (ElleKit и подобные) и внедряйте выбранные в другие приложения при подписи. Отсутствующие зависимости блокируют подпись, если не включено понижение до слабой ссылки."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập plugin dylib, deb, framework, bundle và appex vào thư viện kèm kiểm tra phụ thuộc (ElleKit và tương tự), rồi tiêm các mục đã chọn vào ứng dụng khác khi ký. Thiếu phụ thuộc sẽ chặn ký trừ khi bật hạ cấp liên kết yếu."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 dylib、deb、framework、bundle、appex 插件匯入插件庫並檢查依賴（ElleKit 等），簽名時把所選插件注入其他應用。缺少依賴會攔截簽名，除非明確開啟弱連結降級。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將 dylib、deb、framework、bundle、appex 插件匯入插件庫並檢查相依性（ElleKit 等），簽名時把所選插件注入其他應用程式。缺少相依性會攔截簽名，除非明確開啟弱連結降級。"
+          }
+        }
+      }
+    },
     "Import finished": {
       "localizations": {
         "en": {
@@ -96765,6 +96829,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "試聽替換音訊"
+          }
+        }
+      }
+    },
+    "Plugin Injection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugin Injection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插件注入"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inyección de complementos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تزریق افزونه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プラグイン注入"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "플러그인 주입"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Внедрение плагинов"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiêm plugin"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插件注入"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插件注入"
           }
         }
       }

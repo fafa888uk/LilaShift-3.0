@@ -321,6 +321,19 @@ final class AuroraNavigationUITests: XCTestCase {
         for _ in 0..<4 where !importButton.isHittable { app.swipeUp() }
         XCTAssertTrue(importButton.isHittable,
                       "signing import button not hittable")
+    /// Plugin injection lives in the home 签名与安装 section and
+    /// opens the library manager directly (no intermediate page).
+    func testPluginInjectHomeEntryOpensManager() {
+        let app = launch()
+        let entry = app.descendants(matching: .any)[
+            "aurora-home-core.page.pluginInject"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 4))
+        for _ in 0..<6 where !entry.isHittable { app.swipeUp() }
+        XCTAssertTrue(entry.isHittable)
+        entry.tap()
+        let importButton = app.buttons["plugin-inject-import"].firstMatch
+        XCTAssertTrue(importButton.waitForExistence(timeout: 4))
+        XCTAssertTrue(importButton.isHittable)
     }
 
     func testCaptureFiveTabs() {

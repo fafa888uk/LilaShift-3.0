@@ -53,6 +53,8 @@ func signingStageDescription(_ token: String) -> String {
         return signCopy("正在用 Apple ID 申请描述文件…", "Requesting profiles with your Apple ID…")
     case "Apple Developer":
         return signCopy("正在向开发者服务申请描述文件…", "Requesting profiles from the developer service…")
+    case "PluginInject":
+        return signCopy("正在注入所选插件并检查依赖…", "Injecting selected plugins and checking dependencies…")
     case "ZSign":
         return signCopy("正在签名…", "Signing…")
     case "LocalDevVPN":
@@ -1623,10 +1625,14 @@ final class SigningCenter: ObservableObject {
     @discardableResult
     func installPending(_ pending: PendingImport,
                         renameTarget: String? = nil,
-                        enhancements: SigningEnhancements = .none) async -> Bool {
+                        enhancements: SigningEnhancements = .none,
+                        pluginIDs: [String] = [],
+                        pluginWeakDowngrade: Bool = false) async -> Bool {
         await perform(task: .manual(pending), scheduled: false,
                       renameTarget: renameTarget,
-                      enhancements: enhancements)
+                      enhancements: enhancements,
+                      pluginIDs: pluginIDs,
+                      pluginWeakDowngrade: pluginWeakDowngrade)
     }
 
     /// Main Info.plist of the pending import for the
@@ -1743,7 +1749,9 @@ final class SigningCenter: ObservableObject {
     @discardableResult
     private func perform(task: SigningInstallTask, scheduled: Bool,
                          renameTarget: String? = nil,
-                         enhancements: SigningEnhancements = .none) async -> Bool {
+                         enhancements: SigningEnhancements = .none,
+                         pluginIDs: [String] = [],
+                         pluginWeakDowngrade: Bool = false) async -> Bool {
         guard !busy else {
             record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
             return false
@@ -1763,7 +1771,9 @@ final class SigningCenter: ObservableObject {
         do {
             let outcome = try await worker.signAndInstall(
                 task: task, renameTarget: renameTarget,
-                enhancements: enhancements,
+                enhancements: enhancements,,
+                pluginIDs: pluginIDs,
+                pluginWeakDowngrade: pluginWeakDowngrade,
                 twoFactor: { [weak self] kind in
                     guard let self, !scheduled else { throw AppleIDError.twoFactorRejected }
                     return try await self.requestTwoFactor(kind)

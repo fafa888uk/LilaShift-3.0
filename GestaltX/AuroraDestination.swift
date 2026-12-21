@@ -86,6 +86,7 @@ enum AuroraOfficialPage: String, Equatable {
     case dialerTheme
     case homePreset
     case iconThemeRepo
+    case pluginInject
 }
 
 enum AuroraCreativePage: String, Equatable {

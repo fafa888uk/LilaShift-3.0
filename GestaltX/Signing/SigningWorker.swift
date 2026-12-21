@@ -126,6 +126,11 @@ struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     /// (and to fail clearly if the profile lost the grant).
     /// Optional so records saved by older builds decode.
     var increasedMemory: Bool?
+    /// Plugin library IDs injected at install time, so
+    /// renewal reproduces the same injection. Optional so
+    /// records saved by older builds decode.
+    var pluginIDs: [String]?
+    var pluginWeakDowngrade: Bool?
     var id: String { bundleID }
     var autoRenewActive: Bool { suspension == nil && autoRenewEnabled != false }
     var snapshot: SigningPolicy.AppSnapshot {
@@ -1230,6 +1235,7 @@ actor SigningWorker {
         bundleID id: String, version: String, build: String,
         expiry: Date, sourcePackage: URL?, renamedFrom: String? = nil,
         increasedMemory: Bool? = nil,
+        pluginIDs: [String]? = nil, pluginWeakDowngrade: Bool? = nil,
         prepareStorage: @Sendable () throws -> Void = {
             try SigningStorage.prepare()
         }) -> SigningCacheCommit {
@@ -1268,7 +1274,10 @@ actor SigningWorker {
             expiry: expiry, signedAt: Date(),
             autoRenewEnabled: previous?.autoRenewEnabled,
             renamedFrom: renamedFrom ?? previous?.renamedFrom,
-            increasedMemory: increasedMemory ?? previous?.increasedMemory)
+            increasedMemory: increasedMemory ?? previous?.increasedMemory,
+            pluginIDs: pluginIDs ?? previous?.pluginIDs,
+            pluginWeakDowngrade: pluginWeakDowngrade
+                ?? previous?.pluginWeakDowngrade)
         var records = signedApps().filter { $0.bundleID != id }
         records.append(record)
         var cacheCommit = cacheStore.commit(
@@ -1310,6 +1319,8 @@ actor SigningWorker {
     func signAndInstall(task: SigningInstallTask,
                         renameTarget: String? = nil,
                         enhancements: SigningEnhancements = .none,
+                        pluginIDs: [String] = [],
+                        pluginWeakDowngrade: Bool = false,
                         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String = { _ in
                             throw AppleIDError.twoFactorRejected
                         },
@@ -1332,6 +1343,8 @@ actor SigningWorker {
         /// renewal can never replace a pending import and a
         /// manual import can never replace a renewal cache.
         var sourcePackage: URL?
+        var injectedPluginIDs: [String] = []
+        var injectedWeakDowngrade = false
         var cacheSnapshot: SigningPolicy.AppSnapshot?
         var prior: SignedReceipt?
         if renewSelf {
@@ -1416,6 +1429,37 @@ actor SigningWorker {
             cacheSnapshot = SigningPolicy.AppSnapshot(
                 bundleID: info.bundleID, version: info.version, build: info.build)
             app = try SigningArchive.extract(snapshot, in: staging)
+            // Plugin injection happens on the extracted copy,
+            // before profile refresh (an injected appex needs
+            // its profile requested too) and before signing,
+            // so injected code is signed with the host. Manual
+            // installs use the selection confirmed in the UI;
+            // renewal reproduces the recorded selection and
+            // fails by name when a plugin left the library.
+            let selectionIDs: [String]
+            let downgrade: Bool
+            switch task {
+            case .manual:
+                selectionIDs = pluginIDs
+                downgrade = pluginWeakDowngrade
+            case .renewApp(let record):
+                selectionIDs = record.pluginIDs ?? []
+                downgrade = record.pluginWeakDowngrade ?? false
+            case .renewSelf:
+                selectionIDs = []
+                downgrade = false
+            }
+            if !selectionIDs.isEmpty {
+                report("PluginInject")
+                let store = PluginLibraryStore.shared
+                let plugins = try store.resolve(ids: selectionIDs)
+                _ = try PluginInjector.inject(
+                    into: app, plugins: plugins, storeRoot: store.root,
+                    weakDowngradeMissing: downgrade)
+                try SigningArchive.verifyExecutables(in: app)
+                injectedPluginIDs = selectionIDs
+                injectedWeakDowngrade = downgrade
+            }
         }
         // A confirmed rename applies only to a manual
         // import that cannot sign under its own identifier
@@ -1584,6 +1628,13 @@ actor SigningWorker {
                 cacheCommit = persistVerifiedInstallCache(
                     bundleID: effectiveID, version: receipt.version,
                     build: receipt.build, expiry: receipt.expiry,
+                    // Cache the transformed output when a rename
+                    // or plist enhancement is baked into it; the
+                    // injected plugins are then already inside the
+                    // cached package, so the record must not ask
+                    // renewal to inject them a second time. When
+                    // the plain source is cached instead, record
+                    // the selection for renewal to reproduce.
                     sourcePackage: signed.rename == nil
                         && effectiveEnhancements.isEmpty
                         ? sourcePackage : output,
@@ -1593,7 +1644,13 @@ actor SigningWorker {
                             return effectiveEnhancements.increasedMemory
                         }
                         return nil
-                    }())
+                    }(),
+                    pluginIDs: signed.rename == nil
+                        && effectiveEnhancements.isEmpty
+                        ? injectedPluginIDs : [],
+                    pluginWeakDowngrade: signed.rename == nil
+                        && effectiveEnhancements.isEmpty
+                        ? injectedWeakDowngrade : false)
             }
             if case .manual(let pending) = task, cacheCommit.registrySaved {
                 // Installed and recorded: the pending slot is

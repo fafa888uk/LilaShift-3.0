@@ -91,6 +91,13 @@ struct SigningView: View {
     /// (120 Hz, memory, rename, icon, Info.plist edits).
     /// Reset for each newly imported package.
     @State private var enhanceDraft = SigningEnhanceDraft()
+    /// Plugin injection selection for the next manual
+    /// install (enabled library plugins, ticked by default).
+    @State private var selectedPluginIDs: [UUID] = []
+    @State private var pluginWeakDowngrade = false
+    private var selectedPluginIDStrings: [String] {
+        selectedPluginIDs.map(\.uuidString)
+    }
 
     private var renameTarget: String? {
         let candidates = center.overview.pendingRenameCandidates
@@ -209,6 +216,8 @@ struct SigningView: View {
                         .accessibilityIdentifier("signing-install-warning")
                 }
                 SigningEnhanceSection(draft: $enhanceDraft)
+                PluginSelectionSection(selectedIDs: $selectedPluginIDs,
+                                       weakDowngrade: $pluginWeakDowngrade)
                 Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
                     .disabled(center.overview.certificateExpiry == nil || center.busy)
                     .accessibilityIdentifier("signing-install")
@@ -472,7 +481,9 @@ struct SigningView: View {
                     Task {
                         await center.installPending(
                             pending, renameTarget: target,
-                            enhancements: enhanceDraft.enhancements)
+                            enhancements: enhanceDraft.enhancements,
+                            pluginIDs: selectedPluginIDStrings,
+                            pluginWeakDowngrade: pluginWeakDowngrade)
                     }
                 }
                 .accessibilityIdentifier("signing-install-renamed")
@@ -486,7 +497,9 @@ struct SigningView: View {
                         if let pending = center.overview.pendingImport {
                             await center.installPending(
                                 pending,
-                                enhancements: enhanceDraft.enhancements)
+                                enhancements: enhanceDraft.enhancements,
+                                pluginIDs: selectedPluginIDStrings,
+                                pluginWeakDowngrade: pluginWeakDowngrade)
                         } else {
                             await center.install(renewSelf: false)
                         }

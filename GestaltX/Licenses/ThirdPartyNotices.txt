@@ -765,3 +765,18 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   (SigningEngine/SigningEnhancements.swift and
   GestaltX/Signing/SigningEnhanceView.swift) is independent;
   no Signer code or assets are copied.
+- **Feather / Ksign / RyukSign** (design reference, GPL-3.0) —
+  Feather by khcrysalis (https://github.com/khcrysalis/Feather),
+  Ksign and RyukSign are GPL-3.0 on-device signing apps. Only
+  the product shape was used for plugin injection
+  (GestaltX/PluginInject/, 2026-12-21): tweak dylibs placed
+  under Frameworks/, an LC_LOAD_DYLIB / LC_LOAD_WEAK_DYLIB added
+  to the main executable, .deb payloads unpacked from
+  Library/MobileSubstrate/DynamicLibraries, and a warning when
+  a substrate dependency (ElleKit / CydiaSubstrate / Substitute)
+  is not injected alongside. No code, assets or text from any
+  of the three is copied; the Mach-O editor, deb reader,
+  dependency check, store and UI are LilaShift's own Swift
+  implementation, licensed GPL-3.0-only like the rest of the
+  app. ElleKit, CydiaSubstrate and Substitute themselves are
+  not bundled; users import their own copies as plugins.

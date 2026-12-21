@@ -2792,5 +2792,7 @@
   "System Adjust": "Điều chỉnh hệ thống",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "Công tắc số bản dựng, đóng băng kim giây và thị sai hình nền với sao lưu và khôi phục. Cần hotd0g; khởi động lại để áp dụng.",
   "Camera Adjust": "Điều chỉnh máy ảnh",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Biểu đồ, PIP tele, chỉ báo chuyên nghiệp, chụp đơn hẹn giờ, giữ cài đặt, giảm tia sáng đêm, C2PA và hướng dẫn định hướng. Sao lưu trước; khởi động lại."
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Biểu đồ, PIP tele, chỉ báo chuyên nghiệp, chụp đơn hẹn giờ, giữ cài đặt, giảm tia sáng đêm, C2PA và hướng dẫn định hướng. Sao lưu trước; khởi động lại.",
+  "Plugin Injection": "Tiêm plugin",
+  "Import dylib, deb, framework, bundle and appex plugins into a library with dependency checks (ElleKit and friends), then inject the selected ones into other apps while signing. Missing dependencies block signing unless the weak-link downgrade is explicitly on.": "Nhập plugin dylib, deb, framework, bundle và appex vào thư viện kèm kiểm tra phụ thuộc (ElleKit và tương tự), rồi tiêm các mục đã chọn vào ứng dụng khác khi ký. Thiếu phụ thuộc sẽ chặn ký trừ khi bật hạ cấp liên kết yếu."
 }
