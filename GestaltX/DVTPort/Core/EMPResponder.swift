@@ -74,7 +74,7 @@ enum EMPBlake2s {
         var out = Data()
         for word in h {
             var le = word.littleEndian
-            withUnsafeBytes(of: &le) { out.append(contentsOf: $0) }
+            Swift.withUnsafeBytes(of: &le) { out.append(contentsOf: $0) }
         }
         return out.prefix(outLength)
     }
@@ -354,11 +354,11 @@ private extension Data {
     }
     mutating func appendLE32(_ value: UInt32) {
         var le = value.littleEndian
-        withUnsafeBytes(of: &le) { append(contentsOf: $0) }
+        Swift.withUnsafeBytes(of: &le) { append(contentsOf: $0) }
     }
     mutating func appendLE64(_ value: UInt64) {
         var le = value.littleEndian
-        withUnsafeBytes(of: &le) { append(contentsOf: $0) }
+        Swift.withUnsafeBytes(of: &le) { append(contentsOf: $0) }
     }
 }
 

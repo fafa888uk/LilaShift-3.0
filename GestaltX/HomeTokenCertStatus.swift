@@ -22,6 +22,7 @@
 import Combine
 import Foundation
 import SwiftUI
+import SigningEngine
 
 /// Sandbox-token state as the version-card section reports it.
 enum HomeTokenStatus: Equatable {
