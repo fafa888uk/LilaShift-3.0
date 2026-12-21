@@ -100,6 +100,69 @@ final class FacetModuleModel: ObservableObject {
         return (result.consumed, result.candidates, result.lastErrno)
     }
 
+    /// Clipboard auto-import outcome. Success is silent by design
+    /// (the user asked for background recognition); only failures
+    /// surface a prompt telling them to mint or paste manually.
+    enum TokenAutoImportOutcome: Equatable {
+        case silent
+        case imported(Int)
+        case failed(String)
+    }
+
+    static let tokenAutoImportKey = "Facet.tokenAutoImport.v1"
+    private static let tokenClipboardChangeKey =
+        "Facet.tokenClipboardChangeCount.v1"
+
+    var tokenAutoImportEnabled: Bool {
+        get {
+            UserDefaults.standard.object(forKey: Self.tokenAutoImportKey)
+                as? Bool ?? true
+        }
+        set {
+            UserDefaults.standard.set(newValue,
+                                      forKey: Self.tokenAutoImportKey)
+            objectWillChange.send()
+        }
+    }
+
+    /// Recognise a token the user just copied in the helper app
+    /// and import it without a dialog. iOS shows a paste banner /
+    /// permission prompt when an app reads the clipboard, so this
+    /// reads at most once per clipboard change (changeCount gate)
+    /// and only from the token page or the unavailable gate —
+    /// never on every foreground. The token itself is never
+    /// logged or sent anywhere; storage reuses importTokens.
+    func autoImportTokenFromClipboard() -> TokenAutoImportOutcome {
+        guard tokenAutoImportEnabled else { return .silent }
+        let pasteboard = UIPasteboard.general
+        let changeCount = pasteboard.changeCount
+        let lastSeen = UserDefaults.standard.integer(
+            forKey: Self.tokenClipboardChangeKey)
+        guard changeCount != lastSeen, pasteboard.hasStrings else {
+            return .silent
+        }
+        UserDefaults.standard.set(changeCount,
+                                  forKey: Self.tokenClipboardChangeKey)
+        switch Hotd0g.clipboardTokenVerdict(
+            pasteboard.string, saved: Hotd0g.savedTokenStrings) {
+        case .none, .duplicate:
+            return .silent
+        case .invalid:
+            return .failed(LilaCopy.localized(
+                "剪贴板里的令牌不完整：请回 hotd0g 助手点 Active 重新生成，复制完整令牌后切回紫序，或在下方手动粘贴。",
+                "The token on the clipboard is incomplete. In the hotd0g helper tap Active to mint a fresh token, copy it in full, then switch back — or paste it manually below."))
+        case .ready(let tokens):
+            let outcome = importSandboxTokens(
+                tokens.joined(separator: "\n"))
+            if outcome.consumed > 0 {
+                return .imported(outcome.consumed)
+            }
+            return .failed(LilaCopy.localized(
+                "令牌格式正确，但已被系统拒绝（错误 \(outcome.lastErrno)）：多半是重启前的旧令牌。回 hotd0g 助手先点 Active 重新生成，再复制新令牌切回紫序。",
+                "The token is well-formed but the system rejected it (error \(outcome.lastErrno)): likely a stale token from before the last reboot. In the hotd0g helper tap Active to mint a fresh one, copy it, then switch back."))
+        }
+    }
+
     func clearSandboxTokens() {
         Hotd0g.clearImportedTokens()
         FacetLog.shared.append("[facet] saved sandbox tokens cleared")
@@ -248,7 +311,9 @@ struct FacetToolHost<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     @ObservedObject private var module = FacetModuleModel.shared
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showTokenImport = false
+    @State private var autoImportHint: String?
 
     var body: some View {
         Group {
@@ -267,7 +332,7 @@ struct FacetToolHost<Content: View>: View {
                 ContentUnavailableView {
                     Label(L("Not Available"), systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text(reason)
+                    Text(autoImportHint ?? reason)
                 } actions: {
                     Button(L("Retry")) { module.probeIfNeeded(force: true) }
                         .buttonStyle(.borderedProminent)
@@ -291,8 +356,24 @@ struct FacetToolHost<Content: View>: View {
                 .environmentObject(module)
         }
         .task { module.probeIfNeeded() }
+        .onAppear { autoImportIfNeeded() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { autoImportIfNeeded() }
+        }
         .fullScreenCover(isPresented: $module.isRespringing) {
             NeoSpringView()
+        }
+    }
+
+    /// Silent background recognition: only while access is
+    /// unavailable (no usable token yet). Success re-probes via
+    /// importSandboxTokens and the gate flips to the tool with
+    /// no dialog; failure replaces the hint with the reason.
+    private func autoImportIfNeeded() {
+        guard case .unavailable = module.availability else { return }
+        if case .failed(let message) =
+            module.autoImportTokenFromClipboard() {
+            autoImportHint = message
         }
     }
 }
@@ -307,9 +388,11 @@ struct FacetToolHost<Content: View>: View {
 struct FacetTokenImportView: View {
     @EnvironmentObject private var module: FacetModuleModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var tokenText = ""
     @State private var resultText: String?
+    @State private var autoImportOn = true
 
     var body: some View {
         NavigationStack {
@@ -318,6 +401,20 @@ struct FacetTokenImportView: View {
                     Text(L("If this build is signed with a certificate bound to another bundle id, install the blobswap helper, tap Active there to generate tokens, copy them, and paste them here. The tokens are saved on this device and reused on launch."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                    Toggle(isOn: $autoImportOn) {
+                        Text(LilaCopy.localized(
+                            "自动识别剪贴板令牌",
+                            "Auto-detect clipboard token"))
+                        Text(LilaCopy.localized(
+                            "在助手生成并复制令牌后切回紫序，自动识别导入；成功不弹窗，失败才提示。",
+                            "Copy a fresh token in the helper and switch back; it is recognised and imported automatically. Only failures prompt."))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    .onChange(of: autoImportOn) { _, on in
+                        module.tokenAutoImportEnabled = on
+                        if on { runAutoImport() }
+                    }
                 }
                 Section {
                     TextEditor(text: $tokenText)
@@ -349,12 +446,13 @@ struct FacetTokenImportView: View {
             .navigationTitle(L("Sandbox Token"))
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
-                // Auto-read: a token copied in the helper is
-                // already on the clipboard when this sheet opens.
-                if tokenText.isEmpty, let pasted = UIPasteboard.general.string,
-                   pasted.contains("com.apple.app-sandbox") {
-                    tokenText = pasted
-                }
+                autoImportOn = module.tokenAutoImportEnabled
+                runAutoImport()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                // User minted + copied in the helper, then
+                // switched back: recognise silently.
+                if phase == .active { runAutoImport() }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -381,6 +479,21 @@ struct FacetTokenImportView: View {
                     .disabled(tokenText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
+        }
+    }
+
+    /// Success stays quiet (one light line, no dialog); only a
+    /// failed recognition prompts with the reason and next step.
+    private func runAutoImport() {
+        switch module.autoImportTokenFromClipboard() {
+        case .silent:
+            break
+        case .imported(let count):
+            resultText = LilaCopy.localized(
+                "已自动识别并导入 \(count) 个令牌，正在重新检查访问…",
+                "Auto-detected and imported \(count) token(s). Checking access again…")
+        case .failed(let message):
+            resultText = message
         }
     }
 }
