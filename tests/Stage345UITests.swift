@@ -186,7 +186,8 @@ final class Stage345UITests: XCTestCase {
             chineseName: chineseName, englishTitle: id,
             chineseDescription: "", riskLevel: .low,
             destination: .unlock, symbol: "sparkles",
-            categorySortRank: category.pageSortRank)
+            categorySortRank: category.pageSortRank,
+            tutorialID: id)
     }
 
     func testRecordingUseCountsUsesAndIgnoresUnknownIDs() {

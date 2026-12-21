@@ -322,6 +322,9 @@ struct FeatureCatalogView: View {
                     }
                     .buttonStyle(.plain)
                     .simultaneousGesture(TapGesture().onEnded { recordUse(item.id) })
+                    // Tutorial "?" beside the row: opens the bottom
+                    // sheet only, never navigates.
+                    LilaTutorialButton(featureID: item.tutorialID, title: item.chineseName)
                 }
                 if expandedID == item.id {
                     FeatureCardView(detail: cardDetail(for: item))
@@ -438,6 +441,9 @@ struct FeatureCatalogView: View {
                     catalogRowContent(item)
                 }
                 .buttonStyle(.plain)
+                // Tutorial "?" beside the row: opens the bottom
+                // sheet only, never expands or stages the preset.
+                LilaTutorialButton(featureID: item.tutorialID, title: item.chineseName)
             }
             if expandedID == item.id {
                 // The unified card (stage 4): the eleven facts —
