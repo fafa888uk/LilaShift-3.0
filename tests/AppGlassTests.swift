@@ -113,6 +113,66 @@ final class AppGlassTests: XCTestCase {
             keyData: Data([0xFF, 0xFF, 0xFF]), itemData: Data()))
     }
 
+    // MARK: - QQ write failure classification (2026-12-21)
+
+    func testQQPermissionDeniedTextRecognisesStrerrorWording() {
+        // The shim/Darwin path reports strerror text, never the
+        // symbolic errno names the old check looked for.
+        XCTAssertTrue(AppGlassStore.isPermissionDeniedText(
+            "Read/write failed: Operation not permitted (open)"))
+        XCTAssertTrue(AppGlassStore.isPermissionDeniedText(
+            "Permission denied (open)"))
+        XCTAssertTrue(AppGlassStore.isPermissionDeniedText("EPERM"))
+        XCTAssertFalse(AppGlassStore.isPermissionDeniedText(
+            "No such file or directory (open)"))
+        XCTAssertFalse(AppGlassStore.isPermissionDeniedText(
+            "No space left on device (write)"))
+    }
+
+    func testQQPlistSemanticMatchIgnoresNormalisation() throws {
+        // cfprefsd may reorder keys and add its own between
+        // write and read-back; only our switch keys are checked.
+        let data = try PropertyListSerialization.data(
+            fromPropertyList: [
+                "qq_liquid_glass_enabled_10001": true,
+                "cfprefsd_added_key": "x",
+                "unrelated": 42,
+            ], format: .binary, options: 0)
+        XCTAssertTrue(AppGlassStore.qqPlistMatches(
+            data,
+            expected: ["qq_liquid_glass_enabled_10001": NSNumber(value: true)],
+            absentKeys: ["qq_liquid_glass_enabled_10002"]))
+        XCTAssertFalse(AppGlassStore.qqPlistMatches(
+            data,
+            expected: ["qq_liquid_glass_enabled_10001": NSNumber(value: false)],
+            absentKeys: []))
+        XCTAssertFalse(AppGlassStore.qqPlistMatches(
+            data, expected: [:],
+            absentKeys: ["qq_liquid_glass_enabled_10001"]))
+        XCTAssertFalse(AppGlassStore.qqPlistMatches(
+            Data([0xFF, 0xFF]), expected: [:], absentKeys: []))
+    }
+
+    func testQQBackupAndStageErrorsAreDistinct() {
+        // Language-agnostic: copy follows the selected language,
+        // so assert on the invariant detail and on the absence
+        // of token wording in either language.
+        let backup = AppGlassError.backupFailed(
+            app: "QQ", detail: "createFile state.plist")
+        XCTAssertTrue(backup.errorDescription?
+            .contains("createFile state.plist") == true)
+        XCTAssertFalse(backup.errorDescription?.contains("令牌") == true)
+        XCTAssertFalse(backup.errorDescription?
+            .lowercased().contains("token") == true)
+        let stage = AppGlassError.writeStageFailed(
+            app: "QQ", stage: "open prefs file (permission denied)",
+            detail: "Operation not permitted (open)")
+        XCTAssertTrue(stage.errorDescription?
+            .contains("open prefs file (permission denied)") == true)
+        XCTAssertTrue(stage.errorDescription?
+            .contains("Operation not permitted (open)") == true)
+    }
+
     func testWiringResolvesHomeEntry() {
         XCTAssertEqual(AuroraDestination.resolve("page.appGlass"),
                        .official(.appGlass))
