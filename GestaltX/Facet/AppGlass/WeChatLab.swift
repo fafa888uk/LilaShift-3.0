@@ -285,4 +285,3 @@ enum WeChatLabError: LocalizedError {
         switch self { case .message(let text): return text }
     }
 }
-
