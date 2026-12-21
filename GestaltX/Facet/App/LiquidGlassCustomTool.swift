@@ -520,7 +520,12 @@ final class GlassCustomModel: ObservableObject {
 
         busy = false
         log = collector.snapshot
-        await load()
+        // Only reload from disk on success. On failure the
+        // staged switches stay as the user set them (baseline
+        // untouched, page still dirty) so they can retry;
+        // reloading would read an empty dictionary whenever
+        // the grant itself failed and wipe the page to all-off.
+        if case .success = result { await load() }
         switch result {
         case .success:
             alertMessage = resetting

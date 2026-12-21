@@ -142,7 +142,11 @@ final class PlistStore {
     private func readDiskDictionary(_ domain: PlistDomain) -> [String: Any]? {
         guard (try? Hotd0g.grant("/private/var/mobile/Library")) != nil else { return nil }
         let path = "/private/var/mobile/Library/Preferences/" + domain.fileName
-        guard let data = FileManager.default.contents(atPath: path),
+        // Read through Hotd0g's open() path, not FileManager:
+        // the consumed sandbox extension covers plain syscalls,
+        // and Foundation may route through services the
+        // extension does not cover.
+        guard let data = (try? Hotd0g.readOptional(path)) ?? nil,
               let obj = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
               let parsed = obj as? [String: Any] else { return nil }
         return parsed
@@ -174,14 +178,29 @@ final class PlistStore {
         do {
             try Hotd0g.grant("/private/var/mobile/Library")
         } catch {
-            throw PlistStoreError.io("Library grant failed: \(error.localizedDescription)")
+            // Name the stage and the likely cause instead of a
+            // bare kernel string: with a pasted token this means
+            // the token does not cover Library (or went stale at
+            // the last reboot); without one, the shim channel
+            // itself was refused.
+            throw PlistStoreError.io(
+                LilaCopy.localized(
+                    "获取 Library 访问权限失败（授权阶段）：\(error.localizedDescription)。若已贴沙盒令牌，请确认令牌覆盖 Library 且为本次开机后生成；否则重新生成令牌再贴一次。",
+                    "Library access grant failed (grant stage): \(error.localizedDescription). With a pasted token, confirm it covers Library and was minted after the last reboot; otherwise regenerate and paste it again."))
         }
         let path = "/private/var/mobile/Library/Preferences/" + domain.fileName
         let url = URL(fileURLWithPath: path)
         let existing = try StoredFile.readIfPresent(url)
         var dict = try existing.map { try StoredFile.dictionary($0, at: url) } ?? [:]
         if captureOriginals {
-            try snapshot(domain, keys: Array(changes.keys), current: dict)
+            do {
+                try snapshot(domain, keys: Array(changes.keys), current: dict)
+            } catch {
+                throw PlistStoreError.io(
+                    LilaCopy.localized(
+                        "备份原值失败（备份阶段，未写入）：\(error.localizedDescription)",
+                        "Backing up original values failed (backup stage, nothing written): \(error.localizedDescription)"))
+            }
         }
         for (key, value) in changes {
             if let value {
@@ -193,13 +212,50 @@ final class PlistStore {
         guard let data = try? PropertyListSerialization.data(fromPropertyList: dict, format: .binary, options: 0) else {
             throw PlistStoreError.io("could not encode \(domain.fileName)")
         }
-        do {
-            try data.write(to: url)
-        } catch {
-            throw PlistStoreError.io("\(domain.fileName) is not writable: \(error.localizedDescription)")
+        // Write in place through Hotd0g (open O_WRONLY|O_TRUNC):
+        // Foundation's write may go through a temp file + rename
+        // the sandbox extension does not cover. Unlock first if
+        // the plist carries the immutable flag, restore after.
+        let wasLocked = Hotd0g.isLocked(path) == true
+        if wasLocked {
+            do { try Hotd0g.setLocked(path, false) } catch {
+                throw PlistStoreError.io(
+                    LilaCopy.localized(
+                        "解除 \(domain.fileName) 锁定失败（解锁阶段）：\(error.localizedDescription)",
+                        "Unlocking \(domain.fileName) failed (unlock stage): \(error.localizedDescription)"))
+            }
         }
-        guard try Data(contentsOf: url) == data else {
-            throw PlistStoreError.io("verification failed: \(domain.fileName)")
+        defer { if wasLocked { try? Hotd0g.setLocked(path, true) } }
+        do {
+            if existing != nil {
+                try Hotd0g.write(path, data)
+            } else {
+                try Hotd0g.writeCreating(path, data)
+            }
+        } catch {
+            throw PlistStoreError.io(
+                LilaCopy.localized(
+                    "写入 \(domain.fileName) 失败（写入阶段）：\(error.localizedDescription)",
+                    "Writing \(domain.fileName) failed (write stage): \(error.localizedDescription)"))
+        }
+        // Semantic read-back: cfprefsd may normalize the file,
+        // so byte equality is the wrong check. Every changed
+        // key must read back with the intended value (or be
+        // absent when removed).
+        let readBack = readDiskDictionary(domain) ?? [:]
+        for (key, value) in changes {
+            let matches: Bool
+            if let value {
+                matches = (readBack[key] as? NSObject)?.isEqual(value as? NSObject) ?? false
+            } else {
+                matches = readBack[key] == nil
+            }
+            guard matches else {
+                throw PlistStoreError.io(
+                    LilaCopy.localized(
+                        "写入后回读不一致（校验阶段）：\(key) 未确认落盘，请重启后再看或用还原恢复。",
+                        "Read-back mismatch (verify stage): \(key) not confirmed on disk; reboot and check, or restore."))
+            }
         }
         FacetLog.shared.append("[prefs] wrote \(changes.count) key(s) directly to \(domain.fileName) — reboot required")
         log("wrote \(changes.count) key(s) directly to \(domain.fileName) (reboot required)")

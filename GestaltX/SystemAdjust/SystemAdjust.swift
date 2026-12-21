@@ -177,11 +177,17 @@ struct SystemAdjustView: View {
     }
 
     private func toggle(_ item: FunSwitch, on: Bool) {
+        let previous = states[item.key] ?? false
         states[item.key] = on
         run({ try FunSwitches.set(item, on: on); return on }) { value in
             states[item.key] = value
             status = saText("已写入并回读校验：\(item.title) \(value ? "开" : "关")。重启手机生效。",
                             "Written and verified: \(item.title) \(value ? "on" : "off"). Reboot to apply.")
+        } onFailure: { _ in
+            // Roll back to the pre-tap state; a reload here
+            // would read false whenever the grant itself is
+            // what failed, hiding a switch that is really on.
+            states[item.key] = previous
         }
     }
 
@@ -202,7 +208,8 @@ struct SystemAdjustView: View {
     }
 
     private func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T,
-                                  done: @escaping @MainActor (T) -> Void) {
+                                  done: @escaping @MainActor (T) -> Void,
+                                  onFailure: (@MainActor (Error) -> Void)? = nil) {
         busy = true
         Task.detached(priority: .userInitiated) {
             let result = Result { try work() }
@@ -213,7 +220,7 @@ struct SystemAdjustView: View {
                 case .failure(let error):
                     status = (error as? LocalizedError)?.errorDescription
                         ?? error.localizedDescription
-                    reload()
+                    onFailure?(error)
                 }
             }
         }

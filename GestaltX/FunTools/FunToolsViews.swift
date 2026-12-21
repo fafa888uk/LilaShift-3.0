@@ -43,7 +43,8 @@ private final class FunRunner: ObservableObject {
     @Published var busy = false
     @Published var status: String?
     func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T,
-                          done: @escaping @MainActor (T) -> Void) {
+                          done: @escaping @MainActor (T) -> Void,
+                          onFailure: (@MainActor (Error) -> Void)? = nil) {
         guard !busy else {
             status = ft("上一项还在处理中，请等它完成后再试，本次操作未执行。",
                         "The previous item is still processing; wait for it to finish. This action was not run.")
@@ -57,7 +58,9 @@ private final class FunRunner: ObservableObject {
             busy = false
             switch result {
             case .success(let value): done(value)
-            case .failure(let error): status = PickedFileFeedback.describe(error)
+            case .failure(let error):
+                status = PickedFileFeedback.describe(error)
+                onFailure?(error)
             }
         }
     }
@@ -505,11 +508,17 @@ private struct FunSwitchListView: View {
     }
 
     private func toggle(_ item: FunSwitch, on: Bool) {
+        let previous = states[item.key] ?? false
         states[item.key] = on
         runner.run({ try FunSwitches.set(item, on: on); return on }) { value in
             states[item.key] = value
             runner.status = ft("已写入并回读校验：\(item.title) \(value ? "开" : "关")。重启手机生效。",
                                "Written and verified: \(item.title) \(value ? "on" : "off"). Reboot to apply.")
+        } onFailure: { _ in
+            // Never leave the switch showing a state that was
+            // not written (Metal HUD showed on after a failed
+            // Library grant).
+            states[item.key] = previous
         }
     }
 }
