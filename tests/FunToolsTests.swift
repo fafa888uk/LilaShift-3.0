@@ -78,6 +78,35 @@ final class FunToolsTests: XCTestCase {
         }
     }
 
+    func testSystemAdjustCatalogHonesty() {
+        // Live switches use known writable domains only; the
+        // springboard domain (not writable on iOS 27) never appears.
+        for item in SystemAdjustCatalog.liveSwitches {
+            XCTAssertNotEqual(item.domain, .springboard, item.key)
+        }
+        XCTAssertTrue(SystemAdjustCatalog.liveSwitches.contains {
+            $0.key == "UIStatusBarShowBuildVersion" && $0.domain == .globalPreferences
+        })
+        XCTAssertTrue(SystemAdjustCatalog.liveSwitches.contains {
+            $0.key == "ReduceMotionEnabled" && $0.domain == .accessibility
+        })
+        // Every screenshot item without a write path stays listed
+        // as unavailable, with a reason, and never as a live switch.
+        let liveKeys = Set(SystemAdjustCatalog.liveSwitches.map(\.key))
+        XCTAssertEqual(SystemAdjustCatalog.unavailable.count, 7)
+        for item in SystemAdjustCatalog.unavailable {
+            XCTAssertFalse(item.reasonZH.isEmpty, item.id)
+            XCTAssertFalse(liveKeys.contains(item.id), item.id)
+        }
+        // Registry + home wiring resolve.
+        let feature = LilaFeatureRegistry.feature(id: "page.systemAdjust")
+        XCTAssertNotNil(feature)
+        XCTAssertNotNil(feature?.auroraDestination)
+        XCTAssertEqual(feature?.category, .home)
+        let beauty = AuroraHomeCore.sections.first { $0.id == "beauty" }
+        XCTAssertTrue(beauty?.entryIDs.contains("page.systemAdjust") ?? false)
+    }
+
     func testCacheRootsAreAllowlisted() {
         XCTAssertEqual(FunCacheCleaner.cacheRoots, ["Library/Caches", "tmp"])
         XCTAssertEqual(FunMigration.roots,
