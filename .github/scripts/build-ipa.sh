@@ -252,6 +252,48 @@ mv -f "$staged_ipa.sha256" "$checksum"
 mv -f "$stage/build-manifest.json" "$manifest"
 echo "==> Wrote $ipa"
 
+# Dual-variant packaging: when the requested ref ends in -full or
+# -free, also package that unsigned variant from the same built
+# product and make it the primary output, so one Build IPA
+# dispatch per variant uploads LilaShift_Full/Free_<version>_
+# <build>_unsigned.ipa. Without the suffix the ad-hoc Free
+# resign package above stays the primary output (legacy).
+variant=""
+case "${REF:-}" in
+  *-full) variant="full" ;;
+  *-free) variant="free" ;;
+esac
+if [[ -n "$variant" && "$main_id" == "com.fafa.lilashift.aurora" ]]; then
+  mkdir -p "$out/$variant"
+  LILASHIFT_APP_PATH="$root/build/Release-iphoneos/GestaltX.app" \
+    bash .github/scripts/package-unsigned-variant.sh "$variant" "$out/$variant"
+  label="Free"; [[ "$variant" == full ]] && label="Full"
+  ipa="$out/$variant/LilaShift_${label}_${version}_${build}_unsigned.ipa"
+  test -f "$ipa"
+  checksum="$ipa.sha256"
+  (cd "$(dirname "$ipa")" && shasum -a 256 "$(basename "$ipa")" > "$checksum")
+  manifest="$out/$variant/build-manifest.json"
+  python3 - "$ipa" "$variant" "$version" "$build" "$source_commit" "$manifest" <<'VARIANT_MANIFEST'
+import hashlib, json, sys
+from pathlib import Path
+ipa, variant, version, build, source_commit, manifest = sys.argv[1:]
+data = Path(ipa).read_bytes()
+Path(manifest).write_text(json.dumps({
+    "schema_version": 1,
+    "app": "LilaShift",
+    "variant": variant,
+    "marketing_version": version,
+    "build": build,
+    "source_commit": source_commit,
+    "packet_tunnel_included": variant == "full",
+    "ipa": {"file": Path(ipa).name,
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "size_bytes": len(data)},
+}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+VARIANT_MANIFEST
+  echo "==> Primary output is the $variant unsigned variant: $ipa"
+fi
+
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   {
     echo "version=$version"
