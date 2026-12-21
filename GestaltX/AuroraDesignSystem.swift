@@ -758,7 +758,10 @@ struct LilaFeatureCard: View {
                     LilaFeatureGlyph(symbol: feature.systemImage, size: compact ? 36 : 40)
                     if stacked {
                         Spacer(minLength: LilaSpacing.small)
-                        disclosure
+                        // Leave the top-trailing corner to the
+                        // tutorial "?" AuroraFeatureLink overlays
+                        // inside the card.
+                        disclosure.padding(.trailing, 40)
                     }
                 }
                 VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
@@ -776,7 +779,10 @@ struct LilaFeatureCard: View {
                     if !compact { FeatureResultLabel(feature: feature) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if !stacked { disclosure }
+                // Same corner reserve as the stacked header: the
+                // chevron column also keeps summary text clear of
+                // the overlaid tutorial "?".
+                if !stacked { disclosure.padding(.trailing, 40) }
             }
             .frame(maxWidth: .infinity, minHeight: NativeDesign.rowHeight, alignment: .topLeading)
             .accessibilityElement(children: .combine)
