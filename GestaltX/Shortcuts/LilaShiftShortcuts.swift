@@ -17,6 +17,7 @@
 //   read returns the failure text, not stale numbers.
 import AppIntents
 import Foundation
+import SigningEngine
 
 // MARK: - Shared core
 
