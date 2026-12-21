@@ -2788,5 +2788,9 @@
   "Siri LLM": "Siri 大模型",
   "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": "讓 Siri 用你的 GPT 中轉模型回答：模型選擇、一鍵匯入代理模組、憑證引導與連線測試。",
   "Liquid Glass Customization": "液態玻璃定制",
-  "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.": "系統級液態玻璃開關，寫入全域偏好網域：灰底回退材質、分區去亮邊、Dock 與鎖屏玻璃、強制舊 App 啟用、高光與邊框透明度；原值備份、回讀確認、可重置全部。需要 hotd0g 通道，重新啟動生效。"
+  "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.": "系統級液態玻璃開關，寫入全域偏好網域：灰底回退材質、分區去亮邊、Dock 與鎖屏玻璃、強制舊 App 啟用、高光與邊框透明度；原值備份、回讀確認、可重置全部。需要 hotd0g 通道，重新啟動生效。",
+  "System Adjust": "系統調整",
+  "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "狀態列建置號、時鐘秒針凍結與桌布視差開關，寫入前備份原值、回讀校驗、可還原。無可靠 iOS 27 寫路的項目標註未打通。需要 hotd0g 通道；重新啟動生效。",
+  "Camera Adjust": "相機調整",
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "相機直方圖、長焦子母畫面、專業參數指示器、倒數單拍、保留全部設定、夜景星芒抑制、C2PA 真實性憑證與方向指示疊加層。寫入前備份；重新啟動生效。"
 }

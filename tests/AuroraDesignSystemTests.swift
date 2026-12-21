@@ -271,8 +271,8 @@ final class AuroraDesignSystemTests: XCTestCase {
             ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
         // 39 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 43)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 43)
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 44)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 44)
         XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)
@@ -353,8 +353,8 @@ final class AuroraDesignSystemTests: XCTestCase {
     // MARK: Destinations and document session
 
     func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
-        XCTAssertEqual(LilaFeatureRegistry.all.count, 90)
-        XCTAssertEqual(LilaFeatureRegistry.visible.count, 86)
+        XCTAssertEqual(LilaFeatureRegistry.all.count, 91)
+        XCTAssertEqual(LilaFeatureRegistry.visible.count, 87)
         XCTAssertEqual(LilaFeatureRegistry.aliases.count, 4)
         let visible = LilaFeatureRegistry.visible.compactMap(\.auroraDestination).map(\.identifier)
         XCTAssertEqual(visible.count, LilaFeatureRegistry.visible.count)

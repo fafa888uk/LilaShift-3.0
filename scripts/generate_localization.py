@@ -2790,6 +2790,10 @@ App Data Migration	应用数据迁移
 Export an app's Documents and preferences to a verified archive and restore it with rollback backup.	把应用的文档与偏好导出为带校验的迁移包，恢复时带回滚备份。
 Duplicate File Finder	重复文件查找
 Find identical files by size and SHA-256 in a folder you pick, then delete extras with confirmation.	在所选文件夹按大小与 SHA-256 找完全相同的文件，确认后删除多余副本。
+System Adjust	系统调整
+Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.	状态栏构建号、时钟秒针冻结与壁纸视差开关，写入前备份原值、回读校验、可还原。无可靠 iOS 27 写路的项目标注未打通。需要 hotd0g 通道；重启生效。
+Camera Adjust	相机调整
+Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.	相机直方图、长焦画中画、专业参数指示器、倒计时单拍、保留全部设置、夜景星芒抑制、C2PA 真实性凭证与方向指示叠加层。写入前备份；重启生效。
 Wi-Fi File Sharing	Wi-Fi 文件分享
 Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.	用一次性 PIN 在局域网分享与接收文件，离开页面自动停止。
 '''

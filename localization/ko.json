@@ -2788,5 +2788,9 @@
   "Siri LLM": "Siri LLM",
   "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": "Siri가 GPT 중계 모델로 답합니다: 모델 선택, 모듈 가져오기, 인증서 안내, 연결 테스트.",
   "Liquid Glass Customization": "Liquid Glass 사용자 지정",
-  "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.": "전역 환경설정 도메인에 쓰는 시스템 수준 Liquid Glass 스위치: 회색 대체 소재, 표면별 림 하이라이트, Dock 및 잠금 화면 유리, 오래된 앱에 유리 강제 적용, 하이라이트와 테두리 불투명도, 원래 값 백업, 다시 읽기 확인, 전체 초기화 포함. hotd0g 채널이 필요하며 적용하려면 재시동하세요."
+  "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.": "전역 환경설정 도메인에 쓰는 시스템 수준 Liquid Glass 스위치: 회색 대체 소재, 표면별 림 하이라이트, Dock 및 잠금 화면 유리, 오래된 앱에 유리 강제 적용, 하이라이트와 테두리 불투명도, 원래 값 백업, 다시 읽기 확인, 전체 초기화 포함. hotd0g 채널이 필요하며 적용하려면 재시동하세요.",
+  "System Adjust": "시스템 조정",
+  "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "상태 표시줄 빌드 번호, 시계 초침 정지, 배경화면 시차 스위치. 원본 백업 및 복원 가능. hotd0g 필요. 재시작 후 적용.",
+  "Camera Adjust": "카메라 조정",
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "히스토그램, 망원 PIP, 프로 표시기, 타이머 단일 촬영, 설정 유지, 야간 스타버스트 완화, C2PA, 방향 가이드. 먼저 백업. 재시작 후 적용."
 }
