@@ -5,7 +5,12 @@
 // leaving the app or navigating to the website.
 //
 // Content is bundled structured data (`FeatureTutorials.json`, one
-// entry per feature id) so it works fully offline. Coverage is a
+// entry per feature id) so it works fully offline. The 122 counted
+// features (44 presets + 72 tool pages + 6 common entries) are
+// synced from the official site handbook (lilashift-site 6ea7889,
+// 58000054) so app and website share one wording; the remaining
+// entries cover in-app hub/alias rows the handbook does not count
+// (dashboard hubs, beautify center, alias entries). Coverage is a
 // registry invariant, not a convention: `LilaFeature.tutorialID` and
 // `FeatureCatalogItem.tutorialID` are required fields, and the unit
 // tests assert every catalog item and every registry feature (aliases
