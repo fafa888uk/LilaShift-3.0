@@ -679,11 +679,39 @@ enum FeatureCatalog {
              title: "dvt.catalog.title",
              subtitle: "dvt.catalog.subtitle",
              destination: .dvtLocation, symbol: "mappin.circle"),
+        // Samae beautification increment: passcode keypad theme
+        // (real write path), dialer keypad theme, whole-desktop
+        // presets, online icon-theme sources.
+        page(id: "page.passcodeTheme", category: .personalization,
+             title: "Passcode Theme",
+             subtitle: "Slice a photo or import a .passthm pack, then write the ten digit images into the lock-screen passcode keypad cache with originals backed up and one-tap restore. Needs the hotd0g access channel.",
+             chineseTitle: "锁屏密码键盘主题",
+             chineseSubtitle: "切图或导入 .passthm 主题包，把十个数字图真实写进锁屏密码键盘缓存，原图先备份、可一键恢复。需要 hotd0g 通道。",
+             destination: .officialTools, symbol: "lock.rectangle.stack"),
+        page(id: "page.dialerTheme", category: .personalization,
+             title: "Dialer Skin",
+             subtitle: "Replace the Phone app dialpad key artwork per key or from a theme zip, with originals backed up beside themselves and restorable. Writes the Phone container TelephonyUI cache through the container lease.",
+             chineseTitle: "拨号键盘主题",
+             chineseSubtitle: "逐键换图或导入主题包，替换电话拨号键盘按键图，原图就地备份可恢复。经容器授权写电话容器 TelephonyUI 缓存。",
+             destination: .officialTools, symbol: "phone.circle"),
+        page(id: "page.homePreset", category: .personalization,
+             title: "Home Screen Presets",
+             subtitle: "Save the whole desktop — layout plus applied custom-icon theme — under a name, switch between saved looks, and restore the original desktop. Switching auto-saves the current desktop first. Needs the hotd0g access channel.",
+             chineseTitle: "桌面整套预设",
+             chineseSubtitle: "整套保存桌面布局与当前图标主题，命名后随时切换，也可恢复原状；切换前自动保存当前桌面。需要 hotd0g 通道。",
+             destination: .officialTools, symbol: "square.grid.3x3.fill"),
+        page(id: "page.iconThemeRepo", category: .personalization,
+             title: "Online Icon Themes",
+             subtitle: "Browse Cowabunga-format online icon-theme sources, download a theme, and apply it to apps on this home screen with the original layout backed up. Clock and Calendar are skipped by default.",
+             chineseTitle: "在线图标主题",
+             chineseSubtitle: "浏览 Cowabunga 格式在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。",
+             destination: .officialTools, symbol: "paintpalette"),
     ] }
 
     private static func page(
         id: String, category: FeatureCatalogCategory,
         title: String, subtitle: String,
+        chineseTitle: String? = nil, chineseSubtitle: String? = nil,
         destination: DashboardV3Destination, symbol: String
     ) -> FeatureCatalogItem {
         func text(_ key: String) -> String {
@@ -692,8 +720,14 @@ enum FeatureCatalog {
         }
         return FeatureCatalogItem(
             id: id, kind: .page, category: category,
-            chineseName: text(title), englishTitle: title,
-            chineseDescription: text(subtitle), riskLevel: nil,
+            chineseName: chineseTitle.map {
+                LilaCopy.localized($0, title)
+            } ?? text(title),
+            englishTitle: title,
+            chineseDescription: chineseSubtitle.map {
+                LilaCopy.localized($0, subtitle)
+            } ?? text(subtitle),
+            riskLevel: nil,
             destination: destination, symbol: symbol,
             categorySortRank: category.pageSortRank)
     }

@@ -79,6 +79,13 @@ enum AuroraOfficialPage: String, Equatable {
     case siriLLM
     case healthCenter
     case systemAdjust
+    // Samae beautification increment: dialer keypad theme
+    // (existing DialerSkin page, now Aurora-registered),
+    // whole-desktop presets, online icon-theme sources. The
+    // passcode keypad theme above gained its real write path.
+    case dialerTheme
+    case homePreset
+    case iconThemeRepo
 }
 
 enum AuroraCreativePage: String, Equatable {

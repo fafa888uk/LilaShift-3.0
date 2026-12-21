@@ -252,6 +252,9 @@ struct W10PasscodeThemeView: View {
     @State private var preview: UIImage?
     @State private var importedPreview: UIImage?
     @State private var importedCount: Int?
+    /// Digit PNGs of the imported .passthm pack, kept so the
+    /// apply section can write them to the lock screen.
+    @State private var importedKeys: [String: Data] = [:]
     @State private var isImporting = false
     @State private var isRendering = false
     @State private var isExporting = false
@@ -330,8 +333,26 @@ struct W10PasscodeThemeView: View {
                 .disabled(source == nil || request != nil || isRendering)
                 if let status { Text(status).foregroundStyle(.secondary) }
             } footer: {
-                Text(L("Preview only. The theme exports the keys you chose, for the selected language and TelephonyUI-10. It never writes the lock screen."))
+                Text(LilaCopy.localized(
+                    "导出生成 .passthm 主题包；下方「应用到锁屏」把同一套十个数字图真实写进锁屏密码键盘缓存，原图先备份可恢复。",
+                    "Export builds a .passthm pack; Apply to Lock Screen below writes the same ten digit images into the lock-screen passcode cache, with originals backed up for restore."))
             }
+
+            SamaePasscodeApplySection(
+                hasDigits: importedKeys.count == 10 || source != nil,
+                digitsProvider: { [importedKeys, source, mode, zoom] in
+                    if importedKeys.count == 10 { return importedKeys }
+                    guard let image = source?.value else { return nil }
+                    return await Task.detached(priority: .userInitiated) {
+                        let tiles = W10AirCard.slicePoster(
+                            image, zoom: zoom, circles: mode == .individual)
+                        var pngs: [String: Data] = [:]
+                        for (digit, tile) in tiles {
+                            if let data = tile.pngData() { pngs[digit] = data }
+                        }
+                        return pngs.count == 10 ? pngs : nil
+                    }.value
+                })
         }
         .navigationTitle(Self.title)
         .fileImporter(
@@ -358,6 +379,7 @@ struct W10PasscodeThemeView: View {
                 source = .init(value: loaded.image)
                 importedPreview = nil
                 importedCount = nil
+                importedKeys = [:]
                 status = nil
             case .failure:
                 status = L("Could not open this image.")
@@ -411,6 +433,7 @@ struct W10PasscodeThemeView: View {
             }
             importedPreview = W10AirCard.previewKeypad(tiles: tiles, circles: false)
             importedCount = imported.keys.count
+            importedKeys = imported.keys
             status = L("Theme imported.")
         } catch {
             status = L("Could not read this theme file.")

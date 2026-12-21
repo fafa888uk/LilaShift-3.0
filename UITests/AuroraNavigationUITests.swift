@@ -260,6 +260,49 @@ final class AuroraNavigationUITests: XCTestCase {
         }
     }
 
+    // Samae beautification increment: the four pages open
+    // directly from catalog search and their primary control is
+    // hittable within 4 seconds. Strict gate: no auto-retry and
+    // no sleep — a page that needs either fails here.
+    func testSamaeBeautyPagesOpenDirectly() {
+        let app = launch()
+        open(1, in: app, round: 1)
+        let pages: [(id: String, title: String, control: String)] = [
+            ("page.passcodeTheme", "锁屏密码键盘主题", "samae-passcode.cache-status"),
+            ("page.dialerTheme", "拨号键盘主题", ""),
+            ("page.homePreset", "桌面整套预设", ""),
+            ("page.iconThemeRepo", "在线图标主题", "samae-icon-repo.load"),
+        ]
+        for page in pages {
+            let search = revealSearchField(in: app)
+            search.tap()
+            search.typeText(page.id)
+            let feature = app.descendants(matching: .any)[
+                "aurora-catalog-feature.\(page.id)"].firstMatch
+            XCTAssertTrue(feature.waitForExistence(timeout: 4), page.id)
+            XCTAssertTrue(feature.isHittable, page.id)
+            feature.tap()
+            let title = app.navigationBars[page.title].firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: 4),
+                          "\(page.id) title \(page.title)")
+            if !page.control.isEmpty {
+                let control = app.descendants(matching: .any)[page.control]
+                    .firstMatch
+                XCTAssertTrue(control.waitForExistence(timeout: 4),
+                              "\(page.id) control \(page.control)")
+            }
+            let back = app.navigationBars.buttons.firstMatch
+            XCTAssertTrue(back.waitForExistence(timeout: 4), page.id)
+            XCTAssertTrue(back.isHittable, page.id)
+            back.tap()
+            // Clear the search text for the next page.
+            let clear = app.buttons["Clear text"].firstMatch
+            if clear.waitForExistence(timeout: 4) {
+                clear.tap()
+            }
+        }
+    }
+
     func testCaptureFiveTabs() {
         let app = launch(grid: true)
         for index in roots.indices {

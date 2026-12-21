@@ -244,6 +244,10 @@ enum LilaFeatureRegistry {
         case "page.facetBadges": return ["红点角标", "角标", "红点", "badges"]
         case "page.facetWalletCard": return ["钱包卡面", "卡面", "wallet card"]
         case "page.facetRespring": return ["重新整理", "刷新主屏幕", "respring", "SpringBoard"]
+        case "page.passcodeTheme": return ["锁屏密码", "密码键盘", "锁屏键盘", "passthm", "passcode theme", "spmm"]
+        case "page.dialerTheme": return ["拨号键盘", "拨号盘", "电话键盘", "dialer theme", "bhjp"]
+        case "page.homePreset": return ["桌面预设", "整套预设", "桌面整套", "home preset", "zmys"]
+        case "page.iconThemeRepo": return ["在线图标", "图标主题源", "主题源", "cowabunga", "icon themes", "zxtb"]
         case "page.beautify": return ["美化", "美化中心", "一键美化", "状态栏", "壁纸", "beautify", "mh"]
         default: return []
         }
@@ -323,6 +327,8 @@ enum LilaFeatureRegistry {
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
              "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
              "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.signingHealth", "page.autoRestore", "page.healthCenter":
+             "page.passcodeTheme", "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
+             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.signingHealth", "page.autoRestore", "page.healthCenter":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.
@@ -336,7 +342,7 @@ enum LilaFeatureRegistry {
             // 外观与偏好）, not on the Create tab where it was
             // mistaken for a personalization feature.
             return .profile
-        case "page.brightnessWrite", "page.walletCardSkin", "page.passcodeTheme",
+        case "page.brightnessWrite", "page.walletCardSkin",
              "page.notificationSoundCaptureGuide":
             return .studio
         case "page.facetBackups":

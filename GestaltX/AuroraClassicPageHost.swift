@@ -175,6 +175,9 @@ struct AuroraFeatureRouteView: View {
         case .siriLLM: SiriLLMView()
         case .healthCenter: HealthCenterView()
         case .systemAdjust: FacetToolHost(title: LilaCopy.localized("系统调整", "System Adjust")) { SystemAdjustView() }
+        case .dialerTheme: DialerSkinView()
+        case .homePreset: FacetToolHost(title: LilaCopy.localized("桌面整套预设", "Home Screen Presets")) { SamaeHomePresetView() }
+        case .iconThemeRepo: SamaeIconThemeRepoView()
         }
     }
 

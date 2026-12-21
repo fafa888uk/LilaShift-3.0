@@ -377,7 +377,7 @@ struct DialerSkinView: View {
             .padding()
         }
         .background(GlassBackground())
-        .navigationTitle(L("Dialer Skin"))
+        .navigationTitle(LilaCopy.localized("拨号键盘主题", "Dialer Keypad Theme"))
         .navigationBarTitleDisplayMode(.large)
         .photosPicker(isPresented: $showsPicker, selection: $pickerItem, matching: .images, preferredItemEncoding: .compatible)
         .onChange(of: pickerItem) { _, item in
