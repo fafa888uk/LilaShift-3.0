@@ -50,7 +50,7 @@ LEAVES = {
         "systemAdjust": "SystemAdjustView", "dialerTheme": "DialerSkinView",
         "homePreset": "SamaeHomePresetView", "iconThemeRepo": "SamaeIconThemeRepoView",
         "pluginInject": "PluginInjectView", "appSourceStore": "AppSourceView",
-        "shortcutsActions": "ShortcutsActionsView",
+        "shortcutsActions": "ShortcutsActionsView", "carPlayWallpaper": "CarPlayWallpaperView",
     },
     "creative": {
         "wallpaperStudio": "W9WallpaperStudioView", "camloMorph": "CamloMorphView",
@@ -311,9 +311,12 @@ class HomeToolsWiringTests(unittest.TestCase):
 
     def test_home_priorities_before_status_and_custom_actions(self):
         home = read("GestaltX/AuroraHomeView.swift").split("var body: some View", 1)[1]
-        first = home.index("coreCategory(common,")
-        for later in ("quickActionsSection", "deviceOverviewCard", "homeStatusCard", "smartStatusSection"):
-            self.assertLess(first, home.index(later))
+        # 2026-12-22 device feedback: device + version/token cards pin
+        # to the very top, ahead of common/quick actions.
+        self.assertLess(home.index("deviceOverviewCard"), home.index("homeStatusCard"))
+        self.assertLess(home.index("homeStatusCard"), home.index("coreCategory(common,"))
+        for later in ("quickActionsSection", "smartStatusSection"):
+            self.assertLess(home.index("coreCategory(common,"), home.index(later))
         self.assertIn("aurora-home-all-tools", home)
         self.assertIn("AuroraHomeCore.Layout(", home)
         self.assertIn("layout.remaining.enumerated()", home)
