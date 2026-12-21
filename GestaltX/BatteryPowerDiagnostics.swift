@@ -246,7 +246,9 @@ extension BatteryPowerParser {
         }
         if let cellAmps {
             reading.cellAmperageMilliamps = Int((cellAmps * 1000).rounded())
-            got = true
+            // A lone 0 A (unplugged / no sensor) is not proof
+            // the HID path produced a usable reading.
+            if cellAmps != 0 { got = true }
         }
         if let cellVolts, let cellAmps, cellAmps != 0 {
             reading.cellPowerWatts = cellVolts * cellAmps
