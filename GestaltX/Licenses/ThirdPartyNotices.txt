@@ -599,6 +599,15 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GestaltX/Facet/AppGlass/WeChatExptEngine.swift is an original Swift
   reimplementation of the format, and container access reuses
   LilaShift's existing Facet hotd0g channel.
+  Phase-2 WeChat Lab (2026-12-20) additionally transcribes the
+  feature ids, experiment keys/values, categories and
+  Simplified-Chinese/English copy from WCLab's
+  Sources/Resources/WCLabFeatures.json at the same commit into
+  GestaltX/Facet/AppGlass/WeChatLab.swift (reused data, GPL-3.0;
+  per-file check: every upstream Swift file carries an SPDX
+  GPL-3.0-only header and the repository LICENSE is GPL v3).
+  The manifest is built in; upstream's unsigned remote JSON is
+  not fetched. Store/view code is LilaShift's own.
 - **LiquidGlassHelper** (research reference, GPL-3.0) — by zhosix.
   Source: https://github.com/zhosix/LiquidGlassHelper (checked at
   e6a8d0c536c25a6dc73dce836e423e3b4d7a5de7, 2026-12-19).
@@ -620,6 +629,11 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   GestaltX/Facet/AppGlass/ and GXAppGlassArchivePatch.{h,m} are
   independent implementations. Douyin remains read-only probe
   only; no TikTok key is applied to it.
+  Phase-2 batch status/restore (2026-12-20,
+  GestaltX/Facet/AppGlass/AppGlassBatch.swift) is LilaShift's
+  own code over those writers; per-file check at ce11e14: the
+  repository LICENSE is GPL v3 (README: GPL-3.0-or-later) and
+  no upstream file is copied.
   Per-file check (2026-12-19): the three repositories' LICENSE files
   are GPL v3, their source headers are GPL-3.0-only or unmarked
   under the repository license, and no AGPL or unlicensed material
@@ -660,6 +674,12 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   only the transparent-PiP high-refresh idea was cross-checked;
   no code copied. GestaltX/GlobalRefreshView.swift is an
   independent clean-room implementation on public AVKit API.
+  The 58000048 three-mode switch (video-call / playback /
+  minimal low-frame) is clean-room code; mode A aligns the
+  publicly documented parameter facts of the upstream default
+  combination (300x0.1pt, clear non-opaque content at full
+  alpha, 30 fps changing content) after the legacy scheme
+  failed on device. No source code was read or copied.
 
 - Nugget (leminlimez, GPL-3.0): thermalmonitord disabled.plist
   key and MobileAsset tvOS-seed OTA-block keys cross-checked
@@ -670,8 +690,57 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   source and no closed module is copied): signing-health check
   idea cross-checked 2026-12-20; implementation independent.
 
-- Signer (MIT, llamajose, github.com/llamajose/signer):
-  sign-time enhancement ideas (120 Hz, increased memory,
-  Info.plist editing, batch rename/re-icon) cross-checked
-  2026-12-21; implementation independent, no code copied.
-  Full MIT text in Signer-MIT.txt.
+- **MiniWatts** (research reference and reused format facts,
+  Apache-2.0) — Copyright 2026 ZhaoHe Studio, by ResistanceTo.
+  Source: https://github.com/ResistanceTo/MiniWatts (checked at
+  f39623f, 2026-12-20). License: Apache License 2.0; full text:
+  GestaltX/Licenses/MiniWatts-Apache-2.0.txt. Per-file check: no
+  SPDX headers in upstream Swift files; the repository LICENSE
+  is Apache-2.0 and its NOTICE credits ios-charging-monitor
+  (ChargeSpeed, MIT, Greg Wilson) for the dlsym/IOKit method.
+  Only interoperability facts were used: resolving
+  IOPSCopyExternalPowerAdapterDetails / IOPSCopyPowerSourcesInfo
+  with dlsym, the UsbHvcMenu/UsbHvcHvcIndex PD profile fields,
+  the 0xFFFF placeholder entry, and that adapter voltage x
+  current is a negotiated ceiling, not live power. No MiniWatts
+  code is copied; GestaltX/BatteryPowerDiagnostics.swift and
+  BatteryPowerView.swift are LilaShift's own. HID sensor arrays,
+  widgets and Live Activities are not included.
+
+- **AirBeepSwap** (research reference, GPL-3.0) — by FlechazoPh.
+  Source: https://github.com/FlechazoPh/AirBeepSwap (checked at
+  eeb1c24, 2026-12-20). License: GNU GPL v3 (full text as
+  above). Per-file check: no SPDX headers in upstream Swift
+  files; the repository LICENSE is GPL v3 and its About page
+  credits AirBeep (LinkPass888, GPLv3) and airlift MIT
+  research. Only the product idea was used: user-audio custom
+  disclosure-tone replacement with waveform preview.
+  GestaltX/Facet/Core/CustomCallTone.swift is LilaShift's own
+  conversion (original format + exact frame count) over the
+  existing CallToneStore backup/restore; no code or audio
+  assets are copied.
+
+- **Placard** (research reference, GPL-3.0) — by frs0n.
+  Source: https://github.com/frs0n/placard (checked at 7f470dd,
+  2026-12-20). License: GNU GPL v3 (full text as above);
+  upstream README states incorporated code retains its upstream
+  license. Per-file check: no SPDX headers in upstream Swift
+  files; repository LICENSE is GPL v3. Only the product ideas
+  were used: installed-wallpaper inventory and a configurable
+  community catalog. GestaltX/WallpaperCatalogIncrement.swift
+  and WallpaperCatalogView.swift are LilaShift's own; the
+  catalog source is off by default, user-configured HTTPS
+  only, packs are validated with the existing tendies
+  inspector, and no third-party wallpaper assets are bundled
+  (artwork copyright stays with creators).
+
+- **Signer** (design reference, MIT) — by llamajose.
+  Source: https://github.com/llamajose/signer (checked
+  2026-12-21). License: MIT (full text in
+  GestaltX/Licenses/Signer-MIT.txt). Only the product idea
+  was used: sign-time options that enable 120 Hz, request
+  increased memory, edit Info.plist and batch rename /
+  re-icon apps while signing. LilaShift's implementation
+  (SigningEngine/SigningEnhancements.swift and
+  GestaltX/Signing/SigningEnhanceView.swift) is independent;
+  no Signer code or assets are copied.
