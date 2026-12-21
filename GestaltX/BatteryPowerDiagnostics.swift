@@ -150,11 +150,14 @@ extension BatteryPowerParser {
             ?? signedInt("Voltage", in: dict)
         let amperage = signedInt("InstantAmperage", in: dict)
             ?? signedInt("Amperage", in: dict)
-        if let voltage, voltage > 0 {
+        // Bounds are sanity windows, not measurements: a value
+        // outside them is treated as unreadable, never shown.
+        // magnitude (not abs) so Int.min cannot trap.
+        if let voltage, voltage > 0, voltage < 20_000 {
             reading.cellVoltageMillivolts = voltage
             got = true
         }
-        if let amperage, abs(amperage) < 20_000 {
+        if let amperage, amperage.magnitude < 20_000 {
             reading.cellAmperageMilliamps = amperage
             got = true
         }
@@ -168,22 +171,27 @@ extension BatteryPowerParser {
             reading.systemPowerInWatts = Double(milliwatts) / 1000
             got = true
         }
-        if let rawTemp = signedInt("Temperature", in: dict), rawTemp != 0 {
-            let celsius = abs(rawTemp) > 120 ? Double(rawTemp) / 100 : Double(rawTemp)
+        if let rawTemp = signedInt("Temperature", in: dict), rawTemp != 0,
+           rawTemp.magnitude < 100_000 {
+            let celsius = rawTemp.magnitude > 120 ? Double(rawTemp) / 100 : Double(rawTemp)
             if (-20...80).contains(celsius) {
                 reading.cellTemperatureCelsius = celsius
                 got = true
             }
         }
-        if let cycles = signedInt("CycleCount", in: dict), cycles >= 0 {
+        if let cycles = signedInt("CycleCount", in: dict),
+           cycles >= 0, cycles < 100_000 {
             reading.cycleCount = cycles
             got = true
         }
         if let rawMax = signedInt("AppleRawMaxCapacity", in: dict),
            let design = signedInt("DesignCapacity", in: dict),
-           rawMax > 0, design > 0 {
-            reading.trueHealthPercent = Double(rawMax) / Double(design) * 100
-            got = true
+           rawMax > 0, design > 0, rawMax < 100_000, design < 100_000 {
+            let health = Double(rawMax) / Double(design) * 100
+            if (1...150).contains(health) {
+                reading.trueHealthPercent = health
+                got = true
+            }
         }
         if reading.percent == nil,
            let capacity = signedInt("CurrentCapacity", in: dict),
@@ -255,17 +263,62 @@ enum BatteryPowerReader {
         return reading
     }
 
-    private typealias MatchingFn = @convention(c) (UnsafePointer<CChar>) -> Unmanaged<CFDictionary>?
-    private typealias GetServiceFn = @convention(c) (UInt32, CFDictionary?) -> UInt32
+    // Raw-pointer signatures on purpose: IOServiceGetMatchingService
+    // CONSUMES the matching dictionary (releases the caller's +1).
+    // Passing an ARC-owned CFDictionary from Swift therefore
+    // over-releases it when the Swift variable goes out of scope —
+    // the 58000051 charging-page crash on device. Keeping every CF
+    // object as an opaque pointer makes ownership explicit: the
+    // matching dict's only release is IOKit's consumption, and the
+    // properties dict is taken retained exactly once.
+    private typealias MatchingFn =
+        @convention(c) (UnsafePointer<CChar>) -> UnsafeMutableRawPointer?
+    private typealias GetServiceFn =
+        @convention(c) (UInt32, UnsafeMutableRawPointer?) -> UInt32
     private typealias CreatePropsFn =
-        @convention(c) (UInt32, UnsafeMutablePointer<Unmanaged<CFMutableDictionary>?>,
+        @convention(c) (UInt32, UnsafeMutablePointer<UnsafeMutableRawPointer?>,
                         UnsafeRawPointer?, UInt32) -> Int32
     private typealias ReleaseFn = @convention(c) (UInt32) -> Int32
 
+    /// Keys actually consumed by the parser. Extracting only
+    /// these avoids bridging the whole registry dictionary
+    /// (which carries CFData and other non-Swift values) into
+    /// [String: Any].
+    private static let smartBatteryKeys = [
+        "AppleRawBatteryVoltage", "Voltage", "InstantAmperage",
+        "Amperage", "Temperature", "CycleCount",
+        "AppleRawMaxCapacity", "DesignCapacity", "CurrentCapacity",
+    ]
+
+    // The page samples once per second from a detached task;
+    // a short cache keeps IOKit off that cadence without
+    // visibly staling the watts (percent comes from UIDevice).
+    private static let cacheLock = NSLock()
+    private static var cachedProps: [String: Any]?
+    private static var cachedAt = Date.distantPast
+    private static let cacheTTL: TimeInterval = 2
+
     /// AppleSmartBattery IORegistry properties via dlsym (IOKit
     /// is not linked). nil when the service or symbols are
-    /// unavailable — callers fall back, never invent.
+    /// unavailable — callers fall back, never invent. Every
+    /// step is guarded; any failure returns nil, never crashes.
     static func smartBatteryProperties() -> [String: Any]? {
+        cacheLock.lock()
+        if Date().timeIntervalSince(cachedAt) < cacheTTL {
+            let cached = cachedProps
+            cacheLock.unlock()
+            return cached
+        }
+        cacheLock.unlock()
+        let fresh = readSmartBatteryProperties()
+        cacheLock.lock()
+        cachedProps = fresh
+        cachedAt = Date()
+        cacheLock.unlock()
+        return fresh
+    }
+
+    private static func readSmartBatteryProperties() -> [String: Any]? {
         guard let handle = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW)
         else { return nil }
         func sym<T>(_ name: String, _ type: T.Type) -> T? {
@@ -275,16 +328,30 @@ enum BatteryPowerReader {
               let getService = sym("IOServiceGetMatchingService", GetServiceFn.self),
               let createProps = sym("IORegistryEntryCreateCFProperties", CreatePropsFn.self),
               let release = sym("IOObjectRelease", ReleaseFn.self),
-              let matchDict = "AppleSmartBattery".withCString({ matching($0) })?.takeRetainedValue()
+              let matchDict = "AppleSmartBattery".withCString({ matching($0) })
         else { return nil }
         // kIOMasterPortDefault / kIOMainPortDefault is 0.
+        // getService consumes matchDict; do not release it here.
         let service = getService(0, matchDict)
         guard service != 0 else { return nil }
         defer { _ = release(service) }
-        var unmanaged: Unmanaged<CFMutableDictionary>?
-        let result = createProps(service, &unmanaged, nil, 0)
-        guard result == 0, let props = unmanaged?.takeRetainedValue() else { return nil }
-        return props as? [String: Any]
+        var propsPointer: UnsafeMutableRawPointer?
+        // nil allocator == kCFAllocatorDefault.
+        let result = createProps(service, &propsPointer, nil, 0)
+        guard result == 0, let propsPointer else { return nil }
+        let props = Unmanaged<CFDictionary>.fromOpaque(propsPointer)
+            .takeRetainedValue() as NSDictionary
+        var extracted: [String: Any] = [:]
+        for key in smartBatteryKeys {
+            if let value = props.object(forKey: key) {
+                extracted[key] = value
+            }
+        }
+        if let telemetry = props.object(forKey: "PowerTelemetryData") as? NSDictionary,
+           let systemPowerIn = telemetry.object(forKey: "SystemPowerIn") {
+            extracted["PowerTelemetryData"] = ["SystemPowerIn": systemPowerIn]
+        }
+        return extracted.isEmpty ? nil : extracted
     }
 }
 

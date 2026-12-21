@@ -39,6 +39,39 @@ final class BatteryPowerTests: XCTestCase {
         XCTAssertEqual(reading.cellPowerWatts ?? 0, -1.95, accuracy: 0.001)
     }
 
+    /// 58000052 crash hardening: extreme registry values must
+    /// be dropped, never trap (abs(Int.min)) or be displayed.
+    func testSmartBatteryExtremeValuesDroppedNotTrap() {
+        var reading = BatteryPowerReading()
+        let dict: [String: Any] = [
+            "AppleRawBatteryVoltage": NSNumber(value: UInt64.max),
+            "InstantAmperage": NSNumber(value: UInt64(bitPattern: Int64.min)),
+            "Temperature": NSNumber(value: UInt64(bitPattern: Int64.min)),
+            "CycleCount": NSNumber(value: UInt64.max),
+            "AppleRawMaxCapacity": NSNumber(value: 999_999),
+            "DesignCapacity": NSNumber(value: 1),
+            "CurrentCapacity": NSNumber(value: 500),
+            "PowerTelemetryData": ["SystemPowerIn": NSNumber(value: UInt64.max)],
+        ]
+        XCTAssertFalse(BatteryPowerParser.mergeSmartBattery(dict, into: &reading))
+        XCTAssertNil(reading.cellPowerWatts)
+        XCTAssertNil(reading.cellVoltageMillivolts)
+        XCTAssertNil(reading.cellAmperageMilliamps)
+        XCTAssertNil(reading.systemPowerInWatts)
+        XCTAssertNil(reading.cellTemperatureCelsius)
+        XCTAssertNil(reading.cycleCount)
+        XCTAssertNil(reading.trueHealthPercent)
+        XCTAssertNil(reading.percent)
+        XCTAssertNil(reading.cellSource)
+    }
+
+    func testSmartBatteryNilAndEmptyDict() {
+        var reading = BatteryPowerReading()
+        XCTAssertFalse(BatteryPowerParser.mergeSmartBattery(nil, into: &reading))
+        XCTAssertFalse(BatteryPowerParser.mergeSmartBattery([:], into: &reading))
+        XCTAssertNil(reading.cellSource)
+    }
+
     func testHistoryRecordsPercentWithoutCellWatts() {
         var history = BatteryPowerHistory()
         let start = Date(timeIntervalSince1970: 1_700_000_000)
