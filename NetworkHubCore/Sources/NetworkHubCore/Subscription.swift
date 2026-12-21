@@ -8,21 +8,21 @@ public enum HubError: String, Error, LocalizedError, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .tooLarge: "The input exceeds the size or node limit."
-        case .tooDeep: "The configuration exceeds the nesting limit."
-        case .invalidFormat: "The subscription format is invalid."
-        case .unsupportedFormat: "No supported node collection was found."
-        case .invalidNode: "The node has an unsupported protocol or invalid server and credentials."
-        case .invalidReality: "The VLESS Reality node has invalid or unsupported TLS, transport, or Vision parameters."
-        case .unsafeYAML: "YAML aliases, anchors, tags, duplicate keys and complex keys are unsupported."
-        case .invalidURL: "Enter a valid HTTPS subscription URL without embedded credentials."
-        case .httpFailure: "The subscription server returned an unsuccessful response."
-        case .unavailable: "The network request could not be completed."
-        case .storageFailure: "Network Hub could not access its protected storage."
-        case .unsupportedVersion: "This data requires a newer version of Network Hub."
-        case .duplicateSource: "This subscription already exists."
-        case .missingSource: "This subscription no longer exists."
-        case .invalidBackup: "The backup is invalid or the recovery key is incorrect."
+        case .tooLarge: "输入超过大小或节点数量上限。"
+        case .tooDeep: "配置嵌套层级超过上限。"
+        case .invalidFormat: "订阅内容格式无效，无法识别为节点列表或配置文件。"
+        case .unsupportedFormat: "未找到支持的节点：请确认是 Clash YAML、Shadowrocket/Surge/Loon/Quantumult X 配置、sing-box/V2Ray JSON、Base64 订阅或节点链接。"
+        case .invalidNode: "节点协议不支持，或服务器、端口、凭据无效。"
+        case .invalidReality: "VLESS Reality 节点的 TLS、传输或 Vision 参数无效或不支持。"
+        case .unsafeYAML: "YAML 内容不安全或无法展开，已拒绝导入。"
+        case .invalidURL: "请输入有效的 HTTPS 订阅地址（不能带账号密码）。"
+        case .httpFailure: "订阅服务器返回了失败响应。"
+        case .unavailable: "网络请求未完成，请检查连接后重试。"
+        case .storageFailure: "无法访问受保护的存储。"
+        case .unsupportedVersion: "此数据需要更新版本的紫序。"
+        case .duplicateSource: "该订阅已存在。"
+        case .missingSource: "该订阅已不存在。"
+        case .invalidBackup: "备份无效或恢复密钥不正确。"
         }
     }
 }
@@ -79,7 +79,7 @@ public enum HubSubscriptionParser {
     static let uriLimit = 16 * 1024
     static let schemes: Set<String> = [
         "vless", "vmess", "ss", "shadowsocks", "trojan", "hysteria2",
-        "hy2", "tuic", "socks", "socks5", "http", "https", "anytls"
+        "hy2", "hysteria", "tuic", "socks", "socks4", "socks5", "http", "https", "anytls", "ssr", "wireguard", "wg"
     ]
 
     public static func parse(_ data: Data) throws -> HubParsedSubscription {
@@ -94,15 +94,21 @@ public enum HubSubscriptionParser {
         try Task.checkCancellation()
         guard !text.isEmpty else { throw HubError.invalidFormat }
         let lines = text.split(whereSeparator: \.isNewline)
-        if let first = lines.first?.trimmingCharacters(in: .whitespaces),
-           let separator = first.range(of: "://"),
-           first[..<separator.lowerBound].utf8.allSatisfy({
-               (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45
-           }) {
-            guard lines.count <= nodeLimit else { throw HubError.tooLarge }
-            return try collect(lines) { try parseURI(String($0).trimmingCharacters(in: .whitespaces)) }
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") && !$0.hasPrefix("//") }
+        if lines.count == 1, let only = lines.first, isOneClickLink(only) {
+            throw HubError.unsupportedFormat
+        }
+        let uriLines = lines.filter { line in
+            guard let separator = line.range(of: "://") else { return false }
+            return schemes.contains(line[..<separator.lowerBound].lowercased())
+        }
+        if !uriLines.isEmpty, uriLines.count * 2 >= lines.count {
+            guard uriLines.count <= nodeLimit else { throw HubError.tooLarge }
+            return try collect(uriLines) { try parseURI($0) }
         }
         if text.hasPrefix("{") || text.hasPrefix("[") { return try parseJSON(text) }
+        if looksLikeConf(text) { return try parseConf(text) }
         if allowBase64, let decoded = base64(text), let decodedText = String(data: decoded, encoding: .utf8) {
             return try parse(decodedText.trimmingCharacters(in: .whitespacesAndNewlines), allowBase64: false)
         }
@@ -112,13 +118,19 @@ public enum HubSubscriptionParser {
     public static func subscriptionURL(_ text: String) throws -> URL {
         var raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard raw.utf8.count <= uriLimit else { throw HubError.tooLarge }
-        if raw.lowercased().hasPrefix("sub://") {
-            let wrapped = String(raw.dropFirst(6))
-            raw = wrapped.removingPercentEncoding ?? wrapped
-            if !raw.lowercased().hasPrefix("https://"),
-               let decoded = base64(raw), let candidate = String(data: decoded, encoding: .utf8) {
-                raw = candidate
+        for _ in 0..<4 {
+            let lowered = raw.lowercased()
+            if lowered.hasPrefix("sub://") {
+                let wrapped = String(raw.dropFirst(6))
+                raw = wrapped.removingPercentEncoding ?? wrapped
+                if !raw.lowercased().hasPrefix("https://"),
+                   let decoded = base64(raw), let candidate = String(data: decoded, encoding: .utf8) {
+                    raw = candidate.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                continue
             }
+            if let unwrapped = unwrapOneClickLink(raw) { raw = unwrapped; continue }
+            break
         }
         guard let components = URLComponents(string: raw), components.scheme?.lowercased() == "https",
               let host = components.host, validHost(host), components.user == nil, components.password == nil,

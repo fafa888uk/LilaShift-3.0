@@ -26,6 +26,7 @@ public enum HubImportClassifier {
         guard !trimmed.contains(where: { $0.isNewline }) else { return .localText }
         let lowered = trimmed.lowercased()
         if lowered.hasPrefix("sub://") { return .remoteSubscription }
+        if HubSubscriptionParser.isOneClickLink(trimmed) { return .remoteSubscription }
         guard lowered.hasPrefix("https://") else { return .localText }
         // Embedded credentials or a display-name fragment can only be an
         // HTTPS proxy node: subscription URLs reject both, so there is
