@@ -238,11 +238,13 @@ final class BeautifyCenterTests: XCTestCase {
             group.entries, in: environment(token: false))
         XCTAssertEqual(rows.map(\.entry.id),
                        ["beauty.globalRefresh", "beauty.liquidGlass",
-                        "beauty.appGlass", "beauty.duoAdaptation"])
+                        "beauty.appGlass", "beauty.liquidGlassCustom",
+                        "beauty.duoAdaptation"])
         XCTAssertTrue(rows[0].availability.isAvailable)
         XCTAssertTrue(rows[1].availability.isAvailable)
         XCTAssertFalse(rows[2].availability.isAvailable)
         XCTAssertFalse(rows[3].availability.isAvailable)
+        XCTAssertFalse(rows[4].availability.isAvailable)
     }
 
     func testSearchMatchesChineseAndEnglish() {
