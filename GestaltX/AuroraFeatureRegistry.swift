@@ -219,7 +219,7 @@ enum LilaFeatureRegistry {
         case "page.funRingtone": return ["铃声", "系统铃声", "ringtone", "ls"]
         case "page.funContainers": return ["容器", "应用容器", "container", "yrq"]
         case "page.funCacheClean": return ["缓存", "清缓存", "真清缓存", "cache", "qhc"]
-        case "page.funCameraPro": return ["相机", "相机专业", "直方图", "camera", "xj"]
+        case "page.funCameraPro": return ["相机", "相机调整", "相机专业", "直方图", "长焦画中画", "倒计时单拍", "星芒", "C2PA", "camera", "xjtz", "xj"]
         case "page.funMetalHUD": return ["Metal", "性能HUD", "帧率", "hud"]
         case "page.funClockFreeze": return ["时钟", "秒针", "秒针冻结", "clock"]
         case "page.funDataMigration": return ["迁移", "数据迁移", "备份迁移", "migration"]

@@ -67,6 +67,23 @@ final class FunToolsTests: XCTestCase {
         }
     }
 
+    func testCameraAdjustCatalogComplete() {
+        // Screenshot camera items: all 13 live switches present,
+        // every key catalogued in SBCatalog, all in camera domain.
+        XCTAssertEqual(FunSwitches.camera.count, 13)
+        let catalogKeys = Set(SBCatalog.tweaks.map(\.key))
+        for item in FunSwitches.camera {
+            XCTAssertEqual(item.domain, .camera, item.key)
+            XCTAssertTrue(catalogKeys.contains(item.key), item.key)
+        }
+        for key in ["CAMUserPreferenceAlwaysShowFrontPIPIndicator",
+                    "CAMUserPreferenceStarburstMitigation",
+                    "CAMUserPreferenceProvenanceCaptureEnabled",
+                    "CAMUserPreferenceSolCamShowOrientationOverlay"] {
+            XCTAssertTrue(FunSwitches.camera.contains { $0.key == key }, key)
+        }
+    }
+
     func testHomeNewFeaturesResolve() {
         let section = AuroraHomeCore.sections.first { $0.id == "experimental" }
         XCTAssertEqual(section?.entryIDs, ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
