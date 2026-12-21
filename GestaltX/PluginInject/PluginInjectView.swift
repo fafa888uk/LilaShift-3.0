@@ -293,7 +293,10 @@ struct PluginInjectView: View {
 /// weak-link downgrade switch. Selection state lives in the
 /// signing view and is passed to the install call.
 struct PluginSelectionSection: View {
-    @Binding var selectedIDs: Set<UUID>
+    /// Ordered selection: injection order follows library
+    /// order, so a runtime imported before its tweaks loads
+    /// first.
+    @Binding var selectedIDs: [UUID]
     @Binding var weakDowngrade: Bool
     @State private var records: [PluginRecord] = []
     @State private var loaded = false
@@ -302,7 +305,9 @@ struct PluginSelectionSection: View {
         records.filter(\.enabled)
     }
     private var selectedRecords: [PluginRecord] {
-        enabledRecords.filter { selectedIDs.contains($0.id) }
+        selectedIDs.compactMap { id in
+            enabledRecords.first { $0.id == id }
+        }
     }
     private var missingDependencies: [PluginDependency] {
         PluginDependencyCheck.missing(plugins: selectedRecords,
@@ -321,8 +326,17 @@ struct PluginSelectionSection: View {
                     Toggle(isOn: Binding(
                         get: { selectedIDs.contains(record.id) },
                         set: { on in
-                            if on { selectedIDs.insert(record.id) }
-                            else { selectedIDs.remove(record.id) }
+                            if on {
+                                // Keep library order regardless of
+                                // tick order.
+                                let enabled = enabledRecords.map(\.id)
+                                selectedIDs = enabled.filter {
+                                    $0 == record.id
+                                        || selectedIDs.contains($0)
+                                }
+                            } else {
+                                selectedIDs.removeAll { $0 == record.id }
+                            }
                         })) {
                         Label(piText("注入 \(record.name)",
                                      "Inject \(record.name)"),
@@ -358,10 +372,11 @@ struct PluginSelectionSection: View {
             if !loaded {
                 // Default: every enabled plugin is ticked for
                 // this install; the user unticks per install.
-                selectedIDs = Set(enabledRecords.map(\.id))
+                selectedIDs = enabledRecords.map(\.id)
                 loaded = true
             } else {
-                selectedIDs.formIntersection(Set(enabledRecords.map(\.id)))
+                let enabled = Set(enabledRecords.map(\.id))
+                selectedIDs = selectedIDs.filter { enabled.contains($0) }
             }
         }
     }

@@ -89,10 +89,10 @@ struct SigningView: View {
     @State private var renameTargetSelection = ""
     /// Plugin injection selection for the next manual
     /// install (enabled library plugins, ticked by default).
-    @State private var selectedPluginIDs: Set<UUID> = []
+    @State private var selectedPluginIDs: [UUID] = []
     @State private var pluginWeakDowngrade = false
     private var selectedPluginIDStrings: [String] {
-        selectedPluginIDs.map(\.uuidString).sorted()
+        selectedPluginIDs.map(\.uuidString)
     }
 
     private var renameTarget: String? {
