@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 //  HomeTokenCertStatus.swift
-//  Compact home-top status card: blobswap sandbox-token state and
-//  the current signing certificate state, both read for real.
+//  Blobswap sandbox-token state and the current signing
+//  certificate state, both read for real, as a section inside
+//  the home version card.
 //
 //  Group feedback (2026-12-21): users could not see token or
 //  certificate state anywhere on Home, and token import was only
-//  reachable from the liquid-glass page. This card sits under the
-//  device overview, stays one compact card tall so the first-screen
-//  常用 entries keep their place, and taps through to 签名体检,
-//  which now also hosts token import.
+//  reachable from the liquid-glass page. Follow-up the same
+//  evening: 状态加到主页版本卡片里，不另起一块 — so this is a
+//  section of AuroraHomeView.homeStatusCard, not its own card,
+//  keeping the first-screen 常用 entries in place. It taps
+//  through to 签名体检, which now also hosts token import.
 //
 //  Truth rules: nothing here is guessed. Token state comes from
 //  actually consuming the saved tokens; certificate state comes
@@ -21,7 +23,7 @@ import Combine
 import Foundation
 import SwiftUI
 
-/// Sandbox-token state as the home card reports it.
+/// Sandbox-token state as the version-card section reports it.
 enum HomeTokenStatus: Equatable {
     /// No sandbox restriction (TrollStore-style install): no
     /// token is needed at all.
@@ -166,10 +168,11 @@ struct HomeTokenCertSnapshot: Equatable {
 }
 
 /// Reads token + certificate state off the main actor and keeps
-/// the card current: refresh on appear, on return to foreground,
-/// and whenever UserDefaults changes — token import (manual or
-/// the clipboard auto-import) persists tokens there, so the card
-/// updates the moment an import lands, wherever it happened.
+/// the section current: refresh on appear, on return to
+/// foreground, and whenever UserDefaults changes — token import
+/// (manual or the clipboard auto-import) persists tokens there,
+/// so the section updates the moment an import lands, wherever
+/// it happened.
 @MainActor
 final class HomeTokenCertStatusModel: ObservableObject {
     @Published private(set) var snapshot = HomeTokenCertSnapshot()
@@ -241,9 +244,10 @@ final class HomeTokenCertStatusModel: ObservableObject {
     }
 }
 
-/// The compact home-top card. Tapping opens 签名体检 (which hosts
+/// The token/certificate section of the home version card — no
+/// card chrome of its own. Tapping opens 签名体检 (which hosts
 /// token import), so both states are one tap from their fix.
-struct HomeTokenCertStatusCard: View {
+struct HomeTokenCertStatusSection: View {
     /// Snapshot hosts render a fixed placeholder and never read.
     let placeholder: Bool
 
@@ -256,34 +260,33 @@ struct HomeTokenCertStatusCard: View {
 
     var body: some View {
         NavigationLink(value: AuroraCatalogRoute(featureID: "page.signingHealth")) {
-            LilaGlassCard {
-                VStack(alignment: .leading, spacing: LilaSpacing.small) {
-                    HStack(spacing: LilaSpacing.small) {
-                        Label(LilaCopy.localized("令牌与证书", "Token & Certificate"),
-                              systemImage: "key.horizontal")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(LilaColors.ink)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.forward")
-                            .font(.caption)
-                            .foregroundStyle(LilaColors.muted)
-                            .accessibilityHidden(true)
-                    }
-                    HStack(alignment: .top, spacing: LilaSpacing.medium) {
-                        stateColumn(
-                            title: LilaCopy.localized("令牌", "Token"),
-                            value: snapshot.token.label,
-                            healthy: snapshot.token.isHealthy)
-                        stateColumn(
-                            title: LilaCopy.localized("证书", "Certificate"),
-                            value: certificateText,
-                            healthy: certificateHealthy)
-                    }
-                    permissionChips
+            VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                HStack(spacing: LilaSpacing.small) {
+                    Label(LilaCopy.localized("令牌与证书", "Token & Certificate"),
+                          systemImage: "key.horizontal")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(LilaColors.ink)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward")
+                        .font(.caption)
+                        .foregroundStyle(LilaColors.muted)
+                        .accessibilityHidden(true)
                 }
+                HStack(alignment: .top, spacing: LilaSpacing.medium) {
+                    stateColumn(
+                        title: LilaCopy.localized("令牌", "Token"),
+                        value: snapshot.token.label,
+                        healthy: snapshot.token.isHealthy)
+                    stateColumn(
+                        title: LilaCopy.localized("证书", "Certificate"),
+                        value: certificateText,
+                        healthy: certificateHealthy)
+                }
+                permissionChips
             }
+            .contentShape(Rectangle())
         }
-        .buttonStyle(LilaCardPressStyle())
+        .buttonStyle(.plain)
         .accessibilityIdentifier("aurora-token-cert-status")
         .accessibilityLabel(accessibilityText)
         .onAppear { if !placeholder { model.start() } }

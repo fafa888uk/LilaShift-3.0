@@ -448,8 +448,8 @@ struct SigningHealthView: View {
                 // Token state + import live here too (2026-12-21
                 // group feedback: import was only reachable from
                 // the liquid-glass page). Same sheet the Facet
-                // pages use; importing updates the home card via
-                // the persisted-token defaults change.
+                // pages use; importing updates the version-card
+                // section via the persisted-token defaults change.
                 LilaGlassCard {
                     VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                         Label(LilaCopy.localized("沙盒令牌 (blobswap)", "Sandbox Token (blobswap)"),

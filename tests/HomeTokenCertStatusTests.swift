@@ -3,8 +3,9 @@ import Foundation
 import XCTest
 @testable import GestaltX
 
-/// Home token/certificate status card (2026-12-21 group
-/// feedback): the verdict and classification are pure functions
+/// Token/certificate status in the home version card
+/// (2026-12-21 group feedback): the verdict and classification
+/// are pure functions
 /// of observed facts — saved/active token counts and the
 /// embedded entitlements — so they are tested without a device.
 /// Unreadable state must stay 未读取到, never a guess.
