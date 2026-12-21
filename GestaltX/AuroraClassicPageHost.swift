@@ -157,7 +157,7 @@ struct AuroraFeatureRouteView: View {
         case .funRingtone: FacetToolHost(title: L("System Ringtone Import")) { FunRingtoneView() }
         case .funContainers: FacetToolHost(title: L("App Container Manager")) { FunContainersView() }
         case .funCacheClean: FacetToolHost(title: L("True Cache Cleaner")) { FunCacheCleanView() }
-        case .funCameraPro: FacetToolHost(title: L("Camera Pro Switches")) { FunCameraProView() }
+        case .funCameraPro: FacetToolHost(title: LilaCopy.localized("相机调整", "Camera Adjust")) { FunCameraProView() }
         case .funMetalHUD: FacetToolHost(title: L("Metal Performance HUD")) { FunMetalHUDView() }
         case .funClockFreeze: FacetToolHost(title: L("Freeze Clock Second Hand")) { FunClockFreezeView() }
         case .funDataMigration: FacetToolHost(title: L("App Data Migration")) { FunMigrationView() }

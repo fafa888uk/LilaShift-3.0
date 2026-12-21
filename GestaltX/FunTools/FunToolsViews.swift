@@ -517,7 +517,7 @@ private struct FunSwitchListView: View {
 struct FunCameraProView: View {
     var body: some View {
         FunSwitchListView(
-            title: ft("相机专业开关", "Camera Pro Switches"),
+            title: ft("相机调整", "Camera Adjust"),
             note: ft("写入相机自身偏好（com.apple.camera），需要 hotd0g 通道。开关真实写入并回读校验；个别机型/系统版本可能不显示对应 UI，以真机为准。",
                      "Writes the Camera app's own preferences (com.apple.camera) via hotd0g, verified by read-back. Some models/OS versions may not show the UI; judge on device."),
             items: FunSwitches.camera, domain: .camera)
