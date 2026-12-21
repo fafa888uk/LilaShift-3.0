@@ -174,6 +174,7 @@ struct AuroraFeatureRouteView: View {
         case .autoRestore: AutoRestoreView()
         case .siriLLM: SiriLLMView()
         case .healthCenter: HealthCenterView()
+        case .systemAdjust: FacetToolHost(title: LilaCopy.localized("系统调整", "System Adjust")) { SystemAdjustView() }
         }
     }
 

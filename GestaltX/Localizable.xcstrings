@@ -178560,6 +178560,38 @@
           }
         }
       }
+    },
+    "System Adjust": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Adjust"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统调整"
+          }
+        }
+      }
+    },
+    "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态栏构建号、时钟秒针冻结与壁纸视差开关，写入前备份原值、回读校验、可还原。无可靠 iOS 27 写路的项目标注未打通。需要 hotd0g 通道；重启生效。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
