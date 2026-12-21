@@ -217,6 +217,10 @@ final class FacetWalletModel: ObservableObject {
     var accessMethod: String { CardStore.shared.accessMethod }
 
     func rescan(showSpinner: Bool = true) async {
+        // Entry .task, toolbar refresh and post-write rescans can
+        // overlap; two detached scans racing the shared store
+        // crashed the page on entry. One scan at a time.
+        guard !busy else { return }
         if showSpinner { busy = true; busyTitle = L("Scanning Wallet…") }
         defer { busy = false }
         let store = CardStore.shared

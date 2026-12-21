@@ -5,6 +5,7 @@
 //  1536×969（@3x）、1024×646（@2x）、512×323（1x）三种尺寸，PDF 用 @3x 尺寸。
 //
 
+import ImageIO
 import UIKit
 
 enum Skins {
@@ -83,32 +84,83 @@ enum Skins {
         }
     }
 
+    /// Upper bound for artwork bytes we will decode in-process.
+    /// A real card face is well under this; anything larger is
+    /// treated as unreadable instead of risking a jetsam kill
+    /// (the wallet page appeared to crash on entry when the scan
+    /// decoded every card's full-size artwork up front).
+    static let maxArtBytes = 32 * 1024 * 1024
+    /// Upper bound for a rendered PDF card face, in pixels per side.
+    static let maxRenderDimension: CGFloat = 1536
+
     /// 读卡面：可能是 PNG，也可能是 PDF（八达通这类只有 PDF 的卡）。
+    /// PDF 的 mediaBox 是点数且不受控：直接按 rect.size 建
+    /// renderer，异常大的 box 会一次分配数百 MB 把进程打死，
+    /// 所以渲染尺寸封顶、等比缩放。
     static func image(fromArt data: Data) -> UIImage? {
-        if let image = UIImage(data: data) { return image }
+        guard !data.isEmpty, data.count <= maxArtBytes else { return nil }
+        if let image = UIImage(data: data) {
+            let px = CGSize(width: image.size.width * image.scale,
+                            height: image.size.height * image.scale)
+            guard px.width.isFinite, px.height.isFinite,
+                  px.width > 0, px.height > 0,
+                  px.width <= 8192, px.height <= 8192 else { return nil }
+            return image
+        }
         guard let provider = CGDataProvider(data: data as CFData),
               let document = CGPDFDocument(provider),
+              document.numberOfPages > 0,
               let page = document.page(at: 1) else { return nil }
         let rect = page.getBoxRect(.mediaBox)
-        guard rect.width > 0, rect.height > 0 else { return nil }
+        guard rect.width.isFinite, rect.height.isFinite,
+              rect.width > 0, rect.height > 0 else { return nil }
+        let scale = min(1, maxRenderDimension / max(rect.width, rect.height))
+        let target = CGSize(width: max(1, floor(rect.width * scale)),
+                            height: max(1, floor(rect.height * scale)))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
-        return UIGraphicsImageRenderer(size: rect.size, format: format).image { ctx in
+        return UIGraphicsImageRenderer(size: target, format: format).image { ctx in
             let cg = ctx.cgContext
-            cg.translateBy(x: 0, y: rect.height)
-            cg.scaleBy(x: 1, y: -1)
+            cg.translateBy(x: 0, y: target.height)
+            cg.scaleBy(x: scale, y: -scale)
+            cg.translateBy(x: -rect.origin.x, y: -rect.origin.y)
             cg.drawPDFPage(page)
         }
     }
 
-    /// 列表缩略图：不占太多内存。
+    /// 列表缩略图：不占太多内存。极端长宽比下 floor 会得到
+    /// 0 边长，renderer 收到零尺寸会崩，目标尺寸下限 1。
     static func thumbnail(fromImage image: UIImage, maxDimension: CGFloat = 480) -> Data? {
         let size = image.size
-        guard size.width > 0, size.height > 0 else { return nil }
+        guard size.width > 0, size.height > 0,
+              size.width.isFinite, size.height.isFinite else { return nil }
         let scale = min(1, maxDimension / max(size.width, size.height))
-        let target = CGSize(width: floor(size.width * scale), height: floor(size.height * scale))
+        let target = CGSize(width: max(1, floor(size.width * scale)),
+                            height: max(1, floor(size.height * scale)))
         return png(from: image, size: target)
+    }
+
+    /// 缩略图直达：位图走 ImageIO 降采样，不先整图解码；
+    /// PDF 走封顶渲染。扫描列表时只用这条，避免每张卡
+    /// 全尺寸解码叠加内存峰值。
+    static func thumbnail(fromArtData data: Data, maxDimension: CGFloat = 480) -> Data? {
+        guard !data.isEmpty, data.count <= maxArtBytes else { return nil }
+        if let source = CGImageSourceCreateWithData(data as CFData, nil),
+           CGImageSourceGetCount(source) > 0 {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: Int(maxDimension),
+                kCGImageSourceShouldCacheImmediately: true,
+            ]
+            if let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+                return UIImage(cgImage: cg).pngData()
+            }
+            return nil
+        }
+        guard let image = image(fromArt: data) else { return nil }
+        return thumbnail(fromImage: image, maxDimension: maxDimension)
     }
 
     /// 自检用的测试图：渐变 + 斜纹 + 文字，方便一眼看出钱包里换没换。
