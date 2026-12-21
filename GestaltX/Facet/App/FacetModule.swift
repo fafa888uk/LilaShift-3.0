@@ -149,8 +149,8 @@ final class FacetModuleModel: ObservableObject {
             return .silent
         case .invalid:
             return .failed(LilaCopy.localized(
-                "剪贴板里的令牌不完整：请回 hotd0g 助手点 Active 重新生成，复制完整令牌后切回紫序，或在下方手动粘贴。",
-                "The token on the clipboard is incomplete. In the hotd0g helper tap Active to mint a fresh token, copy it in full, then switch back — or paste it manually below."))
+                "剪贴板里的令牌不完整：请回紫序令牌助手重新生成，复制完整令牌后切回紫序，或在下方手动粘贴。",
+                "The token on the clipboard is incomplete. In the LilaShift token helper generate a fresh token, copy it in full, then switch back — or paste it manually below."))
         case .ready(let tokens):
             let outcome = importSandboxTokens(
                 tokens.joined(separator: "\n"))
@@ -158,8 +158,8 @@ final class FacetModuleModel: ObservableObject {
                 return .imported(outcome.consumed)
             }
             return .failed(LilaCopy.localized(
-                "令牌格式正确，但已被系统拒绝（错误 \(outcome.lastErrno)）：多半是重启前的旧令牌。回 hotd0g 助手先点 Active 重新生成，再复制新令牌切回紫序。",
-                "The token is well-formed but the system rejected it (error \(outcome.lastErrno)): likely a stale token from before the last reboot. In the hotd0g helper tap Active to mint a fresh one, copy it, then switch back."))
+                "令牌格式正确，但已被系统拒绝（错误 \(outcome.lastErrno)）：多半是重启前的旧令牌。回紫序令牌助手先重新生成，再复制新令牌切回紫序。",
+                "The token is well-formed but the system rejected it (error \(outcome.lastErrno)): likely a stale token from before the last reboot. In the LilaShift token helper generate a fresh one, copy it, then switch back."))
         }
     }
 
@@ -398,7 +398,7 @@ struct FacetTokenImportView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(L("If this build is signed with a certificate bound to another bundle id, install the blobswap helper, tap Active there to generate tokens, copy them, and paste them here. The tokens are saved on this device and reused on launch."))
+                    Text(L("If this build is signed with a certificate bound to another bundle id, install the LilaShift token helper, generate tokens there, copy them, and paste them here. The tokens are saved on this device and reused on launch."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     Toggle(isOn: $autoImportOn) {
@@ -415,20 +415,19 @@ struct FacetTokenImportView: View {
                         module.tokenAutoImportEnabled = on
                         if on { runAutoImport() }
                     }
-                    // Direct download of the unsigned hotd0g helper from
-                    // the LilaShift fork's release assets. Publish the
-                    // fafa888uk/blobswap v1.1 release before shipping a
-                    // build with this link, or it will 404.
-                    Link(destination: URL(string: "https://github.com/fafa888uk/blobswap/releases/download/v1.1/hotd0g-unsigned-bc7e7de.ipa")!) {
+                    // Direct download of the unsigned LilaShift token
+                    // helper from its official release assets (same link
+                    // as the tutorial at fafa888.uk/tutorial/#token).
+                    Link(destination: URL(string: "https://github.com/fafa888uk/lilashift-token-helper/releases/download/v1.0.3/LilaShiftTokenHelper-1.0.3-unsigned.ipa")!) {
                         Label(
                             LilaCopy.localized(
-                                "下载 hotd0g 令牌助手（未签名）",
-                                "Download the hotd0g token helper (unsigned)"),
+                                "下载紫序令牌助手（未签名）",
+                                "Download the LilaShift token helper (unsigned)"),
                             systemImage: "arrow.down.circle")
                     }
                     Text(LilaCopy.localized(
-                        "下载后用你自己的证书签名安装：包名改成证书绑定的包名，证书须带 Siri 权限，免费 Apple ID 不行。装好后打开助手点 Active 生成令牌，再复制回这里导入。",
-                        "Sign it with your own certificate before installing: change the bundle ID to the one bound to your certificate, which must carry the Siri entitlement — a free Apple ID will not work. Then open the helper, tap Active to mint a token, and copy it back here."))
+                        "下载后用你自己的证书签名安装：包名改成证书绑定的包名，证书须带 Siri 权限，免费 Apple ID 不行。装好后打开助手生成令牌，点「复制全部令牌并打开紫序」，切回紫序后自动导入。",
+                        "Sign it with your own certificate before installing: change the bundle ID to the one bound to your certificate, which must carry the Siri entitlement — a free Apple ID will not work. Then open the helper, generate the tokens, tap copy-all-and-open-LilaShift, and they import automatically when you switch back."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -486,10 +485,10 @@ struct FacetTokenImportView: View {
                             // before the last reboot under "Ready
                             // to Active"; it must be regenerated.
                             resultText = LilaCopy.localized(
-                                "令牌格式正确，但已被系统拒绝（错误 \(outcome.lastErrno)）：这是旧令牌，重启后已失效。回 hotd0g 助手先点 Active 重新生成，再复制新令牌导入，不要直接复制旧令牌。",
-                                "The token is well-formed but the system rejected it (error \(outcome.lastErrno)): it is a stale token from before the last reboot. In the hotd0g helper tap Active to mint a fresh token first, then copy and import the new one.")
+                                "令牌格式正确，但已被系统拒绝（错误 \(outcome.lastErrno)）：这是旧令牌，重启后已失效。回紫序令牌助手先重新生成，再复制新令牌导入，不要直接复制旧令牌。",
+                                "The token is well-formed but the system rejected it (error \(outcome.lastErrno)): it is a stale token from before the last reboot. In the LilaShift token helper generate a fresh token first, then copy and import the new one.")
                         } else {
-                            resultText = L("No valid token found. Copy the full token text from blobswap and try again.")
+                            resultText = L("No valid token found. Copy the full token text from the LilaShift token helper and try again.")
                         }
                     }
                     .disabled(tokenText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
