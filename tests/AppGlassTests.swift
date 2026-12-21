@@ -173,6 +173,55 @@ final class AppGlassTests: XCTestCase {
             .contains("Operation not permitted (open)") == true)
     }
 
+    func testQQBackupRecordWithAbsentKeysSerialises() throws {
+        // Regression (2026-12-22 device): absent keys were
+        // stored as NSNull, which Cocoa plist serialization
+        // cannot encode, so backup always threw and QQ glass
+        // could never enable. The record must round-trip.
+        let record = AppGlassStore.qqBackupRecord(
+            dict: ["qq_liquid_glass_enabled_10001": NSNumber(value: true)],
+            uins: ["10001", "10002", "10003"])
+        let data = try PropertyListSerialization.data(
+            fromPropertyList: record, format: .binary, options: 0)
+        let decoded = try XCTUnwrap(PropertyListSerialization.propertyList(
+            from: data, options: [], format: nil) as? [String: Any])
+        let plan = AppGlassStore.qqBackupRestorePlan(record: decoded)
+        XCTAssertEqual(
+            (plan.assignments["qq_liquid_glass_enabled_10001"] as? NSNumber)?.boolValue,
+            true)
+        XCTAssertEqual(Set(plan.absentKeys), [
+            "qq_liquid_glass_enabled_10002",
+            "qq_liquid_glass_enabled_10003",
+        ])
+        // All-absent (the exact device shape) also serialises.
+        let empty = AppGlassStore.qqBackupRecord(dict: [:], uins: ["10001"])
+        XCTAssertNoThrow(try PropertyListSerialization.data(
+            fromPropertyList: empty, format: .binary, options: 0))
+    }
+
+    func testQQBackupRestorePlanReadsLegacyFlatRecord() {
+        let plan = AppGlassStore.qqBackupRestorePlan(record: [
+            "qq_liquid_glass_enabled_10001": NSNumber(value: false),
+            "qq_liquid_glass_enabled_10002": NSNull(),
+        ])
+        XCTAssertEqual(
+            (plan.assignments["qq_liquid_glass_enabled_10001"] as? NSNumber)?.boolValue,
+            false)
+        XCTAssertEqual(plan.absentKeys, ["qq_liquid_glass_enabled_10002"])
+    }
+
+    func testBackupErrorDetailNamesStageAndCode() {
+        let error = NSError(domain: NSCocoaErrorDomain, code: 512)
+        let detail = AppGlassStore.backupErrorDetail(
+            stage: "序列化备份记录", error: error)
+        XCTAssertTrue(detail.contains("序列化备份记录"))
+        XCTAssertTrue(detail.contains("512"))
+        // Never the system-localised sentence (surfaced in
+        // Traditional Chinese on device).
+        XCTAssertFalse(detail.contains("無法"))
+        XCTAssertFalse(detail.contains("資料"))
+    }
+
     func testWiringResolvesHomeEntry() {
         XCTAssertEqual(AuroraDestination.resolve("page.appGlass"),
                        .official(.appGlass))

@@ -70,8 +70,8 @@ enum AppGlassError: LocalizedError {
                 "Could not write to the \(app) data container. Fully quit \(app), check the access token, then try again.")
         case .backupFailed(let app, let detail):
             return LilaCopy.localized(
-                "\(app) 原始状态备份失败，未写入任何数据：\(detail)。请确认紫序存储空间充足后重试。",
-                "Backing up the original \(app) state failed; nothing was written: \(detail). Check LilaShift storage space and try again.")
+                "\(app) 原始状态备份失败，未写入任何数据：\(detail)。请把这行提示截图反馈。",
+                "Backing up the original \(app) state failed; nothing was written: \(detail). Screenshot this message and send it back.")
         case .writeStageFailed(let app, let stage, let detail):
             return LilaCopy.localized(
                 "\(app) 写入失败（阶段：\(stage)）：\(detail)。请先彻底退出 \(app) 后重试；仍失败请确认访问令牌有效，并把这行提示截图反馈。",
@@ -618,26 +618,88 @@ enum AppGlassStore {
         return AppGlassStatus(accounts: accounts)
     }
 
+    /// Backup record for the QQ switch keys. Absent keys are
+    /// listed under "absent", never stored as NSNull: Cocoa
+    /// property-list serialization cannot encode NSNull, so a
+    /// record containing it always threw before any byte was
+    /// written (on device every account key was absent, so
+    /// enable always failed at backup with a system-localised
+    /// destination error). Only plist-safe types go in.
+    static func qqBackupRecord(dict: [String: Any], uins: [String]) -> [String: Any] {
+        var values: [String: Any] = [:]
+        var absent: [String] = []
+        for uin in uins {
+            let key = qqKeyPrefix + uin
+            if let value = dict[key] {
+                values[key] = value
+            } else {
+                absent.append(key)
+            }
+        }
+        return ["values": values, "absent": absent]
+    }
+
+    /// Restore plan from a backup record: keys to put back and
+    /// keys to remove. Also reads the legacy flat record
+    /// (key -> value, NSNull for absent) written by builds
+    /// where every key happened to exist.
+    static func qqBackupRestorePlan(
+        record: [String: Any]
+    ) -> (assignments: [String: Any], absentKeys: [String]) {
+        if let values = record["values"] as? [String: Any] {
+            return (values, record["absent"] as? [String] ?? [])
+        }
+        var assignments: [String: Any] = [:]
+        var absentKeys: [String] = []
+        for (key, value) in record {
+            if value is NSNull {
+                absentKeys.append(key)
+            } else {
+                assignments[key] = value
+            }
+        }
+        return (assignments, absentKeys)
+    }
+
+    /// Simplified-Chinese stage + error domain/code. The raw
+    /// localizedDescription follows the system language (it
+    /// surfaced in Traditional Chinese on device) and names
+    /// neither the stage nor an actionable cause.
+    static func backupErrorDetail(stage: String, error: Error) -> String {
+        let nsError = error as NSError
+        return LilaCopy.localized(
+            "阶段：\(stage)，错误 \(nsError.domain) \(nsError.code)",
+            "stage: \(stage), error \(nsError.domain) \(nsError.code)")
+    }
+
     static func setQQEnabled(_ enabled: Bool) throws -> AppGlassStatus {
         var changed = 0
         for var plist in try readQQ() {
             guard !plist.uins.isEmpty else { continue }
             // Snapshot original values once, before the first
-            // write; absent keys record NSNull so restore
-            // removes keys we created.
+            // write; absent keys are listed so restore removes
+            // keys we created.
             let folder = backupDirectory(appID: "qq", tag: tag(for: plist.container))
             let stateURL = folder.appendingPathComponent("state.plist")
             if !FileManager.default.fileExists(atPath: stateURL.path) {
-                var record: [String: Any] = [:]
-                for uin in plist.uins {
-                    let key = qqKeyPrefix + uin
-                    record[key] = plist.dict[key] ?? NSNull()
-                }
+                let record = qqBackupRecord(dict: plist.dict, uins: plist.uins)
+                var stage = LilaCopy.localized("创建备份目录", "create backup directory")
                 do {
+                    // A stray file where a backup directory
+                    // belongs (our own Documents namespace)
+                    // blocks createDirectory; clear it first.
+                    var isDirectory: ObjCBool = false
+                    if FileManager.default.fileExists(
+                        atPath: folder.path, isDirectory: &isDirectory),
+                       !isDirectory.boolValue {
+                        try FileManager.default.removeItem(at: folder)
+                    }
                     try FileManager.default.createDirectory(
                         at: folder, withIntermediateDirectories: true)
+                    stage = LilaCopy.localized("序列化备份记录", "serialise backup record")
                     let data = try PropertyListSerialization.data(
                         fromPropertyList: record, format: .binary, options: 0)
+                    stage = LilaCopy.localized("写入备份文件", "write backup file")
                     // Direct write, not .atomic: the atomic temp
                     // file + rename can fail with a destination
                     // error the user cannot act on. This snapshot
@@ -647,13 +709,17 @@ enum AppGlassStore {
                     guard FileManager.default.createFile(
                         atPath: stateURL.path, contents: data) else {
                         throw AppGlassError.backupFailed(
-                            app: "QQ", detail: "createFile state.plist")
+                            app: "QQ",
+                            detail: LilaCopy.localized(
+                                "阶段：写入备份文件，createFile 返回失败",
+                                "stage: write backup file, createFile returned false"))
                     }
                 } catch let error as AppGlassError {
                     throw error
                 } catch {
                     throw AppGlassError.backupFailed(
-                        app: "QQ", detail: error.localizedDescription)
+                        app: "QQ",
+                        detail: backupErrorDetail(stage: stage, error: error))
                 }
             }
             var expected: [String: NSNumber] = [:]
@@ -791,19 +857,18 @@ enum AppGlassStore {
                   let record = try? PropertyListSerialization.propertyList(
                       from: data, options: [], format: nil) as? [String: Any]
             else { continue }
+            let plan = qqBackupRestorePlan(record: record)
             var expected: [String: NSNumber] = [:]
-            var absentKeys: [String] = []
-            for (key, value) in record {
-                if value is NSNull {
-                    plist.dict.removeValue(forKey: key)
-                    absentKeys.append(key)
-                } else {
-                    plist.dict[key] = value
-                    if let number = value as? NSNumber {
-                        expected[key] = number
-                    }
+            for key in plan.absentKeys {
+                plist.dict.removeValue(forKey: key)
+            }
+            for (key, value) in plan.assignments {
+                plist.dict[key] = value
+                if let number = value as? NSNumber {
+                    expected[key] = number
                 }
             }
+            let absentKeys = plan.absentKeys
             try writeQQ(plist, expected: expected, absentKeys: absentKeys)
             try? FileManager.default.removeItem(at: stateURL)
             restored += 1
