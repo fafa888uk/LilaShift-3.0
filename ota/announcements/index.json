@@ -1,7 +1,7 @@
 {
   "announcements": [
     {
-      "id": "release-5.8.0-58000050",
+      "id": "release-5.8.0-58000054",
       "type": "release",
       "severity": "info",
       "title": {
@@ -9,10 +9,10 @@
         "en": "LilaShift 5.8.0 stable released"
       },
       "body": {
-        "zh": "Build 58000050：健康中心、微信实验室、充电功率新增，健康中心闪退修复（待真机复验）。请到软件更新下载最新版并重新签名安装。",
-        "en": "Build 58000050 is out: Health Center, WeChat Lab, charging power, and a Health Center crash fix. Download from Software Update and re-sign to install."
+        "zh": "Build 58000054：充电真瓦数已真机验证，新增液态玻璃定制、系统调整、相机调整（待真机验收）。请到软件更新下载最新版并重新签名安装。",
+        "en": "Build 58000054 is out: real charging watts device-verified, liquid glass custom, system adjust and camera adjust added (device acceptance pending). Download from Software Update and re-sign to install."
       },
-      "publishedAt": "2026-12-21T01:29:50Z",
+      "publishedAt": "2026-12-21T12:38:36Z",
       "expiresAt": null,
       "relatedVersion": "5.8.0",
       "dismissible": true,

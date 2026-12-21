@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
   "version": "5.8.0",
-  "buildNumber": 58000050,
+  "buildNumber": 58000054,
   "channel": "stable",
-  "releaseDate": "2026-12-21T01:29:50Z",
+  "releaseDate": "2026-12-21T12:38:36Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "uvfB/pVWXG56RAFP7BB5yhK4g7sGmTLMGJif65WtqppAQkaHCUdUTNHFiRZ3dzryjEdTxuA8BlJ8HAWdLX9UBQ==",
+  "signature": "OUiA92YHAKb/cThXn77EErwWeJdOMg98cHExr+lUAx147wmB5syBCGxN+1XbUI+N4vtDWcMgR0KRnxELO+/GCQ==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.8.0 正式版（Build 58000050）",
-      "健康中心、微信实验室、充电功率、壁纸目录新增，移除占位入口",
-      "健康中心闪退修复（待真机复验），功能目录 120 项"
+      "5.8.0 正式版（Build 58000054）",
+      "充电真瓦数 HID PMU 读取已真机验证，新增液态玻璃定制、系统调整、相机调整",
+      "系统调整三页/Duo/温控待真机验收，功能目录 116 项"
     ],
     "en": [
-      "5.8.0 stable (Build 58000050)",
-      "Health Center, WeChat Lab, charging power, wallpaper catalog; placeholders removed",
-      "Health Center crash fix (device retest pending), 120 features"
+      "5.8.0 stable (Build 58000054)",
+      "Real charging watts via HID PMU (device-verified); liquid glass custom, system adjust, camera adjust added",
+      "System tweaks/Duo/thermal pending device acceptance, 116 features"
     ]
   },
   "rolloutPercentage": 100,
@@ -25,9 +25,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 10,
+  "sequence": 11,
   "variant": "full",
-  "fileSize": 31995977,
-  "sha256": "fb7a41152c771ee36f74fd4a48809756066141149f8f4429c56c7f25e81da4d9",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000050_unsigned.ipa"
+  "fileSize": 32135564,
+  "sha256": "4b80371b9c6852476b1b7fed585c6dadb0051bb7c904889f0b12333594561f97",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000054_unsigned.ipa"
 }
