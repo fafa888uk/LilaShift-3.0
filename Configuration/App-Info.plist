@@ -116,6 +116,7 @@
 		<string>voip</string>
 		<string>fetch</string>
 		<string>processing</string>
+		<string>healthkit</string>
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>

@@ -68,10 +68,15 @@ final class HealthCenterTests: XCTestCase {
         XCTAssertEqual(HealthStatusEvaluator.status(
             healthDataAvailable: true, entitlement: true,
             requestStatus: .shouldRequest, hasData: nil), .needsAuthorization)
-        // Unreadable entitlement does not block or fake availability.
+        // Unreadable entitlement blocks exactly like missing
+        // (58000049 crash: probing HealthKit without the
+        // entitlement raises an uncatchable NSException).
         XCTAssertEqual(HealthStatusEvaluator.status(
             healthDataAvailable: true, entitlement: nil,
-            requestStatus: .unnecessary, hasData: true), .hasData)
+            requestStatus: .unnecessary, hasData: true), .entitlementUnknown)
+        XCTAssertEqual(HealthStatusEvaluator.status(
+            healthDataAvailable: true, entitlement: nil,
+            requestStatus: nil, hasData: nil), .entitlementUnknown)
         XCTAssertEqual(HealthStatusEvaluator.status(
             healthDataAvailable: true, entitlement: true,
             requestStatus: .unnecessary, hasData: false), .noDataOrDenied)
@@ -80,6 +85,64 @@ final class HealthCenterTests: XCTestCase {
             requestStatus: nil, hasData: nil), .unchecked)
         XCTAssertFalse(HealthItemStatus.noDataOrDenied.label.isEmpty)
         XCTAssertFalse(HealthItemStatus.noEntitlement.label.isEmpty)
+        XCTAssertFalse(HealthItemStatus.entitlementUnknown.label.isEmpty)
+    }
+
+    /// 58000049 真机闪退回归：无/无法确认健康权限时绝不调用
+    /// HKHealthStore，页面打开不自动 load。
+    func testAccessGateBlocksStoreWithoutConfirmedEntitlement() {
+        XCTAssertFalse(HealthAccessGate.canUseStore(
+            healthDataAvailable: true, entitlement: false))
+        XCTAssertFalse(HealthAccessGate.canUseStore(
+            healthDataAvailable: true, entitlement: nil))
+        XCTAssertFalse(HealthAccessGate.canUseStore(
+            healthDataAvailable: false, entitlement: true))
+        XCTAssertTrue(HealthAccessGate.canUseStore(
+            healthDataAvailable: true, entitlement: true))
+
+        // Auto-load on page open: only confirmed entitlement +
+        // finished authorization.
+        XCTAssertFalse(HealthAccessGate.shouldAutoLoad(
+            healthDataAvailable: true, entitlement: false,
+            requestStatus: .unnecessary))
+        XCTAssertFalse(HealthAccessGate.shouldAutoLoad(
+            healthDataAvailable: true, entitlement: nil,
+            requestStatus: .unnecessary))
+        XCTAssertFalse(HealthAccessGate.shouldAutoLoad(
+            healthDataAvailable: true, entitlement: true,
+            requestStatus: .shouldRequest))
+        XCTAssertFalse(HealthAccessGate.shouldAutoLoad(
+            healthDataAvailable: true, entitlement: true,
+            requestStatus: nil))
+        XCTAssertTrue(HealthAccessGate.shouldAutoLoad(
+            healthDataAvailable: true, entitlement: true,
+            requestStatus: .unnecessary))
+
+        // Background delivery needs its own confirmed entitlement.
+        XCTAssertFalse(HealthAccessGate.canUseBackgroundDelivery(
+            healthDataAvailable: true, entitlement: true,
+            backgroundDelivery: nil))
+        XCTAssertFalse(HealthAccessGate.canUseBackgroundDelivery(
+            healthDataAvailable: true, entitlement: true,
+            backgroundDelivery: false))
+        XCTAssertFalse(HealthAccessGate.canUseBackgroundDelivery(
+            healthDataAvailable: true, entitlement: nil,
+            backgroundDelivery: true))
+        XCTAssertTrue(HealthAccessGate.canUseBackgroundDelivery(
+            healthDataAvailable: true, entitlement: true,
+            backgroundDelivery: true))
+    }
+
+    func testGateTextsNameTheRealCause() {
+        let exception = HealthAccessGate.exceptionText(
+            name: "NSInvalidArgumentException",
+            reason: "Missing com.apple.developer.healthkit entitlement")
+        XCTAssertTrue(exception.contains("NSInvalidArgumentException"))
+        XCTAssertTrue(exception.contains("healthkit entitlement"))
+        XCTAssertFalse(HealthAccessGate.blockedText(entitlement: false).isEmpty)
+        XCTAssertFalse(HealthAccessGate.blockedText(entitlement: nil).isEmpty)
+        XCTAssertNotEqual(HealthAccessGate.blockedText(entitlement: false),
+                          HealthAccessGate.blockedText(entitlement: nil))
     }
 
     func testRecoveryScoreRenormalizesAndRefusesEmpty() {

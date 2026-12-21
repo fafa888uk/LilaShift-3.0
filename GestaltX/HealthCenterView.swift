@@ -16,6 +16,35 @@ import WatchConnectivity
 
 // MARK: - Service
 
+/// Resumes a continuation exactly once, whichever of the
+/// HealthKit completion handler or the NSException path wins.
+private final class HealthResumeOnce<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var resumed = false
+    private let resume: (Value) -> Void
+    init(_ resume: @escaping (Value) -> Void) { self.resume = resume }
+    func resume(_ value: Value) {
+        lock.lock()
+        let first = !resumed
+        resumed = true
+        lock.unlock()
+        if first { resume(value) }
+    }
+}
+
+/// WCSession delegate: pairing is published only after real
+/// activation, never read beforehand.
+private final class HealthWatchSessionDelegate: NSObject, WCSessionDelegate {
+    var onActivation: ((Bool) -> Void)?
+    func session(_ session: WCSession,
+                 activationDidCompleteWith activationState: WCSessionActivationState,
+                 error: Error?) {
+        if activationState == .activated { onActivation?(session.isPaired) }
+    }
+    func sessionDidBecomeInactive(_ session: WCSession) {}
+    func sessionDidDeactivate(_ session: WCSession) { session.activate() }
+}
+
 @MainActor
 final class HealthCenterModel: ObservableObject {
     @Published private(set) var snapshot: HealthSnapshot?
@@ -27,10 +56,36 @@ final class HealthCenterModel: ObservableObject {
     @Published private(set) var healthKitEntitlement: Bool?
     @Published private(set) var backgroundDeliveryEntitlement: Bool?
     @Published private(set) var lastBackupText: String?
+    /// False until the first detect() finishes, so the page
+    /// never flashes a blocked message before checking.
+    @Published private(set) var detected = false
 
+    // Class-level availability check only; safe without the
+    // entitlement and needed to label the page. No HKHealthStore
+    // instance exists until the entitlement is confirmed:
+    // calling store methods without it raises an ObjC
+    // NSException Swift cannot catch (58000049 crash on open).
     let healthDataAvailable = HKHealthStore.isHealthDataAvailable()
-    private let store = HKHealthStore()
+    private var storeStorage: HKHealthStore?
     private var observerQueries: [HKObserverQuery] = []
+    private let watchDelegate = HealthWatchSessionDelegate()
+
+    private var canUseStore: Bool {
+        HealthAccessGate.canUseStore(
+            healthDataAvailable: healthDataAvailable,
+            entitlement: healthKitEntitlement)
+    }
+
+    /// The store, created only behind the gate. Every HealthKit
+    /// entry point takes it from here, so a missing/unconfirmed
+    /// entitlement makes zero store calls.
+    private func gatedStore() -> HKHealthStore? {
+        guard canUseStore else { return nil }
+        if let storeStorage { return storeStorage }
+        let created = HKHealthStore()
+        storeStorage = created
+        return created
+    }
 
 
     private var quantityTypes: [(HealthMetricKind, HKQuantityTypeIdentifier, HKUnit)] {
@@ -46,25 +101,24 @@ final class HealthCenterModel: ObservableObject {
     }
 
     private var readTypes: Set<HKObjectType> {
-        var types: Set<HKObjectType> = [
-            HKObjectType.quantityType(forIdentifier: .stepCount)!,
-            HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning)!,
-            HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)!,
-            HKObjectType.quantityType(forIdentifier: .appleExerciseTime)!,
-            HKObjectType.quantityType(forIdentifier: .appleStandTime)!,
-            HKObjectType.quantityType(forIdentifier: .bloodPressureSystolic)!,
-            HKObjectType.quantityType(forIdentifier: .bloodPressureDiastolic)!,
-            HKObjectType.categoryType(forIdentifier: .sleepAnalysis)!,
-            HKObjectType.workoutType(),
-        ]
-        if let bloodPressure = HKObjectType.correlationType(forIdentifier: .bloodPressure) {
-            types.insert(bloodPressure)
-        }
-        for (_, identifier, _) in quantityTypes {
+        // Correlation types (blood pressure) are not directly
+        // authorizable; their component quantity types are, and
+        // the correlation query reads through that authorization.
+        var types: Set<HKObjectType> = []
+        let quantityIdentifiers: [HKQuantityTypeIdentifier] = [
+            .stepCount, .distanceWalkingRunning, .activeEnergyBurned,
+            .appleExerciseTime, .appleStandTime,
+            .bloodPressureSystolic, .bloodPressureDiastolic,
+        ] + quantityTypes.map { $0.1 }
+        for identifier in quantityIdentifiers {
             if let type = HKObjectType.quantityType(forIdentifier: identifier) {
                 types.insert(type)
             }
         }
+        if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) {
+            types.insert(sleep)
+        }
+        types.insert(HKObjectType.workoutType())
         return types
     }
 
@@ -95,71 +149,134 @@ final class HealthCenterModel: ObservableObject {
                 snapshot.dailyRestingHeartRate))
     }
 
-    /// Detection only: entitlement + pairing + request status.
-    /// Never triggers the authorization sheet by itself.
+    /// Detection only: entitlement first, then (only behind the
+    /// gate) request status. Never triggers the authorization
+    /// sheet, and makes no store call at all when the entitlement
+    /// is missing or unconfirmed.
     func detect() async {
-        watchPaired = WCSession.isSupported() ? WCSession.default.isPaired : nil
+        activateWatchSessionIfNeeded()
         let entitlements = await Task.detached(priority: .utility) {
             Self.readEntitlements()
         }.value
         healthKitEntitlement = entitlements.healthKit
         backgroundDeliveryEntitlement = entitlements.backgroundDelivery
-        guard healthDataAvailable else { return }
+        detected = true
+        guard canUseStore else {
+            requestStatus = nil
+            return
+        }
         requestStatus = await currentRequestStatus()
+    }
+
+    /// WCSession pairing is only valid after activation; reading
+    /// `isPaired` before that is undefined. Activate once and let
+    /// the delegate publish the real value when it lands.
+    private func activateWatchSessionIfNeeded() {
+        guard WCSession.isSupported() else { watchPaired = nil; return }
+        let session = WCSession.default
+        if session.activationState == .activated {
+            watchPaired = session.isPaired
+            return
+        }
+        watchDelegate.onActivation = { [weak self] paired in
+            Task { @MainActor in self?.watchPaired = paired }
+        }
+        if session.delegate == nil { session.delegate = watchDelegate }
+        session.activate()
     }
 
     private nonisolated static func readEntitlements()
         -> (healthKit: Bool?, backgroundDelivery: Bool?) {
-        guard let executable = Bundle.main.executableURL,
-              let data = try? Data(contentsOf: executable),
-              let entitlements = GXEntitlementsReader.entitlements(inMachOData: data)
-                as? [String: Any] else {
-            return (nil, nil)
+        // Effective (kernel-granted) values first: what iOS will
+        // actually enforce. The embedded signature is the fallback
+        // that distinguishes "absent" (false) from "unreadable"
+        // (nil); nil blocks exactly like false at the gate.
+        func value(_ key: String, in embedded: [String: Any]?) -> Bool? {
+            if let effective = GXEntitlementsReader
+                .effectiveEntitlementValue(forKey: key) as? Bool {
+                return effective
+            }
+            guard let embedded else { return nil }
+            return embedded[key] as? Bool ?? false
         }
-        return (entitlements["com.apple.developer.healthkit"] as? Bool ?? false,
-                entitlements["com.apple.developer.healthkit.background-delivery"]
-                    as? Bool ?? false)
+        var embedded: [String: Any]?
+        if let executable = Bundle.main.executableURL,
+           let data = try? Data(contentsOf: executable) {
+            embedded = GXEntitlementsReader.entitlements(inMachOData: data)
+                as? [String: Any]
+        }
+        return (value("com.apple.developer.healthkit", in: embedded),
+                value("com.apple.developer.healthkit.background-delivery",
+                      in: embedded))
     }
 
     private func currentRequestStatus() async -> HealthRequestStatus? {
-        do {
-            let status = try await store.statusForAuthorizationRequest(
-                toShare: [], read: readTypes)
-            switch status {
-            case .shouldRequest: return .shouldRequest
-            case .unnecessary: return .unnecessary
-            case .unknown: return .unknown
-            @unknown default: return .unknown
+        guard let store = gatedStore() else { return nil }
+        let types = readTypes
+        let result: (status: HealthRequestStatus?, exception: String?) =
+            await withCheckedContinuation { continuation in
+                let once = HealthResumeOnce<(HealthRequestStatus?, String?)> {
+                    continuation.resume(returning: $0)
+                }
+                let exception = GXEntitlementsReader.catchException {
+                    store.getRequestStatusForAuthorization(
+                        toShare: [], read: types) { status, _ in
+                        switch status {
+                        case .shouldRequest: once.resume((.shouldRequest, nil))
+                        case .unnecessary: once.resume((.unnecessary, nil))
+                        case .unknown: once.resume((.unknown, nil))
+                        @unknown default: once.resume((.unknown, nil))
+                        }
+                    }
+                }
+                if let exception {
+                    once.resume((.unknown, HealthAccessGate.exceptionText(
+                        name: exception.name.rawValue, reason: exception.reason)))
+                }
             }
-        } catch {
-            return .unknown
-        }
+        if let exception = result.exception { errorText = exception }
+        return result.status
     }
 
     /// Explicit user tap: show the system authorization sheet
-    /// (read-only), then load. A certificate without the HealthKit
-    /// entitlement fails here with the real system error surfaced,
-    /// never a fake success.
+    /// (read-only), then load. Behind the gate only; an
+    /// NSException from the system becomes page text, not a crash.
     func requestAuthorizationAndLoad() async {
-        guard healthDataAvailable else {
-            errorText = HealthItemStatus.unavailable.label
+        guard let store = gatedStore() else {
+            errorText = healthDataAvailable
+                ? HealthAccessGate.blockedText(entitlement: healthKitEntitlement)
+                : HealthItemStatus.unavailable.label
             return
         }
-        do {
-            try await store.requestAuthorization(toShare: [], read: readTypes)
+        let types = readTypes
+        let failure: String? = await withCheckedContinuation { continuation in
+            let once = HealthResumeOnce<String?> { continuation.resume(returning: $0) }
+            let exception = GXEntitlementsReader.catchException {
+                store.requestAuthorization(toShare: [], read: types) { _, error in
+                    once.resume(error?.localizedDescription)
+                }
+            }
+            if let exception {
+                once.resume(HealthAccessGate.exceptionText(
+                    name: exception.name.rawValue, reason: exception.reason))
+            }
+        }
+        if let failure {
+            errorText = failure.hasPrefix("健康") || failure.hasPrefix("HealthKit")
+                ? failure
+                : String(format: LilaCopy.localized(
+                    "健康授权失败：%@（多为证书无 HealthKit 权限，请换带健康权限的证书重签）",
+                    "Health authorization failed: %@ (usually no HealthKit entitlement)"),
+                    failure)
+        } else {
             errorText = nil
-        } catch {
-            errorText = String(format: LilaCopy.localized(
-                "健康授权失败：%@（多为证书无 HealthKit 权限，请换带健康权限的证书重签）",
-                "Health authorization failed: %@ (usually no HealthKit entitlement)"),
-                error.localizedDescription)
         }
         requestStatus = await currentRequestStatus()
         await load()
     }
 
     func load() async {
-        guard healthDataAvailable, !loading else { return }
+        guard canUseStore, !loading else { return }
         loading = true
         defer { loading = false }
         let calendar = Calendar.current
@@ -217,6 +334,25 @@ final class HealthCenterModel: ObservableObject {
 
     // MARK: Queries
 
+    /// Executes a query behind the gate and the NSException
+    /// boundary. Returns false when blocked or rejected, so the
+    /// caller resumes its continuation with an empty result
+    /// instead of hanging or crashing.
+    @discardableResult
+    private func execute(_ query: HKQuery) -> Bool {
+        guard let store = gatedStore() else { return false }
+        let exception = GXEntitlementsReader.catchException {
+            store.execute(query)
+        }
+        if let exception {
+            errorText = HealthAccessGate.exceptionText(
+                name: exception.name.rawValue, reason: exception.reason)
+            return false
+        }
+        return true
+    }
+
+
     private func todaySum(_ identifier: HKQuantityTypeIdentifier, unit: HKUnit,
                           from: Date, to: Date) async -> Double? {
         guard let type = HKObjectType.quantityType(forIdentifier: identifier) else {
@@ -224,13 +360,13 @@ final class HealthCenterModel: ObservableObject {
         }
         let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
         return await withCheckedContinuation { continuation in
+            let once = HealthResumeOnce<Double?> { continuation.resume(returning: $0) }
             let query = HKStatisticsQuery(
                 quantityType: type, quantitySamplePredicate: predicate,
                 options: .cumulativeSum) { _, statistics, _ in
-                continuation.resume(
-                    returning: statistics?.sumQuantity()?.doubleValue(for: unit))
+                once.resume(statistics?.sumQuantity()?.doubleValue(for: unit))
             }
-            store.execute(query)
+            if !execute(query) { once.resume(nil) }
         }
     }
 
@@ -241,14 +377,15 @@ final class HealthCenterModel: ObservableObject {
             return HealthMetricValue(kind: kind, value: nil)
         }
         let sample: HKQuantitySample? = await withCheckedContinuation { continuation in
+            let once = HealthResumeOnce<HKQuantitySample?> { continuation.resume(returning: $0) }
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate,
                                         ascending: false)
             let query = HKSampleQuery(sampleType: type, predicate: nil,
                                       limit: 1, sortDescriptors: [sort]) {
                 _, samples, _ in
-                continuation.resume(returning: samples?.first as? HKQuantitySample)
+                once.resume(samples?.first as? HKQuantitySample)
             }
-            store.execute(query)
+            if !execute(query) { once.resume(nil) }
         }
         guard let sample else { return HealthMetricValue(kind: kind, value: nil) }
         var value = sample.quantity.doubleValue(for: unit)
@@ -266,14 +403,15 @@ final class HealthCenterModel: ObservableObject {
         guard let type = HKObjectType.correlationType(forIdentifier: .bloodPressure)
         else { return HealthMetricValue(kind: .bloodPressure, value: nil) }
         let correlation: HKCorrelation? = await withCheckedContinuation { continuation in
+            let once = HealthResumeOnce<HKCorrelation?> { continuation.resume(returning: $0) }
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate,
                                         ascending: false)
             let query = HKSampleQuery(sampleType: type, predicate: nil,
                                       limit: 1, sortDescriptors: [sort]) {
                 _, samples, _ in
-                continuation.resume(returning: samples?.first as? HKCorrelation)
+                once.resume(samples?.first as? HKCorrelation)
             }
-            store.execute(query)
+            if !execute(query) { once.resume(nil) }
         }
         guard let correlation else {
             return HealthMetricValue(kind: .bloodPressure, value: nil)
@@ -301,14 +439,14 @@ final class HealthCenterModel: ObservableObject {
         guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis)
         else { return HealthSleepStages() }
         let samples: [HKCategorySample] = await withCheckedContinuation { continuation in
+            let once = HealthResumeOnce<[HKCategorySample]> { continuation.resume(returning: $0) }
             let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
             let query = HKSampleQuery(sampleType: type, predicate: predicate,
                                       limit: HKObjectQueryNoLimit,
                                       sortDescriptors: nil) { _, samples, _ in
-                continuation.resume(
-                    returning: (samples as? [HKCategorySample]) ?? [])
+                once.resume((samples as? [HKCategorySample]) ?? [])
             }
-            store.execute(query)
+            if !execute(query) { once.resume([]) }
         }
         var stages = HealthSleepStages()
         for sample in samples {
@@ -330,14 +468,15 @@ final class HealthCenterModel: ObservableObject {
     private func recentWorkouts(from: Date) async -> [HealthWorkoutSummary] {
         let predicate = HKQuery.predicateForSamples(withStart: from, end: Date())
         let workouts: [HKWorkout] = await withCheckedContinuation { continuation in
+            let once = HealthResumeOnce<[HKWorkout]> { continuation.resume(returning: $0) }
             let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate,
                                         ascending: false)
             let query = HKSampleQuery(sampleType: HKObjectType.workoutType(),
                                       predicate: predicate, limit: 10,
                                       sortDescriptors: [sort]) { _, samples, _ in
-                continuation.resume(returning: (samples as? [HKWorkout]) ?? [])
+                once.resume((samples as? [HKWorkout]) ?? [])
             }
-            store.execute(query)
+            if !execute(query) { once.resume([]) }
         }
         return workouts.map { workout in
             HealthWorkoutSummary(
@@ -383,6 +522,7 @@ final class HealthCenterModel: ObservableObject {
         interval.day = 1
         let predicate = HKQuery.predicateForSamples(withStart: anchor, end: to)
         let values: [Double] = await withCheckedContinuation { continuation in
+            let once = HealthResumeOnce<[Double]> { continuation.resume(returning: $0) }
             let query = HKStatisticsCollectionQuery(
                 quantityType: type, quantitySamplePredicate: predicate,
                 options: options, anchorDate: anchor, intervalComponents: interval)
@@ -396,9 +536,9 @@ final class HealthCenterModel: ObservableObject {
                     // the baseline/trend rules, never averaged in.
                     result.append(quantity?.doubleValue(for: unit) ?? 0)
                 }
-                continuation.resume(returning: result)
+                once.resume(result)
             }
-            store.execute(query)
+            if !execute(query) { once.resume([]) }
         }
         return values
     }
@@ -410,9 +550,21 @@ final class HealthCenterModel: ObservableObject {
     /// background-delivery entitlement.
     func setBackgroundSync(enabled: Bool) async {
         UserDefaults.standard.set(enabled, forKey: HealthDefaultsKeys.backgroundSync)
-        for query in observerQueries { store.stop(query) }
+        if let store = storeStorage {
+            for query in observerQueries { store.stop(query) }
+        }
         observerQueries = []
         guard enabled else { return }
+        guard HealthAccessGate.canUseBackgroundDelivery(
+                healthDataAvailable: healthDataAvailable,
+                entitlement: healthKitEntitlement,
+                backgroundDelivery: backgroundDeliveryEntitlement),
+              let store = gatedStore() else {
+            errorText = LilaCopy.localized(
+                "后台同步开启失败：证书无 HealthKit 或 background-delivery 权限（或无法确认），未调用健康数据",
+                "Background sync failed: missing or unconfirmed HealthKit/background-delivery entitlement")
+            return
+        }
         var types: [HKSampleType] = [HKObjectType.workoutType()]
         if let heartRate = HKObjectType.quantityType(forIdentifier: .heartRate) {
             types.append(heartRate)
@@ -424,13 +576,23 @@ final class HealthCenterModel: ObservableObject {
             types.append(sleep)
         }
         for type in types {
-            do {
-                try await store.enableBackgroundDelivery(for: type, frequency: .hourly)
-            } catch {
+            let failure: String? = await withCheckedContinuation { continuation in
+                let once = HealthResumeOnce<String?> { continuation.resume(returning: $0) }
+                let exception = GXEntitlementsReader.catchException {
+                    store.enableBackgroundDelivery(for: type, frequency: .hourly) {
+                        _, error in once.resume(error?.localizedDescription)
+                    }
+                }
+                if let exception {
+                    once.resume(HealthAccessGate.exceptionText(
+                        name: exception.name.rawValue, reason: exception.reason))
+                }
+            }
+            if let failure {
                 errorText = String(format: LilaCopy.localized(
                     "后台同步开启失败：%@（需要证书含 background-delivery 权限）",
                     "Background sync failed: %@ (needs background-delivery entitlement)"),
-                    error.localizedDescription)
+                    failure)
                 return
             }
             let query = HKObserverQuery(sampleType: type, predicate: nil) {
@@ -441,7 +603,7 @@ final class HealthCenterModel: ObservableObject {
                 }
             }
             observerQueries.append(query)
-            store.execute(query)
+            execute(query)
         }
     }
 
@@ -518,7 +680,13 @@ struct HealthCenterView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await model.detect()
-            if model.requestStatus == .unnecessary {
+            // Auto-load only behind the gate with authorization
+            // already finished; opening the page otherwise makes
+            // no HealthKit call at all (58000049 crash fix).
+            if HealthAccessGate.shouldAutoLoad(
+                healthDataAvailable: model.healthDataAvailable,
+                entitlement: model.healthKitEntitlement,
+                requestStatus: model.requestStatus) {
                 await model.load()
             }
             if backgroundSync {
@@ -544,7 +712,12 @@ struct HealthCenterView: View {
                     Button {
                         Task {
                             await model.detect()
-                            await model.load()
+                            if HealthAccessGate.shouldAutoLoad(
+                                healthDataAvailable: model.healthDataAvailable,
+                                entitlement: model.healthKitEntitlement,
+                                requestStatus: model.requestStatus) {
+                                await model.load()
+                            }
                         }
                     } label: {
                         Label(LilaCopy.localized("重新检测", "Re-check"),
@@ -581,12 +754,11 @@ struct HealthCenterView: View {
                 }
                 .buttonStyle(LilaAuroraPrimaryButtonStyle())
                 .disabled(!model.healthDataAvailable
-                          || model.healthKitEntitlement == false)
+                          || model.healthKitEntitlement != true)
                 .accessibilityIdentifier("health-authorize")
-                if model.healthKitEntitlement == false {
-                    Text(LilaCopy.localized(
-                        "当前证书无 HealthKit 权限，健康功能不可用；请用带健康权限的证书重新签名（Full/Free 包均已声明该权限，能否生效取决于证书）。",
-                        "This certificate has no HealthKit entitlement; re-sign with one that does."))
+                if model.detected, model.healthKitEntitlement != true {
+                    Text(HealthAccessGate.blockedText(
+                        entitlement: model.healthKitEntitlement))
                         .font(.footnote)
                         .foregroundStyle(LilaColors.muted)
                         .fixedSize(horizontal: false, vertical: true)

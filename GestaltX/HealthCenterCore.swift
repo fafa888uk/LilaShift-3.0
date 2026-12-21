@@ -129,6 +129,11 @@ enum HealthItemStatus: String, Equatable, Sendable {
     /// The signing certificate/profile carries no HealthKit
     /// entitlement; requests would fail before any prompt.
     case noEntitlement
+    /// The entitlement could not be confirmed either way. Treated
+    /// exactly like missing: no HealthKit call is made, because
+    /// calling HealthKit without the entitlement raises an ObjC
+    /// NSException that Swift cannot catch (58000049 crash).
+    case entitlementUnknown
     /// HealthKit is not available on this device.
     case unavailable
     case unchecked
@@ -142,6 +147,9 @@ enum HealthItemStatus: String, Equatable, Sendable {
                                       "No data (denied or empty; iOS does not distinguish)")
         case .noEntitlement:
             return LilaCopy.localized("证书无健康权限", "No HealthKit entitlement")
+        case .entitlementUnknown:
+            return LilaCopy.localized("证书健康权限无法确认",
+                                      "HealthKit entitlement unconfirmed")
         case .unavailable:
             return LilaCopy.localized("此设备不支持 HealthKit", "HealthKit unavailable")
         case .unchecked: return LilaCopy.localized("未检测", "Not checked")
@@ -152,17 +160,76 @@ enum HealthItemStatus: String, Equatable, Sendable {
 enum HealthStatusEvaluator {
     /// Precedence: device support, then entitlement, then the
     /// authorization request state, then data presence. An
-    /// unreadable entitlement (`nil`) never blocks — the request
-    /// itself is the real test — and never reads as available.
+    /// unreadable entitlement (`nil`) blocks exactly like a
+    /// missing one and never reads as available: probing
+    /// HealthKit to "test" it is what crashed 58000049, since a
+    /// missing entitlement raises an uncatchable NSException.
     static func status(healthDataAvailable: Bool,
                        entitlement: Bool?,
                        requestStatus: HealthRequestStatus?,
                        hasData: Bool?) -> HealthItemStatus {
         guard healthDataAvailable else { return .unavailable }
         if entitlement == false { return .noEntitlement }
+        if entitlement == nil { return .entitlementUnknown }
         if requestStatus == .shouldRequest { return .needsAuthorization }
         guard let hasData else { return .unchecked }
         return hasData ? .hasData : .noDataOrDenied
+    }
+}
+
+/// The single gate every HealthKit call must pass. Pure so the
+/// "no entitlement ⇒ no store call" rule is unit-tested without
+/// a device; the service layer holds no HKHealthStore at all
+/// until `canUseStore` is true.
+enum HealthAccessGate {
+    /// Only a confirmed entitlement on a HealthKit-capable device
+    /// may touch HKHealthStore. `nil` (unconfirmed) blocks.
+    static func canUseStore(healthDataAvailable: Bool,
+                            entitlement: Bool?) -> Bool {
+        healthDataAvailable && entitlement == true
+    }
+
+    /// Page-open auto-load: only when the store may be used and
+    /// the authorization flow already finished. Opening the page
+    /// never triggers authorization or a query otherwise.
+    static func shouldAutoLoad(healthDataAvailable: Bool,
+                               entitlement: Bool?,
+                               requestStatus: HealthRequestStatus?) -> Bool {
+        canUseStore(healthDataAvailable: healthDataAvailable,
+                    entitlement: entitlement)
+            && requestStatus == .unnecessary
+    }
+
+    /// Background delivery additionally needs its own confirmed
+    /// entitlement; unconfirmed blocks like missing.
+    static func canUseBackgroundDelivery(healthDataAvailable: Bool,
+                                         entitlement: Bool?,
+                                         backgroundDelivery: Bool?) -> Bool {
+        canUseStore(healthDataAvailable: healthDataAvailable,
+                    entitlement: entitlement)
+            && backgroundDelivery == true
+    }
+
+    /// Page text for an NSException caught at the ObjC boundary:
+    /// the real exception name/reason, never a fake success.
+    static func exceptionText(name: String, reason: String?) -> String {
+        let detail = [name, reason].compactMap { $0 }
+            .filter { !$0.isEmpty }.joined(separator: ": ")
+        return String(format: LilaCopy.localized(
+            "健康数据调用被系统拒绝：%@（多为证书无 HealthKit 权限，请换带健康权限的证书重签）",
+            "HealthKit call rejected by the system: %@ (usually no HealthKit entitlement; re-sign with one that has it)"),
+            detail)
+    }
+
+    /// Page text when the gate blocks before any call is made.
+    static func blockedText(entitlement: Bool?) -> String {
+        entitlement == false
+            ? LilaCopy.localized(
+                "当前证书无 HealthKit 权限，健康功能不可用；请用带健康权限的证书重新签名（Full/Free 包均已声明该权限，能否生效取决于证书）。",
+                "This certificate has no HealthKit entitlement; re-sign with one that does.")
+            : LilaCopy.localized(
+                "无法确认当前证书的 HealthKit 权限，为避免闪退未调用健康数据；请用带健康权限的证书重新签名后再试。",
+                "Could not confirm the HealthKit entitlement, so health data was not accessed; re-sign with a certificate that has it.")
     }
 }
 

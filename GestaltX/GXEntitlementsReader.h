@@ -41,5 +41,19 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSArray<NSString *> *)leaseCandidateGroups;
 /// Bounded Mach-O/XML-signature parser, also usable with fixture data.
 + (nullable NSDictionary *)entitlementsInMachOData:(NSData *)data;
+/// Effective (kernel-granted) value of one entitlement for this
+/// process via SecTaskCopyValueForEntitlement, or nil when the
+/// entitlement is absent or the lookup is unavailable. Callers
+/// that must distinguish "absent" from "lookup failed" combine
+/// this with the embedded-signature parser above.
++ (nullable id)effectiveEntitlementValueForKey:(NSString *)key;
+/// Runs `block` inside @try/@catch and returns the NSException it
+/// raised, or nil. HealthKit raises ObjC exceptions (not Swift
+/// errors) when the signing certificate lacks the HealthKit
+/// entitlement; Swift do/catch cannot intercept those, so every
+/// HealthKit entry point goes through here and surfaces the
+/// exception as page text instead of crashing.
++ (nullable NSException *)catchException:(void (^)(void))block
+    NS_SWIFT_NAME(catchException(_:));
 @end
 NS_ASSUME_NONNULL_END

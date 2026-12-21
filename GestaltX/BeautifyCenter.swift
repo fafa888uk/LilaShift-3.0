@@ -543,7 +543,11 @@ enum BeautifyProber {
         result.qqInstalled = canOpen("mqq://")
         result.douyinInstalled = canOpen("snssdk1128://")
         result.localDevVPNInstalled = canOpen("localdevvpn://")
+        // isPaired is only valid after activation; the health
+        // page activates the session. Before that, unknown —
+        // never a guessed false.
         result.watchPaired = WCSession.isSupported()
+            && WCSession.default.activationState == .activated
             ? WCSession.default.isPaired : nil
 
         let signing = await Task.detached(priority: .utility) {

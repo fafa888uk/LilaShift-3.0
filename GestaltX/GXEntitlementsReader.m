@@ -65,27 +65,31 @@ static NSDictionary *GXThin(const uint8_t *bytes, NSUInteger size) {
     }
     return nil;
 }
-static NSArray *GXEffectiveGroups(void) {
+static id GXEffectiveEntitlement(NSString *key) {
     typedef CFTypeRef (*CreateTask)(CFAllocatorRef);
     typedef CFTypeRef (*CopyEntitlement)(CFTypeRef, CFStringRef, CFErrorRef *);
     void *library = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY | RTLD_LOCAL);
     if (!library) return nil;
     CreateTask create = (CreateTask)dlsym(library, "SecTaskCreateFromSelf");
     CopyEntitlement copy = (CopyEntitlement)dlsym(library, "SecTaskCopyValueForEntitlement");
-    NSArray *groups = nil;
+    id result = nil;
     if (create && copy) {
         CFTypeRef task = create(NULL);
         if (task) {
-            CFTypeRef value = copy(task, CFSTR("com.apple.security.application-groups"), NULL);
+            CFTypeRef value = copy(task, (__bridge CFStringRef)key, NULL);
             if (value) {
-                if (CFGetTypeID(value) == CFArrayGetTypeID()) groups = [(__bridge NSArray *)value copy];
+                result = [(__bridge id)value copy];
                 CFRelease(value);
             }
             CFRelease(task);
         }
     }
     dlclose(library);
-    return groups;
+    return result;
+}
+static NSArray *GXEffectiveGroups(void) {
+    id value = GXEffectiveEntitlement(@"com.apple.security.application-groups");
+    return [value isKindOfClass:NSArray.class] ? value : nil;
 }
 @implementation GXEntitlementsReader
 + (NSDictionary *)entitlementsInMachOData:(NSData *)data {
@@ -181,5 +185,16 @@ static NSArray *GXRawSignedGroups(void) {
 }
 + (NSArray<NSString *> *)leaseCandidateGroups {
     return [self leaseCandidatesForUsableGroups:self.usableAppGroups signedGroups:self.signedAppGroups];
+}
++ (id)effectiveEntitlementValueForKey:(NSString *)key {
+    return GXEffectiveEntitlement(key);
+}
++ (NSException *)catchException:(void (^)(void))block {
+    @try {
+        block();
+        return nil;
+    } @catch (NSException *exception) {
+        return exception;
+    }
 }
 @end
