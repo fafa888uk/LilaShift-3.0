@@ -46,11 +46,19 @@ struct BatteryPowerReading: Equatable, Sendable {
     var adapterCurrentMilliamps: Int?
     var profiles: [AdapterPDProfile] = []
     var negotiatedProfile: AdapterPDProfile?
-    /// From the powerlog (existing PowerTelemetry), when readable.
+    /// Cell-side values: IOKit AppleSmartBattery registry first,
+    /// powerlog (existing PowerTelemetry) as fallback.
     var cellPowerWatts: Double?
+    var cellVoltageMillivolts: Int?
+    var cellAmperageMilliamps: Int?
+    /// PowerTelemetryData.SystemPowerIn (adapter input, mW→W),
+    /// when the registry provides it. Distinct from cell power.
+    var systemPowerInWatts: Double?
     var cellTemperatureCelsius: Double?
     var trueHealthPercent: Double?
     var cycleCount: Int?
+    /// Where cell values came from: "registry" / "powerlog" / nil.
+    var cellSource: String?
     var powerlogMessage: String?
 }
 
@@ -117,6 +125,76 @@ enum BatteryPowerParser {
     }
 }
 
+extension BatteryPowerParser {
+    /// Signed value from a registry number. Amperage is stored
+    /// two's-complement; a huge unsigned value is a small
+    /// negative current, not a real reading.
+    static func signedInt(_ key: String, in dict: [String: Any]?) -> Int? {
+        guard let number = dict?[key] as? NSNumber else { return nil }
+        return Int(Int64(bitPattern: number.uint64Value))
+    }
+
+    /// Pure parse of the AppleSmartBattery IORegistry property
+    /// dictionary (iOS keys: Voltage/AppleRawBatteryVoltage mV,
+    /// InstantAmperage/Amperage mA signed, Temperature in
+    /// hundredths °C, capacities mAh, CurrentCapacity percent).
+    /// Merges into `reading`; existing values are only filled,
+    /// never overwritten with nil. Returns true when any
+    /// cell-side value was read.
+    @discardableResult
+    static func mergeSmartBattery(_ dict: [String: Any]?,
+                                  into reading: inout BatteryPowerReading) -> Bool {
+        guard let dict else { return false }
+        var got = false
+        let voltage = signedInt("AppleRawBatteryVoltage", in: dict)
+            ?? signedInt("Voltage", in: dict)
+        let amperage = signedInt("InstantAmperage", in: dict)
+            ?? signedInt("Amperage", in: dict)
+        if let voltage, voltage > 0 {
+            reading.cellVoltageMillivolts = voltage
+            got = true
+        }
+        if let amperage, abs(amperage) < 20_000 {
+            reading.cellAmperageMilliamps = amperage
+            got = true
+        }
+        if let v = reading.cellVoltageMillivolts,
+           let a = reading.cellAmperageMilliamps {
+            reading.cellPowerWatts = Double(v) * Double(a) / 1_000_000
+        }
+        if let telemetry = dict["PowerTelemetryData"] as? [String: Any],
+           let milliwatts = signedInt("SystemPowerIn", in: telemetry),
+           milliwatts > 0, milliwatts < 200_000 {
+            reading.systemPowerInWatts = Double(milliwatts) / 1000
+            got = true
+        }
+        if let rawTemp = signedInt("Temperature", in: dict), rawTemp != 0 {
+            let celsius = abs(rawTemp) > 120 ? Double(rawTemp) / 100 : Double(rawTemp)
+            if (-20...80).contains(celsius) {
+                reading.cellTemperatureCelsius = celsius
+                got = true
+            }
+        }
+        if let cycles = signedInt("CycleCount", in: dict), cycles >= 0 {
+            reading.cycleCount = cycles
+            got = true
+        }
+        if let rawMax = signedInt("AppleRawMaxCapacity", in: dict),
+           let design = signedInt("DesignCapacity", in: dict),
+           rawMax > 0, design > 0 {
+            reading.trueHealthPercent = Double(rawMax) / Double(design) * 100
+            got = true
+        }
+        if reading.percent == nil,
+           let capacity = signedInt("CurrentCapacity", in: dict),
+           (0...100).contains(capacity) {
+            reading.percent = capacity
+        }
+        if got { reading.cellSource = "registry" }
+        return got
+    }
+}
+
 /// Runtime dlsym reader for powerd (IOKit is private on iOS;
 /// nothing is linked). Returns nil dictionaries when the
 /// symbols or data are unavailable — never invented numbers.
@@ -147,20 +225,66 @@ enum BatteryPowerReader {
             }
         }
         var reading = BatteryPowerParser.parse(adapter: adapter, powerSource: powerSource)
+        // Cell-side truth first from the AppleSmartBattery
+        // registry (readable without the powerlog SystemGroup
+        // container, which a normally-signed app cannot open —
+        // that is why 58000050 showed no real watts on device).
+        BatteryPowerParser.mergeSmartBattery(smartBatteryProperties(), into: &reading)
         let telemetry = PowerTelemetry.read()
         if let sample = telemetry.batterySamples.first {
-            reading.cellPowerWatts = sample.computedPowerWatts
-            reading.cellTemperatureCelsius = sample.temperatureCelsius
-            reading.trueHealthPercent = sample.trueHealthPercent
-            reading.cycleCount = sample.cycleCount
+            if reading.cellPowerWatts == nil {
+                reading.cellPowerWatts = sample.computedPowerWatts
+                if reading.cellPowerWatts != nil { reading.cellSource = "powerlog" }
+            }
+            if reading.cellTemperatureCelsius == nil {
+                reading.cellTemperatureCelsius = sample.temperatureCelsius
+            }
+            if reading.trueHealthPercent == nil {
+                reading.trueHealthPercent = sample.trueHealthPercent
+            }
+            if reading.cycleCount == nil {
+                reading.cycleCount = sample.cycleCount
+            }
             if reading.percent == nil {
                 reading.percent = sample.levelPercent.map { Int($0.rounded()) }
             }
         }
-        if !telemetry.accessible {
+        if !telemetry.accessible, reading.cellSource == nil {
             reading.powerlogMessage = telemetry.message
         }
         return reading
+    }
+
+    private typealias MatchingFn = @convention(c) (UnsafePointer<CChar>) -> Unmanaged<CFDictionary>?
+    private typealias GetServiceFn = @convention(c) (UInt32, CFDictionary?) -> UInt32
+    private typealias CreatePropsFn =
+        @convention(c) (UInt32, UnsafeMutablePointer<Unmanaged<CFMutableDictionary>?>,
+                        UnsafeRawPointer?, UInt32) -> Int32
+    private typealias ReleaseFn = @convention(c) (UInt32) -> Int32
+
+    /// AppleSmartBattery IORegistry properties via dlsym (IOKit
+    /// is not linked). nil when the service or symbols are
+    /// unavailable — callers fall back, never invent.
+    static func smartBatteryProperties() -> [String: Any]? {
+        guard let handle = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW)
+        else { return nil }
+        func sym<T>(_ name: String, _ type: T.Type) -> T? {
+            dlsym(handle, name).map { unsafeBitCast($0, to: type) }
+        }
+        guard let matching = sym("IOServiceMatching", MatchingFn.self),
+              let getService = sym("IOServiceGetMatchingService", GetServiceFn.self),
+              let createProps = sym("IORegistryEntryCreateCFProperties", CreatePropsFn.self),
+              let release = sym("IOObjectRelease", ReleaseFn.self),
+              let matchDict = "AppleSmartBattery".withCString({ matching($0) })?.takeRetainedValue()
+        else { return nil }
+        // kIOMasterPortDefault / kIOMainPortDefault is 0.
+        let service = getService(0, matchDict)
+        guard service != 0 else { return nil }
+        defer { _ = release(service) }
+        var unmanaged: Unmanaged<CFMutableDictionary>?
+        let result = createProps(service, &unmanaged, nil, 0)
+        guard result == 0, let props = unmanaged?.takeRetainedValue() else { return nil }
+        return props as? [String: Any]
     }
 }
 
@@ -170,39 +294,54 @@ enum BatteryPowerReader {
 struct BatteryPowerHistory: Equatable, Sendable {
     struct Sample: Equatable, Sendable {
         let at: Date
-        let cellPowerWatts: Double
+        /// nil when no cell sensor was readable that second;
+        /// the percent point is still recorded so the labelled
+        /// estimate can work (58000050 dropped these samples,
+        /// leaving history at 0 and no estimate ever).
+        let cellPowerWatts: Double?
         let percent: Int?
     }
 
     private(set) var samples: [Sample] = []
-    static let capacity = 240
+    /// 30 minutes at one sample per second.
+    static let capacity = 1800
     /// Plausible cell-power window for phones/tablets.
     static let plausibleWatts = -60.0...60.0
 
     mutating func append(_ reading: BatteryPowerReading, at date: Date = Date()) {
-        guard let watts = reading.cellPowerWatts,
-              Self.plausibleWatts.contains(watts) else { return }
+        let watts = reading.cellPowerWatts.flatMap {
+            Self.plausibleWatts.contains($0) ? $0 : nil
+        }
+        guard watts != nil || reading.percent != nil else { return }
         samples.append(Sample(at: date, cellPowerWatts: watts, percent: reading.percent))
         if samples.count > Self.capacity {
             samples.removeFirst(samples.count - Self.capacity)
         }
     }
 
-    var averageWatts: Double? {
-        guard !samples.isEmpty else { return nil }
-        return samples.map(\.cellPowerWatts).reduce(0, +) / Double(samples.count)
+    private var wattSamples: [(at: Date, watts: Double)] {
+        samples.compactMap { sample in
+            sample.cellPowerWatts.map { (at: sample.at, watts: $0) }
+        }
     }
 
-    var peakWatts: Double? { samples.map(\.cellPowerWatts).max() }
+    var averageWatts: Double? {
+        let values = wattSamples.map(\.watts)
+        guard !values.isEmpty else { return nil }
+        return values.reduce(0, +) / Double(values.count)
+    }
+
+    var peakWatts: Double? { wattSamples.map(\.watts).max() }
 
     /// Trapezoidal watt-hours over the sampled window.
     var energyWattHours: Double? {
-        guard samples.count >= 2 else { return nil }
+        let points = wattSamples
+        guard points.count >= 2 else { return nil }
         var wattSeconds = 0.0
-        for (previous, current) in zip(samples, samples.dropFirst()) {
+        for (previous, current) in zip(points, points.dropFirst()) {
             let dt = current.at.timeIntervalSince(previous.at)
             guard dt > 0, dt < 600 else { continue }
-            wattSeconds += (previous.cellPowerWatts + current.cellPowerWatts) / 2 * dt
+            wattSeconds += (previous.watts + current.watts) / 2 * dt
         }
         return wattSeconds / 3600
     }

@@ -19,9 +19,18 @@ final class BatteryPowerModel: ObservableObject {
 
     func refresh() {
         Task {
-            let value = await Task.detached(priority: .userInitiated) {
+            var value = await Task.detached(priority: .userInitiated) {
                 BatteryPowerReader.read()
             }.value
+            // Page percent must match the status bar: IOPS
+            // Current Capacity can differ by a couple of points
+            // (58000050 showed 40% vs status-bar 38%), so prefer
+            // UIDevice's displayed level when available.
+            UIDevice.current.isBatteryMonitoringEnabled = true
+            let level = UIDevice.current.batteryLevel
+            if level >= 0 {
+                value.percent = Int((level * 100).rounded())
+            }
             reading = value
             history.append(value)
         }
@@ -224,11 +233,21 @@ struct BatteryPowerView: View {
     private func cellCard(_ reading: BatteryPowerReading) -> some View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.small) {
-                Text(LilaCopy.localized("电芯与健康（powerlog 只读）",
-                                        "Cell & Health (powerlog, read-only)"))
+                Text(LilaCopy.localized("电芯与健康（传感器只读）",
+                                        "Cell & Health (sensor, read-only)"))
                     .font(.headline).foregroundStyle(LilaColors.ink)
                 row(LilaCopy.localized("入电芯功率", "Cell power"),
                     reading.cellPowerWatts.map { String(format: "%.2f W", $0) })
+                row(LilaCopy.localized("电芯电压 / 电流", "Cell V / A"),
+                    cellVoltAmpText(reading))
+                row(LilaCopy.localized("适配器输入功率（实测）", "Adapter input (measured)"),
+                    reading.systemPowerInWatts.map { String(format: "%.2f W", $0) })
+                row(LilaCopy.localized("数据来源", "Source"),
+                    reading.cellSource.map {
+                        $0 == "registry"
+                            ? LilaCopy.localized("电池传感器注册表", "Battery sensor registry")
+                            : "powerlog"
+                    })
                 row(LilaCopy.localized("电池温度", "Battery temperature"),
                     reading.cellTemperatureCelsius.map { String(format: "%.1f °C", $0) })
                 row(LilaCopy.localized("真实健康度", "True health"),
@@ -241,6 +260,13 @@ struct BatteryPowerView: View {
                 }
             }
         }
+    }
+
+    private func cellVoltAmpText(_ reading: BatteryPowerReading) -> String? {
+        guard let voltage = reading.cellVoltageMillivolts,
+              let amperage = reading.cellAmperageMilliamps else { return nil }
+        return String(format: "%.2f V / %.2f A",
+                      Double(voltage) / 1000, Double(amperage) / 1000)
     }
 
     private var historyCard: some View {
