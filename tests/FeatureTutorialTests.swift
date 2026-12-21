@@ -41,11 +41,15 @@ final class FeatureTutorialTests: XCTestCase {
         }
     }
 
-    func testAliasIDsResolveToCanonicalTutorial() {
+    func testAliasIDsResolveToCompleteTutorial() {
+        // Alias rows carry their own bundled entry (their row title
+        // differs from the canonical feature), so both sides must
+        // resolve to a complete tutorial.
         for (alias, canonical) in LilaFeatureRegistry.aliases {
-            XCTAssertEqual(FeatureTutorialCatalog.tutorial(for: alias)?.id,
-                           FeatureTutorialCatalog.tutorial(for: canonical)?.id,
-                           alias)
+            XCTAssertEqual(FeatureTutorialCatalog.tutorial(for: alias)?.isComplete,
+                           true, alias)
+            XCTAssertEqual(FeatureTutorialCatalog.tutorial(for: canonical)?.isComplete,
+                           true, canonical)
         }
     }
 
