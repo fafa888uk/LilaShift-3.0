@@ -262,7 +262,7 @@ struct AuroraToolsView: View {
         .toolbar {
             if !networkOnly, let organizer = LilaFeatureRegistry.feature(id: "page.personalization") {
                 ToolbarItem(placement: .topBarTrailing) {
-                    AuroraFeatureLink(feature: organizer) {
+                    AuroraFeatureLink(feature: organizer, tutorialPlacement: .hidden) {
                         Label(organizer.displayName, systemImage: "slider.horizontal.3")
                             .frame(minWidth: 44, minHeight: 44)
                     }
@@ -368,6 +368,9 @@ struct AuroraToolsView: View {
                             Spacer(minLength: 0)
                             Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(LilaColors.muted)
                         }
+                        // Corner reserved for the tutorial "?"
+                        // overlaid inside the row's trailing edge.
+                        .padding(.trailing, 48)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                     }
@@ -405,7 +408,7 @@ struct AuroraToolsView: View {
                            message: LilaCopy.localized("换一个分类，或在整理工具中重新显示。", "Choose another category or show hidden tools in Organize Tools."),
                            systemImage: "eye.slash")
             if let organizer = LilaFeatureRegistry.feature(id: "page.personalization") {
-                AuroraFeatureLink(feature: organizer) {
+                AuroraFeatureLink(feature: organizer, tutorialPlacement: .hidden) {
                     Label(organizer.displayName, systemImage: "slider.horizontal.3")
                 }
                 .buttonStyle(LilaAuroraSecondaryButtonStyle())

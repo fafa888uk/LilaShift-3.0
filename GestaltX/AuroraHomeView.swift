@@ -253,7 +253,9 @@ struct AuroraHomeView: View {
                     }
                     if !layout.quick.isEmpty { quickActionsSection(layout.quick) }
                     favoritesSection(layout.favorites)
-                    HStack(spacing: LilaSpacing.xSmall) {
+                    // Tutorial "?" overlays the card's own
+                    // top-trailing corner, not the gap beside it.
+                    ZStack(alignment: .topTrailing) {
                         NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
                             deviceOverviewCard
                         }
@@ -264,6 +266,8 @@ struct AuroraHomeView: View {
                             featureID: "page.deviceDiagnostics",
                             title: LilaFeatureRegistry.feature(id: "page.deviceDiagnostics")?.displayName
                                 ?? LilaCopy.localized("设备诊断", "Device Diagnostics"))
+                            .padding(.top, LilaSpacing.xSmall)
+                            .padding(.trailing, LilaSpacing.xSmall)
                     }
                     .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
                     .lilaScrollFade()
@@ -415,9 +419,11 @@ struct AuroraHomeView: View {
                         }
                     }
                     Spacer(minLength: 0)
+                    // Corner reserved for the overlaid tutorial "?".
                     Image(systemName: "chevron.forward")
                         .foregroundStyle(LilaColors.muted)
                         .accessibilityHidden(true)
+                        .padding(.trailing, 40)
                 }
                 let metrics = (textSize.isAccessibilitySize || textSize >= .xxxLarge)
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.small))
@@ -769,7 +775,10 @@ struct AuroraHomeView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(LilaColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
+                // Corner reserved for the overlaid tutorial "?".
+                .padding(.trailing, 40)
                 .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .combine)
@@ -796,7 +805,11 @@ struct AuroraHomeView: View {
             .padding(.vertical, LilaSpacing.small)
             .contentShape(Rectangle())
             if style == .rowCard {
-                LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) { row }
+                // Corner reserved for the overlaid tutorial "?";
+                // plain rows keep "?" beside the row instead.
+                LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) {
+                    row.padding(.trailing, 40)
+                }
             } else {
                 row
             }

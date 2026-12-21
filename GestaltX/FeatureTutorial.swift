@@ -114,10 +114,11 @@ extension FeatureCatalogItem {
 
 // MARK: - "?" button + bottom sheet
 
-/// The "?" button shown at the trailing edge of every feature entry
-/// row. It is a sibling of the row's navigation link, never inside
-/// it, so tapping it opens the tutorial sheet and can never trigger
-/// (or block) navigation into the feature itself.
+/// The "?" button shown inside the trailing edge of every feature
+/// entry: overlaid in a card's top-trailing corner, beside a list
+/// row inside its panel. It is never inside the navigation link
+/// itself, so tapping it opens the tutorial sheet and can never
+/// trigger (or block) navigation into the feature itself.
 struct LilaTutorialButton: View {
     let featureID: String
     /// Feature display name, for the accessibility label.

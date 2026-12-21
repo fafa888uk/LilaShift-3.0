@@ -86,6 +86,20 @@ class FeatureTutorialWiringTests(unittest.TestCase):
         self.assertIn("presentationDetents([.medium, .large])", tutorial)
         self.assertIn('forResource: "FeatureTutorials"', tutorial)
 
+    def test_button_inside_card_not_floating_beside_it(self):
+        # Cards overlay "?" in their own top-trailing corner; only
+        # panel rows keep it beside the row. A plain HStack for
+        # cards put "?" outside the card in the grid gap.
+        root = read("GestaltX/AuroraRootView.swift")
+        self.assertIn("ZStack(alignment: .topTrailing)", root)
+        self.assertIn("pressKind == .row", root)
+        # Card content reserves the corner so chevron/text never
+        # sit under the overlaid button.
+        design = read("GestaltX/AuroraDesignSystem.swift")
+        self.assertEqual(design.count("disclosure.padding(.trailing, 40)"), 2)
+        home = read("GestaltX/AuroraHomeView.swift")
+        self.assertIn("ZStack(alignment: .topTrailing)", home)
+
 
 if __name__ == "__main__":
     unittest.main()
