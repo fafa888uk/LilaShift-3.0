@@ -180,6 +180,7 @@ struct AuroraFeatureRouteView: View {
         case .iconThemeRepo: SamaeIconThemeRepoView()
         case .pluginInject: PluginInjectView()
         case .appSourceStore: AppSourceView()
+        case .shortcutsActions: ShortcutsActionsView()
         }
     }
 

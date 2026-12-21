@@ -368,4 +368,29 @@ final class AuroraNavigationUITests: XCTestCase {
         XCTAssertTrue(addButton.exists)
         XCTAssertFalse(addButton.isEnabled)
     }
+
+    func testShortcutsActionsPageOpensAndActionsAreHittable() {
+        let app = launch()
+        open(1, in: app, round: 1)
+        let search = revealSearchField(in: app)
+        search.tap()
+        search.typeText("page.shortcutsActions")
+        let feature = app.descendants(matching: .any)["aurora-catalog-feature.page.shortcutsActions"].firstMatch
+        XCTAssertTrue(feature.waitForExistence(timeout: 4))
+        XCTAssertTrue(feature.isHittable)
+        feature.tap()
+
+        let page = app.descendants(matching: .any)["shortcuts-actions.page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 4))
+        let expiry = app.buttons["shortcuts-actions.expiry"].firstMatch
+        for _ in 0..<4 where !expiry.isHittable { app.swipeUp() }
+        XCTAssertTrue(expiry.waitForExistence(timeout: 4))
+        XCTAssertTrue(expiry.isHittable)
+        let stop = app.buttons["shortcuts-actions.stop"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 4))
+        XCTAssertTrue(stop.isHittable)
+        let openShortcuts = app.buttons["shortcuts-actions.openShortcuts"].firstMatch
+        XCTAssertTrue(openShortcuts.waitForExistence(timeout: 4))
+        XCTAssertTrue(openShortcuts.isHittable)
+    }
 }

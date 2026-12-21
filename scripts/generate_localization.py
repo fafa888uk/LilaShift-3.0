@@ -2804,6 +2804,20 @@ Online Icon Themes	在线图标主题
 Browse Cowabunga-format online icon-theme sources, download a theme, and apply it to apps on this home screen with the original layout backed up. Clock and Calendar are skipped by default.	浏览 Cowabunga 格式在线图标主题源，下载后应用到本机桌面已有应用，原布局先备份可恢复；时钟与日历默认跳过。
 Plugin Injection	插件注入
 Import dylib, deb, framework, bundle and appex plugins into a library with dependency checks (ElleKit and friends), then inject the selected ones into other apps while signing. Missing dependencies block signing unless the weak-link downgrade is explicitly on.	把 dylib、deb、framework、bundle、appex 插件导入插件库并检查依赖（ElleKit 等），签名时把所选插件注入其他应用。缺少依赖会拦下签名，除非明确开启弱链接降级。
+Shortcuts Actions	快捷指令动作集
+Four Shortcuts actions wired to the real engines: set virtual location, stop virtual location, refresh all sideloaded apps and check sideload expiry. Run them from Shortcuts, Siri or an automation beside Auto Restore After Unlock.	四个接通真实引擎的快捷指令动作：设定虚拟定位、停止虚拟定位、刷新全部侧载应用、侧载到期查询。可在快捷指令、Siri 或自动化中运行，与解锁后自动恢复配合。
+Set Virtual Location	设定虚拟定位
+Stop Virtual Location	停止虚拟定位
+Refresh All Sideloaded Apps	刷新全部侧载应用
+Sideload Expiry Check	侧载到期查询
+Favorite Place	收藏地点
+Latitude	纬度
+Longitude	经度
+Place Name	地点名称
+Set the virtual location to a favorite place or typed coordinates through the DVT channel. LocalDevVPN must be connected and pairing finished first.	经 DVT 通道把虚拟定位设定到收藏地点或填写的坐标。须先连接 LocalDevVPN 并完成配对。
+Stop the running virtual location and let iOS return to the real location.	停止正在运行的虚拟定位，系统恢复真实定位。
+Re-sign every recorded sideloaded app and this LilaShift package with the saved signing material. Apps with paused renewal are skipped and reported.	用已保存的签名资料重签全部已记录的侧载应用和紫序自身。续签已暂停的应用会跳过并在结果里说明。
+Report when this LilaShift package and every recorded sideloaded app expire, soonest first.	返回紫序自身和全部已记录侧载应用的到期时间，最早到期排最前。
 '''
 entries = {}
 for line in TRANSLATIONS.strip().splitlines():

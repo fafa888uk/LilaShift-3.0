@@ -88,6 +88,7 @@ enum AuroraOfficialPage: String, Equatable {
     case iconThemeRepo
     case pluginInject
     case appSourceStore
+    case shortcutsActions
 }
 
 enum AuroraCreativePage: String, Equatable {
