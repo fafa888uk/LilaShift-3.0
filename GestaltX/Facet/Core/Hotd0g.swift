@@ -580,21 +580,126 @@ enum Hotd0g {
         return out.sorted()
     }
 
-    static func removeDirectoryRecursive(_ path: String) {
-        let norm = normalizePath(path)
-        let dir = (norm as NSString).deletingLastPathComponent
-        try? grant(dir)
-        try? grant("/private/var/mobile/Library")
-        var st = stat()
-        guard lstat(norm, &st) == 0 else { return }
-        if (st.st_mode & S_IFMT) == S_IFDIR {
-            for child in listDirectory(norm) {
-                removeDirectoryRecursive(norm + "/" + child)
-            }
-            _ = rmdir(norm)
-        } else {
-            _ = unlink(norm)
+    /// Asks the shim for a fresh extension for `path` even when a
+    /// token/granted root already nominally covers it. Coverage
+    /// early-return in `grant` meant a Library token was treated
+    /// as enough for WebClips deletion, yet unlink/rmdir there
+    /// still came back EPERM on device (custom-icon restore):
+    /// the token extension allows creating the clip but the
+    /// sandbox profile denies removing it, while a shim-issued
+    /// extension for the WebClips directory itself does not.
+    static func grantForced(_ path: String) {
+        if isUnsandboxed { return }
+        consumeSavedTokens()
+        let target = normalizePath(path)
+        if (try? check(dict(hd_grant_path(path)))) != nil {
+            recordGranted(target)
         }
+    }
+
+    static func removeDirectoryRecursive(_ path: String) {
+        _ = removeDirectoryRecursiveDetailed(path)
+    }
+
+    /// Recursive removal that reports why it failed instead of
+    /// swallowing every errno. `knownChildren` are unlinked even
+    /// when listing the directory is denied (opendir EPERM made
+    /// the old version see an empty clip, rmdir then failed
+    /// ENOTEMPTY, and the UI only said "could not remove").
+    /// Immutable flags SpringBoard sets on webclip contents are
+    /// cleared before unlink, and each level is retried after a
+    /// forced shim grant for the directory and its parent.
+    @discardableResult
+    static func removeDirectoryRecursiveDetailed(
+        _ path: String, knownChildren: [String] = []
+    ) -> (removed: Bool, detail: String) {
+        let norm = normalizePath(path)
+        var st = stat()
+        if lstat(norm, &st) != 0 {
+            return errno == ENOENT
+                ? (true, "already gone")
+                : (false, "lstat \(norm): \(String(cString: strerror(errno)))")
+        }
+        let parent = (norm as NSString).deletingLastPathComponent
+        grantForced(parent)
+        grantForced("/private/var/mobile/Library")
+        if (st.st_mode & S_IFMT) == S_IFDIR {
+            grantForced(norm)
+        }
+
+        var lastDetail = ""
+        for _ in 0..<3 {
+            let result = removeOnce(norm, knownChildren: knownChildren)
+            if result.removed { return result }
+            lastDetail = result.detail
+            // Re-ask the shim between attempts; the first grant
+            // may have raced token consumption in this process.
+            grantForced(parent)
+            if (st.st_mode & S_IFMT) == S_IFDIR { grantForced(norm) }
+        }
+        return (false, lastDetail)
+    }
+
+    private static func removeOnce(
+        _ norm: String, knownChildren: [String]
+    ) -> (removed: Bool, detail: String) {
+        var st = stat()
+        guard lstat(norm, &st) == 0 else {
+            return errno == ENOENT
+                ? (true, "already gone")
+                : (false, "lstat: \(String(cString: strerror(errno)))")
+        }
+        // Clear immutable/append-only flags and make writable;
+        // either can make unlink/rmdir fail with EPERM even
+        // under a valid sandbox extension.
+        _ = chflags(norm, 0)
+        try? setLocked(norm, false)
+        if (st.st_mode & S_IFMT) == S_IFDIR {
+            _ = chmod(norm, 0o755)
+            var names = Set(listDirectory(norm))
+            names.formUnion(knownChildren)
+            var childDetail = ""
+            for name in names.sorted() {
+                let child = norm + "/" + name
+                var cst = stat()
+                guard lstat(child, &cst) == 0 else { continue }
+                let r = (cst.st_mode & S_IFMT) == S_IFDIR
+                    ? removeDirectoryRecursiveDetailed(child)
+                    : removeOnce(child, knownChildren: [])
+                if !r.removed { childDetail = "\(name): \(r.detail)" }
+            }
+            if rmdir(norm) == 0 || errno == ENOENT {
+                return (true, "removed")
+            }
+            let detail = "rmdir \((norm as NSString).lastPathComponent): "
+                + String(cString: strerror(errno))
+            return (false, childDetail.isEmpty ? detail : childDetail + "; " + detail)
+        }
+        _ = chmod(norm, 0o644)
+        if unlink(norm) == 0 || errno == ENOENT {
+            return (true, "removed")
+        }
+        return (false, "unlink \((norm as NSString).lastPathComponent): "
+            + String(cString: strerror(errno)))
+    }
+
+    /// Renames `path` aside within the same parent so a
+    /// `.webclip` SpringBoard no longer recognises it even when
+    /// rmdir is denied, then retries deletion of the renamed
+    /// directory. Returns the new path on rename success.
+    static func renameAsideAndRemove(_ path: String) -> (renamedTo: String?, detail: String) {
+        let norm = normalizePath(path)
+        let parent = (norm as NSString).deletingLastPathComponent
+        grantForced(parent)
+        let stamp = Int(Date().timeIntervalSince1970)
+        let aside = norm + ".facet-removed-\(stamp)"
+        _ = chflags(norm, 0)
+        try? setLocked(norm, false)
+        guard rename(norm, aside) == 0 else {
+            return (nil, "rename: \(String(cString: strerror(errno)))")
+        }
+        let r = removeDirectoryRecursiveDetailed(aside)
+        return (aside, r.removed ? "renamed and removed" : "renamed aside; delete: \(r.detail)")
     }
 
     // MARK: - Immutable flag
