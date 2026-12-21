@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
   "version": "5.8.0",
-  "buildNumber": 58000047,
+  "buildNumber": 58000050,
   "channel": "stable",
-  "releaseDate": "2026-12-20T05:26:42Z",
+  "releaseDate": "2026-12-21T01:29:50Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "hSd8rYfbC/uAYs+dV8g3IJ/fBXLE68L+9XqKodmNTxYh0lNhBDrxvGhveVnuHr99EJ4fSWYLCkBaZsKl5LRtAQ==",
+  "signature": "uvfB/pVWXG56RAFP7BB5yhK4g7sGmTLMGJif65WtqppAQkaHCUdUTNHFiRZ3dzryjEdTxuA8BlJ8HAWdLX9UBQ==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.8.0 正式版（Build 58000047）",
-      "备份导入恢复修复、全局高刷透明小窗、温控状态区分",
-      "Duo 全屏适配、首页重排、网络环境检测、规则上限 20000 条"
+      "5.8.0 正式版（Build 58000050）",
+      "健康中心、微信实验室、充电功率、壁纸目录新增，移除占位入口",
+      "健康中心闪退修复（待真机复验），功能目录 120 项"
     ],
     "en": [
-      "5.8.0 stable (Build 58000047)",
-      "Backup import restore fix, transparent global high-refresh PiP, thermal state fixes",
-      "Duo fullscreen, home reordering, network environment check, 20000 rule limit"
+      "5.8.0 stable (Build 58000050)",
+      "Health Center, WeChat Lab, charging power, wallpaper catalog; placeholders removed",
+      "Health Center crash fix (device retest pending), 120 features"
     ]
   },
   "rolloutPercentage": 100,
@@ -25,9 +25,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 9,
+  "sequence": 10,
   "variant": "full",
-  "fileSize": 31496803,
-  "sha256": "9443a3b0c6005fa25ff296a447f17894c2064b811e0ae701f4e5bda87adefc85",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000047_unsigned.ipa"
+  "fileSize": 31995977,
+  "sha256": "fb7a41152c771ee36f74fd4a48809756066141149f8f4429c56c7f25e81da4d9",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Full_5.8.0_58000050_unsigned.ipa"
 }
