@@ -1,23 +1,23 @@
 {
   "schemaVersion": 2,
   "version": "5.8.0",
-  "buildNumber": 58000054,
+  "buildNumber": 58000050,
   "channel": "stable",
-  "releaseDate": "2026-12-21T12:38:36Z",
+  "releaseDate": "2026-12-21T15:49:50Z",
   "minimumIOS": "26.0",
   "minimumSupportedVersion": "5.4.0",
-  "signature": "TTLaz1diVSzYCgyx86A6/wYQcAPonjiOEuprxuKG7TLCFYkbqNYYT3v/we5dDMHKIy8OTFTk4WlXXofhL/TECQ==",
+  "signature": "jQU0BHJvs3s1dbuoVCQhmcKLjgQpEaqNu8grBHsIa/iPAdMk0IyYChLjDThsq55fN3FSU+jsvS/YOQydVgJiCQ==",
   "keyID": "ota-2026-01",
   "changelog": {
     "zh": [
-      "5.8.0 正式版（Build 58000054）",
-      "充电真瓦数 HID PMU 读取已真机验证，新增液态玻璃定制、系统调整、相机调整",
-      "系统调整三页/Duo/温控待真机验收，功能目录 116 项"
+      "5.8.0 正式版回退（Build 58000050）",
+      "58000054 问题较多已撤下，正式推荐回退 58000050",
+      "已装 58000054 的用户建议下载本版重新签名安装"
     ],
     "en": [
-      "5.8.0 stable (Build 58000054)",
-      "Real charging watts via HID PMU (device-verified); liquid glass custom, system adjust, camera adjust added",
-      "System tweaks/Duo/thermal pending device acceptance, 116 features"
+      "5.8.0 stable rollback (Build 58000050)",
+      "Build 58000054 withdrawn due to issues; 58000050 is the recommended stable",
+      "Users on 58000054 should download this build and re-sign to install"
     ]
   },
   "rolloutPercentage": 100,
@@ -25,9 +25,9 @@
   "resourceManifestURL": "https://fafa888uk.github.io/LilaShift-3.0/ota/resources/index.json",
   "bundleIdentifier": "com.fafa.lilashift.aurora",
   "status": "published",
-  "sequence": 7,
+  "sequence": 8,
   "variant": "free",
-  "fileSize": 23090338,
-  "sha256": "2d7983f70bad363ce9e2151a0e3455232367b1aad49defe7e9c7f9380d2e3113",
-  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Free_5.8.0_58000054_unsigned.ipa"
+  "fileSize": 22951303,
+  "sha256": "70989ea5106418ad1e9257b1b61a99256d3c7dd622a97ac6cfe8c08d826afafd",
+  "downloadURL": "https://github.com/fafa888uk/LilaShift-3.0/releases/download/v5.8.0/LilaShift_Free_5.8.0_58000050_unsigned.ipa"
 }

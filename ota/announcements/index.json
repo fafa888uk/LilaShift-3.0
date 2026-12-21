@@ -1,18 +1,18 @@
 {
   "announcements": [
     {
-      "id": "release-5.8.0-58000054",
+      "id": "rollback-5.8.0-58000050-20261221",
       "type": "release",
-      "severity": "info",
+      "severity": "warning",
       "title": {
-        "zh": "紫序 5.8.0 正式版已发布",
-        "en": "LilaShift 5.8.0 stable released"
+        "zh": "正式版已回退到 58000050",
+        "en": "Stable rolled back to 58000050"
       },
       "body": {
-        "zh": "Build 58000054：充电真瓦数已真机验证，新增液态玻璃定制、系统调整、相机调整（待真机验收）。请到软件更新下载最新版并重新签名安装。",
-        "en": "Build 58000054 is out: real charging watts device-verified, liquid glass custom, system adjust and camera adjust added (device acceptance pending). Download from Software Update and re-sign to install."
+        "zh": "Build 58000054 问题较多已撤下，正式版回退到 58000050。已装 58000054 的用户建议到软件更新下载 58000050 并重新签名安装；修复版验证通过后再发布。",
+        "en": "Build 58000054 has been withdrawn due to issues; stable is rolled back to 58000050. Users on 58000054 should download 58000050 from Software Update and re-sign to install."
       },
-      "publishedAt": "2026-12-21T12:38:36Z",
+      "publishedAt": "2026-12-21T15:49:50Z",
       "expiresAt": null,
       "relatedVersion": "5.8.0",
       "dismissible": true,
