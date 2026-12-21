@@ -163,6 +163,10 @@ struct FeatureCatalogItem: Equatable, Sendable, Identifiable {
     let destination: DashboardV3Destination
     let symbol: String
     let categorySortRank: Double
+    /// Bundled tutorial id (`FeatureTutorials.json` key) shown by
+    /// the "?" button beside the catalog row. Required, like
+    /// `LilaFeature.tutorialID`: no tutorial, no listing.
+    let tutorialID: String
 
     /// The preset feature id, for preset items; `nil` for pages.
     var presetFeatureID: String? { kind == .preset ? id : nil }
@@ -323,7 +327,8 @@ enum FeatureCatalog {
             riskLevel: entry.riskLevel,
             destination: destination(for: entry),
             symbol: category(for: entry).symbol,
-            categorySortRank: rank)
+            categorySortRank: rank,
+            tutorialID: entry.featureID)
     }
 
     /// The fifty page items. Each reuses the localized title and
@@ -695,7 +700,8 @@ enum FeatureCatalog {
             chineseName: text(title), englishTitle: title,
             chineseDescription: text(subtitle), riskLevel: nil,
             destination: destination, symbol: symbol,
-            categorySortRank: category.pageSortRank)
+            categorySortRank: category.pageSortRank,
+            tutorialID: id)
     }
 
     // MARK: Search and filter

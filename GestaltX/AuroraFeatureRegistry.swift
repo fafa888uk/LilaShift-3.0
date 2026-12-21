@@ -74,6 +74,12 @@ struct LilaFeature: Identifiable, Equatable, Sendable {
     let risk: LilaRiskLevel
     /// Short compatibility note (already localized), or nil.
     let compatibility: String?
+    /// Bundled tutorial id (`FeatureTutorials.json` key) shown by
+    /// the "?" button beside every entry row. Required: a feature
+    /// cannot be registered without naming its tutorial, and the
+    /// coverage test fails if the bundled entry is missing or
+    /// incomplete （没教程不许上架）.
+    let tutorialID: String
 
     var displayName: String { nameZH }
 
@@ -306,7 +312,8 @@ enum LilaFeatureRegistry {
                 routeID: item.destination.rawValue,
                 status: .available,
                 risk: risk(for: item),
-                compatibility: nil)
+                compatibility: nil,
+               tutorialID: item.tutorialID)
         }
     }
 
@@ -395,7 +402,8 @@ enum LilaFeatureRegistry {
                 routeID: destination.rawValue,
                 status: .available,
                 risk: destination == .dvtLocation || destination == .unlock ? .medium : .low,
-                compatibility: nil))
+                compatibility: nil,
+               tutorialID: "dash.\(destination.rawValue)"))
         }
 
         // Classic-interface tabs that are not catalog pages.
@@ -405,21 +413,24 @@ enum LilaFeatureRegistry {
             keywords: ["MobileGestalt", "MG", "keys"], initials: "mgkz",
             category: .tools, systemImage: "slider.horizontal.3",
             routeID: "classic:fields", status: .available, risk: .high,
-            compatibility: nil))
+            compatibility: nil,
+            tutorialID: "classic.fields"))
         features.append(LilaFeature(
             id: "classic.backups", nameZH: AL("Backups"), nameEN: "Backups",
             summary: AL("Create, verify and restore configuration backups."),
             keywords: ["backup", "restore"], initials: "bf",
             category: .profile, systemImage: "clock.arrow.circlepath",
             routeID: "classic:backups", status: .available, risk: .medium,
-            compatibility: nil))
+            compatibility: nil,
+            tutorialID: "classic.backups"))
         features.append(LilaFeature(
             id: "classic.about", nameZH: LilaCopy.localized("关于紫序", "About LilaShift"), nameEN: "About LilaShift",
             summary: AL("Version, licenses, open-source credits and community links."),
             keywords: ["about", "license", "github", "telegram"], initials: "gyzx",
             category: .profile, systemImage: "info.circle",
             routeID: "classic:about", status: .available, risk: .low,
-            compatibility: nil))
+            compatibility: nil,
+            tutorialID: "classic.about"))
 
         // Integrated lines (Network Hub, OTA) and any line still
         // in flight. Registered so search and the category pages
@@ -433,21 +444,24 @@ enum LilaFeatureRegistry {
             keywords: ["network", "subscription", "proxy", "nodes", "vpn"], initials: "vpn",
             category: .network, systemImage: "network",
             routeID: "aurora:networkHub", status: .available, risk: .low,
-            compatibility: nil))
+            compatibility: nil,
+            tutorialID: "extra.networkHub"))
         features.append(LilaFeature(
             id: "extra.nodeSubscription", nameZH: AL("Node Subscriptions"), nameEN: "Node Subscriptions",
             summary: AL("Import subscription links and manage nodes inside the Network Hub."),
             keywords: ["subscription", "vless", "clash", "nodes"], initials: "jddy",
             category: .network, systemImage: "list.bullet.rectangle",
             routeID: "aurora:networkHub", status: .available, risk: .low,
-            compatibility: nil))
+            compatibility: nil,
+            tutorialID: "extra.nodeSubscription"))
         features.append(LilaFeature(
             id: "extra.otaUpdateCenter", nameZH: AL("Software Update"), nameEN: "Software Update",
             summary: AL("Check for updates, read changelogs and manage OTA resources."),
             keywords: ["ota", "update", "release"], initials: "rjgx",
             category: .profile, systemImage: "arrow.down.circle",
             routeID: "aurora:otaUpdateCenter", status: .available, risk: .low,
-            compatibility: nil))
+            compatibility: nil,
+            tutorialID: "extra.otaUpdateCenter"))
         // Signing & auto-renewal is a first-class registry entry
         // (58000038 P1) so search, favorites, recent use and the
         // home common-8 all point at the same page. It resolves
@@ -468,7 +482,8 @@ enum LilaFeatureRegistry {
             systemImage: "signature",
             routeID: "aurora:signing",
             status: .available, risk: .medium,
-            compatibility: nil))
+            compatibility: nil,
+            tutorialID: "home.signing"))
         // 美化中心 (58000049): the six-group beautification page
         // with the on-open device check and per-feature status
         // badges. Category .home keeps it with the other
@@ -487,14 +502,16 @@ enum LilaFeatureRegistry {
             systemImage: "paintpalette.fill",
             routeID: "aurora:beautify",
             status: .available, risk: .low,
-            compatibility: nil))
+            compatibility: nil,
+            tutorialID: "page.beautify"))
         features.append(LilaFeature(
             id: "extra.studio", nameZH: AL("Wallpaper Studio"), nameEN: "Wallpaper Studio",
             summary: AL("Wallpapers, lock-screen previews and creative exports."),
             keywords: ["wallpaper", "studio", "camlo"], initials: "bzgf",
             category: .studio, systemImage: "photo.stack",
             routeID: "officialTools", status: .available, risk: .low,
-            compatibility: nil))
+            compatibility: nil,
+            tutorialID: "extra.studio"))
         return features
     }
 

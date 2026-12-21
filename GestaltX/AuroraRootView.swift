@@ -260,7 +260,8 @@ extension EnvironmentValues {
 // MARK: - Feature detail
 
 /// A feature link that opens the feature page directly (no detail step in
-/// between). Long-press offers favorites and the detail page.
+/// between), with the tutorial "?" button at its trailing edge.
+/// Long-press offers favorites and the detail page.
 struct AuroraFeatureLink<Content: View>: View {
     let feature: LilaFeature
     /// Press feedback for the label: cards settle, rows inside
@@ -280,31 +281,38 @@ struct AuroraFeatureLink<Content: View>: View {
     }
 
     var body: some View {
-        Group {
-            if feature.auroraDestination == .networkHub, let openNetworkHub {
-                Button(action: { openNetworkHub() }, label: label)
-            } else if feature.id == AuroraHomeCore.signingID, !usesAuroraRoutes,
-                      let signingDestination {
-                NavigationLink { signingDestination() } label: { label() }
-            } else if usesAuroraRoutes {
-                NavigationLink(value: AuroraCatalogRoute(featureID: feature.id)) { label() }
-            } else {
-                NavigationLink { AuroraFeatureRouteView(feature: feature) } label: { label() }
+        // The tutorial "?" sits beside the link, never inside it:
+        // tapping the row still opens the feature directly, and
+        // tapping "?" only opens the tutorial bottom sheet.
+        HStack(spacing: LilaSpacing.xSmall) {
+            Group {
+                if feature.auroraDestination == .networkHub, let openNetworkHub {
+                    Button(action: { openNetworkHub() }, label: label)
+                } else if feature.id == AuroraHomeCore.signingID, !usesAuroraRoutes,
+                          let signingDestination {
+                    NavigationLink { signingDestination() } label: { label() }
+                } else if usesAuroraRoutes {
+                    NavigationLink(value: AuroraCatalogRoute(featureID: feature.id)) { label() }
+                } else {
+                    NavigationLink { AuroraFeatureRouteView(feature: feature) } label: { label() }
+                }
             }
-        }
-        .lilaPressStyle(pressKind)
-        .contextMenu {
-            Button {
-                favoritesRaw = LilaUsageStore.togglingFavorite(feature.id, in: favoritesRaw)
-            } label: {
-                Label(isFavorite ? AL("Remove from Favorites") : AL("Add to Favorites"),
-                      systemImage: isFavorite ? "star.slash" : "star")
+            .lilaPressStyle(pressKind)
+            .contextMenu {
+                Button {
+                    favoritesRaw = LilaUsageStore.togglingFavorite(feature.id, in: favoritesRaw)
+                } label: {
+                    Label(isFavorite ? AL("Remove from Favorites") : AL("Add to Favorites"),
+                          systemImage: isFavorite ? "star.slash" : "star")
+                }
+                NavigationLink {
+                    AuroraFeatureDetailView(feature: feature)
+                } label: {
+                    Label(AL("Details"), systemImage: "info.circle")
+                }
             }
-            NavigationLink {
-                AuroraFeatureDetailView(feature: feature)
-            } label: {
-                Label(AL("Details"), systemImage: "info.circle")
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            LilaTutorialButton(featureID: feature.tutorialID, title: feature.displayName)
         }
     }
 }

@@ -244,11 +244,18 @@ struct AuroraHomeView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NativeDesign.panelGap) {
                 if LilaFeatureRegistry.searchKey(searchText).isEmpty {
-                    NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
-                        deviceOverviewCard
+                    HStack(spacing: LilaSpacing.xSmall) {
+                        NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
+                            deviceOverviewCard
+                        }
+                        .buttonStyle(LilaCardPressStyle())
+                        .accessibilityIdentifier("aurora-device-overview")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        LilaTutorialButton(
+                            featureID: "page.deviceDiagnostics",
+                            title: LilaFeatureRegistry.feature(id: "page.deviceDiagnostics")?.displayName
+                                ?? LilaCopy.localized("设备诊断", "Device Diagnostics"))
                     }
-                    .buttonStyle(LilaCardPressStyle())
-                    .accessibilityIdentifier("aurora-device-overview")
                     .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
                     .lilaScrollFade()
                     readRecovery
