@@ -153,7 +153,9 @@ struct SigningEnhanceSection: View {
                           "Enhancements are written before signing and covered by the signature: 120 Hz sets CADisableMinimumFrameDurationOnPhone and only helps where the app renders at high refresh on a ProMotion display; increased memory needs the profile to grant increased-memory-limit and fails clearly without it, never silently; renaming clears localised name overrides; the icon replaces the primary icon. Renewal keeps these changes. Open the app after install to verify."))
                 .font(.footnote).foregroundStyle(.secondary)
         }
-        .task(id: center.overview.pendingImport?.bundleID) {
+        .task(id: center.overview.pendingImport.map {
+            "\($0.bundleID)-\($0.version)-\($0.build)"
+        }) {
             infoPlist = await center.pendingInfoPlist()
         }
         .onChange(of: photoItem) { _, item in

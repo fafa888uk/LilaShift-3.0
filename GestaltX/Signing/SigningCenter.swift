@@ -1633,6 +1633,9 @@ final class SigningCenter: ObservableObject {
     /// enhancement preview and plist editor; nil (with the
     /// reason recorded) when it cannot be read.
     func pendingInfoPlist() async -> [String: Any]? {
+        // No pending import (for example just installed):
+        // nothing to preview, and not a failure to report.
+        guard overview.pendingImport != nil else { return nil }
         do { return try await worker.pendingInfoPlist() } catch {
             record(signingDescription(error), failed: true)
             return nil
