@@ -158,14 +158,10 @@ final class FunToolsTests: XCTestCase {
         XCTAssertTrue(SystemAdjustCatalog.liveSwitches.contains {
             $0.key == "ReduceMotionEnabled" && $0.domain == .accessibility
         })
-        // Every screenshot item without a write path stays listed
-        // as unavailable, with a reason, and never as a live switch.
-        let liveKeys = Set(SystemAdjustCatalog.liveSwitches.map(\.key))
-        XCTAssertEqual(SystemAdjustCatalog.unavailable.count, 7)
-        for item in SystemAdjustCatalog.unavailable {
-            XCTAssertFalse(item.reasonZH.isEmpty, item.id)
-            XCTAssertFalse(liveKeys.contains(item.id), item.id)
-        }
+        // Items without a real write path are removed, not shown
+        // as disabled fake switches: only the three live switches
+        // exist on this page.
+        XCTAssertEqual(SystemAdjustCatalog.liveSwitches.count, 3)
         // Registry + home wiring resolve.
         let feature = LilaFeatureRegistry.feature(id: "page.systemAdjust")
         XCTAssertNotNil(feature)
