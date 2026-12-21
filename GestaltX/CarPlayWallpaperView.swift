@@ -6,6 +6,7 @@
 //  致谢与许可证见该文件头与 THIRD_PARTY_NOTICES.md。
 //
 
+import Combine
 import PhotosUI
 import SwiftUI
 import UIKit
