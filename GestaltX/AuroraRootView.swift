@@ -51,6 +51,7 @@ struct AuroraRootView: View {
                                         }))
         .modifier(UpdateNavigation())
         .modifier(OTAUpdatePrompt())
+        .modifier(OTAAnnouncementPopup())
         .modifier(LilaLanguageMigrationPrompt(candidate: $languageToConfirm, selection: $appLanguage))
         .environment(\.locale, LilaLanguage.locale(for: appLanguage))
         .id(appLanguage)

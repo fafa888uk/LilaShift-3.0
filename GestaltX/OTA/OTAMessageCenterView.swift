@@ -87,7 +87,7 @@ struct OTAMessageCenterView: View {
     }
 
     /// 公告时间为 ISO8601 字符串，解析后按本地格式展示，解析失败时原样显示。
-    fileprivate static func displayDate(_ isoString: String) -> String {
+    static func displayDate(_ isoString: String) -> String {
         guard let date = ISO8601DateFormatter().date(from: isoString) else { return isoString }
         return date.formatted(date: .abbreviated, time: .omitted)
     }

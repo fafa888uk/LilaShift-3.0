@@ -617,6 +617,32 @@ final class OTAUpdateCenter: ObservableObject {
 
     // MARK: - 公告操作
 
+    /// 下一条应弹窗的公告（未读且未弹过的第一条），无则 nil。
+    var popupAnnouncement: OTAAnnouncement? {
+        OTAAnnouncementFilter.popupCandidate(allAnnouncements, store: store)
+    }
+
+    private var announcementsRefreshInFlight = false
+
+    /// 独立拉取公告供弹窗与消息中心使用，不依赖更新检查
+    /// 是否成功：离线或拉取失败静默保留现有列表，不弹窗
+    /// 不报错。并发调用合并为一次拉取。
+    func refreshAnnouncements() async {
+        guard !announcementsRefreshInFlight else { return }
+        announcementsRefreshInFlight = true
+        defer { announcementsRefreshInFlight = false }
+        guard let fetched = try? await client.fetchAnnouncements() else { return }
+        allAnnouncements = fetched
+        announcements = OTAAnnouncementFilter.visible(fetched, store: store)
+    }
+
+    /// 关掉公告弹窗：记已弹与已读，同一公告不再弹；
+    /// 还有下一条未读公告时由弹窗层接着弹。
+    func closeAnnouncementPopup(_ a: OTAAnnouncement) {
+        store.markAnnouncementPopupClosed(id: a.id)
+        announcements = OTAAnnouncementFilter.visible(allAnnouncements, store: store)
+    }
+
     /// 标记公告已读。
     func markAnnouncementRead(_ a: OTAAnnouncement) {
         store.markAnnouncementRead(id: a.id)

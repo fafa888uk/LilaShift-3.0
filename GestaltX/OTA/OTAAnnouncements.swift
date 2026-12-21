@@ -121,4 +121,19 @@ enum OTAAnnouncementFilter {
     static func isUnread(_ a: OTAAnnouncement, store: OTAStore) -> Bool {
         !store.readAnnouncementIDs.contains(a.id)
     }
+
+    /// 下一条应弹窗的公告：可见集合里第一条未读且未弹过
+    /// 的公告（critical 优先、其后按发布时间降序，与消息
+    /// 中心排序一致）。已读、已关闭、已静默、已过期或
+    /// 未启用的公告不弹；拉取失败时上层传入空集合，
+    /// 这里自然返回 nil，不弹窗不报错。关掉弹窗时上层
+    /// 同时记已读与已弹，同一公告不再弹，新 id 再弹一次。
+    static func popupCandidate(_ list: [OTAAnnouncement],
+                               store: OTAStore,
+                               now: Date = Date()) -> OTAAnnouncement? {
+        let shown = store.popupShownAnnouncementIDs
+        return visible(list, store: store, now: now).first {
+            isUnread($0, store: store) && !shown.contains($0.id)
+        }
+    }
 }
