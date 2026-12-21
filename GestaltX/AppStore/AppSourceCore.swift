@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// App source store core: AltStore-format source subscriptions,
+// App source store core: AltStore/ESign-format source subscriptions,
 // catalog browsing models and the auto-update decision planner.
 //
 // Licence note (checked 2026-12-21): the AltStore source JSON
@@ -68,6 +68,17 @@ public struct AppSourceApp: Identifiable, Equatable, Sendable {
     public var localizedDescription: String?
     public var iconURL: URL?
     public var screenshotURLs: [URL]
+    public var subtitle: String?
+    /// ESign sources can lock entries behind an unlock code;
+    /// locked entries carry no download URL until unlocked in
+    /// the source's own app, so they browse but cannot install.
+    public var isLocked: Bool
+    /// ESign entries have no bundleIdentifier; a stable synthetic
+    /// ID is derived for identity only and never shown as a real
+    /// bundle ID or used to verify a downloaded IPA.
+    public var hasSyntheticBundleID: Bool {
+        bundleIdentifier.hasPrefix("esign.")
+    }
     /// Newest first: valid versions sorted descending, then any
     /// non-version strings in the order the source listed them.
     public var versions: [AppSourceVersion]
@@ -75,7 +86,8 @@ public struct AppSourceApp: Identifiable, Equatable, Sendable {
 
     public init(name: String, bundleIdentifier: String, developerName: String? = nil,
                 localizedDescription: String? = nil, iconURL: URL? = nil,
-                screenshotURLs: [URL] = [], versions: [AppSourceVersion] = []) {
+                screenshotURLs: [URL] = [], versions: [AppSourceVersion] = [],
+                subtitle: String? = nil, isLocked: Bool = false) {
         self.name = name
         self.bundleIdentifier = bundleIdentifier
         self.developerName = developerName
@@ -83,6 +95,8 @@ public struct AppSourceApp: Identifiable, Equatable, Sendable {
         self.iconURL = iconURL
         self.screenshotURLs = screenshotURLs
         self.versions = versions
+        self.subtitle = subtitle
+        self.isLocked = isLocked
     }
 
     public var latestVersion: AppSourceVersion? { versions.first }
@@ -101,14 +115,17 @@ public struct AppSourceCatalog: Equatable, Sendable {
     public var identifier: String?
     public var subtitle: String?
     public var iconURL: URL?
+    public var message: String?
     public var apps: [AppSourceApp]
 
     public init(name: String? = nil, identifier: String? = nil, subtitle: String? = nil,
-                iconURL: URL? = nil, apps: [AppSourceApp] = []) {
+                iconURL: URL? = nil, message: String? = nil,
+                apps: [AppSourceApp] = []) {
         self.name = name
         self.identifier = identifier
         self.subtitle = subtitle
         self.iconURL = iconURL
+        self.message = message
         self.apps = apps
     }
 }
@@ -124,9 +141,20 @@ public enum AppSourceFormat {
     /// (some sources need one); the update tracker applies its
     /// own stricter rule when it registers the app.
     public static func validatedSourceURL(_ text: String) -> URL? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count <= 2048, let url = URL(string: trimmed),
-              isSafeHTTPS(url) else { return nil }
+        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count <= 2048, !trimmed.isEmpty else { return nil }
+        // Bare host typed by hand (apt.91ios.fun): assume HTTPS.
+        if !trimmed.contains("://") {
+            guard trimmed.contains("."), !trimmed.contains(" ") else { return nil }
+            trimmed = "https://" + trimmed
+        }
+        guard var url = URL(string: trimmed), isSafeHTTPS(url) else { return nil }
+        // Known ESign source host: the catalog lives at /appstore,
+        // the bare root is not a source document.
+        if url.host?.lowercased() == "apt.91ios.fun",
+           url.path.isEmpty || url.path == "/" {
+            url = url.appendingPathComponent("appstore")
+        }
         return url
     }
 
@@ -143,8 +171,33 @@ public enum AppSourceFormat {
         var name: String?
         var identifier: String?
         var subtitle: String?
-        var iconURL: URL?
+        var message: String?
+        var iconURL: FlexibleURL?
+        var sourceicon: FlexibleURL?
         var apps: [RawApp]?
+    }
+
+    /// ESign sources emit empty strings for missing URLs; a
+    /// plain URL field would fail the whole catalog decode.
+    private struct FlexibleURL: Decodable {
+        var value: URL?
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            let text = (try? container.decode(String.self))?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            value = text.flatMap { $0.isEmpty ? nil : URL(string: $0) }
+        }
+    }
+
+    private struct FlexibleString: Decodable {
+        var value: String?
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let text = try? container.decode(String.self) { value = text }
+            else if let int = try? container.decode(Int.self) { value = String(int) }
+            else if let bool = try? container.decode(Bool.self) { value = bool ? "1" : "0" }
+            else { value = nil }
+        }
     }
 
     private struct RawApp: Decodable {
@@ -152,14 +205,16 @@ public enum AppSourceFormat {
         var bundleIdentifier: String?
         var developerName: String?
         var localizedDescription: String?
-        var iconURL: URL?
-        var screenshotURLs: [URL]?
+        var subtitle: String?
+        var lock: FlexibleString?
+        var iconURL: FlexibleURL?
+        var screenshotURLs: [FlexibleURL]?
         var versions: [RawVersion]?
         // Legacy single-version form.
         var version: String?
         var versionDate: String?
         var versionDescription: String?
-        var downloadURL: URL?
+        var downloadURL: FlexibleURL?
         var size: FlexibleInt64?
     }
 
@@ -167,7 +222,7 @@ public enum AppSourceFormat {
         var version: String?
         var buildVersion: String?
         var date: String?
-        var downloadURL: URL?
+        var downloadURL: FlexibleURL?
         var size: FlexibleInt64?
         var localizedDescription: String?
         var minOSVersion: String?
@@ -192,32 +247,46 @@ public enum AppSourceFormat {
         var apps: [AppSourceApp] = []
         for entry in raw.apps ?? [] {
             guard let name = entry.name?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  !name.isEmpty,
-                  let bundleID = entry.bundleIdentifier,
-                  isValidBundleIdentifier(bundleID),
-                  seen.insert(bundleID).inserted else { continue }
+                  !name.isEmpty else { continue }
+            // AltStore entries carry a real bundle ID; ESign
+            // entries do not, so derive a stable synthetic ID
+            // from name+subtitle+version+size for identity only.
+            let bundleID: String
+            if let real = entry.bundleIdentifier, isValidBundleIdentifier(real) {
+                bundleID = real
+            } else if entry.bundleIdentifier == nil {
+                bundleID = syntheticID(
+                    name: name, subtitle: entry.subtitle,
+                    version: entry.version, size: entry.size?.value)
+            } else { continue }
+            guard seen.insert(bundleID).inserted else { continue }
+            let locked = entry.lock?.value == "1" || entry.lock?.value == "true"
             apps.append(AppSourceApp(
                 name: name,
                 bundleIdentifier: bundleID,
                 developerName: entry.developerName,
-                localizedDescription: entry.localizedDescription,
-                iconURL: entry.iconURL.flatMap { isSafeHTTPS($0) ? $0 : nil },
-                screenshotURLs: (entry.screenshotURLs ?? []).filter(isSafeHTTPS),
-                versions: versions(of: entry)))
+                localizedDescription: entry.localizedDescription
+                    ?? entry.versionDescription,
+                iconURL: entry.iconURL?.value.flatMap { isSafeHTTPS($0) ? $0 : nil },
+                screenshotURLs: (entry.screenshotURLs ?? [])
+                    .compactMap(\.value).filter(isSafeHTTPS),
+                versions: versions(of: entry, locked: locked),
+                subtitle: entry.subtitle, isLocked: locked))
         }
         return AppSourceCatalog(
             name: raw.name, identifier: raw.identifier, subtitle: raw.subtitle,
-            iconURL: raw.iconURL.flatMap { isSafeHTTPS($0) ? $0 : nil },
-            apps: apps)
+            iconURL: (raw.iconURL?.value ?? raw.sourceicon?.value)
+                .flatMap { isSafeHTTPS($0) ? $0 : nil },
+            message: raw.message, apps: apps)
     }
 
-    private static func versions(of entry: RawApp) -> [AppSourceVersion] {
+    private static func versions(of entry: RawApp, locked: Bool = false) -> [AppSourceVersion] {
         var list: [AppSourceVersion] = (entry.versions ?? []).compactMap { raw in
             guard let version = raw.version?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !version.isEmpty else { return nil }
             return AppSourceVersion(
                 version: version, buildVersion: raw.buildVersion,
-                date: raw.date.flatMap(parseDate), downloadURL: raw.downloadURL,
+                date: raw.date.flatMap(parseDate), downloadURL: locked ? nil : raw.downloadURL?.value,
                 size: raw.size?.value, localizedDescription: raw.localizedDescription,
                 minOSVersion: raw.minOSVersion)
         }
@@ -225,7 +294,7 @@ public enum AppSourceFormat {
            !version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             list = [AppSourceVersion(
                 version: version, date: entry.versionDate.flatMap(parseDate),
-                downloadURL: entry.downloadURL, size: entry.size?.value,
+                downloadURL: locked ? nil : entry.downloadURL?.value, size: entry.size?.value,
                 localizedDescription: entry.versionDescription)]
         }
         // Dedupe identical version+build, keeping the first entry
@@ -247,6 +316,18 @@ public enum AppSourceFormat {
             .sorted { VersionCompare.compare($0.version, $1.version) > 0 }
         let invalid = deduped.filter { !VersionCompare.isValidVersion($0.version) }
         return valid + invalid
+    }
+
+    static func syntheticID(name: String, subtitle: String?,
+                            version: String?, size: Int64?) -> String {
+        let seed = [name, subtitle ?? "", version ?? "", String(size ?? 0)]
+            .joined(separator: "|")
+        var hash: UInt64 = 1469598103934665603
+        for byte in seed.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 1099511628211
+        }
+        return "esign." + String(hash, radix: 16)
     }
 
     static func parseDate(_ text: String) -> Date? {

@@ -135,8 +135,58 @@ final class AppSourceStoreTests: XCTestCase {
             "https://example.com/apps.json?token=abc"))
         XCTAssertNil(AppSourceFormat.validatedSourceURL("http://example.com/apps.json"))
         XCTAssertNil(AppSourceFormat.validatedSourceURL("https://user:pw@example.com/a.json"))
-        XCTAssertNil(AppSourceFormat.validatedSourceURL("example.com/apps.json"))
+        XCTAssertEqual(
+            AppSourceFormat.validatedSourceURL("example.com/apps.json")?.absoluteString,
+            "https://example.com/apps.json")
+        // 91ios ESign source: bare host auto-completes to /appstore.
+        XCTAssertEqual(
+            AppSourceFormat.validatedSourceURL("apt.91ios.fun")?.absoluteString,
+            "https://apt.91ios.fun/appstore")
+        XCTAssertEqual(
+            AppSourceFormat.validatedSourceURL("https://apt.91ios.fun")?.absoluteString,
+            "https://apt.91ios.fun/appstore")
+        XCTAssertEqual(
+            AppSourceFormat.validatedSourceURL("https://apt.91ios.fun/appstore")?.absoluteString,
+            "https://apt.91ios.fun/appstore")
         XCTAssertNil(AppSourceFormat.validatedSourceURL(""))
+    }
+
+    func testParsesESignSourceWithLockedEntries() throws {
+        // Shape of https://apt.91ios.fun/appstore: no
+        // bundleIdentifier, lock/downloadURL/size as strings,
+        // empty-string URLs, sourceicon/message at top level.
+        let catalog = try parse("""
+        {"name":"91Sign官方源","message":"公告","identifier":"x",
+         "sourceURL":"https://apt.91ios.fun/appstore",
+         "sourceicon":"https://apt.91ios.fun/icon.png",
+         "apps":[
+          {"name":"微信","subtitle":"多开","type":"1","version":"8.0.81",
+           "versionDate":"2026-12-09T02:56:00+00:00",
+           "versionDescription":"notes","lock":"1","downloadURL":"",
+           "isLanZouCloud":"0","iconURL":"https://example.com/wx.png",
+           "tintColor":"","size":"504053266"},
+          {"name":"微信","subtitle":"官替","type":"1","version":"8.0.81",
+           "versionDate":"2026-12-09T02:55:38+00:00",
+           "versionDescription":"notes2","lock":"0",
+           "downloadURL":"https://example.com/wx.ipa",
+           "iconURL":"","tintColor":"","size":"503577729"}
+         ]}
+        """)
+        XCTAssertEqual(catalog.name, "91Sign官方源")
+        XCTAssertEqual(catalog.message, "公告")
+        XCTAssertEqual(catalog.iconURL?.absoluteString, "https://apt.91ios.fun/icon.png")
+        XCTAssertEqual(catalog.apps.count, 2)
+        let locked = try XCTUnwrap(catalog.apps.first)
+        XCTAssertTrue(locked.isLocked)
+        XCTAssertTrue(locked.hasSyntheticBundleID)
+        XCTAssertEqual(locked.subtitle, "多开")
+        XCTAssertNil(locked.installableVersion)
+        XCTAssertEqual(locked.latestVersion?.size, 504053266)
+        let open = try XCTUnwrap(catalog.apps.last)
+        XCTAssertFalse(open.isLocked)
+        XCTAssertEqual(open.installableVersion?.downloadURL?.absoluteString,
+                       "https://example.com/wx.ipa")
+        XCTAssertNotEqual(locked.bundleIdentifier, open.bundleIdentifier)
     }
 
     // MARK: Auto-update planner

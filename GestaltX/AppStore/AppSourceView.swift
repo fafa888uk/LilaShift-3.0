@@ -8,6 +8,7 @@ struct AppSourceView: View {
     @ObservedObject private var center = AppSourceCenter.shared
     @ObservedObject private var signing = SigningCenter.shared
     @State private var newSourceURL = ""
+    @State private var appSearch = ""
 
     var body: some View {
         Form {
@@ -181,8 +182,8 @@ struct AppSourceView: View {
             Text(LilaCopy.localized("添加源", "Add Source"))
         } footer: {
             Text(LilaCopy.localized(
-                "支持 AltStore 格式源（apps.json），只接受 HTTPS 地址。源里的应用由源作者提供，紫序只负责下载、校验包名版本、签名和安装，不保证应用本身安全。",
-                "AltStore-format sources (apps.json) over HTTPS only. Apps come from the source author; LilaShift downloads, verifies bundle ID and version, signs and installs, and does not vouch for the apps themselves."))
+                "支持 AltStore 与 ESign/轻松签格式源，只接受 HTTPS 地址（apt.91ios.fun 会自动补全为 /appstore）。源里的应用由源作者提供，紫序只负责下载、校验、签名和安装，不保证应用本身安全；ESign 源锁定条目需先在源方解锁才有下载链接。",
+                "AltStore and ESign-format sources over HTTPS only (apt.91ios.fun auto-completes to /appstore). Apps come from the source author; LilaShift downloads, verifies, signs and installs, and does not vouch for the apps themselves. Locked ESign entries need unlocking with the source first."))
         }
     }
 
@@ -203,7 +204,22 @@ struct AppSourceView: View {
                                             "No browsable apps in this source."))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                ForEach(catalog.apps) { app in
+                if catalog.apps.count > 50 {
+                    TextField(LilaCopy.localized("搜索应用", "Search apps"),
+                              text: $appSearch)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("appSource.search")
+                    Text(LilaCopy.localized(
+                        "共 \(catalog.apps.count) 个应用，显示前 200 个匹配项，搜索可缩小范围。",
+                        "\(catalog.apps.count) apps; showing first 200 matches, search to narrow."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(Array(catalog.apps.filter { app in
+                    appSearch.isEmpty
+                        || app.name.localizedCaseInsensitiveContains(appSearch)
+                        || (app.subtitle?.localizedCaseInsensitiveContains(appSearch) ?? false)
+                }.prefix(200))) { app in
                     NavigationLink {
                         AppSourceAppDetailView(app: app, sourceURL: subscription.url)
                     } label: {
@@ -307,8 +323,21 @@ struct AppSourceAppDetailView: View {
                         if let developer = app.developerName, !developer.isEmpty {
                             Text(developer).font(.subheadline).foregroundStyle(.secondary)
                         }
-                        Text(app.bundleIdentifier)
-                            .font(.caption).foregroundStyle(.secondary)
+                        if app.hasSyntheticBundleID {
+                            Text(LilaCopy.localized(
+                                "ESign 源条目（源里无包名，安装时以 IPA 实际包名为准）",
+                                "ESign entry (no bundle ID in source; the IPA's own ID is used)"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text(app.bundleIdentifier)
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        if app.isLocked {
+                            Text(LilaCopy.localized(
+                                "此条目被源锁定，需先在源方解锁，解锁前没有下载链接。",
+                                "Locked by the source; unlock it with the source first — no download link until then."))
+                                .font(.caption).foregroundStyle(.orange)
+                        }
                     }
                 }
                 if let latest = app.installableVersion {

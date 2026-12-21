@@ -38,8 +38,8 @@ enum AppSourceIssue: String, LocalizedError {
             return LilaCopy.localized("网络请求失败，请检查连接后重试。",
                                       "The network request failed; check the connection and retry.")
         case .invalidSource:
-            return LilaCopy.localized("源内容无法解析，不是有效的 AltStore 格式源。",
-                                      "The source could not be parsed; it is not a valid AltStore-format source.")
+            return LilaCopy.localized("源内容无法解析，不是有效的 AltStore/ESign 格式源。",
+                                      "The source could not be parsed; it is not a valid AltStore/ESign-format source.")
         case .renameNeeded:
             return LilaCopy.localized("当前证书不能按原包名签名，需要确认改包名后才能安装。",
                                       "The saved certificate cannot sign the original bundle ID; confirm a rename to install.")
@@ -95,7 +95,7 @@ actor AppSourceReader {
     }
 
     func fetchCatalog(_ url: URL) async throws -> AppSourceCatalog {
-        let file = try await download(url, maximum: 8 << 20)
+        let file = try await download(url, maximum: 32 << 20)
         defer { try? FileManager.default.removeItem(at: file) }
         return try AppSourceFormat.parse(Data(contentsOf: file))
     }
@@ -109,7 +109,10 @@ actor AppSourceReader {
         let file = try await download(url, maximum: 1 << 30)
         do {
             let info = try DVTIPAPackageInspector.inspect(file)
-            guard info.bundleID == app.bundleIdentifier else {
+            // ESign entries have no source-side bundle ID; the
+            // IPA's own ID is authoritative there.
+            guard app.hasSyntheticBundleID
+                    || info.bundleID == app.bundleIdentifier else {
                 throw AppSourceIssue.mismatch
             }
             if info.isFairPlayEncrypted { throw AppSourceIssue.encrypted }
@@ -181,7 +184,13 @@ final class AppSourceCenter: ObservableObject {
         autoUpdateRequested = defaults.bool(forKey: Self.autoUpdateKey)
         if let data = defaults.data(forKey: Self.subscriptionsKey),
            let decoded = try? JSONDecoder().decode([AppSourceSubscription].self, from: data) {
-            subscriptions = decoded
+            subscriptions = decoded.map { sub in
+                var sub = sub
+                if let fixed = AppSourceFormat.validatedSourceURL(sub.url.absoluteString) {
+                    sub.url = fixed
+                }
+                return sub
+            }
         }
         if let data = defaults.data(forKey: Self.linksKey),
            let decoded = try? JSONDecoder().decode(
@@ -288,7 +297,7 @@ final class AppSourceCenter: ObservableObject {
             let imported = await SigningCenter.shared.importIPA(file)
             await reader.discard(file)
             guard imported, let pending = SigningCenter.shared.overview.pendingImport,
-                  pending.bundleID == app.bundleIdentifier else {
+                  app.hasSyntheticBundleID || pending.bundleID == app.bundleIdentifier else {
                 record(SigningCenter.shared.message, failed: true)
                 return false
             }
@@ -338,7 +347,7 @@ final class AppSourceCenter: ObservableObject {
             record(SigningCenter.shared.message, failed: true)
             return false
         }
-        let installedID = renameTarget ?? app.bundleIdentifier
+        let installedID = renameTarget ?? (app.hasSyntheticBundleID ? pending.bundleID : app.bundleIdentifier)
         var link = links[installedID] ?? AppSourceInstalledLink(
             sourceBundleID: app.bundleIdentifier, installedBundleID: installedID,
             appName: app.name, sourceURL: sourceURL, installedVersion: version.version)
@@ -357,7 +366,7 @@ final class AppSourceCenter: ObservableObject {
         // install (or a source URL with a query) cannot register
         // there; its link above still drives expiry auto-update.
         var trackingNote = ""
-        if renameTarget == nil {
+        if renameTarget == nil && !app.hasSyntheticBundleID {
             do {
                 try SideloadCenter.shared.add(
                     id: app.bundleIdentifier, source: sourceURL.absoluteString,
