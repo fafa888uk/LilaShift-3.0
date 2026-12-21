@@ -169,6 +169,16 @@ public struct SigningProfile: Sendable {
             as? [String])?.contains("packet-tunnel-provider") == true
     }
 
+    /// Whether this profile actually grants the increased
+    /// memory limit the sign-time enhancement injects. Most
+    /// personal-team and random-identifier profiles do not;
+    /// the interface warns before signing and signing itself
+    /// refuses rather than emitting an ungranted entitlement
+    /// installd would reject.
+    public var grantsIncreasedMemory: Bool {
+        entitlementValues[SigningEnhancements.increasedMemoryKey] as? Bool == true
+    }
+
     /// Real entitlement validation for import: the profile's
     /// allowlist must actually produce rights for its identifier
     /// (app group / packet-tunnel included for LilaShift ids),
@@ -189,11 +199,13 @@ public struct SigningProfile: Sendable {
     }
 
     func rights(bundleID: String, allowMissingTunnel: Bool = false,
-                variant: SigningPolicy.BuildVariant = .full) throws -> Data {
+                variant: SigningPolicy.BuildVariant = .full,
+                enhancements: SigningEnhancements = .none) throws -> Data {
         let values = try PropertyListSerialization.propertyList(from: entitlementData, format: nil) as? [String: Any] ?? [:]
         let rights = try SigningPolicy.entitlements(allowed: values, team: team, id: bundleID,
                                                     allowMissingTunnel: allowMissingTunnel,
-                                                    variant: variant)
+                                                    variant: variant,
+                                                    enhancements: enhancements)
         return try PropertyListSerialization.data(fromPropertyList: rights, format: .xml, options: 0)
     }
 }
@@ -531,7 +543,8 @@ public enum SigningPolicy {
 
     static func entitlements(allowed: [String: Any], team: String, id: String,
                              allowMissingTunnel: Bool = false,
-                             variant: BuildVariant = .full) throws -> [String: Any] {
+                             variant: BuildVariant = .full,
+                             enhancements: SigningEnhancements = .none) throws -> [String: Any] {
         let app = team + "." + id
         guard validID(id),
               let pattern = allowed["application-identifier"] as? String,
@@ -597,6 +610,24 @@ public enum SigningPolicy {
             var seen: Set<String> = []
             let groups = granted.filter { seen.insert($0).inserted }
             if !groups.isEmpty { rights[groupKey] = groups }
+        }
+        // Sign-time increased memory: injected only when the
+        // profile actually grants it. Requesting it without
+        // the grant is an explicit failure, never a silent
+        // skip and never an ungranted entitlement installd
+        // would reject after signing. Extended virtual
+        // addressing rides along only when granted; it is a
+        // companion, not a requirement. The caller passes
+        // enhancements for the main component only, so
+        // extensions never receive the memory rights.
+        if enhancements.increasedMemory {
+            guard allowed[SigningEnhancements.increasedMemoryKey] as? Bool == true else {
+                throw SigningEnhancementError.memoryLimitNotGranted
+            }
+            rights[SigningEnhancements.increasedMemoryKey] = true
+            if allowed[SigningEnhancements.extendedVirtualAddressingKey] as? Bool == true {
+                rights[SigningEnhancements.extendedVirtualAddressingKey] = true
+            }
         }
         return rights
     }
@@ -1028,10 +1059,12 @@ public enum BundleSigner {
     /// ordinary upgrades, which only need a future expiry.
     public static func sign(copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
                             renewalExpiry: Date? = nil, now: Date = Date(),
-                            renameTo: String? = nil) throws -> SignedReceipt {
+                            renameTo: String? = nil,
+                            enhancements: SigningEnhancements = .none) throws -> SignedReceipt {
         try signWithOutcome(copy: app, identity: identity, profiles: profiles,
                             renewalExpiry: renewalExpiry, now: now,
-                            renameTo: renameTo).receipt
+                            renameTo: renameTo,
+                            enhancements: enhancements).receipt
     }
 
     /// Signs the disposable copy. `renameTo` is the explicit
@@ -1050,8 +1083,19 @@ public enum BundleSigner {
     public static func signWithOutcome(
         copy app: URL, identity: SigningIdentity, profiles: [SigningProfile],
         renewalExpiry: Date? = nil, now: Date = Date(),
-        renameTo: String? = nil) throws -> Outcome {
+        renameTo: String? = nil,
+        enhancements: SigningEnhancements = .none) throws -> Outcome {
         let components = try inventory(app)
+        // Enhancements are for other apps. LilaShift's own
+        // package shape (self-renewal included) never takes
+        // sign-time edits, and an invalid enhancement fails
+        // before any profile work or plist rewrite.
+        if !enhancements.isEmpty {
+            guard components.first?.id != SigningPolicy.aurora else {
+                throw SigningEnhancementError.notApplicableToSelf
+            }
+            try enhancements.validate()
+        }
         guard identity.validUntil > now, let main = components.first else {
             throw SigningFailure.expired
         }
@@ -1137,6 +1181,20 @@ public enum BundleSigner {
                 throw SigningFailure.readbackFailed
             }
         }
+        if !enhancements.isEmpty {
+            // Memory grant is checked against the profile
+            // that will actually sign the main component,
+            // before the bundle is touched: no grant, no
+            // signing, and the caller reports exactly that.
+            if enhancements.increasedMemory,
+               selected.first?.grantsIncreasedMemory != true {
+                throw SigningEnhancementError.memoryLimitNotGranted
+            }
+            // 120 Hz / display name / icon / plist edits land
+            // on the main bundle after any rename rewrite, so
+            // the signature covers the enhanced package.
+            try enhancements.apply(toAppAt: app)
+        }
         let fm = FileManager.default
         let working = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try fm.createDirectory(at: working, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
@@ -1163,7 +1221,9 @@ public enum BundleSigner {
             // identifier, so a renamed package gets the
             // profile-bound application-identifier and the
             // App Groups that profile grants.
-            try profile.rights(bundleID: effectiveIDs[i], variant: variant).write(to: rights)
+            try profile.rights(bundleID: effectiveIDs[i], variant: variant,
+                               enhancements: i == 0 ? enhancements : .none)
+                .write(to: rights)
             paths.append(file.path)
             entitlements.append(rights.path)
         }

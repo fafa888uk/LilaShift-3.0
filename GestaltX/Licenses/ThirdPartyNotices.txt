@@ -755,3 +755,13 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   code or assets are copied, and no third-party theme
   artwork is bundled (downloaded theme copyright stays with
   its creators, credited in the list from the source JSON).
+- **Signer** (design reference, MIT) — by llamajose.
+  Source: https://github.com/llamajose/signer (checked
+  2026-12-21). License: MIT (full text in
+  GestaltX/Licenses/Signer-MIT.txt). Only the product idea
+  was used: sign-time options that enable 120 Hz, request
+  increased memory, edit Info.plist and batch rename /
+  re-icon apps while signing. LilaShift's implementation
+  (SigningEngine/SigningEnhancements.swift and
+  GestaltX/Signing/SigningEnhanceView.swift) is independent;
+  no Signer code or assets are copied.

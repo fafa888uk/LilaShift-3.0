@@ -35,6 +35,12 @@ struct SigningOverview: Sendable {
     /// confirms the rename in the interface; nothing is
     /// renamed without that confirmation.
     var pendingRenameCandidates: [String] = []
+    /// Whether the saved profile that would sign the pending
+    /// import grants the increased memory limit. Nil when it
+    /// cannot be known yet (no material, or an Apple ID
+    /// refresh may still fetch a granting profile); signing
+    /// itself is the final check and fails by name.
+    var pendingGrantsIncreasedMemory: Bool?
     var signedApps: [SignedAppRecord] = []
     /// Material file present, whether or not its
     /// certificate still parses. Distinct from "nothing
@@ -112,6 +118,14 @@ struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     /// `bundleID` is always the installed identifier.
     /// Optional so records saved by older builds decode.
     var renamedFrom: String?
+    /// Sign-time increased memory was injected for this
+    /// app. The plist-side enhancements (120 Hz, name, icon,
+    /// edits) live in the cached signed package itself;
+    /// the memory entitlement is regenerated at every
+    /// signing, so renewal needs this flag to re-inject it
+    /// (and to fail clearly if the profile lost the grant).
+    /// Optional so records saved by older builds decode.
+    var increasedMemory: Bool?
     var id: String { bundleID }
     var autoRenewActive: Bool { suspension == nil && autoRenewEnabled != false }
     var snapshot: SigningPolicy.AppSnapshot {
@@ -645,6 +659,22 @@ actor SigningWorker {
             result.pendingDiagnosis = diagnosis == .ok ? nil : diagnosis
             result.pendingRenameCandidates = SigningPolicy.renameCandidates(
                 mainID: pending.bundleID, profiles: facts, now: Date())
+            // The profile that would sign the main component
+            // (as-is, or renamed to a bound identifier) is
+            // the one whose memory grant counts.
+            let signableIDs = [pending.bundleID] + result.pendingRenameCandidates
+            let signingProfiles = material.profiles
+                .compactMap { try? SigningProfile(data: $0) }
+                .filter { profile in
+                    profile.certificates.contains(identity.certificate)
+                        && profile.expiration > Date()
+                        && signableIDs.contains {
+                            SigningPolicy.matches(pattern: profile.identifier, id: $0)
+                        }
+                }
+            if let main = signingProfiles.max(by: { $0.expiration < $1.expiration }) {
+                result.pendingGrantsIncreasedMemory = main.grantsIncreasedMemory
+            }
         }
         result.signedApps = signedApps()
         result.registryUnreadable = fm.fileExists(atPath: registryURL.path)
@@ -1062,6 +1092,23 @@ actor SigningWorker {
                                     build: build, importedAt: Date()))
     }
 
+    /// Main Info.plist of the pending import, for the
+    /// enhancement preview and the plist editor. The
+    /// identity is re-checked against the pending record so
+    /// the preview can never describe a different package
+    /// than the one that will be signed.
+    func pendingInfoPlist() throws -> [String: Any] {
+        guard let pending = pendingImport() else {
+            throw SigningLocalError.invalidArchive
+        }
+        let info = try SigningArchive.readInfoPlist(
+            fromIPA: pendingStore.packageURL)
+        guard info["CFBundleIdentifier"] as? String == pending.bundleID else {
+            throw SigningLocalError.invalidArchive
+        }
+        return info
+    }
+
     /// Moves `staged` into the destination directory first,
     /// then swaps it over `destination`. The old file is
     /// removed only by the swap itself, so a failed move or
@@ -1182,6 +1229,7 @@ actor SigningWorker {
     func persistVerifiedInstallCache(
         bundleID id: String, version: String, build: String,
         expiry: Date, sourcePackage: URL?, renamedFrom: String? = nil,
+        increasedMemory: Bool? = nil,
         prepareStorage: @Sendable () throws -> Void = {
             try SigningStorage.prepare()
         }) -> SigningCacheCommit {
@@ -1219,7 +1267,8 @@ actor SigningWorker {
             bundleID: id, version: version, build: build,
             expiry: expiry, signedAt: Date(),
             autoRenewEnabled: previous?.autoRenewEnabled,
-            renamedFrom: renamedFrom ?? previous?.renamedFrom)
+            renamedFrom: renamedFrom ?? previous?.renamedFrom,
+            increasedMemory: increasedMemory ?? previous?.increasedMemory)
         var records = signedApps().filter { $0.bundleID != id }
         records.append(record)
         var cacheCommit = cacheStore.commit(
@@ -1260,6 +1309,7 @@ actor SigningWorker {
     /// can never silently install under a new identifier.
     func signAndInstall(task: SigningInstallTask,
                         renameTarget: String? = nil,
+                        enhancements: SigningEnhancements = .none,
                         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String = { _ in
                             throw AppleIDError.twoFactorRejected
                         },
@@ -1444,9 +1494,24 @@ actor SigningWorker {
         }
         let renewalExpiry = installKind.requiresExtension
             ? (prior?.expiry ?? recordedApp?.expiry) : nil
+        // Enhancements belong to a manual install the user
+        // just confirmed. Renewal of a recorded app re-injects
+        // only the memory entitlement (the plist-side edits
+        // are already inside the cached signed package);
+        // self-renewal never takes enhancements.
+        let effectiveEnhancements: SigningEnhancements = {
+            switch task {
+            case .manual: return enhancements
+            case .renewApp(let record):
+                return record.increasedMemory == true
+                    ? SigningEnhancements(increasedMemory: true) : .none
+            case .renewSelf: return .none
+            }
+        }()
         let signed = try BundleSigner.signWithOutcome(
             copy: app, identity: identity, profiles: profiles,
-            renewalExpiry: renewalExpiry, renameTo: confirmedRenameTarget)
+            renewalExpiry: renewalExpiry, renameTo: confirmedRenameTarget,
+            enhancements: effectiveEnhancements)
         let receipt = signed.receipt
         // The signed package must carry exactly the
         // identifier the user confirmed; a rename that did
@@ -1512,11 +1577,23 @@ actor SigningWorker {
                 // cache, the record and the installed app all
                 // carry the effective identifier and renewal
                 // re-signs it as-is.
+                // An enhanced install caches the signed
+                // package itself, like a renamed one: the
+                // 120 Hz key, name, icon and plist edits must
+                // survive renewal, which re-signs the cache.
                 cacheCommit = persistVerifiedInstallCache(
                     bundleID: effectiveID, version: receipt.version,
                     build: receipt.build, expiry: receipt.expiry,
-                    sourcePackage: signed.rename == nil ? sourcePackage : output,
-                    renamedFrom: signed.rename?.originalMainID)
+                    sourcePackage: signed.rename == nil
+                        && effectiveEnhancements.isEmpty
+                        ? sourcePackage : output,
+                    renamedFrom: signed.rename?.originalMainID,
+                    increasedMemory: {
+                        if case .manual = task {
+                            return effectiveEnhancements.increasedMemory
+                        }
+                        return nil
+                    }())
             }
             if case .manual(let pending) = task, cacheCommit.registrySaved {
                 // Installed and recorded: the pending slot is

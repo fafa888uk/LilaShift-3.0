@@ -17,7 +17,7 @@ import UniformTypeIdentifiers
 /// the pick handler validates extension and content and
 /// rejects files of the wrong kind, so a profile still
 /// cannot be imported as a certificate (and vice versa).
-private struct SigningFilePicker: UIViewControllerRepresentable {
+struct SigningFilePicker: UIViewControllerRepresentable {
     @Environment(\.dismiss) private var dismiss
     let allowsMultipleSelection: Bool
     let complete: ([URL]) -> Void
@@ -87,6 +87,10 @@ struct SigningView: View {
     /// original and new identifiers before anything runs.
     @State private var renameEnabled = true
     @State private var renameTargetSelection = ""
+    /// Sign-time enhancements for the pending import
+    /// (120 Hz, memory, rename, icon, Info.plist edits).
+    /// Reset for each newly imported package.
+    @State private var enhanceDraft = SigningEnhanceDraft()
 
     private var renameTarget: String? {
         let candidates = center.overview.pendingRenameCandidates
@@ -95,6 +99,36 @@ struct SigningView: View {
     }
     private var confirmedRenameTarget: String? {
         renameEnabled ? renameTarget : nil
+    }
+    /// One-line enhancement summary for the confirm dialog,
+    /// so the last tap before signing restates every change.
+    private var enhanceSummary: String {
+        let draft = enhanceDraft
+        guard !draft.isEmpty else {
+            return signCopy("未开启签名增强，按原包签名。",
+                            "No sign-time enhancements; signing the package as-is.")
+        }
+        var parts: [String] = []
+        if draft.enable120Hz { parts.append("120Hz") }
+        if draft.increasedMemory {
+            parts.append(signCopy("大内存", "increased memory"))
+        }
+        let name = draft.displayName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty {
+            parts.append(signCopy("改名为「\(name)」", "rename to \(name)"))
+        }
+        if draft.iconPNG != nil {
+            parts.append(signCopy("换图标", "new icon"))
+        }
+        if !draft.plistEdits.isEmpty {
+            parts.append(signCopy("Info.plist 修改 \(draft.plistEdits.count) 项",
+                                  "\(draft.plistEdits.count) Info.plist edits"))
+        }
+        return signCopy("签名增强：", "Enhancements: ")
+            + parts.joined(separator: signCopy("、", ", "))
+            + signCopy("。改动在签名前写入，失败会明确报错且不安装。",
+                       ". Written before signing; any failure is reported and nothing installs.")
     }
     private func renameExplanation(original: String, target: String) -> String {
         String(format: hubText(
@@ -174,6 +208,7 @@ struct SigningView: View {
                         .textSelection(.enabled)
                         .accessibilityIdentifier("signing-install-warning")
                 }
+                SigningEnhanceSection(draft: $enhanceDraft)
                 Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
                     .disabled(center.overview.certificateExpiry == nil || center.busy)
                     .accessibilityIdentifier("signing-install")
@@ -321,6 +356,7 @@ struct SigningView: View {
             // default: rename on, first candidate selected.
             renameEnabled = true
             renameTargetSelection = ""
+            enhanceDraft = SigningEnhanceDraft()
         }
         .onAppear { refillDeviceIfNeeded(); claimRoutedImports() }
         .onReceive(NotificationCenter.default.publisher(for: SharedRoutedInbox.notification)) { _ in
@@ -434,8 +470,9 @@ struct SigningView: View {
                                               "Rename to %@ and install"),
                               target)) {
                     Task {
-                        await center.installPending(pending,
-                                                    renameTarget: target)
+                        await center.installPending(
+                            pending, renameTarget: target,
+                            enhancements: enhanceDraft.enhancements)
                     }
                 }
                 .accessibilityIdentifier("signing-install-renamed")
@@ -447,7 +484,9 @@ struct SigningView: View {
                         // pending import could sign a different
                         // package than the one just confirmed.
                         if let pending = center.overview.pendingImport {
-                            await center.installPending(pending)
+                            await center.installPending(
+                                pending,
+                                enhancements: enhanceDraft.enhancements)
                         } else {
                             await center.install(renewSelf: false)
                         }
@@ -456,6 +495,7 @@ struct SigningView: View {
             }
             Button(signCopy("取消", "Cancel"), role: .cancel) {}
         } message: {
+            Text(enhanceSummary)
             if let target = confirmedRenameTarget,
                let pending = center.overview.pendingImport {
                 Text(renameExplanation(original: pending.bundleID,

@@ -117,6 +117,44 @@ func signingDVTDescription(_ issue: DVTError, stage: DVTInstallStage?) -> String
     return L(issue.messageKey)
 }
 
+/// User-facing text for a sign-time enhancement failure.
+/// Each case names the exact item and the way out; nothing
+/// was signed or installed when one of these is shown.
+func signingEnhancementDescription(_ issue: SigningEnhancementError) -> String {
+    switch issue {
+    case .invalidDisplayName:
+        return signCopy("应用名称不合法：不能为空、不超过 60 个字符且不能含控制字符。未签名安装，请改名后重试。",
+                        "The app name is invalid: it must be non-empty, at most 60 characters and free of control characters. Nothing was signed; fix the name and retry.")
+    case .invalidIcon(let reason):
+        return reason == "notSquare"
+            ? signCopy("图标不合法：需要正方形 PNG，边长 120–1024 像素。未签名安装，请换一张图标后重试。",
+                       "The icon is invalid: a square PNG of 120-1024 px is required. Nothing was signed; pick another icon and retry.")
+            : signCopy("图标不合法：需要 PNG 图片且不超过 4 MB。未签名安装，请换一张图标后重试。",
+                       "The icon is invalid: a PNG of at most 4 MB is required. Nothing was signed; pick another icon and retry.")
+    case .protectedKey(let key):
+        return signCopy("Info.plist 的 \(key) 是签名与安装依赖的键，不能在编辑器里修改。未签名安装。",
+                        "Info.plist key \(key) is required by signing and install and cannot be edited here. Nothing was signed.")
+    case .invalidKey(let key):
+        return signCopy("Info.plist 键名「\(key)」不合法：不能为空、不超过 128 个字符且不能含斜杠或控制字符。未签名安装。",
+                        "Info.plist key \"\(key)\" is invalid: non-empty, at most 128 characters, no slashes or control characters. Nothing was signed.")
+    case .duplicateKey(let key):
+        return signCopy("Info.plist 键 \(key) 被重复编辑，请只保留一处修改后重试。未签名安装。",
+                        "Info.plist key \(key) was edited twice; keep one edit and retry. Nothing was signed.")
+    case .invalidValue(let key, let reason):
+        return signCopy("Info.plist 键 \(key) 的值格式不对（\(reason)）。未签名安装，请改正后重试。",
+                        "Info.plist value for \(key) has the wrong format (\(reason)). Nothing was signed; fix it and retry.")
+    case .memoryLimitNotGranted:
+        return signCopy("大内存未生效且未签名安装：当前证书的描述文件没有授予 increased-memory-limit 权限，强行写入会被系统拒绝。请关闭「大内存」后重试，或换一张带该权限的证书与描述文件。",
+                        "Increased memory was not applied and nothing was signed: the current profile does not grant increased-memory-limit, and forcing it would be rejected by the system. Turn Increased memory off and retry, or use a certificate and profile that grant it.")
+    case .notApplicableToSelf:
+        return signCopy("签名增强只用于其他应用，不能改紫序自身安装包。未签名安装。",
+                        "Sign-time enhancements apply to other apps only, not to LilaShift itself. Nothing was signed.")
+    case .readbackFailed:
+        return signCopy("增强写入后回读校验未通过，未签名安装。请重新导入 IPA 后重试。",
+                        "Enhancement readback verification failed; nothing was signed. Re-import the IPA and retry.")
+    }
+}
+
 func signingDescription(_ error: Error) -> String {
     switch error {
     case let failure as URLError:
@@ -125,6 +163,8 @@ func signingDescription(_ error: Error) -> String {
         }
         return signCopy("网络请求未完成，请检查连接。", "The network request did not complete. Check your connection.")
     case let issue as SigningProfileError: return signingProfileDiagnosisDescription(issue)
+    case let issue as SigningEnhancementError:
+        return signingEnhancementDescription(issue)
     case let issue as SigningRenameError:
         return String(format: hubText(
             "无法改包名安装：以下扩展改名后没有绑定新包名且包含证书的未过期描述文件：%@。每个扩展都要有自己的描述文件（或通配描述文件）；未安装任何应用，也没有删除任何扩展。",
@@ -1582,9 +1622,89 @@ final class SigningCenter: ObservableObject {
     /// cannot sign the package under its own identifier.
     @discardableResult
     func installPending(_ pending: PendingImport,
-                        renameTarget: String? = nil) async -> Bool {
+                        renameTarget: String? = nil,
+                        enhancements: SigningEnhancements = .none) async -> Bool {
         await perform(task: .manual(pending), scheduled: false,
-                      renameTarget: renameTarget)
+                      renameTarget: renameTarget,
+                      enhancements: enhancements)
+    }
+
+    /// Main Info.plist of the pending import for the
+    /// enhancement preview and plist editor; nil (with the
+    /// reason recorded) when it cannot be read.
+    func pendingInfoPlist() async -> [String: Any]? {
+        // No pending import (for example just installed):
+        // nothing to preview, and not a failure to report.
+        guard overview.pendingImport != nil else { return nil }
+        do { return try await worker.pendingInfoPlist() } catch {
+            record(signingDescription(error), failed: true)
+            return nil
+        }
+    }
+
+    /// One batch item's outcome, in selection order.
+    struct BatchResult: Identifiable {
+        let id = UUID()
+        var name: String
+        var succeeded: Bool
+        var detail: String
+    }
+
+    /// Batch sign-and-install with unified enhancements:
+    /// each IPA is imported and installed in turn through
+    /// the same single-package path (rename to the bound
+    /// identifier when the certificate requires it), with
+    /// the display name resolved from `nameTemplate`
+    /// ({name} = original name, {n} = position). A failure
+    /// is recorded for that item and the batch continues;
+    /// the summary names every outcome, never a blanket
+    /// success. Returns per-item results for the interface.
+    @discardableResult
+    func installBatch(urls: [URL], nameTemplate: String?,
+                      enhancements: SigningEnhancements) async -> [BatchResult] {
+        var results: [BatchResult] = []
+        for (offset, url) in urls.enumerated() {
+            let label = url.deletingPathExtension().lastPathComponent
+            guard await importIPA(url), let pending = overview.pendingImport else {
+                results.append(BatchResult(
+                    name: label, succeeded: false,
+                    detail: message.isEmpty
+                        ? signCopy("导入失败", "Import failed") : message))
+                continue
+            }
+            var itemEnhancements = enhancements
+            if let nameTemplate,
+               !nameTemplate.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let info = await pendingInfoPlist()
+                let original = (info?["CFBundleDisplayName"] as? String)
+                    ?? (info?["CFBundleName"] as? String)
+                    ?? pending.bundleID
+                do {
+                    itemEnhancements.displayName =
+                        try SigningEnhancements.batchDisplayName(
+                            template: nameTemplate,
+                            originalName: original, index: offset + 1)
+                } catch {
+                    results.append(BatchResult(
+                        name: label, succeeded: false,
+                        detail: signingDescription(error)))
+                    continue
+                }
+            }
+            let ok = await installPending(
+                pending,
+                renameTarget: overview.pendingRenameCandidates.first,
+                enhancements: itemEnhancements)
+            results.append(BatchResult(
+                name: itemEnhancements.displayName ?? label,
+                succeeded: ok, detail: message))
+        }
+        let succeeded = results.filter(\.succeeded).count
+        record(signCopy(
+            "批量签名完成：\(succeeded)/\(results.count) 个成功。失败项原因见批量列表，未成功的没有安装。",
+            "Batch signing finished: \(succeeded)/\(results.count) succeeded. See the batch list for failure reasons; failed items were not installed."),
+            failed: succeeded != results.count)
+        return results
     }
 
     @discardableResult
@@ -1622,7 +1742,8 @@ final class SigningCenter: ObservableObject {
 
     @discardableResult
     private func perform(task: SigningInstallTask, scheduled: Bool,
-                         renameTarget: String? = nil) async -> Bool {
+                         renameTarget: String? = nil,
+                         enhancements: SigningEnhancements = .none) async -> Bool {
         guard !busy else {
             record(signingDescription(DVTInstallError.alreadyInProgress), failed: true)
             return false
@@ -1642,6 +1763,7 @@ final class SigningCenter: ObservableObject {
         do {
             let outcome = try await worker.signAndInstall(
                 task: task, renameTarget: renameTarget,
+                enhancements: enhancements,
                 twoFactor: { [weak self] kind in
                     guard let self, !scheduled else { throw AppleIDError.twoFactorRejected }
                     return try await self.requestTwoFactor(kind)
