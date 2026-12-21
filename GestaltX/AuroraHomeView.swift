@@ -107,11 +107,11 @@ enum AuroraHomeCore {
 
     static var sections: [Section] {
         [
-            // First screen: the eight most important features
-            // (58000049 user-confirmed order) — 国行 AI, eSIM,
-            // signing, backups, network check, beautify, global
-            // refresh and app glass, visible without scrolling
-            // past the status cards.
+            // Eight most important features (58000049
+            // user-confirmed order) — 国行 AI, eSIM, signing,
+            // backups, network check, beautify, global refresh
+            // and app glass, right below the pinned device and
+            // version/token status cards.
             Section(id: "common",
                     title: LilaCopy.localized("常用", "Common"),
                     entryIDs: ["dash.aiOnly", "dash.esimRegion",
@@ -255,11 +255,6 @@ struct AuroraHomeView: View {
                         gridEnabled: gridEnabled, shortcuts: shortcutIDs,
                         favoriteIDs: snapshotInputs?.favoriteIDs ?? LilaUsageStore.decode(favoritesRaw),
                         recentIDs: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
-                    if let common = AuroraHomeCore.sections.first {
-                        coreCategory(common, entranceIndex: 0)
-                    }
-                    if !layout.quick.isEmpty { quickActionsSection(layout.quick) }
-                    favoritesSection(layout.favorites)
                     // Tutorial "?" overlays the card's own
                     // top-trailing corner, not the gap beside it.
                     ZStack(alignment: .topTrailing) {
@@ -282,12 +277,18 @@ struct AuroraHomeView: View {
                     // Version card. Token + certificate state is
                     // integrated inside it (2026-12-21 group
                     // follow-up: 加到主页版本卡片里，不另起一块),
-                    // not a separate card, so 常用 keeps the
-                    // first screen.
+                    // not a separate card. Device + version/token
+                    // cards are pinned to the very top of Home
+                    // (2026-12-22 user request: 需要置顶).
                     homeStatusCard
                         .lilaEntrance(index: 1, key: "home.statusCard",
                                       enabled: entranceEnabled)
                         .lilaScrollFade()
+                    if let common = AuroraHomeCore.sections.first {
+                        coreCategory(common, entranceIndex: 2)
+                    }
+                    if !layout.quick.isEmpty { quickActionsSection(layout.quick) }
+                    favoritesSection(layout.favorites)
                     smartStatusSection
                         .lilaEntrance(index: 7, key: "home.smartStatus", enabled: entranceEnabled)
                     coreSlogan
