@@ -101,6 +101,31 @@ enum HomeSigningMethod: Equatable {
     }
 }
 
+/// Which real expiry the home card is showing. The installed
+/// package receipt is preferred; when an externally signed
+/// (random-bundle) install leaves no readable receipt, the
+/// saved signing material's expiry is shown instead and
+/// labelled as saved material, never as the package expiry.
+enum HomeExpirySource: Equatable {
+    case installedPackage
+    case savedCertificate
+    case savedProfile
+
+    /// Pure fallback chain, unit-testable without a device.
+    static func resolve(installed: Date?, savedCertificate: Date?,
+                        savedProfile: Date?) -> (date: Date, source: HomeExpirySource)? {
+        if let installed { return (installed, .installedPackage) }
+        switch (savedCertificate, savedProfile) {
+        case let (cert?, profile?):
+            return cert <= profile ? (cert, .savedCertificate)
+                                   : (profile, .savedProfile)
+        case let (cert?, nil): return (cert, .savedCertificate)
+        case let (nil, profile?): return (profile, .savedProfile)
+        case (nil, nil): return nil
+        }
+    }
+}
+
 /// One real reading of token + certificate state.
 struct HomeTokenCertSnapshot: Equatable {
     var token: HomeTokenStatus = .unchecked
@@ -110,8 +135,10 @@ struct HomeTokenCertSnapshot: Equatable {
     var siri: Bool?
     var packetTunnel: Bool?
     var healthKit: Bool?
-    /// Installed package receipt expiry, when readable.
+    /// Displayed expiry: installed receipt when readable,
+    /// otherwise the saved certificate/profile expiry.
     var expiry: Date?
+    var expirySource: HomeExpirySource?
     /// True once a reading has landed (vs the initial placeholder).
     var checked = false
 
@@ -120,9 +147,16 @@ struct HomeTokenCertSnapshot: Equatable {
     static func classify(entitlements: [String: Any]?,
                          bundleID: String,
                          expiry: Date?,
+                         savedCertificateExpiry: Date? = nil,
+                         savedProfileExpiry: Date? = nil,
                          now: Date = Date()) -> HomeTokenCertSnapshot {
         var snap = HomeTokenCertSnapshot()
-        snap.expiry = expiry
+        if let resolved = HomeExpirySource.resolve(
+            installed: expiry, savedCertificate: savedCertificateExpiry,
+            savedProfile: savedProfileExpiry) {
+            snap.expiry = resolved.date
+            snap.expirySource = resolved.source
+        }
         snap.checked = true
         guard let entitlements else { return snap }
 
@@ -204,9 +238,11 @@ final class HomeTokenCertStatusModel: ObservableObject {
     func refresh() {
         guard refreshTask == nil else { return }
         refreshTask = Task { [weak self] in
-            let expiry = try? await SigningWorker().overview().installed?.expiry
+            let overview = try? await SigningWorker().overview()
             let snap = await Task.detached(priority: .userInitiated) {
-                Self.read(expiry: expiry ?? nil)
+                Self.read(expiry: overview?.installed?.expiry,
+                          savedCertificateExpiry: overview?.certificateExpiry,
+                          savedProfileExpiry: overview?.earliestProfileExpiry)
             }.value
             guard let self, !Task.isCancelled else { return }
             self.refreshTask = nil
@@ -214,7 +250,9 @@ final class HomeTokenCertStatusModel: ObservableObject {
         }
     }
 
-    private nonisolated static func read(expiry: Date?) -> HomeTokenCertSnapshot {
+    private nonisolated static func read(expiry: Date?,
+                                         savedCertificateExpiry: Date?,
+                                         savedProfileExpiry: Date?) -> HomeTokenCertSnapshot {
         // Token: actually consume the saved tokens (the same
         // re-consume the Facet probe performs on launch) so
         // "usable" means the kernel accepted them this process,
@@ -239,7 +277,9 @@ final class HomeTokenCertStatusModel: ObservableObject {
         var snap = HomeTokenCertSnapshot.classify(
             entitlements: entitlements,
             bundleID: Bundle.main.bundleIdentifier ?? "",
-            expiry: expiry)
+            expiry: expiry,
+            savedCertificateExpiry: savedCertificateExpiry,
+            savedProfileExpiry: savedProfileExpiry)
         snap.token = token
         return snap
     }
@@ -339,7 +379,16 @@ struct HomeTokenCertStatusSection: View {
                 : LilaCopy.localized("包名不一致", "Bundle ID mismatch"))
         }
         if let expiry = snapshot.expiry {
-            parts.append(LilaCopy.localized("到期 ", "Expires ")
+            let prefix: String
+            switch snapshot.expirySource {
+            case .savedCertificate:
+                prefix = LilaCopy.localized("已保存证书到期 ", "Saved certificate expires ")
+            case .savedProfile:
+                prefix = LilaCopy.localized("已保存描述文件到期 ", "Saved profile expires ")
+            case .installedPackage, nil:
+                prefix = LilaCopy.localized("到期 ", "Expires ")
+            }
+            parts.append(prefix
                 + expiry.formatted(date: .abbreviated, time: .omitted))
         } else {
             parts.append(LilaCopy.localized("到期未读取到", "Expiry unread"))

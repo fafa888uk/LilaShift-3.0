@@ -593,19 +593,30 @@ struct AuroraHomeView: View {
             vpnStatusText = AL("Not Checked")
             return
         }
-        // The home card shows the current package's own
-        // remaining signing time first and only. The
-        // imported certificate and saved profiles have
-        // their own expiries on the Signing page; neither
-        // stands in for this package when its receipt
-        // cannot be read (for example an externally signed
-        // install), and that is said as-is.
+        // Prefer the current package's own receipt expiry.
+        // Externally signed (random-bundle) installs leave no
+        // readable receipt; then fall back to the saved
+        // certificate/profile expiry, labelled as saved
+        // material so it never impersonates the package expiry.
         do {
             let overview = try await SigningWorker().overview()
-            if let installed = overview.installed {
-                certExpiryText = signingRemainingText(expiry: installed.expiry)
+            if let resolved = HomeExpirySource.resolve(
+                installed: overview.installed?.expiry,
+                savedCertificate: overview.certificateExpiry,
+                savedProfile: overview.earliestProfileExpiry) {
+                let remaining = signingRemainingText(expiry: resolved.date)
                     + LilaCopy.localized(" · 至 ", " · through ")
-                    + installed.expiry.formatted(date: .abbreviated, time: .omitted)
+                    + resolved.date.formatted(date: .abbreviated, time: .omitted)
+                switch resolved.source {
+                case .installedPackage:
+                    certExpiryText = remaining
+                case .savedCertificate:
+                    certExpiryText = LilaCopy.localized(
+                        "已保存证书 ", "Saved certificate ") + remaining
+                case .savedProfile:
+                    certExpiryText = LilaCopy.localized(
+                        "已保存描述文件 ", "Saved profile ") + remaining
+                }
             } else {
                 certExpiryText = LilaCopy.localized(
                     "当前包到期未读取到 · 见签名页",

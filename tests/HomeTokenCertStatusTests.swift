@@ -123,4 +123,46 @@ final class HomeTokenCertStatusTests: XCTestCase {
         XCTAssertNil(snap.bundleMatches)
         XCTAssertEqual(snap.siri, true)
     }
+
+    // MARK: Expiry fallback (random-bundle receipt unreadable)
+
+    func testExpiryPrefersInstalledReceipt() {
+        let installed = Date(timeIntervalSince1970: 1_000_000)
+        let cert = Date(timeIntervalSince1970: 2_000_000)
+        let resolved = HomeExpirySource.resolve(
+            installed: installed, savedCertificate: cert, savedProfile: nil)
+        XCTAssertEqual(resolved?.date, installed)
+        XCTAssertEqual(resolved?.source, .installedPackage)
+    }
+
+    func testExpiryFallsBackToSavedCertificate() {
+        let cert = Date(timeIntervalSince1970: 2_000_000)
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: "TEAM123456.com.3QEef.vBeLt"),
+            bundleID: "com.example.app", expiry: nil,
+            savedCertificateExpiry: cert)
+        XCTAssertEqual(snap.method, .randomBundle)
+        XCTAssertEqual(snap.bundleMatches, false)
+        XCTAssertEqual(snap.expiry, cert)
+        XCTAssertEqual(snap.expirySource, .savedCertificate)
+    }
+
+    func testExpiryFallsBackToEarliestSavedMaterial() {
+        let cert = Date(timeIntervalSince1970: 3_000_000)
+        let profile = Date(timeIntervalSince1970: 2_000_000)
+        let resolved = HomeExpirySource.resolve(
+            installed: nil, savedCertificate: cert, savedProfile: profile)
+        XCTAssertEqual(resolved?.date, profile)
+        XCTAssertEqual(resolved?.source, .savedProfile)
+    }
+
+    func testExpiryStaysUnreadWithoutAnySource() {
+        XCTAssertNil(HomeExpirySource.resolve(
+            installed: nil, savedCertificate: nil, savedProfile: nil))
+        let snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements(appID: "TEAM123456.com.example.app"),
+            bundleID: "com.example.app", expiry: nil)
+        XCTAssertNil(snap.expiry)
+        XCTAssertNil(snap.expirySource)
+    }
 }
