@@ -1771,7 +1771,7 @@ final class SigningCenter: ObservableObject {
         do {
             let outcome = try await worker.signAndInstall(
                 task: task, renameTarget: renameTarget,
-                enhancements: enhancements,,
+                enhancements: enhancements,
                 pluginIDs: pluginIDs,
                 pluginWeakDowngrade: pluginWeakDowngrade,
                 twoFactor: { [weak self] kind in
