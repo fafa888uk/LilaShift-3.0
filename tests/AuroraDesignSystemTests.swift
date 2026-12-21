@@ -220,14 +220,14 @@ final class AuroraDesignSystemTests: XCTestCase {
         let cards = LilaUsageStore.shortcuts(LilaUsageStore.recommended)
         // Defaults avoid the categorized core entries on Home.
         XCTAssertEqual(cards.map(\.id),
-                       ["dash.unlock", "extra.otaUpdateCenter", "page.deviceDiagnostics", "page.modifiedValues"])
+                       ["dash.unlock", "page.modifiedValues", "page.healthCenter", "page.appSourceStore"])
         XCTAssertTrue(Set(cards.map(\.id)).isDisjoint(with: AuroraHomeCore.featureIDs))
         XCTAssertTrue(LilaUsageStore.shortcuts("").isEmpty)
         // Aliases canonicalize, unknown ids drop, and entries fixed
         // in the first-screen 常用 8 (page.backups, dash.aiOnly)
         // never consume a shortcut slot.
         XCTAssertEqual(LilaUsageStore.shortcuts("unknown,extra.nodeSubscription,page.wallpaperStudio,page.backups,dash.aiOnly").map(\.id),
-                       ["extra.networkHub", "page.wallpaperStudio"])
+                       ["page.wallpaperStudio"])
         XCTAssertEqual(LilaUsageStore.shortcuts(LilaUsageStore.recommended + ",page.appearance").count, 4)
     }
 
@@ -618,6 +618,15 @@ final class AuroraDesignSystemTests: XCTestCase {
                        Set(LilaFeatureRegistry.features(in: .profile).map(\.id)))
         XCTAssertEqual(LilaToolDirectory.defaults.count, Set(LilaToolDirectory.defaults.map(\.id)).count)
         XCTAssertTrue(tools.allSatisfy { $0.auroraDestination != nil })
+    }
+
+    func testEveryVisibleFeatureHasACuratedToolGroup() {
+        // Uncurated entries fell into 设置与更多 at the end
+        // (CarPlay 壁纸 on device); every visible feature must
+        // have a curated group position.
+        let curated = Set(LilaToolGroup.allCases.flatMap(\.orderedIDs))
+        XCTAssertEqual(Set(LilaFeatureRegistry.visible.map(\.id)).subtracting(curated), [])
+        XCTAssertEqual(LilaToolGroup.group(for: LilaFeatureRegistry.feature(id: "page.carPlayWallpaper")!), .creative)
     }
 
     func testToolDirectoryRetainsCustomOrderAndFillsInMissingItems() {

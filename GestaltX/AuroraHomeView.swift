@@ -167,6 +167,13 @@ enum AuroraHomeCore {
     static let featureIDs = Set(orderedIDs)
     static let commonIDs: Set<String> =
         Set(sections.first?.entryIDs ?? [])
+    /// Entries already fixed on Home outside the sections
+    /// (device card, status rows): quick actions must not
+    /// repeat them.
+    static let fixedDisplayedIDs: Set<String> = commonIDs.union([
+        "page.deviceDiagnostics", "extra.otaUpdateCenter",
+        "extra.networkHub", "page.dvtLocation",
+    ])
 
     /// A shortcut or pinned favorite is shown in its higher-priority slot
     /// instead of repeating down the page. Stored preferences stay intact.
@@ -915,10 +922,9 @@ struct AuroraHomeView: View {
                 statusRow(.network, label: LilaCopy.localized("网络路径", "Network path"),
                           status: snapshotInputs?.networkStatus ?? networkStatus,
                           detail: snapshotInputs?.network ?? networkProbe.statusText)
-                statusRow(.updates, label: AL("Software Update"), status: softwareUpdateStatus,
-                          detail: softwareUpdateDetail)
-                statusRow(.backups, label: LilaCopy.localized("配置备份", "Configuration backup"),
-                          status: backupStatus, detail: backupDetail)
+                // Software update lives in the version card and
+                // 配置备份 in 常用； repeating them here read as
+                // duplicate entries on device.
                 statusRow(.pairing, label: AL("Pairing Status"),
                           status: snapshotInputs != nil ? .notChecked : pairingStatus,
                           detail: snapshotInputs?.pairing ?? pairingDetail)

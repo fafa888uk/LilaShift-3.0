@@ -36,8 +36,8 @@ enum NativeDesign {
     /// Tint as light only: glows, area fills, the primary button.
     static let glow = adaptive(light: 0xF2C97A, dark: 0xF3CB84)
     static let mist = adaptive(light: 0xDCE5EB, dark: 0x141A20)
-    static let glass = adaptive(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.72)
-    static let glassClear = adaptive(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.50)
+    static let glass = adaptive(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.94)
+    static let glassClear = adaptive(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.90)
     /// Opaque stand-in for glass where translucency is unavailable
     /// (Reduce Transparency): glass over canvas, pre-composited.
     static let glassOpaque = adaptive(light: 0xFBFBFA, dark: 0x232326)

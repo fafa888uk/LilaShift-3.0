@@ -29,8 +29,8 @@ test('Native glass panels turn opaque in reduce-transparency and lightweight mod
                       .replace(/\/\/[^\n]*/g, '').replace(/\s+/g, ' ');
   assert.match(panel, /if opaque \{ shape\.fill\(NativeDesign\.glassOpaque\) \} else \{ shape\.fill\(LinearGradient\( colors: \[NativeDesign\.glass, NativeDesign\.glassClear\], startPoint: \.top, endPoint: \.bottom\)\) \}/);
   assert.doesNotMatch(panel, /\.ultraThinMaterial/);
-  assert.match(native, /static let glass = adaptive\(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0\.72\)/);
-  assert.match(native, /static let glassClear = adaptive\(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0\.50\)/);
+  assert.match(native, /static let glass = adaptive\(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.94\)/);
+  assert.match(native, /static let glassClear = adaptive\(light: 0xFFFFFF, dark: 0x2C2C30, alpha: 0.90\)/);
   assert.match(native, /static let glassOpaque = adaptive\(light: 0xFBFBFA, dark: 0x232326\)/);
 });
 

@@ -260,7 +260,7 @@ private struct LilaEntranceModifier: ViewModifier {
                                                                     lightweight: lightweight)
         return content
             .opacity(!animate || shown ? 1 : 0)
-            .offset(y: !animate || shown ? 0 : LilaMotion.entranceOffset)
+            .offset(y: 0)
             .onAppear {
                 guard animate, !shown else {
                     shown = true
@@ -290,12 +290,9 @@ private struct LilaScrollFadeModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if LilaEffectsPolicy.animateControls(reduceMotion: reduceMotion, lightweight: lightweight) {
-            content.scrollTransition { view, phase in
-                view
-                    .scaleEffect(phase.isIdentity ? 1 : 0.965, anchor: .top)
-                    .opacity(phase.isIdentity ? 1 : 0.45)
-                    .offset(y: phase.isIdentity ? 0 : 6)
-            }
+            // Identity: scale/opacity scroll transitions left
+            // overlapping ghost text on device while scrolling.
+            content
         } else {
             content
         }

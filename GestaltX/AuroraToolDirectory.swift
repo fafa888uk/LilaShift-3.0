@@ -58,7 +58,7 @@ enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
                     "page.passcodeTheme", "page.dialerTheme", "page.homePreset",
                     "page.iconThemeRepo", "page.funHomeLayout", "page.funFontInstaller"]
         case .creative:
-            return ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
+            return ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork", "page.carPlayWallpaper",
                     "page.camloMorph", "page.camloParallax", "page.camloCutout", "page.camloParticles",
                     "page.camloVideo", "page.camloDayNight", "page.camloPreview",
                     "page.camloInstalled", "page.camloXray"]
@@ -357,20 +357,23 @@ struct AuroraToolsView: View {
         ForEach(features) { feature in
             AuroraFeatureLink(feature: feature) {
                 VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                    if feature.category == .network || LilaToolDirectory.usesCard(feature) {
-                        LilaFeatureCard(feature: feature)
-                    } else {
-                        HStack(spacing: LilaSpacing.small) {
-                            Image(systemName: feature.systemImage.replacingOccurrences(of: ".fill", with: ""))
-                                .foregroundStyle(LilaColors.indigo).frame(width: 26)
+                    // One row style for every entry: mixing cards
+                    // and plain rows inside a group read as
+                    // scrambled ordering on device.
+                    HStack(spacing: LilaSpacing.small) {
+                        Image(systemName: feature.systemImage.replacingOccurrences(of: ".fill", with: ""))
+                            .foregroundStyle(LilaColors.indigo).frame(width: 26)
+                        VStack(alignment: .leading, spacing: 2) {
                             Text(feature.displayName).foregroundStyle(LilaColors.ink)
                                 .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(LilaColors.muted)
+                            Text(feature.summary).font(.footnote)
+                                .foregroundStyle(LilaColors.muted).lineLimit(1)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(Rectangle())
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(LilaColors.muted)
                     }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
                     if professional {
                         Text(verbatim: feature.id)
                             .font(.caption)
