@@ -225,7 +225,7 @@ extension HubSubscriptionParser {
         }
         if let flag = node.bool { return flag }
         if let integer = node.int { return integer }
-        if let double = node.double { return double }
+        if let float = node.float { return Double(float) }
         return node.string ?? ""
     }
 
