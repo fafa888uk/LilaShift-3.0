@@ -61,6 +61,28 @@ class FunToolsWiringTests(unittest.TestCase):
                     "SBDisableClockIconSecondsHand"):
             self.assertIn(key, core)
 
+    def test_library_grant_and_toggle_rollback(self):
+        # Regression (2026-12-21 device): Metal HUD / clock
+        # freeze toggles failed with "Library grant failed:
+        # the sandbox extension could not be consumed" and the
+        # switch stayed showing on. Grant must consume saved
+        # tokens first, cache granted roots (an extension can
+        # only be consumed once), and toggles must roll back.
+        hotd0g = read("GestaltX/Facet/Core/Hotd0g.swift")
+        shim = read("GestaltX/Facet/Access/Hotd0gShim.m")
+        plist = read("GestaltX/Facet/Core/PlistStore.swift")
+        views = read("GestaltX/FunTools/FunToolsViews.swift")
+        adjust = read("GestaltX/SystemAdjust/SystemAdjust.swift")
+        self.assertIn("consumeSavedTokens()", hotd0g.split("static func grant")[1])
+        self.assertIn("grantedRoots", hotd0g)
+        self.assertIn("lastConsumedSignature", hotd0g)
+        self.assertIn("HasGrantedAncestor", shim)
+        self.assertIn("already accessible", shim)
+        self.assertIn("Hotd0g.write(path, data)", plist)
+        self.assertIn("授权阶段", plist)
+        self.assertIn("states[item.key] = previous", views)
+        self.assertIn("states[item.key] = previous", adjust)
+
     def test_localization_covers_catalog_titles(self):
         strings = json.loads(read("GestaltX/Localizable.xcstrings"))["strings"]
         for title in ("System Ringtone Import", "App Container Manager",

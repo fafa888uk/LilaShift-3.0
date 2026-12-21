@@ -940,6 +940,10 @@ static NSDictionary *hd_bookmark_grant(NSString *path) {
               @"handle": @(handle) };
 }
 
+static BOOL IsGranted(NSString *directory);
+static BOOL HasGrantedAncestor(NSString *path);
+static void MarkGranted(NSString *directory, BOOL granted);
+
 NSDictionary *hd_grant_path(NSString *path) {
     if (!path.length) {
         return @{ @"ok": @NO, @"stage": @"path", @"detail": @"empty path" };
@@ -953,6 +957,16 @@ NSDictionary *hd_grant_path(NSString *path) {
     }
 
     NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
+    // An extension can only be consumed once per process.
+    // Direct hd_grant_path callers (PlistStore grants Library on
+    // every read/write) bypassed EnsureGranted's cache, so the
+    // second grant re-asked the daemon and the consume failed
+    // with "the sandbox extension could not be consumed" even
+    // though access was already held.
+    if (IsGranted(canonical) || HasGrantedAncestor(canonical)) {
+        return @{ @"ok": @YES, @"stage": @"done",
+                  @"detail": @"already granted", @"path": canonical };
+    }
     L(@"grant: %@", canonical);
     // The three hotd0g roots (Library, Containers, Media) must all go
     // through the fid grant: a sandboxed process cannot lstat or
@@ -973,11 +987,32 @@ NSDictionary *hd_grant_path(NSString *path) {
                 ![canonical isEqualToString:root]) {
                 L(@"grant %@ failed (%@), falling back to %@", canonical, grant[@"detail"], root);
                 grant = hd_fid_grant(root);
+                if ([grant[@"ok"] boolValue]) MarkGranted(root, YES);
+            }
+            if ([grant[@"ok"] boolValue]) {
+                MarkGranted(canonical, YES);
+                return grant;
+            }
+            // Consume can fail because this process already
+            // holds the extension (token import or an earlier
+            // grant the cache did not record). If the directory
+            // opens, access is real.
+            int fd = open(canonical.fileSystemRepresentation,
+                          O_RDONLY | O_DIRECTORY);
+            if (fd >= 0) {
+                close(fd);
+                MarkGranted(canonical, YES);
+                L(@"grant %@: already accessible, treating as granted", canonical);
+                return @{ @"ok": @YES, @"stage": @"done",
+                          @"detail": @"already accessible",
+                          @"path": canonical };
             }
             return grant;
         }
     }
-    return hd_bookmark_grant(canonical);
+    NSDictionary *bookmarkGrant = hd_bookmark_grant(canonical);
+    if ([bookmarkGrant[@"ok"] boolValue]) MarkGranted(canonical, YES);
+    return bookmarkGrant;
 }
 
 #pragma mark - grant cache
@@ -998,6 +1033,21 @@ static BOOL IsGranted(NSString *directory) {
     BOOL granted = [gGranted containsObject:directory];
     [lock unlock];
     return granted;
+}
+
+static BOOL HasGrantedAncestor(NSString *path) {
+    NSLock *lock = GrantedLock();
+    [lock lock];
+    if (!gGranted) gGranted = [NSMutableSet set];
+    BOOL covered = NO;
+    for (NSString *root in gGranted) {
+        if ([path hasPrefix:[root stringByAppendingString:@"/"]]) {
+            covered = YES;
+            break;
+        }
+    }
+    [lock unlock];
+    return covered;
 }
 
 static void MarkGranted(NSString *directory, BOOL granted) {

@@ -55,6 +55,13 @@ enum Hotd0g {
     private static let tokenDefaultsKey = "Facet.sandboxTokens.v1"
     private static let tokenLock = NSLock()
     private static var consumedRoots: Set<String> = []
+    /// Roots the shim already granted in this process. A sandbox
+    /// extension can only be consumed once; re-granting the same
+    /// root (PlistStore grants Library on every read and write)
+    /// made the second consume fail with "the sandbox extension
+    /// could not be consumed" even though access was already held.
+    private static var grantedRoots: Set<String> = []
+    private static var lastConsumedSignature: Int?
 
     static var activeTokenPaths: [String] {
         tokenLock.lock()
@@ -177,6 +184,18 @@ enum Hotd0g {
     static func consumeSavedTokens() -> [String] {
         let saved = savedTokenStrings
         guard !saved.isEmpty else { return [] }
+        // Consuming the same token twice fails in the kernel, so
+        // only re-consume when the saved set actually changed
+        // (new import, or first call in this process).
+        var hasher = Hasher()
+        for raw in saved { hasher.combine(raw) }
+        let signature = hasher.finalize()
+        tokenLock.lock()
+        let already = lastConsumedSignature == signature
+        if !already { lastConsumedSignature = signature }
+        let current = consumedRoots.sorted()
+        tokenLock.unlock()
+        if already { return current }
         var okRoots: Set<String> = []
         for raw in saved {
             for tok in extractTokens(from: raw) {
@@ -237,7 +256,10 @@ enum Hotd0g {
         UserDefaults.standard.removeObject(forKey: tokenDefaultsKey)
         tokenLock.lock()
         consumedRoots.removeAll()
+        lastConsumedSignature = nil
         tokenLock.unlock()
+        // grantedRoots stays: extensions already consumed in this
+        // process cannot be un-consumed, access is still held.
     }
 
     // MARK: - Connection
@@ -258,18 +280,62 @@ enum Hotd0g {
         return false
     }()
 
+    private static func hasGrantedCoverage(for target: String) -> Bool {
+        tokenLock.lock()
+        let granted = grantedRoots
+        tokenLock.unlock()
+        return granted.contains { target == $0 || target.hasPrefix($0 + "/") }
+    }
+
+    private static func recordGranted(_ target: String) {
+        tokenLock.lock()
+        grantedRoots.insert(target)
+        tokenLock.unlock()
+    }
+
+    /// True when the directory can already be opened, i.e. an
+    /// extension for it was consumed earlier in this process
+    /// (by the shim, a token, or another tool) even if no root
+    /// was recorded here.
+    private static func isAccessibleDirectory(_ path: String) -> Bool {
+        let fd = open(path, O_RDONLY | O_DIRECTORY)
+        if fd >= 0 { close(fd); return true }
+        return false
+    }
+
     static func grant(_ path: String) throws {
         if isUnsandboxed { return }
-        if hasTokenCoverage(for: path) { return }
+        let target = normalizePath(path)
+        if hasTokenCoverage(for: target) { return }
+        if hasGrantedCoverage(for: target) { return }
+        // Pages reached straight from Home (Metal HUD, clock
+        // freeze, system adjust) never opened the Facet module,
+        // so saved blobswap tokens were never consumed in this
+        // process and every Library grant fell through to the
+        // shim. Consume them here, once, before asking the shim.
+        consumeSavedTokens()
+        if hasTokenCoverage(for: target) { return }
         // A blobswap token covers the Containers/Data/Application
         // root itself; asking to grant its parent must not fall
         // through to the shim, which cannot bookmark that parent.
-        let target = normalizePath(path)
         tokenLock.lock()
         let roots = consumedRoots
         tokenLock.unlock()
         if roots.contains(where: { $0.hasPrefix(target + "/") }) { return }
-        try check(dict(hd_grant_path(path)))
+        do {
+            try check(dict(hd_grant_path(path)))
+            recordGranted(target)
+        } catch {
+            // The shim may report a consume failure for an
+            // extension this process already holds; if the
+            // directory opens, access is real and the grant
+            // has effectively succeeded.
+            if isAccessibleDirectory(target) {
+                recordGranted(target)
+                return
+            }
+            throw error
+        }
     }
 
     // MARK: - File I/O
