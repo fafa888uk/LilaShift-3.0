@@ -142,7 +142,7 @@ enum FeatureCardDetailBuilder {
         "page.brightnessWrite", "page.dvtLocation",
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
         "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
-        "page.appGlass",
+        "page.appGlass", "page.liquidGlassCustom",
     ]
 
     /// Pages that need a device condition before they can do
@@ -156,7 +156,7 @@ enum FeatureCardDetailBuilder {
         // which a future iOS update can patch away.
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
         "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
-        "page.appGlass", "page.duoAdaptation",
+        "page.appGlass", "page.liquidGlassCustom", "page.duoAdaptation",
     ]
 
     /// The detail for one catalog item. `entry` is the preset
@@ -309,6 +309,8 @@ enum FeatureCardDetailBuilder {
                 return L("Restores the four personalization backups")
             case "page.appGlass":
                 return L("WeChat/QQ local experiment switch")
+            case "page.liquidGlassCustom":
+                return LilaCopy.localized("全局偏好域液态玻璃键", "Liquid Glass keys in the global preference domain")
             default:
                 return L("Preview and export only — nothing is changed.")
             }
@@ -323,7 +325,7 @@ enum FeatureCardDetailBuilder {
         if item.id == "page.dvtLocation" {
             return L("dvt.catalog.subtitle")
         }
-        if item.id.hasPrefix("page.facet") || item.id == "page.appGlass" || item.id == "page.duoAdaptation" {
+        if item.id.hasPrefix("page.facet") || item.id == "page.appGlass" || item.id == "page.liquidGlassCustom" || item.id == "page.duoAdaptation" {
             return L("Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.")
         }
         return L("None")
@@ -364,6 +366,8 @@ enum FeatureCardDetailBuilder {
             return L("Restore from Personalization Backups, or the restore button on the tool page.")
         case "page.appGlass":
             return L("Use Restore on the tool page to put the original switch state back.")
+        case "page.liquidGlassCustom":
+            return LilaCopy.localized("在本页关掉开关或点「重置全部」，恢复写入前原值后重启。", "Turn switches off or Reset All on the tool page to restore pre-write originals, then reboot.")
         case "page.duoAdaptation":
             return LilaCopy.localized("点应用名称查看恢复原设置指南，并核对旧版记录。", "Tap an app for recovery steps and a comparison with its prior record.")
         case "page.facetRespring":
@@ -381,7 +385,7 @@ enum FeatureCardDetailBuilder {
     ) -> String? {
         switch status {
         case .needsDeviceCondition:
-            if item.id.hasPrefix("page.facet") || item.id == "page.appGlass" || item.id == "page.duoAdaptation" {
+            if item.id.hasPrefix("page.facet") || item.id == "page.appGlass" || item.id == "page.liquidGlassCustom" || item.id == "page.duoAdaptation" {
                 return L("Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.")
             }
             return L("dvt.catalog.subtitle")

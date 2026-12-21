@@ -57,7 +57,7 @@ final class BeautifyCenterTests: XCTestCase {
         let ids = Set(BeautifyCatalog.allEntries.map(\.id))
         let expected: Set<String> = [
             // 一键美化
-            "beauty.appGlass", "beauty.duoAdaptation",
+            "beauty.appGlass", "beauty.liquidGlassCustom", "beauty.duoAdaptation",
             "beauty.globalRefresh", "beauty.liquidGlass",
             // 状态栏与桌面
             "beauty.facetStatusBar", "beauty.facetIconTheme",

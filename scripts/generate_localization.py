@@ -2733,6 +2733,8 @@ The shared file is too large to import.	分享的文件太大，无法导入。
 Open LilaShift to import the GPX route in Virtual Location.	打开紫序，在虚拟定位中导入 GPX 路线。
 Open LilaShift to finish importing in App Signing.	打开紫序，在应用签名中完成导入。
 WeChat Liquid Glass	微信液态玻璃
+Liquid Glass Customization	液态玻璃定制
+System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.	系统级液态玻璃开关，写入全局偏好域：灰底回退材质、分区去亮边、Dock 与锁屏玻璃、强制老 App 启用、高光与边框透明度；原值备份、回读确认、可重置全部。需要 hotd0g 通道，重启生效。
 Turn on the Liquid Glass interface inside WeChat and other apps by writing each app's own local experiment switch. Needs the hotd0g access channel; the original state is backed up before the first write.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。需要 hotd0g 访问通道；首次写入前会备份原始状态。
 Turn on the Liquid Glass interface inside WeChat and other apps, by writing each app's own local experiment switch. No injection and no re-signing of the target app.	写入各应用自身的本地实验开关，开启微信等应用内的液态玻璃界面。不注入、不重签目标应用。
 Needs the hotd0g access channel; if this iOS version has patched it, this page explains why it is unavailable.	需要 hotd0g 访问通道；若当前 iOS 版本已修复该通道，本页会说明不可用的原因。

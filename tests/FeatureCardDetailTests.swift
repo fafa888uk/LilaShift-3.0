@@ -124,7 +124,7 @@ final class FeatureCardDetailTests: XCTestCase {
             ["page.brightnessWrite", "page.dvtLocation",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
              "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
-             "page.appGlass"])
+             "page.appGlass", "page.liquidGlassCustom"])
         for id in FeatureCardDetailBuilder.systemWritingPageIDs {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
                 XCTFail("System-writing page \(id) is not in the catalog")
@@ -142,6 +142,8 @@ final class FeatureCardDetailTests: XCTestCase {
                 expectedRecovery = L("Restore from Personalization Backups, or the restore button on the tool page.")
             case "page.appGlass":
                 expectedRecovery = L("Use Restore on the tool page to put the original switch state back.")
+            case "page.liquidGlassCustom":
+                expectedRecovery = LilaCopy.localized("在本页关掉开关或点「重置全部」，恢复写入前原值后重启。", "Turn switches off or Reset All on the tool page to restore pre-write originals, then reboot.")
             case "page.facetRespring":
                 expectedRecovery = L("No recovery needed")
             default:

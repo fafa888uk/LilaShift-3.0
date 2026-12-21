@@ -2786,5 +2786,7 @@
   "Review requirements and status messages for the sound library.": "サウンドライブラリの要件と状態メッセージを確認します。",
   "Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the hotd0g access channel.": "通話録音トーンを同長の無音に置換。バックアップ復元可、hotd0g が必要。",
   "Siri LLM": "Siri LLM",
-  "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": "Siri が GPT 中継モデルで回答：モデル選択、モジュール取込、証明書案内、接続テスト。"
+  "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": "Siri が GPT 中継モデルで回答：モデル選択、モジュール取込、証明書案内、接続テスト。",
+  "Liquid Glass Customization": "Liquid Glass のカスタマイズ",
+  "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.": "グローバル設定ドメインに書き込むシステムレベルの Liquid Glass スイッチ：グレーのフォールバック素材、面ごとのリムハイライト、Dock とロック画面のガラス、古いアプリへのガラス強制、ハイライトとボーダーの不透明度。元の値のバックアップ、読み戻し確認、すべてリセット付き。hotd0g チャネルが必要で、適用には再起動が必要です。"
 }

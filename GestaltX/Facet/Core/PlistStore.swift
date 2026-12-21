@@ -103,6 +103,17 @@ final class PlistStore {
         return Hotd0g.modificationDate(snapshotPath(domain))
     }
 
+    /// Original values captured before the first write of each key,
+    /// scoped to `keys` so one tool can restore only its own keys
+    /// without touching other tools sharing the domain. A present
+    /// entry with an empty array means the key was originally
+    /// absent; a missing entry means it was never backed up.
+    func originalValues(for domain: PlistDomain,
+                        keys: [String]) -> [String: [Any]] {
+        let saved = (try? originals(domain)) ?? [:]
+        return saved.filter { keys.contains($0.key) }
+    }
+
     private func clearRecorded(_ domain: PlistDomain) {
         var map = UserDefaults.standard.dictionary(forKey: recordKey) as? [String: [String]] ?? [:]
         map.removeValue(forKey: domain.rawValue)
