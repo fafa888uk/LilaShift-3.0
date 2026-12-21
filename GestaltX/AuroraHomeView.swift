@@ -255,6 +255,14 @@ struct AuroraHomeView: View {
                     .accessibilityIdentifier("aurora-device-overview")
                     .lilaEntrance(index: 0, key: "home.deviceOverview", enabled: entranceEnabled)
                     .lilaScrollFade()
+                    // Token + certificate state, prominent at the
+                    // top (2026-12-21 group feedback) but one
+                    // compact card tall so 常用 keeps the first
+                    // screen. Taps through to 签名体检 / token import.
+                    HomeTokenCertStatusCard(placeholder: snapshotInputs != nil)
+                        .lilaEntrance(index: 1, key: "home.tokenCertStatus",
+                                      enabled: entranceEnabled)
+                        .lilaScrollFade()
                     readRecovery
                     homeStatusCard
                     smartStatusSection

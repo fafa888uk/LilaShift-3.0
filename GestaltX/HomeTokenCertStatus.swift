@@ -1,0 +1,384 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+//  HomeTokenCertStatus.swift
+//  Compact home-top status card: blobswap sandbox-token state and
+//  the current signing certificate state, both read for real.
+//
+//  Group feedback (2026-12-21): users could not see token or
+//  certificate state anywhere on Home, and token import was only
+//  reachable from the liquid-glass page. This card sits under the
+//  device overview, stays one compact card tall so the first-screen
+//  常用 entries keep their place, and taps through to 签名体检,
+//  which now also hosts token import.
+//
+//  Truth rules: nothing here is guessed. Token state comes from
+//  actually consuming the saved tokens; certificate state comes
+//  from the entitlements embedded in the running binary plus the
+//  installed package receipt expiry. Anything unreadable is
+//  labelled 未读取到 instead of a friendly invention.
+
+import Combine
+import Foundation
+import SwiftUI
+
+/// Sandbox-token state as the home card reports it.
+enum HomeTokenStatus: Equatable {
+    /// No sandbox restriction (TrollStore-style install): no
+    /// token is needed at all.
+    case notNeeded
+    /// Saved token(s) consumed successfully this process.
+    case usable
+    /// No token has ever been imported.
+    case notImported
+    /// A token is saved but the kernel rejects it now (stale
+    /// token minted before the last reboot): regenerate.
+    case stale
+    /// Not read yet.
+    case unchecked
+
+    /// Pure verdict from observed facts, kept separate from the
+    /// reader so it is unit-testable without a device.
+    static func verdict(unsandboxed: Bool, savedCount: Int,
+                        activeCount: Int) -> HomeTokenStatus {
+        if unsandboxed { return .notNeeded }
+        if activeCount > 0 { return .usable }
+        if savedCount == 0 { return .notImported }
+        return .stale
+    }
+
+    var label: String {
+        switch self {
+        case .notNeeded:
+            return LilaCopy.localized("无需令牌", "No token needed")
+        case .usable:
+            return LilaCopy.localized("已导入可用", "Imported, usable")
+        case .notImported:
+            return LilaCopy.localized("未导入", "Not imported")
+        case .stale:
+            return LilaCopy.localized("已失效，需重新生成", "Stale, regenerate")
+        case .unchecked:
+            return LilaCopy.localized("未检查", "Not checked")
+        }
+    }
+
+    var isHealthy: Bool? {
+        switch self {
+        case .notNeeded, .usable: return true
+        case .notImported, .stale: return false
+        case .unchecked: return nil
+        }
+    }
+}
+
+/// How the running build is signed, classified from the embedded
+/// entitlements only. Free vs paid development signing cannot be
+/// told apart from entitlements alone, so the short-expiry
+/// get-task-allow case is labelled 免费/开发签 with the evidence
+/// (7-day class expiry) rather than asserted as certainly free.
+enum HomeSigningMethod: Equatable {
+    case wildcard
+    case randomBundle
+    case boundBundle
+    case freeOrDev
+    case unread
+
+    var label: String {
+        switch self {
+        case .wildcard:
+            return LilaCopy.localized("通配证书", "Wildcard certificate")
+        case .randomBundle:
+            return LilaCopy.localized("随机包名证书", "Random-bundle certificate")
+        case .boundBundle:
+            return LilaCopy.localized("绑定包名证书", "Bound-bundle certificate")
+        case .freeOrDev:
+            return LilaCopy.localized("免费/开发签", "Free/dev signing")
+        case .unread:
+            return LilaCopy.localized("签名方式未读取到", "Signing method unread")
+        }
+    }
+}
+
+/// One real reading of token + certificate state.
+struct HomeTokenCertSnapshot: Equatable {
+    var token: HomeTokenStatus = .unchecked
+    var method: HomeSigningMethod = .unread
+    /// Signed application-identifier bundle part vs this app.
+    var bundleMatches: Bool?
+    var siri: Bool?
+    var packetTunnel: Bool?
+    var healthKit: Bool?
+    /// Installed package receipt expiry, when readable.
+    var expiry: Date?
+    /// True once a reading has landed (vs the initial placeholder).
+    var checked = false
+
+    /// Classify certificate state from embedded entitlements.
+    /// Pure: unit tests feed dictionaries directly.
+    static func classify(entitlements: [String: Any]?,
+                         bundleID: String,
+                         expiry: Date?,
+                         now: Date = Date()) -> HomeTokenCertSnapshot {
+        var snap = HomeTokenCertSnapshot()
+        snap.expiry = expiry
+        snap.checked = true
+        guard let entitlements else { return snap }
+
+        snap.siri = entitlements["com.apple.developer.siri"] as? Bool
+        if let network = entitlements[
+            "com.apple.developer.networking.networkextension"] as? [String] {
+            snap.packetTunnel = network.contains("packet-tunnel-provider")
+        } else if entitlements[
+            "com.apple.developer.networking.networkextension"] != nil {
+            snap.packetTunnel = false
+        }
+        snap.healthKit = entitlements["com.apple.developer.healthkit"] as? Bool
+
+        let appID = entitlements["application-identifier"] as? String
+        let signedBundle = appID.flatMap { value -> String? in
+            guard let dot = value.firstIndex(of: ".") else { return nil }
+            return String(value[value.index(after: dot)...])
+        }
+        guard let signedBundle else { return snap }
+        if signedBundle.contains("*") {
+            snap.method = .wildcard
+            snap.bundleMatches = true
+            return snap
+        }
+        snap.bundleMatches = signedBundle == bundleID
+        if signedBundle != bundleID {
+            snap.method = .randomBundle
+            return snap
+        }
+        let getTaskAllow = entitlements["get-task-allow"] as? Bool ?? false
+        // Free Personal Team receipts live about 7 days; a
+        // get-task-allow build whose receipt dies within that
+        // class is free/dev signing, not a paid bound cert.
+        if getTaskAllow, let expiry,
+           expiry.timeIntervalSince(now) <= 8 * 24 * 3600 {
+            snap.method = .freeOrDev
+        } else if getTaskAllow, expiry == nil {
+            snap.method = .freeOrDev
+        } else {
+            snap.method = .boundBundle
+        }
+        return snap
+    }
+}
+
+/// Reads token + certificate state off the main actor and keeps
+/// the card current: refresh on appear, on return to foreground,
+/// and whenever UserDefaults changes — token import (manual or
+/// the clipboard auto-import) persists tokens there, so the card
+/// updates the moment an import lands, wherever it happened.
+@MainActor
+final class HomeTokenCertStatusModel: ObservableObject {
+    @Published private(set) var snapshot = HomeTokenCertSnapshot()
+    private var refreshTask: Task<Void, Never>?
+    private var defaultsObserver: NSObjectProtocol?
+
+    func start() {
+        if defaultsObserver == nil {
+            defaultsObserver = NotificationCenter.default.addObserver(
+                forName: UserDefaults.didChangeNotification,
+                object: nil, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.refresh() }
+            }
+        }
+        refresh()
+    }
+
+    func stop() {
+        if let defaultsObserver {
+            NotificationCenter.default.removeObserver(defaultsObserver)
+            self.defaultsObserver = nil
+        }
+        refreshTask?.cancel()
+        refreshTask = nil
+    }
+
+    func refresh() {
+        guard refreshTask == nil else { return }
+        refreshTask = Task { [weak self] in
+            let expiry = try? await SigningWorker().overview().installed?.expiry
+            let snap = await Task.detached(priority: .userInitiated) {
+                Self.read(expiry: expiry ?? nil)
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            self.refreshTask = nil
+            if self.snapshot != snap { self.snapshot = snap }
+        }
+    }
+
+    private nonisolated static func read(expiry: Date?) -> HomeTokenCertSnapshot {
+        // Token: actually consume the saved tokens (the same
+        // re-consume the Facet probe performs on launch) so
+        // "usable" means the kernel accepted them this process,
+        // and a saved-but-rejected token reports stale instead
+        // of pretending. This is not the Facet grant probe; no
+        // system path is touched.
+        if !Hotd0g.isUnsandboxed, Hotd0g.activeTokenPaths.isEmpty,
+           !Hotd0g.savedTokenStrings.isEmpty {
+            Hotd0g.consumeSavedTokens()
+        }
+        let token = HomeTokenStatus.verdict(
+            unsandboxed: Hotd0g.isUnsandboxed,
+            savedCount: Hotd0g.savedTokenStrings.count,
+            activeCount: Hotd0g.activeTokenPaths.count)
+
+        var entitlements: [String: Any]?
+        if let executable = Bundle.main.executableURL,
+           let data = try? Data(contentsOf: executable) {
+            entitlements = GXEntitlementsReader.entitlements(inMachOData: data)
+                as? [String: Any]
+        }
+        var snap = HomeTokenCertSnapshot.classify(
+            entitlements: entitlements,
+            bundleID: Bundle.main.bundleIdentifier ?? "",
+            expiry: expiry)
+        snap.token = token
+        return snap
+    }
+}
+
+/// The compact home-top card. Tapping opens 签名体检 (which hosts
+/// token import), so both states are one tap from their fix.
+struct HomeTokenCertStatusCard: View {
+    /// Snapshot hosts render a fixed placeholder and never read.
+    let placeholder: Bool
+
+    @StateObject private var model = HomeTokenCertStatusModel()
+    @Environment(\.scenePhase) private var scenePhase
+
+    private var snapshot: HomeTokenCertSnapshot {
+        placeholder ? HomeTokenCertSnapshot() : model.snapshot
+    }
+
+    var body: some View {
+        NavigationLink(value: AuroraCatalogRoute(featureID: "page.signingHealth")) {
+            LilaGlassCard {
+                VStack(alignment: .leading, spacing: LilaSpacing.small) {
+                    HStack(spacing: LilaSpacing.small) {
+                        Label(LilaCopy.localized("令牌与证书", "Token & Certificate"),
+                              systemImage: "key.horizontal")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(LilaColors.ink)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward")
+                            .font(.caption)
+                            .foregroundStyle(LilaColors.muted)
+                            .accessibilityHidden(true)
+                    }
+                    HStack(alignment: .top, spacing: LilaSpacing.medium) {
+                        stateColumn(
+                            title: LilaCopy.localized("令牌", "Token"),
+                            value: snapshot.token.label,
+                            healthy: snapshot.token.isHealthy)
+                        stateColumn(
+                            title: LilaCopy.localized("证书", "Certificate"),
+                            value: certificateText,
+                            healthy: certificateHealthy)
+                    }
+                    permissionChips
+                }
+            }
+        }
+        .buttonStyle(LilaCardPressStyle())
+        .accessibilityIdentifier("aurora-token-cert-status")
+        .accessibilityLabel(accessibilityText)
+        .onAppear { if !placeholder { model.start() } }
+        .onDisappear { model.stop() }
+        .onChange(of: scenePhase) { _, phase in
+            // Returning from the helper app after copying a token:
+            // re-read so an auto-import (or a stale token) shows
+            // immediately instead of on the next cold launch.
+            if phase == .active, !placeholder { model.refresh() }
+        }
+    }
+
+    private func stateColumn(title: String, value: String,
+                             healthy: Bool?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: LilaSpacing.xSmall) {
+                Circle()
+                    .fill(dotColor(healthy))
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.footnote)
+                    .foregroundStyle(LilaColors.muted)
+            }
+            Text(value)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(LilaColors.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func dotColor(_ healthy: Bool?) -> Color {
+        switch healthy {
+        case true: return LilaColors.success
+        case false: return LilaColors.error
+        case nil: return LilaColors.muted
+        }
+    }
+
+    private var certificateText: String {
+        guard snapshot.checked else {
+            return LilaCopy.localized("未检查", "Not checked")
+        }
+        var parts = [snapshot.method.label]
+        if let matches = snapshot.bundleMatches {
+            parts.append(matches
+                ? LilaCopy.localized("包名一致", "Bundle ID matches")
+                : LilaCopy.localized("包名不一致", "Bundle ID mismatch"))
+        }
+        if let expiry = snapshot.expiry {
+            parts.append(LilaCopy.localized("到期 ", "Expires ")
+                + expiry.formatted(date: .abbreviated, time: .omitted))
+        } else {
+            parts.append(LilaCopy.localized("到期未读取到", "Expiry unread"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private var certificateHealthy: Bool? {
+        guard snapshot.checked, snapshot.method != .unread else { return nil }
+        if snapshot.bundleMatches == false { return false }
+        if let expiry = snapshot.expiry, expiry < Date() { return false }
+        return true
+    }
+
+    private var permissionChips: some View {
+        HStack(spacing: LilaSpacing.small) {
+            chip("Siri", snapshot.siri)
+            chip("packet-tunnel", snapshot.packetTunnel)
+            chip("HealthKit", snapshot.healthKit)
+            Spacer(minLength: 0)
+        }
+        .font(.caption)
+    }
+
+    private func chip(_ name: String, _ present: Bool?) -> some View {
+        let symbol = present == nil ? "questionmark.circle"
+            : (present! ? "checkmark.circle.fill" : "xmark.circle.fill")
+        let text = present == nil
+            ? name + LilaCopy.localized(" 未读取到", " unread")
+            : name + (present!
+                ? LilaCopy.localized(" 有", " yes")
+                : LilaCopy.localized(" 无", " no"))
+        return Label(text, systemImage: symbol)
+            .foregroundStyle(present == nil ? LilaColors.muted
+                : (present! ? LilaColors.success : LilaColors.error))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+
+    private var accessibilityText: String {
+        LilaCopy.localized("令牌与证书状态：令牌", "Token and certificate status: token ")
+            + snapshot.token.label
+            + LilaCopy.localized("，证书", ", certificate ")
+            + certificateText
+    }
+}
