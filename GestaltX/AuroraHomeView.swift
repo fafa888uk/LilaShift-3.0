@@ -163,7 +163,7 @@ enum AuroraHomeCore {
                                "page.facetBadges", "page.facetWalletCard",
                                "page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
                                "page.funHomeLayout", "page.funFontInstaller",
-                               "page.funSpringBoard", "page.systemAdjust", "page.facetRespring"]),
+                               "page.funSpringBoard", "page.systemAdjust", "page.carPlayWallpaper", "page.facetRespring"]),
             Section(id: "files",
                     title: LilaCopy.localized("文件与清理", "Files & Cleanup"),
                     entryIDs: ["page.funCacheClean", "page.funContainers",

@@ -79,6 +79,8 @@ enum AuroraOfficialPage: String, Equatable {
     case siriLLM
     case healthCenter
     case systemAdjust
+    // CarPlay wallpaper cache replacement (hotd0g).
+    case carPlayWallpaper
 }
 
 enum AuroraCreativePage: String, Equatable {

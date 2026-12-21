@@ -179,6 +179,7 @@
 		F61219190000000000000001 /* FunToolsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F61219190000000000000002 /* FunToolsTests.swift */; };
 		B58000480000000000000001 /* BeautifyCenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B58000480000000000000002 /* BeautifyCenterTests.swift */; };
 		C58000490000000000000001 /* HealthCenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58000490000000000000002 /* HealthCenterTests.swift */; };
+		CA1200000000000000000001 /* CarPlayWallpaperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1200000000000000000002 /* CarPlayWallpaperTests.swift */; };
 		83A0D5EF86B80B3339BCEFCD /* W7IntelligenceReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */; };
 		CF965E91789C3AB911DAA49D /* W7AppleLensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */; };
 		930DE4E3A578066172F5C943 /* W8ResourceMetricsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */; };
@@ -396,6 +397,7 @@
 		F61219190000000000000002 /* FunToolsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FunToolsTests.swift; sourceTree = "<group>"; };
 		B58000480000000000000002 /* BeautifyCenterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BeautifyCenterTests.swift; sourceTree = "<group>"; };
 		C58000490000000000000002 /* HealthCenterTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HealthCenterTests.swift; sourceTree = "<group>"; };
+		CA1200000000000000000002 /* CarPlayWallpaperTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CarPlayWallpaperTests.swift; sourceTree = "<group>"; };
 		F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W7IntelligenceReportTests.swift; sourceTree = "<group>"; };
 		D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W7AppleLensTests.swift; sourceTree = "<group>"; };
 		A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = W8ResourceMetricsTests.swift; sourceTree = "<group>"; };
@@ -679,6 +681,7 @@
 				F61219190000000000000002 /* FunToolsTests.swift */,
 				B58000480000000000000002 /* BeautifyCenterTests.swift */,
 				C58000490000000000000002 /* HealthCenterTests.swift */,
+				CA1200000000000000000002 /* CarPlayWallpaperTests.swift */,
 				F8C9F377525C84A88EF84BBC /* W7IntelligenceReportTests.swift */,
 				D7826DA84A6BB96EE725656D /* W7AppleLensTests.swift */,
 				A2D0D51E010ED870C1C6A4D4 /* W8ResourceMetricsTests.swift */,
@@ -1027,6 +1030,7 @@
 				F61219190000000000000001 /* FunToolsTests.swift in Sources */,
 				B58000480000000000000001 /* BeautifyCenterTests.swift in Sources */,
 				C58000490000000000000001 /* HealthCenterTests.swift in Sources */,
+				CA1200000000000000000001 /* CarPlayWallpaperTests.swift in Sources */,
 				83A0D5EF86B80B3339BCEFCD /* W7IntelligenceReportTests.swift in Sources */,
 				CF965E91789C3AB911DAA49D /* W7AppleLensTests.swift in Sources */,
 				930DE4E3A578066172F5C943 /* W8ResourceMetricsTests.swift in Sources */,

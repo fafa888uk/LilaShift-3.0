@@ -244,6 +244,7 @@ enum LilaFeatureRegistry {
         case "page.facetBadges": return ["红点角标", "角标", "红点", "badges"]
         case "page.facetWalletCard": return ["钱包卡面", "卡面", "wallet card"]
         case "page.facetRespring": return ["重新整理", "刷新主屏幕", "respring", "SpringBoard"]
+        case "page.carPlayWallpaper": return ["CarPlay", "车机壁纸", "车载壁纸", "carplay wallpaper", "cpbz"]
         case "page.beautify": return ["美化", "美化中心", "一键美化", "状态栏", "壁纸", "beautify", "mh"]
         default: return []
         }
@@ -322,7 +323,7 @@ enum LilaFeatureRegistry {
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
              "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
-             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.signingHealth", "page.autoRestore", "page.healthCenter":
+             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.carPlayWallpaper", "page.signingHealth", "page.autoRestore", "page.healthCenter":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.
