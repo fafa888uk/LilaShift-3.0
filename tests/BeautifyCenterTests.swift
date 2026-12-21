@@ -75,7 +75,7 @@ final class BeautifyCenterTests: XCTestCase {
             "beauty.camloParallax", "beauty.camloCutout",
             "beauty.camloParticles", "beauty.camloDayNight",
             "beauty.camloVideo", "beauty.camloInstalled",
-            "beauty.launchArtwork",
+            "beauty.launchArtwork", "beauty.carPlayWallpaper",
             // 声音与字体
             "beauty.funRingtone", "beauty.funCallTone",
             "beauty.bootChime", "beauty.funFontInstaller",

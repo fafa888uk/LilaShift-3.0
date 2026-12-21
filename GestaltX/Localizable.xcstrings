@@ -22209,6 +22209,70 @@
         }
       }
     },
+    "CarPlay Wallpaper": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay Wallpaper"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 壁纸"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fondo de CarPlay"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس‌زمینه CarPlay"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlayの壁紙"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 배경화면"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обои CarPlay"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hình nền CarPlay"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 壁紙"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CarPlay 壁紙"
+          }
+        }
+      }
+    },
     "CVE Radar": {
       "localizations": {
         "en": {
@@ -100477,6 +100541,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "快捷操作"
+          }
+        }
+      }
+    },
+    "Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the hotd0g access channel; connect to your car first to generate the cache.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the hotd0g access channel; connect to your car first to generate the cache."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用自己的照片替换已缓存的 CarPlay 深色与浅色壁纸。原图先备份，可一键恢复。需要 hotd0g 通道；先连车机生成缓存。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplaza los fondos claros y oscuros de CarPlay en caché con tus fotos. Los originales se respaldan primero y se pueden restaurar con un toque. Necesita el canal hotd0g; conecta primero el coche para generar la caché."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس‌زمینه‌های روشن و تیره CarPlay در حافظه پنهان را با عکس‌های خود جایگزین کنید. نسخه‌های اصلی ابتدا پشتیبان‌گیری می‌شوند و با یک ضربه قابل بازیابی هستند. به کانال hotd0g نیاز دارد؛ ابتدا به خودرو وصل شوید تا حافظه پنهان ساخته شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャッシュされたCarPlayのライトとダークの壁紙を自分の写真に置き換えます。元の画像は先にバックアップされ、ワンタップで復元できます。hotd0gチャネルが必要です。先に車に接続してキャッシュを生成してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "캐시된 CarPlay 라이트 및 다크 배경화면을 내 사진으로 교체합니다. 원본은 먼저 백업되며 한 번의 탭으로 복원할 수 있습니다. hotd0g 채널이 필요하며, 먼저 차량에 연결해 캐시를 생성하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заменяйте кэшированные светлые и тёмные обои CarPlay своими фотографиями. Оригиналы сначала резервируются и восстанавливаются одним нажатием. Нужен канал hotd0g; сначала подключитесь к автомобилю, чтобы создать кэш."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thay hình nền CarPlay sáng và tối trong bộ nhớ đệm bằng ảnh của bạn. Bản gốc được sao lưu trước và khôi phục bằng một chạm. Cần kênh hotd0g; hãy kết nối xe trước để tạo bộ nhớ đệm."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用自己的照片取代已快取的 CarPlay 深色與淺色壁紙。原圖先備份，可一鍵還原。需要 hotd0g 通道；先連車機產生快取。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用自己的照片取代已快取的 CarPlay 深色與淺色壁紙。原圖先備份，可一鍵還原。需要 hotd0g 通道；先連車機產生快取。"
           }
         }
       }

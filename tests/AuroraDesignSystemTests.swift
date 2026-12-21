@@ -269,14 +269,14 @@ final class AuroraDesignSystemTests: XCTestCase {
              "page.homePreset", "page.iconThemeRepo",
              "page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
              "page.funHomeLayout", "page.funFontInstaller",
-             "page.funSpringBoard", "page.systemAdjust", "page.facetRespring"],
+             "page.funSpringBoard", "page.systemAdjust", "page.carPlayWallpaper", "page.facetRespring"],
             ["page.funCacheClean", "page.funContainers", "page.fileBrowser",
              "page.funDuplicates", "page.funDataMigration"],
             ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
-        // 50 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 51)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 51)
+        // 51 categorized entries plus the 更多工具 trailing row.
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 52)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 52)
         XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)

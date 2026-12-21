@@ -257,6 +257,7 @@ enum LilaFeatureRegistry {
         case "page.dialerTheme": return ["拨号键盘", "拨号盘", "电话键盘", "dialer theme", "bhjp"]
         case "page.homePreset": return ["桌面预设", "整套预设", "桌面整套", "home preset", "zmys"]
         case "page.iconThemeRepo": return ["在线图标", "图标主题源", "主题源", "cowabunga", "icon themes", "zxtb"]
+        case "page.carPlayWallpaper": return ["CarPlay", "车机壁纸", "车载壁纸", "carplay wallpaper", "cpbz"]
         case "page.beautify": return ["美化", "美化中心", "一键美化", "状态栏", "壁纸", "beautify", "mh"]
         default: return []
         }
@@ -337,7 +338,7 @@ enum LilaFeatureRegistry {
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
              "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
              "page.passcodeTheme", "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
-             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.signingHealth", "page.appSourceStore", "page.autoRestore", "page.shortcutsActions", "page.healthCenter", "page.pluginInject":
+             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.carPlayWallpaper", "page.signingHealth", "page.appSourceStore", "page.autoRestore", "page.shortcutsActions", "page.healthCenter", "page.pluginInject":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.

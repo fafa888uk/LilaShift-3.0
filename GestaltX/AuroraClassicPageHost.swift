@@ -181,6 +181,7 @@ struct AuroraFeatureRouteView: View {
         case .pluginInject: PluginInjectView()
         case .appSourceStore: AppSourceView()
         case .shortcutsActions: ShortcutsActionsView()
+        case .carPlayWallpaper: FacetToolHost(title: LilaCopy.localized("CarPlay 壁纸", "CarPlay Wallpaper")) { CarPlayWallpaperView() }
         }
     }
 

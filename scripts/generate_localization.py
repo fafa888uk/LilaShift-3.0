@@ -2,6 +2,8 @@ from pathlib import Path
 import json
 ROOT = Path(__file__).resolve().parents[1]
 TRANSLATIONS = '''
+CarPlay Wallpaper	CarPlay 壁纸
+Replace cached CarPlay Light and Dark wallpapers with your own photos. Originals are backed up first and can be restored in one tap. Needs the hotd0g access channel; connect to your car first to generate the cache.	用自己的照片替换已缓存的 CarPlay 深色与浅色壁纸。原图先备份，可一键恢复。需要 hotd0g 通道；先连车机生成缓存。
 SpringBoard Tweaks	SpringBoard 调整
 SpringBoard and system preference switches with original-value backup and restore. Needs the hotd0g access channel; reboot to apply.	SpringBoard 与系统偏好开关，写前备份原值可还原。需要 hotd0g 通道；重启生效。
 Home Screen Layout Backup	桌面布局备份

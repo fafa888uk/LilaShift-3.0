@@ -89,6 +89,8 @@ enum AuroraOfficialPage: String, Equatable {
     case pluginInject
     case appSourceStore
     case shortcutsActions
+    // CarPlay wallpaper cache replacement (hotd0g).
+    case carPlayWallpaper
 }
 
 enum AuroraCreativePage: String, Equatable {

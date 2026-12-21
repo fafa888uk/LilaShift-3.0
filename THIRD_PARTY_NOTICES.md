@@ -811,3 +811,15 @@ https://github.com/fafa888uk/LilaShift-3.0/tree/codex/5.7.0-aurora
   not used. iamgasgass/iLoaderX was evaluated and not used:
   its custom SideInstaller License is not GPL-compatible for
   code reuse, so nothing was taken from it.
+- **CarCanvas** (research reference, GPL-3.0-or-later) — by
+  LinkPass888. Source: https://github.com/LinkPass888/CarCanvas
+  (checked 2026-12-21). License: GNU GPL v3 or later; its
+  vendored hotd0g/worse_query is GPL-3.0-or-later and NeoSpring
+  derives from placard (GPL-3.0). Upstream images carry no
+  license and are not used. Only the product ideas were used:
+  cache-path whitelist, CPBitmap trailer signature validation,
+  Light/Dark filename distinction, backup before overwrite and
+  read-back verification. GestaltX/CarPlayWallpaper.swift and
+  CarPlayWallpaperView.swift are LilaShift's own independent
+  implementation over the existing hotd0g channel; no upstream
+  code or image assets are copied.
