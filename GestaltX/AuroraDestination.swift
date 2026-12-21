@@ -79,6 +79,7 @@ enum AuroraOfficialPage: String, Equatable {
     case siriLLM
     case healthCenter
     case systemAdjust
+    case appSourceStore
 }
 
 enum AuroraCreativePage: String, Equatable {

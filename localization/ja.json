@@ -2792,5 +2792,7 @@
   "System Adjust": "システム調整",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "ステータスバーのビルド番号、時計の秒針停止、壁紙パララックスのスイッチ。元の値をバックアップし復元可能。hotd0g が必要。再起動で適用。",
   "Camera Adjust": "カメラ調整",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "ヒストグラム、望遠PIP、プロ指標、タイマー単写、設定保持、夜景スターバースト抑制、C2PA、方向ガイド。先にバックアップ。再起動で適用。"
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "ヒストグラム、望遠PIP、プロ指標、タイマー単写、設定保持、夜景スターバースト抑制、C2PA、方向ガイド。先にバックアップ。再起動で適用。",
+  "App Source Store": "アプリソースストア",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "AltStore形式のソースを購読し、アプリを閲覧して、ワンタップでダウンロード・署名・インストール。期限前にソースの新しいバージョンを自動でダウンロードして再署名します。"
 }

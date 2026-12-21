@@ -2792,5 +2792,7 @@
   "System Adjust": "Ajustes del sistema",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "Interruptores de número de compilación, segundero del reloj y paralaje con copia de seguridad y restauración. Requiere hotd0g; reinicia para aplicar.",
   "Camera Adjust": "Ajustes de Cámara",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Histograma, PIP telefoto, indicadores pro, disparo único con temporizador, conservar ajustes, mitigación de destellos, C2PA y guía de orientación. Copia previa; reinicia para aplicar."
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Histograma, PIP telefoto, indicadores pro, disparo único con temporizador, conservar ajustes, mitigación de destellos, C2PA y guía de orientación. Copia previa; reinicia para aplicar.",
+  "App Source Store": "Tienda de fuentes de apps",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "Suscríbete a fuentes en formato AltStore, explora apps e instala con un toque: descarga, firma e instalación. Antes de caducar, una versión más nueva de la fuente se descarga y se vuelve a firmar automáticamente."
 }

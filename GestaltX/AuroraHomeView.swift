@@ -151,7 +151,7 @@ enum AuroraHomeCore {
                     entryIDs: ["page.healthCenter"]),
             Section(id: "signing",
                     title: LilaCopy.localized("签名与安装", "Signing & Install"),
-                    entryIDs: ["page.signingHealth", "page.ipaAudit"]),
+                    entryIDs: ["page.appSourceStore", "page.signingHealth", "page.ipaAudit"]),
             Section(id: "network",
                     title: LilaCopy.localized("网络与代理", "Network & Proxy"),
                     entryIDs: ["extra.networkHub", "page.dvtLocation",

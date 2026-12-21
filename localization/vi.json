@@ -2792,5 +2792,7 @@
   "System Adjust": "Điều chỉnh hệ thống",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "Công tắc số bản dựng, đóng băng kim giây và thị sai hình nền với sao lưu và khôi phục. Cần hotd0g; khởi động lại để áp dụng.",
   "Camera Adjust": "Điều chỉnh máy ảnh",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Biểu đồ, PIP tele, chỉ báo chuyên nghiệp, chụp đơn hẹn giờ, giữ cài đặt, giảm tia sáng đêm, C2PA và hướng dẫn định hướng. Sao lưu trước; khởi động lại."
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "Biểu đồ, PIP tele, chỉ báo chuyên nghiệp, chụp đơn hẹn giờ, giữ cài đặt, giảm tia sáng đêm, C2PA và hướng dẫn định hướng. Sao lưu trước; khởi động lại.",
+  "App Source Store": "Cửa hàng nguồn ứng dụng",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "Đăng ký nguồn định dạng AltStore, duyệt ứng dụng và tải xuống, ký, cài đặt chỉ với một chạm. Trước khi hết hạn, phiên bản mới hơn từ nguồn sẽ tự động được tải xuống và ký lại."
 }

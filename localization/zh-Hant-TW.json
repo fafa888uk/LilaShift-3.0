@@ -2792,5 +2792,7 @@
   "System Adjust": "系統調整",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "狀態列建置號、時鐘秒針凍結與桌布視差開關，寫入前備份原值、回讀校驗、可還原。無可靠 iOS 27 寫路的項目標註未打通。需要 hotd0g 通道；重新啟動生效。",
   "Camera Adjust": "相機調整",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "相機直方圖、長焦子母畫面、專業參數指示器、倒數單拍、保留全部設定、夜景星芒抑制、C2PA 真實性憑證與方向指示疊加層。寫入前備份；重新啟動生效。"
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "相機直方圖、長焦子母畫面、專業參數指示器、倒數單拍、保留全部設定、夜景星芒抑制、C2PA 真實性憑證與方向指示疊加層。寫入前備份；重新啟動生效。",
+  "App Source Store": "應用源商店",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "訂閱 AltStore 格式源，瀏覽應用，一鍵下載、簽名、安裝。到期前自動下載源內新版並重新簽名更新。"
 }

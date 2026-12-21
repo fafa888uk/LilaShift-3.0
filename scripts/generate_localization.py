@@ -2794,6 +2794,8 @@ System Adjust	系统调整
 Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.	状态栏构建号、时钟秒针冻结与壁纸视差开关，写入前备份原值、回读校验、可还原。无可靠 iOS 27 写路的项目标注未打通。需要 hotd0g 通道；重启生效。
 Camera Adjust	相机调整
 Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.	相机直方图、长焦画中画、专业参数指示器、倒计时单拍、保留全部设置、夜景星芒抑制、C2PA 真实性凭证与方向指示叠加层。写入前备份；重启生效。
+App Source Store	应用源商店
+Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.	订阅 AltStore 格式源，浏览应用，一键下载、签名、安装。到期前自动下载源里新版并重签更新。
 Wi-Fi File Sharing	Wi-Fi 文件分享
 Share and receive files over your local Wi-Fi with a one-time PIN. Stops when you leave the page.	用一次性 PIN 在局域网分享与接收文件，离开页面自动停止。
 '''

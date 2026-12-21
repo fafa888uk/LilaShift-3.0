@@ -12353,6 +12353,70 @@
         }
       }
     },
+    "App Source Store": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Source Store"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用源商店"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tienda de fuentes de apps"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فروشگاه منبع برنامه"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリソースストア"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 소스 스토어"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Магазин источников приложений"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cửa hàng nguồn ứng dụng"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用源商店"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "應用源商店"
+          }
+        }
+      }
+    },
     "App badge values": {
       "localizations": {
         "en": {
@@ -126205,6 +126269,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "結構化日誌"
+          }
+        }
+      }
+    },
+    "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅 AltStore 格式源，浏览应用，一键下载、签名、安装。到期前自动下载源里新版并重签更新。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suscríbete a fuentes en formato AltStore, explora apps e instala con un toque: descarga, firma e instalación. Antes de caducar, una versión más nueva de la fuente se descarga y se vuelve a firmar automáticamente."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در منابع با قالب AltStore مشترک شوید، برنامه‌ها را ببینید و با یک ضربه دانلود، امضا و نصب کنید. پیش از انقضا، نسخه جدیدتر منبع به‌طور خودکار دانلود و دوباره امضا می‌شود."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AltStore形式のソースを購読し、アプリを閲覧して、ワンタップでダウンロード・署名・インストール。期限前にソースの新しいバージョンを自動でダウンロードして再署名します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AltStore 형식 소스를 구독하고 앱을 둘러보며 한 번의 탭으로 다운로드, 서명, 설치하세요. 만료 전에 소스의 새 버전을 자동으로 다운로드해 다시 서명합니다."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписывайтесь на источники в формате AltStore, просматривайте приложения и устанавливайте в одно касание: загрузка, подпись и установка. Перед истечением срока новая версия из источника загружается и переподписывается автоматически."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng ký nguồn định dạng AltStore, duyệt ứng dụng và tải xuống, ký, cài đặt chỉ với một chạm. Trước khi hết hạn, phiên bản mới hơn từ nguồn sẽ tự động được tải xuống và ký lại."
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱 AltStore 格式源，瀏覽應用，一鍵下載、簽名、安裝。到期前自動下載源內新版並重新簽名更新。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱 AltStore 格式源，瀏覽應用，一鍵下載、簽名、安裝。到期前自動下載源內新版並重新簽名更新。"
           }
         }
       }

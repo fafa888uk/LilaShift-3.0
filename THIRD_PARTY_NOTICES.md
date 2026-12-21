@@ -497,7 +497,9 @@ their values checked against the upstream file.
   GestaltX/DVTPort/DVT-NOTICE.md.
 
 Not used here: Leaflet, gcoord, libimobiledevice, zsign, Feather,
-SideStore, AltStore and LiveContainer do not appear in this tree; they
+SideStore, AltStore and LiveContainer code does not appear in this
+tree (the app source store only reads the public AltStore source
+JSON format; see "On-device app signing"); they
 belong to other projects (WLOC web tooling and the LilaShift 2.0
 signing/install research) and are deliberately not claimed above. The
 app icon is a user-supplied photograph, and the AppMark is the app's own
@@ -531,6 +533,15 @@ hardware features. A verified file write does not prove a feature works.
   documentation. The Swift implementation is original; no isideload
   code is copied or linked. AltStore, SideStore and Feather are not
   used and no AGPL code was ported.
+- App source store (GestaltX/AppStore/, original LilaShift code,
+  GPL-3.0-only): subscribes to the public AltStore source JSON
+  format (apps.json) and follows the subscribe -> browse ->
+  download -> sign -> install -> auto-update product flow also
+  seen in Feather (GPL-3.0) and BatSign (licence unverified, so
+  idea only). AltStore itself is AGPL-3.0. Per-file check
+  2026-12-21: no upstream code, assets or text were copied; the
+  parser, update planner and UI are original. Source-listed apps
+  belong to their own authors and are not bundled.
 
 5.7 development modules
 -----------------------

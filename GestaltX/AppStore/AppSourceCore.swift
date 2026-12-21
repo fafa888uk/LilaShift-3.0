@@ -1,0 +1,352 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// App source store core: AltStore-format source subscriptions,
+// catalog browsing models and the auto-update decision planner.
+//
+// Licence note (checked 2026-12-21): the AltStore source JSON
+// format is a public interchange format; AltStore itself is
+// AGPL-3.0 and Feather is GPL-3.0, BatSign's licence could not be
+// verified, so this module borrows only the format and the
+// product flow (subscribe -> browse -> download -> sign ->
+// install -> auto-update). No code was copied from any of them;
+// the parser, planner and UI here are original LilaShift code.
+import Foundation
+
+/// One subscribed AltStore-format source. `name` is filled in
+/// after the first successful fetch; the URL is the identity.
+public struct AppSourceSubscription: Identifiable, Codable, Equatable, Sendable {
+    public var url: URL
+    public var name: String?
+    public var addedAt: Date
+    public var id: String { url.absoluteString }
+
+    public init(url: URL, name: String? = nil, addedAt: Date = Date()) {
+        self.url = url
+        self.name = name
+        self.addedAt = addedAt
+    }
+
+    public var displayName: String {
+        if let name, !name.isEmpty { return name }
+        return url.host ?? url.absoluteString
+    }
+}
+
+public struct AppSourceVersion: Identifiable, Equatable, Sendable {
+    public var version: String
+    public var buildVersion: String?
+    public var date: Date?
+    public var downloadURL: URL?
+    public var size: Int64?
+    public var localizedDescription: String?
+    public var minOSVersion: String?
+    public var id: String { version + "|" + (buildVersion ?? "") }
+
+    public init(version: String, buildVersion: String? = nil, date: Date? = nil,
+                downloadURL: URL? = nil, size: Int64? = nil,
+                localizedDescription: String? = nil, minOSVersion: String? = nil) {
+        self.version = version
+        self.buildVersion = buildVersion
+        self.date = date
+        self.downloadURL = downloadURL
+        self.size = size
+        self.localizedDescription = localizedDescription
+        self.minOSVersion = minOSVersion
+    }
+
+    /// Only plain HTTPS download links are ever offered for
+    /// install; anything else in a source stays display-only.
+    public var isInstallable: Bool {
+        guard let downloadURL else { return false }
+        return AppSourceFormat.isSafeHTTPS(downloadURL)
+    }
+}
+
+public struct AppSourceApp: Identifiable, Equatable, Sendable {
+    public var name: String
+    public var bundleIdentifier: String
+    public var developerName: String?
+    public var localizedDescription: String?
+    public var iconURL: URL?
+    public var screenshotURLs: [URL]
+    /// Newest first: valid versions sorted descending, then any
+    /// non-version strings in the order the source listed them.
+    public var versions: [AppSourceVersion]
+    public var id: String { bundleIdentifier }
+
+    public init(name: String, bundleIdentifier: String, developerName: String? = nil,
+                localizedDescription: String? = nil, iconURL: URL? = nil,
+                screenshotURLs: [URL] = [], versions: [AppSourceVersion] = []) {
+        self.name = name
+        self.bundleIdentifier = bundleIdentifier
+        self.developerName = developerName
+        self.localizedDescription = localizedDescription
+        self.iconURL = iconURL
+        self.screenshotURLs = screenshotURLs
+        self.versions = versions
+    }
+
+    public var latestVersion: AppSourceVersion? { versions.first }
+
+    /// The version a one-tap install uses: the newest valid
+    /// version with a safe HTTPS link, else the first listed
+    /// installable entry (legacy sources with odd version text).
+    public var installableVersion: AppSourceVersion? {
+        versions.first { $0.isInstallable && VersionCompare.isValidVersion($0.version) }
+            ?? versions.first { $0.isInstallable }
+    }
+}
+
+public struct AppSourceCatalog: Equatable, Sendable {
+    public var name: String?
+    public var identifier: String?
+    public var subtitle: String?
+    public var iconURL: URL?
+    public var apps: [AppSourceApp]
+
+    public init(name: String? = nil, identifier: String? = nil, subtitle: String? = nil,
+                iconURL: URL? = nil, apps: [AppSourceApp] = []) {
+        self.name = name
+        self.identifier = identifier
+        self.subtitle = subtitle
+        self.iconURL = iconURL
+        self.apps = apps
+    }
+}
+
+public enum AppSourceFormat {
+    public static func isSafeHTTPS(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https" && url.host?.isEmpty == false
+            && url.user == nil && url.password == nil && url.fragment == nil
+    }
+
+    /// A user-entered source address: HTTPS only, no embedded
+    /// credentials or fragment. A query string is allowed here
+    /// (some sources need one); the update tracker applies its
+    /// own stricter rule when it registers the app.
+    public static func validatedSourceURL(_ text: String) -> URL? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count <= 2048, let url = URL(string: trimmed),
+              isSafeHTTPS(url) else { return nil }
+        return url
+    }
+
+    static func isValidBundleIdentifier(_ id: String) -> Bool {
+        guard id.count <= 255, id.contains(".") else { return false }
+        return id.allSatisfy { $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" }
+            && !id.hasPrefix(".") && !id.hasSuffix(".") && !id.contains("..")
+    }
+
+    // MARK: Decoding (tolerant: unknown/missing fields never
+    // fail the whole source, broken entries are skipped)
+
+    private struct RawSource: Decodable {
+        var name: String?
+        var identifier: String?
+        var subtitle: String?
+        var iconURL: URL?
+        var apps: [RawApp]?
+    }
+
+    private struct RawApp: Decodable {
+        var name: String?
+        var bundleIdentifier: String?
+        var developerName: String?
+        var localizedDescription: String?
+        var iconURL: URL?
+        var screenshotURLs: [URL]?
+        var versions: [RawVersion]?
+        // Legacy single-version form.
+        var version: String?
+        var versionDate: String?
+        var versionDescription: String?
+        var downloadURL: URL?
+        var size: FlexibleInt64?
+    }
+
+    private struct RawVersion: Decodable {
+        var version: String?
+        var buildVersion: String?
+        var date: String?
+        var downloadURL: URL?
+        var size: FlexibleInt64?
+        var localizedDescription: String?
+        var minOSVersion: String?
+    }
+
+    /// AltStore writes `size` as an integer, but some generators
+    /// emit a float or a string; accept all three.
+    private struct FlexibleInt64: Decodable {
+        var value: Int64
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let int = try? container.decode(Int64.self) { value = int }
+            else if let double = try? container.decode(Double.self) { value = Int64(double) }
+            else if let text = try? container.decode(String.self), let int = Int64(text) { value = int }
+            else { value = 0 }
+        }
+    }
+
+    public static func parse(_ data: Data) throws -> AppSourceCatalog {
+        let raw = try JSONDecoder().decode(RawSource.self, from: data)
+        var seen = Set<String>()
+        var apps: [AppSourceApp] = []
+        for entry in raw.apps ?? [] {
+            guard let name = entry.name?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !name.isEmpty,
+                  let bundleID = entry.bundleIdentifier,
+                  isValidBundleIdentifier(bundleID),
+                  seen.insert(bundleID).inserted else { continue }
+            apps.append(AppSourceApp(
+                name: name,
+                bundleIdentifier: bundleID,
+                developerName: entry.developerName,
+                localizedDescription: entry.localizedDescription,
+                iconURL: entry.iconURL.flatMap { isSafeHTTPS($0) ? $0 : nil },
+                screenshotURLs: (entry.screenshotURLs ?? []).filter(isSafeHTTPS),
+                versions: versions(of: entry)))
+        }
+        return AppSourceCatalog(
+            name: raw.name, identifier: raw.identifier, subtitle: raw.subtitle,
+            iconURL: raw.iconURL.flatMap { isSafeHTTPS($0) ? $0 : nil },
+            apps: apps)
+    }
+
+    private static func versions(of entry: RawApp) -> [AppSourceVersion] {
+        var list: [AppSourceVersion] = (entry.versions ?? []).compactMap { raw in
+            guard let version = raw.version?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !version.isEmpty else { return nil }
+            return AppSourceVersion(
+                version: version, buildVersion: raw.buildVersion,
+                date: raw.date.flatMap(parseDate), downloadURL: raw.downloadURL,
+                size: raw.size?.value, localizedDescription: raw.localizedDescription,
+                minOSVersion: raw.minOSVersion)
+        }
+        if list.isEmpty, let version = entry.version,
+           !version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            list = [AppSourceVersion(
+                version: version, date: entry.versionDate.flatMap(parseDate),
+                downloadURL: entry.downloadURL, size: entry.size?.value,
+                localizedDescription: entry.versionDescription)]
+        }
+        // Dedupe identical version+build, keeping the first entry
+        // that carries a download link.
+        var byID: [String: AppSourceVersion] = [:]
+        var order: [String] = []
+        for version in list {
+            if let existing = byID[version.id] {
+                if existing.downloadURL == nil, version.downloadURL != nil {
+                    byID[version.id] = version
+                }
+            } else {
+                byID[version.id] = version
+                order.append(version.id)
+            }
+        }
+        let deduped = order.compactMap { byID[$0] }
+        let valid = deduped.filter { VersionCompare.isValidVersion($0.version) }
+            .sorted { VersionCompare.compare($0.version, $1.version) > 0 }
+        let invalid = deduped.filter { !VersionCompare.isValidVersion($0.version) }
+        return valid + invalid
+    }
+
+    static func parseDate(_ text: String) -> Date? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = fractional.date(from: trimmed) { return date }
+        let plain = ISO8601DateFormatter()
+        plain.formatOptions = [.withInternetDateTime]
+        if let date = plain.date(from: trimmed) { return date }
+        let day = DateFormatter()
+        day.locale = Locale(identifier: "en_US_POSIX")
+        day.timeZone = TimeZone(secondsFromGMT: 0)
+        day.dateFormat = "yyyy-MM-dd"
+        return day.date(from: trimmed)
+    }
+}
+
+// MARK: - Auto-update planning
+
+/// A signed app that came from a source: where to look for a
+/// newer version when its signature approaches expiry.
+/// `installedBundleID` differs from `sourceBundleID` when the
+/// package was renamed to the certificate's bound identifier.
+public struct AppSourceInstalledLink: Codable, Equatable, Sendable, Identifiable {
+    public var sourceBundleID: String
+    public var installedBundleID: String
+    public var appName: String
+    public var sourceURL: URL
+    public var installedVersion: String
+    public var autoUpdate: Bool
+    public var lastAttemptAt: Date?
+    public var lastError: String?
+    public var lastUpdatedAt: Date?
+    public var id: String { installedBundleID }
+
+    public init(sourceBundleID: String, installedBundleID: String, appName: String,
+                sourceURL: URL, installedVersion: String, autoUpdate: Bool = true,
+                lastAttemptAt: Date? = nil, lastError: String? = nil,
+                lastUpdatedAt: Date? = nil) {
+        self.sourceBundleID = sourceBundleID
+        self.installedBundleID = installedBundleID
+        self.appName = appName
+        self.sourceURL = sourceURL
+        self.installedVersion = installedVersion
+        self.autoUpdate = autoUpdate
+        self.lastAttemptAt = lastAttemptAt
+        self.lastError = lastError
+        self.lastUpdatedAt = lastUpdatedAt
+    }
+}
+
+public enum AppSourceUpdateAction: Equatable, Sendable {
+    /// Nothing to do (not due, switched off, or backing off).
+    case none
+    /// Due, but the source was not checked yet in this pass.
+    case checkSource
+    /// Due and a newer installable version exists: download,
+    /// sign and install it instead of re-signing the old cache.
+    case update(AppSourceVersion)
+    /// Due and no newer version: the existing renewal of the
+    /// cached package is the right action.
+    case renewCached
+}
+
+public enum AppSourceUpdatePlanner {
+    /// Same lead as SigningCenter's renewal window: attempts
+    /// start 2 days before expiry (already-expired is due now).
+    public static let renewalLead: TimeInterval = 2 * 86400
+    /// A failed automatic update retries after 4 hours, matching
+    /// the signing centre's per-app failure back-off; the cached
+    /// renewal still runs in the meantime as the fallback.
+    public static let failureBackoff: TimeInterval = 4 * 3600
+
+    public static func isDue(expiry: Date?, now: Date) -> Bool {
+        guard let expiry else { return false }
+        return expiry.timeIntervalSince(now) <= renewalLead
+    }
+
+    /// Decide for one linked app. `available` is the source's
+    /// newest installable version, or nil when the source has not
+    /// been fetched in this pass (`sourceChecked == false`) or
+    /// has nothing installable (`sourceChecked == true`).
+    public static func action(link: AppSourceInstalledLink,
+                              expiry: Date?,
+                              autoRenewActive: Bool,
+                              available: AppSourceVersion?,
+                              sourceChecked: Bool,
+                              now: Date) -> AppSourceUpdateAction {
+        guard link.autoUpdate, autoRenewActive, isDue(expiry: expiry, now: now)
+        else { return .none }
+        if let attempt = link.lastAttemptAt, link.lastError != nil,
+           now.timeIntervalSince(attempt) < failureBackoff {
+            return .none
+        }
+        guard sourceChecked else { return .checkSource }
+        if let available, available.isInstallable,
+           VersionCompare.isNewer(available.version, than: link.installedVersion) {
+            return .update(available)
+        }
+        return .renewCached
+    }
+}

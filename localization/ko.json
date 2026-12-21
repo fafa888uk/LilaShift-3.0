@@ -2792,5 +2792,7 @@
   "System Adjust": "시스템 조정",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "상태 표시줄 빌드 번호, 시계 초침 정지, 배경화면 시차 스위치. 원본 백업 및 복원 가능. hotd0g 필요. 재시작 후 적용.",
   "Camera Adjust": "카메라 조정",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "히스토그램, 망원 PIP, 프로 표시기, 타이머 단일 촬영, 설정 유지, 야간 스타버스트 완화, C2PA, 방향 가이드. 먼저 백업. 재시작 후 적용."
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "히스토그램, 망원 PIP, 프로 표시기, 타이머 단일 촬영, 설정 유지, 야간 스타버스트 완화, C2PA, 방향 가이드. 먼저 백업. 재시작 후 적용.",
+  "App Source Store": "앱 소스 스토어",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "AltStore 형식 소스를 구독하고 앱을 둘러보며 한 번의 탭으로 다운로드, 서명, 설치하세요. 만료 전에 소스의 새 버전을 자동으로 다운로드해 다시 서명합니다."
 }

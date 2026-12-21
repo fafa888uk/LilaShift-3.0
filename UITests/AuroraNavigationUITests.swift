@@ -270,4 +270,26 @@ final class AuroraNavigationUITests: XCTestCase {
             add(attachment)
         }
     }
+
+    func testAppSourceStoreOpensWithAddFieldAndAutoUpdateToggle() {
+        let app = launch()
+        open(1, in: app, round: 1)
+        let search = revealSearchField(in: app)
+        search.tap()
+        search.typeText("page.appSourceStore")
+        let feature = app.descendants(matching: .any)["aurora-catalog-feature.page.appSourceStore"].firstMatch
+        XCTAssertTrue(feature.waitForExistence(timeout: 4))
+        XCTAssertTrue(feature.isHittable)
+        feature.tap()
+
+        let toggle = app.switches["appSource.autoUpdateToggle"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 4))
+        XCTAssertTrue(toggle.isHittable)
+        let field = app.textFields["appSource.addField"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 4))
+        XCTAssertTrue(field.isHittable)
+        let addButton = app.buttons["appSource.addButton"].firstMatch
+        XCTAssertTrue(addButton.exists)
+        XCTAssertFalse(addButton.isEnabled)
+    }
 }

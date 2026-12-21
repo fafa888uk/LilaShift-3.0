@@ -60,6 +60,10 @@ struct AuroraRootView: View {
         .environment(\.signingDestination, AuroraToolDestination(id: .signing) { AnyView(SigningView()) })
         .task {
             SharedLocalization.mirrorSelection(appLanguage)
+            // Source auto-update first: a due app with a newer
+            // source version updates before renewal would
+            // re-sign the old cached package.
+            await AppSourceCenter.shared.autoUpdateDue()
             _ = await SigningCenter.shared.checkDue()
             await SideloadCenter.shared.refreshIfDue()
         }
@@ -68,7 +72,7 @@ struct AuroraRootView: View {
             // an unfinished auto-restore session; the engine
             // coalesces duplicate triggers.
             AutoRestoreEngine.shared.appBecameActive()
-            Task { _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
+            Task { await AppSourceCenter.shared.autoUpdateDue(); _ = await SigningCenter.shared.checkDue(); await SideloadCenter.shared.refreshIfDue() }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             AutoRestoreEngine.shared.scenePhaseChanged(active: false)
