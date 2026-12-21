@@ -301,6 +301,8 @@ final class AuroraNavigationUITests: XCTestCase {
                 clear.tap()
             }
         }
+    }
+
     /// Signing (with the sign-time enhancement section once
     /// an IPA is pending) is reachable from the home signing
     /// entry; the import button must be hittable within the
@@ -321,6 +323,8 @@ final class AuroraNavigationUITests: XCTestCase {
         for _ in 0..<4 where !importButton.isHittable { app.swipeUp() }
         XCTAssertTrue(importButton.isHittable,
                       "signing import button not hittable")
+    }
+
     /// Plugin injection lives in the home 签名与安装 section and
     /// opens the library manager directly (no intermediate page).
     func testPluginInjectHomeEntryOpensManager() {
