@@ -2786,5 +2786,7 @@
   "Review requirements and status messages for the sound library.": "Requisitos y mensajes de estado de la biblioteca de sonidos.",
   "Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the hotd0g access channel.": "Silencia los tonos de grabación con silencio de igual duración. Respaldo restaurable; requiere hotd0g.",
   "Siri LLM": "Siri con LLM",
-  "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": "Siri responde con tu modelo GPT: elección, importación de módulo, certificados y prueba."
+  "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": "Siri responde con tu modelo GPT: elección, importación de módulo, certificados y prueba.",
+  "Liquid Glass Customization": "Personalización de Liquid Glass",
+  "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.": "Interruptores de Liquid Glass del sistema escritos en el dominio de preferencias global: material gris de reserva, brillos por superficie, cristal del Dock y la pantalla bloqueada, forzar el cristal en apps antiguas, opacidad de brillo y borde, con copia del valor original, verificación de lectura y restablecimiento total. Necesita el canal hotd0g; reinicia para aplicar."
 }

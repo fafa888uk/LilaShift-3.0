@@ -2786,5 +2786,7 @@
   "Review requirements and status messages for the sound library.": "الزامات و پیام‌های وضعیت کتابخانه صدا را ببینید.",
   "Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the hotd0g access channel.": "صدای ضبط تماس را با سکوت هم‌مدت جایگزین کنید. پشتیبان قابل بازگشت؛ نیازمند hotd0g.",
   "Siri LLM": "Siri LLM",
-  "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": "Siri با مدل GPT شما پاسخ می‌دهد: انتخاب مدل، وارد کردن ماژول، راهنمای گواهی و آزمون اتصال."
+  "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": "Siri با مدل GPT شما پاسخ می‌دهد: انتخاب مدل، وارد کردن ماژول، راهنمای گواهی و آزمون اتصال.",
+  "Liquid Glass Customization": "سفارشی‌سازی Liquid Glass",
+  "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.": "کلیدهای Liquid Glass در سطح سیستم که در دامنه تنظیمات سراسری نوشته می‌شوند: ماده خاکستری جایگزین، برجستگی لبه هر سطح، شیشه داک و صفحه قفل، اجبار شیشه در برنامه‌های قدیمی، شفافیت برجستگی و حاشیه، با پشتیبان مقدار اصلی، تأیید بازخوانی و بازنشانی همه. به کانال hotd0g نیاز دارد؛ برای اعمال راه‌اندازی مجدد کنید."
 }

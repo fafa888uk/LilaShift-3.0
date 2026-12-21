@@ -159,7 +159,7 @@ enum AuroraHomeCore {
                                "page.funWiFiShare"]),
             Section(id: "beauty",
                     title: LilaCopy.localized("美化与系统", "Appearance & System"),
-                    entryIDs: ["page.facetStatusBar", "page.facetIconTheme",
+                    entryIDs: ["page.liquidGlassCustom", "page.facetStatusBar", "page.facetIconTheme",
                                "page.facetBadges", "page.facetWalletCard",
                                "page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
                                "page.funHomeLayout", "page.funFontInstaller",
@@ -520,6 +520,10 @@ struct AuroraHomeView: View {
                 (LilaCopy.localized("应用液态玻璃", "App Liquid Glass"),
                  LilaCopy.localized("微信 / QQ / 淘宝 / 小红书 / 哔哩哔哩 / 微博 / X / 企业微信开关",
                                     "Liquid Glass switches for WeChat, QQ, Taobao, Xiaohongshu, Bilibili, Weibo, X and WeCom"))
+            case "page.liquidGlassCustom":
+                (LilaCopy.localized("液态玻璃定制", "Liquid Glass Customization"),
+                 LilaCopy.localized("去亮边 / Dock / 灰底回退 / 强开老 App / 高光与边框",
+                                    "Rim highlights, Dock, gray fallback, force older apps, opacity"))
             case "page.networkProbe":
                 (LilaCopy.localized("网络环境检测", "Network Environment Check"),
                  LilaCopy.localized("风控值、IP 类型、DNS / WebRTC 泄露检测",

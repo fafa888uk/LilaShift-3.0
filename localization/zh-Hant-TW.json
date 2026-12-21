@@ -2786,5 +2786,7 @@
   "Review requirements and status messages for the sound library.": "查看聲音庫的要求與狀態資訊。",
   "Silence the call-recording start/stop tones with same-duration silence. Originals are backed up and restorable. Needs the hotd0g access channel.": "以等長靜音替換通話錄音提示音，原檔案已備份可還原。需要 hotd0g 通道。",
   "Siri LLM": "Siri 大模型",
-  "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": "讓 Siri 用你的 GPT 中轉模型回答：模型選擇、一鍵匯入代理模組、憑證引導與連線測試。"
+  "Let Siri answer with your GPT relay model instead of Qianwen: model choice, one-tap proxy module import, certificate guidance and connection test.": "讓 Siri 用你的 GPT 中轉模型回答：模型選擇、一鍵匯入代理模組、憑證引導與連線測試。",
+  "Liquid Glass Customization": "液態玻璃定制",
+  "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.": "系統級液態玻璃開關，寫入全域偏好網域：灰底回退材質、分區去亮邊、Dock 與鎖屏玻璃、強制舊 App 啟用、高光與邊框透明度；原值備份、回讀確認、可重置全部。需要 hotd0g 通道，重新啟動生效。"
 }

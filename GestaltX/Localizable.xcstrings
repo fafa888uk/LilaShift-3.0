@@ -178432,6 +178432,134 @@
           }
         }
       }
+    },
+    "Liquid Glass Customization": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liquid Glass Customization"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "液态玻璃定制"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "液態玻璃定制"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "液態玻璃定制"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalización de Liquid Glass"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سفارشی‌سازی Liquid Glass"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liquid Glass のカスタマイズ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liquid Glass 사용자 지정"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройка Liquid Glass"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tùy chỉnh Liquid Glass"
+          }
+        }
+      }
+    },
+    "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System-level Liquid Glass switches written to the global preference domain: gray fallback material, per-surface rim highlights, Dock and Lock Screen glass, forcing glass in older apps, highlight and border opacity, with original-value backup, read-back verification and reset-all. Needs the hotd0g access channel; reboot to apply."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统级液态玻璃开关，写入全局偏好域：灰底回退材质、分区去亮边、Dock 与锁屏玻璃、强制老 App 启用、高光与边框透明度；原值备份、回读确认、可重置全部。需要 hotd0g 通道，重启生效。"
+          }
+        },
+        "zh-Hant-TW": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統級液態玻璃開關，寫入全域偏好網域：灰底回退材質、分區去亮邊、Dock 與鎖屏玻璃、強制舊 App 啟用、高光與邊框透明度；原值備份、回讀確認、可重置全部。需要 hotd0g 通道，重新啟動生效。"
+          }
+        },
+        "zh-Hant-HK": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統級液態玻璃開關，寫入全域偏好網域：灰底回退材質、分區去亮邊、Dock 與鎖屏玻璃、強制舊 App 啟用、高光與邊框透明度；原值備份、回讀確認、可重置全部。需要 hotd0g 通道，重新啟動生效。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interruptores de Liquid Glass del sistema escritos en el dominio de preferencias global: material gris de reserva, brillos por superficie, cristal del Dock y la pantalla bloqueada, forzar el cristal en apps antiguas, opacidad de brillo y borde, con copia del valor original, verificación de lectura y restablecimiento total. Necesita el canal hotd0g; reinicia para aplicar."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلیدهای Liquid Glass در سطح سیستم که در دامنه تنظیمات سراسری نوشته می‌شوند: ماده خاکستری جایگزین، برجستگی لبه هر سطح، شیشه داک و صفحه قفل، اجبار شیشه در برنامه‌های قدیمی، شفافیت برجستگی و حاشیه، با پشتیبان مقدار اصلی، تأیید بازخوانی و بازنشانی همه. به کانال hotd0g نیاز دارد؛ برای اعمال راه‌اندازی مجدد کنید."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グローバル設定ドメインに書き込むシステムレベルの Liquid Glass スイッチ：グレーのフォールバック素材、面ごとのリムハイライト、Dock とロック画面のガラス、古いアプリへのガラス強制、ハイライトとボーダーの不透明度。元の値のバックアップ、読み戻し確認、すべてリセット付き。hotd0g チャネルが必要で、適用には再起動が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전역 환경설정 도메인에 쓰는 시스템 수준 Liquid Glass 스위치: 회색 대체 소재, 표면별 림 하이라이트, Dock 및 잠금 화면 유리, 오래된 앱에 유리 강제 적용, 하이라이트와 테두리 불투명도, 원래 값 백업, 다시 읽기 확인, 전체 초기화 포함. hotd0g 채널이 필요하며 적용하려면 재시동하세요."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системные переключатели Liquid Glass, записываемые в глобальный домен настроек: серый запасной материал, блики по поверхностям, стекло Dock и экрана блокировки, принудительное стекло в старых приложениях, непрозрачность блика и границы, с резервной копией исходных значений, проверкой чтением и полным сбросом. Нужен канал hotd0g; для применения перезагрузите устройство."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Công tắc Liquid Glass cấp hệ thống ghi vào miền tùy chọn toàn cục: chất liệu xám dự phòng, viền sáng theo từng bề mặt, kính Dock và màn hình khóa, ép kính trong ứng dụng cũ, độ mờ của điểm sáng và viền, kèm sao lưu giá trị gốc, xác minh đọc lại và đặt lại tất cả. Cần kênh hotd0g; khởi động lại để áp dụng."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
