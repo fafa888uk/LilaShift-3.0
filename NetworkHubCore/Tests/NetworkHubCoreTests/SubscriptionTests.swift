@@ -40,16 +40,10 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertEqual(try parse(reality + "\n" + wrongTransport + "\nftp://example.test").rejected, 1)
     }
 
-    func testWireGuardIsRejectedAsUnsupported() throws {
-        let wireguard = "wireguard://example.test:51820#WireGuard"
-        let wg = "wg://example.test:51820#WireGuard"
-        for unsupported in [wireguard, wg] {
-            XCTAssertThrowsError(try parse(unsupported)) { XCTAssertEqual($0 as? HubError, .unsupportedFormat) }
-        }
-        let mixed = try parse(reality + "\n" + wireguard + "\n" + wg)
-        XCTAssertEqual(mixed.nodes.count, 1)
-        XCTAssertEqual(mixed.nodes.first?.scheme, "vless")
-        XCTAssertEqual(mixed.rejected, 2)
+    func testWireGuardLinkImports() throws {
+        let result = try parse("wireguard://cHJpdmF0ZQ==@example.test:51820?publickey=cHVibGlj&address=10.0.0.2/32#WG\nwg://cHJpdmF0ZQ==@example.org#WG2")
+        XCTAssertEqual(result.nodes.map(\.scheme), ["wireguard", "wireguard"])
+        XCTAssertEqual(result.nodes.map(\.port), [51820, 51820])
     }
 
     func testYAMLRetainsTransportAndCanBeReimported() throws {
@@ -83,15 +77,75 @@ final class SubscriptionTests: XCTestCase {
         XCTAssertThrowsError(try parse(input)) { XCTAssertEqual($0 as? HubError, .invalidFormat) }
     }
 
-    func testYAMLBlocksAliasesTagsAndDuplicates() {
-        for yaml in [
-            "proxies: [&anchor {name: X}, *anchor]",
-            "proxies: [!command x]",
-            "proxies: []\nproxies: []",
-            "proxies: [{? [x, y]: z}]",
-            "proxies: [{<<: {name: X}}]"
-        ] {
-            XCTAssertThrowsError(try parse(yaml)) { XCTAssertEqual($0 as? HubError, .unsafeYAML, yaml) }
+    func testYAMLAnchorsAliasesTagsDuplicatesAndMergeKeys() throws {
+        let yaml = """
+        defaults: &defaults
+          type: trojan
+          port: 443
+          password: secret
+        proxies:
+          - <<: *defaults
+            name: Anchored
+            server: example.test
+          - &node {name: Tagged, type: trojan, server: example.org, port: 8443, password: secret}
+          - *node
+          - {name: Dup, type: socks5, server: first.example.test, server: last.example.test, port: 1080}
+          - {? [x, y]: z, name: Complex, type: socks5, server: complex.example.test, port: 1080}
+        """
+        let result = try parse(yaml)
+        XCTAssertEqual(result.nodes.map(\.host),
+                       ["example.test", "example.org", "last.example.test", "complex.example.test"])
+        // Expanded records re-import without alias syntax.
+        for node in result.nodes {
+            XCTAssertEqual(try parse(node.export).nodes.first?.host, node.host)
+        }
+        let tagged = "proxies: [!mytag {name: T, type: socks5, server: tag.example.test, port: 1080}]"
+        XCTAssertEqual(try parse(tagged).nodes.first?.host, "tag.example.test")
+    }
+
+    func testConfFormatsImport() throws {
+        let surge = """
+        [Proxy]
+        SSNode = ss, example.test, 8388, encrypt-method=aes-128-gcm, password=secret
+        TrojanNode = trojan, example.org, 443, password=secret, sni=example.org
+        [Proxy Group]
+        Proxy = select, SSNode
+        """
+        XCTAssertEqual(try parse(surge).nodes.map(\.scheme), ["ss", "trojan"])
+        let qx = """
+        [server_local]
+        shadowsocks=example.test:8388, method=aes-128-gcm, password=secret, tag=QXNode
+        vmess=example.org:443, method=none, password=\(id), obfs=ws, obfs-host=example.org, tag=QXVMess
+        """
+        XCTAssertEqual(try parse(qx).nodes.map(\.name), ["QXNode", "QXVMess"])
+        let loon = "[Proxy]\nVLESSNode = vless, example.test, 443, username=\(id), transport=ws, host=example.test, path=/ws, tls=true, sni=example.test"
+        XCTAssertEqual(try parse(loon).nodes.first?.scheme, "vless")
+    }
+
+    func testXrayJSONAndSSRAndOneClick() throws {
+        let xray = """
+        {"outbounds":[
+          {"protocol":"vless","tag":"Xray","settings":{"vnext":[{"address":"example.test","port":443,
+            "users":[{"id":"\(id)","flow":"xtls-rprx-vision","encryption":"none"}]}]},
+           "streamSettings":{"network":"tcp","security":"reality",
+            "realitySettings":{"serverName":"example.org","fingerprint":"chrome","publicKey":"\(key)","shortId":"aa"}}},
+          {"protocol":"freedom","tag":"direct"}]}
+        """
+        let parsed = try parse(xray)
+        XCTAssertEqual(parsed.nodes.first?.scheme, "vless")
+        XCTAssertEqual(parsed.rejected, 1)
+        let remarks = Data("SSRNode".utf8).base64EncodedString()
+        let inner = "example.test:8388:origin:aes-128-cfb:plain:\(Data("secret".utf8).base64EncodedString())/?remarks=\(remarks)"
+        let ssr = "ssr://" + Data(inner.utf8).base64EncodedString()
+        XCTAssertEqual(try parse(ssr).nodes.first?.name, "SSRNode")
+        let https = "https://example.test/list?token=fixture"
+        let encoded = https.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? https
+        for link in ["shadowrocket://add/sub://\(Data(https.utf8).base64EncodedString())",
+                     "surge:///install-config?url=\(encoded)",
+                     "clash://install-config?url=\(encoded)",
+                     "sing-box://import-remote-profile?url=\(encoded)"] {
+            XCTAssertEqual(try HubSubscriptionParser.subscriptionURL(link).absoluteString, https, link)
+            XCTAssertEqual(HubImportClassifier.classify(link), .remoteSubscription, link)
         }
     }
 

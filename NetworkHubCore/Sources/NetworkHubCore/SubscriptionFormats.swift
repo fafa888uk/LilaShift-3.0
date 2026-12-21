@@ -8,6 +8,7 @@ extension HubSubscriptionParser {
         guard uri.utf8.count <= uriLimit, let separator = uri.range(of: "://") else { throw HubError.invalidNode }
         let scheme = uri[..<separator.lowerBound].lowercased()
         let payload = String(uri[separator.upperBound...])
+        if scheme == "ssr" { return try parseSSR(uri, payload: payload) }
         if scheme == "vmess", !payload.contains("@"),
            let decoded = base64(payload) {
             try validateJSONDepth(decoded)
@@ -32,12 +33,12 @@ extension HubSubscriptionParser {
         var query: [String: String] = [:]
         for option in url.queryItems ?? [] {
             let key = option.name.lowercased()
-            guard query.updateValue(option.value ?? "", forKey: key) == nil else { throw HubError.invalidNode }
+            query[key] = option.value ?? ""
         }
         if scheme == "vless" || scheme == "vmess" {
             guard let user = url.user, UUID(uuidString: user) != nil, url.password == nil else { throw HubError.invalidNode }
         }
-        if ["trojan", "hysteria2", "hy2", "tuic", "ss", "shadowsocks", "anytls"].contains(scheme) {
+        if ["trojan", "hysteria2", "hy2", "tuic", "ss", "shadowsocks", "anytls", "wireguard", "wg"].contains(scheme) {
             guard let user = url.user, !user.isEmpty else { throw HubError.invalidNode }
         }
         if scheme == "vless" {
@@ -56,8 +57,11 @@ extension HubSubscriptionParser {
             }
         }
         let implicitPort: Int? = ["https", "trojan", "hysteria2", "hy2", "tuic", "anytls"].contains(scheme) ? 443
-            : scheme == "http" ? 80 : nil
-        return try makeNode(url.fragment, scheme, url.host, url.port ?? implicitPort, .uri, uri)
+            : scheme == "http" ? 80
+            : ["wireguard", "wg"].contains(scheme) ? 51820
+            : scheme == "hysteria" ? 443 : nil
+        let normalized = scheme == "wg" ? "wireguard" : scheme
+        return try makeNode(url.fragment, normalized, url.host, url.port ?? implicitPort, .uri, uri)
     }
 
     static func validateJSONDepth(_ data: Data) throws {
@@ -90,9 +94,25 @@ extension HubSubscriptionParser {
         try validateJSONDepth(data)
         guard let root = try? JSONSerialization.jsonObject(with: data) else { throw HubError.invalidFormat }
         try validateJSONKeys(data)
+        if let strings = root as? [String] {
+            return try collect(strings) { try parseURI($0) }
+        }
+        if let object = root as? [String: Any],
+           let outbounds = object["outbounds"] as? [[String: Any]],
+           outbounds.contains(where: { $0["protocol"] != nil }) {
+            return try collect(outbounds) { try parseXrayOutbound($0) }
+        }
+        if let object = root as? [String: Any], object["protocol"] != nil {
+            return try collect([object]) { try parseXrayOutbound($0) }
+        }
         let records: [[String: Any]]
         if let object = root as? [String: Any], let outbounds = object["outbounds"] as? [[String: Any]] {
-            records = outbounds
+            var all = outbounds
+            if let endpoints = object["endpoints"] as? [[String: Any]] { all += endpoints }
+            records = all
+        } else if let object = root as? [String: Any],
+                  let proxies = (object["proxies"] ?? object["servers"] ?? object["nodes"]) as? [[String: Any]] {
+            records = proxies
         } else if let object = root as? [String: Any], object["type"] != nil {
             records = [object]
         } else if let exported = root as? [[String: Any]] {
@@ -115,49 +135,104 @@ extension HubSubscriptionParser {
                                     transport: (record["transport"] as? [String: Any])?["type"] as? String)
             }
             let raw = try JSONSerialization.data(withJSONObject: record, options: [.sortedKeys, .withoutEscapingSlashes])
-            let scheme = kind == "http" && tls?["enabled"] as? Bool == true ? "https" : kind
-            return try makeNode(record["tag"] as? String, scheme, record["server"] as? String,
-                                port(record["server_port"]), .singBox, String(decoding: raw, as: UTF8.self))
+            let scheme = kind == "http" && tls?["enabled"] as? Bool == true ? "https"
+                : kind == "shadowsocks" ? "ss" : kind
+            let peer = (record["peers"] as? [[String: Any]])?.first
+            return try makeNode((record["tag"] ?? record["name"]) as? String, scheme,
+                                (record["server"] ?? record["address"] ?? peer?["address"]) as? String,
+                                port(record["server_port"] ?? record["port"] ?? peer?["port"]),
+                                .singBox, String(decoding: raw, as: UTF8.self))
         }
     }
 
     static func validateJSONKeys(_ data: Data) throws {
-        do { try validateYAML(data) }
+        do { try validateYAML(data, strictKeys: true) }
         catch HubError.unsafeYAML { throw HubError.invalidFormat }
     }
 
     static func parseYAML(_ text: String) throws -> HubParsedSubscription {
-        try validateYAML(Data(text.utf8))
-        let document: Node?
+        try validateYAML(Data(text.utf8), strictKeys: false)
+        var document: Node?
         do { document = try Yams.compose(yaml: text, .default, .default, .utf8) }
-        catch { throw HubError.invalidFormat }
-        guard let document, let records = document["proxies"]?.sequence ?? document.sequence else {
+        catch {
+            // Tolerate custom tags (!foo) by stripping tag tokens and retrying.
+            let stripped = text.replacingOccurrences(
+                of: "(^|[\\s:\\[,])![A-Za-z0-9_/-]+[ ]*", with: "$1", options: .regularExpression)
+            document = try? Yams.compose(yaml: stripped, .default, .default, .utf8)
+            if document == nil { throw HubError.invalidFormat }
+        }
+        guard let document else { throw HubError.unsupportedFormat }
+        let root = yamlValue(document, depth: 0)
+        let records: [[String: Any]]
+        if let object = root as? [String: Any],
+           let proxies = (object["proxies"] ?? object["proxy"] ?? object["servers"]) as? [[String: Any]] {
+            records = proxies
+        } else if let list = root as? [[String: Any]] {
+            records = list
+        } else {
             throw HubError.unsupportedFormat
         }
         return try collect(records) { record in
-            guard let kind = record["type"]?.string?.lowercased() else { throw HubError.invalidNode }
+            guard let kind = (record["type"] as? String)?.lowercased() else { throw HubError.invalidNode }
             if ["vless", "vmess"].contains(kind) {
-                guard let uuid = record["uuid"]?.string, UUID(uuidString: uuid) != nil else { throw HubError.invalidNode }
+                guard let uuid = record["uuid"] as? String, UUID(uuidString: uuid) != nil else { throw HubError.invalidNode }
             }
-            if kind == "vless", let reality = record["reality-opts"] {
-                guard record["tls"]?.bool == true, record["skip-cert-verify"]?.bool != true,
-                      let fingerprint = record["client-fingerprint"]?.string, !fingerprint.isEmpty else {
+            if kind == "vless", let reality = record["reality-opts"] as? [String: Any] {
+                guard record["tls"] as? Bool == true, record["skip-cert-verify"] as? Bool != true,
+                      let fingerprint = record["client-fingerprint"] as? String, !fingerprint.isEmpty else {
                     throw HubError.invalidReality
                 }
-                try validateReality(key: reality["public-key"]?.string, shortID: reality["short-id"]?.string,
-                                    name: record["servername"]?.string, flow: record["flow"]?.string,
-                                    transport: record["network"]?.string)
+                try validateReality(key: reality["public-key"] as? String, shortID: reality["short-id"] as? String,
+                                    name: record["servername"] as? String, flow: record["flow"] as? String,
+                                    transport: record["network"] as? String)
             }
-            let raw = try Yams.serialize(node: .sequence(.init([record])))
-            let scheme = kind == "http" && record["tls"]?.bool == true ? "https" : kind
-            return try makeNode(record["name"]?.string, scheme, record["server"]?.string,
-                                record["port"]?.int ?? record["port"]?.string.flatMap(Int.init), .clash, raw)
+            // Anchors/aliases/merge keys are already expanded; store the
+            // record as a JSON array (valid YAML) so re-import and tunnel
+            // conversion never see alias syntax again.
+            let raw = try JSONSerialization.data(withJSONObject: [record],
+                                                 options: [.sortedKeys, .withoutEscapingSlashes])
+            let scheme = kind == "http" && record["tls"] as? Bool == true ? "https"
+                : kind == "shadowsocks" ? "ss" : kind
+            return try makeNode(record["name"] as? String, scheme, record["server"] as? String,
+                                port(record["port"]), .clash, String(decoding: raw, as: UTF8.self))
         }
     }
 
-    /// Check the event stream before constructing a recursive YAML tree. Only
-    /// scalar keys are allowed and aliases never reach the composer.
-    private static func validateYAML(_ data: Data) throws {
+    /// Yams node -> Foundation value with merge keys (<<) expanded,
+    /// duplicate keys keeping the last value and complex keys skipped.
+    static func yamlValue(_ node: Node, depth: Int) -> Any {
+        guard depth <= depthLimit else { return NSNull() }
+        if let mapping = node.mapping {
+            var result: [String: Any] = [:]
+            for pair in mapping {
+                guard let key = pair.key.string else { continue }
+                if key == "<<" {
+                    let merged = yamlValue(pair.value, depth: depth + 1)
+                    let sources = (merged as? [[String: Any]]) ?? [merged as? [String: Any]].compactMap { $0 }
+                    for source in sources {
+                        for (mergedKey, mergedValue) in source where result[mergedKey] == nil {
+                            result[mergedKey] = mergedValue
+                        }
+                    }
+                } else {
+                    result[key] = yamlValue(pair.value, depth: depth + 1)
+                }
+            }
+            return result
+        }
+        if let sequence = node.sequence {
+            return sequence.map { yamlValue($0, depth: depth + 1) }
+        }
+        if let flag = node.bool { return flag }
+        if let integer = node.int { return integer }
+        if let double = node.double { return double }
+        return node.string ?? ""
+    }
+
+    /// Check the event stream before constructing a recursive YAML tree:
+    /// depth/event/alias bounds only. Anchors, aliases, tags, duplicate
+    /// keys, merge keys and complex keys are accepted for YAML.
+    private static func validateYAML(_ data: Data, strictKeys: Bool) throws {
         try data.withUnsafeBytes { buffer in
             var parser = yaml_parser_t()
             guard yaml_parser_initialize(&parser) == 1 else { throw HubError.invalidFormat }
@@ -165,6 +240,7 @@ extension HubSubscriptionParser {
             yaml_parser_set_input_string(&parser, buffer.baseAddress?.assumingMemoryBound(to: UInt8.self), buffer.count)
             var frames: [YAMLFrame] = []
             var events = 0
+            var aliases = 0
             while true {
                 var event = yaml_event_t()
                 guard yaml_parser_parse(&parser, &event) == 1 else { throw HubError.invalidFormat }
@@ -175,30 +251,23 @@ extension HubSubscriptionParser {
                 case YAML_STREAM_END_EVENT:
                     return
                 case YAML_ALIAS_EVENT:
-                    throw HubError.unsafeYAML
+                    // Anchors/aliases are normal in Clash configs. Bound
+                    // expansion work instead of rejecting them.
+                    aliases += 1
+                    guard aliases <= 10_000 else { throw HubError.tooLarge }
+                    try consume(nil, frames: &frames, strictKeys: strictKeys)
                 case YAML_MAPPING_START_EVENT, YAML_SEQUENCE_START_EVENT:
                     let isMap = event.type == YAML_MAPPING_START_EVENT
-                    if isMap {
-                        guard event.data.mapping_start.anchor == nil, event.data.mapping_start.tag == nil else {
-                            throw HubError.unsafeYAML
-                        }
-                    } else {
-                        guard event.data.sequence_start.anchor == nil, event.data.sequence_start.tag == nil else {
-                            throw HubError.unsafeYAML
-                        }
-                    }
-                    try consume(nil, frames: &frames)
+                    try consume(nil, frames: &frames, strictKeys: strictKeys)
                     guard frames.count < depthLimit else { throw HubError.tooDeep }
                     frames.append(YAMLFrame(expectsKey: isMap, isMap: isMap))
                 case YAML_MAPPING_END_EVENT, YAML_SEQUENCE_END_EVENT:
                     _ = frames.popLast()
                 case YAML_SCALAR_EVENT:
                     let scalar = event.data.scalar
-                    guard scalar.anchor == nil, scalar.tag == nil, let bytes = scalar.value else {
-                        throw HubError.unsafeYAML
-                    }
+                    guard let bytes = scalar.value else { throw HubError.invalidFormat }
                     let value = String(decoding: UnsafeBufferPointer(start: bytes, count: scalar.length), as: UTF8.self)
-                    try consume(value, frames: &frames)
+                    try consume(value, frames: &frames, strictKeys: strictKeys)
                 default:
                     break
                 }
@@ -212,11 +281,12 @@ extension HubSubscriptionParser {
         var keys = Set<String>()
     }
 
-    private static func consume(_ scalar: String?, frames: inout [YAMLFrame]) throws {
+    private static func consume(_ scalar: String?, frames: inout [YAMLFrame], strictKeys: Bool) throws {
         guard let index = frames.indices.last, frames[index].isMap else { return }
-        if frames[index].expectsKey {
+        if frames[index].expectsKey, strictKeys {
+            // JSON only: duplicate/complex keys stay rejected there.
             guard let scalar, scalar != "<<", frames[index].keys.insert(scalar).inserted else {
-                throw HubError.unsafeYAML
+                throw HubError.invalidFormat
             }
         }
         frames[index].expectsKey.toggle()
