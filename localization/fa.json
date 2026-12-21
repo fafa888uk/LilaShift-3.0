@@ -2792,5 +2792,7 @@
   "System Adjust": "تنظیمات سیستم",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "کلیدهای شماره ساخت، عقربه ثانیه‌شمار و پارالاکس با پشتیبان و بازیابی. نیازمند hotd0g؛ برای اعمال راه‌اندازی مجدد کنید.",
   "Camera Adjust": "تنظیمات دوربین",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "هیستوگرام، PIP تله‌فوتو، نشانگرهای حرفه‌ای، تک‌شات تایمر، حفظ تنظیمات، کاهش برق شب، C2PA و راهنمای جهت. پشتیبان‌گیری اول؛ راه‌اندازی مجدد."
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "هیستوگرام، PIP تله‌فوتو، نشانگرهای حرفه‌ای، تک‌شات تایمر، حفظ تنظیمات، کاهش برق شب، C2PA و راهنمای جهت. پشتیبان‌گیری اول؛ راه‌اندازی مجدد.",
+  "Plugin Injection": "تزریق افزونه",
+  "Import dylib, deb, framework, bundle and appex plugins into a library with dependency checks (ElleKit and friends), then inject the selected ones into other apps while signing. Missing dependencies block signing unless the weak-link downgrade is explicitly on.": "افزونه‌های dylib و deb و framework و bundle و appex را با بررسی وابستگی‌ها (ElleKit و مانند آن) به کتابخانه وارد کنید و موارد انتخاب‌شده را هنگام امضا به برنامه‌های دیگر تزریق کنید. وابستگی گمشده امضا را متوقف می‌کند مگر اینکه تنزل پیوند ضعیف فعال باشد."
 }

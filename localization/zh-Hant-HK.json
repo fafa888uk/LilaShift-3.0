@@ -2792,5 +2792,7 @@
   "System Adjust": "系統調整",
   "Status-bar build number, Clock second-hand freeze and wallpaper parallax switches with original-value backup, read-back verification and restore. Items without a reliable iOS 27 write path are labelled not wired. Needs the hotd0g access channel; reboot to apply.": "狀態欄構建號、時鐘秒針凍結與壁紙視差開關，寫入前備份原值、回讀校驗、可還原。無可靠 iOS 27 寫路的項目標註未打通。需要 hotd0g 通道；重啟生效。",
   "Camera Adjust": "相機調整",
-  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "相機直方圖、長焦畫中畫、專業參數指示器、倒計時單拍、保留全部設定、夜景星芒抑制、C2PA 真實性憑證與方向指示疊加層。寫入前備份；重啟生效。"
+  "Camera histogram, telephoto PIP, pro indicators, timer single-shot, preserve settings, night starburst mitigation, C2PA provenance and orientation overlay. Backs up first; reboot to apply.": "相機直方圖、長焦畫中畫、專業參數指示器、倒計時單拍、保留全部設定、夜景星芒抑制、C2PA 真實性憑證與方向指示疊加層。寫入前備份；重啟生效。",
+  "Plugin Injection": "插件注入",
+  "Import dylib, deb, framework, bundle and appex plugins into a library with dependency checks (ElleKit and friends), then inject the selected ones into other apps while signing. Missing dependencies block signing unless the weak-link downgrade is explicitly on.": "將 dylib、deb、framework、bundle、appex 插件匯入插件庫並檢查依賴（ElleKit 等），簽名時把所選插件注入其他應用。缺少依賴會攔截簽名，除非明確開啟弱連結降級。"
 }

@@ -87,6 +87,13 @@ struct SigningView: View {
     /// original and new identifiers before anything runs.
     @State private var renameEnabled = true
     @State private var renameTargetSelection = ""
+    /// Plugin injection selection for the next manual
+    /// install (enabled library plugins, ticked by default).
+    @State private var selectedPluginIDs: Set<UUID> = []
+    @State private var pluginWeakDowngrade = false
+    private var selectedPluginIDStrings: [String] {
+        selectedPluginIDs.map(\.uuidString).sorted()
+    }
 
     private var renameTarget: String? {
         let candidates = center.overview.pendingRenameCandidates
@@ -174,6 +181,8 @@ struct SigningView: View {
                         .textSelection(.enabled)
                         .accessibilityIdentifier("signing-install-warning")
                 }
+                PluginSelectionSection(selectedIDs: $selectedPluginIDs,
+                                       weakDowngrade: $pluginWeakDowngrade)
                 Button(signCopy("签名并安装", "Sign and install")) { confirmInstall = true }
                     .disabled(center.overview.certificateExpiry == nil || center.busy)
                     .accessibilityIdentifier("signing-install")
@@ -434,8 +443,10 @@ struct SigningView: View {
                                               "Rename to %@ and install"),
                               target)) {
                     Task {
-                        await center.installPending(pending,
-                                                    renameTarget: target)
+                        await center.installPending(
+                            pending, renameTarget: target,
+                            pluginIDs: selectedPluginIDStrings,
+                            pluginWeakDowngrade: pluginWeakDowngrade)
                     }
                 }
                 .accessibilityIdentifier("signing-install-renamed")
@@ -447,7 +458,10 @@ struct SigningView: View {
                         // pending import could sign a different
                         // package than the one just confirmed.
                         if let pending = center.overview.pendingImport {
-                            await center.installPending(pending)
+                            await center.installPending(
+                                pending,
+                                pluginIDs: selectedPluginIDStrings,
+                                pluginWeakDowngrade: pluginWeakDowngrade)
                         } else {
                             await center.install(renewSelf: false)
                         }

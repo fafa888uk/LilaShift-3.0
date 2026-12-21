@@ -112,6 +112,11 @@ struct SignedAppRecord: Codable, Sendable, Equatable, Identifiable {
     /// `bundleID` is always the installed identifier.
     /// Optional so records saved by older builds decode.
     var renamedFrom: String?
+    /// Plugin library IDs injected at install time, so
+    /// renewal reproduces the same injection. Optional so
+    /// records saved by older builds decode.
+    var pluginIDs: [String]?
+    var pluginWeakDowngrade: Bool?
     var id: String { bundleID }
     var autoRenewActive: Bool { suspension == nil && autoRenewEnabled != false }
     var snapshot: SigningPolicy.AppSnapshot {
@@ -1182,6 +1187,7 @@ actor SigningWorker {
     func persistVerifiedInstallCache(
         bundleID id: String, version: String, build: String,
         expiry: Date, sourcePackage: URL?, renamedFrom: String? = nil,
+        pluginIDs: [String]? = nil, pluginWeakDowngrade: Bool? = nil,
         prepareStorage: @Sendable () throws -> Void = {
             try SigningStorage.prepare()
         }) -> SigningCacheCommit {
@@ -1219,7 +1225,10 @@ actor SigningWorker {
             bundleID: id, version: version, build: build,
             expiry: expiry, signedAt: Date(),
             autoRenewEnabled: previous?.autoRenewEnabled,
-            renamedFrom: renamedFrom ?? previous?.renamedFrom)
+            renamedFrom: renamedFrom ?? previous?.renamedFrom,
+            pluginIDs: pluginIDs ?? previous?.pluginIDs,
+            pluginWeakDowngrade: pluginWeakDowngrade
+                ?? previous?.pluginWeakDowngrade)
         var records = signedApps().filter { $0.bundleID != id }
         records.append(record)
         var cacheCommit = cacheStore.commit(
@@ -1260,6 +1269,8 @@ actor SigningWorker {
     /// can never silently install under a new identifier.
     func signAndInstall(task: SigningInstallTask,
                         renameTarget: String? = nil,
+                        pluginIDs: [String] = [],
+                        pluginWeakDowngrade: Bool = false,
                         twoFactor: @escaping @Sendable (TwoFactorKind) async throws -> String = { _ in
                             throw AppleIDError.twoFactorRejected
                         },
@@ -1282,6 +1293,8 @@ actor SigningWorker {
         /// renewal can never replace a pending import and a
         /// manual import can never replace a renewal cache.
         var sourcePackage: URL?
+        var injectedPluginIDs: [String] = []
+        var injectedWeakDowngrade = false
         var cacheSnapshot: SigningPolicy.AppSnapshot?
         var prior: SignedReceipt?
         if renewSelf {
@@ -1366,6 +1379,37 @@ actor SigningWorker {
             cacheSnapshot = SigningPolicy.AppSnapshot(
                 bundleID: info.bundleID, version: info.version, build: info.build)
             app = try SigningArchive.extract(snapshot, in: staging)
+            // Plugin injection happens on the extracted copy,
+            // before profile refresh (an injected appex needs
+            // its profile requested too) and before signing,
+            // so injected code is signed with the host. Manual
+            // installs use the selection confirmed in the UI;
+            // renewal reproduces the recorded selection and
+            // fails by name when a plugin left the library.
+            let selectionIDs: [String]
+            let downgrade: Bool
+            switch task {
+            case .manual:
+                selectionIDs = pluginIDs
+                downgrade = pluginWeakDowngrade
+            case .renewApp(let record):
+                selectionIDs = record.pluginIDs ?? []
+                downgrade = record.pluginWeakDowngrade ?? false
+            case .renewSelf:
+                selectionIDs = []
+                downgrade = false
+            }
+            if !selectionIDs.isEmpty {
+                report("PluginInject")
+                let store = PluginLibraryStore.shared
+                let plugins = try store.resolve(ids: selectionIDs)
+                _ = try PluginInjector.inject(
+                    into: app, plugins: plugins, storeRoot: store.root,
+                    weakDowngradeMissing: downgrade)
+                try SigningArchive.verifyExecutables(in: app)
+                injectedPluginIDs = selectionIDs
+                injectedWeakDowngrade = downgrade
+            }
         }
         // A confirmed rename applies only to a manual
         // import that cannot sign under its own identifier
@@ -1516,7 +1560,9 @@ actor SigningWorker {
                     bundleID: effectiveID, version: receipt.version,
                     build: receipt.build, expiry: receipt.expiry,
                     sourcePackage: signed.rename == nil ? sourcePackage : output,
-                    renamedFrom: signed.rename?.originalMainID)
+                    renamedFrom: signed.rename?.originalMainID,
+                    pluginIDs: injectedPluginIDs,
+                    pluginWeakDowngrade: injectedWeakDowngrade)
             }
             if case .manual(let pending) = task, cacheCommit.registrySaved {
                 // Installed and recorded: the pending slot is

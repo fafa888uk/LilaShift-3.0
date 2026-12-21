@@ -208,6 +208,7 @@ enum LilaFeatureRegistry {
         case "page.notificationSoundCaptureGuide": return ["通知声音捕获指引"]
         case "page.autoRestore": return ["自动恢复", "自动连接", "开机自启", "重启恢复", "解锁后自动恢复", "小火箭自动连接", "autorestore"]
         case "home.signing": return ["签名", "应用签名", "自动续签", "续签", "证书", "IPA签名", "signing", "auto-renew", "certificate", "qm", "zxq"]
+        case "page.pluginInject": return ["插件注入", "注入插件", "dylib", "deb", "tweak", "ElleKit", "substrate", "framework注入", "appex", "plugin injection", "cjzr"]
         case "page.signingHealth": return ["签名体检", "证书体检", "通配", "Siri权限", "signing check"]
         case "page.healthCenter": return ["健康", "健康中心", "步数", "心率", "静息心率", "HRV", "血氧", "呼吸", "睡眠", "体重", "血压", "血糖", "锻炼", "恢复评分", "Apple Watch", "手表", "HealthKit", "jk"]
         case "page.systemTweaks": return ["温控", "移除温控", "降频", "禁止升级", "屏蔽更新", "禁止系统升级", "thermal", "ota"]
@@ -322,7 +323,7 @@ enum LilaFeatureRegistry {
              "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze",
              "page.funDataMigration", "page.funDuplicates", "page.funWiFiShare", "page.funCallTone",
              "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
-             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.signingHealth", "page.autoRestore", "page.healthCenter":
+             "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.signingHealth", "page.autoRestore", "page.healthCenter", "page.pluginInject":
             // Home-owned entries （签名与网络 / 定位与个性化）: filed
             // under Home so the Tools directory, the network-tools
             // catalog and the Create tab no longer repeat them.

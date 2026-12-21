@@ -259,20 +259,20 @@ final class AuroraDesignSystemTests: XCTestCase {
             ["page.duoAdaptation", "page.systemTweaks"],
             ["page.wechatLab", "page.funCallTone", "page.funRingtone"],
             ["page.healthCenter"],
-            ["page.signingHealth", "page.ipaAudit"],
+            ["page.pluginInject", "page.signingHealth", "page.ipaAudit"],
             ["extra.networkHub", "page.dvtLocation",
              "page.autoRestore", "page.siriLLM", "page.funWiFiShare"],
             ["page.liquidGlassCustom", "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
              "page.facetWalletCard", "page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
-             "page.funHomeLayout", "page.funFontInstaller", "page.funSpringBoard",
-             "page.facetRespring"],
+             "page.funHomeLayout", "page.funFontInstaller",
+             "page.funSpringBoard", "page.systemAdjust", "page.facetRespring"],
             ["page.funCacheClean", "page.funContainers", "page.fileBrowser",
              "page.funDuplicates", "page.funDataMigration"],
             ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
-        // 39 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 44)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 44)
+        // 44 categorized entries plus the 更多工具 trailing row.
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 45)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 45)
         XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)
@@ -353,8 +353,8 @@ final class AuroraDesignSystemTests: XCTestCase {
     // MARK: Destinations and document session
 
     func testEveryRegistrationResolvesToExactlyOneVisibleDestination() {
-        XCTAssertEqual(LilaFeatureRegistry.all.count, 91)
-        XCTAssertEqual(LilaFeatureRegistry.visible.count, 87)
+        XCTAssertEqual(LilaFeatureRegistry.all.count, 92)
+        XCTAssertEqual(LilaFeatureRegistry.visible.count, 88)
         XCTAssertEqual(LilaFeatureRegistry.aliases.count, 4)
         let visible = LilaFeatureRegistry.visible.compactMap(\.auroraDestination).map(\.identifier)
         XCTAssertEqual(visible.count, LilaFeatureRegistry.visible.count)
