@@ -40,11 +40,36 @@ repository and are obtained from it at the Git commit that corresponds
 to the distributed version:
 
 - Repository: <https://github.com/fafa888uk/LilaShift-3.0>
-- To find the commit for a given distributed version: open the
-  matching release on that repository — its tag names the version and
-  the release's `BUILD-INFO.json` attachment records the exact
-  `source_commit`; the same commit is also reachable from the tag with
-  `git log -1 <tag>` in a clone of the repository.
+- Identify the exact **build number and package variant**, not just the
+  marketing version. A release tag can predate a later build or rollback.
+  Look for `BUILD-INFO-<build>.json` and match the filename, byte count and
+  SHA-256 against the package. Use its full `source_commit` and immutable
+  `source_url`, and check the retained build log at `ci_run`. Older
+  single-package records may be called `BUILD-INFO.json`.
+- If any evidence is missing, ask the maintainer for the original build
+  log and source. Do **not** infer a commit from a tag, title, version or
+  matching build number. In particular, 58000047, 58000050 and 58000054
+  require independent evidence before a historical mapping is asserted.
+
+### Maintainers: prepare a local Full/Free index
+
+For a single build, place both original unsigned packages, both original
+`build-manifest*.json` files and the pair's original `SHA256SUMS` in a
+separate directory. Confirm the commit and CI run against the retained
+build record, then run locally:
+
+```sh
+python3 scripts/build-source-index.py "$directory" --source "$recorded_sha" \
+  --ci-run "$permanent_run_url" --status candidate
+```
+
+Use `recommended` or `historical` only after verifying the distribution
+status. The script rechecks both artifacts and their records, rejects
+conflicting evidence and never replaces a different existing index.
+It does not contact the CI service, prove build provenance independently,
+upload files, or modify tags. Keep each build's index and matching source
+archive alongside its artifacts, separating historical and recommended
+packages in the release notes.
 
 ## Embedded modified component: sing-vmess
 
@@ -66,7 +91,6 @@ tags recorded in the script), with background and dependency notes in
 
 ## How to obtain the corresponding source
 
-The corresponding source is provided with the release attachments on
-the repository above, or can be freely downloaded from the addresses
-in this document. Both routes provide the source that strictly
-corresponds to the distributed binary.
+Use the source archive for the verified build or retrieve the full
+recorded commit from the repository above. Upstream links describe
+individual components; they do not identify the app build by themselves.

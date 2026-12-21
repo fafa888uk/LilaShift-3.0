@@ -246,8 +246,8 @@ final class AuroraDesignSystemTests: XCTestCase {
 
     func testHomeCoreCategoriesKeepFixedOrderAndResolve() {
         XCTAssertEqual(AuroraHomeCore.sections.map(\.id),
-                       ["common", "unlock", "enhance", "health", "signing",
-                        "network", "beauty", "files", "experimental"])
+                       ["common", "signing", "system", "network", "health", "automation",
+                        "enhance", "beauty", "creative", "files", "experimental"])
         XCTAssertEqual(AuroraHomeCore.sections.map(\.entryIDs), [
             // First screen 常用 8 (58000049): 国行 AI / eSIM /
             // 签名续签 / 备份恢复 / 网络环境 / 美化 / 全局高刷 /
@@ -256,28 +256,28 @@ final class AuroraDesignSystemTests: XCTestCase {
              AuroraHomeCore.signingID, "page.backups",
              "page.networkProbe", "page.beautify",
              "page.globalRefresh", "page.appGlass"],
-            ["page.duoAdaptation", "page.systemTweaks"],
+            ["page.pluginInject", "page.appSourceStore", "page.signingHealth",
+             "page.ipaAudit"],
+            ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
+             "page.funSpringBoard", "page.facetRespring"],
+            ["extra.networkHub", "page.dvtLocation"],
+            ["page.healthCenter", "page.batteryPower"],
+            ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"],
             ["page.wechatLab", "page.funCallTone", "page.funRingtone"],
-            ["page.healthCenter"],
-            ["page.pluginInject", "page.appSourceStore",
-             "page.signingHealth", "page.ipaAudit"],
-            ["extra.networkHub", "page.dvtLocation",
-             "page.autoRestore", "page.shortcutsActions",
-             "page.siriLLM", "page.funWiFiShare"],
-            ["page.liquidGlassCustom", "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
-             "page.facetWalletCard", "page.passcodeTheme", "page.dialerTheme",
-             "page.homePreset", "page.iconThemeRepo",
-             "page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
-             "page.funHomeLayout", "page.funFontInstaller",
-             "page.funSpringBoard", "page.systemAdjust", "page.carPlayWallpaper", "page.facetRespring"],
-            ["page.funCacheClean", "page.funContainers", "page.fileBrowser",
-             "page.funDuplicates", "page.funDataMigration"],
-            ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
+            ["page.liquidGlassCustom", "page.facetStatusBar", "page.facetIconTheme",
+             "page.facetBadges", "page.facetWalletCard", "page.passcodeTheme",
+             "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
+             "page.funHomeLayout", "page.funFontInstaller"],
+            ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
+             "page.carPlayWallpaper"],
+            ["page.fileBrowser", "page.funCacheClean", "page.funContainers",
+             "page.funDuplicates", "page.funDataMigration", "page.funWiFiShare"],
+            ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"],
         ])
-        // 51 categorized entries plus the 更多工具 trailing row.
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 52)
-        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 52)
-        XCTAssertEqual(AuroraHomeCore.orderedIDs.last, AuroraHomeCore.moreToolsID)
+        // The All Tools action is navigation, never a feature.
+        XCTAssertEqual(AuroraHomeCore.orderedIDs.count, 51)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs).count, 51)
+        XCTAssertEqual(Set(AuroraHomeCore.orderedIDs), AuroraHomeCore.featureIDs)
         for id in AuroraHomeCore.featureIDs {
             let feature = LilaFeatureRegistry.feature(id: id)
             XCTAssertNotNil(feature, "Core entry \(id) must resolve")
@@ -299,45 +299,149 @@ final class AuroraDesignSystemTests: XCTestCase {
         }
     }
 
-    func testHomeEntriesAreNotDuplicatedOnToolsOrCreate() {
-        let homeIDs = AuroraHomeCore.featureIDs
-        // Home-owned entries are not repeated on Tools/Create.
-        // Intentional cross-tab practical entries keep their tab
-        // homes too (same canonical page): VPN 连接 (Network tab
-        // root), 壁纸与视频壁纸 (Create), 文件浏览 / IPA 检查
-        // (Tools), 配置备份 (Profile/Tools).
-        let crossTab: Set<String> = ["extra.networkHub", "page.wallpaperStudio",
-                                     "page.fileBrowser", "page.ipaAudit", "page.backups"]
-        let homeOnly = homeIDs.subtracting(crossTab)
-        XCTAssertTrue(LilaToolDirectory.defaults.allSatisfy { !homeOnly.contains($0.id) })
-        XCTAssertTrue(LilaFeatureRegistry.features(in: .studio)
-            .allSatisfy { !homeOnly.contains($0.id) })
-        XCTAssertTrue(LilaToolDirectory.networkTools("")
-            .allSatisfy { !homeOnly.contains($0.id) })
-        for id in homeOnly {
-            XCTAssertEqual(LilaFeatureRegistry.feature(id: id)?.category, .home, id)
-        }
-        // Still findable: global search resolves every home entry.
-        for id in homeIDs {
+    func testHomeEntriesResolveOnceInTheFullDirectory() {
+        let directory = LilaToolDirectory.defaults.map(\.id)
+        XCTAssertEqual(Set(directory), Set(LilaFeatureRegistry.visible.map(\.id)))
+        XCTAssertEqual(Set(directory).count, directory.count)
+        XCTAssertTrue(AuroraHomeCore.featureIDs.isSubset(of: Set(directory)))
+        XCTAssertTrue(AuroraHomeCore.featureIDs.contains(AuroraHomeCore.signingID))
+        for id in AuroraHomeCore.featureIDs {
             XCTAssertTrue(LilaFeatureRegistry.search(id).contains { $0.id == id }, id)
         }
     }
 
+    func testPinnedHomeEntriesDoNotRepeatOrLeaveEmptyHeadings() {
+        let pinned: Set<String> = ["page.appSourceStore", "extra.networkHub", "page.dvtLocation"]
+        let rest = AuroraHomeCore.remainingSections(pinned: pinned)
+        XCTAssertFalse(rest.contains { $0.id == "network" || $0.entryIDs.isEmpty })
+        let ids = rest.flatMap(\.entryIDs)
+        XCTAssertEqual(ids, AuroraHomeCore.sections.dropFirst().flatMap(\.entryIDs)
+            .filter { !pinned.contains($0) })
+        XCTAssertEqual(Set(ids).union(pinned).union(AuroraHomeCore.commonIDs), AuroraHomeCore.featureIDs)
+    }
+
     func testToolGroupsKeepFixedOrderWithoutEmptyCategories() {
         XCTAssertEqual(LilaToolGroup.allCases,
-                       [.system, .apps, .device, .network, .location, .personalization, .more])
-        // 网络工具 pages live on the Network tab and 虚拟定位 on
-        // Home; the directory must not duplicate them or offer an
-        // empty category.
-        XCTAssertEqual(LilaToolDirectory.nonEmptyGroups,
-                       [.system, .apps, .device, .personalization, .more])
-        XCTAssertTrue(LilaToolDirectory.visible(order: "", hidden: "", group: .network).isEmpty)
-        XCTAssertTrue(LilaToolDirectory.visible(order: "", hidden: "", group: .location).isEmpty)
-        let grouped = LilaToolDirectory.nonEmptyGroups.flatMap {
-            LilaToolDirectory.visible(order: "", hidden: "", group: $0)
+                       [.system, .backup, .signing, .network, .device, .automation, .apps,
+                        .personalization, .creative, .files, .diagnostics, .experimental, .more])
+        let listing = LilaToolDirectory.Listing(order: "", hidden: "")
+        XCTAssertEqual(listing.groups, LilaToolGroup.allCases)
+        let curated = LilaToolGroup.allCases.flatMap(\.orderedIDs)
+        XCTAssertEqual(curated.count, Set(curated).count)
+        XCTAssertEqual(Set(curated), Set(LilaFeatureRegistry.visible.map(\.id)))
+        for group in listing.groups {
+            let rows = LilaToolDirectory.visible(order: "", hidden: "", group: group)
+            XCTAssertEqual(rows.map(\.id), group.orderedIDs)
+            XCTAssertTrue(rows.allSatisfy { $0.auroraDestination != nil })
         }
-        XCTAssertEqual(grouped.map(\.id), LilaToolDirectory.defaults.map(\.id),
-                       "Every directory tool appears exactly once, in group order")
+        XCTAssertEqual(curated, LilaToolDirectory.defaults.map(\.id))
+    }
+
+    func testHomeLayoutResolvesAliasesAndSharesExactlyOneSlotPerFeature() {
+        let favorites = ["page.backups", "classic.backups", "extra.networkHub", "dash.dvtLocation",
+                         "page.dvtLocation", "missing", "classic.about"]
+        for enabled in [true, false] {
+            let layout = AuroraHomeCore.Layout(
+                gridEnabled: enabled,
+                shortcuts: " dash.aiOnly, classic.backups, extra.nodeSubscription,extra.networkHub,extra.studio ",
+                favoriteIDs: favorites,
+                recentIDs: ["extra.studio", "classic.about", "page.ipaAudit", "missing", "page.appearance",
+                            "page.appearance", "extra.nodeSubscription"])
+            XCTAssertEqual(layout.quick.map(\.id), enabled ? ["extra.networkHub", "page.wallpaperStudio"] : [])
+            XCTAssertEqual(layout.favorites.map(\.id), enabled
+                ? ["page.dvtLocation", "classic.about"] : ["extra.networkHub", "page.dvtLocation", "classic.about"])
+            XCTAssertEqual(layout.recent.map(\.id), ["page.appearance"])
+            XCTAssertFalse(layout.remaining.contains { $0.id == "network" || $0.entryIDs.isEmpty })
+            let pinned = (layout.quick + layout.favorites + layout.recent).map(\.id)
+            let shown = Array(AuroraHomeCore.commonIDs) + pinned + layout.remaining.flatMap(\.entryIDs)
+            XCTAssertEqual(Set(shown).count, shown.count)
+            XCTAssertEqual(Set(shown), AuroraHomeCore.featureIDs.union(["classic.about", "page.appearance"]))
+        }
+    }
+
+    func testEachHomeSectionKeepsItsRelativeOrderInOneDirectoryGroup() {
+        let groups: [LilaToolGroup] = [.signing, .system, .network, .device, .automation,
+                                       .apps, .personalization, .creative, .files, .experimental]
+        let sections = AuroraHomeCore.sections.dropFirst()
+        XCTAssertEqual(sections.count, groups.count)
+        for (section, group) in zip(sections, groups) {
+            XCTAssertEqual(group.orderedIDs.filter { section.entryIDs.contains($0) },
+                           section.entryIDs, section.id)
+        }
+        for legacy in LilaFeatureRegistry.all {
+            guard let target = LilaFeatureRegistry.feature(id: legacy.id) else {
+                return XCTFail("Missing target: \(legacy.id)")
+            }
+            XCTAssertEqual(LilaToolGroup.group(for: legacy), LilaToolGroup.group(for: target), legacy.id)
+        }
+    }
+
+    func testDirectoryDropsExhaustedGroupsAndRecoversTheActiveFilter() {
+        for group in LilaToolGroup.allCases {
+            let hidden = LilaUsageStore.encode(group.orderedIDs)
+            let listing = LilaToolDirectory.Listing(order: "stale", hidden: hidden)
+            XCTAssertEqual(listing.groups, LilaToolGroup.allCases.filter { $0 != group })
+            XCTAssertNil(listing.members[group])
+            XCTAssertEqual(listing.resolved(.group(group)), .all)
+            XCTAssertEqual(listing.resolved(.custom), .all)
+            XCTAssertEqual(listing.groups.flatMap { listing.members[$0] ?? [] }, listing.flat)
+            XCTAssertEqual(listing.flat.count + group.orderedIDs.count, LilaToolDirectory.ids.count)
+        }
+        let allHidden = LilaUsageStore.encode(LilaToolDirectory.defaults.map(\.id))
+        let empty = LilaToolDirectory.Listing(order: "page.backups", hidden: allHidden)
+        XCTAssertTrue(empty.groups.isEmpty && empty.flat.isEmpty)
+        XCTAssertEqual(empty.resolved(.custom), .all)
+        XCTAssertEqual(LilaToolDirectory.search("classic.backups", order: "").map(\.id), ["page.backups"])
+    }
+
+    func testCustomOrderDistinguishesCategoryMovesFromFlatMovesAndReset() {
+        let order = " page.ipaAudit,extra.studio, page.signingHealth, page.wallpaperStudio,stale"
+        let moved = LilaToolDirectory.Listing(order: order, hidden: " classic.backups ,page.backups")
+        XCTAssertEqual(moved.flat.prefix(3).map(\.id), ["page.ipaAudit", "page.wallpaperStudio", "page.signingHealth"])
+        XCTAssertEqual(moved.members[.signing]?.prefix(2).map(\.id), ["page.ipaAudit", "page.signingHealth"])
+        XCTAssertEqual(moved.flat.count, LilaToolDirectory.ids.count - 1)
+        XCTAssertEqual(moved.afterReordering(.all), .custom)
+        XCTAssertEqual(moved.resolved(.all), .all)
+        XCTAssertEqual(moved.resolved(.group(.signing)), .group(.signing))
+        let within = LilaToolDirectory.Listing(order: "dash.esimRegion,dash.aiOnly", hidden: "")
+        XCTAssertEqual(within.afterReordering(.all), .all)
+        XCTAssertEqual(within.afterReordering(.group(.system)), .group(.system))
+        let reset = LilaToolDirectory.Listing(order: "", hidden: "")
+        XCTAssertEqual(reset.afterReordering(.custom), .all)
+        XCTAssertEqual(reset.flat, LilaToolDirectory.defaults)
+    }
+
+    func testCatalogSearchMatchesCurrentAndLegacyTitlesAndKeepsOrderForTies() {
+        let order = "page.camloVideo,extra.studio,page.wallpaperCatalog,page.facetBackups"
+        for (id, current, old) in [
+            ("page.appGlass", "应用液态玻璃", "微信液态玻璃"),
+            ("page.networkProbe", "网络环境检测", "网络诊断"),
+            ("page.wallpaperStudio", "壁纸与视频壁纸", "壁纸工坊"),
+            ("page.batteryPower", "充电速率", "电池功率诊断"),
+            ("page.personalization", "整理工具", "工具排序")
+        ] {
+            for query in [current, old] {
+                let matches = LilaToolDirectory.search(query, order: order).filter { $0.id == id }
+                XCTAssertEqual(matches.count, 1, query)
+            }
+        }
+        for item in LilaFeatureRegistry.all {
+            let results = LilaToolDirectory.search(item.id.uppercased(), order: order)
+            XCTAssertEqual(results.first?.id, LilaFeatureRegistry.canonicalID(item.id), item.id)
+            XCTAssertEqual(Set(results.map(\.id)).count, results.count)
+        }
+        let related = LilaToolDirectory.search("page.camlo", order: order)
+        XCTAssertEqual(related.first?.id, "page.camloVideo")
+        XCTAssertEqual(LilaToolDirectory.search("Backups", order: order).first?.id, "page.backups")
+    }
+
+    func testCatalogOrderAndHiddenAliasesRespectCategories() {
+        let order = "page.dvtLocation,page.ipaAudit,extra.nodeSubscription,extra.networkHub,page.networkProbe"
+        let rows = LilaToolDirectory.visible(order: order, hidden: "dash.dvtLocation", group: .network)
+        XCTAssertEqual(rows.map(\.id), ["extra.networkHub", "page.networkProbe", "page.networkCheck", "page.egressProbe"])
+        XCTAssertFalse(rows.contains { $0.id == "page.ipaAudit" })
+        XCTAssertEqual(LilaFeatureRegistry.feature(id: "dash.dvtLocation")?.id, "page.dvtLocation")
+        XCTAssertEqual(LilaToolDirectory.ordered("invalid"), LilaToolDirectory.defaults)
     }
 
     func testIntegratedFeaturesAreHonestAboutStatus() {
@@ -510,7 +614,8 @@ final class AuroraDesignSystemTests: XCTestCase {
         let main = tools.filter(LilaToolDirectory.usesCard)
         XCTAssertEqual(main.count, 25) // home-owned entries no longer duplicated here
         XCTAssertEqual(Set(tools.map(\.id)).subtracting(main.map(\.id)), LilaToolDirectory.shortLinks)
-        XCTAssertEqual(LilaToolDirectory.defaults.filter { $0.category == .profile }.count, 5)
+        XCTAssertEqual(Set(LilaToolDirectory.defaults.filter { $0.category == .profile }.map(\.id)),
+                       Set(LilaFeatureRegistry.features(in: .profile).map(\.id)))
         XCTAssertEqual(LilaToolDirectory.defaults.count, Set(LilaToolDirectory.defaults.map(\.id)).count)
         XCTAssertTrue(tools.allSatisfy { $0.auroraDestination != nil })
     }
@@ -522,17 +627,17 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(ids.count, Set(ids).count)
         XCTAssertEqual(Set(ids), Set(LilaToolDirectory.defaults.map(\.id)))
         XCTAssertTrue(Set(LilaFeatureRegistry.features(in: .tools).map(\.id)).isSubset(of: Set(ids)))
-        XCTAssertFalse(ids.contains("page.wallpaperStudio"))
+        XCTAssertEqual(ids[2], "page.wallpaperStudio") // extra.studio alias
         XCTAssertEqual(LilaToolDirectory.ordered(""), LilaToolDirectory.defaults)
     }
 
     func testHiddenToolsRemainSearchableAndDoNotBreakGroupSelection() {
         let hidden = "classic.backups,page.backups,missing"
         XCTAssertEqual(LilaToolDirectory.hiddenIDs(hidden), ["page.backups"])
-        let system = LilaToolDirectory.visible(order: "", hidden: hidden, group: .system)
-        XCTAssertFalse(system.isEmpty)
-        XCTAssertFalse(system.contains { $0.id == "page.backups" })
-        XCTAssertTrue(system.allSatisfy { LilaToolGroup.group(for: $0) == .system })
+        let backups = LilaToolDirectory.visible(order: "", hidden: hidden, group: .backup)
+        XCTAssertFalse(backups.isEmpty)
+        XCTAssertFalse(backups.contains { $0.id == "page.backups" })
+        XCTAssertTrue(backups.allSatisfy { LilaToolGroup.group(for: $0) == .backup })
         XCTAssertTrue(LilaFeatureRegistry.search("备份").contains { $0.id == "page.backups" })
         XCTAssertTrue(LilaFeatureRegistry.features(ids: ["classic.backups"]).contains { $0.id == "page.backups" })
     }
@@ -556,7 +661,7 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertEqual(LilaFeatureRegistry.features(in: .studio).filter {
             studioIDs.contains($0.id)
         }.count, studioIDs.count)
-        XCTAssertTrue(LilaToolDirectory.defaults.allSatisfy { !studioIDs.contains($0.id) })
+        XCTAssertTrue(Set(studioIDs).isSubset(of: LilaToolDirectory.ids))
         let sorting = LilaFeatureRegistry.feature(id: "page.personalization")
         XCTAssertEqual(sorting?.category, .profile)
         XCTAssertNotEqual(sorting?.displayName, "系统个性化")
@@ -566,7 +671,7 @@ final class AuroraDesignSystemTests: XCTestCase {
         XCTAssertTrue(LilaFeatureRegistry.search("系统个性化")
             .contains { $0.id == "page.personalization" },
                       "The old name stays searchable after the rename")
-        for group in LilaToolDirectory.nonEmptyGroups {
+        for group in LilaToolGroup.allCases {
             XCTAssertFalse(LilaToolDirectory.visible(order: "", hidden: "", group: group).isEmpty)
         }
     }
@@ -595,19 +700,27 @@ final class AuroraDesignSystemTests: XCTestCase {
     // MARK: Usage store
 
     func testRecentUseIsDeduplicatedCappedAndMostRecentFirst() {
+        let ids = LilaToolDirectory.defaults.prefix(10).map(\.id)
         var raw = ""
-        for index in 0..<10 {
-            raw = LilaUsageStore.recordingUse(of: "f\(index)", in: raw)
+        for id in ids {
+            raw = LilaUsageStore.recordingUse(of: id, in: raw)
         }
         let decoded = LilaUsageStore.decode(raw)
         XCTAssertEqual(decoded.count, LilaUsageStore.maxRecentCount)
-        XCTAssertEqual(decoded.first, "f9")
-        let again = LilaUsageStore.recordingUse(of: "f5", in: raw)
-        XCTAssertEqual(LilaUsageStore.decode(again).first, "f5")
+        XCTAssertEqual(decoded, Array(ids.reversed().prefix(LilaUsageStore.maxRecentCount)))
+        let again = LilaUsageStore.recordingUse(of: ids[5], in: raw)
+        XCTAssertEqual(LilaUsageStore.decode(again).first, ids[5])
+        let stale = "gone,extra.studio, page.wallpaperStudio, " + raw
+        let fixed = LilaUsageStore.recordingUse(of: "classic.backups", in: stale)
+        XCTAssertEqual(LilaUsageStore.decode(fixed), ["page.backups", "page.wallpaperStudio"] + Array(decoded.prefix(6)))
+        XCTAssertEqual(LilaUsageStore.recordingUse(of: "missing", in: raw), raw)
         XCTAssertEqual(Set(LilaUsageStore.decode(again)).count, LilaUsageStore.decode(again).count)
     }
 
     func testFavoriteToggleRoundTrips() {
+        XCTAssertEqual(LilaUsageStore.togglingFavorite("missing", in: "page.backups"), "page.backups")
+        XCTAssertEqual(LilaUsageStore.togglingFavorite("classic.backups", in: " stale, page.backups,extra.studio "),
+                       "page.wallpaperStudio")
         let added = LilaUsageStore.togglingFavorite("page.ipaAudit", in: "")
         XCTAssertEqual(LilaUsageStore.decode(added), ["page.ipaAudit"])
         let removed = LilaUsageStore.togglingFavorite("page.ipaAudit", in: added)

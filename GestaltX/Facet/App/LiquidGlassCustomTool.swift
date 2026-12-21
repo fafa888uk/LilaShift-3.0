@@ -253,7 +253,7 @@ struct GlassCustomState: Equatable, Sendable {
 
 /// Original values captured before the first write, per domain.
 /// A present entry with `nil` value means originally absent; a
-/// missing entry means never backed up (restore = remove key).
+/// missing entry means never backed up (reset must leave it alone).
 typealias GlassCustomOriginals = [String: GlassCustomValue?]
 
 enum GlassCustomPlanner {
@@ -328,21 +328,17 @@ enum GlassCustomPlanner {
         return (global, springBoard)
     }
 
-    /// Reset-all: every key this page owns goes back to its
-    /// backed-up original, or is removed when none is known.
+    /// Reset only keys with a first-write record in this exact domain.
+    /// Filtering preserves a stored nil but never manufactures a removal.
     static func resetPlan(
         globalOriginals: GlassCustomOriginals,
         springBoardOriginals: GlassCustomOriginals,
         mirrorSpringBoard: Bool
     ) -> (global: ChangeSet, springBoard: ChangeSet) {
-        var global: ChangeSet = [:]
-        var springBoard: ChangeSet = [:]
-        for key in GlassCustomCatalog.allKeys {
-            global.updateValue(globalOriginals[key] ?? nil, forKey: key)
-            if mirrorSpringBoard, key.hasPrefix("SB") {
-                springBoard.updateValue(
-                    springBoardOriginals[key] ?? nil, forKey: key)
-            }
+        let owned = Set(GlassCustomCatalog.allKeys)
+        let global = globalOriginals.filter { owned.contains($0.key) }
+        let springBoard = springBoardOriginals.filter {
+            mirrorSpringBoard && $0.key.hasPrefix("SB") && owned.contains($0.key)
         }
         return (global, springBoard)
     }
@@ -373,7 +369,7 @@ final class GlassCustomModel: ObservableObject {
     @Published var busyTitle = ""
     @Published var log: [String] = []
     @Published var alertMessage: String?
-    @Published var hasBackup = false
+    @Published var loadError: String?
     @Published var backupDate: Date?
 
     private var baseline = GlassCustomState()
@@ -392,17 +388,18 @@ final class GlassCustomModel: ObservableObject {
         }
     }
 
-    var anyWritten: Bool {
-        baseline.toggles.values.contains(true)
-            || baseline.customHighlight || baseline.customBorder
+    var hasBackup: Bool {
+        loaded && (!globalOriginals.isEmpty || !springBoardOriginals.isEmpty)
     }
 
     nonisolated private static func originals(
         _ store: PlistStore, _ domain: PlistDomain
-    ) -> GlassCustomOriginals {
+    ) throws -> GlassCustomOriginals {
         var result: GlassCustomOriginals = [:]
-        let saved = store.originalValues(
-            for: domain, keys: GlassCustomCatalog.allKeys)
+        let keys = Set(GlassCustomCatalog.allKeys.filter {
+            domain != .springboard || $0.hasPrefix("SB")
+        })
+        let saved = try store.originalValues(for: domain, keys: keys, owner: .glass)
         for (key, values) in saved {
             if let first = values.first {
                 if let number = first as? NSNumber {
@@ -414,7 +411,8 @@ final class GlassCustomModel: ObservableObject {
                                  : .bool(number.boolValue),
                         forKey: key)
                 } else {
-                    result.updateValue(nil, forKey: key)
+                    // An unrecognized original value is not an absent key.
+                    throw CocoaError(.fileReadCorruptFile)
                 }
             } else {
                 result.updateValue(nil, forKey: key)
@@ -426,27 +424,41 @@ final class GlassCustomModel: ObservableObject {
     func load() async {
         let store = PlistStore.shared
         let mirror = SBCatalog.springboardDomainWritable
-        let snapshot = await Task.detached {
-            () -> (GlassCustomState, GlassCustomOriginals,
-                   GlassCustomOriginals, Bool, Date?) in
-            let dict = store.dictionary(for: .globalPreferences)
-            return (
-                GlassCustomState.reading(from: dict),
-                Self.originals(store, .globalPreferences),
-                mirror ? Self.originals(store, .springboard) : [:],
-                store.hasBackup(.globalPreferences),
-                store.backupDate(.globalPreferences))
-        }.value
-        state = snapshot.0
-        baseline = snapshot.0
-        globalOriginals = snapshot.1
-        springBoardOriginals = snapshot.2
-        hasBackup = snapshot.3
-        backupDate = snapshot.4
-        loaded = true
+        loaded = false
+        loadError = nil
+        do {
+            let snapshot = try await Task.detached {
+                () throws -> (GlassCustomState, GlassCustomOriginals, GlassCustomOriginals, Date?) in
+                let global = try Self.originals(store, .globalPreferences)
+                let spring: GlassCustomOriginals
+                if mirror {
+                    spring = try Self.originals(store, .springboard)
+                } else {
+                    spring = [:]
+                }
+                let dates: [Date?] = [
+                    global.isEmpty ? nil : store.backupDate(.globalPreferences),
+                    spring.isEmpty ? nil : store.backupDate(.springboard),
+                ]
+                let dict = store.dictionary(for: .globalPreferences)
+                return (GlassCustomState.reading(from: dict), global, spring, dates.compactMap { $0 }.max())
+            }.value
+            state = snapshot.0
+            baseline = snapshot.0
+            globalOriginals = snapshot.1
+            springBoardOriginals = snapshot.2
+            backupDate = snapshot.3
+            loaded = true
+        } catch {
+            globalOriginals = [:]
+            springBoardOriginals = [:]
+            backupDate = nil
+            loadError = error.localizedDescription
+        }
     }
 
     func apply() async {
+        guard loaded else { return }
         let plan = GlassCustomPlanner.plan(
             from: baseline, to: state,
             globalOriginals: globalOriginals,
@@ -456,6 +468,7 @@ final class GlassCustomModel: ObservableObject {
     }
 
     func resetAll() async {
+        guard hasBackup else { return }
         let plan = GlassCustomPlanner.resetPlan(
             globalOriginals: globalOriginals,
             springBoardOriginals: springBoardOriginals,
@@ -468,7 +481,7 @@ final class GlassCustomModel: ObservableObject {
                  springBoard: GlassCustomPlanner.ChangeSet),
         resetting: Bool
     ) async {
-        guard !busy else { return }
+        guard !busy, !plan.global.isEmpty || !plan.springBoard.isEmpty else { return }
         busy = true
         busyTitle = resetting
             ? LilaCopy.localized("正在重置…", "Resetting…")
@@ -481,35 +494,29 @@ final class GlassCustomModel: ObservableObject {
             priority: .userInitiated
         ) {
             do {
-                // PlistStore snapshots each key's original before
-                // the first write, then verifies the file bytes.
-                if !plan.global.isEmpty {
-                    _ = try store.write(
-                        .globalPreferences,
-                        changes: GlassCustomPlanner.plistChanges(plan.global),
-                        log: { collector.add($0) })
+                func commit(_ changes: GlassCustomPlanner.ChangeSet, in domain: PlistDomain) throws {
+                    guard !changes.isEmpty else { return }
+                    func verify(_ dict: [String: Any]) throws {
+                        let bad = GlassCustomPlanner.mismatches(changes, in: dict)
+                        guard bad.isEmpty else {
+                            throw PlistStoreError.io("read-back mismatch: " + bad.joined(separator: ", "))
+                        }
+                    }
+                    if resetting {
+                        // Restore the stored values, never take a new snapshot on reset.
+                        guard try store.restore(domain, keys: Set(changes.keys), owner: .glass,
+                                                requireAll: true, verify: verify, log: { collector.add($0) }) else {
+                            throw PlistStoreError.io(LilaCopy.localized(
+                                "备份已变化，请重新读取。", "Backup changed; reload the page."))
+                        }
+                    } else {
+                        try store.write(domain, changes: GlassCustomPlanner.plistChanges(changes),
+                                        owner: .glass, log: { collector.add($0) })
+                        try verify(store.verifiedDictionary(for: domain))
+                    }
                 }
-                if !plan.springBoard.isEmpty {
-                    _ = try store.write(
-                        .springboard,
-                        changes: GlassCustomPlanner.plistChanges(
-                            plan.springBoard),
-                        log: { collector.add($0) })
-                }
-                // Read back through a fresh parse; a key that did
-                // not land is reported, never claimed as applied.
-                let globalDict = store.dictionary(for: .globalPreferences)
-                var bad = GlassCustomPlanner.mismatches(
-                    plan.global, in: globalDict)
-                if !plan.springBoard.isEmpty {
-                    let sbDict = store.dictionary(for: .springboard)
-                    bad += GlassCustomPlanner.mismatches(
-                        plan.springBoard, in: sbDict)
-                }
-                if !bad.isEmpty {
-                    throw PlistStoreError.io(
-                        "read-back mismatch: " + bad.joined(separator: ", "))
-                }
+                try commit(plan.global, in: .globalPreferences)
+                try commit(plan.springBoard, in: .springboard)
                 collector.add("[glasscustom] read-back verified")
                 return .success(())
             } catch {
@@ -582,7 +589,10 @@ struct LiquidGlassCustomView: View {
                     value: model.isDirty
                         ? glassText("有，待应用", "Yes, pending apply")
                         : glassText("无", "None"))
-                if model.hasBackup {
+                if let error = model.loadError {
+                    Text(error).foregroundStyle(.red)
+                    Button(glassText("重新读取", "Reload")) { Task { await model.load() } }
+                } else if model.hasBackup {
                     LabeledContent(
                         glassText("原值备份", "Original-value backup"),
                         value: model.backupDate.map {
@@ -600,7 +610,7 @@ struct LiquidGlassCustomView: View {
                         Text(model.busyTitle)
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
-                } else if !model.loaded {
+                } else if !model.loaded && model.loadError == nil {
                     HStack(spacing: 8) {
                         ProgressView()
                         Text(glassText("正在读取当前偏好…",
@@ -667,8 +677,7 @@ struct LiquidGlassCustomView: View {
                     Label(glassText("重置全部", "Reset All"),
                           systemImage: "arrow.uturn.backward")
                 }
-                .disabled(model.busy || !model.loaded
-                          || (!model.anyWritten && !model.hasBackup))
+                .disabled(model.busy || !model.hasBackup)
                 .accessibilityIdentifier("glassCustom.reset")
                 Text(glassText(
                     "重置全部只恢复本页的键到写入前原值，不动其他工具的偏好。重置后同样立即整机重启。",
@@ -703,8 +712,8 @@ struct LiquidGlassCustomView: View {
             Button(glassText("取消", "Cancel"), role: .cancel) {}
         } message: {
             Text(glassText(
-                "本页全部开关与滑杆恢复到首次写入前的原值，未应用的改动一并丢弃。之后立即整机重启。",
-                "All switches and sliders on this page return to their pre-first-write originals; unapplied changes are discarded. Reboot immediately afterwards."))
+                "只还原本页有备份的开关与滑杆，未备份的值保持不变。未应用的改动一并丢弃。之后立即整机重启。",
+                "Only backed-up switches and sliders are restored; untracked values stay unchanged; unapplied changes are discarded. Reboot immediately afterwards."))
         }
         .confirmationDialog(
             glassText("全局关闭 SwiftUI 液态玻璃？",

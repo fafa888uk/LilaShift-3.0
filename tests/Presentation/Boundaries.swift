@@ -39,6 +39,8 @@ struct AuroraFeatureRouteView: View {
     var body: some View {
         if feature.auroraDestination == .settings {
             AuroraSettingsView()
+        } else if feature.auroraDestination == .document(.personalization) {
+            AuroraToolsCustomization { Text("Preset Order & Cards").disabled(true) }
         } else {
             Text(feature.displayName).disabled(true)
         }

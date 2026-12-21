@@ -1,60 +1,98 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
-/// Groups describe the user's goal, in the fixed display order
-/// 系统功能 / 应用管理 / 设备工具 / 网络工具 / 定位工具 / 个性化 /
-/// 更多工具. A group with no directory members (today: 网络工具,
-/// whose pages live on the Network tab, and 定位工具, whose
-/// 虚拟定位 entry lives on Home — neither is duplicated here)
-/// is omitted from the picker and the section list rather than shown
-/// empty. Home-owned entries （核心解锁 / 签名与网络 / 定位与个性化）
-/// are filed under `.home` in the registry and never appear in
-/// this directory. All items remain owned by the registry and use their
-/// original destination and persistence ID; every directory feature
-/// belongs to exactly one group.
+/// Directory membership is independent of the destination's tab. One ordered
+/// list per task drives both the picker and the default order within a group.
 enum LilaToolGroup: String, CaseIterable, Identifiable, Sendable {
-    case system, apps, device, network, location, personalization, more
+    case system, backup, signing, network, device, automation, apps
+    case personalization, creative, files, diagnostics, experimental, more
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .system: return LilaCopy.localized("系统功能", "System Features")
-        case .apps: return LilaCopy.localized("应用管理", "App Management")
-        case .device: return LilaCopy.localized("设备工具", "Device Tools")
-        case .network: return LilaCopy.localized("网络工具", "Network Tools")
-        case .location: return LilaCopy.localized("定位工具", "Location Tools")
-        case .personalization: return LilaCopy.localized("个性化", "Personalization")
-        case .more: return LilaCopy.localized("更多工具", "More Tools")
+        case .system: return LilaCopy.localized("系统与适配", "System & Adaptation")
+        case .backup: return LilaCopy.localized("备份与还原", "Backup & Restore")
+        case .signing: return LilaCopy.localized("签名与安装", "Signing & Install")
+        case .network: return LilaCopy.localized("网络与定位", "Network & Location")
+        case .device: return LilaCopy.localized("设备与健康", "Device & Health")
+        case .automation: return LilaCopy.localized("自动化与 Siri", "Automation & Siri")
+        case .apps: return LilaCopy.localized("应用与声音", "Apps & Sound")
+        case .personalization: return LilaCopy.localized("桌面与个性化", "Home Screen & Personalization")
+        case .creative: return LilaCopy.localized("壁纸与创作", "Wallpaper & Studio")
+        case .files: return LilaCopy.localized("文件与清理", "Files & Cleanup")
+        case .diagnostics: return LilaCopy.localized("诊断与日志", "Diagnostics & Logs")
+        case .experimental: return LilaCopy.localized("实验功能", "Experimental")
+        case .more: return LilaCopy.localized("设置与更多", "Settings & More")
         }
     }
 
-    static func group(for feature: LilaFeature) -> Self {
-        switch feature.id {
-        case "dash.siriAIMode", "dash.unlock",
-             "page.lilaIntelligence", "dash.presets", "classic.fields",
-             "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore":
-            return .system
-        case "page.ipaAudit", "page.fileBrowser", "page.plistWorkspace":
-            return .apps
-        case "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor",
-             "page.liveCharts", "page.healthScore", "page.intelligenceReport",
-             "page.pairingFile", "page.devicePairingGuide":
-            return .device
-        case "extra.networkHub", "page.networkCheck", "page.egressProbe":
-            return .network
-        case "page.facetBackups":
-            // The Facet personalization entries themselves live on
-            // Home （定位与个性化）; their unified backups stay
-            // reachable here without duplicating the main entries.
-            return .personalization
-        default:
-            return .more
+    var orderedIDs: [String] {
+        switch self {
+        case .system:
+            return ["dash.aiOnly", "dash.esimRegion", "dash.unlock",
+                    "page.systemAdjust", "page.globalRefresh", "page.duoAdaptation",
+                    "dash.siriAIMode", "page.lilaIntelligence", "dash.presets",
+                    "page.systemTweaks", "page.funSpringBoard", "page.facetRespring",
+                    "page.brightnessWrite", "classic.fields"]
+        case .backup:
+            return ["page.backups", "page.facetBackups", "page.modifiedValues",
+                    "page.restoreIntelligence", "dash.restore"]
+        case .signing:
+            return ["home.signing", "page.pluginInject", "page.appSourceStore",
+                    "page.signingHealth", "page.ipaAudit"]
+        case .network:
+            return ["page.networkProbe", "extra.networkHub", "page.networkCheck",
+                    "page.egressProbe", "page.dvtLocation"]
+        case .device:
+            return ["page.deviceDiagnostics", "page.healthCenter", "page.batteryPower",
+                    "page.healthScore", "page.deviceFingerprint", "page.resourceMonitor",
+                    "page.liveCharts", "page.intelligenceReport"]
+        case .automation:
+            return ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"]
+        case .apps:
+            return ["page.appGlass", "page.wechatLab", "page.funCallTone", "page.funRingtone"]
+        case .personalization:
+            return ["page.beautify", "page.liquidGlassCustom", "page.facetStatusBar",
+                    "page.facetIconTheme", "page.facetBadges", "page.facetWalletCard",
+                    "page.passcodeTheme", "page.dialerTheme", "page.homePreset",
+                    "page.iconThemeRepo", "page.funHomeLayout", "page.funFontInstaller"]
+        case .creative:
+            return ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
+                    "page.camloMorph", "page.camloParallax", "page.camloCutout", "page.camloParticles",
+                    "page.camloVideo", "page.camloDayNight", "page.camloPreview",
+                    "page.camloInstalled", "page.camloXray"]
+        case .files:
+            return ["page.fileBrowser", "page.funCacheClean", "page.funContainers",
+                    "page.funDuplicates", "page.funDataMigration", "page.funWiFiShare",
+                    "page.plistWorkspace"]
+        case .diagnostics:
+            return ["dash.diagnostics", "page.faultDiagnosis", "page.faultTranslator",
+                    "page.diagnosticsExpansion", "page.reportLens", "page.dependencyAnalyzer",
+                    "page.acceptance", "page.safePatch", "page.structuredLog",
+                    "page.sessionLog"]
+        case .experimental:
+            return ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"]
+        case .more:
+            return ["page.personalization", "page.appearance", "extra.otaUpdateCenter",
+                    "classic.about", "dash.officialTools", "dash.advanced"]
         }
+    }
+
+    private static let membership = Dictionary(
+        allCases.flatMap { group in group.orderedIDs.map { ($0, group) } },
+        uniquingKeysWith: { first, _ in first })
+
+    static func group(for feature: LilaFeature) -> Self {
+        membership[LilaFeatureRegistry.canonicalID(feature.id)] ?? .more
     }
 }
 
 enum LilaToolDirectory {
+    static var presetPreferencesTitle: String {
+        LilaCopy.localized("预设排序与卡片显示", "Preset Order & Cards")
+    }
+
     // Compact links still participate in search, custom ordering and favorites.
     static let shortLinks: Set<String> = ["dash.officialTools"]
 
@@ -62,68 +100,75 @@ enum LilaToolDirectory {
         feature.category == .tools && !shortLinks.contains(feature.id)
     }
 
-    /// Display order follows the group order above; within a group
-    /// the core entries come first and overview pages last.
-    private static let displayOrder = [
-        // 系统功能 (Apple Intelligence / 国行 eSIM 突破 live on Home)
-        "dash.unlock", "dash.siriAIMode",
-        "page.lilaIntelligence", "dash.presets", "classic.fields",
-        "page.backups", "page.modifiedValues", "page.restoreIntelligence", "dash.restore",
-        // 应用管理
-        "page.ipaAudit", "page.fileBrowser", "page.plistWorkspace",
-        // 设备工具
-        "page.deviceDiagnostics", "page.deviceFingerprint", "page.resourceMonitor",
-        "page.liveCharts", "page.healthScore", "page.intelligenceReport",
-        "page.pairingFile", "page.devicePairingGuide",
-        // 定位工具 / 网络工具 have no directory members (see group doc)
-        // 个性化
-        "page.facetBackups",
-        // 更多工具
-        "dash.diagnostics", "page.faultDiagnosis", "page.faultTranslator",
-        "page.diagnosticsExpansion", "page.reportLens", "page.dependencyAnalyzer",
-        "page.acceptance", "page.safePatch", "page.structuredLog", "page.sessionLog",
-        "dash.officialTools", "dash.advanced",
-    ]
-
-    /// Profile-owned shortcuts the directory also lists, with the
-    /// same canonical IDs. The directory does not create
-    /// registrations for them.
-    private static let profileShortcutIDs: Set<String> = [
-        "page.backups", "page.modifiedValues", "page.restoreIntelligence",
-        "dash.restore", "dash.presets",
-    ]
-
-    /// Only the ID order is cached. Feature names and summaries are
-    /// localized when the registry builds them, so caching the
-    /// `LilaFeature` values here froze the launch language in the
-    /// directory until restart; resolving the IDs on every access
-    /// goes through the registry's language-keyed cache and a
-    /// 中英日繁 switch applies immediately.
+    /// Cache only IDs. Re-resolve the names in the current language.
+    /// A newly registered destination stays discoverable under More even
+    /// before a curated position is added. Aliases never produce extra rows.
     private static let defaultIDs: [String] = {
-        let tools = LilaFeatureRegistry.features(in: .tools)
-        let shortcuts = LilaFeatureRegistry.features(in: .profile)
-            .filter { profileShortcutIDs.contains($0.id) }
-        let all = tools + shortcuts
-        let positions = Dictionary(uniqueKeysWithValues: displayOrder.enumerated().map { ($1, $0) })
-        return LilaToolGroup.allCases.flatMap { group in
-            all.filter { LilaToolGroup.group(for: $0) == group }.sorted {
-                positions[$0.id, default: .max] < positions[$1.id, default: .max]
-            }
-        }.map(\.id)
+        let visible = LilaFeatureRegistry.visible.map(\.id)
+        let allowed = Set(visible)
+        let curated = LilaFeatureRegistry.canonicalIDs(LilaToolGroup.allCases.flatMap(\.orderedIDs))
+            .filter { allowed.contains($0) }
+        let known = Set(curated)
+        return curated + visible.filter { !known.contains($0) }.sorted()
     }()
 
     static var defaults: [LilaFeature] {
         LilaFeatureRegistry.features(ids: defaultIDs)
     }
 
-    static var ids: Set<String> { Set(defaultIDs) }
+    static let ids = Set(defaultIDs)
 
-    /// Groups that actually have directory members, in display
-    /// order. Empty groups are never offered as a category.
-    static var nonEmptyGroups: [LilaToolGroup] {
-        LilaToolGroup.allCases.filter { group in
-            defaults.contains { LilaToolGroup.group(for: $0) == group }
+    enum Filter: Hashable {
+        case all, custom, group(LilaToolGroup)
+
+        var title: String {
+            switch self {
+            case .all: AL("All Categories")
+            case .custom: LilaCopy.localized("按自定义顺序平铺", "Flat Custom Order")
+            case .group(let group): group.title
+            }
         }
+    }
+
+    /// The menu, its counts and its rows share the same post-hide snapshot.
+    /// Keep the original flat order: a cross-category drag must be reversible.
+    struct Listing {
+        let flat: [LilaFeature]
+        let groups: [LilaToolGroup]
+        let members: [LilaToolGroup: [LilaFeature]]
+        let allowsCustom: Bool
+
+        init(order: String, hidden: String) {
+            let visible = LilaToolDirectory.visible(order: order, hidden: hidden, group: nil)
+            let grouped = Dictionary(grouping: visible, by: LilaToolGroup.group(for:))
+            flat = visible
+            members = grouped
+            groups = LilaToolGroup.allCases.filter { grouped[$0] != nil }
+            allowsCustom = !visible.isEmpty && LilaUsageStore.decode(order).contains {
+                LilaToolDirectory.ids.contains(LilaFeatureRegistry.canonicalID($0))
+            }
+        }
+
+        /// A drag across two categories is only visible in flat mode. Within
+        /// a category, leave the current view alone. Reset restores grouping.
+        func afterReordering(_ current: Filter) -> Filter {
+            guard allowsCustom else { return .all }
+            let grouped = groups.flatMap { members[$0] ?? [] }
+            return grouped == flat ? resolved(current) : .custom
+        }
+
+        func resolved(_ requested: Filter) -> Filter {
+            switch requested {
+            case .custom where !allowsCustom: .all
+            case .group(let group) where members[group] == nil: .all
+            default: requested
+            }
+        }
+    }
+
+    /// A search is global even if a category was selected or a row was hidden.
+    static func search(_ query: String, order: String) -> [LilaFeature] {
+        LilaFeatureRegistry.search(query, within: ordered(order))
     }
 
     /// A catalog opened within the Network navigation stack must not
@@ -133,6 +178,7 @@ enum LilaToolDirectory {
     }
 
     static func ordered(_ raw: String) -> [LilaFeature] {
+        guard !raw.isEmpty else { return defaults }
         let stored = LilaFeatureRegistry.features(ids: LilaUsageStore.decode(raw)).filter { ids.contains($0.id) }
         let included = Set(stored.map(\.id))
         return stored + defaults.filter { !included.contains($0.id) }
@@ -173,49 +219,32 @@ struct AuroraToolsView: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var scope: LilaToolScope = .all
-    @State private var selectedGroup: LilaToolGroup?
+    @State private var filter: LilaToolDirectory.Filter = .all
     @State private var query = ""
 
     private var searching: Bool { !LilaFeatureRegistry.searchKey(query).isEmpty }
 
-    private var items: [LilaFeature] {
-        if networkOnly { return LilaToolDirectory.networkTools(query) }
-        if searching { return LilaFeatureRegistry.search(query) }
-        switch scope {
-        case .all:
-            return LilaToolDirectory.visible(order: order, hidden: hidden, group: selectedGroup)
-        case .favorites:
-            return LilaFeatureRegistry.features(ids: LilaUsageStore.decode(favorites))
-        case .recent:
-            return LilaFeatureRegistry.features(ids: LilaUsageStore.decode(recent))
-        }
-    }
-
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                if !networkOnly && !searching {
+                if networkOnly {
+                    results(LilaToolDirectory.networkTools(query))
+                } else if searching {
+                    results(LilaToolDirectory.search(query, order: order))
+                } else {
                     if textSize.isAccessibilitySize || textSize >= .xxxLarge {
                         scopePicker.pickerStyle(.menu)
                     } else {
                         scopePicker.pickerStyle(.segmented)
                     }
-                    if scope == .all { groupPicker }
-                }
-                let results = items
-                if results.isEmpty {
-                    empty
-                } else if !networkOnly && !searching && scope == .all && selectedGroup == nil && order.isEmpty {
-                    ForEach(LilaToolGroup.allCases) { group in
-                        let members = results.filter { LilaToolGroup.group(for: $0) == group }
-                        if !members.isEmpty {
-                            LilaSectionHeader(title: group.title)
-                                .padding(.top, LilaSpacing.small)
-                            rows(members)
-                        }
+                    switch scope {
+                    case .all: allTools
+                    case .favorites:
+                        results(LilaFeatureRegistry.features(ids: LilaUsageStore.decode(favorites)))
+                    case .recent:
+                        results(Array(LilaFeatureRegistry.features(ids: LilaUsageStore.decode(recent))
+                            .prefix(LilaUsageStore.maxRecentCount)))
                     }
-                } else {
-                    rows(results)
                 }
             }
             .padding(.horizontal, LilaSpacing.large)
@@ -223,16 +252,18 @@ struct AuroraToolsView: View {
             .lilaContentWidth()
         }
         .scrollDismissesKeyboard(.interactively)
+        .onChange(of: order) { _, updated in
+            guard !networkOnly else { return }
+            filter = LilaToolDirectory.Listing(order: updated, hidden: hidden).afterReordering(filter)
+        }
         .lilaPageBackground()
         .navigationTitle(networkOnly ? AL("Network Tools Catalog") : LilaCategory.tools.title)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: AL("Search Features"))
         .toolbar {
-            if !networkOnly {
+            if !networkOnly, let organizer = LilaFeatureRegistry.feature(id: "page.personalization") {
                 ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        AuroraToolsCustomization()
-                    } label: {
-                        Label(LilaCopy.localized("整理工具", "Organize Tools"), systemImage: "slider.horizontal.3")
+                    AuroraFeatureLink(feature: organizer) {
+                        Label(organizer.displayName, systemImage: "slider.horizontal.3")
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .accessibilityIdentifier("aurora-tools-organize")
@@ -250,25 +281,60 @@ struct AuroraToolsView: View {
         .accessibilityIdentifier("aurora-tools-scope")
     }
 
-    private var groupPicker: some View {
+    @ViewBuilder
+    private var allTools: some View {
+        let listing = LilaToolDirectory.Listing(order: order, hidden: hidden)
+        let selection = listing.resolved(filter)
+        groupPicker(listing)
+            .onChange(of: selection, initial: true) { _, value in
+                if value != filter { filter = value }
+            }
+        switch selection {
+        case .all:
+            if listing.flat.isEmpty { empty }
+            ForEach(listing.groups) { group in
+                if let members = listing.members[group] {
+                    LilaSectionHeader(title: group.title)
+                        .padding(.top, LilaSpacing.small)
+                        .accessibilityIdentifier("aurora-tool-section.\(group.id)")
+                    rows(members)
+                }
+            }
+        case .custom: rows(listing.flat)
+        case .group(let group): results(listing.members[group] ?? [])
+        }
+    }
+
+    private func groupPicker(_ listing: LilaToolDirectory.Listing) -> some View {
+        typealias Filter = LilaToolDirectory.Filter
         let stacked = textSize.isAccessibilitySize
         let layout = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: LilaSpacing.xSmall))
             : AnyLayout(HStackLayout(spacing: LilaSpacing.medium))
         return layout {
             Menu {
-                Picker(AL("All Categories"), selection: $selectedGroup) {
-                    Text(AL("All Categories")).tag(nil as LilaToolGroup?)
-                    ForEach(LilaToolDirectory.nonEmptyGroups) { group in
-                        Text(group.title).tag(Optional(group))
+                Picker(AL("All Categories"), selection: Binding(
+                    get: { listing.resolved(filter) },
+                    set: { filter = $0 })) {
+                    Text(Filter.all.title + " · \(listing.flat.count)").tag(Filter.all)
+                        .accessibilityIdentifier("aurora-category.all")
+                    if listing.allowsCustom {
+                        Text(Filter.custom.title).tag(Filter.custom)
+                            .accessibilityIdentifier("aurora-category.custom")
+                    }
+                    ForEach(listing.groups) { group in
+                        Text(group.title + " · \(listing.members[group]?.count ?? 0)")
+                            .tag(Filter.group(group))
+                            .accessibilityIdentifier("aurora-category.\(group.id)")
                     }
                 }
             } label: {
-                Label(selectedGroup?.title ?? AL("All Categories"), systemImage: "line.3.horizontal.decrease.circle")
+                Label(listing.resolved(filter).title, systemImage: "line.3.horizontal.decrease.circle")
                     .font(.subheadline.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(minHeight: LilaSpacing.minTapTarget)
             }
+            .accessibilityIdentifier("aurora-tools-categories")
             if !stacked { Spacer(minLength: 0) }
             Text(LilaCopy.localized("长按收藏或查看详情", "Hold for favorites or details"))
                 .font(.footnote)
@@ -276,6 +342,11 @@ struct AuroraToolsView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .multilineTextAlignment(stacked ? .leading : .trailing)
         }
+    }
+
+    @ViewBuilder
+    private func results(_ features: [LilaFeature]) -> some View {
+        if features.isEmpty { empty } else { rows(features) }
     }
 
     @ViewBuilder
@@ -333,13 +404,18 @@ struct AuroraToolsView: View {
             LilaEmptyState(title: LilaCopy.localized("此分类下没有可见工具", "No visible tools"),
                            message: LilaCopy.localized("换一个分类，或在整理工具中重新显示。", "Choose another category or show hidden tools in Organize Tools."),
                            systemImage: "eye.slash")
-            NavigationLink(LilaCopy.localized("整理工具", "Organize Tools")) { AuroraToolsCustomization() }
+            if let organizer = LilaFeatureRegistry.feature(id: "page.personalization") {
+                AuroraFeatureLink(feature: organizer) {
+                    Label(organizer.displayName, systemImage: "slider.horizontal.3")
+                }
                 .buttonStyle(LilaAuroraSecondaryButtonStyle())
+            }
         }
     }
 }
 
-struct AuroraToolsCustomization: View {
+struct AuroraToolsCustomization<Preferences: View>: View {
+    @ViewBuilder var preferences: () -> Preferences
     @AppStorage(LilaUsageStore.toolsOrderKey) private var order = ""
     @AppStorage(LilaUsageStore.toolsHiddenKey) private var hidden = ""
     @State private var resetting = false
@@ -349,6 +425,10 @@ struct AuroraToolsCustomization: View {
         let omitted = LilaToolDirectory.hiddenIDs(hidden)
         List {
             Section {
+                NavigationLink { preferences() } label: {
+                    Label(LilaToolDirectory.presetPreferencesTitle, systemImage: "rectangle.stack")
+                }
+                .accessibilityIdentifier("aurora-preset-preferences")
                 Button(LilaCopy.localized("恢复默认排列和显示", "Reset Order & Visibility")) { resetting = true }
                     .disabled(hidden.isEmpty && order.isEmpty)
                     .confirmationDialog(LilaCopy.localized("恢复默认工具列表？", "Reset the tool list?"),
@@ -362,20 +442,27 @@ struct AuroraToolsCustomization: View {
                     }
             } footer: {
                 Text(LilaCopy.localized(
-                    "点按眼睛即可隐藏或显示。编辑排序后按你的顺序平铺。隐藏只影响全部工具，搜索、收藏和首页仍可打开。",
-                    "Tap an eye to show or hide a tool. Reordering makes a single custom list. Hiding affects All only. Search, Favorites and Home keep working."))
+                    "拖动调整顺序。跨分类移动后可在分类菜单切换「按自定义顺序平铺」或「全部分类」。点眼睛只在目录中隐藏，不影响搜索、收藏和首页。",
+                    "Drag to sort within categories. Choose Flat Custom Order in the category menu to see the full order. The eye hides a tool only in All, not Search, Favorites or Home."))
             }
             Section {
                 ForEach(tools) { feature in
                     let isHidden = omitted.contains(feature.id)
+                    let category = LilaToolGroup.group(for: feature).title
                     Button {
                         var updated = LilaToolDirectory.hiddenIDs(hidden)
                         if updated.contains(feature.id) { updated.remove(feature.id) } else { updated.insert(feature.id) }
                         hidden = LilaUsageStore.encode(updated.sorted())
                     } label: {
                         HStack(spacing: LilaSpacing.medium) {
-                            Label(feature.displayName, systemImage: feature.systemImage)
-                                .foregroundStyle(LilaColors.ink)
+                            Label {
+                                VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
+                                    Text(feature.displayName).foregroundStyle(LilaColors.ink)
+                                    Text(category).font(.caption).foregroundStyle(LilaColors.muted)
+                                }
+                            } icon: {
+                                Image(systemName: feature.systemImage).foregroundStyle(LilaColors.ink)
+                            }
                             Spacer(minLength: 0)
                             Image(systemName: isHidden ? "eye.slash" : "eye")
                                 .foregroundStyle(isHidden ? LilaColors.muted : LilaColors.brand)
@@ -383,7 +470,7 @@ struct AuroraToolsCustomization: View {
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
-                    .accessibilityLabel(feature.displayName)
+                    .accessibilityLabel(feature.displayName + " · " + category)
                     .accessibilityValue(isHidden ? LilaCopy.localized("已隐藏", "Hidden") : LilaCopy.localized("已显示", "Visible"))
                     .accessibilityIdentifier("aurora-tool-visible.\(feature.id)")
                 }

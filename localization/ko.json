@@ -1994,7 +1994,7 @@
   "Structure Invalid": "구조가 유효하지 않습니다",
   "Structure Valid": "구조가 유효합니다",
   "Structured Log": "구조화 로그",
-  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "AltStore 형식 소스를 구독하고 앱을 둘러보며 한 번의 탭으로 다운로드, 서명, 설치하세요. 만료 전에 소스의 새 버전을 자동으로 다운로드해 다시 서명합니다.",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Enable auto-update and auto-renewal to check for newer versions before expiry.": "AltStore 형식 소스를 구독하고 앱을 둘러보며 한 번의 탭으로 다운로드, 서명, 설치하세요. 자동 업데이트와 자동 갱신을 켜면 만료 전에 새 버전을 확인합니다.",
   "Subscription address or HTTPS node?": "구독 주소인가요, HTTPS 노드인가요?",
   "Subtitle": "부제목",
   "Suggested fix": "제안된 수정 방법",

@@ -89,33 +89,11 @@ enum AuroraStatusRoute: String, CaseIterable {
     case pairing = "page.dvtLocation"
 }
 
-/// The home entries in fixed order (58000049 reorder): the eight
-/// most important features sit in 常用 on the first screen, the
-/// rest are grouped by task below, experimental last and
-/// labelled. Every practical feature is reachable from Home
-/// directly — an entry that cannot be found counts as not
-/// delivered — and nothing hides in a flat "new features" list.
-/// 常用（第一屏） 国行 AI / 国行 eSIM / 签名与自动续签 / 配置备份 /
-///   网络环境检测 / 美化中心 / 全局高刷 / 应用液态玻璃;
-/// 解锁与适配 Duo 全屏适配 / 温控与升级;
-/// 应用增强 通话录音提示音 / 系统铃声;
-/// 签名与安装 签名体检 / IPA 检查;
-/// 网络与代理 VPN 连接 / 虚拟定位 / 解锁后自动恢复 / Siri 大模型 /
-///   Wi-Fi 文件分享;
-/// 美化与系统 状态栏 / 图标 / 角标 / 钱包卡面 / 壁纸工坊（含视频
-///   壁纸）/ 启动图 / 桌面布局 / 字体 / SpringBoard / 刷新主屏幕;
-/// 文件与清理 真清缓存 / 容器管理 / 文件浏览 / 重复文件 / 数据迁移;
-/// 实验功能 相机专业开关 / Metal HUD / 秒针冻结（明确标注实验）.
-/// 更多工具 stays as the trailing row into the Tools tab.
-/// Registry IDs resolve through `LilaFeatureRegistry`; tapping a
-/// row opens the feature page directly. 应用签名 and 更多工具 are
-/// injected by the root. Most entries are home-owned in the
-/// registry; 壁纸工坊 / 文件浏览 / 配置备份 / IPA 检查 intentionally
-/// also keep their Create/Tools/Profile homes (same canonical ID,
-/// same page) so those tabs do not lose their main entries.
+/// Home is a curated subset of the directory. The first eight shortcuts
+/// keep their established order; the remaining sections are grouped by task.
+/// All Tools belongs to the header, not to the feature inventory.
 enum AuroraHomeCore {
     static let signingID = "home.signing"
-    static let moreToolsID = "home.moreTools"
 
     struct Section: Identifiable {
         let id: String
@@ -140,69 +118,87 @@ enum AuroraHomeCore {
                                signingID, "page.backups",
                                "page.networkProbe", "page.beautify",
                                "page.globalRefresh", "page.appGlass"]),
-            Section(id: "unlock",
-                    title: LilaCopy.localized("解锁与适配", "Unlock & Adaptation"),
-                    entryIDs: ["page.duoAdaptation", "page.systemTweaks"]),
-            Section(id: "enhance",
-                    title: LilaCopy.localized("应用增强", "App Enhancements"),
-                    entryIDs: ["page.wechatLab", "page.funCallTone", "page.funRingtone"]),
-            Section(id: "health",
-                    title: LilaCopy.localized("健康", "Health"),
-                    entryIDs: ["page.healthCenter"]),
             Section(id: "signing",
                     title: LilaCopy.localized("签名与安装", "Signing & Install"),
-                    entryIDs: ["page.pluginInject", "page.appSourceStore",
-                               "page.signingHealth", "page.ipaAudit"]),
+                    entryIDs: ["page.pluginInject", "page.appSourceStore", "page.signingHealth",
+                               "page.ipaAudit"]),
+            Section(id: "system",
+                    title: LilaCopy.localized("系统与适配", "System & Adaptation"),
+                    entryIDs: ["page.systemAdjust", "page.duoAdaptation", "page.systemTweaks",
+                               "page.funSpringBoard", "page.facetRespring"]),
             Section(id: "network",
-                    title: LilaCopy.localized("网络与代理", "Network & Proxy"),
-                    entryIDs: ["extra.networkHub", "page.dvtLocation",
-                               "page.autoRestore", "page.shortcutsActions",
-                               "page.siriLLM",
-                               "page.funWiFiShare"]),
+                    title: LilaCopy.localized("网络与定位", "Network & Location"),
+                    entryIDs: ["extra.networkHub", "page.dvtLocation"]),
+            Section(id: "health",
+                    title: LilaCopy.localized("健康与充电", "Health & Charging"),
+                    entryIDs: ["page.healthCenter", "page.batteryPower"]),
+            Section(id: "automation",
+                    title: LilaCopy.localized("自动化与 Siri", "Automation & Siri"),
+                    entryIDs: ["page.autoRestore", "page.shortcutsActions", "page.siriLLM"]),
+            Section(id: "enhance",
+                    title: LilaCopy.localized("应用与声音", "Apps & Sound"),
+                    entryIDs: ["page.wechatLab", "page.funCallTone", "page.funRingtone"]),
             Section(id: "beauty",
-                    title: LilaCopy.localized("美化与系统", "Appearance & System"),
+                    title: LilaCopy.localized("桌面与个性化", "Home Screen & Personalization"),
                     entryIDs: ["page.liquidGlassCustom", "page.facetStatusBar", "page.facetIconTheme",
-                               "page.facetBadges", "page.facetWalletCard",
-                               "page.passcodeTheme", "page.dialerTheme",
-                               "page.homePreset", "page.iconThemeRepo",
-                               "page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
-                               "page.funHomeLayout", "page.funFontInstaller",
-                               "page.funSpringBoard", "page.systemAdjust", "page.carPlayWallpaper", "page.facetRespring"]),
+                               "page.facetBadges", "page.facetWalletCard", "page.passcodeTheme",
+                               "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
+                               "page.funHomeLayout", "page.funFontInstaller"]),
+            Section(id: "creative",
+                    title: LilaCopy.localized("壁纸与启动图", "Wallpapers & Launch Images"),
+                    entryIDs: ["page.wallpaperStudio", "page.wallpaperCatalog", "page.launchArtwork",
+                               "page.carPlayWallpaper"]),
             Section(id: "files",
                     title: LilaCopy.localized("文件与清理", "Files & Cleanup"),
-                    entryIDs: ["page.funCacheClean", "page.funContainers",
-                               "page.fileBrowser", "page.funDuplicates",
-                               "page.funDataMigration"]),
+                    entryIDs: ["page.fileBrowser", "page.funCacheClean", "page.funContainers",
+                               "page.funDuplicates", "page.funDataMigration", "page.funWiFiShare"]),
             Section(id: "experimental",
                     title: LilaCopy.localized("实验功能", "Experimental"),
                     note: LilaCopy.localized("实验性功能，效果因机型与系统版本而异",
                                              "Experimental; results vary by model and iOS version"),
-                    entryIDs: ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD",
-                               "page.funClockFreeze"]),
+                    entryIDs: ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"]),
         ]
     }
 
     static var orderedIDs: [String] {
-        sections.flatMap { $0.entryIDs } + [moreToolsID]
+        sections.flatMap(\.entryIDs)
     }
 
-    /// Registry IDs among the home entries (for de-duplicating the
-    /// recent strip and quick actions, which would otherwise
-    /// repeat them).
-    /// Cached: consulted by quick-action de-duplication on every
-    /// home render, and the IDs never change with language.
-    static let featureIDs: Set<String> =
-        Set(sections.flatMap { $0.entryIDs }
-            .filter { $0 != signingID && $0 != moreToolsID })
-
-    /// The eight entries fixed in the first-screen 常用 section
-    /// (signing included). Only these are excluded from the
-    /// customizable shortcut row: entries in the categorized
-    /// sections below (e.g. 配置备份， 国行AI) stay eligible, so a
-    /// user's stored shortcuts are never silently dropped just
-    /// because the entry also has a categorized home.
+    static let featureIDs = Set(orderedIDs)
     static let commonIDs: Set<String> =
         Set(sections.first?.entryIDs ?? [])
+
+    /// A shortcut or pinned favorite is shown in its higher-priority slot
+    /// instead of repeating down the page. Stored preferences stay intact.
+    static func remainingSections(pinned: Set<String>) -> [Section] {
+        let shown = Set(pinned.map(LilaFeatureRegistry.canonicalID))
+        return sections.dropFirst().compactMap { section in
+            let ids = section.entryIDs.filter { !shown.contains($0) }
+            guard !ids.isEmpty else { return nil }
+            return Section(id: section.id, title: section.title, note: section.note, entryIDs: ids)
+        }
+    }
+
+    /// Resolve priority once per render. A hidden shortcut grid occupies no slots.
+    struct Layout {
+        let quick: [LilaFeature]
+        let favorites: [LilaFeature]
+        let recent: [LilaFeature]
+        let remaining: [Section]
+
+        init(gridEnabled: Bool, shortcuts: String, favoriteIDs: [String], recentIDs: [String]) {
+            let actions = gridEnabled ? LilaUsageStore.shortcuts(shortcuts) : []
+            let fixed = AuroraHomeCore.commonIDs.union(actions.map(\.id))
+            let saved = LilaFeatureRegistry.features(ids: favoriteIDs).filter { !fixed.contains($0.id) }
+            let pinned = fixed.union(saved.map(\.id))
+            quick = actions
+            favorites = saved
+            recent = Array(LilaFeatureRegistry.features(ids: recentIDs)
+                .filter { !pinned.contains($0.id) && !AuroraHomeCore.featureIDs.contains($0.id) }
+                .prefix(LilaUsageStore.maxRecentCount))
+            remaining = AuroraHomeCore.remainingSections(pinned: pinned)
+        }
+    }
 }
 
 struct AuroraHomeView: View {
@@ -222,9 +218,9 @@ struct AuroraHomeView: View {
     @State private var pairingStatus: LilaFeatureStatus = .notChecked
     @AppStorage(LilaUsageStore.gridKey) private var gridEnabled = LilaUsageStore.defaultGridEnabled
     @AppStorage(LilaUsageStore.shortcutsKey) private var shortcutIDs = LilaUsageStore.recommended
+    @AppStorage(LilaUsageStore.toolsOrderKey) private var toolOrder = ""
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.signingDestination) private var signingDestination
     @AppStorage(LilaUsageStore.recentKey) private var recentRaw = ""
     @AppStorage(LilaUsageStore.favoritesKey) private var favoritesRaw = ""
     @State private var certExpiryText: String?
@@ -248,6 +244,15 @@ struct AuroraHomeView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: NativeDesign.panelGap) {
                 if LilaFeatureRegistry.searchKey(searchText).isEmpty {
+                    let layout = AuroraHomeCore.Layout(
+                        gridEnabled: gridEnabled, shortcuts: shortcutIDs,
+                        favoriteIDs: snapshotInputs?.favoriteIDs ?? LilaUsageStore.decode(favoritesRaw),
+                        recentIDs: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
+                    if let common = AuroraHomeCore.sections.first {
+                        coreCategory(common, entranceIndex: 0)
+                    }
+                    if !layout.quick.isEmpty { quickActionsSection(layout.quick) }
+                    favoritesSection(layout.favorites)
                     HStack(spacing: LilaSpacing.xSmall) {
                         NavigationLink(value: AuroraCatalogRoute(featureID: "page.deviceDiagnostics")) {
                             deviceOverviewCard
@@ -275,21 +280,9 @@ struct AuroraHomeView: View {
                     smartStatusSection
                         .lilaEntrance(index: 7, key: "home.smartStatus", enabled: entranceEnabled)
                     coreSlogan
-                    // Common-8 first, then the user's custom quick
-                    // actions, favorites and recent; the remaining
-                    // categories follow in their fixed order.
-                    if let common = AuroraHomeCore.sections.first {
-                        coreCategory(common, entranceIndex: 2)
-                    }
-                    if gridEnabled && !quickActionFeatures.isEmpty { quickActionsSection }
-                    favoritesSection
-                    recentSection
-                    ForEach(Array(AuroraHomeCore.sections.dropFirst().enumerated()), id: \.element.id) { index, section in
+                    recentSection(layout.recent)
+                    ForEach(Array(layout.remaining.enumerated()), id: \.element.id) { index, section in
                         coreCategory(section, entranceIndex: index + 3)
-                    }
-                    if let entry = coreEntry(AuroraHomeCore.moreToolsID) {
-                        coreCard(entry, style: .rowCard)
-                            .lilaEntrance(index: 8, key: "home.moreTools", enabled: entranceEnabled)
                     }
                     recentModificationsSection
                 } else {
@@ -328,8 +321,13 @@ struct AuroraHomeView: View {
             searchDebouncer.submit(LilaFeatureRegistry.searchKey(value))
         }
         .onReceive(searchDebouncer.$debounced) { query in
-            searchMatches = query.isEmpty ? [] : LilaFeatureRegistry.search(query)
+            searchMatches = query.isEmpty ? [] : LilaToolDirectory.search(query, order: toolOrder)
             appliedSearch = query
+        }
+        .onChange(of: toolOrder) { _, updated in
+            if !appliedSearch.isEmpty {
+                searchMatches = LilaToolDirectory.search(appliedSearch, order: updated)
+            }
         }
         .task(id: scenePhase) {
             guard snapshotInputs == nil, scenePhase == .active else { return }
@@ -504,66 +502,34 @@ struct AuroraHomeView: View {
 
     // MARK: Core entries (fixed categories)
 
-    private struct CoreEntry: Identifiable {
-        let id: String
-        let title: String
-        let subtitle: String
-        let symbol: String
-    }
-
     private enum CoreCardStyle { case compact, row, rowCard }
 
-    private func coreEntry(_ id: String) -> CoreEntry? {
-        switch id {
+    /// Only the supporting text is shorter on Home. The title, icon and
+    /// destination always come from the same registration as the directory.
+    private func homeSubtitle(_ feature: LilaFeature) -> String {
+        switch feature.id {
         case AuroraHomeCore.signingID:
-            return CoreEntry(
-                id: id,
-                title: LilaCopy.localized("签名与自动续签", "Signing & Auto-Renewal"),
-                subtitle: LilaCopy.localized("轻松签名，自动续签，到期提前提醒",
-                                             "Sign easily, renew automatically, get expiry reminders"),
-                symbol: "signature")
-        case AuroraHomeCore.moreToolsID:
-            return CoreEntry(
-                id: id,
-                title: L("More Tools"),
-                subtitle: L("Explore more practical features"),
-                symbol: "square.grid.2x2")
-        default:
-            guard let feature = LilaFeatureRegistry.feature(id: id) else { return nil }
-            // Direct names on Home: registry titles stay for
-            // search/catalog, but the home row says what the page
-            // does now (multi-app glass, environment check inside
-            // diagnostics, video wallpaper in the studio).
-            let override: (title: String, subtitle: String)? = switch id {
-            case "page.appGlass":
-                (LilaCopy.localized("应用液态玻璃", "App Liquid Glass"),
-                 LilaCopy.localized("微信 / QQ / 淘宝 / 小红书 / 哔哩哔哩 / 微博 / X / 企业微信开关",
-                                    "Liquid Glass switches for WeChat, QQ, Taobao, Xiaohongshu, Bilibili, Weibo, X and WeCom"))
-            case "page.liquidGlassCustom":
-                (LilaCopy.localized("液态玻璃定制", "Liquid Glass Customization"),
-                 LilaCopy.localized("去亮边 / Dock / 灰底回退 / 强开老 App / 高光与边框",
-                                    "Rim highlights, Dock, gray fallback, force older apps, opacity"))
-            case "page.networkProbe":
-                (LilaCopy.localized("网络环境检测", "Network Environment Check"),
-                 LilaCopy.localized("风控值、IP 类型、DNS / WebRTC 泄露检测",
-                                    "Risk score, IP type, DNS / WebRTC leak checks"))
-            case "extra.networkHub":
-                (feature.displayName,
-                 LilaCopy.localized("订阅、节点、规则导入，一键连接",
-                                    "Subscriptions, nodes and rule import, one-tap connect"))
-            case "page.globalRefresh":
-                (LilaCopy.localized("全局高刷", "Global High Refresh"),
-                 LilaCopy.localized("透明画中画恢复最高 120Hz 自适应刷新",
-                                    "Transparent PiP restores up to 120 Hz adaptive refresh"))
-            case "page.wallpaperStudio":
-                (LilaCopy.localized("壁纸与视频壁纸", "Wallpapers & Video Wallpaper"),
-                 LilaCopy.localized("视频壁纸生成、壁纸制作与导入管理",
-                                    "Video wallpaper generation, wallpaper creation and imports"))
-            default: nil
-            }
-            return CoreEntry(id: id, title: override?.title ?? feature.displayName,
-                             subtitle: override?.subtitle ?? feature.summary,
-                             symbol: feature.systemImage)
+            LilaCopy.localized("轻松签名，自动续签，到期提前提醒",
+                               "Sign easily, renew automatically, get expiry reminders")
+        case "page.appGlass":
+            LilaCopy.localized("微信 / QQ / 淘宝 / 小红书 / 哔哩哔哩 / 微博 / X / 企业微信开关",
+                               "Liquid Glass switches for WeChat, QQ, Taobao, Xiaohongshu, Bilibili, Weibo, X and WeCom")
+        case "page.liquidGlassCustom":
+            LilaCopy.localized("去亮边 / Dock / 灰底回退 / 强开老 App / 高光与边框",
+                               "Rim highlights, Dock, gray fallback, force older apps, opacity")
+        case "page.networkProbe":
+            LilaCopy.localized("风控值、IP 类型、DNS / WebRTC 泄露检测",
+                               "Risk score, IP type, DNS / WebRTC leak checks")
+        case "extra.networkHub":
+            LilaCopy.localized("订阅、节点、规则导入，一键连接",
+                               "Subscriptions, nodes and rule import, one-tap connect")
+        case "page.globalRefresh":
+            LilaCopy.localized("透明画中画恢复最高 120Hz 自适应刷新",
+                               "Transparent PiP restores up to 120 Hz adaptive refresh")
+        case "page.wallpaperStudio":
+            LilaCopy.localized("视频壁纸生成、壁纸制作与导入管理",
+                               "Video wallpaper generation, wallpaper creation and imports")
+        default: feature.summary
         }
     }
 
@@ -665,9 +631,7 @@ struct AuroraHomeView: View {
     /// Long-press any home row to pin it here （收藏置顶）; the
     /// context menu lives in AuroraFeatureLink.
     @ViewBuilder
-    private var favoritesSection: some View {
-        let favorites = LilaFeatureRegistry.features(
-            ids: snapshotInputs?.favoriteIDs ?? LilaUsageStore.decode(favoritesRaw))
+    private func favoritesSection(_ favorites: [LilaFeature]) -> some View {
         if !favorites.isEmpty {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
                 LilaSectionHeader(title: LilaCopy.localized("收藏置顶", "Pinned Favorites"))
@@ -708,14 +672,27 @@ struct AuroraHomeView: View {
     }
 
     private func coreCategory(_ section: AuroraHomeCore.Section, entranceIndex: Int) -> some View {
-        let entries = section.entryIDs.compactMap(coreEntry)
+        let entries = LilaFeatureRegistry.features(ids: section.entryIDs)
         // Wide layouts show each row as its own card and those
         // stagger individually (coreRows); only the single
         // glass list panel rises as one block.
         let isCardGrid = horizontalSizeClass == .regular && !textSize.isAccessibilitySize
         return VStack(alignment: .leading, spacing: LilaSpacing.medium) {
             VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                LilaSectionHeader(title: section.title)
+                HStack {
+                    LilaSectionHeader(title: section.title)
+                        .accessibilityIdentifier("aurora-home-section.\(section.id)")
+                    if section.id == "common" {
+                        Group {
+                            if let selectCategory {
+                                Button { selectCategory(.tools) } label: { allToolsLabel }
+                            } else {
+                                NavigationLink { AuroraToolsView() } label: { allToolsLabel }
+                            }
+                        }
+                        .accessibilityIdentifier("aurora-home-all-tools")
+                    }
+                }
                 if let note = section.note {
                     Text(note)
                         .font(.footnote)
@@ -723,17 +700,31 @@ struct AuroraHomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .accessibilityIdentifier("aurora-home-section.\(section.id)")
             .lilaEntrance(index: entranceIndex, key: "home.section.\(section.id)",
                           enabled: entranceEnabled && isCardGrid)
-            coreRows(entries, entranceIndex: entranceIndex)
+            if section.id == "common" && textSize < .xxxLarge {
+                let columns = horizontalSizeClass == .regular ? 4 : 2
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.small),
+                                         count: columns), spacing: LilaSpacing.small) {
+                    ForEach(entries) { entry in coreCard(entry, style: .compact) }
+                }
+            } else {
+                coreRows(entries, entranceIndex: entranceIndex)
+            }
         }
         .lilaEntrance(index: entranceIndex, key: "home.category.\(section.id)",
                       enabled: entranceEnabled && !isCardGrid)
     }
 
+    private var allToolsLabel: some View {
+        Label(LilaCopy.localized("全部工具", "All Tools"), systemImage: "square.grid.2x2")
+            .font(.subheadline.weight(.medium))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: LilaSpacing.minTapTarget)
+    }
+
     @ViewBuilder
-    private func coreRows(_ entries: [CoreEntry], entranceIndex: Int) -> some View {
+    private func coreRows(_ entries: [LilaFeature], entranceIndex: Int) -> some View {
         if horizontalSizeClass == .regular && !textSize.isAccessibilitySize {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: LilaSpacing.medium, alignment: .top),
                                      count: LilaLayout.rowColumns(horizontalSizeClass,
@@ -760,72 +751,39 @@ struct AuroraHomeView: View {
     }
 
     @ViewBuilder
-    private func coreCard(_ entry: CoreEntry, style: CoreCardStyle) -> some View {
-        // Rows inside the shared glass panel wash on press;
-        // standalone tiles and cards settle.
-        let pressKind: LilaPressKind = style == .row ? .row : .card
-        Group {
-            if entry.id == AuroraHomeCore.signingID, signingDestination != nil,
-               let feature = LilaFeatureRegistry.feature(id: entry.id) {
-                AuroraFeatureLink(feature: feature, pressKind: pressKind) {
-                    coreCardContent(entry, style: style)
-                }
-            } else if entry.id == AuroraHomeCore.signingID {
-                // Snapshot hosts inject no signing destination; the
-                // card still renders so the category order is visible.
-                coreCardContent(entry, style: style)
-            } else if entry.id == AuroraHomeCore.moreToolsID, let selectCategory {
-                Button { selectCategory(.tools) } label: {
-                    coreCardContent(entry, style: style)
-                }
-            } else if let feature = LilaFeatureRegistry.feature(
-                id: entry.id == AuroraHomeCore.moreToolsID ? "dash.advanced" : entry.id) {
-                AuroraFeatureLink(feature: feature, pressKind: pressKind) {
-                    coreCardContent(entry, style: style)
-                }
-            } else {
-                // Snapshot hosts inject no signing destination; the
-                // card still renders so the category order is visible.
-                coreCardContent(entry, style: style)
-            }
+    private func coreCard(_ entry: LilaFeature, style: CoreCardStyle) -> some View {
+        AuroraFeatureLink(feature: entry, pressKind: style == .row ? .row : .card) {
+            coreCardContent(entry, style: style)
         }
-        .lilaPressStyle(pressKind)
         .accessibilityIdentifier("aurora-home-core.\(entry.id)")
     }
 
     @ViewBuilder
-    private func coreCardContent(_ entry: CoreEntry, style: CoreCardStyle) -> some View {
+    private func coreCardContent(_ entry: LilaFeature, style: CoreCardStyle) -> some View {
         switch style {
         case .compact:
             LilaGlassCard(cornerRadius: LilaSpacing.tileRadius) {
-                VStack(alignment: .leading, spacing: LilaSpacing.small) {
-                    HStack {
-                        LilaFeatureGlyph(symbol: entry.symbol, size: 36)
-                        Spacer(minLength: LilaSpacing.small)
-                        coreChevron
-                    }
-                    Text(entry.title)
-                        .font(LilaTypography.cardTitle)
+                HStack(spacing: LilaSpacing.small) {
+                    LilaFeatureGlyph(symbol: entry.systemImage, size: 28)
+                    Text(entry.displayName)
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(LilaColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(entry.subtitle)
-                        .font(.footnote)
-                        .foregroundStyle(LilaColors.muted)
-                        .lineLimit(textSize.isAccessibilitySize ? nil : 2)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: LilaSpacing.minTapTarget, alignment: .leading)
                 .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(homeSubtitle(entry))
             }
         case .row, .rowCard:
             let row = HStack(spacing: LilaSpacing.medium) {
-                LilaFeatureGlyph(symbol: entry.symbol, size: 32)
+                LilaFeatureGlyph(symbol: entry.systemImage, size: 32)
                 VStack(alignment: .leading, spacing: LilaSpacing.xSmall) {
-                    Text(entry.title)
+                    Text(entry.displayName)
                         .font(LilaTypography.body.weight(.medium))
                         .foregroundStyle(LilaColors.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(entry.subtitle)
+                    Text(homeSubtitle(entry))
                         .font(.footnote)
                         .foregroundStyle(LilaColors.muted)
                         .lineLimit(textSize.isAccessibilitySize ? nil : 2)
@@ -854,14 +812,7 @@ struct AuroraHomeView: View {
 
     // MARK: Quick actions
 
-    private var quickActionFeatures: [LilaFeature] {
-        // De-duplication and fixed-entry exclusion happen in the
-        // store before the four-slot count, so this list and the
-        // customization count can never disagree.
-        LilaUsageStore.shortcuts(shortcutIDs)
-    }
-
-    private var quickActionsSection: some View {
+    private func quickActionsSection(_ quickActionFeatures: [LilaFeature]) -> some View {
         VStack(alignment: .leading, spacing: LilaSpacing.medium) {
             HStack(spacing: LilaSpacing.small) {
                 LilaSectionHeader(title: AL("Quick Actions"))
@@ -1108,31 +1059,11 @@ struct AuroraHomeView: View {
 
     // MARK: Recent & search
 
-    private var recentFeatures: [LilaFeature] {
-        let pinned = Set((gridEnabled ? quickActionFeatures : []).map(\.id))
-        return Array(LilaFeatureRegistry.features(ids: snapshotInputs?.recentIDs ?? LilaUsageStore.decode(recentRaw))
-            .filter {
-                !pinned.contains($0.id)
-                    && (!AuroraHomeCore.featureIDs.contains($0.id)
-                        || $0.id == AuroraHomeCore.signingID)
-            }
-            .prefix(LilaUsageStore.maxRecentCount))
-    }
-
     @ViewBuilder
-    private var recentSection: some View {
+    private func recentSection(_ recentFeatures: [LilaFeature]) -> some View {
         if !recentFeatures.isEmpty {
             VStack(alignment: .leading, spacing: LilaSpacing.medium) {
-                HStack {
-                    LilaSectionHeader(title: AL("Recent"))
-                    if let selectCategory {
-                        Button(LilaCategory.tools.title) { selectCategory(.tools) }
-                            .buttonStyle(LilaRowPressStyle())
-                            .font(.subheadline)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .fixedSize(horizontal: true, vertical: false)
-                    }
-                }
+                LilaSectionHeader(title: AL("Recent"))
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: LilaSpacing.medium) {
                         ForEach(Array(recentFeatures.enumerated()), id: \.element.id) { index, feature in

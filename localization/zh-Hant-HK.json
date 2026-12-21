@@ -1994,7 +1994,7 @@
   "Structure Invalid": "結構無效",
   "Structure Valid": "結構有效",
   "Structured Log": "結構化日誌",
-  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "訂閱 AltStore 格式源，瀏覽應用，一鍵下載、簽名、安裝。到期前自動下載源內新版並重新簽名更新。",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Enable auto-update and auto-renewal to check for newer versions before expiry.": "訂閱 AltStore 格式源，瀏覽應用，一鍵下載、簽名、安裝。開啟自動更新和自動續簽後，才會在到期前檢查新版本。",
   "Subscription address or HTTPS node?": "這是訂閱地址還是 HTTPS 節點？",
   "Subtitle": "副標題",
   "Suggested fix": "建議的修復方法",

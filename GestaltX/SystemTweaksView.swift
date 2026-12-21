@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// 温控与升级 (2026-12-20): two high-risk system switches aligned
-/// with Nugget (leminlimez, GPL-3.0; key facts cross-checked,
+/// with Nugget (leminlimez, AGPL-3.0; key facts cross-checked,
 /// implementation independent — see THIRD_PARTY_NOTICES).
 /// - 移除温控： disabled.plist key for thermalmonitord; the file
 ///   is root-owned, so an on-device write may genuinely fail —

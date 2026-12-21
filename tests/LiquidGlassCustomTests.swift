@@ -202,25 +202,53 @@ final class LiquidGlassCustomTests: XCTestCase {
             .some(.number(0.08)))
     }
 
-    func testResetPlanRestoresEveryOwnedKeyOnly() {
+    func testResetPlanRestoresOnlyRecordedKeysInEachDomain() {
         let originals: GlassCustomOriginals = [
             "SBDisableGlassDock": .bool(false),
             GlassCustomCatalog.highlightOpacityKey: nil,
+            GlassCustomCatalog.borderOpacityKey: .number(0),
+            "unrelated": .bool(true),
         ]
         let plan = GlassCustomPlanner.resetPlan(
-            globalOriginals: originals, springBoardOriginals: [:],
+            globalOriginals: originals, springBoardOriginals: [
+                "SBDisableFolderSpecular": nil,
+                GlassCustomCatalog.borderOpacityKey: .number(0.6),
+                "SBUnrelated": nil,
+            ],
             mirrorSpringBoard: true)
         XCTAssertEqual(Set(plan.global.keys),
-                       Set(GlassCustomCatalog.allKeys))
+                       ["SBDisableGlassDock", GlassCustomCatalog.highlightOpacityKey,
+                        GlassCustomCatalog.borderOpacityKey])
         XCTAssertEqual(plan.global["SBDisableGlassDock"],
                        .some(.bool(false)))
         XCTAssertEqual(
             plan.global[GlassCustomCatalog.highlightOpacityKey],
             .some(nil))
-        // Mirror set is exactly the SB-prefixed owned keys.
-        XCTAssertEqual(
-            Set(plan.springBoard.keys),
-            Set(GlassCustomCatalog.allKeys.filter { $0.hasPrefix("SB") }))
+        XCTAssertEqual(plan.global[GlassCustomCatalog.borderOpacityKey], .some(.number(0)))
+        XCTAssertEqual(Set(plan.springBoard.keys), ["SBDisableFolderSpecular"])
+        XCTAssertEqual(plan.springBoard["SBDisableFolderSpecular"], .some(nil))
+    }
+
+    func testExistingHighlightWithNoBackupDoesNotPlanRemoval() {
+        let key = GlassCustomCatalog.highlightOpacityKey
+        let state = GlassCustomState.reading(from: [key: 0.30])
+        XCTAssertTrue(state.customHighlight)
+        let plan = GlassCustomPlanner.resetPlan(
+            globalOriginals: [:], springBoardOriginals: [:], mirrorSpringBoard: true)
+        XCTAssertTrue(plan.global.isEmpty)
+        XCTAssertTrue(plan.springBoard.isEmpty)
+    }
+
+    func testResetDoesNotMirrorAnUnrecordedKey() {
+        let key = "SBDisableGlassDock"
+        let plan = GlassCustomPlanner.resetPlan(
+            globalOriginals: [key: nil], springBoardOriginals: [:], mirrorSpringBoard: true)
+        XCTAssertEqual(plan.global[key], .some(nil))
+        XCTAssertTrue(plan.springBoard.isEmpty)
+        let noMirror = GlassCustomPlanner.resetPlan(
+            globalOriginals: [:], springBoardOriginals: [key: .bool(false)], mirrorSpringBoard: false)
+        XCTAssertTrue(noMirror.global.isEmpty)
+        XCTAssertTrue(noMirror.springBoard.isEmpty)
     }
 
     // MARK: Read-back verification

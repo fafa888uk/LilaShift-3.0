@@ -57,6 +57,23 @@ enum SystemAdjustCatalog {
         Array(Set(liveSwitches.map(\.domain))).sorted { $0.rawValue < $1.rawValue }
     }
 
+    /// Validate all domains before restoring the first. Never pass a whole
+    /// domain (or even unrecorded catalog keys) to the restore operation.
+    static func restoreTargets(
+        read: (PlistDomain, Set<String>) throws -> Set<String> = { domain, keys in
+            let saved = try PlistStore.shared.originalValues(for: domain, keys: keys, owner: .systemAdjust)
+            return Set(saved.keys)
+        }
+    ) throws -> [(domain: PlistDomain, keys: Set<String>)] {
+        var targets: [(domain: PlistDomain, keys: Set<String>)] = []
+        for domain in liveDomains {
+            let scope = FunSwitches.keys(for: liveSwitches, in: domain)
+            let tracked = try read(domain, scope).intersection(scope)
+            if !tracked.isEmpty { targets.append((domain, tracked)) }
+        }
+        return targets
+    }
+
     /// Screenshot items with no established write path on iOS 27.
     /// Kept visible (disabled) so the gap is explicit, never a
     /// fake switch.
@@ -104,12 +121,12 @@ struct SystemAdjustView: View {
     @State private var busy = false
     @State private var status = ""
     @State private var confirmsRestore = false
+    @State private var canRestore = false
 
     var body: some View {
         List {
             Section {
-                Text(saText("系统级偏好开关，需要 hotd0g 通道。写入前自动备份每个键的原值，写入后回读校验，可一键还原；偏好直写后需整机重启生效（不要只刷新 SpringBoard）。没有可靠写路的项目在下方标注「未打通」并禁用，不假装可用。",
-                            "System preference switches via hotd0g. Original values are backed up before writing, writes are verified by read-back, and restore returns to the pre-edit state. Direct preference writes need a reboot (not just a respring). Items without a reliable write path are listed below as not wired and disabled."))
+                Text(FeatureCatalogItem.PreferencePage.system.summary)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -135,7 +152,7 @@ struct SystemAdjustView: View {
                     Label(saText("还原原始状态", "Restore original state"),
                           systemImage: "arrow.uturn.backward")
                 }
-                .disabled(busy)
+                .disabled(busy || !canRestore)
                 if !status.isEmpty {
                     Text(status).font(.caption).foregroundStyle(.secondary)
                 }
@@ -171,16 +188,24 @@ struct SystemAdjustView: View {
 
     private func reload() {
         let items = SystemAdjustCatalog.liveSwitches
-        run({ Dictionary(uniqueKeysWithValues: items.map { ($0.key, FunSwitches.isOn($0)) }) }) {
-            states = $0
+        canRestore = false
+        run({
+            let states = Dictionary(uniqueKeysWithValues: items.map { ($0.key, FunSwitches.isOn($0)) })
+            let targets = try SystemAdjustCatalog.restoreTargets()
+            return (states, !targets.isEmpty)
+        }, reloadOnFailure: false) {
+            states = $0.0
+            canRestore = $0.1
         }
     }
 
     private func toggle(_ item: FunSwitch, on: Bool) {
         let previous = states[item.key] ?? false
         states[item.key] = on
-        run({ try FunSwitches.set(item, on: on); return on }) { value in
+        run({ try FunSwitches.set(item, on: on, owner: .systemAdjust); return on },
+            reloadOnFailure: false) { value in
             states[item.key] = value
+            canRestore = true
             status = saText("已写入并回读校验：\(item.title) \(value ? "开" : "关")。重启手机生效。",
                             "Written and verified: \(item.title) \(value ? "on" : "off"). Reboot to apply.")
         } onFailure: { _ in
@@ -194,9 +219,11 @@ struct SystemAdjustView: View {
     private func restore() {
         run({
             var restored = 0
-            for domain in SystemAdjustCatalog.liveDomains where FunSwitches.hasBackup(domain) {
-                try FunSwitches.restore(domain)
-                restored += 1
+            for target in try SystemAdjustCatalog.restoreTargets() {
+                if try PlistStore.shared.restore(target.domain, keys: target.keys, owner: .systemAdjust,
+                                                 requireAll: true, log: { _ in }) {
+                    restored += 1
+                }
             }
             return restored
         }) { count in
@@ -208,6 +235,7 @@ struct SystemAdjustView: View {
     }
 
     private func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T,
+                                  reloadOnFailure: Bool = true,
                                   done: @escaping @MainActor (T) -> Void,
                                   onFailure: (@MainActor (Error) -> Void)? = nil) {
         busy = true
@@ -221,6 +249,7 @@ struct SystemAdjustView: View {
                     status = (error as? LocalizedError)?.errorDescription
                         ?? error.localizedDescription
                     onFailure?(error)
+                    if reloadOnFailure { reload() }
                 }
             }
         }

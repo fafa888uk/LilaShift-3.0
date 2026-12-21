@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = "com.fafa.lilashift.aurora"
 VERSION = "5.8.0"
-BUILD = "58000056"
+BUILD = "58000057"
 
 
 def load_script(name):
@@ -283,6 +283,60 @@ class DualPackageScriptTests(unittest.TestCase):
         legacy = dict(doc("full", "d" * 64), downloadURL=sync.BASE +
                       f"/v{VERSION}/LilaShift_Aurora_{VERSION}_{BUILD}_unsigned.ipa")
         self.assertEqual(sync.variant(legacy), "aurora")
+
+    def recorded_pair(self, directory):
+        source = "a" * 40
+        verifier = load_script("verify-aurora-unsigned.py")
+        for variant, plugins in [("free", [SHARE]), ("full", [SHARE, TUNNEL])]:
+            ipa = directory / f"LilaShift_{variant.title()}_{VERSION}_{BUILD}_unsigned.ipa"
+            make_ipa(ipa, plugins)
+            verifier.write_record(ipa, verifier.inspect(ipa, VERSION, BUILD, source, variant))
+        return source, "https://ci.example.test/builds/123"
+
+    def test_build_index_pins_exact_artifacts_and_does_not_overwrite(self):
+        index = load_script("build-source-index.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            sha, run = self.recorded_pair(directory)
+            out = index.write_index(directory, sha, run)
+            self.assertEqual(out.name, f"BUILD-INFO-{BUILD}.json")
+            data = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(data["status"], "candidate")
+            self.assertEqual(data["source_commit"], sha)
+            self.assertTrue(data["source_url"].endswith("/tree/" + sha))
+            self.assertEqual(data["ci_run"], run)
+            self.assertEqual([a["variant"] for a in data["artifacts"]], ["full", "free"])
+            for artifact in data["artifacts"]:
+                self.assertEqual(artifact["sizeBytes"], (directory / artifact["file"]).stat().st_size)
+                self.assertEqual(len(artifact["sha256"]), 64)
+            self.assertEqual(index.write_index(directory, sha, run), out)
+            with self.assertRaises(ValueError):
+                index.write_index(directory, sha, run, "recommended")
+            self.assertEqual(json.loads(out.read_text(encoding="utf-8")), data)
+
+    def test_build_index_rejects_incomplete_or_mixed_evidence(self):
+        index = load_script("build-source-index.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            sha, run = self.recorded_pair(directory)
+            for source in ["v5.8.0", "0" * 40, "b" * 40]:
+                with self.assertRaises(ValueError):
+                    index.collect(directory, source, run)
+            with self.assertRaises(ValueError):
+                index.collect(directory, sha, "")
+            path = directory / "build-manifest-full.json"
+            original = json.loads(path.read_text(encoding="utf-8"))
+            for change in [dict(sourceCommit="b" * 40), dict(sizeBytes=1),
+                           dict(variant="free"), dict(build="58000050")]:
+                path.write_text(json.dumps(dict(original, **change)), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    index.collect(directory, sha, run)
+            path.write_text(json.dumps(original), encoding="utf-8")
+            sums = directory / "SHA256SUMS"
+            sums.write_text(sums.read_text(encoding="utf-8").splitlines()[0] + "\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                index.write_index(directory, sha, run)
+            self.assertFalse(list(directory.glob("BUILD-INFO-*.json")))
 
     def test_unsigned_records_do_not_overwrite_sibling(self):
         verifier = load_script("verify-aurora-unsigned.py")

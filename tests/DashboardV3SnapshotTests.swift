@@ -159,7 +159,7 @@ final class DashboardV3SnapshotTests: XCTestCase {
             favoriteIDs: populated ? ["classic.fields"] : [],
             recentIDs: populated ? ["classic.backups"] : []
         )
-        return NavigationStack { AuroraHomeView(snapshotInputs: state) }
+        return NavigationStack { AuroraHomeView(snapshotInputs: state, selectCategory: { _ in }) }
     }
 
     /// One secondary destination, rendered through the real

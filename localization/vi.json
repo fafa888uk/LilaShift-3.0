@@ -1994,7 +1994,7 @@
   "Structure Invalid": "Cấu trúc không hợp lệ",
   "Structure Valid": "Cấu trúc hợp lệ",
   "Structured Log": "Nhật ký có cấu trúc",
-  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Before expiry, a newer source version is downloaded and re-signed automatically.": "Đăng ký nguồn định dạng AltStore, duyệt ứng dụng và tải xuống, ký, cài đặt chỉ với một chạm. Trước khi hết hạn, phiên bản mới hơn từ nguồn sẽ tự động được tải xuống và ký lại.",
+  "Subscribe to AltStore-format sources, browse apps, and one-tap download, sign and install. Enable auto-update and auto-renewal to check for newer versions before expiry.": "Đăng ký nguồn định dạng AltStore, duyệt ứng dụng và tải xuống, ký, cài đặt chỉ với một chạm. Bật cập nhật tự động và gia hạn tự động để kiểm tra phiên bản mới trước khi hết hạn.",
   "Subscription address or HTTPS node?": "Địa chỉ đăng ký hay nút HTTPS?",
   "Subtitle": "Phụ đề",
   "Suggested fix": "Cách khắc phục được gợi ý",

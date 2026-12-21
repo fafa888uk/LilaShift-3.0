@@ -10,7 +10,7 @@
 // PersonalizationSettings (`homeSectionOrder`). The categories are
 // fixed and semantically clear — each id names one diagnostic area,
 // and the order is the enum's CaseIterable order unless the user
-// reordered them in 工具排序 (Tool Sorting).
+// reordered them in Preset Order & Cards.
 import SwiftUI
 
 /// One diagnostic area on the More Tools page. The raw value is the
@@ -41,22 +41,25 @@ enum HomeDiagnosticsSectionID: String, CaseIterable, Identifiable, Sendable {
     /// The default order of the sections on the home.
     static let defaultOrder: [HomeDiagnosticsSectionID] = allCases
 
-    /// The sections to show on the home, in the user's preferred
-    /// order, with hidden sections removed. A stored order that
-    /// omits a section (for example one added in a later version)
-    /// gets the missing sections appended in default order, so no
-    /// section silently disappears. Unknown ids are ignored.
-    static func orderedVisibleSections(_ settings: PersonalizationSettings) -> [HomeDiagnosticsSectionID] {
-        let hidden = settings.hiddenHomeSections
-        let ordered: [HomeDiagnosticsSectionID]
-        if settings.homeSectionOrder.isEmpty {
-            ordered = defaultOrder
-        } else {
-            let known = settings.homeSectionOrder.compactMap { HomeDiagnosticsSectionID(rawValue: $0) }
-            let missing = defaultOrder.filter { !known.contains($0) }
-            ordered = known + missing
-        }
-        return ordered.filter { !hidden.contains($0.rawValue) }
+    /// The editor, move buttons and rendered list must use the same order.
+    /// Preserve the first occurrence, including hidden sections, and append
+    /// sections introduced after this preference was saved.
+    static func orderedSections(_ settings: PersonalizationSettings) -> [Self] {
+        let known = settings.homeSectionOrder.compactMap { Self(rawValue: $0) }
+        var seen = Set<Self>()
+        return (known + defaultOrder).filter { seen.insert($0).inserted }
+    }
+
+    static func orderedVisibleSections(_ settings: PersonalizationSettings) -> [Self] {
+        orderedSections(settings).filter { !settings.hiddenHomeSections.contains($0.rawValue) }
+    }
+
+    static func movedOrder(_ settings: PersonalizationSettings, moving section: Self, by offset: Int) -> [String]? {
+        var order = orderedSections(settings)
+        guard offset == -1 || offset == 1, let index = order.firstIndex(of: section),
+              order.indices.contains(index + offset) else { return nil }
+        order.swapAt(index, index + offset)
+        return order.map(\.rawValue)
     }
 
     var title: String {
@@ -70,7 +73,7 @@ enum HomeDiagnosticsSectionID: String, CaseIterable, Identifiable, Sendable {
         case .acceptance: return L("Post-Modification Acceptance")
         case .faultDiagnosis: return L("Smart Fault Diagnosis")
         case .presetCatalog: return L("Preset Catalog")
-        case .personalization: return LilaCopy.localized("工具排序", "Tool Sorting")
+        case .personalization: return LilaToolDirectory.presetPreferencesTitle
         case .diagnosticsExpansion: return L("Diagnostics Expansion")
         case .deviceDiagnostics: return L("Device Diagnostics")
         case .structuredLog: return L("Structured Log")

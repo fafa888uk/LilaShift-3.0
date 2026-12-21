@@ -130,34 +130,25 @@ enum FeatureCardDetailBuilder {
         "page.camloPreview", "page.camloInstalled", "page.camloXray",
     ]
 
-    /// Pages that truly modify something: brightness writes the
-    /// screen brightness (verified by a read-back) and DVT sets a
-    /// developer-simulated location. Launch artwork is a persistent
-    /// local edit — it stores the applied preview in Aurora — so it
-    /// is not in this set. Every other page is read-only or
-    /// preview/export-only. The local plist workspace is
-    /// deliberately absent: it edits copies inside the app and
-    /// never changes the source file.
-    static let systemWritingPageIDs: Set<String> = [
+    /// A tool that writes shared preferences is not a read-only preview.
+    /// Keep all known preference pages in both sets via their shared model.
+    private static let preferenceIDs = Set(FeatureCatalogItem.PreferencePage.allCases.map(\.rawValue))
+    static let systemWritingPageIDs: Set<String> = Set([
         "page.brightnessWrite", "page.dvtLocation",
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
         "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
         "page.appGlass", "page.liquidGlassCustom",
-    ]
+    ]).union(preferenceIDs)
 
-    /// Pages that need a device condition before they can do
-    /// anything: DVT needs a paired device and the LocalDevVPN
-    /// loopback. Nothing else in the catalog has a device
-    /// precondition of its own (per-device preset eligibility is
-    /// the live status, not a page precondition).
-    static let needsDeviceConditionPageIDs: Set<String> = [
+    /// Device prerequisites are distinct from preset compatibility.
+    static let needsDeviceConditionPageIDs: Set<String> = Set([
         "page.dvtLocation",
         // Facet optional module: needs the hotd0g access channel,
         // which a future iOS update can patch away.
         "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
         "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
         "page.appGlass", "page.liquidGlassCustom", "page.duoAdaptation",
-    ]
+    ]).union(preferenceIDs)
 
     /// The detail for one catalog item. `entry` is the preset
     /// entry for preset items, `nil` for pages. `status` is the
@@ -287,6 +278,7 @@ enum FeatureCardDetailBuilder {
         if previewOnly {
             return L("Preview and export only — nothing is changed.")
         }
+        if let page = item.preferencePage { return page.changes }
         if modifiesSystem {
             switch item.id {
             case "page.brightnessWrite":
@@ -318,10 +310,9 @@ enum FeatureCardDetailBuilder {
         return L("Read-only — nothing is changed.")
     }
 
-    /// Device requirements for a page: DVT needs a paired device
-    /// and the VPN loopback (its subtitle already says so); every
-    /// other page has no device requirement beyond running the app.
+    /// Report the prerequisite of the actual page, not another tool's.
     private static func pageDeviceRequirements(for item: FeatureCatalogItem) -> String {
+        if let page = item.preferencePage { return page.requirement }
         if item.id == "page.dvtLocation" {
             return L("dvt.catalog.subtitle")
         }
@@ -331,12 +322,9 @@ enum FeatureCardDetailBuilder {
         return L("None")
     }
 
-    /// Whether a page needs a restart. Only the writing pages
-    /// have a known answer (brightness and DVT apply immediately;
-    /// launch artwork needs the target app restarted, which is a
-    /// different restart — the page itself says so). Everything
-    /// else is unknown statically, and the card says so.
+    /// Return nil only when the page has no static restart answer.
     private static func pageNeedsRestart(for item: FeatureCatalogItem) -> Bool? {
+        if item.preferencePage != nil { return true }
         switch item.id {
         case "page.brightnessWrite", "page.dvtLocation", "page.launchArtwork", "page.facetRespring", "page.duoAdaptation":
             return false
@@ -352,6 +340,7 @@ enum FeatureCardDetailBuilder {
     private static func pageRecovery(
         for item: FeatureCatalogItem, previewOnly: Bool, modifiesSystem: Bool
     ) -> String {
+        if let page = item.preferencePage { return page.recovery }
         if previewOnly {
             return L("No recovery needed")
         }
@@ -385,6 +374,7 @@ enum FeatureCardDetailBuilder {
     ) -> String? {
         switch status {
         case .needsDeviceCondition:
+            if let page = item.preferencePage { return page.requirement }
             if item.id.hasPrefix("page.facet") || item.id == "page.appGlass" || item.id == "page.liquidGlassCustom" || item.id == "page.duoAdaptation" {
                 return L("Needs the hotd0g access channel; if this iOS version has patched it, the page explains why it is unavailable.")
             }

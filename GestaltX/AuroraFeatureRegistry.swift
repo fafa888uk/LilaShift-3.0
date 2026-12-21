@@ -95,13 +95,18 @@ enum LilaFeatureRegistry {
     /// Language-keyed cache: names/summaries are localized at build
     /// time, so a manual language switch rebuilds the registry
     /// instead of serving the launch language until restart.
+    private struct SearchEntry {
+        let exact: Set<String>
+        let terms: [String]
+    }
+
     private struct Cache {
         var language: String?
         var all: [LilaFeature] = []
         var visible: [LilaFeature] = []
         var byID: [String: LilaFeature] = [:]
         var byCategory: [LilaCategory: [LilaFeature]] = [:]
-        var searchIndex: [String: [String]] = [:]
+        var searchIndex: [String: SearchEntry] = [:]
     }
     private static let cacheLock = NSLock()
     private static var cache = Cache()
@@ -123,8 +128,9 @@ enum LilaFeatureRegistry {
             byCategory: Dictionary(grouping: visible, by: \.category),
             searchIndex: Dictionary(uniqueKeysWithValues: visible.map { feature in
                 let aliases = aliasIDsByTarget[feature.id] ?? []
+                let names = [feature.displayName, feature.nameEN, feature.id] + aliases
                 let terms = feature.searchTerms + aliases.compactMap { byID[$0] }.flatMap(\.searchTerms)
-                return (feature.id, terms)
+                return (feature.id, SearchEntry(exact: Set(names.map(searchKey)), terms: terms))
             }))
     }
 
@@ -162,7 +168,7 @@ enum LilaFeatureRegistry {
         cacheLock.lock(); defer { cacheLock.unlock() }
         return cache.byCategory
     }
-    private static var searchIndex: [String: [String]] {
+    private static var searchIndex: [String: SearchEntry] {
         refreshCacheIfNeeded()
         cacheLock.lock(); defer { cacheLock.unlock() }
         return cache.searchIndex
@@ -182,7 +188,9 @@ enum LilaFeatureRegistry {
     }
 
     static func features(ids: [String]) -> [LilaFeature] {
-        canonicalIDs(ids).compactMap { feature(id: $0) }
+        // Resolve one consistent language snapshot for the entire directory.
+        let index = byID
+        return canonicalIDs(ids).compactMap { index[$0] }
     }
 
     fileprivate static func synonyms(for id: String) -> [String] {
@@ -201,7 +209,7 @@ enum LilaFeatureRegistry {
         case "page.wallpaperStudio": return ["创作", "壁纸", "壁纸工坊", "视频壁纸", "动态壁纸", "素材", "wallpaper", "spbz"]
         case "page.structuredLog": return ["结构化日志"]
         case "page.ipaAudit": return ["IPA 安全审计"]
-        case "page.networkProbe": return ["网络探针", "Ping", "网络环境检测", "环境检测", "风控", "风控值", "纯净度", "泄露检测", "DNS泄露", "WebRTC", "ping0", "hj"]
+        case "page.networkProbe": return ["网络诊断", "网络探针", "Ping", "网络环境检测", "环境检测", "风控", "风控值", "纯净度", "泄露检测", "DNS泄露", "WebRTC", "ping0", "hj"]
         case "page.reportLens": return ["透明报告解码"]
         case "page.faultTranslator": return ["故障翻译器", "诊断摘要"]
         case "page.egressProbe": return ["出口与 QUIC / TLS 探针", "QUIC", "TLS"]
@@ -225,7 +233,7 @@ enum LilaFeatureRegistry {
         case "page.appGlass": return ["玻璃", "微信", "微信液态玻璃", "液态玻璃", "QQ", "QQ液态玻璃", "淘宝", "小红书", "哔哩哔哩", "B站", "微博", "企业微信", "X液态玻璃", "WeChat", "Liquid Glass", "wx", "wxyjtb"]
         case "page.liquidGlassCustom": return ["液态玻璃定制", "系统玻璃", "去亮边", "Dock玻璃", "灰底", "回退材质", "高光强度", "边框透明度", "全局关闭玻璃", "liquid glass customization", "solarium", "ytbldz"]
         case "page.wechatLab": return ["微信实验室", "微信实验", "灰度", "实验开关", "双击未读", "半屏相册", "图片堆叠", "朋友圈改版", "WCLab", "wechat lab", "wxsy"]
-        case "page.batteryPower": return ["充电速率", "电池功率", "充电功率", "真瓦数", "ChargeSpeed", "功率诊断", "PD", "USB-PD", "充电器", "瓦", "MiniWatts", "battery power", "dcgl"]
+        case "page.batteryPower": return ["电池功率诊断", "充电速率", "电池功率", "充电功率", "真瓦数", "ChargeSpeed", "功率诊断", "PD", "USB-PD", "充电器", "瓦", "MiniWatts", "battery power", "dcgl"]
         case "page.wallpaperCatalog": return ["壁纸目录", "已装壁纸", "动态壁纸目录", "tendies", "Placard", "wallpaper catalog", "bzml"]
         case "page.funRingtone": return ["铃声", "系统铃声", "ringtone", "ls"]
         case "page.funContainers": return ["容器", "应用容器", "container", "yrq"]
@@ -244,10 +252,8 @@ enum LilaFeatureRegistry {
         case "dash.aiOnly": return ["Apple Intelligence", "智能"]
         case "dash.esimRegion": return ["eSIM", "国行", "地区", "region"]
         case "page.personalization":
-            // Renamed from 系统个性化 to 工具排序 (it sorts the
-            // catalog and toggles tool cards); the old name stays
-            // searchable so nobody loses the way in.
-            return ["工具排序", "排序", "系统个性化", "个性化", "tool sorting", "sort"]
+            return ["整理工具", "工具排序", "排序", "系统个性化", "个性化", "预设排序", "卡片显示",
+                    "tool sorting", "organize tools", "sort", "presets"]
         case "page.facetStatusBar": return ["状态栏", "运营商", "status bar"]
         case "page.facetIconTheme": return ["自定义图标", "应用图标", "图标", "custom icons"]
         case "page.facetBadges": return ["红点角标", "角标", "红点", "badges"]
@@ -272,20 +278,30 @@ enum LilaFeatureRegistry {
     /// Pre-normalize names, keywords and alias terms once. Category and
     /// global search share the same index and canonical destinations.
     static func search(_ query: String, category: LilaCategory? = nil) -> [LilaFeature] {
-        let needle = searchKey(query)
-        let candidates = category.map { features(in: $0) } ?? visible
-        guard !needle.isEmpty else { return candidates }
-        let words = needle.split(whereSeparator: { $0.isWhitespace }).map(String.init)
-        return candidates.filter { feature in
-            guard let terms = searchIndex[feature.id] else { return false }
-            return words.allSatisfy { word in terms.contains { $0.contains(word) } }
-        }
+        search(query, within: category.map { features(in: $0) } ?? visible)
     }
 
-    /// The home registry entries in category order （核心解锁,
-    /// then 签名与网络 without 应用签名， which has no registry
-    /// entry, then 定位与个性化）. Every id must resolve in the
-    /// registry (a unit test pins this).
+    /// Exact names and identifiers precede substring matches. Preserve the
+    /// caller's order within each tier, including custom directory order.
+    static func search(_ query: String, within candidates: [LilaFeature]) -> [LilaFeature] {
+        let needle = searchKey(query)
+        guard !needle.isEmpty else { return candidates }
+        let index = searchIndex
+        let words = needle.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        var exact: [LilaFeature] = []
+        var related: [LilaFeature] = []
+        for feature in candidates {
+            guard let entry = index[feature.id] else { continue }
+            if entry.exact.contains(needle) {
+                exact.append(feature)
+            } else if words.allSatisfy({ word in entry.terms.contains { $0.contains(word) } }) {
+                related.append(feature)
+            }
+        }
+        return exact + related
+    }
+
+    /// Suggested home shortcuts. All use canonical registry destinations.
     static let defaultQuickActionIDs: [String] = [
         "dash.aiOnly", "dash.esimRegion", "extra.networkHub",
         "page.appGlass", "page.duoAdaptation", "page.networkProbe",
@@ -295,25 +311,31 @@ enum LilaFeatureRegistry {
 
     // MARK: Catalog-generated features
 
+    /// Keep the localized catalog keys intact for older searches. Aurora
+    /// uses the same task names in Home, the picker, favorites and results.
+    private static func listingTitle(for id: String) -> (zh: String, en: String)? {
+        switch id {
+        case "page.appGlass": ("应用液态玻璃", "App Liquid Glass")
+        case "page.networkProbe": ("网络环境检测", "Network Environment Check")
+        case "page.wallpaperStudio": ("壁纸与视频壁纸", "Wallpapers & Video Wallpaper")
+        case "page.batteryPower": ("充电速率", "Charging Rate")
+        case "page.personalization": ("整理工具", "Organize Tools")
+        default: nil
+        }
+    }
+
     private static var catalogFeatures: [LilaFeature] {
         FeatureCatalog.pageItems.map { item in
-            // 工具排序： the catalog key stays "System
-            // Personalization" for localization history, but the
-            // page sorts the catalog and toggles tool cards — the
-            // old name read like the Facet personalization tools
-            // and users landed here by mistake.
-            let isToolSorting = item.id == "page.personalization"
+            let title = listingTitle(for: item.id)
             return LilaFeature(
                 id: item.id,
-                nameZH: isToolSorting
-                    ? LilaCopy.localized("工具排序", "Tool Sorting")
-                    : item.chineseName,
-                nameEN: isToolSorting ? "Tool Sorting" : item.englishTitle,
-                summary: isToolSorting
-                    ? LilaCopy.localized("目录排序、收藏优先与工具卡片显示",
-                                         "Catalog sort, favorites first and tool card visibility")
+                nameZH: title.map { LilaCopy.localized($0.zh, $0.en) } ?? item.chineseName,
+                nameEN: title?.en ?? item.englishTitle,
+                summary: item.id == "page.personalization"
+                    ? LilaCopy.localized("调整全部工具的顺序与显示，或单独设置预设与卡片",
+                                         "Reorder or hide tools, or configure presets and cards separately")
                     : item.chineseDescription,
-                keywords: [item.englishTitle, item.id],
+                keywords: [item.chineseName, item.englishTitle, item.id] + (title.map { [$0.zh] } ?? []),
                 initials: initials(of: item.englishTitle),
                 category: category(for: item),
                 systemImage: item.symbol,
@@ -339,16 +361,16 @@ enum LilaFeatureRegistry {
              "page.funSpringBoard", "page.funHomeLayout", "page.funFontInstaller",
              "page.passcodeTheme", "page.dialerTheme", "page.homePreset", "page.iconThemeRepo",
              "page.duoAdaptation", "page.globalRefresh", "page.systemTweaks", "page.systemAdjust", "page.carPlayWallpaper", "page.signingHealth", "page.appSourceStore", "page.autoRestore", "page.shortcutsActions", "page.healthCenter", "page.pluginInject":
-            // Home-owned entries （签名与网络 / 定位与个性化）: filed
-            // under Home so the Tools directory, the network-tools
-            // catalog and the Create tab no longer repeat them.
-            // Search, favorites and recent use resolve by ID and
-            // are unaffected.
+            // Primary tab ownership is independent of Tools directory membership.
+            // Home-owned entries: filed under Home so the Tools
+            // directory, the network-tools catalog and the Create
+            // tab no longer repeat them. Search, favorites and
+            // recent use resolve by ID and are unaffected.
             return .home
         case "page.networkCheck", "page.egressProbe":
             return .network
         case "page.backups", "page.appearance", "page.personalization":
-            // 工具排序 lives with the preferences (Profile →
+            // 整理工具 lives with the preferences (Profile →
             // 外观与偏好）, not on the Create tab where it was
             // mistaken for a personalization feature.
             return .profile
@@ -372,6 +394,7 @@ enum LilaFeatureRegistry {
     }
 
     private static func risk(for item: FeatureCatalogItem) -> LilaRiskLevel {
+        if item.preferencePage != nil { return .medium }
         if let level = item.riskLevel {
             // CapabilityRiskLevel's cases are not re-declared here;
             // only the high level is singled out, everything else
@@ -477,8 +500,7 @@ enum LilaFeatureRegistry {
         // to AuroraDestination.signing (the route host renders
         // SigningView); the root also injects the same page
         // through the environment (signingDestination) for the
-        // home tile. Category .home keeps it out of the Tools
-        // directory, like the other home-owned entries.
+        // home tile. The directory reuses this same registration.
         features.append(LilaFeature(
             id: "home.signing",
             nameZH: LilaCopy.localized("签名与自动续签", "Signing & Auto-Renewal"),
@@ -527,8 +549,7 @@ enum LilaFeatureRegistry {
     private static func category(for destination: DashboardV3Destination) -> LilaCategory {
         switch destination {
         case .aiOnly, .esimRegion:
-            // 核心解锁 on Home; the Tools directory no longer
-            // repeats these entries.
+            // Keep the home tab as the primary destination.
             return .home
         case .unlock, .siriAIMode, .diagnostics, .advanced, .dvtLocation:
             return .tools
@@ -581,7 +602,8 @@ enum LilaUsageStore {
     }
 
     static func decode(_ raw: String) -> [String] {
-        raw.split(separator: ",").map(String.init).filter { !$0.isEmpty }
+        raw.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
 
     static func encode(_ ids: [String]) -> String {
@@ -590,15 +612,15 @@ enum LilaUsageStore {
 
     /// Records a use: most-recent first, de-duplicated, capped.
     static func recordingUse(of id: String, in raw: String) -> String {
-        let canonical = LilaFeatureRegistry.canonicalID(id)
-        var ids = LilaFeatureRegistry.canonicalIDs(decode(raw)).filter { $0 != canonical }
+        guard let canonical = LilaFeatureRegistry.feature(id: id)?.id else { return raw }
+        var ids = LilaFeatureRegistry.features(ids: decode(raw)).map(\.id).filter { $0 != canonical }
         ids.insert(canonical, at: 0)
         return encode(Array(ids.prefix(maxRecentCount)))
     }
 
     static func togglingFavorite(_ id: String, in raw: String) -> String {
-        let canonical = LilaFeatureRegistry.canonicalID(id)
-        var ids = LilaFeatureRegistry.canonicalIDs(decode(raw))
+        guard let canonical = LilaFeatureRegistry.feature(id: id)?.id else { return raw }
+        var ids = LilaFeatureRegistry.features(ids: decode(raw)).map(\.id)
         if let index = ids.firstIndex(of: canonical) {
             ids.remove(at: index)
         } else {

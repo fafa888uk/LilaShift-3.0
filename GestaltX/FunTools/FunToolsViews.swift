@@ -490,7 +490,7 @@ private struct FunSwitchListView: View {
         .confirmationDialog(ft("还原原始状态？", "Restore original state?"),
                             isPresented: $confirmsRestore, titleVisibility: .visible) {
             Button(ft("确认还原", "Restore"), role: .destructive) {
-                runner.run({ try FunSwitches.restore(domain); return true }) { _ in
+                runner.run({ try FunSwitches.restore(domain, items: items); return true }) { _ in
                     runner.status = ft("已还原原始偏好，重启手机生效。",
                                        "Original preferences restored; reboot to apply.")
                     reload()
@@ -527,8 +527,7 @@ struct FunCameraProView: View {
     var body: some View {
         FunSwitchListView(
             title: ft("相机调整", "Camera Adjust"),
-            note: ft("写入相机自身偏好（com.apple.camera），需要 hotd0g 通道。开关真实写入并回读校验；个别机型/系统版本可能不显示对应 UI，以真机为准。",
-                     "Writes the Camera app's own preferences (com.apple.camera) via hotd0g, verified by read-back. Some models/OS versions may not show the UI; judge on device."),
+            note: FeatureCatalogItem.PreferencePage.camera.summary,
             items: FunSwitches.camera, domain: .camera)
     }
 }
@@ -537,8 +536,7 @@ struct FunMetalHUDView: View {
     var body: some View {
         FunSwitchListView(
             title: ft("Metal 性能 HUD", "Metal Performance HUD"),
-            note: ft("写入全局偏好 MetalForceHudEnabled，需要 hotd0g 通道。只对 Metal 渲染的应用显示性能浮层；重启生效。",
-                     "Writes the global MetalForceHudEnabled preference via hotd0g. Shows the overlay only on Metal apps; reboot to apply."),
+            note: FeatureCatalogItem.PreferencePage.hud.summary,
             items: [FunSwitches.metal], domain: .globalPreferences)
     }
 }
@@ -547,8 +545,7 @@ struct FunClockFreezeView: View {
     var body: some View {
         FunSwitchListView(
             title: ft("时钟秒针冻结", "Freeze Clock Second Hand"),
-            note: ft("写入全局偏好 SBDisableClockIconSecondsHand，需要 hotd0g 通道。停住时钟图标秒针；重启生效。",
-                     "Writes the global SBDisableClockIconSecondsHand preference via hotd0g. Stops the Clock icon second hand; reboot to apply."),
+            note: FeatureCatalogItem.PreferencePage.clock.summary,
             items: [FunSwitches.clockFreeze], domain: .globalPreferences)
     }
 }

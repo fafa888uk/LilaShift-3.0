@@ -52,8 +52,8 @@ struct BatteryPowerReading: Equatable, Sendable {
     var adapterCurrentMilliamps: Int?
     var profiles: [AdapterPDProfile] = []
     var negotiatedProfile: AdapterPDProfile?
-    /// Cell-side values: IOKit AppleSmartBattery registry first,
-    /// powerlog (existing PowerTelemetry) as fallback.
+    /// Only a complete pair from one sample can supply cell power.
+    /// Priority: HID, registry, then a recent powerlog row.
     var cellPowerWatts: Double?
     var cellVoltageMillivolts: Int?
     var cellAmperageMilliamps: Int?
@@ -63,10 +63,17 @@ struct BatteryPowerReading: Equatable, Sendable {
     var cellTemperatureCelsius: Double?
     var trueHealthPercent: Double?
     var cycleCount: Int?
-    /// Where cell values came from: "registry" / "powerlog" / nil.
+    struct HistoricalPower: Equatable, Sendable {
+        let at: Date
+        let watts: Double
+    }
+    var historicalPower: HistoricalPower?
+    var cellSampledAt: Date?
+    var percentSampledAt: Date?
+    /// Provenance of cell watts only, never temperature or adapter input.
     var cellSource: String?
     var powerlogMessage: String?
-    /// Percent provenance: "powerd" / "registry-raw" / nil.
+    /// Percent provenance: "powerd" / "registry-raw" / "registry" / "powerlog".
     /// powerd and UIDevice both report a smoothed level that
     /// can sit ~2 points above the status bar (UIDevice is
     /// 5%-granular: 88% shows as 90%); labelled on the page.
@@ -149,44 +156,48 @@ extension BatteryPowerParser {
         return Int(Int64(bitPattern: number.uint64Value))
     }
 
+    /// Keep the pair and its provenance together. Neither half can be
+    /// borrowed from another channel (or a previous poll of this one).
+    private static func acceptPair(voltage: Int, amperage: Int, watts: Double,
+                                   source: String, at: Date, into reading: inout BatteryPowerReading) {
+        guard (1..<20_000).contains(voltage), amperage.magnitude < 20_000,
+              BatteryPowerHistory.plausibleWatts.contains(watts) else { return }
+        reading.cellVoltageMillivolts = voltage
+        reading.cellAmperageMilliamps = amperage
+        reading.cellPowerWatts = watts
+        reading.cellSource = source
+        reading.cellSampledAt = at
+    }
+
     /// Pure parse of the AppleSmartBattery IORegistry property
     /// dictionary (iOS keys: Voltage/AppleRawBatteryVoltage mV,
     /// InstantAmperage/Amperage mA signed, Temperature in
     /// hundredths °C, capacities mAh, CurrentCapacity percent).
-    /// Merges into `reading`; existing values are only filled,
-    /// never overwritten with nil. Returns true when any
-    /// cell-side value was read.
+    /// Keep an already valid HID pair even when the registry is available.
     @discardableResult
-    static func mergeSmartBattery(_ dict: [String: Any]?,
+    static func mergeSmartBattery(_ dict: [String: Any]?, sampledAt: Date = Date(),
                                   into reading: inout BatteryPowerReading) -> Bool {
         guard let dict else { return false }
         var got = false
-        let voltage = signedInt("AppleRawBatteryVoltage", in: dict)
-            ?? signedInt("Voltage", in: dict)
-        let amperage = signedInt("InstantAmperage", in: dict)
-            ?? signedInt("Amperage", in: dict)
-        // Bounds are sanity windows, not measurements: a value
-        // outside them is treated as unreadable, never shown.
-        // magnitude (not abs) so Int.min cannot trap.
-        if let voltage, voltage > 0, voltage < 20_000 {
-            reading.cellVoltageMillivolts = voltage
-            got = true
+        let voltage = ["AppleRawBatteryVoltage", "Voltage"]
+            .compactMap { signedInt($0, in: dict) }.first { (1..<20_000).contains($0) }
+        let amperage = ["InstantAmperage", "Amperage"]
+            .compactMap { signedInt($0, in: dict) }.first { $0.magnitude < 20_000 }
+        if let voltage, let amperage, reading.cellSource != "hid" {
+            acceptPair(voltage: voltage, amperage: amperage,
+                       watts: Double(voltage) * Double(amperage) / 1_000_000,
+                       source: "registry", at: sampledAt, into: &reading)
+            got = reading.cellSource == "registry"
         }
-        if let amperage, amperage.magnitude < 20_000 {
-            reading.cellAmperageMilliamps = amperage
-            got = true
-        }
-        if let v = reading.cellVoltageMillivolts,
-           let a = reading.cellAmperageMilliamps {
-            reading.cellPowerWatts = Double(v) * Double(a) / 1_000_000
-        }
-        if let telemetry = dict["PowerTelemetryData"] as? [String: Any],
+        if reading.systemPowerInWatts == nil,
+           let telemetry = dict["PowerTelemetryData"] as? [String: Any],
            let milliwatts = signedInt("SystemPowerIn", in: telemetry),
            milliwatts > 0, milliwatts < 200_000 {
             reading.systemPowerInWatts = Double(milliwatts) / 1000
             got = true
         }
-        if let rawTemp = signedInt("Temperature", in: dict), rawTemp != 0,
+        if reading.cellTemperatureCelsius == nil,
+           let rawTemp = signedInt("Temperature", in: dict), rawTemp != 0,
            rawTemp.magnitude < 100_000 {
             let celsius = rawTemp.magnitude > 120 ? Double(rawTemp) / 100 : Double(rawTemp)
             if (-20...80).contains(celsius) {
@@ -214,13 +225,14 @@ extension BatteryPowerParser {
             // Raw gauge ratio is the closest to the status bar.
             reading.percent = Int((Double(rawCurrent) / Double(rawMax) * 100).rounded())
             reading.percentSource = "registry-raw"
+            reading.percentSampledAt = sampledAt
         } else if reading.percent == nil,
            let capacity = signedInt("CurrentCapacity", in: dict),
            (0...100).contains(capacity) {
             reading.percent = capacity
             reading.percentSource = "registry"
+            reading.percentSampledAt = sampledAt
         }
-        if got, reading.cellSource == nil { reading.cellSource = "registry" }
         return got
     }
 }
@@ -232,7 +244,7 @@ extension BatteryPowerParser {
     /// IQ0B×VQ0l = into the cell, TG0B = gas-gauge temp.
     /// Out-of-window values are dropped, never shown.
     @discardableResult
-    static func mergeHIDSensors(_ sensors: [String: Double],
+    static func mergeHIDSensors(_ sensors: [String: Double], sampledAt: Date = Date(),
                                 into reading: inout BatteryPowerReading) -> Bool {
         func sane(_ key: String, _ range: ClosedRange<Double>) -> Double? {
             sensors[key].flatMap { $0.isFinite && range.contains($0) ? $0 : nil }
@@ -240,18 +252,12 @@ extension BatteryPowerParser {
         var got = false
         let cellVolts = sane("VQ0l", 2.5...5.5) ?? sane("VP0u", 2.5...5.5)
         let cellAmps = sane("IQ0B", -10...10)
-        if let cellVolts {
-            reading.cellVoltageMillivolts = Int((cellVolts * 1000).rounded())
-            got = true
-        }
-        if let cellAmps {
-            reading.cellAmperageMilliamps = Int((cellAmps * 1000).rounded())
-            // A lone 0 A (unplugged / no sensor) is not proof
-            // the HID path produced a usable reading.
-            if cellAmps != 0 { got = true }
-        }
+        // HID uses zero current as a placeholder. Keep fallback available.
         if let cellVolts, let cellAmps, cellAmps != 0 {
-            reading.cellPowerWatts = cellVolts * cellAmps
+            acceptPair(voltage: Int((cellVolts * 1000).rounded()),
+                       amperage: Int((cellAmps * 1000).rounded()), watts: cellVolts * cellAmps,
+                       source: "hid", at: sampledAt, into: &reading)
+            got = true
         }
         if let inVolts = sane("VQ0u", 3...30), let inAmps = sane("IQ0u", -10...10),
            inAmps != 0 {
@@ -263,8 +269,39 @@ extension BatteryPowerParser {
             reading.cellTemperatureCelsius = temp
             got = true
         }
-        if got { reading.cellSource = "hid" }
         return got
+    }
+
+    /// A poll is not a new observation. Allow at most one minute of
+    /// logging latency; older measurements are labelled as history only.
+    static let logFreshness: TimeInterval = 60
+
+    static func mergePowerlog(_ sample: BatteryTelemetrySample, now: Date,
+                              into reading: inout BatteryPowerReading) {
+        let age = now.timeIntervalSince(sample.timestamp)
+        guard age.isFinite, age >= 0 else { return }
+        if let v = sample.voltagemV, (1..<20_000).contains(v),
+           let a = sample.amperagemA, a.magnitude < 20_000,
+           let watts = sample.computedPowerWatts, BatteryPowerHistory.plausibleWatts.contains(watts) {
+            if age > logFreshness {
+                reading.historicalPower = .init(at: sample.timestamp, watts: watts)
+            } else if reading.cellPowerWatts == nil {
+                acceptPair(voltage: v, amperage: a, watts: watts, source: "powerlog",
+                           at: sample.timestamp, into: &reading)
+            }
+        }
+        guard age <= logFreshness else { return }
+        if reading.cellTemperatureCelsius == nil, let celsius = sample.temperatureCelsius,
+           (-20...80).contains(celsius) {
+            reading.cellTemperatureCelsius = celsius
+        }
+        if reading.trueHealthPercent == nil { reading.trueHealthPercent = sample.trueHealthPercent }
+        if reading.cycleCount == nil { reading.cycleCount = sample.cycleCount }
+        if reading.percent == nil, let level = sample.levelPercent, (0...100).contains(level) {
+            reading.percent = Int(level.rounded())
+            reading.percentSource = "powerlog"
+            reading.percentSampledAt = sample.timestamp
+        }
     }
 }
 
@@ -310,27 +347,13 @@ enum BatteryPowerReader {
         BatteryPowerParser.mergeHIDSensors(hid.values, into: &reading)
         diag.append(hid.diagnostic)
         let registry = smartBatteryProperties()
-        let registryGot = BatteryPowerParser.mergeSmartBattery(registry.props, into: &reading)
+        let registryGot = BatteryPowerParser.mergeSmartBattery(
+            registry.props, sampledAt: registry.at, into: &reading)
         if !registryGot { diag.append(registry.diagnostic) }
         reading.diagnostic = diag.joined(separator: "；")
         let telemetry = PowerTelemetry.read()
         if let sample = telemetry.batterySamples.first {
-            if reading.cellPowerWatts == nil {
-                reading.cellPowerWatts = sample.computedPowerWatts
-                if reading.cellPowerWatts != nil { reading.cellSource = "powerlog" }
-            }
-            if reading.cellTemperatureCelsius == nil {
-                reading.cellTemperatureCelsius = sample.temperatureCelsius
-            }
-            if reading.trueHealthPercent == nil {
-                reading.trueHealthPercent = sample.trueHealthPercent
-            }
-            if reading.cycleCount == nil {
-                reading.cycleCount = sample.cycleCount
-            }
-            if reading.percent == nil {
-                reading.percent = sample.levelPercent.map { Int($0.rounded()) }
-            }
+            BatteryPowerParser.mergePowerlog(sample, now: Date(), into: &reading)
         }
         if !telemetry.accessible, reading.cellSource == nil {
             reading.powerlogMessage = telemetry.message
@@ -379,19 +402,22 @@ enum BatteryPowerReader {
     /// unavailable — callers fall back, never invent. Every
     /// step is guarded; any failure returns nil, never crashes.
     static func smartBatteryProperties()
-        -> (props: [String: Any]?, diagnostic: String) {
+        -> (props: [String: Any]?, diagnostic: String, at: Date) {
         cacheLock.lock()
-        if Date().timeIntervalSince(cachedAt) < cacheTTL, let cached = cachedProps {
+        let age = Date().timeIntervalSince(cachedAt)
+        if age >= 0, age < cacheTTL, let cached = cachedProps {
+            let stamp = cachedAt
             cacheLock.unlock()
-            return cached
+            return (cached.props, cached.diagnostic, stamp)
         }
         cacheLock.unlock()
         let fresh = readSmartBatteryProperties()
+        let stamp = Date()
         cacheLock.lock()
         cachedProps = fresh
-        cachedAt = Date()
+        cachedAt = stamp
         cacheLock.unlock()
-        return fresh
+        return (fresh.props, fresh.diagnostic, stamp)
     }
 
     /// Service names tried in order. AppleSmartBattery is the
@@ -623,20 +649,44 @@ struct BatteryPowerHistory: Equatable, Sendable {
         /// leaving history at 0 and no estimate ever).
         let cellPowerWatts: Double?
         let percent: Int?
+        let percentAt: Date
     }
 
     private(set) var samples: [Sample] = []
+    private var lastPowerTime: Date?
+    private var lastPercentTime: Date?
     /// 30 minutes at one sample per second.
     static let capacity = 1800
     /// Plausible cell-power window for phones/tablets.
     static let plausibleWatts = -60.0...60.0
 
     mutating func append(_ reading: BatteryPowerReading, at date: Date = Date()) {
-        let watts = reading.cellPowerWatts.flatMap {
-            Self.plausibleWatts.contains($0) ? $0 : nil
+        let powerTime = reading.cellSampledAt ?? date
+        let percentTime = reading.percentSampledAt ?? date
+        // Re-reading a log row creates a different UUID, not a new
+        // measurement. Live percentages may still advance independently.
+        func isNew(_ time: Date, after previous: Date?, isLog: Bool) -> Bool {
+            let age = date.timeIntervalSince(time)
+            return age.isFinite && age >= 0 && (!isLog || age <= BatteryPowerParser.logFreshness)
+                && (previous.map { time > $0 } ?? true)
         }
-        guard watts != nil || reading.percent != nil else { return }
-        samples.append(Sample(at: date, cellPowerWatts: watts, percent: reading.percent))
+        let watts = reading.cellPowerWatts.flatMap { value -> Double? in
+            guard Self.plausibleWatts.contains(value),
+                  isNew(powerTime, after: lastPowerTime, isLog: reading.cellSource == "powerlog")
+            else { return nil }
+            return value
+        }
+        let percent = reading.percent.flatMap { value -> Int? in
+            guard (0...100).contains(value),
+                  isNew(percentTime, after: lastPercentTime, isLog: reading.percentSource == "powerlog")
+            else { return nil }
+            return value
+        }
+        guard watts != nil || percent != nil else { return }
+        if watts != nil { lastPowerTime = powerTime }
+        if percent != nil { lastPercentTime = percentTime }
+        samples.append(Sample(at: watts == nil ? percentTime : powerTime,
+                              cellPowerWatts: watts, percent: percent, percentAt: percentTime))
         if samples.count > Self.capacity {
             samples.removeFirst(samples.count - Self.capacity)
         }
@@ -699,7 +749,7 @@ enum ChargingRate {
     /// over at least 60 seconds, otherwise nil (no guessing).
     static func percentPerHour(history: BatteryPowerHistory) -> Double? {
         let points = history.samples.compactMap { sample in
-            sample.percent.map { (at: sample.at, percent: $0) }
+            sample.percent.map { (at: sample.percentAt, percent: $0) }
         }
         guard let first = points.first, let last = points.last else { return nil }
         let seconds = last.at.timeIntervalSince(first.at)

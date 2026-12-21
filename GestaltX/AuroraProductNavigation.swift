@@ -6,6 +6,7 @@ import Foundation
 struct AuroraProductNavigation {
     var selectedTab: LilaCategory = .home
     private(set) var networkRootRequest = 0
+    private(set) var toolsRootRequest = 0
     private var trails: [LilaCategory: [AuroraCatalogRoute]] = [:]
 
     init(selectedTab: LilaCategory = .home) {
@@ -17,12 +18,22 @@ struct AuroraProductNavigation {
         selectedTab = category
     }
 
+    /// The explicit All Tools button is different from a normal tab switch:
+    /// open a clean directory, without losing any other tab's navigation.
+    mutating func openAllTools() {
+        trails[.tools] = []
+        toolsRootRequest &+= 1
+        selectedTab = .tools
+    }
+
     func trail(for tab: LilaCategory) -> [AuroraCatalogRoute] { trails[tab] ?? [] }
 
-    /// A disappearing stack may finish a transition after the user has
-    /// switched tabs. Only the visible stack can report a push or a pop.
-    mutating func replaceVisibleTrail(_ trail: [AuroraCatalogRoute], for tab: LilaCategory) {
+    /// A disappearing stack may finish after a tab switch. A reset also
+    /// invalidates the old Tools stack even if Tools is selected again.
+    mutating func replaceVisibleTrail(_ trail: [AuroraCatalogRoute], for tab: LilaCategory,
+                                      toolsRequest: Int? = nil) {
         guard selectedTab == tab else { return }
+        if tab == .tools, let toolsRequest, toolsRequest != toolsRootRequest { return }
         replaceTrail(trail, for: tab)
     }
 

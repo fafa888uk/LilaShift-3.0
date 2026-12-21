@@ -382,7 +382,7 @@ final class SpringBoardModel: ObservableObject {
                         }
                     }
                     if !changes.isEmpty {
-                        if try store.write(domain, changes: changes, log: { collector.add($0) }) {
+                        if try store.write(domain, changes: changes, owner: .springBoard, log: { collector.add($0) }) {
                             usedFallback = true
                         }
                     }
@@ -425,9 +425,14 @@ final class SpringBoardModel: ObservableObject {
             do {
                 var usedFallback = false
                 for domain in targetDomains {
-                    if try store.restore(domain, log: { collector.add($0) }) {
+                    let keys = Set(SBCatalog.tweaks(for: domain).flatMap { [$0.key] + $0.companionKeys })
+                    if try store.restore(domain, keys: keys, owner: .springBoard, log: { collector.add($0) }) {
                         usedFallback = true
                     }
+                }
+                guard usedFallback else {
+                    throw PlistStoreError.io(LilaCopy.localized(
+                        "本页没有可还原的备份。", "This page has no backup to restore."))
                 }
                 return .success(usedFallback)
             } catch {

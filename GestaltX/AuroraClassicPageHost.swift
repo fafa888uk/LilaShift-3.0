@@ -111,6 +111,14 @@ struct AuroraFeatureRouteView: View {
             .navigationTitle(feature.displayName)
         case .launchArtwork:
             AuroraLaunchArtworkPage()
+        case .personalization:
+            // Ordering the Aurora directory does not need a document.
+            // Preserve the legacy preferences in their original session.
+            AuroraToolsCustomization {
+                AuroraDocumentSessionPage(usesDiagnostics: true) { _ in
+                    card(title: LilaToolDirectory.presetPreferencesTitle) { PersonalizationCenterCard() }
+                }
+            }
         default:
             AuroraDocumentSessionPage(usesDiagnostics: true) { _ in
                 card {
@@ -120,7 +128,6 @@ struct AuroraFeatureRouteView: View {
                     case .acceptance: PostModificationAcceptanceCard()
                     case .restoreIntelligence: RestoreIntelligenceCard()
                     case .modifiedValues: ModifiedValuesCard()
-                    case .personalization: PersonalizationCenterCard()
                     default: EmptyView()
                     }
                 }
@@ -201,7 +208,7 @@ struct AuroraFeatureRouteView: View {
         }
     }
 
-    private func card<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    private func card<Content: View>(title: String? = nil, @ViewBuilder content: () -> Content) -> some View {
         ScrollView {
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -210,7 +217,7 @@ struct AuroraFeatureRouteView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(GlassBackground())
-        .navigationTitle(feature.displayName)
+        .navigationTitle(title ?? feature.displayName)
     }
 }
 
@@ -225,7 +232,7 @@ private struct AuroraLaunchArtworkPage: View {
 
 /// The Aurora toolbox hosts the old category-specific controls that do not
 /// have an individual catalog route. Each group constructs only its own tools.
-/// This page is where the 工具排序 (Tool Sorting) switches land:
+/// This page is where the Preset Order & Cards switches land:
 /// `visibleToolCards` filters the tool groups below and
 /// `homeSectionOrder`/`hiddenHomeSections` order and filter the
 /// diagnostics rows, so no personalization toggle is decorative.
@@ -249,16 +256,16 @@ private struct AuroraAdvancedToolsView: View {
                     groupRow(group)
                 }
                 if visibleGroups.isEmpty {
-                    Text(LilaCopy.localized("工具页卡片已全部隐藏，请在工具排序重新开启。",
-                                            "All Tools cards are hidden. Re-enable them in Tool Sorting."))
+                    Text(LilaCopy.localized("工具页卡片已全部隐藏。请前往「整理工具」→「预设排序与卡片显示」重新开启。",
+                                            "All tool cards are hidden. Go to Organize Tools → Preset Order & Cards to show them."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
             Section(L("Diagnostics")) {
                 if diagnosticsSections.isEmpty {
-                    Text(LilaCopy.localized("诊断分区已全部隐藏，请在工具排序重新开启。",
-                                            "All diagnostics sections are hidden. Re-enable them in Tool Sorting."))
+                    Text(LilaCopy.localized("诊断分区已全部隐藏。请前往「整理工具」→「预设排序与卡片显示」重新开启。",
+                                            "All diagnostics sections are hidden. Go to Organize Tools → Preset Order & Cards to show them."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

@@ -8,7 +8,7 @@ final class AuroraNavigationUITests: XCTestCase {
         "aurora-screen-studio", "aurora-screen-profile"
     ]
 
-    private func launch(grid: Bool = false) -> XCUIApplication {
+    private func launch(grid: Bool = false, defaultDirectory: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-GestaltX.acceptedWelcome.v1", "YES",
                                 "-GestaltX.sharedImportNotice.v1", "YES",
@@ -16,6 +16,10 @@ final class AuroraNavigationUITests: XCTestCase {
                                 "-LilaShift.aurora.themeMode.v1", "system",
                                 "-AppleLanguages", "(zh-Hans)"]
         if grid { app.launchArguments += ["-LilaShift.aurora.home.grid.v1", "YES"] }
+        if defaultDirectory {
+            app.launchArguments += ["-LilaShift.aurora.tools.order.v1", "",
+                                    "-LilaShift.aurora.tools.hidden.v1", ""]
+        }
         continueAfterFailure = false
         let start = ProcessInfo.processInfo.systemUptime
         app.launch()
@@ -260,6 +264,76 @@ final class AuroraNavigationUITests: XCTestCase {
         }
     }
 
+    func testCommonShortcutsLeadIntoTheFullDirectory() {
+        let app = launch(defaultDirectory: true)
+        let elements = app.descendants(matching: .any)
+        let ai = elements["aurora-home-core.dash.aiOnly"].firstMatch
+        let signing = elements["aurora-home-core.home.signing"].firstMatch
+        XCTAssertTrue(ai.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        XCTAssertTrue(signing.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        XCTAssertTrue(ai.frame.minY < signing.frame.minY ||
+                      (ai.frame.minY == signing.frame.minY && ai.frame.minX < signing.frame.minX))
+        let all = elements["aurora-home-all-tools"].firstMatch
+        XCTAssertTrue(all.isHittable)
+        all.tap()
+        let categories = elements["aurora-tools-categories"].firstMatch
+        XCTAssertTrue(categories.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        XCTAssertTrue(app.tabBars.firstMatch.buttons.element(boundBy: 1).isSelected)
+        let sameFeature = elements["aurora-catalog-feature.dash.aiOnly"].firstMatch
+        XCTAssertTrue(sameFeature.wait(for: \.isHittable, toEqual: true, timeout: 4))
+    }
+
+    func testCategoryAndBackThenAllToolsClearTheFilter() {
+        let app = launch(defaultDirectory: true)
+        let elements = app.descendants(matching: .any)
+        open(0, in: app, round: 1)
+        let all = elements["aurora-home-all-tools"].firstMatch
+        XCTAssertTrue(all.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        all.tap()
+        let picker = elements["aurora-tools-categories"].firstMatch
+        XCTAssertTrue(picker.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        picker.tap()
+        let group = elements["aurora-category.signing"].firstMatch
+        XCTAssertTrue(group.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        group.tap()
+        let feature = elements["aurora-catalog-feature.home.signing"].firstMatch
+        XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertFalse(elements["aurora-catalog-feature.dash.aiOnly"].firstMatch.isHittable)
+        feature.tap()
+        XCTAssertTrue(app.buttons["signing-ipa"].firstMatch.waitForExistence(timeout: 8))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        open(0, in: app, round: 1)
+        XCTAssertTrue(all.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        all.tap()
+        XCTAssertTrue(elements["aurora-catalog-feature.dash.aiOnly"].firstMatch
+            .wait(for: \.isHittable, toEqual: true, timeout: 5))
+    }
+
+    func testLegacySortingSearchAndToolbarBothOpenTheDirectoryEditor() {
+        let app = launch(defaultDirectory: true)
+        let elements = app.descendants(matching: .any)
+        open(1, in: app, round: 1)
+        let organize = elements["aurora-tools-organize"].firstMatch
+        XCTAssertTrue(organize.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        organize.tap()
+        let presets = elements["aurora-preset-preferences"].firstMatch
+        let visibility = elements["aurora-tool-visible.dash.aiOnly"].firstMatch
+        XCTAssertTrue(presets.waitForExistence(timeout: 5))
+        XCTAssertTrue(visibility.waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(organize.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        open(0, in: app, round: 1)
+        let search = revealSearchField(in: app)
+        search.tap()
+        search.typeText("Tool Sorting")
+        let result = elements["aurora-home-search.page.personalization"].firstMatch
+        XCTAssertTrue(result.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        result.tap()
+        XCTAssertTrue(presets.waitForExistence(timeout: 5))
+        XCTAssertTrue(visibility.waitForExistence(timeout: 5))
+    }
+
     // Samae beautification increment: the four pages open
     // directly from catalog search and their primary control is
     // hittable within 4 seconds. Strict gate: no auto-retry and
@@ -267,39 +341,49 @@ final class AuroraNavigationUITests: XCTestCase {
     func testSamaeBeautyPagesOpenDirectly() {
         let app = launch()
         open(1, in: app, round: 1)
-        let pages: [(id: String, title: String, control: String)] = [
-            ("page.passcodeTheme", "锁屏密码键盘主题", "samae-passcode.cache-status"),
-            ("page.dialerTheme", "拨号键盘主题", ""),
-            ("page.homePreset", "桌面整套预设", ""),
-            ("page.iconThemeRepo", "在线图标主题", "samae-icon-repo.load"),
+        let pages: [(id: String, title: String, controls: [String])] = [
+            ("page.passcodeTheme", "锁屏密码键盘主题", ["samae-passcode.choose-photo"]),
+            // Simulator may not have a Phone container; Refresh is still actionable.
+            ("page.dialerTheme", "拨号键盘主题", ["samae-dialer.circular", "samae-dialer.refresh"]),
+            ("page.homePreset", "桌面整套预设", ["samae-preset.name"]),
+            ("page.iconThemeRepo", "在线图标主题", ["samae-icon-repo.load"]),
         ]
+        var previous = ""
         for page in pages {
-            let search = revealSearchField(in: app)
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 4), page.id)
             search.tap()
+            if !previous.isEmpty, (search.value as? String) == previous {
+                search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: previous.count))
+            }
             search.typeText(page.id)
+            previous = page.id
             let feature = app.descendants(matching: .any)[
                 "aurora-catalog-feature.\(page.id)"].firstMatch
-            XCTAssertTrue(feature.waitForExistence(timeout: 4), page.id)
-            XCTAssertTrue(feature.isHittable, page.id)
+            XCTAssertTrue(feature.wait(for: \.isHittable, toEqual: true, timeout: 4), page.id)
+            let started = ProcessInfo.processInfo.systemUptime
+            func elapsed() -> TimeInterval { ProcessInfo.processInfo.systemUptime - started }
+            func remaining() -> TimeInterval { max(0, 4 - elapsed()) }
             feature.tap()
             let title = app.navigationBars[page.title].firstMatch
-            XCTAssertTrue(title.waitForExistence(timeout: 4),
-                          "\(page.id) title \(page.title)")
-            if !page.control.isEmpty {
-                let control = app.descendants(matching: .any)[page.control]
-                    .firstMatch
-                XCTAssertTrue(control.waitForExistence(timeout: 4),
-                              "\(page.id) control \(page.control)")
+            let control = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier IN %@", page.controls as NSArray)).firstMatch
+            guard title.waitForExistence(timeout: remaining()),
+                  control.wait(for: \.isHittable, toEqual: true, timeout: remaining()),
+                  control.wait(for: \.isEnabled, toEqual: true, timeout: remaining()),
+                  control.isHittable, elapsed() <= 4 else {
+                let seconds = elapsed()
+                let evidence = XCTAttachment(screenshot: app.screenshot())
+                evidence.name = "samae-timeout-\(page.id)"
+                evidence.lifetime = .keepAlways
+                add(evidence)
+                XCTFail("\(page.id): \(page.title), \(page.controls) not ready within 4 s (\(seconds) s)")
+                return
             }
             let back = app.navigationBars.buttons.firstMatch
             XCTAssertTrue(back.waitForExistence(timeout: 4), page.id)
             XCTAssertTrue(back.isHittable, page.id)
             back.tap()
-            // Clear the search text for the next page.
-            let clear = app.buttons["Clear text"].firstMatch
-            if clear.waitForExistence(timeout: 4) {
-                clear.tap()
-            }
         }
     }
 
@@ -331,7 +415,7 @@ final class AuroraNavigationUITests: XCTestCase {
         let app = launch()
         let entry = app.descendants(matching: .any)[
             "aurora-home-core.page.pluginInject"].firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 4))
+        // Categorized rows are lazy; they need not exist until scrolled into view.
         for _ in 0..<6 where !entry.isHittable { app.swipeUp() }
         XCTAssertTrue(entry.isHittable)
         entry.tap()

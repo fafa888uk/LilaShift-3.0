@@ -17,8 +17,13 @@ final class BatteryPowerModel: ObservableObject {
     @Published private(set) var sampling = false
     private var task: Task<Void, Never>?
 
+    private var refreshing = false
+
     func refresh() {
+        guard !refreshing else { return }
+        refreshing = true
         Task {
+            defer { refreshing = false }
             let value = await Task.detached(priority: .userInitiated) {
                 BatteryPowerReader.read()
             }.value
@@ -113,16 +118,19 @@ struct BatteryPowerView: View {
     private func heroCard(_ reading: BatteryPowerReading) -> some View {
         LilaGlassCard {
             VStack(alignment: .leading, spacing: LilaSpacing.small) {
-                Text(LilaCopy.localized("当前充电速率", "Current Charging Rate"))
+                Text(model.sampling ? LilaCopy.localized("当前充电速率", "Current Charging Rate")
+                                    : LilaCopy.localized("上次充电速率采样", "Last Charging Rate Sample"))
                     .font(.headline).foregroundStyle(LilaColors.ink)
                 switch ChargingRate.source(reading: reading, history: model.history) {
                 case .realWatts(let watts):
                     Text(String(format: "%.2f W", watts))
                         .font(.largeTitle.bold().monospacedDigit())
                         .foregroundStyle(LilaColors.ink)
-                    Text(LilaCopy.localized("真瓦数：来自电芯传感器/powerlog 实测，每秒刷新。",
-                                            "Real watts from the cell sensor/powerlog, refreshed every second."))
-                        .font(.footnote).foregroundStyle(LilaColors.muted)
+                    if let at = reading.cellSampledAt {
+                        Text(LilaCopy.localized("电芯功率采样时间：", "Cell power sampled: ")
+                             + at.formatted(date: .abbreviated, time: .standard))
+                            .font(.footnote).foregroundStyle(LilaColors.muted)
+                    }
                 case .estimatePercentPerHour(let rate):
                     Text(String(format: "%+.1f%%/h", rate))
                         .font(.largeTitle.bold().monospacedDigit())
@@ -153,6 +161,9 @@ struct BatteryPowerView: View {
                         "电量来源：系统 powerd 平滑值，可能与状态栏差约 2%。",
                         "Level source: smoothed powerd value; may differ from the status bar by ~2%."))
                         .font(.footnote).foregroundStyle(LilaColors.muted)
+                }
+                if reading.percentSource == "powerlog", let at = reading.percentSampledAt {
+                    row("powerlog", at.formatted(date: .abbreviated, time: .standard))
                 }
                 row(LilaCopy.localized("状态", "State"), stateText(reading))
                 row(LilaCopy.localized("预计剩余时间", "Time remaining"),
@@ -245,7 +256,7 @@ struct BatteryPowerView: View {
                     cellVoltAmpText(reading))
                 row(LilaCopy.localized("适配器输入功率（实测）", "Adapter input (measured)"),
                     reading.systemPowerInWatts.map { String(format: "%.2f W", $0) })
-                row(LilaCopy.localized("数据来源", "Source"),
+                row(LilaCopy.localized("电芯功率来源", "Cell power source"),
                     reading.cellSource.map {
                         switch $0 {
                         case "hid":
@@ -292,6 +303,11 @@ struct BatteryPowerView: View {
                     .font(.headline).foregroundStyle(LilaColors.ink)
                 row(LilaCopy.localized("样本数", "Samples"),
                     "\(model.history.samples.count)")
+                if let old = model.reading?.historicalPower {
+                    row(LilaCopy.localized("历史日志（非当前功率）", "Historical log (not live)"),
+                        String(format: "%.2f W", old.watts))
+                    row("powerlog", old.at.formatted(date: .abbreviated, time: .standard))
+                }
                 row(LilaCopy.localized("平均入电芯功率", "Average cell power"),
                     model.history.averageWatts.map { String(format: "%.2f W", $0) })
                 row(LilaCopy.localized("峰值入电芯功率", "Peak cell power"),

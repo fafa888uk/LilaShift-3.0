@@ -86,13 +86,64 @@ final class FunToolsTests: XCTestCase {
 
     func testHomeNewFeaturesResolve() {
         let section = AuroraHomeCore.sections.first { $0.id == "experimental" }
-        XCTAssertEqual(section?.entryIDs, ["page.batteryPower", "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
+        XCTAssertEqual(section?.entryIDs, ["page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
+        XCTAssertTrue(AuroraHomeCore.sections.first { $0.id == "health" }?.entryIDs
+            .contains("page.batteryPower") == true)
         for id in section?.entryIDs ?? [] {
             let feature = LilaFeatureRegistry.feature(id: id)
             XCTAssertNotNil(feature, id)
             XCTAssertNotNil(feature?.auroraDestination, id)
             XCTAssertEqual(feature?.category, .home, id)
         }
+    }
+
+    func testCameraFailedSaveOrReadBackKeepsLastConfirmedValue() throws {
+        enum Failed: Error { case save, read }
+        let item = try XCTUnwrap(FunSwitches.camera.first)
+        var last = false
+        func apply(_ on: Bool, _ commit: () throws -> [String: Any]) throws {
+            last = try FunSwitches.confirmedValue(item, on: on, commit: commit)
+        }
+        XCTAssertThrowsError(try apply(true) { throw Failed.save })
+        XCTAssertThrowsError(try apply(true) { [:] })
+        XCTAssertFalse(last)
+        let enabled = Dictionary(uniqueKeysWithValues: ([item.key] + item.companionKeys).map { ($0, true as Any) })
+        try apply(true) { enabled }
+        XCTAssertThrowsError(try apply(false) { throw Failed.read })
+        XCTAssertThrowsError(try apply(false) { enabled })
+        XCTAssertTrue(last)
+        try apply(false) { [:] }
+        XCTAssertFalse(last)
+    }
+
+    func testSystemAdjustRestoreKeyScopeExcludesOtherToolsAndDomains() {
+        let items = SystemAdjustCatalog.liveSwitches
+        let global = FunSwitches.keys(for: items, in: .globalPreferences)
+        XCTAssertFalse(global.contains(FunSwitches.metal.key))
+        XCTAssertTrue(global.contains(FunSwitches.clockFreeze.key))
+        XCTAssertFalse(global.contains("ReduceMotionEnabled"))
+        XCTAssertEqual(FunSwitches.keys(for: items, in: .accessibility), ["ReduceMotionEnabled"])
+        XCTAssertTrue(FunSwitches.keys(for: items, in: .camera).isEmpty)
+        var item = FunSwitches.metal
+        item.companionKeys = ["other"]
+        XCTAssertEqual(FunSwitches.keys(for: [item], in: item.domain), [item.key, "other"])
+    }
+
+    func testSystemAdjustPreflightsEveryDomainAndIgnoresUnrelatedBackups() throws {
+        let hud = FunSwitches.metal.key
+        let clock = FunSwitches.clockFreeze.key
+        XCTAssertTrue(try SystemAdjustCatalog.restoreTargets { _, _ in [hud] }.isEmpty)
+        let plan = try SystemAdjustCatalog.restoreTargets { _, _ in [hud, clock] }
+        XCTAssertEqual(plan.count, 1)
+        XCTAssertEqual(plan.first?.domain, .globalPreferences)
+        XCTAssertEqual(plan.first?.keys, [clock])
+        var visited: [PlistDomain] = []
+        XCTAssertThrowsError(try SystemAdjustCatalog.restoreTargets { domain, keys in
+            visited.append(domain)
+            if visited.count == 2 { throw CocoaError(.fileReadCorruptFile) }
+            return keys
+        })
+        XCTAssertEqual(visited, SystemAdjustCatalog.liveDomains)
     }
 
     func testSystemAdjustCatalogHonesty() {
@@ -120,8 +171,8 @@ final class FunToolsTests: XCTestCase {
         XCTAssertNotNil(feature)
         XCTAssertNotNil(feature?.auroraDestination)
         XCTAssertEqual(feature?.category, .home)
-        let beauty = AuroraHomeCore.sections.first { $0.id == "beauty" }
-        XCTAssertTrue(beauty?.entryIDs.contains("page.systemAdjust") ?? false)
+        let system = AuroraHomeCore.sections.first { $0.id == "system" }
+        XCTAssertTrue(system?.entryIDs.contains("page.systemAdjust") ?? false)
     }
 
     func testCacheRootsAreAllowlisted() {

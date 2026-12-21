@@ -124,7 +124,8 @@ final class FeatureCardDetailTests: XCTestCase {
             ["page.brightnessWrite", "page.dvtLocation",
              "page.facetStatusBar", "page.facetIconTheme", "page.facetBadges",
              "page.facetWalletCard", "page.facetRespring", "page.facetBackups",
-             "page.appGlass", "page.liquidGlassCustom"])
+             "page.appGlass", "page.liquidGlassCustom", "page.systemAdjust",
+             "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze"])
         for id in FeatureCardDetailBuilder.systemWritingPageIDs {
             guard let item = FeatureCatalog.pageItems.first(where: { $0.id == id }) else {
                 XCTFail("System-writing page \(id) is not in the catalog")
@@ -144,6 +145,8 @@ final class FeatureCardDetailTests: XCTestCase {
                 expectedRecovery = L("Use Restore on the tool page to put the original switch state back.")
             case "page.liquidGlassCustom":
                 expectedRecovery = LilaCopy.localized("在本页关掉开关或点「重置全部」，恢复写入前原值后重启。", "Turn switches off or Reset All on the tool page to restore pre-write originals, then reboot.")
+            case "page.systemAdjust", "page.funCameraPro", "page.funMetalHUD", "page.funClockFreeze":
+                expectedRecovery = try XCTUnwrap(item.preferencePage).recovery
             case "page.facetRespring":
                 expectedRecovery = L("No recovery needed")
             default:
@@ -161,6 +164,24 @@ final class FeatureCardDetailTests: XCTestCase {
         XCTAssertEqual(dvt.status, .needsDeviceCondition)
         XCTAssertEqual(dvt.needsRestart, false)
         XCTAssertEqual(dvt.deviceRequirements, L("dvt.catalog.subtitle"))
+    }
+
+    func testPreferencePagesShareRequirementsAndRestoreInstructions() throws {
+        for page in FeatureCatalogItem.PreferencePage.allCases {
+            let item = try XCTUnwrap(FeatureCatalog.pageItems.first { $0.id == page.rawValue })
+            let feature = try XCTUnwrap(LilaFeatureRegistry.feature(id: item.id))
+            let detail = unreadDetail(for: item)
+            XCTAssertEqual(feature.summary, page.summary)
+            XCTAssertEqual(feature.risk, .medium)
+            XCTAssertTrue(detail.modifiesSystem)
+            XCTAssertEqual(detail.status, .needsDeviceCondition)
+            XCTAssertEqual(detail.needsRestart, true)
+            XCTAssertEqual(detail.deviceRequirements, page.requirement)
+            XCTAssertEqual(detail.statusNote, page.requirement)
+            XCTAssertEqual(detail.changes, page.changes)
+            XCTAssertEqual(detail.recovery, page.recovery)
+            XCTAssertNotEqual(detail.changes, L("Read-only — nothing is changed."))
+        }
     }
 
     func testDuoCatalogDescribesChecksAndManualRecoveryWithoutAWrite() throws {

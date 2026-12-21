@@ -139,6 +139,10 @@
 		1D87450E390DEDD36A41C0B6 /* DeidentifiedExportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D45B8CC3FAB98AFD50787FD /* DeidentifiedExportTests.swift */; };
 		0FE87F6511E5E57A90DAA8F3 /* PowerTelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5219CD2F24836A5EA08496E8 /* PowerTelemetryTests.swift */; };
 		B51A00000000000000000001 /* BatteryPowerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B51A00000000000000000002 /* BatteryPowerTests.swift */; };
+		BA5510000000000000000001 /* AppSourceStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5510000000000000000002 /* AppSourceStoreTests.swift */; };
+		BA5520000000000000000001 /* LiquidGlassCustomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5520000000000000000002 /* LiquidGlassCustomTests.swift */; };
+		BA5530000000000000000001 /* WeChatLabTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5530000000000000000002 /* WeChatLabTests.swift */; };
+		BA5540000000000000000001 /* PreferenceBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA5540000000000000000002 /* PreferenceBackupTests.swift */; };
 		E58A00000000000000000001 /* SigningEnhanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E58A00000000000000000002 /* SigningEnhanceTests.swift */; };
 		B52A00000000000000000001 /* ShortcutsActionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B52A00000000000000000002 /* ShortcutsActionsTests.swift */; };
 		B51A00000000000000000011 /* SandboxTokenAutoImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B51A00000000000000000012 /* SandboxTokenAutoImportTests.swift */; };
@@ -363,6 +367,10 @@
 		9D45B8CC3FAB98AFD50787FD /* DeidentifiedExportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeidentifiedExportTests.swift; sourceTree = "<group>"; };
 		5219CD2F24836A5EA08496E8 /* PowerTelemetryTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PowerTelemetryTests.swift; sourceTree = "<group>"; };
 		B51A00000000000000000002 /* BatteryPowerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BatteryPowerTests.swift; sourceTree = "<group>"; };
+		BA5510000000000000000002 /* AppSourceStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppSourceStoreTests.swift; sourceTree = "<group>"; };
+		BA5520000000000000000002 /* LiquidGlassCustomTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LiquidGlassCustomTests.swift; sourceTree = "<group>"; };
+		BA5530000000000000000002 /* WeChatLabTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeChatLabTests.swift; sourceTree = "<group>"; };
+		BA5540000000000000000002 /* PreferenceBackupTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PreferenceBackupTests.swift; sourceTree = "<group>"; };
 		E58A00000000000000000002 /* SigningEnhanceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SigningEnhanceTests.swift; sourceTree = "<group>"; };
 		B52A00000000000000000002 /* ShortcutsActionsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShortcutsActionsTests.swift; sourceTree = "<group>"; };
 		B51A00000000000000000012 /* SandboxTokenAutoImportTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SandboxTokenAutoImportTests.swift; sourceTree = "<group>"; };
@@ -624,6 +632,10 @@
 				F4BE41C060B5845330078F46 /* PostModificationAcceptanceTests.swift */,
 				5219CD2F24836A5EA08496E8 /* PowerTelemetryTests.swift */,
 				B51A00000000000000000002 /* BatteryPowerTests.swift */,
+				BA5510000000000000000002 /* AppSourceStoreTests.swift */,
+				BA5520000000000000000002 /* LiquidGlassCustomTests.swift */,
+				BA5530000000000000000002 /* WeChatLabTests.swift */,
+				BA5540000000000000000002 /* PreferenceBackupTests.swift */,
 				E58A00000000000000000002 /* SigningEnhanceTests.swift */,
 				B52A00000000000000000002 /* ShortcutsActionsTests.swift */,
 				B51A00000000000000000012 /* SandboxTokenAutoImportTests.swift */,
@@ -980,6 +992,10 @@
 				7599F3DD3C5B9210D6191669 /* PostModificationAcceptanceTests.swift in Sources */,
 				0FE87F6511E5E57A90DAA8F3 /* PowerTelemetryTests.swift in Sources */,
 				B51A00000000000000000001 /* BatteryPowerTests.swift in Sources */,
+				BA5510000000000000000001 /* AppSourceStoreTests.swift in Sources */,
+				BA5520000000000000000001 /* LiquidGlassCustomTests.swift in Sources */,
+				BA5530000000000000000001 /* WeChatLabTests.swift in Sources */,
+				BA5540000000000000000001 /* PreferenceBackupTests.swift in Sources */,
 				E58A00000000000000000001 /* SigningEnhanceTests.swift in Sources */,
 				B52A00000000000000000001 /* ShortcutsActionsTests.swift in Sources */,
 				B51A00000000000000000011 /* SandboxTokenAutoImportTests.swift in Sources */,
@@ -1182,7 +1198,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CURRENT_PROJECT_VERSION = 58000056;
+				CURRENT_PROJECT_VERSION = 58000057;
 				MARKETING_VERSION = 5.8.0;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -1248,7 +1264,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CURRENT_PROJECT_VERSION = 58000056;
+				CURRENT_PROJECT_VERSION = 58000057;
 				MARKETING_VERSION = 5.8.0;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
