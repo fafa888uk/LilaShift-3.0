@@ -108,7 +108,9 @@ class ProductionWiringAuditTests(unittest.TestCase):
         view = read("GestaltX/Signing/SigningView.swift")
         self.assertIn("@State private var renameEnabled = true", view)
         self.assertIn("renameExplanation(original: pending.bundleID,", view)
-        self.assertIn("await center.installPending(pending)", view)
+        self.assertIn("await center.installPending(", view)
+        self.assertIn("enhancements: enhanceDraft.enhancements,", view)
+        self.assertIn("pluginIDs: selectedPluginIDStrings,", view)
         center = read("GestaltX/Signing/SigningCenter.swift")
         # Every busy guard reports instead of returning silently.
         self.assertNotIn("guard !busy else { return false }", center)
